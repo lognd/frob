@@ -126,6 +126,9 @@ fn section_of(rel: &str) -> &str {
 }
 
 /// The documents and the non-markdown files below `docs_dir`, apart from the index itself.
+///
+/// Tutorial topics (`tutorial/`) are not documents: they count with the other files.
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 fn collect(docs_dir: &Path) -> Result<(Vec<Doc>, BTreeMap<String, usize>), DocsIndexError> {
     let mut paths = Vec::new();
     walk(docs_dir, &mut paths)?;
@@ -133,7 +136,7 @@ fn collect(docs_dir: &Path) -> Result<(Vec<Doc>, BTreeMap<String, usize>), DocsI
     let mut others: BTreeMap<String, usize> = BTreeMap::new();
     for path in paths {
         let rel = relative(docs_dir, &path);
-        if path.extension().is_none_or(|e| e != "md") {
+        if path.extension().is_none_or(|e| e != "md") || rel.starts_with("tutorial/") {
             *others.entry(dir_of(&rel).to_owned()).or_default() += 1;
             continue;
         }

@@ -19,10 +19,14 @@ const DOCS_DIR: &str = "docs";
 /// The vocabulary a finding quotes.
 const VOCABULARY: &str = "current, draft, historical, generated or superseded-by <document>";
 
-/// True for a tracked markdown path under the docs directory.
+/// The tutorial topics: pages of their own grammar, checked by `tutorial_check`, not by DOC003.
+const TUTORIAL_DIR: &str = "docs/tutorial";
+
+/// True for a tracked markdown path under the docs directory, apart from tutorial topics.
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 fn is_doc(path: &str) -> bool {
     let p = Path::new(path);
-    p.starts_with(DOCS_DIR) && p.extension().is_some_and(|e| e == "md")
+    p.starts_with(DOCS_DIR) && !p.starts_with(TUTORIAL_DIR) && p.extension().is_some_and(|e| e == "md")
 }
 
 /// True when `target` names a file beside `path` or under the docs directory.

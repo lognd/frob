@@ -135,6 +135,7 @@ impl Product for FrobProduct {
             .register::<crate::rule_cmd::RuleWhy>();
         // frob:ticket 01M5ANA1DJ6V3MDF3NJZXAS6JW
         let cli = cli.register::<crate::explain_cmd::Explain>();
+        let cli = cli.register::<crate::tutorial_cmd::Tutorial>();
         // frob:ticket 01M9XPQFJ42Q8JKYPZDJ1ETG74
         let cli = cli.register::<crate::find_cmd::Find>();
         let cli = frob_lease::register(cli);

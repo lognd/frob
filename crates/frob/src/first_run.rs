@@ -20,6 +20,7 @@ const NO_CONFIG_VERBS: &[&str] = &[
     "explain",
     "init",
     "schema",
+    "tutorial",
     "config show",
     "config sync",
     "merge-driver",

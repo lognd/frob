@@ -25,6 +25,11 @@ mod presence;
 mod render;
 mod schema_cmd;
 mod serve;
+mod tutorial;
+mod tutorial_check;
+mod tutorial_known;
+mod tutorial_page;
+mod tutorial_run;
 
 // The derive expands to `::gob_cli::...`, which must resolve in this crate too.
 extern crate self as gob_cli;
@@ -47,3 +52,17 @@ pub use meta::{
 pub use presence::{Presence, is_listed_attester};
 pub use schema_cmd::{SchemaCmd, SchemaData, SchemaExtension};
 pub use serve::{ServeCmd, ServeError};
+pub use tutorial::{
+    ExampleData, MENU_ID, MenuData, MenuEntry, NextData, SCHEMA_ID, TopicData, TutorialArgs,
+    TutorialData, tutorial,
+};
+pub use tutorial_check::{
+    CHEAT_TOKENS, Known, MENU_TOKENS, NO_RUN_CEILING, Problem, Report, TOPIC_LINES, TOPIC_TOKENS,
+    check as check_tutorial,
+};
+pub use tutorial_known::{known_from_repo as tutorial_known, planned_words, verify_digest as verify_tutorial_digest};
+pub use tutorial_run::run_commands as run_tutorial_commands;
+pub use tutorial_page::{
+    Fence, Front, Page as TutorialPage, Status as TutorialStatus, TopicFile, fences, manifest_toml,
+    normalize as normalize_topic, parse_page, product_digest, sha256_hex, tokens as topic_tokens,
+};

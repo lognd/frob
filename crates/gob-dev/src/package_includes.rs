@@ -22,6 +22,12 @@ const RULE_PAGES: &str = "rule_pages!";
 /// Where `rule_pages!` reads a crate's pages, relative to the crate directory.
 pub const RULE_PAGES_DIR: &str = "embedded/docs/reference/rules";
 
+/// The `gob-cli` macro that embeds a product's tutorial topic files, named by id.
+const TUTORIAL_TOPICS: &str = "tutorial_topics!";
+
+/// Where `tutorial_topics!` reads a product's topics, relative to the crate directory (then `<product>/<id>.md`).
+pub const TUTORIAL_DIR: &str = "embedded/docs/tutorial";
+
 /// Directories under `src` that hold test or example code and never ship in a build.
 const TEST_DIRS: [&str; 3] = ["tests", "benches", "examples"];
 
@@ -192,6 +198,35 @@ pub fn rule_page_includes(text: &str) -> Vec<RawInclude> {
     found
 }
 
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
+/// The files a `tutorial_topics!("<product>", "<id>", ...)` invocation embeds, as paths under the calling crate.
+pub fn tutorial_topic_includes(text: &str) -> Vec<RawInclude> {
+    let code = code_lines(text);
+    let mut found = Vec::new();
+    for after in macro_uses(&code, TUTORIAL_TOPICS) {
+        let Some(list) = after.trim_start().strip_prefix(['[', '(']) else {
+            continue;
+        };
+        let Some(quote) = list.find('"') else {
+            continue;
+        };
+        let Some((product, mut rest)) = string_literal(&list[quote..]) else {
+            continue;
+        };
+        while let Some(quote) = rest.find(['"', ']', ')']) {
+            let Some((id, tail)) = string_literal(&rest[quote..]) else {
+                break;
+            };
+            found.push(RawInclude {
+                path: format!("{TUTORIAL_DIR}/{product}/{id}.md"),
+                from_manifest: true,
+            });
+            rest = tail;
+        }
+    }
+    found
+}
+
 /// `text` without its comment lines, so a macro named in prose is not read as code.
 fn code_lines(text: &str) -> String {
     text.lines()
@@ -339,6 +374,7 @@ pub fn crate_includes(root: &Path, crate_dir: &str) -> Result<Vec<Include>, Guar
         for raw in raw_includes(shipped)
             .into_iter()
             .chain(rule_page_includes(shipped))
+            .chain(tutorial_topic_includes(shipped))
         {
             out.push(Include {
                 target: resolve(crate_dir, &file, &raw),

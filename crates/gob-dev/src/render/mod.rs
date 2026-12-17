@@ -33,6 +33,7 @@ pub fn source_of(kind: &str) -> &'static str {
         "keywords" => "KEYWORDS in grimble-model",
         "crate-map" => "crate manifests under crates",
         "std-rules" => "std GRL sources (packs/std/rules)",
+        "embedded" => "docs/tutorial topic files and the files the crates embed",
         _ => "schema declarations",
     }
 }

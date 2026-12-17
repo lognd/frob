@@ -181,6 +181,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
+| [design/shared/tutorial.md](design/shared/tutorial.md) | Tutorial: one `tutorial` verb per product, a choose-your-own-adventure that cannot rot | draft | gob |
 | [design/shared/universal-model.md](design/shared/universal-model.md) | The universal structural model (gob-ir) | current | gob |
 
 ## guides
@@ -249,3 +250,7 @@ The older plain form, one `Key: value` line per key, is still read.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
 - [schemas/](schemas/): 11 files that are not documents.
+- [tutorial/](tutorial/): 2 files that are not documents.
+- [tutorial/crunk/](tutorial/crunk/): 2 files that are not documents.
+- [tutorial/frob/](tutorial/frob/): 2 files that are not documents.
+- [tutorial/grimble/](tutorial/grimble/): 2 files that are not documents.

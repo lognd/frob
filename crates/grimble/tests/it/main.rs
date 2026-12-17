@@ -20,3 +20,4 @@ mod summary;
 mod verbs;
 mod vet;
 mod vmodel_status;
+mod tutorial;

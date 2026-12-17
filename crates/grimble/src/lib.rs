@@ -17,6 +17,7 @@ pub mod config_for;
 pub mod doctor;
 pub mod exceptions;
 pub mod explain_cmd;
+pub mod tutorial_cmd;
 pub mod fmt_cmd;
 pub mod graph_cmd;
 pub mod init;
@@ -149,6 +150,7 @@ impl Product for GrimbleProduct {
             .register::<ack::Ack>()
             // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
             .register::<explain_cmd::Explain>()
+            .register::<tutorial_cmd::Tutorial>()
             .register::<init::Init>()
             .register::<fmt_cmd::Fmt>()
             .register::<compile_cmd::Compile>()

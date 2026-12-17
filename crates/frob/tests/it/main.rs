@@ -86,3 +86,4 @@ mod trust;
 mod verb_table_drift;
 mod wiring;
 mod work_unplanned;
+mod tutorial;

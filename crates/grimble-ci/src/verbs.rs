@@ -100,6 +100,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ),
     ("rule", &["test", "check", "catalog", "fmt", "new", "why"]),
     ("explain", &[]),
+    ("tutorial", &[]),
     ("work", &[]),
     ("requeue", &[]),
     ("test", &[]),

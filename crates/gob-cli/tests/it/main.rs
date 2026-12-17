@@ -8,3 +8,4 @@ mod presenter;
 mod root;
 mod serve;
 mod usage_missing_args;
+mod tutorial_schema;

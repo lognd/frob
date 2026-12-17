@@ -14,6 +14,8 @@ use gob_path::{dir_of, normalize};
 
 /// The directory whose pages must be reachable.
 const DOCS_DIR: &str = "docs/";
+/// The tutorial topics are reached through `<product> tutorial`, not by links.
+const TUTORIAL_DIR: &str = "docs/tutorial/";
 /// The docs entry page, a root alongside every markdown file outside `docs/`.
 const DOCS_INDEX: &str = "docs/README.md";
 /// File names a link to a directory lands on.
@@ -34,8 +36,13 @@ pub struct Page<'a> {
 pub struct Unparsed(pub String);
 
 /// True when `page` may be an orphan: under `docs/`, hand-written and not retired (superseded or historical).
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 fn must_be_reachable(page: &Page<'_>) -> bool {
-    if !page.path.starts_with(DOCS_DIR) || page.path == DOCS_INDEX || is_generated(page.text) {
+    if !page.path.starts_with(DOCS_DIR)
+        || page.path.starts_with(TUTORIAL_DIR)
+        || page.path == DOCS_INDEX
+        || is_generated(page.text)
+    {
         return false;
     }
     !matches!(

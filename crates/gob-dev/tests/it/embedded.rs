@@ -8,7 +8,7 @@ use std::path::Path;
 use gob_dev::embedded::{EmbeddedError, generate, is_embedded_path, mirror_source};
 use gob_dev::package_includes::{
     GuardError, Include, RawInclude, escape_message, inside, is_publishable, raw_includes, resolve,
-    rule_page_includes, strip_test_tail,
+    rule_page_includes, strip_test_tail, tutorial_topic_includes,
 };
 use gob_dev::{GenFile, Mode, apply};
 
@@ -310,4 +310,56 @@ fn the_escape_message_names_the_file_the_target_and_the_remedy() {
     assert!(text.starts_with("PKG001: crates/x/src/lib.rs: "), "{text}");
     assert!(text.contains("`packs/p.toml`"), "{text}");
     assert!(text.contains("cargo dev gen embedded"), "{text}");
+}
+
+// frob:tests crates/gob-dev/src/package_includes.rs::tutorial_topic_includes
+#[test]
+fn tutorial_topic_includes_lists_each_topic_under_its_product() {
+    let text = "static T: &[TopicFile] = gob_cli::tutorial_topics![\"grimble\", \"menu\", \"first\"];\n// tutorial_topics![\"x\", \"NO\"]\n";
+    let got: Vec<String> = tutorial_topic_includes(text)
+        .into_iter()
+        .map(|i| i.path)
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            "embedded/docs/tutorial/grimble/menu.md",
+            "embedded/docs/tutorial/grimble/first.md"
+        ]
+    );
+}
+
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
+// frob:tests crates/gob-dev/src/embedded.rs::generate
+#[test]
+fn a_topic_edit_without_regenerating_fails_gen001_through_the_manifest() {
+    let root = tempfile::tempdir().expect("tmp");
+    let topic = "---\nid: first\ntitle: First\n---\n\nbody\n";
+    write(root.path(), "docs/tutorial/grimble/first.md", topic);
+    krate(
+        root.path(),
+        "ok",
+        "",
+        "pub static T: &[(&str, &str)] = gob_cli::tutorial_topics![\"grimble\", \"first\"];\n",
+    );
+    let files = generate(root.path(), &[]).expect("generate");
+    let paths: Vec<&str> = files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(
+        paths,
+        vec![
+            "crates/ok/embedded/docs/tutorial/grimble/first.md",
+            "docs/tutorial/MANIFEST.toml"
+        ]
+    );
+    apply(root.path(), &files, Mode::Write).expect("write");
+    let fresh = apply(root.path(), &files, Mode::Check).expect("check");
+    assert_eq!((fresh.differing, fresh.marker_problems), (0, 0));
+    write(
+        root.path(),
+        "docs/tutorial/grimble/first.md",
+        &topic.replace("body", "edited"),
+    );
+    let files = generate(root.path(), &[]).expect("generate");
+    let stale = apply(root.path(), &files, Mode::Check).expect("check");
+    assert_eq!(stale.differing, 2, "mirror and manifest digest both move");
 }

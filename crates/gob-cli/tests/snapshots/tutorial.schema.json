@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TutorialData",
+  "description": "Output of `tutorial`: the menu or one topic.",
+  "anyOf": [
+    {
+      "description": "No topic id was given.",
+      "$ref": "#/$defs/MenuData"
+    },
+    {
+      "description": "A topic page.",
+      "$ref": "#/$defs/TopicData"
+    }
+  ],
+  "$defs": {
+    "ExampleData": {
+      "description": "One runnable or shown example of a topic.",
+      "type": "object",
+      "properties": {
+        "expect": {
+          "description": "The `expect=` attribute (`clean`, `fire`), empty when the fence has none.",
+          "type": "string"
+        },
+        "lang": {
+          "description": "The fence language (`grmb`, `sh`, `text`).",
+          "type": "string"
+        },
+        "source": {
+          "description": "The example text.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lang",
+        "source",
+        "expect"
+      ]
+    },
+    "MenuData": {
+      "description": "The menu: every topic, in order.",
+      "type": "object",
+      "properties": {
+        "body": {
+          "description": "The menu text.",
+          "type": "string"
+        },
+        "digest": {
+          "description": "Digest of the topic set this binary embeds.",
+          "type": "string"
+        },
+        "schema": {
+          "description": "The schema id (`gob.tutorial/1`).",
+          "type": "string"
+        },
+        "title": {
+          "description": "The menu title.",
+          "type": "string"
+        },
+        "topics": {
+          "description": "The topics in menu order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MenuEntry"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "digest",
+        "title",
+        "body",
+        "topics"
+      ]
+    },
+    "MenuEntry": {
+      "description": "One topic as listed by the menu.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The copy-pasteable command.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The topic id.",
+          "type": "string"
+        },
+        "status": {
+          "description": "`built`, `planned` or `partly`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The topic title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "command"
+      ]
+    },
+    "NextData": {
+      "description": "One `next:` choice: an id, its title and the exact command to run.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The copy-pasteable command.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The topic id.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The topic title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "command"
+      ]
+    },
+    "TopicData": {
+      "description": "One topic page.",
+      "type": "object",
+      "properties": {
+        "body": {
+          "description": "The page text.",
+          "type": "string"
+        },
+        "digest": {
+          "description": "Digest of the topic set this binary embeds.",
+          "type": "string"
+        },
+        "examples": {
+          "description": "The fenced examples, in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExampleData"
+          }
+        },
+        "id": {
+          "description": "The topic id.",
+          "type": "string"
+        },
+        "next": {
+          "description": "The choices that follow; the last is always the menu.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NextData"
+          }
+        },
+        "planned": {
+          "description": "The planned words a `partly` page uses.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "schema": {
+          "description": "The schema id (`gob.tutorial/1`).",
+          "type": "string"
+        },
+        "slice": {
+          "description": "The slice that builds the planned part, empty when built.",
+          "type": "string"
+        },
+        "status": {
+          "description": "`built`, `planned` or `partly`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The page title.",
+          "type": "string"
+        },
+        "tokens": {
+          "description": "The page size in tokens (bytes / 4, rounded up).",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "schema",
+        "id",
+        "title",
+        "status",
+        "slice",
+        "planned",
+        "tokens",
+        "digest",
+        "body",
+        "examples",
+        "next"
+      ]
+    }
+  }
+}

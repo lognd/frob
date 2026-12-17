@@ -51,6 +51,7 @@ pub mod snapshot;
 pub mod stamp;
 pub mod status;
 pub mod tokens;
+pub mod tutorial_cmd;
 
 use std::path::Path;
 
@@ -130,7 +131,7 @@ impl Product for CrunkProduct {
     const DOCTOR_SUMMARY: &'static str =
         "Report the crunk version, the repository root and the state of crunk.toml.";
     const REQUIRES_CONFIG: bool = true;
-    const NO_CONFIG_VERBS: &'static [&'static str] = &["init"];
+    const NO_CONFIG_VERBS: &'static [&'static str] = &["init", "tutorial"];
 
     type CheckData = Value;
     type Doctor = doctor::DoctorData;
@@ -238,6 +239,7 @@ impl Product for CrunkProduct {
     fn register(cli: Cli) -> Cli {
         baseline_cmd::register(cli)
             .register::<tokens::Tokens>()
+            .register::<tutorial_cmd::Tutorial>()
             .register::<cache::CacheLs>()
             .register::<cache::CachePrune>()
             .register::<review::Review>()

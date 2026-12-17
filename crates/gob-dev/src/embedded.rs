@@ -88,8 +88,49 @@ pub fn generate(root: &Path, generated: &[GenFile]) -> Result<Vec<GenFile>, Embe
         }
     }
     tracing::info!(files = files.len(), "embedded mirrors");
-    Ok(files
+    let mut out: Vec<GenFile> = files
         .into_iter()
         .map(|(path, content)| GenFile { path, content })
-        .collect())
+        .collect();
+    out.extend(tutorial_manifest(root)?);
+    Ok(out)
+}
+
+/// Repo-relative path of the generated tutorial manifest.
+pub const TUTORIAL_MANIFEST: &str = "docs/tutorial/MANIFEST.toml";
+
+// frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
+/// `docs/tutorial/MANIFEST.toml`: the sha256, token count and status of every topic file plus the set digests (lock c of docs/design/shared/tutorial.md section 4a). None when there is no `docs/tutorial`.
+fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
+    let dir = root.join("docs/tutorial");
+    let Ok(products) = std::fs::read_dir(&dir) else {
+        return Ok(None);
+    };
+    let io = |krate: &str, path: &Path, source| EmbeddedError::Source {
+        krate: krate.to_owned(),
+        source_path: gob_path::Shown::with_home(path, None).to_string(),
+        source,
+    };
+    let mut sets = Vec::new();
+    for entry in products.flatten().filter(|e| e.path().is_dir()) {
+        let Some(product) = gob_path::exact_text(&entry.file_name()).map(str::to_owned) else {
+            continue;
+        };
+        let mut topics = Vec::new();
+        let listing = std::fs::read_dir(entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
+        for file in listing.flatten().map(|f| f.path()) {
+            if file.extension().is_some_and(|e| e == "md")
+                && let Some(id) = file.file_stem().and_then(gob_path::exact_text).map(str::to_owned)
+            {
+                let text = std::fs::read_to_string(&file).map_err(|e| io(&product, &file, e))?;
+                topics.push((id, text));
+            }
+        }
+        sets.push((product, topics));
+    }
+    let marker = crate::render::marker_text("embedded");
+    Ok(Some(GenFile {
+        path: TUTORIAL_MANIFEST.to_owned(),
+        content: gob_cli::manifest_toml(&marker, &sets),
+    }))
 }
