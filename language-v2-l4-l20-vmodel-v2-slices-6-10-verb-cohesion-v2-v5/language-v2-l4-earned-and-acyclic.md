@@ -2,7 +2,8 @@
 id = "01MA2PV21YKH2PC4449YNDP2B4"
 title = "language-v2 L4: Earned and acyclic"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
