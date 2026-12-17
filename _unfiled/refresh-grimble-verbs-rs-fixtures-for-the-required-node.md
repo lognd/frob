@@ -2,7 +2,8 @@
 id = "01M9YJJ2XGAHXH61XRA8CCZWDG"
 title = "Refresh grimble verbs.rs fixtures for the required node clearance field (MDL008)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
