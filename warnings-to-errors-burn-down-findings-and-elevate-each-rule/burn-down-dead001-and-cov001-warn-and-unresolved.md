@@ -5,11 +5,10 @@ type = "task"
 category = "done"
 outcome = "done"
 priority = "high"
-points = 5
 parent = "01M5XETK612GJ5QZZZXBA6CSGY"
 reporter = "lognd"
 created = "2026-10-27T02:54:09Z"
-updated = "2026-11-02T03:05:14Z"
+updated = "2026-12-17T23:54:59Z"
 scope = ["docs/design/coverage.md"]
 
 [[acceptance]]
