@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: b169bf7617 (test(ticket): the tick007 severity assertion prints the whole finding so a flaky unresolve). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:16Z"
+actor = "lognd"
+rev = 1
