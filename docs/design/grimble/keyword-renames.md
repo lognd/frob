@@ -1,6 +1,6 @@
 # Keyword renames before v1
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** see open-decision sections (5); none answered yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** current | **Owner:** grimble | **Decisions:** the three words `on_fault`, `propagate`, `exempt` adopted (LANGUAGE.md lists them adopted); remaining open-decision items are alternatives only | **Audience:** contributor | **Implementation:** built (`on_fault`, `propagate`, `exempt`; renamed words are refused with a fix line, see `crates/grimble-model/src/keywords.rs`)
 
 One purpose: rename the few `.grmb` words that a reader poll showed are guessed wrong, and say what is deliberately kept. Moved out of [evidence-strength.md](evidence-strength.md); the two pages are independent.
 
