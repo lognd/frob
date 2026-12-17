@@ -2,7 +2,8 @@
 id = "01M9YTPX918N1TK7PVE583CNPP"
 title = "Rust LOG scanner: document alias, shadow and qualified-name resolution"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
