@@ -2,7 +2,8 @@
 id = "01M9G9TFEEHD51QH9765E0391Q"
 title = "quickstart says frob doctor lists vitest and jest, but doctor probes only rustc, cargo, python and pytest"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
