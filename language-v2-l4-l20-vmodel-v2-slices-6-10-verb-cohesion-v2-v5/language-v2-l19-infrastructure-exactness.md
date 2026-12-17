@@ -8,8 +8,12 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:51Z"
-updated = "2026-12-17T19:14:51Z"
+updated = "2026-12-17T19:15:26Z"
 idempotency_key = "e0-slice-L19"
+
+[[links]]
+kind = "blocked-by"
+target = "01MA2PV2Y2V9H62AHATBXQZN6Z"
 
 [[acceptance]]
 text = "DG bank row 8"
