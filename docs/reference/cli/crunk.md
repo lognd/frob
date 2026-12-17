@@ -6,7 +6,7 @@
 
 | Verb | Idempotent | Dry run | Exits | Summary |
 |---|---|---|---|---|
-| `ack` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record a human review of screen states into crunk.lock; needs a terminal unless --non-interactive. |
+| `approve` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Approve (or `--reject`) screen states: record a human review into crunk.lock; needs a terminal unless --non-interactive. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `cache ls` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the location, size and row counts of the repository's check cache. |
@@ -22,13 +22,13 @@
 | `export figma-variables` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Figma variables JSON export, or write it to `--out`. |
 | `export tailwind` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Tailwind theme export, or write it to `--out`. |
 | `export uss` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Unity USS variable sheet, or write it to `--out`. |
-| `extract-token` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Promote a hex colour, px/rem length or ms/s duration literal to a token and rewrite its uses. |
-| `fix` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Apply (or with `--dry-run` only show) the machine-applicable fixes. |
+| `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite the design's JSON files in canonical form. |
 | `gallery check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Check the gallery manifest against the spec's cells (needs the `gallery` feature). |
 | `gallery enumerate` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the cells the spec enumerates. |
 | `gallery render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Render the selected cells to PNGs and record them in the manifest. |
 | `gallery triage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Serve a local contact sheet and save keyboard verdicts to the manifest. |
 | `guidelines` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return the agent-guidelines file: the project's own, else the built-in default. |
+| `handoff ready` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Hand a screen off: record its content hash and lock the screen file. |
 | `import dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Validate a DTCG file and store it as the project's token interchange document. |
 | `init` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a crunk project in the working directory. |
 | `map` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Inventory every stylesheet and JSX style module by org bucket. |
@@ -39,12 +39,12 @@
 | `rename` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rename a token (`--color-ink`) and rewrite every reference in CSS, TSX and spec files. |
 | `render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Solve the scenes of the selected cells and write their layout-solve JSON. |
 | `review` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the screen states that need a human review and what changed since the last ack. |
-| `rule catalog` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the std pack rules that `[packs]` in crunk.toml switches on. |
-| `rule show` | yes | no | 0 ok, 2 usage, 4 internal | Print the documentation page of one rule. |
+| `rule list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the std pack rules that `[packs]` in crunk.toml switches on. |
 | `snapshot` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compare solved layouts with the committed baselines, or rewrite them with `--update`. |
 | `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
-| `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report a screen's handoff standing, or hand it off with `ready`. |
+| `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report where a screen stands on handoff; `handoff ready` hands it off. |
 | `tokens` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Write, preview (`--target`) or drift-check (`--check`) the generated token files. |
+| `tokens extract` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Promote a hex colour, px/rem length or ms/s duration literal to a token and rewrite its uses. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 
 ## Flags
@@ -66,11 +66,11 @@ Flags a verb declares itself:
 
 | Verb | Flag | Summary |
 |---|---|---|
-| `ack` | `--all` | Also record every subject whose review is missing or stale |
-| `ack` | `--dry-run` | Report what would change without changing it |
-| `ack` | `--non-interactive` | Record without a terminal; the entry says so |
-| `ack` | `--reason <TEXT>` | The reason, stored with the entry |
-| `ack` | `--verdict <VERDICT>` | The verdict to record; a rejection needs --reason |
+| `approve` | `--all` | Also record every subject whose review is missing or stale |
+| `approve` | `--dry-run` | Report what would change without changing it |
+| `approve` | `--non-interactive` | Record without a terminal; the entry says so |
+| `approve` | `--reason <TEXT>` | The reason, stored with the entry |
+| `approve` | `--reject` | Record a rejection instead of an approval; needs --reason |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket handle that owns paying it down |
 | `cache prune` | `--age <N>` | Delete rows stored more than N days ago |
@@ -78,7 +78,9 @@ Flags a verb declares itself:
 | `cache prune` | `--dry-run` | Report what would change without changing it |
 | `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |
 | `check` | `--contrast` | Add the contrast table (every declared role pair in every mode) under contrast |
+| `check` | `--dry-run` | With --fix: compute the same diff and write nothing |
 | `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity: error or none (default: [check] `fail_on`) |
+| `check` | `--fix` | Apply the machine-applicable (Tier A) stylesheet fixes first, then check; the fixes are reported under fix |
 | `check` | `--gate <GATE>` | Judge for this gate (default local, or ci when CI=true); human-review rules run only at release |
 | `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
 | `check` | `--report <REPORT>` | Add a named report to the document: slop (signals with evidence and tier), markdown (text under report_markdown) or json (the v2 machine report under report) |
@@ -101,10 +103,7 @@ Flags a verb declares itself:
 | `export tailwind` | `--out <PATH>` | Write here instead of printing |
 | `export uss` | `--dry-run` | Report what would change without changing it |
 | `export uss` | `--out <PATH>` | Write here instead of printing |
-| `extract-token` | `--dry-run` | Report what would change without changing it |
-| `extract-token` | `--name <KEY>` | Palette key for the token (default c<hex>) |
-| `extract-token` | `--scale <SCALE>` | Scale a length joins (default spacing) |
-| `fix` | `--dry-run` | Show the diff and write nothing |
+| `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `gallery check` | `--manifest <PATH>` | Gallery manifest (v1, v2 or v3), relative to the project root |
 | `gallery check` | `--route <ROUTE>` | A route the router declares, for GALLERY005 (repeatable) |
 | `gallery check` | `--router <PATH>` | A router.tsx to read route paths from, for GALLERY005 (added to any --route) |
@@ -124,6 +123,7 @@ Flags a verb declares itself:
 | `gallery triage` | `--reviewer <NAME>` | Reviewer name (default: the git identity) |
 | `gallery triage` | `--screen <ID>` | Only this screen |
 | `gallery triage` | `--state <ID>` | Only this state |
+| `handoff ready` | `--dry-run` | Report what would change without changing it |
 | `import dtcg` | `--dry-run` | Report what would change without changing it |
 | `import dtcg` | `--out <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
 | `init` | `--css-root <DIR>` | Directory holding the stylesheets (default: an existing css/ style/ stylesheets/ dir, else styles) |
@@ -152,6 +152,6 @@ Flags a verb declares itself:
 | `snapshot` | `--update` | Write baselines (only those that changed) instead of comparing |
 | `stamp` | `--dry-run` | Report what would change without changing it |
 | `status` | `--dry-run` | Report what would change without changing it |
-| `tokens` | `--check` | Compare the files on disk with the render; exit 1 on drift, write nothing |
-| `tokens` | `--dry-run` | Report what would change without changing it |
-| `tokens` | `--target <TARGET>` | Print this export to the output instead of writing the files |
+| `tokens extract` | `--dry-run` | Report what would change without changing it |
+| `tokens extract` | `--name <KEY>` | Palette key for the token (default c<hex>) |
+| `tokens extract` | `--scale <SCALE>` | Scale a length joins (default spacing) |

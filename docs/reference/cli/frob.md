@@ -6,7 +6,6 @@
 
 | Verb | Idempotent | Dry run | Exits | Summary |
 |---|---|---|---|---|
-| `accept-review` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a second-identity review of the `frob:accept` of `RULE` in `PATH`. |
 | `ack` | no | yes | 0 ok, 2 usage, 3 refused, 4 internal | Acknowledge symbols: record their digests in frob.lock and commit it on the current branch. |
 | `agent brief` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print a bounded summary of the ticket leased from this worktree, its scope, the worktree and the standing rules. |
 | `agent digest` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run a command, store its full output content-addressed and print head, tail, error lines and the artifact path. |
@@ -43,6 +42,7 @@
 | `doctor` | yes | no | 0 ok, 3 refused | Report toolchain, git, cache, config and ledger health; never fails on findings. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
 | `find` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
+| `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite `frob.toml` and `frob-baseline.toml` in canonical whitespace. |
 | `graph affects` | yes | no | 0 ok, 2 usage, 4 internal | List the transitive dependents of a symbol, grouped by file. |
 | `graph why` | yes | no | 0 ok, 2 usage, 4 internal | Explain the bindings and acks that make a finding fire for a symbol. |
 | `init` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Write frob.toml knobs, ignore .frob/, and install the ledger merge driver; safe to repeat. |
@@ -51,7 +51,7 @@
 | `lease rekind` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Re-claim the caller's lease as a human (or as `--agent LABEL`), switching its idle window. |
 | `lease release` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Give up the caller's lease on a finished-but-unlanded ticket; the ticket stays in-progress and `land` re-takes the lease. |
 | `lease widen` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Re-read the ticket scope (optionally adding globs to it) and rescope the caller's lease to match. |
-| `merge-driver` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Union both sides' event files of a conflicted ticket.md and re-fold it (git invokes this). |
+| `ledger merge-driver` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Union both sides' event files of a conflicted ticket.md and re-fold it (git invokes this). |
 | `migrate` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Convert `frob-ratchet.lock.json` into `frob-baseline.toml` once, then delete the lock. |
 | `milestone add` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add an epic to a milestone; a repeat returns `already`, a non-epic is refused. |
 | `milestone criterion add` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add an exit criterion to a milestone; an identical criterion already there returns `already`. |
@@ -67,7 +67,8 @@
 | `mirror run` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call). |
 | `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
-| `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts) or, with `--status`, print the cached one-line freshness. |
+| `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness. |
+| `refresh status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
 | `release changelog` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Compile changelog.d fragments into a new CHANGELOG.md section for a version. |
@@ -75,14 +76,15 @@
 | `release notes` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print one version's CHANGELOG section body for `gh release create --notes-file` (`--text` prints it raw). |
 | `release status` | yes | no | 0 ok, 3 refused, 4 internal | Report release readiness: criteria, open tickets, PM034, fragments, what is unresolved; never fails. |
 | `requeue` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Release a ticket's lease and move it back to todo. |
-| `rule catalog` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
 | `rule why` | yes | no | 0 ok, 2 usage, 4 internal | Trace rule `ID` at `FILE:LINE`: the candidates there and the first clause that fails. |
+| `rule words` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
 | `stale` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every stale link and unacked tutorial topic, with the `frob ack` command to copy. |
 | `stats` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Show velocity, capacity, points remaining, throughput, cycle and lead times and cost per point; a figure with too little history is Unresolved with its sample count. |
+| `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks. |
 | `teach` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
 | `test` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
 | `ticket branch init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create the local `[tickets] branch` through gob-git compare-and-swap, adopting origin's copy when it has one (else a fresh orphan with a README placeholder), leaving the code checkout alone. |
@@ -143,8 +145,6 @@ Flags a verb declares itself:
 
 | Verb | Flag | Summary |
 |---|---|---|
-| `accept-review` | `--owner` | Review as an owner, who may review their own accept |
-| `accept-review` | `--reason <TEXT>` | Why the accept is approved |
 | `ack` | `--all` | Re-ack every acked symbol and every frob:doc binding |
 | `ack` | `--dry-run` | Report what would change without changing it |
 | `ack` | `--reason <TEXT>` | Why the current state is acknowledged |
@@ -177,14 +177,12 @@ Flags a verb declares itself:
 | `board` | `--width <COLUMNS>` | Text width; default the terminal's COLUMNS, else 100 |
 | `check` | `--allow-concurrent` | Run even if another full check holds this worktree's lock (recorded in .frob/check-overrides.log) |
 | `check` | `--base <REF>` | Ref the --ticket diff is taken against (default: [check] base) |
-| `check` | `--explain <RULEID>` | Print the rule page and exit 0 |
 | `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity (default: [check] fail_on) |
 | `check` | `--fix` | Apply Deterministic fixes, then re-run once |
 | `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
 | `check` | `--profile` | Report per-stage timings with the slowest stage flagged |
 | `check` | `--quick` | With --ticket: run only the ticket-tier tool stages (skip train and ci tiers) |
 | `check` | `--skip-tools` | Skip the [[check.tool]] stages (CI runs each as its own step) |
-| `check` | `--teach <RULE>` | Print the full explain text for every finding of this run, or only for RULE |
 | `check` | `--ticket <HANDLE>` | Scope per-file rules to the ticket's lease files plus [check] ticket_hops of dependents |
 | `check` | `--timing` | Print the per-stage timing breakdown |
 | `check` | `--trust-from <REF>` | Trust only the pack lock at REF (CI: the protected base); a pack absent from it is Unresolved untrusted-in-change |
@@ -212,15 +210,16 @@ Flags a verb declares itself:
 | `cycle plan` | `--points <TEXT>` | Fill to this many points instead of the cycle's capacity (needed while capacity is not enforced) |
 | `dismiss` | `--reason <REASON>` | Why this finding is dismissed |
 | `doc remap` | `--dry-run` | Report what would change without changing it |
-| `doctor` | `--fix` | Run the garbage-collection pass now, unthrottled, and report it |
 | `doctor` | `--gc-plan` | Also run the dry-run garbage-collection plan (slower): what a pass would reclaim |
-| `doctor` | `--languages` | Report each adapter's fidelity and capability precisions |
+| `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `init` | `--agent` | Also write .claude/settings.json: the frob MCP server and an allowlist for read verbs |
 | `init` | `--driver-command <TEXT>` | Write this exact merge driver command instead of the resolved one |
 | `init` | `--dry-run` | Report what would change without changing it |
+| `init` | `--fix` | Repair setup: run the garbage-collection pass now and quarantine corrupt lease files |
 | `init` | `--fix-driver` | Rewrite an existing merge driver that points at a different frob |
 | `init` | `--ledger-ref <REF>` | Write this ref (refs/heads/<branch>) as [tickets] ref instead of the default branch |
 | `init` | `--remove-hooks` | Remove the freshness git hooks init installs instead of installing them |
+| `init` | `--with <PRODUCT>` | Also run this sibling product's init (grimble or crunk); repeatable |
 | `land` | `--dry-run` | Report what would change without changing it |
 | `land` | `--enqueue-only` | Implies --train: run the ticket-local gates, queue the ticket and return at once; the ticket leaves the WIP count while queued |
 | `land` | `--keep-worktree` | Keep the worktree and branch after landing |
@@ -233,7 +232,6 @@ Flags a verb declares itself:
 | `land` | `--push` | Push the base branch to origin after landing |
 | `land` | `--reason <TEXT>` | Why no evidence or no changelog note is recorded (with --no-evidence or --no-changelog) |
 | `land` | `--relaunch` | Merge the remote base into the kept branch of a ticket landed locally on a diverged base; never rebases; with --push, checks the result and pushes it to the [sync] remote |
-| `land` | `--status` | Show who holds the land lock, at which stage and for how long; land nothing |
 | `land` | `--timing` | Print every land stage with its seconds and, for check tool stages, whether the memo hit or missed |
 | `land` | `--train` | Land through the batched train: enqueue, then wait for the train to land this ticket |
 | `land` | `--wait <SECS>` | Wait up to this many seconds for the land lock and to retry when the base moves (default 0; a bare --wait waits 30) |
@@ -259,9 +257,6 @@ Flags a verb declares itself:
 | `plan` | `--apply` | Create the tickets (default: only propose them) |
 | `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
 | `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
-| `refresh` | `--background` | Start a detached refresh and return at once (used by git hooks) |
-| `refresh` | `--force` | Probe even inside the ttl or a failure backoff window |
-| `refresh` | `--status` | Print the cached freshness line; no network, no state change |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
 | `release bump` | `--allow-downgrade` | Permit a version lower than the current workspace version |
 | `release bump` | `--dry-run` | Report what would change without changing it |
