@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "2026-12-17: perf commit 38e912f60a on branch perf/grimble-check (worktree C:/t/w162), local only; findings identical, gain small; land after a workspace check."
+at = "2026-12-17T21:39:20Z"
+actor = "lognd"
+rev = 1
