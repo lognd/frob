@@ -2,7 +2,8 @@
 id = "01M7EXWGFQDDGYHSBY9GNHP9BZ"
 title = "grimble-model: requirement-shaped vmodel sugar with text, priority and closure"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01M7ET180AEP11G148VAGD0PHX"
