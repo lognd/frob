@@ -2,7 +2,8 @@
 id = "01MA0G55T476Y9B63SQ63D9BSC"
 title = "Independent approval by a fresh reviewing agent: record approval rows for the pending accepts"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
