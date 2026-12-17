@@ -8,14 +8,10 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:40Z"
+updated = "2026-12-17T19:07:26Z"
 aliases = ["T-6485"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store203-redis-no-persistence-config/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD97HRBA035Y3FNX3ACG"
 +++
 
 Rule id: STORE203.
