@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 3340d3c6b0, 6c83ecdd93 (fix(release): REL004 reports unmarked literals as Unresolved, registers the rule, adds cut). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:03:45Z"
+actor = "lognd"
+rev = 1
