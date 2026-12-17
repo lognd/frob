@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "work landed in commit 23b11bc442 (ancestor of origin/dev-next); hygiene sweep"
+at = "2026-12-17T23:49:18Z"
+actor = "lognd"
+rev = 1
