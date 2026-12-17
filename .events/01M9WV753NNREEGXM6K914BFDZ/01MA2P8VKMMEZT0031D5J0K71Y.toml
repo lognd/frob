@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: e88231c87b (fix(evidence): nextest evidence refuses a failed build (compile or link error) instead of ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:04:39Z"
+actor = "lognd"
+rev = 1
