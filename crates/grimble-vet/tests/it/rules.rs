@@ -84,7 +84,7 @@ impl VetHost for Fixed {
 
 #[test]
 fn every_rule_binds_to_a_host() {
-    // frob:tests crates/grimble-vet/src/rules/mod.rs::bind
+    // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     assert_eq!(grimble_vet::rules::bind::<Fixed>().len(), 8);
     assert_eq!(grimble_vet::rules::METAS.len(), 8);
 }

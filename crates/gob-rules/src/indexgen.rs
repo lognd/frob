@@ -428,13 +428,15 @@ mod tests {
         assert!(text.contains(
             "gob_rules::rule_set! {\n    cov001 Cov001 File,\n    cov002 Cov002 Repo,\n}"
         ));
-        assert!(text.contains("Catalog: gob_rules::RuleSet<P>,"));
         assert!(text.contains("fn rules_index_is_fresh()"));
         // the module must be named `tests` so DEAD001's test-unit heuristic sees test code
         assert!(text.contains("#[cfg(test)]\nmod tests {"));
-        assert!(text.contains("renamed: &[],"));
+        assert!(text.contains("gob_rules::rule_crate!(&[], &[]);"));
         assert!(text.is_ascii());
-        assert!(render(&rules, true).contains("renamed: retired::RENAMED,"));
+        assert!(
+            render(&rules, true)
+                .contains("gob_rules::rule_crate!(retired::RENAMED, retired::RETIRED);")
+        );
     }
 
     #[test]

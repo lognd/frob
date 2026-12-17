@@ -27,7 +27,7 @@ impl LedgerHost for Stub {
     }
 }
 
-// frob:tests crates/frob-release/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule() {
     let rules = frob_release::rules::bind::<Stub>();

@@ -77,7 +77,7 @@ fn the_stub_host_answers_lease_questions() {
     assert!(Stub.landed_design().is_none());
 }
 
-// frob:tests crates/frob-pm/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_relay_per_pm_rule() {
     assert_eq!(frob_pm::rules::bind::<Stub>().len(), 9);

@@ -447,7 +447,7 @@ fn coverage_fires_on_mostly_literal_styling_and_is_quiet_on_tokens_part_3() {
     assert!(run::<Craft012>(CSS, "", None).is_empty());
 }
 
-// frob:tests crates/crunk-rules/src/rules/mod.rs::INDEX
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn every_rule_has_a_registry_entry_and_a_documentation_page() {
     let defs = [

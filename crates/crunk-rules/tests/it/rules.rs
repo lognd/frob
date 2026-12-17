@@ -593,7 +593,7 @@ fn lint_turns_off_a_rule_or_family_outside_the_catalog_and_keeps_other_severitie
     }
 }
 
-// frob:tests crates/crunk-rules/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_bound_rule_per_declaration() {
     let bound = crunk_rules::rules::bind::<dyn crunk_rules::CrunkHost>();

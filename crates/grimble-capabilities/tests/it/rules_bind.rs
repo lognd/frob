@@ -12,7 +12,7 @@ impl PackHost for Stub {
     }
 }
 
-// frob:tests crates/grimble-capabilities/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule() {
     let rules = grimble_capabilities::rules::bind::<Stub>();

@@ -1,7 +1,7 @@
 //! Rule binding of the frob-lease crate against any host (`ScopeHost` is blanket-implemented).
 // frob:ticket 01M6H40PZZE3V5ZA9DD3T6JNG5
 
-// frob:tests crates/frob-lease/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 // frob:tests crates/gob-rules/src/rule_set.rs::RuleSet
 // frob:tests crates/gob-rules/src/rule_set.rs::Hosted
 #[test]

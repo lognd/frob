@@ -81,7 +81,7 @@ fn a_ledger_file_link_is_reported_without_a_span_or_a_fix() {
     assert!(found.iter().all(|f| f.span.is_none() && f.fix.is_none()));
 }
 
-// frob:tests crates/frob-obligations/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule() {
     let rules = frob_obligations::rules::bind::<Stub>();

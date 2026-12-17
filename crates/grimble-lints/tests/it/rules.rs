@@ -191,7 +191,7 @@ impl grimble_lints::host::PathHost for Fixed {
 
 #[test]
 fn host_binds_and_converts() {
-    // frob:tests crates/grimble-lints/src/rules/mod.rs::bind
+    // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-lints/src/host.rs::PathHost.path_subjects_of
     // frob:tests crates/grimble-lints/src/host.rs::UnityHost.unity_subjects_of
     // frob:tests crates/grimble-lints/src/host.rs::ErrHost.err_subjects_of

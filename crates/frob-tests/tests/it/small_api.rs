@@ -64,7 +64,7 @@ fn register_mut_adds_the_test_verb_in_place() {
     assert!(after.contains("\"test\""), "{after}");
 }
 
-// frob:tests crates/frob-tests/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule() {
     let rules = frob_tests::rules::bind::<Stub>();

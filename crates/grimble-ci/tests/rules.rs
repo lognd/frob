@@ -194,7 +194,7 @@ impl grimble_ci::host::CiHost for Fixed {
 
 #[test]
 fn host_binds_and_converts() {
-    // frob:tests crates/grimble-ci/src/rules/mod.rs::bind
+    // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-ci/src/host.rs::CiHost.ci_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
     assert_eq!(grimble_ci::rules::bind::<Fixed>().len(), 21);

@@ -54,7 +54,7 @@ fn the_stub_doctor_reports_its_failure_text() {
     );
 }
 
-// frob:tests crates/frob-ledger/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_tick_rule_for_a_ledger_host() {
     assert_eq!(frob_ledger::rules::bind::<Stub>().len(), 5);

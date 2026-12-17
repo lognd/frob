@@ -103,7 +103,7 @@ struct Stub;
 impl grimble_model::host::MdlHost for Stub {}
 
 #[test]
-// frob:tests crates/grimble-model/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 fn bind_yields_one_rule_per_declared_rule() {
     assert_eq!(
         grimble_model::rules::bind::<Stub>().len(),

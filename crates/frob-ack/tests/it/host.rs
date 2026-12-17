@@ -38,7 +38,7 @@ fn the_digest_is_stable_and_follows_the_repository_content() {
     assert_ne!(one.digest(), other.digest());
 }
 
-// frob:tests crates/frob-ack/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule() {
     let rules = frob_ack::rules::bind::<Stub>();

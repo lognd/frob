@@ -92,7 +92,7 @@ fn graph_document_exports_a_declared_flow_as_an_edge_between_its_nodes() {
     assert_eq!(edges[0]["to"], "node/b");
 }
 
-// frob:tests crates/grimble-check/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_rule_per_declared_rule_for_the_grimble_product() {
     let bound = grimble_check::rules::bind::<grimble_check::GrimbleInputs>();
