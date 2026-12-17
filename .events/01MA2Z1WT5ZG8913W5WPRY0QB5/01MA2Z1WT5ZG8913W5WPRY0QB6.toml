@@ -1,0 +1,12 @@
+kind = "create"
+title = "verbs cohesion risk: repos with the old git merge driver need frob init --fix-driver, surface it in doctor and the release notes"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+acceptance = ["frob doctor flags an old merge driver with the remedy frob init --fix-driver, and the changelog fragment says so"]
+body = "Risk note from the feat/verbs-v2-v5 builder."
+at = "2026-12-17T21:38:10Z"
+actor = "lognd"
+rev = 1
