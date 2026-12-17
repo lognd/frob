@@ -2,7 +2,8 @@
 id = "01M8M95F78MBD11RNY2XJEC900"
 title = "Release prep: notice fragment, release notes over 125k, README/crunk PyPI text, crate name reservation docs"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
