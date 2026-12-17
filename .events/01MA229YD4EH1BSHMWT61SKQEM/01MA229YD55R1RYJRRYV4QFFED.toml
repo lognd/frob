@@ -1,0 +1,9 @@
+kind = "create"
+title = "vmodel slice 4c: automatic static item of a noflow claim; an edge in either direction defeats it, a declared flow withdraws it"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-17T13:15:45Z"
+actor = "lognd"
+rev = 1
