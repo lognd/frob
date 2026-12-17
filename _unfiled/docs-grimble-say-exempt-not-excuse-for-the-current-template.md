@@ -2,7 +2,8 @@
 id = "01M9YCZW2MYYCRHBYHDB84B57R"
 title = "docs(grimble): say exempt, not excuse, for the current template clause (sweep)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
