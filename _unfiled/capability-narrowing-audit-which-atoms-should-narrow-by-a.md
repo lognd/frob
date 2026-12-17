@@ -2,7 +2,8 @@
 id = "01M9ZPGA34GV9C9S3SH8FJ34RE"
 title = "Capability narrowing audit: which atoms should narrow by a statically determined argument (docs/design/grimble/capability-narrowing-audit.md)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
