@@ -2,7 +2,8 @@
 id = "01M9Z2KWK2VX1S5T1RR8WHXWGG"
 title = "grimble-model: a certificate premise carries all its reasons (ordered, deduplicated); corpus certificate line matches any"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
