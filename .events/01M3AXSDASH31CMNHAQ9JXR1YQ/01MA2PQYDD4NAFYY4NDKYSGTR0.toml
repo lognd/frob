@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Id collision (E0 hygiene pass, 2026-12-17): the rule ids this family's tickets name (STORE102-305 and SYSDESIGN1xx-5xx) collide with rule ids already shipped (for example shipped STORE101-105 is the redis-keys and call-shape pack, while the ticket SYSDESIGN101 is tier-1 availability). Ticket titles were NOT renumbered. The ids must be reassigned (or the shipped ids checked) before any ticket in this family is dispatched; the stale blocked-by links on the done blockers were removed in the same pass."
+at = "2026-12-17T19:12:55Z"
+actor = "lognd"
+rev = 1
