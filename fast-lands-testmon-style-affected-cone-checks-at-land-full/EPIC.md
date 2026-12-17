@@ -4,10 +4,9 @@ title = "Fast lands: testmon-style affected-cone checks at land, full check and 
 type = "epic"
 category = "todo"
 priority = "medium"
-points = 13
 reporter = "lognd"
 created = "2026-10-09T16:44:21Z"
-updated = "2026-10-09T16:44:21Z"
+updated = "2026-12-17T23:54:53Z"
 
 [[acceptance]]
 text = "Given a code ticket touching one crate, when it lands, then only the affected cone is checked (rules, scoped cargo stages, gated gen check, scoped siblings) and the land takes under 60 s on this repository; the full check runs on CI for the land commit"
