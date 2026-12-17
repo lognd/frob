@@ -2,7 +2,8 @@
 id = "01M98SCEW7ZXMTYW8G9WTVTJP7"
 title = "docs: why cards for frob (docs/why/frob.md) and the docs/why index"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
