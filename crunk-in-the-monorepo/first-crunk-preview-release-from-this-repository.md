@@ -16,10 +16,6 @@ idempotency_key = "crunk-plan-release"
 labels = ["area:crunk"]
 scope = ["frob.toml", "changelog.d/**", "docs/crunk/release.md"]
 
-[[links]]
-kind = "blocked-by"
-target = "01M43AVMAY5VB8K1885CDYEYV6"
-
 [[acceptance]]
 text = "Given the milestone, when `frob release status` runs, then every criterion is bound and ready"
 bound = false
