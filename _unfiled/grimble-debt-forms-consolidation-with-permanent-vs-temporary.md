@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T15:40:58Z"
-updated = "2026-12-17T19:00:46Z"
+updated = "2026-12-17T19:00:47Z"
 labels = ["no-criteria"]
 +++
 
