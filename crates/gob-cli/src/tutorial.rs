@@ -356,6 +356,33 @@ mod tests {
     const FIRST: &str = "---\nid: first\ntitle: First\nstatus: built\nnext: other | Other\n---\n\nWhy.\n\n```sh\nx check\n```\n";
     const FILES: &[TopicFile] = &[("menu", MENU), ("first", FIRST)];
 
+    /// A context with a pinned clock and a private environment, as a verb sees it.
+    fn test_ctx() -> Context {
+        Context {
+            cwd: std::path::PathBuf::from("."),
+            color: gob_diagnostics::ColorChoice::Never,
+            json: true,
+            verbosity: 0,
+            format: crate::context::FormatChoice::Json,
+            quiet: false,
+            dry_run: false,
+            audience: gob_rules::Audience::Agent,
+            clock: std::sync::Arc::new(gob_time::SystemClock::pin()),
+            env: crate::env::Env::process(),
+        }
+    }
+
+    // frob:tests crates/gob-cli/src/tutorial.rs::tutorial
+    #[test]
+    fn the_verb_entry_point_serves_the_menu_a_topic_and_refuses_an_unknown_id() {
+        let ctx = test_ctx();
+        let menu = tutorial(&ctx, "x", FILES, None).expect("menu");
+        assert!(matches!(menu.data, TutorialData::Menu(_)));
+        let topic = tutorial(&ctx, "x", FILES, Some("first")).expect("topic");
+        assert!(matches!(topic.data, TutorialData::Topic(_)));
+        assert!(tutorial(&ctx, "x", FILES, Some("nope")).is_err());
+    }
+
     // frob:tests crates/gob-cli/src/tutorial.rs::pick
     #[test]
     fn no_topic_prints_the_menu_with_one_command_per_topic() {

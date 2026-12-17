@@ -1,7 +1,8 @@
 # The canonical order `grimble fmt` enforces
 
-Status: adopted (owner decision 2026-12-17). Ticket 01MA2F1V97T4VZ1C1FVV57PKD3. Normative for the printer in
-`crates/grimble-model/src/fmt.rs` and `fmt/order.rs`; the guarantees (idempotent, digest-preserving) stay in
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** partial (owner decision 2026-12-17, ticket 01MA2F1V97T4VZ1C1FVV57PKD3)
+
+Normative for the printer in `crates/grimble-model/src/fmt.rs` and `fmt/order.rs`; the guarantees (idempotent, digest-preserving) stay in
 [code-model.md 9.3](../shared/code-model.md#93-what-grimble-fmt-guarantees).
 
 `grimble fmt` normalises a file between blocks (declaration order) and inside blocks (clause order, spacing,

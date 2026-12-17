@@ -127,3 +127,24 @@ fn a_retry_marks_the_steps_it_repeats() {
         facts.repeated
     );
 }
+
+// frob:tests crates/grimble-model/src/plan_check.rs::scenario_errors
+#[test]
+fn a_typed_scenario_is_keyed_by_its_anchor_with_its_error_set() {
+    let src = format!(
+        "{HEAD}system s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> system.pay -> end ok;\n  }}\n}}\n"
+    );
+    let mf = ModelFiles::new().with_file("design/m.grmb", src);
+    let root = load_roots(&mf).remove(0);
+    let idx = grimble_model::model::Index::build(&root);
+    let errors = grimble_model::plan_check::scenario_errors(&idx);
+    let facts = grimble_model::plan_check::plan_facts(&idx);
+    assert_eq!(
+        errors.keys().collect::<Vec<_>>(),
+        facts.errors.keys().collect::<Vec<_>>()
+    );
+    assert!(
+        errors.values().all(|e| e.error_set.is_empty()),
+        "a scenario that only ends ok has an empty error set: {errors:?}"
+    );
+}
