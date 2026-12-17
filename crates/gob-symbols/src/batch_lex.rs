@@ -451,7 +451,7 @@ impl Reader<'_> {
     /// The redirection at the cursor, if one starts here.
     fn redirect(&mut self) -> Option<Redirect> {
         let start = self.i;
-        let digit = self.peek().filter(u8::is_ascii_digit).is_some();
+        let digit = self.peek().is_some_and(|c| c.is_ascii_digit());
         let at = if digit { self.i + 1 } else { self.i };
         let op_byte = *self.b.get(at).filter(|c| matches!(c, b'>' | b'<'))?;
         let mut end = at + 1;

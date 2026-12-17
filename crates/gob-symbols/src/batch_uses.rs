@@ -102,10 +102,11 @@ fn shown(words: &[Word]) -> String {
 /// `echo(`, `cd..`, `dir/b`), else the word itself.
 fn glued_internal(lower: &str) -> &str {
     for (cmd, tails) in [("echo", ".:(;,=+[]/\\"), ("cd", ".\\/"), ("dir", "/")] {
-        if let Some(rest) = lower.strip_prefix(cmd) {
-            if rest.starts_with(|c: char| tails.contains(c)) {
-                return cmd;
-            }
+        let glued = lower
+            .strip_prefix(cmd)
+            .is_some_and(|rest| rest.starts_with(|c: char| tails.contains(c)));
+        if glued {
+            return cmd;
         }
     }
     lower
@@ -125,11 +126,9 @@ fn values(words: &[Word]) -> Vec<Option<String>> {
 impl Cx<'_> {
     /// The one-based line of byte offset `at`.
     fn line(&self, at: usize) -> u32 {
-        let n = self.src.as_bytes()[..at.min(self.src.len())]
-            .iter()
-            .filter(|c| **c == b'\n')
-            .count();
-        u32::try_from(n + 1).unwrap_or(u32::MAX)
+        let upto = &self.src.as_bytes()[..at.min(self.src.len())];
+        let lines = upto.split(|c| *c == b'\n').count();
+        u32::try_from(lines).unwrap_or(u32::MAX)
     }
 
     fn push(&mut self, at: usize, path: &str, spelled: String, computed: bool) {
@@ -440,15 +439,14 @@ impl Cx<'_> {
             return;
         };
         let program = &args[at];
-        match program.literal() {
-            Some(p) => self.spawned(program, &p, &args[at + 1..]),
-            None => {
-                let reason = format!(
-                    "start {}: start of a program built at run time",
-                    shown(args)
-                );
-                self.poison(name.start, reason);
-            }
+        if let Some(p) = program.literal() {
+            self.spawned(program, &p, &args[at + 1..]);
+        } else {
+            let reason = format!(
+                "start {}: start of a program built at run time",
+                shown(args)
+            );
+            self.poison(name.start, reason);
         }
     }
 
