@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: e02080c3e9 (feat(grimble-bind): owner levels: a goal under an actor owes nothing, a scenario arm is co). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:05:34Z"
+actor = "lognd"
+rev = 1
