@@ -4,11 +4,10 @@ title = "Docs overhaul: coherent, current, navigable documentation set"
 type = "epic"
 category = "todo"
 priority = "medium"
-points = 1
 parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "lognd"
 created = "2026-10-31T02:08:08Z"
-updated = "2026-12-17T19:35:17Z"
+updated = "2026-12-17T23:55:01Z"
 idempotency_key = "docs-overhaul-epic"
 
 [[acceptance]]
