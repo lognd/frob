@@ -81,6 +81,7 @@ const COVERAGE_HELP: &str = "Coverage: crunk judges design tokens (crunk.toml pa
 // frob:ticket 01M963KZVFZHWGSBY45G8CFCYM
 /// The crunk-only `check --gate` and `check --report` flags.
 #[derive(Debug, Clone, gob_cli::clap::Args)]
+#[allow(clippy::struct_excessive_bools)]
 #[command(about = None, long_about = None, after_help = COVERAGE_HELP)]
 struct GateArgs {
     #[arg(

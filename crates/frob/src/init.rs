@@ -101,6 +101,7 @@ const GIT_TIMEOUT: Duration = Duration::from_secs(10);
     dry_run,
     exits(ok, refused, usage, internal)
 )]
+#[allow(clippy::struct_excessive_bools)]
 pub struct Init {
     /// Exact merge driver command to write, overriding the resolved one.
     driver_command: Option<String>,
@@ -939,6 +940,7 @@ fn ensure_freshness_hooks(repo: &Repo, remove: bool, dry_run: bool) -> Result<St
 /// `Init` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
+#[allow(clippy::struct_excessive_bools)]
 struct InitArgs {
     #[arg(
         long = "driver-command",
@@ -1002,6 +1004,7 @@ impl Command for Init {
     }
 
     // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+    #[allow(clippy::too_many_lines)]
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let located = Located::discover(&ctx.cwd);
         let repo = located.require_repo()?;

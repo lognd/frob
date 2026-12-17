@@ -71,6 +71,7 @@ pub(crate) fn canonical(bytes: &[u8]) -> Result<String, String> {
     let mut text = serde_json::to_string_pretty(&sorted(value)).map_err(|e| e.to_string())?;
     text.push('\n');
     let crlf = bytes.windows(2).filter(|w| *w == b"\r\n").count();
+    #[allow(clippy::naive_bytecount)]
     let lf = bytes.iter().filter(|&&b| b == b'\n').count() - crlf;
     Ok(if crlf > lf {
         text.replace('\n', "\r\n")

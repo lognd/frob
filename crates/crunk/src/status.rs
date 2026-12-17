@@ -251,7 +251,7 @@ fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
         let lock_path = crunk_check::review::lock_path(&root);
         let mut lock =
             gob_lock::LockFile::load(&lock_path).map_err(|e| StatusError::Load(e.to_string()))?;
-        let subject = format!("screen/{}", id);
+        let subject = format!("screen/{id}");
         let recorded = lock.ready.get(&subject).map(|e| e.hash.clone());
         let screen_path = root.join(&file.path);
         let states: Vec<&str> = file.screen.states.iter().map(|s| s.id.as_str()).collect();

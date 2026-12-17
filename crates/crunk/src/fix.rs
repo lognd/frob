@@ -39,6 +39,9 @@ pub struct FixData {
 
 // frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
 /// Apply (or with `dry_run` only compute) the machine-applicable fixes under `root`.
+///
+/// # Errors
+/// A [`Refusal`] when the fix engine fails.
 pub fn apply(root: &Path, dry_run: bool) -> Result<FixData, Refusal> {
     let report = crate::fix_engine::run(root, dry_run).map_err(|e| {
         tracing::warn!(error = %e, "fix pass failed");
