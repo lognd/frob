@@ -4,11 +4,10 @@ title = "Epic: repository organization and naming convention (org audit)"
 type = "epic"
 category = "todo"
 priority = "high"
-points = 1
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-28T16:12:29Z"
-updated = "2026-12-17T19:23:52Z"
+updated = "2026-12-17T23:55:00Z"
 
 [[acceptance]]
 text = "every step of the org audit migration plan is landed or recorded as dropped with a reason"
