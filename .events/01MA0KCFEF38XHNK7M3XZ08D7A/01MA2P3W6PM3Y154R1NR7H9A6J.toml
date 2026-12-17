@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 5591145af4 (perf(land): the ticket check asks the sibling what the head check asks, so the head check ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:57Z"
+actor = "lognd"
+rev = 1
