@@ -326,6 +326,8 @@ jobs:
         run: bash .github/scripts/ensure-ledger-refs.sh
       - name: frob doctor (self-hosted, frob v2 built from this tree)
         run: cargo dev ci --step doctor
+      - name: frob ticket doctor (ratchet against ticket-doctor-baseline.toml)
+        run: cargo dev ci --step ticket-doctor
       - name: frob check
         run: cargo dev ci --step check
       - name: "frob test selection (dry run, CI holds no lease)"

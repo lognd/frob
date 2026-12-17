@@ -188,7 +188,18 @@ impl Ledger {
             });
         }
         match self.list(&crate::index::ListFilter::default()) {
-            Ok(all) => report.issues.extend(points_mismatch_issues(&all)),
+            Ok(all) => {
+                report.issues.extend(points_mismatch_issues(&all));
+                report
+                    .issues
+                    .extend(crate::doctor_open::closable_epic_issues(&all));
+                match self.all_edges() {
+                    Ok(edges) => report
+                        .issues
+                        .extend(crate::doctor_open::done_blocker_issues(&all, &edges)),
+                    Err(e) => tracing::warn!(error = %e, "doctor skipped the done-blocker check"),
+                }
+            }
             Err(e) => tracing::warn!(error = %e, "doctor skipped the points rollup check"),
         }
         tracing::info!(

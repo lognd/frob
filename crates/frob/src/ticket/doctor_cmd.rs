@@ -13,6 +13,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::branch_cmd::{ensure_ticket_branch, ticket_branch_missing};
+use super::doctor_gate as gate;
 use super::{cli_err, open, terminal_lease};
 use crate::config::FrobConfig;
 use crate::milestone_cmd::pm_err;
@@ -94,6 +95,8 @@ impl From<PmIssue> for PmIssueView {
 )]
 pub struct TicketDoctor {
     fix: bool,
+    ratchet: bool,
+    update_baseline: bool,
 }
 
 /// The flags of `ticket doctor`, declared once.
@@ -105,6 +108,16 @@ struct DoctorArgs {
         help = "Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit"
     )]
     fix: bool,
+    #[arg(
+        long,
+        help = "CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows"
+    )]
+    ratchet: bool,
+    #[arg(
+        long,
+        help = "Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count"
+    )]
+    update_baseline: bool,
 }
 
 impl Command for TicketDoctor {
@@ -116,7 +129,11 @@ impl Command for TicketDoctor {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<DoctorArgs>(m)?;
-        Ok(Self { fix: a.fix })
+        Ok(Self {
+            fix: a.fix,
+            ratchet: a.ratchet,
+            update_baseline: a.update_baseline,
+        })
     }
 
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
@@ -130,6 +147,8 @@ impl Command for TicketDoctor {
             })
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
+        // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
+        report.issues.extend(gate::landed_open_issues(&ledger)?);
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {
@@ -175,6 +194,10 @@ impl Command for TicketDoctor {
         findings.extend(ledger.home_path_findings().map_err(cli_err)?);
         // frob:ticket 01M42EZ8J63P84XFKTR2GXRW72
         findings.extend(ledger.private_term_findings().map_err(cli_err)?);
+        let gated = self.gate(ctx, &report.issues, &pm.issues, &findings)?;
+        if gated {
+            findings.clear();
+        }
         let ok = report.issues.is_empty() && findings.is_empty() && pm.is_clean();
         let data = DoctorData {
             tickets: report.tickets,
@@ -200,6 +223,39 @@ impl Command for TicketDoctor {
 }
 
 impl TicketDoctor {
+    /// Apply `--update-baseline` and `--ratchet`; true when the ratchet held, so the known issues no longer fail the run.
+    // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
+    fn gate(
+        &self,
+        ctx: &Context,
+        issues: &[Issue],
+        pm: &[PmIssue],
+        findings: &[gob_rules::Finding],
+    ) -> Result<bool, CliError> {
+        if !self.ratchet && !self.update_baseline {
+            return Ok(false);
+        }
+        let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let rules: Vec<String> = findings.iter().map(|f| f.rule.to_string()).collect();
+        let codes = issues
+            .iter()
+            .map(|i| i.code.as_str())
+            .chain(pm.iter().map(|i| i.code))
+            .chain(rules.iter().map(String::as_str));
+        let now = gate::counts(codes);
+        if self.update_baseline {
+            gate::write_baseline(&root, &now)?;
+        }
+        if self.ratchet {
+            let base = gate::read_baseline(&root)?.unwrap_or_default();
+            let up = gate::grown(&now, &base);
+            if !up.is_empty() {
+                return Err(gate::ratchet_refusal(&up));
+            }
+        }
+        Ok(true)
+    }
+
     /// In orphan mode with no local ticket branch: create it under `--fix` (from origin when it has one), else refuse with the fix as the remedy.
     // frob:ticket 01M5CW03W58HQWBGDANP418XYE
     fn ensure_branch(ctx: &Context, fix: bool) -> Result<Option<String>, CliError> {

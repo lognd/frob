@@ -67,6 +67,7 @@ pub mod config;
 pub mod design; // frob:ticket 01M6BYKR12BCNQ3P3BR3J3AR58
 pub mod doc;
 pub mod doctor;
+pub mod doctor_open;
 pub mod error;
 pub mod event;
 pub mod fold;

@@ -685,6 +685,19 @@ pub fn steps_with(root: &Path, require_python: bool) -> Result<Vec<Step>, CiErro
             "doctor",
             &["run", "-p", "frob-cli", "--", "doctor"],
         ))),
+        // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
+        offloaded(linux(cargo(
+            "ticket-doctor",
+            &[
+                "run",
+                "-p",
+                "frob-cli",
+                "--",
+                "ticket",
+                "doctor",
+                "--ratchet",
+            ],
+        ))),
         offloaded(linux(sibling_check())),
         test_dry_run(),
         new_rule_proof(),
@@ -2087,6 +2100,7 @@ mod tests {
                 "docs",
                 "nextest",
                 "doctor",
+                "ticket-doctor",
                 "check"
             ]
         );

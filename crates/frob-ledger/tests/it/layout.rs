@@ -562,3 +562,44 @@ fn doctor_parses_each_ticket_card_once() {
         "one parse per card, not one in the scan and another in the bulk read"
     );
 }
+
+// frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
+// frob:tests crates/frob-ledger/src/doctor_open.rs::done_blocker_issues
+// frob:tests crates/frob-ledger/src/doctor_open.rs::closable_epic_issues
+#[test]
+fn the_doctor_flags_a_done_blocker_and_an_epic_whose_children_are_all_done() {
+    use frob_ledger::model::{Category, LinkKind, Outcome};
+    let (_dir, ledger) = fixture();
+    let new = |t: &str, ty: TicketType, parent: Option<TicketId>| {
+        let mut req = NewTicket::new(t, ty);
+        req.parent = parent;
+        ledger.new_ticket(req).expect("new").ticket.front.id
+    };
+    let epic = new("An epic", TicketType::Epic, None);
+    let blocker = new("Blocker", TicketType::Task, Some(epic));
+    let blocked = new("Blocked", TicketType::Task, Some(epic));
+    ledger
+        .link(blocked, LinkKind::BlockedBy, blocker)
+        .expect("link");
+    assert!(ledger.doctor(false).expect("doctor").is_clean());
+    ledger
+        .transition(blocker, Category::Done, Some(Outcome::Done), None)
+        .expect("done");
+    let report = ledger.doctor(false).expect("doctor");
+    let codes: Vec<(&str, TicketId)> = report
+        .issues
+        .iter()
+        .map(|i| (i.code.as_str(), i.ticket))
+        .collect();
+    assert_eq!(codes, [("E-DOCTOR-DONE-BLOCKER", blocked)], "{report:?}");
+    ledger
+        .transition(blocked, Category::Done, Some(Outcome::Done), None)
+        .expect("done");
+    let report = ledger.doctor(false).expect("doctor");
+    let codes: Vec<(&str, TicketId)> = report
+        .issues
+        .iter()
+        .map(|i| (i.code.as_str(), i.ticket))
+        .collect();
+    assert_eq!(codes, [("E-DOCTOR-EPIC-CLOSABLE", epic)], "{report:?}");
+}
