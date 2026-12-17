@@ -4,11 +4,10 @@ title = "admission and rate limiting (SYSDESIGN201+)"
 type = "task"
 category = "todo"
 priority = "low"
-points = 5
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:12:56Z"
+updated = "2026-12-17T23:54:43Z"
 aliases = ["T-6495"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
