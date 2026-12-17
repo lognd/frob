@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 123168de26, 02ae342d30, 3168cc151b (fix(grimble-bind): drop the duplicate decided_hint the experimental merge brought in (tick). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:29Z"
+actor = "lognd"
+rev = 1
