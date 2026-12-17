@@ -402,7 +402,7 @@ tune performance (thread counts, cache sizes) are not materialized.
 - `frob serve` (MCP via rmcp, HTTP for the GUI in cli-contract.md) exposes the
   same handlers with a warm db; the tool list is generated from the
   same `#[derive(Command)]` metadata so CLI and MCP cannot drift.
-  grimble exposes its own `serve --mcp` (module `grimble::serve_tools`: read-only
+  grimble exposes its own `serve` (module `grimble::serve_tools`: read-only
   `check`, `graph` and `explore`, token in `params._meta.token` on every request,
   announced once on stderr; synchronous stdio until tokio/rmcp are
   vendored); crunk has no MCP server.

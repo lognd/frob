@@ -429,7 +429,7 @@ stages that feed them (section 4.2.5).
 
 All three are standalone binaries with their own config file
 (`frob.toml`, `grimble.toml`, `crunk.toml`), their own `check`, and
-their own release tag; frob and grimble expose `serve --mcp`, crunk has
+their own release tag; frob and grimble expose `serve`, crunk has
 no MCP server. frob is additionally the orchestrator: `frob check` runs
 sibling checks in-process when built with the `bundle` feature or by
 invoking the sibling binary's `--json` when installed separately (one of
@@ -515,7 +515,7 @@ existing crate it marks the one capability as not yet built.
 | frob-check | orchestration of frob's families plus sibling products over gob-check, selection, `--ticket` scoping, id maps for `[[check.tool]]` (the tool-output parsers live in gob-check `tool_parse.rs`), `status` |
 | frob-gh | **Status: planned** (no crate; Milestone 2 or later, D36). GitHub over HTTPS: PR for a land, CI status, releases, issue import |
 | frob-hook | **Status: planned as a crate.** Built today as the `frob agent hook <event>` verb inside the `frob` binary crate (`agent_hook_cmd.rs`), with no separate `frob-hook` crate. Guards for agent harnesses; `pre-tool` invokes `grimble vet --hook` as a sibling spawn |
-| frob-serve | **Status: planned as a crate.** `frob serve [--mcp]` (MCP over stdio) is built inside the `frob` binary on gob-serve through gob-cli; the HTTP API and the GUI SPA (cli-contract.md) are planned (Milestone 2 or later, D36) |
+| frob-serve | **Status: planned as a crate.** `frob serve` (MCP over stdio) is built inside the `frob` binary on gob-serve through gob-cli; the HTTP API and the GUI SPA (cli-contract.md) are planned (Milestone 2 or later, D36) |
 | frob-doc | `frob doc remap`: the `docs/MOVED.toml` relocation map and the rewrite of citations that point at moved docs |
 | frob-docgen | runs the gob-dev generator linked with frob, which keeps gob-dev free of frob crates |
 | frob-metrics | velocity, capacity, points remaining, throughput, cycle and lead-time percentiles and log-normal cost per point, as pure functions (used by frob-land and the frob binary) |

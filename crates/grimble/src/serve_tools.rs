@@ -1,4 +1,4 @@
-//! `grimble serve --mcp`: grimble's design queries as read-only MCP tools on [`gob_serve`].
+//! `grimble serve`: grimble's design queries as read-only MCP tools on [`gob_serve`].
 //!
 //! Three tools are offered, `check` (the `gob.sibling/1` document of a model check), `graph`
 //! (the model entities as nodes and the binding relation as edges) and `explore` (one node with

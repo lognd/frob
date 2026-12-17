@@ -2,7 +2,7 @@
 //!
 //! The generic `serve` verb of `gob-cli` has no token; grimble overrides it here with
 //! [`crate::serve_tools::launch`] so every request must present the per-launch token (D29). Every
-//! spelling of the verb is taken, so there is no tokenless way in: `serve`, `serve --mcp` and
+//! spelling of the verb is taken, so there is no tokenless way in: `serve` and
 //! any global flag (`--cwd DIR`, `--json`, ...) ahead of the verb. Only `serve --schema` and
 //! `serve --help` fall through to the generic root, which prints and never serves.
 

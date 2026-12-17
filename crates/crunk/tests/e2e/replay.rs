@@ -90,13 +90,16 @@ fn files_under(dir: &Path) -> BTreeSet<String> {
     out
 }
 
-/// The Rust argv for a Python argv: `tokens --format X` is `--target X` (`--format` is global).
+/// The Rust argv for a Python argv: `query --rule X` is `--only X`; `tokens --format X` is `--target X` (`--format` is global).
 fn translate(argv: &[String]) -> Vec<String> {
     let tokens = argv.first().is_some_and(|a| a == "tokens");
+    let query = argv.first().is_some_and(|a| a == "query");
     argv.iter()
         .map(|a| {
             if tokens && a == "--format" {
                 "--target".to_owned()
+            } else if query && a == "--rule" {
+                "--only".to_owned()
             } else {
                 a.clone()
             }

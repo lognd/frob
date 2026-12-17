@@ -316,7 +316,10 @@ fn init_agent_writes_project_settings_idempotently() {
     let settings = dir.path().join(".claude/settings.json");
     let v: Value =
         serde_json::from_slice(&std::fs::read(&settings).expect("settings")).expect("json");
-    assert_eq!(v["mcpServers"]["frob"]["args"][1], "--mcp");
+    assert_eq!(
+        v["mcpServers"]["frob"]["args"],
+        serde_json::json!(["serve"])
+    );
     assert!(json(&first).to_string().contains("agent_settings"));
     let bytes = std::fs::read(&settings).expect("settings");
     let second = frob(dir.path(), &["init", "--agent"]);

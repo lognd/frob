@@ -7,6 +7,8 @@
 
 // frob:ticket 01M43ATCZXK3B3952GGEBT1ASJ
 
+// frob:ticket 01MA2H7T75207KY3JQ4XHREDH7
+
 use std::path::PathBuf;
 
 use crunk_query::{
@@ -47,7 +49,6 @@ pub struct Query {
     threshold: Option<String>,
     rule: Option<String>,
     path: Option<String>,
-    no_cache: bool,
 }
 
 /// One finding row of `query violations`.
@@ -130,18 +131,13 @@ struct QueryArgs {
         value_name = "RULE",
         help = "violations: keep one rule id or family"
     )]
-    rule: Option<String>,
+    only: Option<String>,
     #[arg(
         long,
         value_name = "GLOB",
         help = "violations: keep paths matching this glob"
     )]
     path: Option<String>,
-    #[arg(
-        long = "no-cache",
-        help = "Accepted for parity; queries always ingest fresh"
-    )]
-    no_cache: bool,
 }
 
 /// What every crunk read verb loads: the root, the spec, the ingested styles and the tokens.
@@ -217,15 +213,14 @@ impl Command for Query {
             kind: a.kind,
             arg: a.arg,
             threshold: a.threshold,
-            rule: a.rule,
+            rule: a.only,
             path: a.path,
-            no_cache: a.no_cache,
         })
     }
 
     // frob:ticket 01M9PTHP9G0BQR7WA1SR8PCSXC
     fn run(&self, ctx: &Context) -> Outcome<QueryData> {
-        tracing::debug!(kind = %self.kind, no_cache = self.no_cache, "query");
+        tracing::debug!(kind = %self.kind, "query");
         let threshold = self.threshold()?;
         let name = self.name_arg();
         let loaded = load("query", ctx)?;
@@ -410,7 +405,7 @@ impl Query {
         Ok(rows)
     }
 
-    /// Whether `--rule` and `--path` keep `row`.
+    /// Whether `--only` and `--path` keep `row`.
     fn keeps(&self, row: &ViolationRow) -> bool {
         let rule_ok = self.rule.as_deref().is_none_or(|rule| {
             row.rule.eq_ignore_ascii_case(rule)

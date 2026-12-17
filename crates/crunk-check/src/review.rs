@@ -534,7 +534,7 @@ impl std::fmt::Display for AckRefusal {
                 "`{s}` is not a subject that needs review (see `crunk review`)"
             ),
             Self::NotAReviewer(r) => write!(f, "{r} is not listed in [review] reviewers"),
-            Self::NoteRequired => write!(f, "a rejection needs --note"),
+            Self::NoteRequired => write!(f, "a rejection needs --reason"),
             Self::Nothing => write!(f, "no subject is stale or missing; nothing to ack"),
         }
     }

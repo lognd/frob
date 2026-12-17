@@ -55,7 +55,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | Verb | Use it when |
 |---|---|
 | `frob mirror run\|render\|alias\|recreate` | Mirroring tickets to an issue tracker. `run` lists what would be mirrored without calling the tracker, `render` prints one ticket's tracker-independent projection, `alias` records a tracker key (PROJ-123) so `ticket show` finds it, `recreate` replaces an issue the tracker deleted. Design: [../design/mirror/model.md](../design/mirror/model.md). |
-| `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--print` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
+| `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--dry-run` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
 | `frob plan` | Propose (or create) tickets for design entities that no live ticket implements. |
 | `frob tour`, `frob teach`, `frob profile` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
 | `frob trust` | Review untrusted packs; needs a terminal and a person. |

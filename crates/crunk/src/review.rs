@@ -7,6 +7,8 @@
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
 
+// frob:ticket 01MA2H7T75207KY3JQ4XHREDH7
+
 use std::io::IsTerminal;
 use std::path::Path;
 
@@ -182,7 +184,7 @@ struct AckArgs {
     )]
     subjects: Vec<String>,
     #[arg(
-        long = "all-stale",
+        long = "all",
         help = "Also record every subject whose review is missing or stale"
     )]
     all_stale: bool,
@@ -191,11 +193,11 @@ struct AckArgs {
         value_name = "VERDICT",
         value_parser = PossibleValuesParser::new(["approved", "rejected"]),
         default_value = "approved",
-        help = "The verdict to record; a rejection needs --note"
+        help = "The verdict to record; a rejection needs --reason"
     )]
     verdict: String,
-    #[arg(long, value_name = "TEXT", help = "A note stored with the entry")]
-    note: Option<String>,
+    #[arg(long, value_name = "TEXT", help = "The reason, stored with the entry")]
+    reason: Option<String>,
     #[arg(
         long = "non-interactive",
         help = "Record without a terminal; the entry says so"
@@ -216,7 +218,7 @@ impl Command for Ack {
             subjects: a.subjects,
             all_stale: a.all_stale,
             rejected: a.verdict == "rejected",
-            note: a.note,
+            note: a.reason,
             non_interactive: a.non_interactive,
         })
     }

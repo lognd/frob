@@ -11,10 +11,9 @@ use grimble::serve_mcp::{cwd_of, requested};
 // frob:tests crates/grimble/src/serve_mcp.rs::requested
 #[test]
 fn every_spelling_of_serve_is_taken() {
-    assert!(requested(&["serve", "--mcp"]));
-    assert!(requested(&["serve", "--json", "--mcp"]));
+    assert!(requested(&["serve", "--json"]));
     assert!(requested(&["serve"]));
-    assert!(requested(&["--cwd", "x", "serve", "--mcp"]));
+    assert!(requested(&["--cwd", "x", "serve"]));
     assert!(requested(&["--cwd=x", "serve"]));
     assert!(requested(&["--format", "json", "-vv", "serve"]));
     assert!(requested(&["--cwd", "serve", "serve"]));
@@ -23,7 +22,7 @@ fn every_spelling_of_serve_is_taken() {
 // frob:tests crates/grimble/src/serve_mcp.rs::requested
 #[test]
 fn other_verbs_and_serve_schema_or_help_are_not_taken() {
-    assert!(!requested(&["check", "--mcp"]));
+    assert!(!requested(&["check", "--json"]));
     assert!(!requested(&["check", "serve"]));
     assert!(!requested(&["--cwd", "serve", "check"]));
     assert!(!requested(&["serve", "--schema"]));
@@ -53,12 +52,10 @@ fn the_spawned_binary_gates_every_spelling_of_serve_on_the_token() {
     let ping = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}\n";
     for args in [
         vec![OsString::from("serve")],
-        vec![OsString::from("serve"), OsString::from("--mcp")],
         vec![
             OsString::from("--cwd"),
             dir.path().as_os_str().to_owned(),
             OsString::from("serve"),
-            OsString::from("--mcp"),
         ],
         vec![OsString::from("--json"), OsString::from("serve")],
     ] {

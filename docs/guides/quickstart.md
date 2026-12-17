@@ -60,7 +60,7 @@ The base branch (`main` here) is detected; `frob check` compares against it.
 frob init --agent
 ```
 
-writes `.claude/settings.json`: the frob MCP server (`frob serve --mcp`, under
+writes `.claude/settings.json`: the frob MCP server (`frob serve`, under
 `mcpServers.frob`) and a `permissions.allow` list for the read-only verbs
 (`ticket show|list|doable`, `lease list`, `board`, `check`, `stats`, `doctor`,
 `explain`, `config show`, `agent status`). It only merges: unrelated keys, other

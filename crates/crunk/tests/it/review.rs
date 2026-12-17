@@ -47,7 +47,7 @@ fn crunk(dir: &Path, args: &[&str]) -> (i32, String, String) {
 #[test]
 fn ack_without_a_terminal_and_without_non_interactive_refuses() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["ack", "--all-stale", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["ack", "--all", "--json"]);
     assert_ne!(code, 0, "{out} {err}");
     assert!(
         format!("{out}{err}").contains("E-ACK-NO-TTY"),

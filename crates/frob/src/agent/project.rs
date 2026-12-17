@@ -64,7 +64,7 @@ fn merge(path: &Path, settings: &mut Value) -> Result<bool, AgentError> {
     if !servers.contains_key(SERVER) {
         servers.insert(
             SERVER.to_owned(),
-            json!({"command": "frob", "args": ["serve", "--mcp"]}),
+            json!({"command": "frob", "args": ["serve"]}),
         );
         changed = true;
         tracing::info!("frob MCP server added to project settings");
@@ -130,7 +130,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert!(configure(dir.path(), false).unwrap());
         let v = read(dir.path());
-        assert_eq!(v["mcpServers"]["frob"]["args"], json!(["serve", "--mcp"]));
+        assert_eq!(v["mcpServers"]["frob"]["args"], json!(["serve"]));
         assert_eq!(allow(&v), READ_ALLOWLIST);
     }
 

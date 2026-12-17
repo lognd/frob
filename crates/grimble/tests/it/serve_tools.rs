@@ -1,4 +1,4 @@
-//! `grimble serve --mcp` over `grimble::serve_tools`: the tool list and the token gate, end to end.
+//! `grimble serve` over `grimble::serve_tools`: the tool list and the token gate, end to end.
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 

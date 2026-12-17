@@ -1,10 +1,12 @@
 //! `import dtcg` / `export dtcg`: move a W3C DTCG token file into and out of the project losslessly.
 //!
 //! `import dtcg INPUT` validates INPUT and stores the canonical document (default
-//! `design/tokens.dtcg.json`, or `--store`); `export dtcg` reads the store back and prints it, or
-//! writes it to `--out`. The two compose to the identity up to key order.
+//! `design/tokens.dtcg.json`, or `--out`); `export dtcg` reads the store back and prints it, or
+//! writes it to `--out`; `--from` names the store it reads. The two compose to the identity up to key order.
 
 // frob:ticket 01M4CXQYFA9ACDVWF4R62C50FH
+
+// frob:ticket 01MA2H7T75207KY3JQ4XHREDH7
 
 use std::path::{Path, PathBuf};
 
@@ -75,7 +77,7 @@ struct ImportArgs {
         value_name = "PATH",
         help = "Where to keep the document (default design/tokens.dtcg.json)"
     )]
-    store: Option<PathBuf>,
+    out: Option<PathBuf>,
 }
 
 /// `ExportDtcg` arguments.
@@ -85,9 +87,9 @@ struct ExportArgs {
     #[arg(
         long,
         value_name = "PATH",
-        help = "The stored document (default design/tokens.dtcg.json)"
+        help = "The stored document to read (default design/tokens.dtcg.json)"
     )]
-    store: Option<PathBuf>,
+    from: Option<PathBuf>,
     #[arg(long, value_name = "PATH", help = "Write here instead of printing")]
     out: Option<PathBuf>,
 }
@@ -103,7 +105,7 @@ impl Command for ImportDtcg {
         let a = gob_cli::parse::<ImportArgs>(m)?;
         Ok(Self {
             input: a.input,
-            store: a.store,
+            store: a.out,
         })
     }
 
@@ -132,7 +134,7 @@ impl Command for ExportDtcg {
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<ExportArgs>(m)?;
         Ok(Self {
-            store: a.store,
+            store: a.from,
             out: a.out,
         })
     }

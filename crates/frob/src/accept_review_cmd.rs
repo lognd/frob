@@ -8,6 +8,8 @@
 
 // frob:ticket 01M6BNZX417F7NT1CGXR8NFWKA
 
+// frob:ticket 01MA2H7T75207KY3JQ4XHREDH7
+
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -108,7 +110,7 @@ struct AcceptReviewArgs {
     )]
     path: String,
     #[arg(long, value_name = "TEXT", help = "Why the accept is approved")]
-    note: Option<String>,
+    reason: Option<String>,
     #[arg(long, help = "Review as an owner, who may review their own accept")]
     owner: bool,
 }
@@ -151,7 +153,7 @@ impl Command for AcceptReview {
         Ok(Self {
             rule: a.rule,
             path: a.path,
-            note: a.note,
+            note: a.reason,
             owner: a.owner,
         })
     }

@@ -409,23 +409,23 @@ macro_rules! rule_verbs {
 
     // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
 
-    /// Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--print` shows it without writing.
+    /// Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing.
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule new",
         product = $product,
+        dry_run,
         exits(ok, refused, usage, internal)
     )]
     pub struct RuleNew {
         id: String,
         location: String,
-        print: bool,
     }
 
     /// Output of `rule new`.
     #[derive(Debug, Clone, Serialize, JsonSchema)]
     pub struct RuleNewData {
-        /// Where the rule file is (or would be, under `--print`), relative to the workspace root.
+        /// Where the rule file is (or would be, under `--dry-run`), relative to the workspace root.
         pub path: String,
         /// True when the file was written.
         pub written: bool,
@@ -450,8 +450,6 @@ macro_rules! rule_verbs {
             help = "The code to build the rule from"
         )]
         location: String,
-        #[arg(long, help = "Show the scaffold without writing rules/ID.grl")]
-        print: bool,
     }
 
     impl Command for RuleNew {
@@ -466,7 +464,6 @@ macro_rules! rule_verbs {
             Ok(Self {
                 id: a.id,
                 location: a.location,
-                print: a.print,
             })
         }
 
@@ -478,7 +475,7 @@ macro_rules! rule_verbs {
             let rule = $crate::gob_plan::verbs::new::scaffold(&self.id, file, line, &source).map_err(usage)?;
             let root = $crate::workspace::locate_root($product, &ctx.cwd);
             let target = root.join(&rule.path);
-            if !self.print {
+            if !ctx.dry_run {
                 if target.exists() {
                     return Err(CliError::Usage(format!("{} already exists", rule.path)));
                 }
@@ -493,7 +490,7 @@ macro_rules! rule_verbs {
             }
             Ok(Payload::new(RuleNewData {
                 path: rule.path,
-                written: !self.print,
+                written: !ctx.dry_run,
                 from: rule.from,
                 snippet: rule.snippet,
                 text: rule.text,

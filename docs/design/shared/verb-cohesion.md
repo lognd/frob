@@ -120,6 +120,8 @@ frob registers 115 verbs, grimble 24, crunk 37 (leaf paths counted). 77 of frob'
 | V6 | Test: one table-driven test that registers every shared verb in each product and compares flag sets, exit codes and `--schema` shapes | 3 | V2 |
 | V7 | Generated reference gets a "shared verbs" page (one table, three columns) so scatter is visible | 2 | V2 |
 
+**Progress (2026-12-17).** V1 built except: `--prose`/`--mermaid`/`tokens --target` (they need the global `--format` to take view names, which today is json, text, md), `check --base/--ticket-scope` on grimble and crunk (the sibling contract has frob pass them, so they stay until a rule uses them), and frob `claim touch --note` (a status line, not a justification). `export dtcg --store` became `--from` because `--out` is its destination. V6 is `crates/frob/tests/it/shared_verbs.rs`: retired spellings, identical shared verbs, and a frozen table of the shared verbs that still diverge.
+
 Total 26. **Cheapest cut: V1 + V6 (6 points)**: the flag renames are mechanical and the comparison test freezes the result, so the scatter cannot return. V2 is the next 5 and removes most of the visible duplication.
 
 ## 7. Owner decisions (with defaults)

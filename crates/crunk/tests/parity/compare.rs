@@ -106,13 +106,16 @@ fn check_view(report: &Value, python: bool) -> Value {
     serde_json::json!({ "findings": rows })
 }
 
-/// The Rust argv for a Python argv: `tokens --format X` is `--target X` (`--format` is the global output format).
+/// The Rust argv for a Python argv: `query --rule X` is `--only X`; `tokens --format X` is `--target X` (`--format` is the global output format).
 pub fn translate(argv: &[String]) -> Vec<String> {
     let tokens = argv.first().is_some_and(|a| a == "tokens");
+    let query = argv.first().is_some_and(|a| a == "query");
     argv.iter()
         .map(|a| {
             if tokens && a == "--format" {
                 "--target".to_owned()
+            } else if query && a == "--rule" {
+                "--only".to_owned()
             } else {
                 a.clone()
             }

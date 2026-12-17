@@ -50,7 +50,7 @@ fn a_second_identity_records_a_review_in_the_lock() {
     git(dir.path(), &["config", "user.email", "rev@example.com"]);
     let (code, stdout, stderr) = gob_cli::run_for_test(
         &frob_cli::cli(),
-        &["accept-review", "DOC001", "a.rs", "--note", "fine"],
+        &["accept-review", "DOC001", "a.rs", "--reason", "fine"],
         dir.path(),
     );
     assert_eq!(code, 0, "{stdout}{stderr}");

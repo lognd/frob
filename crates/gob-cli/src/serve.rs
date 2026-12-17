@@ -12,6 +12,8 @@
 // frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
 // frob:ticket 01M9NMGBZ5P1QAF803MGXF50YB
 
+// frob:ticket 01MA2H7T75207KY3JQ4XHREDH7
+
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
@@ -83,23 +85,14 @@ impl ServeCmd {
     pub(crate) const VERB: &'static str = "serve";
 }
 
-/// `serve` flags.
-#[derive(Debug, Clone, clap::Args)]
-#[command(about = None, long_about = None)]
-struct ServeArgs {
-    #[arg(long, help = "Speak MCP over stdio (the default and only transport)")]
-    mcp: bool,
-}
-
 impl Command for ServeCmd {
     type Data = ();
 
     fn configure(cmd: clap::Command) -> clap::Command {
-        crate::augment::<ServeArgs>(cmd)
+        cmd
     }
 
-    fn from_matches(matches: &ArgMatches) -> Result<Self, CliError> {
-        crate::parse::<ServeArgs>(matches)?;
+    fn from_matches(_matches: &ArgMatches) -> Result<Self, CliError> {
         Ok(Self)
     }
 
