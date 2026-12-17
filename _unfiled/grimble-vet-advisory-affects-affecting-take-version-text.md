@@ -2,7 +2,8 @@
 id = "01M9YRZMK1KP3DTB1DP3MYG8X2"
 title = "grimble-vet: advisory affects/affecting take version text, drop semver"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
