@@ -127,6 +127,12 @@ pub enum PClauseKind {
     Sorry(Debt),
     /// `critical;` (goal variant, scenario, impl, page): its obligations need two kinds (evidence-strength.md 5).
     Critical,
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `never uses STEP, ...;` (actor): no scenario this actor triggers may contain the step (language-v3-exploration.md 4).
+    NeverUses(Vec<RefPath>),
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `survives REF, ...;` (goal leaf): the goal is met even when the named units are out (language-v3-exploration.md 5).
+    Survives(Vec<RefPath>),
     /// A clause that did not parse (MDL000 already reported).
     Hole(String),
 }
@@ -447,6 +453,11 @@ pub struct Chain {
     /// `via FLOW` written after the element at that index (0-based, tail element last);
     /// parsed and refused as not built (slice L7).
     pub vias: Vec<(usize, RefPath)>,
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `verified_by SEL, ...` written after an `end ok` or `end err(v)` terminal: the system-level
+    /// evidence of the path that ends there (language-v3-exploration.md 9). Each clause is a
+    /// [`PClauseKind::Verified`] with no pair.
+    pub end_evidence: Vec<PClause>,
     /// Whole chain span.
     pub span: Span,
 }

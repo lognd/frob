@@ -3,7 +3,7 @@
 // frob:ticket 01M4FDBAAEX7HMVM8H6VKN98M6
 // frob:ticket 01M6CFZKEKAJM0YF9FB5820W3Y
 
-use crate::ast::{Ident, RefPath, Spanned};
+use crate::ast::{Ident, Item, RefPath, Spanned};
 use crate::keywords::is_planning_word;
 use crate::lex::{Punct, Tok};
 use crate::plan::{
@@ -21,7 +21,6 @@ enum Host {
     System,
     Actor,
     Variant,
-    Step,
     Scenario,
     Impl,
     Page,
@@ -31,12 +30,23 @@ enum Host {
 
 impl Host {
     fn allows_verified(self) -> bool {
-        !matches!(self, Self::Actor | Self::Step)
+        !matches!(self, Self::Actor)
     }
 
     fn allows_realization(self) -> bool {
         matches!(self, Self::Impl | Self::Page)
     }
+}
+
+/// The clauses of a step body, split by owner (language-v3-exploration.md 6).
+#[derive(Default)]
+struct StepBody {
+    /// Clauses of the step itself (`attr`, `alias`, ...).
+    common: Vec<PClause>,
+    /// Clauses of the impl for every scenario.
+    own: Vec<PClause>,
+    /// `in scenario NAME { .. }` overrides: scenario, clauses, span.
+    overrides: Vec<(RefPath, Vec<PClause>, Span)>,
 }
 
 /// The words every planning body shares: `title`, `verified_by` and the common clauses.
@@ -50,7 +60,7 @@ impl Parser<'_> {
             "system" => self.system().map(PlanItem::System),
             "actor" => self.actor().map(PlanItem::Actor),
             "goal" => self.goal().map(PlanItem::Goal),
-            "step" => self.step().map(PlanItem::Step),
+            "step" => self.step_item(),
             "scenario" => self.scenario().map(PlanItem::Scenario),
             "impl" => self.impl_item().map(PlanItem::Impl),
             _ => self.page().map(PlanItem::Page),
@@ -115,6 +125,7 @@ impl Parser<'_> {
             } else {
                 let item = self.item();
                 items.push(item);
+                items.append(&mut self.extra_items);
             }
             if self.pos == pos && !self.at_eof() {
                 self.bump();
@@ -137,7 +148,7 @@ impl Parser<'_> {
     fn at_system_clause(&self) -> bool {
         matches!(&self.peek().tok, Tok::Ident(w)
             if w == "title" || w == "verified_by" || w == "on_fault" || w == "non_goal"
-                || w == "ambient"
+                || w == "ambient" || w == "assumed"
                 || COMMON_WORDS.contains(&w.as_str()))
     }
 
@@ -331,9 +342,71 @@ impl Parser<'_> {
         })
     }
 
-    fn step(&mut self) -> PResult<Step> {
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// One `step` item. `step OWNER { name ... }` is a group of steps; `step OWNER.NAME ...` is one.
+    /// A step body is its impl (language-v3-exploration.md 6): the parser lowers it to the `Step` plus
+    /// one `impl STEP for *` per body and one `impl STEP for SCENARIO` per `in scenario` override, so the
+    /// planning model reads old and new spellings alike. The first item is returned, the rest queued.
+    fn step_item(&mut self) -> PResult<PlanItem> {
         let start = self.bump().span;
         let target = self.ref_path("a step name")?;
+        let mut items = if self.at_p(Punct::LBrace) && target.segments.len() == 1 {
+            self.step_group(&target)?
+        } else {
+            self.step_rest(start, target)?
+        };
+        let first = items.remove(0);
+        self.extra_items
+            .extend(items.into_iter().map(|p| Item::Plan(Box::new(p))));
+        Ok(first)
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `{ [doc] name [: outcomes] facts ( ; | { body } ) ... }` after `step OWNER`.
+    fn step_group(&mut self, owner: &RefPath) -> PResult<Vec<PlanItem>> {
+        let open = self.expect_p(Punct::LBrace)?;
+        if self.depth >= MAX_NESTING {
+            return fail(open.span, format!("step groups nest at most {MAX_NESTING} deep"));
+        }
+        self.depth += 1;
+        let mut out = Vec::new();
+        while !self.at_p(Punct::RBrace) && !self.at_eof() {
+            let pos = self.pos;
+            let start = self.peek().span;
+            let parsed = self.name("a step name").and_then(|name| {
+                let mut target = owner.clone();
+                target.segments.push(name.text.clone());
+                target.span = owner.span.to(name.span);
+                self.step_rest(start, target)
+            });
+            match parsed {
+                Ok(items) => out.extend(items),
+                Err(e) => {
+                    self.hole_diag(&e);
+                    if self.pos == pos && self.at_p(Punct::Semi) {
+                        self.bump();
+                    }
+                    self.resync(true);
+                }
+            }
+            if self.pos == pos && !self.at_p(Punct::RBrace) && !self.at_eof() {
+                self.bump();
+            }
+        }
+        self.depth -= 1;
+        let close = self.expect_p(Punct::RBrace)?;
+        if out.is_empty() {
+            return fail(
+                open.span.to(close.span),
+                "a step group declares at least one step",
+            );
+        }
+        Ok(out)
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// The rest of one step after its target: outcome set, facts, then `;` or the body.
+    fn step_rest(&mut self, start: Span, target: RefPath) -> PResult<Vec<PlanItem>> {
         let mut open = false;
         let outcome = if self.eat_p(Punct::Colon) {
             // cycle 1: `step S : [closed|open] { .. }` (grmb-spec 11.5)
@@ -370,20 +443,113 @@ impl Parser<'_> {
                 break;
             }
         }
-        let mut clauses = Vec::new();
-        let (braced, end, head_end, close) = self.semi_or_body(Host::Step, &mut clauses)?;
+        let (braced, end, head_end, close, body) = if self.at_p(Punct::Semi) {
+            let semi = self.bump();
+            (false, semi.span, semi.span.end, None, StepBody::default())
+        } else {
+            let open_tok = self.expect_p(Punct::LBrace)?;
+            let body = self.step_body(&target);
+            let close = self.expect_p(Punct::RBrace)?;
+            (
+                true,
+                close.span,
+                open_tok.span.end,
+                Some(close.span.start),
+                body,
+            )
+        };
+        let StepBody {
+            common,
+            own,
+            overrides,
+        } = body;
         let (id, span) = self.finish(start, end, head_end, close);
-        Ok(Step {
+        let mut items = vec![PlanItem::Step(Step {
             id,
-            target,
+            target: target.clone(),
             outcome,
             open,
             idempotent,
             atomic,
-            braced,
-            clauses,
+            braced: braced && !common.is_empty(),
+            clauses: common,
             span,
-        })
+        })];
+        // the impl nodes are lowered, not written: no comment target is registered for them
+        if !own.is_empty() {
+            let id = self.id();
+            items.push(PlanItem::Impl(Impl {
+                id,
+                step: target.clone(),
+                target: ImplTarget::Any(start),
+                clauses: own,
+                span,
+            }));
+        }
+        for (scenario, clauses, ospan) in overrides {
+            let id = self.id();
+            items.push(PlanItem::Impl(Impl {
+                id,
+                step: target.clone(),
+                target: ImplTarget::Scenario(scenario),
+                clauses,
+                span: ospan,
+            }));
+        }
+        Ok(items)
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// The body of a step up to its `}` (not consumed). Common clauses (`attr`, `alias`, ...) belong to
+    /// the step; every other clause is the impl's. Broken clauses become holes in the impl.
+    fn step_body(&mut self, step: &RefPath) -> StepBody {
+        let mut body = StepBody::default();
+        while !self.at_p(Punct::RBrace) && !self.at_eof() {
+            let pos = self.pos;
+            if self.at_kw("in") && matches!(&self.peek_n(1).tok, Tok::Ident(w) if w == "scenario")
+            {
+                let start = self.peek().span;
+                match self.scenario_override(step) {
+                    Ok((scenario, clauses, end)) => body.overrides.push((scenario, clauses, start.to(end))),
+                    Err(e) => {
+                        self.hole_diag(&e);
+                        self.resync(true);
+                    }
+                }
+            } else if self.at_kw("critical") {
+                // a step has no level, so no tier (cycle1 critical rules)
+                if let Err::<(), _>(e) = fail(self.peek().span, "`critical` does not apply to a step") {
+                    self.hole_diag(&e);
+                }
+                self.resync(true);
+            } else {
+                let mut one = Vec::new();
+                self.impl_clause_into(step, &mut one);
+                for c in one {
+                    if matches!(c.kind, PClauseKind::Common(_)) {
+                        body.common.push(c);
+                    } else {
+                        body.own.push(c);
+                    }
+                }
+            }
+            if self.pos == pos && !self.at_p(Punct::RBrace) && !self.at_eof() {
+                self.bump();
+            }
+        }
+        body
+    }
+
+    /// `in scenario NAME { clauses }` inside a step body.
+    fn scenario_override(&mut self, step: &RefPath) -> PResult<(RefPath, Vec<PClause>, Span)> {
+        self.bump();
+        self.bump();
+        let scenario = self.ref_path("a scenario")?;
+        self.expect_p(Punct::LBrace)?;
+        let mut clauses = Vec::new();
+        self.impl_clauses(step, &mut clauses);
+        let close = self.expect_p(Punct::RBrace)?;
+        Ok((scenario, clauses, close.span))
     }
 
     fn outcome(&mut self) -> PResult<Vec<Outcome>> {
@@ -671,7 +837,10 @@ impl Parser<'_> {
         loop {
             if self.at_kw("end") {
                 let tail = self.end_tail()?;
-                return Ok(self.chain_of(start, links, vias, tail));
+                let evidence = self.end_evidence()?;
+                let mut chain = self.chain_of(start, links, vias, tail);
+                chain.end_evidence = evidence;
+                return Ok(chain);
             }
             if self.at_kw("retry") {
                 let tail = self.retry_tail()?;
@@ -711,6 +880,7 @@ impl Parser<'_> {
         Chain {
             links,
             vias,
+            end_evidence: Vec::new(),
             tail,
             span: start.to(Span::new(
                 self.prev_end().saturating_sub(1),
@@ -841,12 +1011,29 @@ impl Parser<'_> {
     fn impl_item(&mut self) -> PResult<Impl> {
         let start = self.bump().span;
         let step = self.ref_path("a step")?;
-        self.expect_kw("for")?;
-        let target = if self.at_p(Punct::Star) {
-            ImplTarget::Any(self.bump().span)
+        // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+        // `impl STEP { .. }` binds code to a step declared elsewhere (for every scenario); the
+        // `for TARGET` spelling is read for one release (language-v3-exploration.md 8)
+        let target = if self.eat_kw("for") {
+            if self.at_p(Punct::Star) {
+                ImplTarget::Any(self.bump().span)
+            } else {
+                ImplTarget::Scenario(self.ref_path("a scenario")?)
+            }
         } else {
-            ImplTarget::Scenario(self.ref_path("a scenario")?)
+            ImplTarget::Any(step.span)
         };
+        if self.at_p(Punct::Semi) {
+            let semi = self.bump();
+            let (id, span) = self.finish(start, semi.span, semi.span.end, None);
+            return Ok(Impl {
+                id,
+                step,
+                target,
+                clauses: Vec::new(),
+                span,
+            });
+        }
         let mut clauses = Vec::new();
         if self.at_kw("sorry") {
             let head_end = self.peek().span.start;
@@ -864,7 +1051,7 @@ impl Parser<'_> {
             });
         }
         let open = self.expect_p(Punct::LBrace)?;
-        self.pclauses(Host::Impl, &mut clauses);
+        self.impl_clauses(&step, &mut clauses);
         let close = self.expect_p(Punct::RBrace)?;
         let (id, span) = self.finish(start, close.span, open.span.end, Some(close.span.start));
         Ok(Impl {
@@ -874,6 +1061,168 @@ impl Parser<'_> {
             clauses,
             span,
         })
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// Parses impl clauses up to the closing `}` (not consumed): the arm lines of `step` and the
+    /// ordinary impl clauses.
+    fn impl_clauses(&mut self, step: &RefPath, out: &mut Vec<PClause>) {
+        while !self.at_p(Punct::RBrace) && !self.at_eof() {
+            let pos = self.pos;
+            self.impl_clause_into(step, out);
+            if self.pos == pos && !self.at_p(Punct::RBrace) && !self.at_eof() {
+                self.bump();
+            }
+        }
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// True on an arm line `PART verified_by ...` or `PART { verified_by ...; }`: a word that names a
+    /// part of the step, then its evidence (language-v3-exploration.md 7).
+    fn at_arm_line(&self) -> bool {
+        let Tok::Ident(w) = &self.peek().tok else {
+            return false;
+        };
+        if matches!(w.as_str(), "verified_by" | "chain" | "in" | "sorry") {
+            return false;
+        }
+        match &self.peek_n(1).tok {
+            Tok::Ident(n) => n == "verified_by",
+            Tok::P(Punct::LBrace) => matches!(&self.peek_n(2).tok, Tok::Ident(n) if n == "verified_by"),
+            _ => false,
+        }
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// Parses one impl clause (an arm line or an ordinary clause) onto `out`; a broken one becomes a hole.
+    fn impl_clause_into(&mut self, step: &RefPath, out: &mut Vec<PClause>) {
+        if !self.at_arm_line() {
+            self.pclause_into(Host::Impl, out);
+            return;
+        }
+        let pos = self.pos;
+        let start = self.peek().span;
+        match self.arm_evidence(step) {
+            Ok(mut cs) => out.append(&mut cs),
+            Err(e) => {
+                self.hole_diag(&e);
+                if self.pos == pos && self.at_p(Punct::Semi) {
+                    self.bump();
+                }
+                self.resync(true);
+                let span = Span::new(start.start, self.prev_end().max(start.end));
+                let id = self.id();
+                self.register(id, span.start, span.end, span.end, None);
+                out.push(PClause {
+                    id,
+                    kind: PClauseKind::Hole(e.message),
+                    span,
+                });
+            }
+        }
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `PART verified_by SEL {, SEL};` or `PART { verified_by SEL; ... }`: evidence for one part of
+    /// `step`. The part is an outcome name (`for STEP.PART`) or `idempotent` (`for idempotent`).
+    fn arm_evidence(&mut self, step: &RefPath) -> PResult<Vec<PClause>> {
+        let start = self.peek().span;
+        let part = self.any_ident("an outcome name")?;
+        if matches!(part.text.as_str(), "atomic" | "within" | "compensate") {
+            return fail(
+                part.span,
+                format!(
+                    "evidence for the step property `{}` is not built yet (step-properties.md 3)",
+                    part.text
+                ),
+            );
+        }
+        let idempotent = part.text == "idempotent";
+        let pair = (!idempotent).then(|| {
+            let mut p = step.clone();
+            p.segments.push(part.text.clone());
+            p.span = part.span;
+            p
+        });
+        let mut out = Vec::new();
+        let one = |this: &mut Self, out: &mut Vec<PClause>, kw: Span| -> PResult<()> {
+            let rows = this.evidence_list()?;
+            let semi = this.expect_p(Punct::Semi)?;
+            for (planned, sel) in rows {
+                let id = this.id();
+                let span = start.to(semi.span);
+                this.register(id, span.start, span.end, span.end, None);
+                let _ = kw;
+                out.push(PClause {
+                    id,
+                    kind: PClauseKind::Verified(Verified {
+                        planned,
+                        sel,
+                        pair: pair.clone(),
+                        idempotent: idempotent.then_some(part.span),
+                    }),
+                    span,
+                });
+            }
+            Ok(())
+        };
+        if self.eat_p(Punct::LBrace) {
+            while !self.at_p(Punct::RBrace) && !self.at_eof() {
+                let kw = self.expect_kw("verified_by")?;
+                one(self, &mut out, kw.span)?;
+            }
+            self.expect_p(Punct::RBrace)?;
+        } else {
+            let kw = self.expect_kw("verified_by")?;
+            one(self, &mut out, kw.span)?;
+        }
+        tracing::debug!(part = %part.text, clauses = out.len(), "arm evidence");
+        Ok(out)
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `[planned] SEL {, SEL}` after a `verified_by` word: one row per selector.
+    fn evidence_list(&mut self) -> PResult<Vec<(Option<Span>, crate::ast::Sel)>> {
+        let mut rows = Vec::new();
+        loop {
+            let planned = (self.at_kw("planned") && matches!(self.peek_n(1).tok, Tok::Str(_)))
+                .then(|| self.bump().span);
+            let saved = std::mem::replace(&mut self.stop_at_comma, true);
+            let sel = self.selector_stop(false, false);
+            self.stop_at_comma = saved;
+            rows.push((planned, sel?));
+            if !self.eat_p(Punct::Comma) {
+                break;
+            }
+        }
+        Ok(rows)
+    }
+
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    /// `verified_by SEL {, SEL}` written after `end ok` or `end err(v)`; no `;` (the chain's own `;` ends it).
+    fn end_evidence(&mut self) -> PResult<Vec<PClause>> {
+        if !self.at_kw("verified_by") {
+            return Ok(Vec::new());
+        }
+        let kw = self.bump().span;
+        let rows = self.evidence_list()?;
+        let span = kw.to(Span::new(self.prev_end().saturating_sub(1), self.prev_end()));
+        let mut out = Vec::new();
+        for (planned, sel) in rows {
+            let id = self.id();
+            self.register(id, span.start, span.end, span.end, None);
+            out.push(PClause {
+                id,
+                kind: PClauseKind::Verified(Verified {
+                    planned,
+                    sel,
+                    pair: None,
+                    idempotent: None,
+                }),
+                span,
+            });
+        }
+        Ok(out)
     }
 
     fn page(&mut self) -> PResult<Page> {
@@ -1063,6 +1412,15 @@ impl Parser<'_> {
         Ok(WaypointMap { sources, target })
     }
 
+    /// `REF {, REF}`.
+    fn ref_list_of(&mut self, what: &str) -> PResult<Vec<RefPath>> {
+        let mut out = vec![self.ref_path(what)?];
+        while self.eat_p(Punct::Comma) {
+            out.push(self.ref_path(what)?);
+        }
+        Ok(out)
+    }
+
     /// Parses clauses up to the closing `}` (not consumed); broken ones become holes.
     fn pclauses(&mut self, host: Host, out: &mut Vec<PClause>) {
         while !self.at_p(Punct::RBrace) && !self.at_eof() {
@@ -1108,7 +1466,9 @@ impl Parser<'_> {
             Tok::RawIdent(w) => format!("r#{w}"),
             _ => return self.unexpected("a clause keyword"),
         };
-        if COMMON_WORDS.contains(&word.as_str()) {
+        // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+        // `assumed NAME "..." because= owner= until=;` is a system clause (language-v3-exploration.md 3)
+        if COMMON_WORDS.contains(&word.as_str()) || (word == "assumed" && host == Host::System) {
             let c = self.clause()?;
             return Ok(PClause {
                 id: c.id,
@@ -1218,6 +1578,17 @@ impl Parser<'_> {
                 self.bump();
                 self.expect_kw("node")?;
                 PClauseKind::InNode(self.ref_path("a node")?)
+            }
+            // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+            ("never", Host::Actor) => {
+                self.bump();
+                self.expect_kw("uses")?;
+                PClauseKind::NeverUses(self.ref_list_of("a step")?)
+            }
+            // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+            ("survives", Host::Variant) => {
+                self.bump();
+                PClauseKind::Survives(self.ref_list_of("an outage unit")?)
             }
             ("non_goal", Host::System) => {
                 self.bump();

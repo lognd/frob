@@ -609,6 +609,16 @@ impl Build<'_, '_> {
                 _ => None,
             })
             .collect();
+        // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+        // terminal evidence (`end ok verified_by ...`) is scenario evidence
+        let mut clauses = clauses;
+        for m in &s.members {
+            match m {
+                ScMember::Chain(_, c) => collect_end_evidence(c, &mut clauses),
+                ScMember::Handle(h) => h.arms.iter().for_each(|a| collect_end_evidence(&a.chain, &mut clauses)),
+                ScMember::Clause(_) => {}
+            }
+        }
         n.set_clauses(&clauses);
         self.nodes.push(n);
     }
@@ -818,5 +828,16 @@ impl PlanModel {
             nodes,
             edges: b.edges.into_iter().collect(),
         }
+    }
+}
+
+// frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+/// Gathers the terminal evidence of a chain and of every chain nested in its arms and `retry` else.
+fn collect_end_evidence(c: &crate::plan::Chain, out: &mut Vec<crate::plan::PClause>) {
+    out.extend(c.end_evidence.iter().cloned());
+    match &c.tail {
+        Tail::Match { arms, .. } => arms.iter().for_each(|a| collect_end_evidence(&a.chain, out)),
+        Tail::Retry { otherwise: Some(o), .. } => collect_end_evidence(o, out),
+        _ => {}
     }
 }

@@ -439,6 +439,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
             format!("never {} uses {}{args}", subject.written(), atom_text(atom))
         }
         ClauseKind::What(ClaimWhat::Assumed {
+            name,
             statement,
             on,
             attrs,
@@ -446,8 +447,11 @@ pub fn clause_text(k: &ClauseKind) -> String {
             let on = on
                 .as_ref()
                 .map_or_else(String::new, |n| format!(" on {}", n.written()));
+            let name = name
+                .as_ref()
+                .map_or_else(String::new, |n| format!("{} ", n.written()));
             format!(
-                "assumed {}{on} {}",
+                "assumed {name}{}{on} {}",
                 quote(&statement.value),
                 key_vals_text(attrs)
             )

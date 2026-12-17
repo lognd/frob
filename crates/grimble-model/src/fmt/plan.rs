@@ -55,6 +55,9 @@ pub fn pclause_text(c: &PClause) -> String {
         PClauseKind::Chain(_) => "chain".to_owned(),
         PClauseKind::Sorry(d) => debt_text(d),
         PClauseKind::RequiresPage(r) => format!("on page {}", r.written()),
+        // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+        PClauseKind::NeverUses(rs) => format!("never uses {}", ref_list_text(rs)),
+        PClauseKind::Survives(rs) => format!("survives {}", ref_list_text(rs)),
         PClauseKind::Hole(_) => unreachable!("a file with a hole is never printed"),
     }
 }
@@ -123,6 +126,8 @@ fn clause_rank(k: &PClauseKind) -> u8 {
         | PClauseKind::Ambient(_)
         | PClauseKind::NonGoal(_)
         | PClauseKind::Chain(_)
+        | PClauseKind::NeverUses(_)
+        | PClauseKind::Survives(_)
         | PClauseKind::Sorry(_) => 3,
         PClauseKind::Common(_) | PClauseKind::Hole(_) => 5,
     }
@@ -211,6 +216,19 @@ fn chain_text(c: &Chain, out: &mut String, indent: usize, lead: Lead<'_>) {
         push_hop(out, &pad, h);
     }
     terminal_text(&c.tail, out, base, lead, &via_text(c, c.links.len()));
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    for e in &c.end_evidence {
+        if let PClauseKind::Verified(v) = &e.kind {
+            let planned = if v.planned.is_some() { "planned " } else { "" };
+            write!(out, " verified_by {planned}{}", selector_text(&v.sel)).ok();
+        }
+    }
+}
+
+/// `A, B, C` as written.
+fn ref_list_text(rs: &[crate::ast::RefPath]) -> String {
+    let parts: Vec<String> = rs.iter().map(crate::ast::RefPath::written).collect();
+    parts.join(", ")
 }
 
 /// Starts a new chain line: the padding, then the link token.

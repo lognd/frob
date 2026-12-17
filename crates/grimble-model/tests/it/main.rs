@@ -16,6 +16,7 @@ mod for_idempotent;
 mod forbid;
 mod inline;
 mod kernel;
+mod lang_v3;
 mod keywords;
 mod language_drift;
 mod language_v2_l3;

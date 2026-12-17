@@ -167,6 +167,8 @@ struct Parser<'a> {
     stop_at_comma: bool,
     /// Clauses a list form (`never uses A, B;`) expands into after the first.
     extra: Vec<ClauseKind>,
+    /// Items lowered from one written item (a step group, a step body's impls), pushed after it.
+    extra_items: Vec<Item>,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -254,6 +256,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         stop_at_at: false,
         stop_at_comma: false,
         extra: Vec::new(),
+        extra_items: Vec::new(),
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -703,6 +706,7 @@ impl Parser<'_> {
         while !self.at_eof() {
             let item = self.item();
             file.items.push(item);
+            file.items.append(&mut self.extra_items);
         }
     }
 
@@ -952,6 +956,7 @@ impl Parser<'_> {
                 self.bump();
             }
             items.push(item);
+            items.append(&mut self.extra_items);
         }
         let close = self.expect_p(Punct::RBrace)?;
         let id = self.id();
@@ -1537,7 +1542,17 @@ impl Parser<'_> {
                     limit,
                 })
             }
-            "assumed" if matches!(self.peek().tok, Tok::Str(_)) => {
+            // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+            "assumed"
+                if matches!(self.peek().tok, Tok::Str(_))
+                    || (self.peek().tok.is_word() && matches!(self.peek_n(1).tok, Tok::Str(_))) =>
+            {
+                // `assumed NAME "STATEMENT" ...;` names the assumption (system level, language-v3-exploration.md 3)
+                let name = if self.peek().tok.is_word() {
+                    Some(self.name("an assumption name")?)
+                } else {
+                    None
+                };
                 let statement = self.string_joined("a statement string")?;
                 let on = if self.eat_kw("on") {
                     Some(self.ref_path("a node name")?)
@@ -1546,6 +1561,7 @@ impl Parser<'_> {
                 };
                 let attrs = self.key_vals()?;
                 ClauseKind::What(ClaimWhat::Assumed {
+                    name,
                     statement,
                     on,
                     attrs,

@@ -994,11 +994,16 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             apply("never", sp, operands)
         }
         ClaimWhat::Assumed {
+            name,
             statement,
             on,
             attrs,
         } => {
-            let mut operands = vec![lit("string", &statement.value, statement.span)];
+            let mut operands: Vec<T> = name
+                .iter()
+                .map(|n| lit("ident", &n.text, n.span))
+                .collect();
+            operands.push(lit("string", &statement.value, statement.span));
             operands.extend(on.iter().map(|n| reference(&n.written(), n.span)));
             operands.push(unordered(
                 sp,

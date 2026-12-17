@@ -2297,6 +2297,7 @@ impl<'a> Checker<'a> {
                 statement,
                 on,
                 attrs,
+                ..
             } => {
                 if statement.value.is_empty() {
                     self.raise(

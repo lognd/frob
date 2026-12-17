@@ -34,6 +34,8 @@ fn pclause_key(k: &PClauseKind) -> &'static str {
         PClauseKind::NonGoal(_) => "non_goal",
         PClauseKind::Chain(_) => "chain",
         PClauseKind::Sorry(_) => "sorry",
+        PClauseKind::NeverUses(_) => "never_uses",
+        PClauseKind::Survives(_) => "survives",
     }
 }
 
@@ -66,6 +68,19 @@ fn pattern_t(p: &Pattern) -> T {
 /// A chain as one right-nested `seq`/`try` expression ending in its tail.
 fn chain_t(c: &Chain) -> T {
     let mut acc = tail_t(&c.tail);
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    if !c.end_evidence.is_empty() {
+        let kids: Vec<T> = c
+            .end_evidence
+            .iter()
+            .filter_map(|e| match &e.kind {
+                PClauseKind::Verified(v) => Some(attr("verified_by", e.span, vec![select_t(&v.sel)])),
+                _ => None,
+            })
+            .collect();
+        let sp = c.span;
+        acc = apply("end_evidence", sp, vec![acc, unordered(sp, kids)]);
+    }
     for (elem, hop) in c.links.iter().rev() {
         let kind = match hop {
             Hop::Seq => "seq",
@@ -501,6 +516,15 @@ impl Folder<'_> {
                             .iter()
                             .map(|k| lit("ident", &k.key.text, k.key.span))
                             .collect(),
+                    )],
+                    Place::Body,
+                ),
+                // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+                PClauseKind::NeverUses(ps) | PClauseKind::Survives(ps) => (
+                    vec![attr(
+                        pclause_key(&c.kind),
+                        sp,
+                        ps.iter().map(dotted_ref).collect(),
                     )],
                     Place::Body,
                 ),

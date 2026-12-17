@@ -352,6 +352,8 @@ pub enum ClaimWhat {
     },
     /// `assumed "STATEMENT" [on NODE] because= owner= until=;`: an owner assumes a sentence the kernel cannot decide (debt-forms.md 4.2).
     Assumed {
+        /// The name of a system-level assumption, `assumed NAME "STATEMENT" ...;` (language-v3-exploration.md 3); `None` for the unnamed statement form.
+        name: Option<Ident>,
         /// The assumed statement.
         statement: Spanned<String>,
         /// The node the statement is about; the whole model when absent.
