@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 3b542f9ec8, 4094c8857d, e5c38057af, 61be916b50 (fix(frob): update --no-prompt help names no sibling verbs so the remedies test passes (tic). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:00Z"
+actor = "lognd"
+rev = 1
