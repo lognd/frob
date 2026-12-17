@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: cfff747d70 (refactor(grimble-ci): read CI017 workflow uses sites through gob-symbols workflow_uses_sit). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:10Z"
+actor = "lognd"
+rev = 1
