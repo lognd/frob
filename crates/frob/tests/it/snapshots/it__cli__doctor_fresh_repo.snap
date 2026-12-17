@@ -47,6 +47,11 @@ expression: v
       "lands": [],
       "state": "ok"
     },
+    "layout": {
+      "host": null,
+      "old": [],
+      "unreadable": []
+    },
     "leases": {
       "corrupt": [],
       "state": "ok"

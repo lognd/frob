@@ -368,9 +368,33 @@ fn kv(label: &str, value: Option<&str>) -> Vec<String> {
     vec![label.to_owned(), value.unwrap_or("-").to_owned()]
 }
 
+/// The `Layout` section of `frob doctor`: the host, then one row per old file and per path that could not be judged.
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+fn layout_rows(layout: &gob_config::layout::Layout) -> Vec<Vec<String>> {
+    let host = layout.host.map_or("none", gob_config::layout::Host::name);
+    let mut rows = vec![kv("host", Some(host))];
+    rows.extend(layout.old.iter().map(|o| {
+        let version = o
+            .version
+            .map_or_else(String::new, |v| format!(" (version {v})"));
+        kv(
+            &format!("old {}", o.path),
+            Some(&format!("-> {}{version}", o.becomes)),
+        )
+    }));
+    rows.extend(
+        layout
+            .unreadable
+            .iter()
+            .map(|u| kv(&format!("unjudged {}", u.path), Some(&u.reason))),
+    );
+    rows
+}
+
 // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
 // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
 /// The rows of `frob doctor`: one aligned section per survey (toolchain, git, cache, ... languages).
 #[allow(clippy::too_many_lines)] // one flat list of sections; splitting would only scatter it
 pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
@@ -437,6 +461,7 @@ pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
         kv("missing knobs", Some(&cf.missing_knobs.to_string())),
     ];
     section(&mut out, "Config", &config);
+    section(&mut out, "Layout", &layout_rows(&d.layout));
     let l = &d.ledger;
     let mut ledger = vec![
         kv("ref", Some(&l.r#ref)),

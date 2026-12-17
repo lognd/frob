@@ -360,6 +360,26 @@ expression: v
       ],
       "type": "object"
     },
+    "Host": {
+      "description": "A product that can host a repository root.",
+      "oneOf": [
+        {
+          "const": "frob",
+          "description": "`frob.toml` exists.",
+          "type": "string"
+        },
+        {
+          "const": "grimble",
+          "description": "`grimble.toml` exists and `frob.toml` does not.",
+          "type": "string"
+        },
+        {
+          "const": "crunk",
+          "description": "`crunk.toml` is the only product config.",
+          "type": "string"
+        }
+      ]
+    },
     "Kept": {
       "description": "Something the pass deliberately left alone, and why.",
       "properties": {
@@ -468,6 +488,41 @@ expression: v
       ],
       "type": "object"
     },
+    "Layout": {
+      "description": "What the layout scan found at a repository root.",
+      "properties": {
+        "host": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Host"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The host product; absent when no product config is there or the first candidate could not be judged."
+        },
+        "old": {
+          "description": "Every old-layout file and directory found, in scan order.",
+          "items": {
+            "$ref": "#/$defs/OldFile"
+          },
+          "type": "array"
+        },
+        "unreadable": {
+          "description": "Every path that could not be judged.",
+          "items": {
+            "$ref": "#/$defs/Unreadable"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "old",
+        "unreadable"
+      ],
+      "type": "object"
+    },
     "LeaseInfo": {
       "description": "Lease-file health: unreadable lease files and what `--fix` did about them.",
       "properties": {
@@ -540,6 +595,32 @@ expression: v
         "ref",
         "reachable",
         "protection"
+      ],
+      "type": "object"
+    },
+    "OldFile": {
+      "description": "An old-layout file or directory found under the root.",
+      "properties": {
+        "becomes": {
+          "description": "Where its content goes in the new layout.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Path relative to the root, `/`-separated; a directory ends in `/`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The format version found, for the host's own lock or baseline at an old version.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "becomes"
       ],
       "type": "object"
     },
@@ -692,6 +773,24 @@ expression: v
       ],
       "type": "object"
     },
+    "Unreadable": {
+      "description": "A path that could not be judged, so it is neither old nor absent.",
+      "properties": {
+        "path": {
+          "description": "Path relative to the root, `/`-separated.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it could not be judged.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "type": "object"
+    },
     "Usage": {
       "description": "Disk used by one category of collectable data.",
       "properties": {
@@ -751,6 +850,10 @@ expression: v
       ],
       "description": "Language adapters; present only with `--languages`."
     },
+    "layout": {
+      "$ref": "#/$defs/Layout",
+      "description": "The host product and every old-layout file at the root (config-consolidation.md); reported only, nothing refuses yet."
+    },
     "leases": {
       "$ref": "#/$defs/LeaseInfo",
       "description": "Lease files: corrupt ones and their quarantine."
@@ -776,6 +879,7 @@ expression: v
     "git",
     "cache",
     "config",
+    "layout",
     "ledger",
     "driver",
     "siblings",

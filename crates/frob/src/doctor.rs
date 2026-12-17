@@ -274,6 +274,9 @@ pub struct DoctorData {
     pub cache: CacheInfo,
     /// Config status.
     pub config: ConfigInfo,
+    // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+    /// The host product and every old-layout file at the root (config-consolidation.md); reported only, nothing refuses yet.
+    pub layout: gob_config::layout::Layout,
     /// Ledger ref.
     pub ledger: LedgerInfo,
     /// Merge driver resolution.
@@ -712,6 +715,7 @@ impl Doctor {
     // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
     // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
     // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
+    // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let located = Located::discover(&ctx.cwd);
@@ -742,20 +746,8 @@ impl Doctor {
 
         let cache = cache_info(&located, &cfg);
 
-        let descs = registered_tables();
-        let findings = match gob_config::check(&located.root, PRODUCT, &table_refs(&descs)) {
-            Ok(f) => f,
-            Err(e) => {
-                tracing::warn!(error = %e, "CFG001 check skipped");
-                Vec::new()
-            }
-        };
-        let path = located.root.join(format!("{PRODUCT}.toml"));
-        let config = ConfigInfo {
-            present: path.is_file(),
-            path: Shown::of(&path).to_string(),
-            missing_knobs: findings.len(),
-        };
+        let (config, findings) = config_info(&located.root);
+        let layout = gob_config::layout::detect(&located.root);
 
         let (ledger, protection) = ledger_with_protection(&located, &cfg);
         let driver = driver_check(&located)?;
@@ -799,11 +791,13 @@ impl Doctor {
         // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P
         warnings.extend(attester_warnings(&runner, &located.root, &cfg));
         warnings.extend(located_base_warning(&runner, &located, &cfg));
+        warnings.extend(layout_warnings(&layout));
         let payload = Payload::new(DoctorData {
             toolchain,
             git,
             cache,
             config,
+            layout,
             ledger,
             driver,
             siblings,
@@ -821,6 +815,41 @@ impl Doctor {
             .into_iter()
             .fold(payload, gob_cli::Payload::with_warning))
     }
+}
+
+/// The config section and its `CFG001` findings (none, logged, when the check cannot run).
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+fn config_info(root: &std::path::Path) -> (ConfigInfo, Vec<gob_rules::Finding>) {
+    let descs = registered_tables();
+    let findings = match gob_config::check(root, PRODUCT, &table_refs(&descs)) {
+        Ok(f) => f,
+        Err(e) => {
+            tracing::warn!(error = %e, "CFG001 check skipped");
+            Vec::new()
+        }
+    };
+    let path = root.join(format!("{PRODUCT}.toml"));
+    let config = ConfigInfo {
+        present: path.is_file(),
+        path: Shown::of(&path).to_string(),
+        missing_knobs: findings.len(),
+    };
+    (config, findings)
+}
+
+/// One warning per root path the layout scan could not judge; such a path is never read as absent.
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+fn layout_warnings(layout: &gob_config::layout::Layout) -> Vec<String> {
+    layout
+        .unreadable
+        .iter()
+        .map(|u| {
+            format!(
+                "layout: cannot judge `{}` ({}), so it is not treated as absent; remedy: repair it (resolve conflict markers, replace a link or directory with the file) or remove it",
+                u.path, u.reason
+            )
+        })
+        .collect()
 }
 
 /// The warning for a repository where git has no author identity, which every ledger write needs; `None` when one is set or there is no repository.
@@ -1479,6 +1508,20 @@ mod protection_tests {
         assert!(ok.is_empty());
         let bad = frob_release::criteria::attester_problems(&["z@x.io".to_owned()], &emails);
         assert_eq!(bad.len(), 1);
+    }
+
+    // frob:tests crates/frob/src/doctor.rs::layout_warnings
+    #[test]
+    fn an_unjudged_layout_path_is_a_doctor_warning_and_an_old_file_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("frob.toml"), "").unwrap();
+        std::fs::write(dir.path().join("owners.toml"), "").unwrap();
+        std::fs::write(dir.path().join("frob.lock"), "<<<<<<< ours\n").unwrap();
+        let layout = gob_config::layout::detect(dir.path());
+        assert_eq!(layout.old.len(), 1);
+        let warnings = layout_warnings(&layout);
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("`frob.lock`"), "{warnings:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Config consolidation: one authored file, one lock, one baseline
 
-> **Status:** draft | **Owner:** gob | **Decisions:** sections 7 and 9 (owner answers of 2026-12-16 folded in) | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** gob | **Decisions:** sections 7 and 9 (owner answers of 2026-12-16 folded in) | **Audience:** contributor | **Implementation:** partial (slice 1 built; slice 2 detector built, `E-CONFIG-OLD-FILE` not yet raised)
 
 One purpose (explanation): say which files frob, grimble and crunk read and write at a repository root, why there are too many, and what the smallest safe set is. The owner asked for this ("we're getting a ton of .toml's ... think about what would be most ergonomic") and answered the four open questions on 2026-12-16; those answers are section 9.1 and are not recommendations. The remaining small choices are settled here with a reason each (section 9.2). Nothing here is built.
 
@@ -65,7 +65,7 @@ Read from the tree at `origin/dev-next` on 2026-12-16. "Churn" is the number of 
 
 1. **Shared tables are written twice and have drifted.** `frob.toml` and `grimble.toml` at this root both declare `[check]`, `[compute]`, `[directives]`, `[packs]` and `[grimble]`. Five of the six `[compute]` knobs are `required` in one file and `warn-unresolved` in the other, and the two `[check] exclude` lists differ. architecture.md 1.6 says `[compute]` has one home and a second copy is a finding; the repository does not follow it.
 2. **One concept, two file names.** The pack lock is `grimble.packs.lock` in the docs and the repository and `frob.packs.lock` in two frob constants.
-3. **architecture.md 1.3 lists files that no code reads** (`exceptions.toml`, `frob-quarantine.json`) and one that was superseded (`frob-ratchet.lock.json`); a comment in `frob.toml` says the baseline store "does not exist yet", and it does.
+3. **architecture.md 1.3 lists files that no code reads** (`exceptions.toml`, `frob-quarantine.json`) and one that was superseded (`frob-ratchet.lock.json`); a comment in `frob.toml` says the baseline store "does not exist yet", and it does. Fixed by slice 1.
 4. **A hand-edited file carries a trust claim.** `grimble-vet.toml` says "I vetted this dependency" and anyone can add a line. `crunk.toml` `[review] reviewers` says who may approve, is read from the work tree, and when empty lets anyone ack.
 5. **The hot file is the least merge-friendly.** `frob.lock` changes more than once a day and spends eleven lines per entry, so two acks near each other conflict on a block.
 
@@ -335,7 +335,7 @@ Ten slices, down from thirteen that each carried a piece of a migrate verb. A sl
 
 | # | Slice | Tests |
 |---|---|---|
-| 1 | **Docs truth.** Remove the three stale rows of architecture.md 1.3 and the stale `frob.toml` comment | none (docs only) |
+| 1 | **Docs truth.** Remove the three stale rows of architecture.md 1.3 and the stale `frob.toml` comment | none (docs only); built (~RTVTDFS) |
 | 2 | **Layout detector.** A pure `gob_config::layout::old_files(root)` and the host rule; config loading calls it and fails with `E-CONFIG-OLD-FILE`. It ships with the names no code reads today; later slices add theirs | `layout_host_is_frob_when_frob_toml_exists`, `layout_standalone_grimble_is_host`, `layout_lists_every_old_file`, `layout_clean_tree_is_empty`, `old_file_is_an_error_naming_it`, `help_and_version_ignore_old_files` |
 | 3 | **One config file.** grimble reads the host config; shared tables once; `[check.<product>]`; `owners.toml` becomes `[[owner]]` | `grimble_reads_its_tables_from_frob_toml`, `second_config_file_is_an_error`, `check_product_table_overrides_and_appends`, `table_names_are_unique_across_products`, `sibling_cache_key_ignores_unrelated_tables`, `unknown_table_is_an_error`, `find_reads_owner_tables_from_config` |
 | 4 | **Baseline version 2.** Product tables, subject text, `baseline` verbs in grimble and crunk | `baseline_other_version_is_an_error`, `writer_keeps_other_products_bytes`, `subject_text_is_ignored_when_matching`, `table_of_unknown_rule_is_an_error`, `base001_growth_still_fails` |

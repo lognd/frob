@@ -6,7 +6,8 @@
 //! so [`all_tables`] lists every table. [`load`] reads and layers a table,
 //! [`materialize`] writes every missing enforcement knob (comments preserved),
 //! [`check`] reports each missing knob as `CFG001`, and [`schema`] exports a
-//! JSON Schema for all tables.
+//! JSON Schema for all tables. [`layout::detect`] names the product that hosts a root and
+//! every old-layout file still there.
 //!
 //! Tables are scoped to a product (`#[config(product = "crunk")]`; default `frob`). Every
 //! product gets its own reference page and schema, so one product's keys never appear in
@@ -41,6 +42,7 @@ mod compute;
 mod describe;
 mod error;
 pub mod host;
+pub mod layout;
 mod ledger_dir;
 mod load;
 mod local;
