@@ -2,7 +2,8 @@
 id = "01M96J7ETJBNZENGC75W704TAX"
 title = "crunk: write SARIF output for CI code-scanning (no product emits SARIF; only gob-check reads it)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 reporter = "lognd"
