@@ -7,10 +7,14 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T14:50:47Z"
-updated = "2026-12-17T19:12:18Z"
+updated = "2026-12-17T19:12:19Z"
 persona = "maintainer"
 capability = "fix a digest helper once for every product"
 outcome_text = "Every content/blob digest in frob, grimble and crunk comes from one gob helper"
+
+[[links]]
+kind = "duplicates"
+target = "01M9XB2AZY8SREH8Y1ZTQ753BS"
 
 [[acceptance]]
 text = "Given the workspace When grep for blake3::hash(..).to_hex().to_string() in crates/*/src Then only the shared helper matches"
