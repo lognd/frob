@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 843a7ab09b (fix(ci): route grimble-bind ledger listing through gob-walk and repair the grimble guide s). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:55Z"
+actor = "lognd"
+rev = 1
