@@ -2,7 +2,8 @@
 id = "01M9NT8HZ8D3YCPJ398HD6XYHZ"
 title = "Fix pre-existing main CI failures: quickstart land evidence, stale python alias probe, COH001 in ticket write"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
