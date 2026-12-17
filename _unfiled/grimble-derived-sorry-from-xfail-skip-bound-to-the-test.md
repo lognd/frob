@@ -2,7 +2,8 @@
 id = "01M9X5TB8M96VC9EYCBTZFNR69"
 title = "grimble: derived sorry from xfail/skip bound to the test selector"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
