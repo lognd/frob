@@ -101,6 +101,20 @@ fn all_clean(rel: &str, cases: &[(&str, &str)]) {
     }
 }
 
+// frob:ticket 01MA26G0FG08GEHSXSEVXFKSAR
+/// Assert every `(label, source)` is a call through a function value that only spells a capability
+/// name (a parameter shadowing the import): no certain use, and exactly the unbounded-effect
+/// opaque-value finding, because what the callee does is unknown (ticket 01MA0FFNWXTWX4HR2Q4D11N3R9).
+fn all_opaque_call(rel: &str, cases: &[(&str, &str)]) {
+    for (label, src) in cases {
+        let s = one(rel, src);
+        assert!(
+            s.certain.is_empty() && s.unresolved == ["unbounded-effect/opaque-value"],
+            "{label}: expected only the opaque-value finding, got {s:?}\n{src}"
+        );
+    }
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn python_imports_aliases_and_renames_resolve_to_the_origin() {
@@ -229,10 +243,6 @@ fn python_decoys_that_only_spell_the_name_are_clean() {
                 "def run(c):\n    return c\ndef go(c):\n    run(c)\n",
             ),
             (
-                "parameter shadows wildcard name",
-                "from subprocess import *\ndef go(run):\n    run(1)\n",
-            ),
-            (
                 "string and comment",
                 "def go():\n    s = \"subprocess.run(x)\"  # os.system('x')\n    return s\n",
             ),
@@ -245,6 +255,13 @@ fn python_decoys_that_only_spell_the_name_are_clean() {
                 "def open(p):\n    return p\ndef go(p):\n    return open(p)\n",
             ),
         ],
+    );
+    all_opaque_call(
+        "src/x.py",
+        &[(
+            "parameter shadows wildcard name",
+            "from subprocess import *\ndef go(run):\n    run(1)\n",
+        )],
     );
 }
 
@@ -453,16 +470,21 @@ fn javascript_dynamic_forms_are_reported_and_decoys_are_clean() {
         "src/x.js",
         &[
             (
+                "local object with exec",
+                "const o = { exec(x) { return x; } };\nfunction go(x) { o.exec(x); }\n",
+            ),
+        ],
+    );
+    all_opaque_call(
+        "src/x.js",
+        &[
+            (
                 "parameter named require",
                 "function go(require) { return require('x'); }\n",
             ),
             (
                 "parameter named eval",
                 "function go(eval) { return eval('x'); }\n",
-            ),
-            (
-                "local object with exec",
-                "const o = { exec(x) { return x; } };\nfunction go(x) { o.exec(x); }\n",
             ),
         ],
     );
@@ -1372,7 +1394,7 @@ fn probe_javascript_alias_shadow_and_computed_name() {
             ),
         ],
     );
-    all_clean(
+    all_opaque_call(
         "src/x.js",
         &[(
             "parameter shadows the import",
@@ -1393,7 +1415,7 @@ fn probe_typescript_alias_shadow_and_computed_name() {
             "import { exec as e } from 'child_process';\nexport function go(c: string){ e(c); }\n",
         )],
     );
-    all_clean(
+    all_opaque_call(
         "src/x.ts",
         &[(
             "typed parameter shadows the import",

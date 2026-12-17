@@ -70,14 +70,16 @@ impl Walk {
 // frob:ticket 01M9Y82ESFMVZB7ZZJHAPQPMJQ
 /// The command-word offsets whose written name an `alias` renames, from the import resolver
 /// (`gob_symbols::path_uses`). A word the resolver cannot place (computed, or a function may shadow
-/// it) is absent, so it keeps its written name and is never dropped.
+/// it) is absent, so it keeps its written name and is never dropped. A use the resolver re-anchors
+/// at a spawn word (`bash -c 'echo hi'` reports `echo` at `bash`) is not an alias and is skipped.
 fn aliased_heads(text: &str) -> BTreeMap<usize, String> {
     let mut out = BTreeMap::new();
     for u in gob_symbols::path_uses("shell", text) {
         let Some(cmd) = u.path.strip_prefix("sh.") else {
             continue;
         };
-        if u.computed || u.maybe || u.spelled.contains('/') || u.spelled == cmd {
+        // a spawned shell's script effects arrive at the spawn word spelled `bash -c: echo`: not an alias
+        if u.computed || u.maybe || u.spelled.contains(['/', ' ']) || u.spelled == cmd {
             continue;
         }
         out.insert(u.offset, cmd.to_owned());
