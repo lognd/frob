@@ -7,7 +7,11 @@ priority = "medium"
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:55:28Z"
-updated = "2026-12-17T21:55:28Z"
+updated = "2026-12-17T21:56:03Z"
+
+[[links]]
+kind = "relates"
+target = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 
 [[acceptance]]
 text = "Parser and fmt accept a goal 'bound METRIC TARGET OP Q;' with a typed quantity, round-trip tested"
