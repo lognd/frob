@@ -8,14 +8,10 @@ points = 5
 parent = "01M3ZX76ZV963F3AXRKJ8F744N"
 reporter = "lognd"
 created = "2026-10-03T03:34:41Z"
-updated = "2026-12-17T19:06:43Z"
+updated = "2026-12-17T19:06:44Z"
 idempotency_key = "m2-diag-fix-interactive"
 labels = ["milestone:2", "area:diagnostics", "no-story"]
 scope = ["crates/frob/src/fix_cmd.rs", "crates/gob-cli/src/interactive.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX7Z0EM0DCAHC59PJH50MJ"
 
 [[links]]
 kind = "blocked-by"
