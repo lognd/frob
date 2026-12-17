@@ -102,7 +102,9 @@ pub fn hermetic_path_from(ambient: &std::ffi::OsStr) -> std::ffi::OsString {
 /// The `frob` binary under test with a hermetic `PATH` and `FROB_LOG` unset: spawns a real process, for exit status, stdio, signals, `PATH`, environment and timeouts.
 pub fn process_command() -> assert_cmd::Command {
     let mut cmd = assert_cmd::Command::cargo_bin("frob").expect("frob binary");
-    cmd.env("PATH", hermetic_path()).env_remove("FROB_LOG");
+    cmd.env("PATH", hermetic_path())
+        .env("FROB_TICKET_GATES", "off")
+        .env_remove("FROB_LOG");
     cmd
 }
 
@@ -122,7 +124,7 @@ fn injectable(key: &std::ffi::OsStr) -> bool {
     };
     matches!(
         key,
-        "COLUMNS" | "PAGER" | "GH_TOKEN" | "GITHUB_TOKEN" | "NO_COLOR"
+        "COLUMNS" | "PAGER" | "GH_TOKEN" | "GITHUB_TOKEN" | "NO_COLOR" | "FROB_TICKET_GATES"
     ) || gob_cli::AGENT_MARKERS.contains(&key)
 }
 
@@ -223,7 +225,8 @@ impl FrobCmd {
 
     /// The injected environment for an in-process run: every `env` set and `env_remove` hidden over the live process environment.
     fn injected_env(&self) -> gob_cli::Env {
-        let mut env = gob_cli::Env::process();
+        // The fixtures predate the ticket gates; a test of the gates removes this.
+        let mut env = gob_cli::Env::process().with("FROB_TICKET_GATES", "off");
         for key in &self.removed {
             if let Some(k) = key.to_str().filter(|k| *k != "FROB_LOG") {
                 env = env.without(k);

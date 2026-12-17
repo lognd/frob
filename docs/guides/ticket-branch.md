@@ -82,6 +82,7 @@ Everything works as before; only the storage moved:
 
 ```sh
 frob ticket new --title "Add multiply" --scope 'src/**' --points 2 \
+    --standalone --reason "a one-person demo has no epic" \
     --acceptance "Given two numbers, when mul runs, then it returns their product"
 frob work ~Q5FEE2P
 git -C ../demo-wt/Q5FEE2P ls-tree --name-only HEAD

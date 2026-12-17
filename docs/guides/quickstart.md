@@ -82,10 +82,13 @@ a bash-like shell:
 ```sh
 frob cycle new --start <today> --end <today+7> --goal "first cycle" --capacity 8
 frob ticket new --title "Add multiply" --scope 'src/**' --points 2 --label no-story \
+    --standalone --reason "a one-person demo has no epic" \
     --body "A one-person demo has no story hierarchy." \
     --acceptance "Given two numbers, when mul runs, then it returns their product"
 ```
 
+`ticket new` refuses a ticket with no acceptance criterion, and one with neither `--parent` nor
+`--standalone --reason TEXT` (epics, and chore and docs tickets for the criterion, are exempt).
 The `no-story` label and the body say why the ticket has no parent story; without them rule
 PM007 reports a user-visible task that is not under a story. Note the handle in the output (here `~Q5FEE2P`); substitute your own handle by hand in
 the commands below. Put the ticket in the cycle:
@@ -103,7 +106,8 @@ body. Fill the scaffold in before handing the ticket off; `frob ticket new --hel
 authoritative description of the flag.
 
 ```text
-frob ticket new --title "Fix a typo in the quickstart" --good-first
+frob ticket new --title "Fix a typo in the quickstart" --type docs --good-first \
+    --standalone --reason "one-off fix"
 ```
 
 ## 4. Lease the ticket and make the change

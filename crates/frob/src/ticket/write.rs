@@ -10,6 +10,7 @@ use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome as CliOutcome, Refusal, RefusalClass};
 use gob_diagnostics::RemedyCommand;
 
+use super::new_gate;
 use super::{ChangeData, TicketArg, choices, cli_err, open, parsed, payload, resolve};
 
 /// Create a ticket; with `--idempotency-key` a repeat returns the first ticket.
@@ -49,6 +50,8 @@ struct NewRequest {
     flavour: Option<String>,
     assignee: Option<String>,
     good_first: bool,
+    standalone: bool,
+    reason: Option<String>,
 }
 
 /// The flags of `ticket new`, declared once.
@@ -67,8 +70,23 @@ struct NewArgs {
     category: Option<String>,
     #[arg(long, value_name = "TEXT", help = "Story points: 1, 2, 3, 5, 8 or 13")]
     points: Option<String>,
-    #[arg(long, value_name = "TEXT", help = "Parent ticket")]
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "Parent ticket (required unless --standalone --reason is given; epics need none)"
+    )]
     parent: Option<String>,
+    #[arg(
+        long,
+        help = "Create the ticket with no parent; needs --reason and adds the standalone label"
+    )]
+    standalone: bool,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "Why the ticket has no parent (with --standalone)"
+    )]
+    reason: Option<String>,
     #[arg(
         long,
         value_name = "TEXT",
@@ -85,7 +103,12 @@ struct NewArgs {
     new_scope: Vec<String>,
     #[arg(long = "label", value_name = "TEXT", help = "Label (repeatable)")]
     labels: Vec<String>,
-    #[arg(long, value_name = "TEXT", help = "Acceptance criterion (repeatable)")]
+    #[arg(
+        long,
+        visible_alias = "criteria",
+        value_name = "TEXT",
+        help = "Acceptance criterion (repeatable); required except for chore, docs and epic tickets or the no-criteria label"
+    )]
     acceptance: Vec<String>,
     #[arg(
         long = "alias",
@@ -163,6 +186,8 @@ impl Command for New {
                 assignee: a.assignee,
                 // frob:ticket 01M3ZX883TDB46GGDYS92KDR1Q
                 good_first: a.good_first,
+                standalone: a.standalone,
+                reason: a.reason,
             }),
         })
     }
@@ -170,6 +195,7 @@ impl Command for New {
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
         let ledger = open(ctx)?;
         let r = &*self.req;
+        gate_new(ctx, r)?;
         let mut req = NewTicket::new(r.title.clone(), r.ty);
         req.category = r.category;
         req.priority = r.priority;
@@ -187,6 +213,10 @@ impl Command for New {
             .collect::<Result<_, _>>()?;
         req.scope.clone_from(&r.scope);
         req.labels.clone_from(&r.labels);
+        // frob:ticket 01MA2P3MG9DJQ2G7W84P5191G9
+        if r.standalone {
+            req.labels.push(new_gate::STANDALONE_LABEL.to_owned());
+        }
         for g in &r.new_scope {
             req.scope.push(g.clone());
             req.labels.push(frob_lease::unmatched::creates_label(g));
@@ -203,6 +233,9 @@ impl Command for New {
         )?;
         // frob:ticket 01M3ZX883TDB46GGDYS92KDR1Q
         req.body = good_first_body(&r.body, r.good_first, &mut req.labels);
+        if r.standalone {
+            req.body = with_standalone_reason(&req.body, r.reason.as_deref());
+        }
         req.idempotency_key.clone_from(&r.key);
         req.persona.clone_from(&r.persona);
         req.capability.clone_from(&r.capability);
@@ -225,6 +258,39 @@ impl Command for New {
             .into_iter()
             .chain(split)
             .fold(payload(&applied), gob_cli::Payload::with_warning))
+    }
+}
+
+/// Apply the creation gate to `r` unless `FROB_TICKET_GATES=off`; triage intake is not judged until it is promoted.
+// frob:ticket 01MA2P3MG9DJQ2G7W84P5191G9
+fn gate_new(ctx: &Context, r: &NewRequest) -> Result<(), CliError> {
+    if r.category == Category::Triage
+        || frob_worktree::ready_gate::gates_off(
+            ctx.env
+                .get(frob_worktree::ready_gate::ESCAPE_ENV)
+                .as_deref(),
+        )
+    {
+        return Ok(());
+    }
+    new_gate::check(&new_gate::Shape {
+        ty: r.ty,
+        acceptance: &r.acceptance,
+        labels: &r.labels,
+        has_parent: r.parent.is_some(),
+        standalone: r.standalone,
+        reason: r.reason.as_deref(),
+    })
+}
+
+/// `body` followed by the recorded reason the ticket has no parent.
+// frob:ticket 01MA2P3MG9DJQ2G7W84P5191G9
+fn with_standalone_reason(body: &str, reason: Option<&str>) -> String {
+    let note = format!("Standalone: {}", reason.unwrap_or_default().trim());
+    if body.is_empty() {
+        note
+    } else {
+        format!("{body}\n\n{note}")
     }
 }
 

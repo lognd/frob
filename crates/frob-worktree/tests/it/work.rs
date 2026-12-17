@@ -253,6 +253,7 @@ fn another_holder_is_refused_and_can_steal_with_a_reason() {
                 unplanned: None,
                 sprint_gate: false,
                 anyway: None,
+                ready_requires: None,
                 wait_secs: 0,
             },
         )
@@ -307,6 +308,7 @@ fn work_events_carry_no_absolute_path() {
             unplanned: None,
             sprint_gate: false,
             anyway: None,
+            ready_requires: None,
             wait_secs: 0,
         },
     )

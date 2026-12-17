@@ -25,6 +25,8 @@ use frob_ledger::claim_window::{ClaimWindows, ClaimsClassTable, ClaimsTable};
 /// The opened pieces a verb needs.
 struct Opened {
     sprint_gate: bool,
+    /// `[pm] ready_requires`, or `None` when `FROB_TICKET_GATES=off`.
+    ready_requires: Option<Vec<frob_pm::ReadyRequirement>>,
     ledger: Ledger,
     leases: LeaseStore,
     config: WorktreeConfig,
@@ -137,8 +139,12 @@ impl Opened {
             .map_err(|e| WorktreeError::Config(e.to_string()))?;
         let wip = pm.wip;
         let (leases, _) = frob_lease::open_store_from_file(&root, ctx.clock.clone())?;
+        // frob:ticket 01MA2P3MG9DJQ2G7W84P5191G9
+        let gates_off =
+            crate::ready_gate::gates_off(ctx.env.get(crate::ready_gate::ESCAPE_ENV).as_deref());
         Ok(Self {
             sprint_gate: pm.pm.sprint_gate,
+            ready_requires: (!gates_off).then(|| pm.pm.ready_requires.clone()),
             ledger: Ledger::open(repo, ledger_cfg, ctx.clock.clone()),
             leases: leases
                 .with_holder_limit(wip.in_progress_per_identity)
@@ -186,6 +192,7 @@ impl Opened {
     fn gated(&self, opts: &WorkOptions) -> WorkOptions {
         WorkOptions {
             sprint_gate: self.sprint_gate,
+            ready_requires: self.ready_requires.clone(),
             ..opts.clone()
         }
     }
@@ -453,6 +460,7 @@ impl Command for Work {
                 unplanned,
                 wait_secs: a.wait.unwrap_or(0),
                 sprint_gate: false,
+                ready_requires: None,
                 anyway,
             },
             here: a.here,

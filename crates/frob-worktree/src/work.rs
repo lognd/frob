@@ -43,6 +43,8 @@ pub struct WorkOptions {
     pub sprint_gate: bool,
     /// Work over someone else's claim instead of refusing `E-CLAIM-LOST` (frob:ticket 01M5CW05JQZKCQKV68ZEQ5WASD).
     pub anyway: Option<Anyway>,
+    /// The `[pm] ready_requires` predicates a fresh start must meet (`None` skips the gate; the `work` and `start` verbs set it).
+    pub ready_requires: Option<Vec<frob_pm::ReadyRequirement>>,
 }
 
 /// What `work` and `start` did.
@@ -93,6 +95,7 @@ struct Escapes<'a> {
     sprint_gate: bool,
     wait_secs: u64,
     anyway: Option<&'a Anyway>,
+    ready: Option<&'a [frob_pm::ReadyRequirement]>,
 }
 
 /// Where the holder works: a fresh worktree for `work`, the current checkout for `start`.
@@ -132,6 +135,7 @@ impl Workspace<'_> {
                 sprint_gate: opts.sprint_gate,
                 wait_secs: opts.wait_secs,
                 anyway: opts.anyway.as_ref(),
+                ready: opts.ready_requires.as_deref(),
             },
         )
     }
@@ -177,6 +181,7 @@ impl Workspace<'_> {
                 sprint_gate: opts.sprint_gate,
                 wait_secs: opts.wait_secs,
                 anyway: opts.anyway.as_ref(),
+                ready: opts.ready_requires.as_deref(),
             },
         )?;
         self.record_base(&mut started);
@@ -253,6 +258,7 @@ impl Workspace<'_> {
             sprint_gate,
             wait_secs,
             anyway,
+            ready,
         }: Escapes<'_>,
     ) -> Result<Started, WorktreeError> {
         let id = self.ledger.resolve(ticket)?;
@@ -277,6 +283,10 @@ impl Workspace<'_> {
         // An in-progress ticket with a live lease already holds its slot (re-entry, steal).
         let needs_slot = !(view.summary.category == Category::InProgress && existing.is_some());
         if needs_slot {
+            // frob:ticket 01MA2P3MG9DJQ2G7W84P5191G9
+            if let Some(required) = ready {
+                crate::ready_gate::check(&handle, &view.ticket.front, required)?;
+            }
             self.cycle_gates((id, view.summary.class, &handle), sprint_gate, unplanned)?;
         }
         let taking = crate::wip::Taking {
