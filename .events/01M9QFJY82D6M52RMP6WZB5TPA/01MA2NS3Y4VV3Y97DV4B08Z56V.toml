@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: c5f0e5d5a2 (test: bind tests to load_with_timeout, suggested_outcome, summary_lines and project_rules ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:05Z"
+actor = "lognd"
+rev = 1
