@@ -604,12 +604,13 @@ mod tests {
     fn cargo_metadata_gives_the_same_model() {
         let drive = "C:";
         let root = format!("{drive}\\r");
-        let json = r#"{"packages":[{"name":"a","manifest_path":"@R@\\crates\\a\\Cargo.toml","publish":[],
+        let json =
+            r#"{"packages":[{"name":"a","manifest_path":"@R@\\crates\\a\\Cargo.toml","publish":[],
             "targets":[{"kind":["lib"],"src_path":"@R@\\crates\\a\\src\\lib.rs"},
                        {"kind":["example"],"src_path":"@R@\\crates\\a\\examples\\e.rs"}],
             "dependencies":[{"name":"b","kind":"dev","path":"@R@\\crates\\b"},
                             {"name":"serde","kind":null}]}]}"#
-        .replace("@R@", &root.replace('\\', "\\\\"));
+                .replace("@R@", &root.replace('\\', "\\\\"));
         let ps = packages_from_metadata(&json, &root).expect("metadata");
         assert_eq!(ps.len(), 1);
         assert_eq!(ps[0].dir, "crates/a");

@@ -516,9 +516,7 @@ fn runs(counter: &Path) -> usize {
 /// A [`ledger_repo`] whose fake sibling is valid on the open ticket and counts its runs in `counter`.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn counted_ledger_repo(counter: &Path) -> (tempfile::TempDir, String, String) {
-    ledger_repo(|open, _| {
-        format!("valid {open} {}", counter.display())
-    })
+    ledger_repo(|open, _| format!("valid {open} {}", counter.display()))
 }
 
 // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
