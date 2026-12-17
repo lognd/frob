@@ -2,7 +2,8 @@
 id = "01M9YEPEVY77Z6RCKHSP366Z05"
 title = "Port none-dropped acceptance test for http ports"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
