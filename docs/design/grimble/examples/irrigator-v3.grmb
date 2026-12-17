@@ -1,0 +1,211 @@
+// irrigator-v3.grmb: a second domain for the language-v3-exploration.md syntax.
+// DRAFT, DESIGN ONLY: not parsed by any tool. Nodes (controller, probe_driver, weather_api, phone_app)
+// are declared in the architecture file and not repeated here.
+//
+// Shows: a timer actor, a device actor, an external actor with `never uses`, `channel`,
+// a fallible step (reads_moisture), a timeout under `within`, a restart policy, a named
+// system `assumed`, a goal with bound / survives / critical / approval, arm evidence on steps,
+// property evidence (`atomic`, `idempotent`), and path evidence on terminals.
+
+grimble = "3-draft";
+part of garden_repo;
+
+/// A garden irrigation controller: a soil probe, a valve, a weather feed and a phone app.
+system irrigator;
+
+system irrigator {
+  /// A power cut or crash restarts the controller; the valve must be closed again afterwards.
+  on_fault restart max 3 within 60 s else propagate {
+    verified_by "tests/fault/test_restart.py::test_valve_is_closed_after_a_restart";
+  }
+
+  /// With no power the valve closes by itself, so a crash never leaves it open.
+  assumed spring_return_valve "the installed valve is spring-return: unpowered means closed"
+    because="hardware datasheet; cannot be tested in software" owner=gardener until=2027-06-30;
+
+  /// Zones with different schedules are not supported; one valve, one schedule.
+  non_goal irrigation_zones;
+}
+
+// ---- actors ----
+
+/// Wakes the controller every fifteen minutes.
+actor clock : timer {
+  attr period = 15 min;
+  channel isr;
+}
+
+/// The soil moisture probe, which reports readings to the controller.
+actor soil_probe : device {
+  in node probe_driver;
+  channel driver;
+}
+
+/// The weather feed; it may warn about frost and rain but never makes the valve open.
+actor weather_api : external {
+  in node weather_api;
+  channel topic;
+  never uses system.opens_valve;           // V3-X01: no scenario this actor triggers may open the valve
+}
+
+/// The person who owns the garden and the phone app.
+actor gardener : human {
+  channel ui;
+}
+
+// ---- goals ----
+
+goal clock {
+  /// Soil below the dry mark at a tick gets water within the tick.
+  water_when_dry {
+    bound latency <= 20 s;                 // tick to valve open: a claim on every scenario that satisfies this goal
+    survives weather_api;                  // watering must not depend on the forecast feed
+    critical;                              // two kinds of evidence; every leaf of its scenarios owes a test (V3-P01)
+    approval human;                        // a person signs the goal off, not an agent (IA tier)
+    verified_by "tests/accept/test_watering.py::test_dry_soil_gets_water";
+  }
+}
+
+goal weather_api {
+  /// A frost warning closes the valve and keeps it closed until the warning ends.
+  hold_off_for_frost requires clock.water_when_dry {
+    verified_by "tests/accept/test_frost.py::test_frost_warning_holds_watering_off";
+  }
+}
+
+goal gardener {
+  /// The gardener can open the valve by hand and it closes by itself after ten minutes.
+  water_by_hand {
+    bound latency <= 5 s;
+    verified_by "tests/accept/test_manual.py::test_manual_run_closes_after_ten_minutes";
+  }
+}
+
+// ---- steps ----
+
+step clock {
+  /// The periodic tick: starts a watering decision.
+  ticks {
+    in node controller;
+    isr tick "src/timer.c::tick_isr";
+    ok verified_by "tests/unit/test_timer.py::test_tick_fires_each_period";
+  }
+}
+
+step weather_api {
+  /// A frost warning arrives from the weather feed.
+  warns_of_frost {
+    in node controller;
+    topic frost "src/net/weather.c::on_frost";
+    ok verified_by "tests/unit/test_weather.py::test_frost_topic_is_accepted";
+  }
+}
+
+step gardener {
+  /// The phone app's "water now" button.
+  asks_to_water {
+    in node phone_app;
+    ui water_now "app/src/WaterNow.tsx::WaterNow";
+    ok verified_by "tests/ui/water_now.test.tsx::sends_one_request";
+  }
+}
+
+step system {
+  /// Reads the probe. A dead probe is `sensor_fault`; a reading older than two ticks is `stale`.
+  reads_moisture : { ok, dry, sensor_fault, stale } {
+    in node controller;
+    handler "src/sense.c::read_moisture";
+    ok           verified_by "tests/unit/test_sense.py::test_moist_reading";
+    dry          verified_by "tests/unit/test_sense.py::test_dry_reading";
+    sensor_fault verified_by "tests/unit/test_sense.py::test_dead_probe_is_sensor_fault";
+    stale        verified_by "tests/unit/test_sense.py::test_old_reading_is_stale";
+  }
+
+  /// Fetches the rain forecast. The feed is owned elsewhere, so its outcomes are open; a slow feed is `timeout`.
+  fetches_forecast : open { ok, rain_expected, timeout } within 3 s {
+    in node controller;
+    handler "src/net/forecast.c::fetch";
+    ok            verified_by "tests/unit/test_forecast.py::test_clear_forecast";
+    rain_expected verified_by "tests/unit/test_forecast.py::test_rain_forecast";
+    timeout       verified_by "tests/unit/test_forecast.py::test_stalled_feed_yields_timeout";
+    within        verified_by "tests/unit/test_forecast.py::test_stalled_feed_yields_timeout";   // SP 3.4 shape
+  }
+
+  /// Opens the valve and arms the close timer in one transaction on the controller's state.
+  opens_valve : { ok, stuck, timeout } atomic idempotent within 5 s {
+    in node controller;
+    driver valve "src/valve.c::open";
+    ok      verified_by "tests/unit/test_valve.py::test_open_arms_the_close_timer";
+    stuck   verified_by "tests/unit/test_valve.py::test_no_flow_after_open_is_stuck";
+    timeout verified_by "tests/unit/test_valve.py::test_driver_stall_yields_timeout";
+    atomic     verified_by "tests/unit/test_valve.py::test_fail_after_open_leaves_timer_unarmed";
+    idempotent verified_by "tests/unit/test_valve.py::test_open_twice_is_one_open";
+    within     verified_by "tests/unit/test_valve.py::test_driver_stall_yields_timeout";
+  }
+
+  /// Closes the valve. Safe to repeat.
+  closes_valve idempotent {
+    in node controller;
+    driver valve "src/valve.c::close";
+    ok         verified_by "tests/unit/test_valve.py::test_close";
+    idempotent verified_by "tests/unit/test_valve.py::test_close_twice";
+  }
+
+  /// Writes a line to the local log; used on every failing path.
+  logs_fault {
+    in node controller;
+    handler "src/log.c::log_fault";
+    ok verified_by "tests/unit/test_log.py::test_fault_line_is_written";
+  }
+}
+
+// ---- scenarios ----
+
+/// A tick that finds dry soil and waters it, with or without a forecast.
+scenario water_the_lawn satisfies clock.water_when_dry assuming spring_return_valve {
+  clock.ticks -> system.reads_moisture => {
+    // the goal is critical, so every leaf below cites its own test (V3-P01); no leaf is left composed
+    ok           => end ok
+      verified_by "tests/e2e/test_watering.py::test_moist_soil_does_nothing";
+    sensor_fault => system.logs_fault -> end err(no_reading)
+      verified_by "tests/e2e/test_watering.py::test_dead_probe_is_logged_not_watered";
+    stale        => system.logs_fault -> end err(no_reading)
+      verified_by "tests/e2e/test_watering.py::test_stale_reading_is_logged_not_watered";
+    dry          => system.fetches_forecast => {
+      rain_expected => end ok
+        verified_by "tests/e2e/test_watering.py::test_rain_forecast_skips_watering";
+      ok            => system.opens_valve => {
+        ok      => end ok
+          verified_by "tests/e2e/test_watering.py::test_dry_soil_with_clear_forecast_opens_the_valve";
+        stuck   => system.logs_fault -> end err(valve_stuck)
+          verified_by "tests/e2e/test_watering.py::test_stuck_valve_is_logged_and_reported";
+        timeout => system.closes_valve -> end err(valve_timeout)
+          verified_by "tests/e2e/test_watering.py::test_driver_stall_closes_the_valve";
+      }
+      // the forecast feed is down: water anyway (this is what `survives weather_api` proves)
+      timeout       => system.opens_valve => {
+        ok      => end ok
+          verified_by "tests/e2e/test_watering.py::test_forecast_outage_still_waters";
+        stuck   => system.logs_fault -> end err(valve_stuck)
+          verified_by "tests/e2e/test_watering.py::test_stuck_valve_without_forecast_is_logged";
+        timeout => system.closes_valve -> end err(valve_timeout)
+          verified_by "tests/e2e/test_watering.py::test_driver_stall_without_forecast_closes_the_valve";
+      }
+    }
+  }
+}
+/// A frost warning closes the valve and nothing opens it.
+scenario hold_off_for_frost satisfies weather_api.hold_off_for_frost {
+  weather_api.warns_of_frost -> system.closes_valve -> end ok
+    verified_by "tests/e2e/test_frost.py::test_frost_warning_closes_an_open_valve";
+}
+
+/// The gardener asks for water; the valve opens now and a timer closes it later.
+scenario water_by_hand satisfies gardener.water_by_hand {
+  gardener.asks_to_water -> system.opens_valve => {
+    ok      => end ok
+      verified_by "tests/e2e/test_manual.py::test_manual_run_opens_and_closes_after_ten_minutes";
+    stuck   => system.logs_fault -> end err(valve_stuck);      // composed
+    timeout => system.closes_valve -> end err(valve_timeout);  // composed
+  }
+}

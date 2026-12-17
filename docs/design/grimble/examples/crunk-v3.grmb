@@ -1,0 +1,252 @@
+// crunk-v3.grmb: design/usecases/crunk.grmb rewritten in the language-v3-exploration.md syntax.
+// DRAFT, DESIGN ONLY: not parsed by any tool. Kept out of design/usecases so no check loads it.
+//
+// What changed against the live file (236 lines):
+//   - the 12 `impl X for *` blocks are the bodies of the 12 steps (steps grouped by owner)
+//   - every `verified_by T for STEP.VARIANT;` at a scenario's bottom is an arm line on the step
+//     (`ok verified_by T;`), written once, owed once (V3-A01)
+//   - scenario evidence is on the terminal of the path it covers; a failing leaf with no
+//     evidence of its own is "composed" when every arm on it is covered
+//   - gap the move exposed: web_author.runs_fix.ok has no test of the clean run; it is
+//     written `verified_by sorry`, which the old layout never owed
+//   - `satisfies` follows the live file (language-v3-exploration.md decision 16)
+
+grimble = "3-draft";
+part of frob_repo;
+
+/// crunk: the web, CSS and accessibility checker, as the people who write styles, review screens and gate builds meet it.
+system crunk_product;
+
+system crunk_product {
+  on_fault terminate {
+    verified_by "crates/gob-product/tests/it/small_api.rs::any_other_pipeline_failure_is_an_internal_exit";
+  }
+}
+
+/// The pipeline that runs `crunk check` and `crunk tokens --check` on every change.
+actor ci : external {
+  never uses reviewer.acks_review;           // a pipeline never answers the human acknowledgement
+}
+
+/// A person who reviews a screen and decides it is ready for handoff or release.
+actor reviewer : human {
+  never uses ci.runs_check, ci.runs_tokens_check;   // a person never plays the pipeline's step
+}
+
+/// A person who writes the stylesheets and components of a web project.
+actor web_author : human;
+
+goal web_author {
+  /// Every palette role pair is shown with its ratio and its floor, and a failing pair is named.
+  check_contrast {
+    verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0";
+  }
+  /// Machine-applicable fixes are applied; what cannot be fixed safely stays a finding.
+  fix_styles {
+    verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+  }
+  /// A fresh web project gets a working crunk setup in one command.
+  start_project {
+    verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
+  }
+  /// A finding can be silenced, but only with a stated reason, and the silence is counted.
+  waive_finding {
+    verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived";
+  }
+}
+
+goal reviewer {
+  /// A screen is marked ready only when nothing blocks it, and a later change marks it changed.
+  hand_off_screen {
+    verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+  }
+  /// A release fails on a missing human review, and a human can record one.
+  sign_off_for_release {
+    verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
+  }
+}
+
+goal ci {
+  /// A web change passes the pipeline only when it is clean and its generated tokens are current.
+  gate_web_change {
+    verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+  }
+}
+
+// ---- steps, grouped by owner; the body of a step is its impl for every scenario ----
+
+step web_author {
+  /// `crunk init`: writes crunk.toml, the token sheet and the buckets; exit 2 when crunk.toml exists unless `--force`.
+  runs_init : { ok, exists } {
+    in node crunk;
+    cli init "crates/crunk/src/init/mod.rs";
+    ok     verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
+    exists verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+  }
+
+  runs_init_force {
+    in node crunk;
+    cli init "crates/crunk/src/init/mod.rs";
+    ok verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+  }
+
+  /// `crunk check --contrast`: every palette mode, each role pair with its ratio and its floor. A failing pair is CONTRAST001 and exit 1.
+  checks_contrast : { ok, low_contrast } {
+    in node crunk;
+    cli check "crates/crunk-check/src/report.rs";
+    ok           verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0";
+    low_contrast verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
+  }
+
+  /// `crunk fix`: only the machine-applicable fixes; a colour farther than color_tolerance stays a COLOR001 finding.
+  runs_fix : { ok, unfixable_left } {
+    in node crunk;
+    cli fix "crates/crunk/src/fix.rs";
+    ok             verified_by sorry because="no unit test runs a fix that leaves nothing behind" ticket="crunk-fix-ok-arm";
+    unfixable_left verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+  }
+
+  /// `/* crunk:waive RULE reason="..." */` read by `crunk check`: a waiver with a reason silences and is counted; one without is WAIVE001.
+  checks_with_waiver : { ok, no_reason } {
+    in node crunk;
+    cli check "crates/crunk-ingest/src/waive.rs";
+    ok        verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived";
+    no_reason verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
+  }
+}
+
+step reviewer {
+  /// `crunk status ID ready`: the handoff gate; exit 3 and nothing recorded on a blocking comment, a stale export or a missing code mapping.
+  requests_ready : { ok, blocking_comment, stale_export, no_code_mapping } {
+    in node crunk;
+    cli status "crates/crunk/src/status.rs";
+    ok              verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+    blocking_comment verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
+    stale_export    verified_by "crates/crunk/tests/it/status_ready.rs::a_stale_export_refuses";
+    no_code_mapping verified_by "crates/crunk/tests/it/status_ready.rs::a_missing_code_mapping_refuses";
+  }
+
+  /// `crunk review`: the release gate fails on a missing human review (HUMAN001); `crunk ack` records one, refused without a terminal (E-ACK-NO-TTY) unless `--non-interactive`.
+  runs_release_gate : { ok, missing_review } {
+    in node crunk;
+    cli review "crates/crunk/src/review.rs";
+    ok             verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
+    missing_review verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
+  }
+
+  acks_review : { ok, no_terminal } {
+    in node crunk;
+    cli ack "crates/crunk/src/review.rs";
+    ok          verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
+    no_terminal verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
+  }
+}
+
+step ci {
+  /// `crunk check` exit codes: 0 clean, 1 a finding at or above fail_on, 3 a malformed crunk.toml (E-CONFIG).
+  runs_check : { ok, finding, bad_config } {
+    in node crunk;
+    handler "crates/crunk-check/src/lib.rs";
+    ok         verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+    finding    verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
+    bad_config verified_by "crates/crunk/tests/it/check_exit.rs::an_unreadable_config_is_refused_with_e_config_not_passed";
+  }
+
+  /// `crunk tokens --check`: exit 1 when the generated token sheet differs from the one on disk.
+  runs_tokens_check : { ok, drifted } {
+    in node crunk;
+    handler "crates/crunk/src/tokens.rs";
+    ok      verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
+    drifted verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens";
+  }
+}
+
+step system {
+  reports_unfixed {
+    in node crunk;
+    handler "crates/crunk/src/fix.rs";
+    ok verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+  }
+
+  records_ready_hash {
+    in node crunk;
+    handler "crates/crunk/src/status.rs";
+    ok verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+  }
+}
+
+// ---- scenarios: evidence only where a path owes its own ----
+// Success leaf: one system-level test (V3-P02). Failing leaf with no test of its own: composed
+// from its arms' unit tests (V3-P03). No scenario here is critical.
+
+scenario check_the_contrast_of_a_palette satisfies web_author.check_contrast {
+  web_author.checks_contrast => {
+    low_contrast => end err(low_contrast)
+      verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_failing_pair_exits_1";
+    ok           => end ok
+      verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0";
+  }
+}
+
+scenario fix_style_findings satisfies web_author.fix_styles {
+  web_author.runs_fix => {
+    ok             => end ok
+      verified_by sorry because="same gap as runs_fix.ok: no run of a fix that leaves nothing behind" ticket="crunk-fix-ok-arm";
+    unfixable_left => system.reports_unfixed
+       -> end ok;                      // composed: runs_fix.unfixable_left and reports_unfixed.ok are covered
+  }
+}
+
+scenario gate_a_web_change satisfies ci.gate_web_change {
+  ci.runs_check => {
+    bad_config => end err(refused);        // composed
+    finding    => end err(gate_failed);    // composed
+    ok         => ci.runs_tokens_check => {
+      drifted => end err(gate_failed)
+        verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens";
+      ok      => end ok
+        verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
+    }
+  }
+}
+
+scenario hand_off_a_screen satisfies reviewer.hand_off_screen {
+  reviewer.requests_ready => {
+    blocking_comment => end err(refused);  // composed
+    no_code_mapping  => end err(refused);  // composed
+    ok               => system.records_ready_hash
+       -> end ok
+       verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+    stale_export     => end err(refused);  // composed
+  }
+}
+
+scenario scaffold_a_web_project satisfies web_author.start_project {
+  web_author.runs_init => {
+    exists => web_author.runs_init_force
+       -> end ok
+       verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+    ok     => end ok
+       verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
+  }
+}
+
+scenario sign_off_for_release satisfies reviewer.sign_off_for_release {
+  reviewer.runs_release_gate => {
+    missing_review => reviewer.acks_review => {
+      no_terminal => end err(refused);     // composed
+      ok          => end ok
+        verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
+    }
+    ok             => end ok
+      verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
+  }
+}
+
+scenario waive_one_finding satisfies web_author.waive_finding {
+  web_author.checks_with_waiver => {
+    no_reason => end err(waive_refused);   // composed
+    ok        => end ok
+      verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived";
+  }
+}
