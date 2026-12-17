@@ -2,7 +2,8 @@
 id = "01MA0KB7442SNEFTGF2YWAW0Y4"
 title = "Apply the independent accept review to design/model.grmb"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
