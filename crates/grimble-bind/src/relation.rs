@@ -261,6 +261,8 @@ pub struct ClauseResult {
     pub tests: BTreeSet<String>,
     /// True when the clause names only non-stub case directories (valid evidence until runners exist).
     pub case_ok: bool,
+    /// Per test unit in `tests`, whether it counts (asserts; a property feeds its generated input to a call).
+    pub verdicts: BTreeMap<String, crate::evidence::Counts>,
 }
 
 impl ClauseResult {
@@ -288,16 +290,56 @@ impl ClauseResult {
             .filter(|h| h.status == Status::Must && self.tests.contains(&h.symref))
     }
 
-    /// True when the clause surely is evidence: a Must test unit, or a non-stub case path.
-    pub fn evidence_lo(&self) -> bool {
+    /// True when the clause surely cites a test: a Must test unit, or a non-stub case path (the VMOD014 question).
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn test_lo(&self) -> bool {
         self.case_ok || self.test_hits().next().is_some()
     }
 
-    /// True when the clause could be evidence: it is, or a May or hidden match could be a test.
+    /// True when the clause could cite a test: it does, or a May or hidden match could be one.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn test_hi(&self) -> bool {
+        self.test_lo()
+            || !self.hidden.is_empty()
+            || self.matches.iter().any(|(h, _)| h.status != Status::Must)
+    }
+
+    /// The Must test hits that count: their verdict is decided yes (evidence-strength.md 4).
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn counting_hits(&self) -> impl Iterator<Item = &UnitHit> {
+        self.test_hits()
+            .filter(|h| self.verdicts.get(&h.symref) == Some(&crate::evidence::Counts::Yes))
+    }
+
+    /// The Must test hits that do not surely count, each with why: decided no, or undecided.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn not_counting(&self) -> impl Iterator<Item = (&UnitHit, &str)> {
+        self.test_hits()
+            .filter_map(|h| match self.verdicts.get(&h.symref) {
+                Some(v) => v.why().map(|w| (h, w)),
+                None => Some((h, "its assertions were not read")),
+            })
+    }
+
+    /// True when the clause surely is evidence that counts: a Must test unit that asserts, or a non-stub case path.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn evidence_lo(&self) -> bool {
+        self.case_ok || self.counting_hits().next().is_some()
+    }
+
+    /// True when the clause could be evidence that counts: it is, a cited test's verdict is undecided, or a May
+    /// or hidden match could be one. A test decided not to count never makes it so.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
     pub fn evidence_hi(&self) -> bool {
         self.evidence_lo()
             || !self.hidden.is_empty()
             || self.matches.iter().any(|(h, _)| h.status != Status::Must)
+            || self.test_hits().any(|h| {
+                !matches!(
+                    self.verdicts.get(&h.symref),
+                    Some(crate::evidence::Counts::Yes | crate::evidence::Counts::No(_))
+                )
+            })
     }
 
     /// True when `hi` is empty: no Must, no May and no hidden placeholder.
@@ -374,6 +416,7 @@ fn residual(entity: &str, clause: &Clause, reason: Reason) -> Row {
 }
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, rel: &mut Relation) {
     let pm = select_files(sel, &code.walk);
     code.prefold(pm.iter().map(|m| m.path.as_str()));
@@ -386,6 +429,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
         paths: pm.iter().map(|m| m.path.clone()).collect(),
         tests: BTreeSet::new(),
         case_ok: false,
+        verdicts: BTreeMap::new(),
     };
     let name = EntityName::from(entity.to_owned());
     for m in &pm {
@@ -513,6 +557,7 @@ fn declared_js_title(sel: &Selector, file: &CodeFile) -> Option<String> {
 }
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn ref_clause(
     code: &Code,
     cache: &UnitCache,
@@ -531,6 +576,7 @@ fn ref_clause(
         paths: Vec::new(),
         tests: BTreeSet::new(),
         case_ok: false,
+        verdicts: BTreeMap::new(),
     };
     let at = Some((clause.file.as_str(), (clause.span.start, clause.span.end)));
     match resolve_cached(code, cache, text) {

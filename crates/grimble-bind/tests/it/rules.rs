@@ -51,7 +51,11 @@ fn fixed_files(web: bool) -> Vec<(&'static str, String)> {
         ("src/loose.rs", "pub fn loose() {}\n".to_owned()),
         ("a/lib.rs", "pub fn send() {}\n".to_owned()),
         ("b/lib.rs", "pub fn recv() {}\n".to_owned()),
-        ("tests/t.rs", "#[test]\nfn it_works() {}\n".to_owned()),
+        (
+            "tests/t.rs",
+            "#[test]\nfn it_works() {\n    assert!(true);\n}\n\n#[test]\nfn asserts_nothing() {}\n"
+                .to_owned(),
+        ),
         ("docs/spec.md", "# spec\n".to_owned()),
     ];
     if web {

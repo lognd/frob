@@ -37,6 +37,7 @@ mod crlf_spans;
 mod directive_enrol;
 mod drift;
 mod edges;
+mod evidence_counts;
 mod grant_ack;
 mod grants;
 mod identical_files_owned;

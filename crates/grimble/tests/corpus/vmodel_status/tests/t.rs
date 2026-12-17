@@ -1,2 +1,7 @@
 #[test]
-fn it_works() {}
+fn it_works() {
+    assert_eq!(1 + 1, 2);
+}
+
+#[test]
+fn asserts_nothing() {}

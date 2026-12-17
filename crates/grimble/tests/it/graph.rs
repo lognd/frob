@@ -367,7 +367,7 @@ fn plan006_fires_for_an_uncovered_pair_and_is_silenced_by_a_covering_verified_by
         write(
             dir.path(),
             "src/lib.rs",
-            "pub fn run() {}\n#[test]\nfn run_test() {}\n",
+            "pub fn run() {}\n#[test]\nfn run_test() {\n    assert!(true);\n}\n",
         );
         let (_, env, err) = grimble(dir.path(), &["check", "--json"]);
         assert_valid_sibling(&env);
@@ -516,7 +516,7 @@ fn graph_statuses(evidence: &str) -> (Value, Value) {
     write(
         dir.path(),
         "src/lib.rs",
-        "pub fn pay() {}\n#[test]\nfn test_pay() {}\n",
+        "pub fn pay() {}\n#[test]\nfn test_pay() {\n    assert!(true);\n}\n",
     );
     let (code, env, err) = grimble(dir.path(), &["graph", "--json"]);
     assert_eq!(code, 0, "{env} {err}");

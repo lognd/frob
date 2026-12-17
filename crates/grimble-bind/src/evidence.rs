@@ -34,21 +34,100 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
         .collect()
 }
 
-/// Mark on `result` the units of a `verified_by` clause that are tests, and whether its paths name a real case.
+/// Mark on `result` the units of a `verified_by` clause that are tests, whether each counts, and whether its paths name a real case.
 ///
 /// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
     if !is_evidence_clause(result) {
         return;
     }
     result.tests = test_hits(code, result);
     result.case_ok = result.tests.is_empty() && real_case(code, result);
+    result.verdicts = result
+        .tests
+        .iter()
+        .map(|t| (t.clone(), counts(code, t)))
+        .collect();
     tracing::debug!(
         anchor = %result.clause.anchor,
         tests = result.tests.len(),
         case = result.case_ok,
         "evidence clause classified"
     );
+}
+
+/// Whether one cited test unit counts towards an obligation (evidence-strength.md 4, rules 2 and 4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Counts {
+    /// It asserts, and a property unit feeds a generated value to a call.
+    Yes,
+    /// Decided: it does not count, and why.
+    No(String),
+    /// The source cannot decide it (an assertion helper out of sight, a unit the walk cannot read): never a pass.
+    Unknown(String),
+}
+
+impl Counts {
+    /// `yes`, `no` or `unknown`, for the plan graph.
+    pub fn word(&self) -> &'static str {
+        match self {
+            Self::Yes => "yes",
+            Self::No(_) => "no",
+            Self::Unknown(_) => "unknown",
+        }
+    }
+
+    /// Why the item does not count; `None` when it does.
+    pub fn why(&self) -> Option<&str> {
+        match self {
+            Self::Yes => None,
+            Self::No(w) | Self::Unknown(w) => Some(w),
+        }
+    }
+}
+
+/// Does the cited test unit `test` count: it asserts, and a property unit generates the input it feeds a call.
+///
+/// Unknown fails closed: a unit whose assertions cannot be read does not count, and only a May reading lets it.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+pub fn counts(code: &Code, test: &str) -> Counts {
+    let item = item_in(code, test);
+    match item.asserts {
+        Asserts::No => return Counts::No("asserts nothing".to_owned()),
+        Asserts::Unknown => {
+            return Counts::Unknown(
+                "its assertions cannot be read (a helper out of sight, or a unit the walk does not hold)"
+                    .to_owned(),
+            );
+        }
+        Asserts::Yes => {}
+    }
+    if item.kind != Kind::Property {
+        return Counts::Yes;
+    }
+    unit_in(code, test).map_or_else(
+        || Counts::Unknown("the property unit cannot be read".to_owned()),
+        |(_, _, _, body)| generated_input_counts(&body),
+    )
+}
+
+/// The generated-input rule for a property unit (evidence-strength.md 4, rule 4).
+///
+/// A strategy that generates one value, or generated values no call in the body receives, does not count;
+/// a unit whose generated names cannot be read is judged by its assertion alone, as the idempotent rule does.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn generated_input_counts(body: &Body) -> Counts {
+    let g = body.generated();
+    if g.constant {
+        return Counts::No(
+            "constant-strategy: the property strategy generates one value".to_owned(),
+        );
+    }
+    if g.names.is_empty() || g.names.iter().any(|n| body.feeds_a_call(n)) {
+        return Counts::Yes;
+    }
+    Counts::No("generated-input-unused: no generated value reaches a call".to_owned())
 }
 
 /// True for a clause that cites evidence: `verified_by`, a vmodel's `runnable`, `ref` or `evidence`, or a
@@ -172,20 +251,103 @@ struct Repeated {
     second: (u32, u32),
 }
 
+/// The unit `test` in `code`: its own symref (a title hit's runner unit), symbols, source and body lines.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn unit_in<'c>(code: &'c Code, test: &str) -> Option<(String, &'c FileSymbols, String, Body)> {
+    let file = code.file(path_of(test))?;
+    let sym = file.symbols()?;
+    let found = sym
+        .symbols
+        .iter()
+        .find(|r| r.symref.to_string() == test)
+        .or_else(|| title_unit(sym, test));
+    let src = file.source()?;
+    let Some(rec) = found else {
+        // a test file cited whole is judged over the whole file
+        let whole = !test.contains("::");
+        let body = Body::of(&file.path, &src, 0, src.len()).filter(|_| whole)?;
+        return Some((test.to_owned(), sym, src, body));
+    };
+    let body = Body::of(
+        &file.path,
+        &src,
+        u32::from(rec.span.start()) as usize,
+        u32::from(rec.span.end()) as usize,
+    )?;
+    Some((rec.symref.to_string(), sym, src, body))
+}
+
+/// The runner test unit a title hit (`file::[suite > title]`) names: the one TypeScript test unit of the file
+/// named for the last title; `None` when there is none or more than one, so the verdict stays unknown.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn title_unit<'s>(sym: &'s FileSymbols, test: &str) -> Option<&'s gob_symbols::SymbolRecord> {
+    let titles = test.rsplit_once("::[")?.1.strip_suffix(']')?;
+    let last = titles.rsplit(" > ").next()?.trim();
+    let want = gob_symbols::test_unit_name("case", last);
+    let mut hits = sym.symbols.iter().filter(|r| {
+        gob_symbols::is_typescript_test_fn(r) && r.symref.name().unwrap_or_default() == want
+    });
+    let one = hits.next()?;
+    hits.next().is_none().then_some(one)
+}
+
+/// What kind of evidence `test` is and what it asserts; a unit the walk cannot read is an unknown `test`.
+// frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn item_in(code: &Code, test: &str) -> Item {
+    let Some((me, sym, src, body)) = unit_in(code, test) else {
+        return Item {
+            unit: test.to_owned(),
+            kind: Kind::Test,
+            asserts: Asserts::Unknown,
+            sites: Vec::new(),
+            via_helper: false,
+            skip: None,
+        };
+    };
+    let stmts = Reach::statements(sym, &src, &me, &body);
+    let path = path_of(test);
+    let mut sites: Vec<String> = stmts
+        .iter()
+        .filter(|s| !s.opaque)
+        .map(|s| {
+            s.helper
+                .clone()
+                .unwrap_or_else(|| format!("{path}:{}", s.start))
+        })
+        .collect();
+    sites.sort();
+    sites.dedup();
+    let asserts = if !sites.is_empty() {
+        Asserts::Yes
+    } else if stmts.iter().any(|s| s.opaque) {
+        Asserts::Unknown
+    } else {
+        Asserts::No
+    };
+    let via_helper = !stmts.is_empty() && stmts.iter().all(|s| s.helper.is_some());
+    tracing::debug!(
+        unit = test,
+        kind = body.kind().word(),
+        asserts = asserts.word(),
+        sites = sites.len(),
+        "evidence item"
+    );
+    Item {
+        unit: test.to_owned(),
+        kind: body.kind(),
+        asserts,
+        sites,
+        via_helper,
+        skip: body.skip_mark(),
+    }
+}
+
 impl Reach<'_> {
-    /// The unit `test`: its file, symbols, source and body lines.
-    fn unit(&self, test: &str) -> Option<(&CodeFile, &FileSymbols, String, Body)> {
-        let file = self.code.file(path_of(test))?;
-        let sym = file.symbols()?;
-        let rec = sym.symbols.iter().find(|r| r.symref.to_string() == test)?;
-        let src = file.source()?;
-        let body = Body::of(
-            &file.path,
-            &src,
-            u32::from(rec.span.start()) as usize,
-            u32::from(rec.span.end()) as usize,
-        )?;
-        Some((file, sym, src, body))
+    /// The unit `test`: its own symref (a title hit's runner unit), symbols, source and body lines.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    fn unit(&self, test: &str) -> Option<(String, &FileSymbols, String, Body)> {
+        unit_in(self.code, test)
     }
 
     /// The assertion statements of a unit: its own, and the calls to a same-file helper that asserts
@@ -228,54 +390,10 @@ impl Reach<'_> {
     }
 
     // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
     /// What kind of evidence `test` is and what it asserts; a unit the walk cannot read is an unknown `test`.
     pub fn item(&self, test: &str) -> Item {
-        let Some((_, sym, src, body)) = self.unit(test) else {
-            return Item {
-                unit: test.to_owned(),
-                kind: Kind::Test,
-                asserts: Asserts::Unknown,
-                sites: Vec::new(),
-                via_helper: false,
-                skip: None,
-            };
-        };
-        let stmts = Self::statements(sym, &src, test, &body);
-        let path = path_of(test);
-        let mut sites: Vec<String> = stmts
-            .iter()
-            .filter(|s| !s.opaque)
-            .map(|s| {
-                s.helper
-                    .clone()
-                    .unwrap_or_else(|| format!("{path}:{}", s.start))
-            })
-            .collect();
-        sites.sort();
-        sites.dedup();
-        let asserts = if !sites.is_empty() {
-            Asserts::Yes
-        } else if stmts.iter().any(|s| s.opaque) {
-            Asserts::Unknown
-        } else {
-            Asserts::No
-        };
-        let via_helper = !stmts.is_empty() && stmts.iter().all(|s| s.helper.is_some());
-        tracing::debug!(
-            unit = test,
-            kind = body.kind().word(),
-            asserts = asserts.word(),
-            sites = sites.len(),
-            "evidence item"
-        );
-        Item {
-            unit: test.to_owned(),
-            kind: body.kind(),
-            asserts,
-            sites,
-            via_helper,
-            skip: body.skip_mark(),
-        }
+        item_in(self.code, test)
     }
 
     /// Does the test unit `test` call `target` twice with a shared, unmodified argument binding?

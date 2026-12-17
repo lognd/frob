@@ -69,7 +69,10 @@ fn a_helper_under_tests_is_not_evidence() {
 // frob:tests crates/grimble-bind/src/plan.rs::not_evidence_obs
 #[test]
 fn a_rust_test_is_evidence() {
-    let t = ("tests/t.rs", "#[test]\nfn it_works() {}\n");
+    let t = (
+        "tests/t.rs",
+        "#[test]\nfn it_works() {\n    assert!(true);\n}\n",
+    );
     let b = bind("tests/t.rs::it_works", &[LIB, t]);
     assert_eq!(count(&b, "VMOD014", "scenario/s.sc"), 0, "{:?}", b.findings);
     assert_eq!(count(&b, "PLAN005", "scenario/s.sc"), 0, "{:?}", b.findings);
@@ -89,7 +92,7 @@ fn a_python_test_is_evidence() {
 fn a_typescript_test_is_evidence() {
     let t = (
         "src/a.test.ts",
-        "import { describe, it } from 'vitest';\n\ndescribe('a', () => {\n  it('works', () => {});\n});\n",
+        "import { describe, it, expect } from 'vitest';\n\ndescribe('a', () => {\n  it('works', () => {\n    expect(1).toBe(1);\n  });\n});\n",
     );
     let b = bind("src/a.test.ts::[a > works]", &[t]);
     assert_eq!(count(&b, "VMOD014", "scenario/s.sc"), 0, "{:?}", b.findings);
@@ -116,7 +119,10 @@ fn a_boundary_citing_only_a_handler_fails_with_vmod014_and_plan005() {
 // frob:tests crates/grimble-bind/src/plan.rs::boundary_obligations
 #[test]
 fn a_boundary_citing_a_real_test_passes() {
-    let t = ("tests/t.rs", "#[test]\nfn it_works() {}\n");
+    let t = (
+        "tests/t.rs",
+        "#[test]\nfn it_works() {\n    assert!(true);\n}\n",
+    );
     let b = bind_boundary("tests/t.rs::it_works", &[LIB, t]);
     assert_eq!(count(&b, "VMOD014", "b1"), 0, "{:?}", b.findings);
     assert_eq!(count(&b, "PLAN005", "b1"), 0, "{:?}", b.findings);

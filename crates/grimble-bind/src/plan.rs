@@ -577,6 +577,7 @@ impl Ob {
 
 /// PLAN005 for `n` when it has no own evidence at `lo`; undecided when `hi` would have some.
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
     if n.whole_sorry {
         // a whole-body `sorry` stands for the body; PLAN015 is the one finding (grmb-spec 15.3)
@@ -589,7 +590,11 @@ fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
         "PLAN005",
         "unverified",
         n,
-        format!("{} has no resolving verified_by", n.name),
+        format!(
+            "{} has no resolving verified_by{}",
+            n.name,
+            why_not_counting(cx, &Cx::evidence(n))
+        ),
     );
     ob.undecided = cx.own_verified(n, true);
     Some(ob)
@@ -669,6 +674,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
 /// Unknown fails closed: a clause that only a May selector could settle is Unresolved, never a pass.
 // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
 // frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
     let mut out = Vec::new();
     for e in model
@@ -690,7 +696,11 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
             rule: "PLAN005",
             kind: "unverified",
             anchor: e.anchor.clone(),
-            detail: format!("{} has no resolving verified_by", e.anchor),
+            detail: format!(
+                "{} has no resolving verified_by{}",
+                e.anchor,
+                why_not_counting(cx, &ev)
+            ),
             undecided: verified(true),
             sys004_dup: false,
         });
@@ -741,17 +751,39 @@ fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         .collect()
 }
 
+/// Why the cited tests of the clauses `anchors` do not count, as a suffix for a finding; empty when every one counts.
+///
+/// A test that asserts nothing, or whose assertions cannot be read, is cited but fills no obligation
+/// (evidence-strength.md 4, slice 3); the finding names it so the fix is an assertion, not another citation.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn why_not_counting(cx: &Cx<'_>, anchors: &[&str]) -> String {
+    let mut why: Vec<String> = anchors
+        .iter()
+        .filter_map(|a| cx.results.get(a))
+        .flat_map(|r| r.not_counting())
+        .map(|(h, w)| format!("{} ({w})", h.symref))
+        .collect();
+    why.sort();
+    why.dedup();
+    if why.is_empty() {
+        String::new()
+    } else {
+        format!("; cited tests that do not count: {}", why.join(", "))
+    }
+}
+
 /// The clauses among `anchors` that resolve, surely, only to non-test units, each with its joined unit names.
 ///
 /// A May or hidden match that could be a test leaves the clause out: undecided is never settled (fail closed).
 // frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn cited_not_evidence(cx: &Cx<'_>, anchors: Vec<&str>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for a in anchors {
         let Some(r) = cx.results.get(a) else {
             continue;
         };
-        if r.matches.is_empty() || r.evidence_hi() {
+        if r.matches.is_empty() || r.test_hi() {
             continue;
         }
         let units: Vec<&str> = r.matches.iter().map(|(h, _)| h.symref.as_str()).collect();
@@ -1097,6 +1129,7 @@ impl Cx<'_> {
 }
 
 /// PLAN006 for a scenario: one obligation per collected pair no resolving `verified_by ... for` covers.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
     for c in &n.collected {
@@ -1111,8 +1144,11 @@ fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
             "uncovered_arm",
             n,
             format!(
-                "pair {}.{} of {} has no covering verified_by ... for; arm: {arm}",
-                step, c.variant, n.name
+                "pair {}.{} of {} has no covering verified_by ... for; arm: {arm}{}",
+                step,
+                c.variant,
+                n.name,
+                why_not_counting(cx, &ev)
             ),
         );
         ob.undecided = ev.iter().any(|a| cx.ok_evidence(a, true));
@@ -1451,10 +1487,12 @@ fn edge_json(e: &PlanEdge) -> Value {
 /// The evidence items of every planning entity for the plan graph (evidence-strength.md 5.1, slice 3).
 ///
 /// Per anchor, one object per cited test unit of each `verified_by` clause: `{clause, for, unit, kind,
-/// asserts, assertion_sites, via_helper}`; a clause that cites only non-stub cases gives one `{clause,
-/// for, case: true, kind: "test"}` object. `kind` is `test`, `property` or `static`; `differential` needs
-/// a case runner with an `oracle` (slice 7). The level and the `counts` verdict follow with slices 5 and 6.
+/// asserts, assertion_sites, via_helper, counts, why}`; a clause that cites only non-stub cases gives one
+/// `{clause, for, case: true, kind: "test"}` object. `kind` is `test`, `property` or `static`; `differential`
+/// needs a case runner with an `oracle` (slice 7). `counts` is `yes`, `no` or `unknown` from the assertion
+/// and generated-input rules (slice 3); the level follows with slices 5 and 6.
 // frob:ticket 01M9X0DNS8YE3DKM6SFW2G4ECA
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 pub fn evidence_items(
     model: &Model,
     rel: &Relation,
@@ -1478,6 +1516,7 @@ pub fn evidence_items(
             let list = out.entry(n.anchor.clone()).or_default();
             for hit in r.test_hits() {
                 let item = reach.item(&hit.symref);
+                let verdict = r.verdicts.get(&hit.symref);
                 list.push(json!({
                     "clause": c.anchor,
                     "for": target,
@@ -1486,6 +1525,8 @@ pub fn evidence_items(
                     "asserts": item.asserts.word(),
                     "assertion_sites": item.sites,
                     "via_helper": item.via_helper,
+                    "counts": verdict.map_or("unknown", |v| v.word()),
+                    "why": verdict.and_then(|v| v.why()),
                 }));
                 if let (Some(m), Some(last)) = (&item.skip, list.last_mut()) {
                     last["skip"] = json!({"source": m.source, "reason": m.reason});

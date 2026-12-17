@@ -24,7 +24,7 @@ A goal leaf, scenario, impl or page has no own evidence.
 
 ## What it does
 
-Fires per goal leaf, scenario, impl or page with no resolving `verified_by` of its own (or only `planned` clauses). Unresolved when only a May selector could supply it.
+Fires per goal leaf, scenario, impl or page with no resolving `verified_by` of its own (or only `planned` clauses). A cited test counts only when it asserts (in its body or a same-file helper) and, for a property test, when a generated value reaches a call; the message names each cited test that does not count and why. Unresolved when only a May selector could supply it, or when a cited test's assertions cannot be read (a helper out of sight).
 
 ## Why it matters
 
@@ -32,7 +32,7 @@ Planned work with no evidence of its own is unverified, however well the parts a
 
 ## Remedy
 
-Add a `verified_by` clause that resolves to a test.
+Add a `verified_by` clause that resolves to a test that asserts; a property test must feed its generated value to the code under test.
 
 ## Examples
 
@@ -108,6 +108,22 @@ boundary b1 endorse f : foreign -> trusted {
 }
 ```
 
+### Fires case 5
+
+A cited test that asserts nothing is a test (no VMOD014) but is not evidence that counts.
+
+```grmb expect=fire file=design/m.grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
+step customer.lands;
+scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
+impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+```
+
 ## Examples
 
 ### PLAN005 plan-unverified / Examples / Fires case 1 #1 (line 22) (fire)
@@ -178,4 +194,18 @@ flow f : a -> b {
 boundary b1 endorse f : foreign -> trusted {
   verified_by "tests/t.rs::it_works";
 }
+```
+
+### PLAN005 plan-unverified / Examples / Fires case 5 #5 (line 96) (fire)
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
+step customer.lands;
+scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
+impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```

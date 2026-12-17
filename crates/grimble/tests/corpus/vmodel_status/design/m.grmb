@@ -51,3 +51,7 @@ artifact req_i : requirement_spec { satisfies need_b; verified_by "cases/real1";
 artifact req_j : requirement_spec { satisfies need_b; verified_by "cases/stub2/"; }
 
 artifact req_k : requirement_spec { satisfies need_b; verified_by "cases/**"; }
+
+artifact need_c : requirements { }
+
+artifact req_l : requirement_spec { satisfies need_c; verified_by "tests/t.rs::asserts_nothing"; }

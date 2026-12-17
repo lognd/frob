@@ -638,6 +638,42 @@ impl Body {
     }
 }
 
+impl Body {
+    /// True when the generated name `name` is an argument of a call in the body (evidence-strength.md 4, rule 4).
+    ///
+    /// The unit's own parameter list, the property harness (`fc.property`, `given`, `forall`) and assertion
+    /// callees are not such calls: a generated value only asserted on, or only declared, reaches nothing.
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    pub fn feeds_a_call(&self, name: &str) -> bool {
+        static SIG: LazyLock<Regex> = LazyLock::new(|| re(r"(?:def|fn)\s+\w+\s*\("));
+        let mut text: String = self
+            .lines
+            .iter()
+            .map(|l| self.code(l))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if let Some(m) = SIG.find(&text) {
+            let params = group_after(&text, m.end() - 1);
+            let at = m.end();
+            text.replace_range(at..at + params.len(), &" ".repeat(params.len()));
+        }
+        CALL.captures_iter(&text).any(|c| {
+            let (whole, callee) = (c.get(0).map_or(0, |m| m.start()), &c[1]);
+            !harness_or_assertion(callee) && mentions(&group_after(&text, whole), name)
+        })
+    }
+}
+
+/// True for a property-harness or assertion callee, which never counts as the call a generated value reaches.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn harness_or_assertion(callee: &str) -> bool {
+    let last = callee.rsplit('.').next().unwrap_or(callee);
+    matches!(
+        last,
+        "property" | "asyncProperty" | "forall" | "given" | "def" | "fn"
+    ) || helper_like(last)
+}
+
 /// The text inside the balanced parentheses that open at or after byte `from`.
 fn group_after(text: &str, from: usize) -> String {
     let Some(open) = text[from.min(text.len())..].find('(').map(|i| i + from) else {
@@ -1025,6 +1061,35 @@ mod tests {
         assert!(body("t.py", s).generated().constant);
         let real = "@given(st.text(), st.just(1))\ndef test_p(x, y):\n    assert f(x)\n";
         assert!(!body("t.py", real).generated().constant);
+    }
+
+    // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.feeds_a_call
+    #[test]
+    fn a_generated_name_feeds_a_call_only_as_a_call_argument() {
+        let py = "@given(st.integers())\ndef test_p(n):\n    assert f(n) == n\n";
+        assert!(body("t.py", py).feeds_a_call("n"));
+        let declared = "@given(st.integers())\ndef test_p(n):\n    assert f() == 1\n";
+        assert!(
+            !body("t.py", declared).feeds_a_call("n"),
+            "a parameter is not a call"
+        );
+        let asserted = "def test_p(n):\n    assert_eq(n, n)\n";
+        assert!(
+            !body("t.py", asserted).feeds_a_call("n"),
+            "an assertion is not a call"
+        );
+        let rs = "fn p(x in 0..9) { prop_assert!(f(x)); }\n";
+        assert!(body("t.rs", rs).feeds_a_call("x"));
+        let rs_unused = "fn p(x in 0..9) { prop_assert!(f(1)); }\n";
+        assert!(!body("t.rs", rs_unused).feeds_a_call("x"));
+        let ts = "fc.assert(fc.property(fc.integer(), (n) => { expect(f(n)).toBe(n); }));\n";
+        assert!(body("t.ts", ts).feeds_a_call("n"));
+        let ts_unused = "fc.assert(fc.property(fc.integer(), (n) => { expect(f(1)).toBe(1); }));\n";
+        assert!(
+            !body("t.ts", ts_unused).feeds_a_call("n"),
+            "the harness is not a call"
+        );
     }
 
     // frob:tests crates/grimble-bind/src/assertions.rs::Body.assignment

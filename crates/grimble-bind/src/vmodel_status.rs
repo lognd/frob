@@ -379,10 +379,11 @@ fn selector_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
     case_path_state(cr, input)
 }
 
-/// True when a test unit is among the clause's must-matches.
+/// True when a test unit that counts (it asserts; evidence-strength.md 4) is among the clause's must-matches.
 // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 fn has_test_unit(cr: &ClauseResult) -> bool {
-    cr.test_hits().next().is_some()
+    cr.counting_hits().next().is_some()
 }
 
 /// The state a clause's cases give: the weakest of the distinct case directories it covers (`stub`

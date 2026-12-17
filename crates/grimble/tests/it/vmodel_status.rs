@@ -284,3 +284,17 @@ fn the_library_report_and_its_view_agree_with_the_cli() {
     assert_eq!(need.reqs, 8);
     assert!(view.findings.iter().all(|f| f.gates.len() == 3));
 }
+
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::has_test_unit
+#[test]
+fn a_cited_test_that_asserts_nothing_is_missing_not_bound() {
+    let dir = corpus();
+    let v = report(dir.path());
+    // tests/t.rs::asserts_nothing is a test unit with no assertion: it does not count.
+    let l = node(&v, "req_l");
+    assert_eq!(l["state"], "missing", "{l}");
+    assert!(has_finding(&v, "VMOD004", "req_l"));
+    // tests/t.rs::it_works asserts: the same shape of row is bound.
+    assert_eq!(node(&v, "req_f")["own"], "bound");
+}
