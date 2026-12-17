@@ -4,9 +4,10 @@ title = "consumer round-4 backend audit: nine findings written as why the gates 
 type = "epic"
 category = "todo"
 priority = "low"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "auditor"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-04T22:22:22Z"
+updated = "2026-12-17T19:28:26Z"
 aliases = ["T-4175"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 
