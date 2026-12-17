@@ -2,7 +2,8 @@
 id = "01MA236CGVD6CCJDCZCAZ6FCW6"
 title = "Config consolidation slice 3: one config file (grimble reads the host frob.toml, [check.<product>], [[owner]])"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
