@@ -17,10 +17,6 @@ scope = ["docs/migration/**", "notes/**"]
 
 [[links]]
 kind = "blocked-by"
-target = "01M44YQWGP5553K61QKC8HB0GQ"
-
-[[links]]
-kind = "blocked-by"
 target = "01M44YQXBGJW1VKDF64YJ5RTJ6"
 
 [[links]]
