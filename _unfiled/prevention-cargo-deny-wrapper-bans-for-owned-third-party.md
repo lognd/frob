@@ -2,7 +2,8 @@
 id = "01M9XB2C5R40NNQAPYT8RVCACW"
 title = "prevention: cargo-deny wrapper bans for owned third-party crates"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
