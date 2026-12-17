@@ -1,4 +1,4 @@
-//! The handoff judge behind `crunk status ID ready`: collects every reason a screen is not ready.
+//! The handoff judge behind `crunk handoff ready ID`: collects every reason a screen is not ready.
 //!
 //! Pure over gathered facts; the verb does the I/O (lints, export drift, file existence) and
 //! hands the results here so the refusal can name each reason at once.

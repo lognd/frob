@@ -4,7 +4,7 @@
 //! the frontmatter; git conflicts only on the frontmatter. Events are
 //! append-only files, so the union on disk is the truth and the frontmatter is
 //! its fold. [`resolve`] is the pm counterpart of the ticket merge driver; the CLI
-//! crate dispatches `frob merge-driver` to it. Git may run the driver before the
+//! crate dispatches `frob ledger merge-driver` to it. Git may run the driver before the
 //! other side's event files are checked out, so [`resolve_with`] also takes events
 //! read from the merged commits.
 

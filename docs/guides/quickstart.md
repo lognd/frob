@@ -230,8 +230,7 @@ Errors carry a code, the cause and a remedy command, for example
 `E-DONE-CRITERIA-UNBOUND` prints the exact `frob ticket evidence add ...` to
 run. `frob explain RULE` prints a rule's full page offline (through `$PAGER`,
 then `less -R`, on a terminal; plainly otherwise), and an unknown id suggests the
-closest ones. `frob check --explain RULE` accepts the same frob rule ids (the
-pages are in [../reference/rules/](../reference/rules/)). Rules of the sibling
+closest ones. The pages are in [../reference/rules/](../reference/rules/). Rules of the sibling
 tools are explained by those tools: `grimble explain LOG001`, `crunk explain RULE`;
 `frob explain LOG001` answers with that pointer instead.
 

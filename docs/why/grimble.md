@@ -42,7 +42,7 @@ An earlier commit, `cf1ebaa95f` "name-only call edges no longer hide capability 
 
 **Real story (this repository).** `c403b0bd49` "fix(grimble-vet): exempt allowlisted crates from VET004 and allowlist workspace duplicates" (2026-11-02) exempts allowlisted crates from the duplicate-version rule VET004: two checks, one reviewed list, and they had to agree. `84778f0597` "diff the lockfile against --base so VET001/VET003 run" made the other checks work from the lockfile change.
 
-**Caught by.** [VET001](../reference/rules/VET001.md), [VET002](../reference/rules/VET002.md), [VET003](../reference/rules/VET003.md), [VET004](../reference/rules/VET004.md), [VET005](../reference/rules/VET005.md), [VET006](../reference/rules/VET006.md), [VET007](../reference/rules/VET007.md), [VET008](../reference/rules/VET008.md). Commands: `grimble vet`, `grimble vet-refresh`.
+**Caught by.** [VET001](../reference/rules/VET001.md), [VET002](../reference/rules/VET002.md), [VET003](../reference/rules/VET003.md), [VET004](../reference/rules/VET004.md), [VET005](../reference/rules/VET005.md), [VET006](../reference/rules/VET006.md), [VET007](../reference/rules/VET007.md), [VET008](../reference/rules/VET008.md). Commands: `grimble vet`, `grimble vet refresh`.
 
 </details>
 

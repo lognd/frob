@@ -1,13 +1,14 @@
-//! `status ID [ready]`: the handoff gate (crunk.md 4.1, 5, 8).
+//! `status ID` reports a screen's handoff standing; `handoff ready ID` is the handoff gate (crunk.md 4.1, 5, 8).
 //!
-//! `ready` refuses, naming every reason at once, unless the screen has no open blocking comment
+//! `handoff ready` refuses, naming every reason at once, unless the screen has no open blocking comment
 //! (`design/review/*.toml`), no stale export, a code mapping and green lints. On success it
 //! records the screen's content hash in `crunk.lock` as a `[[ready]]` row and locks the screen
-//! file (`status = "ready"` plus its `content_hash`). Without a target the verb reports where the
+//! file (`status = "ready"` plus its `content_hash`). `status` reports where the
 //! screen stands and marks a ready screen whose content moved as `changed`. It never writes a
 //! `[[review]]` row: human acks stay person-only.
 
 // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
+// frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 
 use std::path::Path;
 
@@ -16,7 +17,7 @@ use crunk_rules::handoff::{Facts, Standing, judge, standing};
 use crunk_rules::screen_files::{ScreenFacts, content_hash};
 use crunk_rules::token_files::TokenFacts;
 use crunk_spec::table::ScreenStatus;
-use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
+use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
 use serde::Serialize;
 
@@ -24,7 +25,7 @@ use crate::PRODUCT;
 use crate::edit::match_line_endings;
 use crate::stamp::set_content_hash;
 
-/// Report a screen's handoff standing, or hand it off with `ready`.
+/// Report where a screen stands on handoff; `handoff ready` hands it off.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "status",
@@ -35,7 +36,19 @@ use crate::stamp::set_content_hash;
 )]
 pub struct Status {
     id: String,
-    target: Option<String>,
+}
+
+/// Hand a screen off: record its content hash and lock the screen file.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "handoff ready",
+    product = "crunk",
+    idempotent = true,
+    dry_run,
+    exits(ok, refused, usage, internal)
+)]
+pub struct HandoffReady {
+    id: String,
 }
 
 /// `Status` arguments.
@@ -44,12 +57,6 @@ pub struct Status {
 struct StatusArgs {
     #[arg(value_name = "ID", help = "The screen id")]
     id: String,
-    #[arg(
-        value_name = "TARGET",
-        value_parser = PossibleValuesParser::new(["ready"]),
-        help = "`ready` hands the screen off; omit to report where it stands"
-    )]
-    target: Option<String>,
 }
 
 /// The report of `status`.
@@ -196,14 +203,36 @@ impl Command for Status {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<StatusArgs>(m)?;
-        Ok(Self {
-            id: a.id,
-            target: a.target,
-        })
+        Ok(Self { id: a.id })
     }
 
-    #[allow(clippy::too_many_lines)] // one linear gather, judge, record flow
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
+        gate(ctx, &self.id, false)
+    }
+}
+
+impl Command for HandoffReady {
+    type Data = StatusData;
+
+    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
+        gob_cli::augment::<StatusArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<StatusArgs>(m)?;
+        Ok(Self { id: a.id })
+    }
+
+    fn run(&self, ctx: &Context) -> Outcome<StatusData> {
+        gate(ctx, &self.id, true)
+    }
+}
+
+/// Report a screen's standing, or with `ready` run the handoff gate and record it.
+// frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+#[allow(clippy::too_many_lines)] // one linear gather, judge, record flow
+fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
+    {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
         let spec = crunk_spec::load_spec(&root).map_err(|e| {
             StatusError::Load(format!("crunk.toml is not a valid design spec: {e}"))
@@ -215,21 +244,21 @@ impl Command for Status {
         let file = screens
             .files
             .iter()
-            .find(|f| f.screen.id == self.id)
-            .ok_or_else(|| StatusError::Unknown(self.id.clone()))?;
+            .find(|f| f.screen.id == id)
+            .ok_or_else(|| StatusError::Unknown(id.to_owned()))?;
         let tokens = TokenLookup::new(Some(&spec), Some(&TokenFacts::load(&spec)));
         let hash = content_hash(&file.screen, &tokens);
         let lock_path = crunk_check::review::lock_path(&root);
         let mut lock =
             gob_lock::LockFile::load(&lock_path).map_err(|e| StatusError::Load(e.to_string()))?;
-        let subject = format!("screen/{}", self.id);
+        let subject = format!("screen/{}", id);
         let recorded = lock.ready.get(&subject).map(|e| e.hash.clone());
         let screen_path = root.join(&file.path);
         let states: Vec<&str> = file.screen.states.iter().map(|s| s.id.as_str()).collect();
         let (comments, review_problems) = crunk_spec::handoff::load_comments(&root);
         let orphaned = judge(&Facts {
             comments: &comments,
-            screen: &self.id,
+            screen: id,
             states: &states,
             stale_exports: &[],
             has_code_mapping: true,
@@ -237,7 +266,7 @@ impl Command for Status {
         })
         .orphaned;
 
-        if self.target.is_none() {
+        if !ready {
             let now = standing(recorded.as_deref(), &hash);
             let locked = matches!(
                 file.screen.status,
@@ -249,10 +278,10 @@ impl Command for Status {
                     &file.path,
                     &set_status(&file.text, "changed").map_err(StatusError::Load)?,
                 )?;
-                tracing::info!(screen = %self.id, "status: marked changed");
+                tracing::info!(screen = %id, "status: marked changed");
             }
             let data = StatusData {
-                id: self.id.clone(),
+                id: id.to_owned(),
                 status: now.word().to_owned(),
                 content_hash: recorded,
                 orphaned,
@@ -272,7 +301,7 @@ impl Command for Status {
         let exports = stale_exports(&root, &spec)?;
         let verdict = judge(&Facts {
             comments: &comments,
-            screen: &self.id,
+            screen: id,
             states: &states,
             stale_exports: &exports,
             has_code_mapping: has_code_mapping(&root, file.screen.sources.as_deref()),
@@ -280,7 +309,7 @@ impl Command for Status {
         });
         if !verdict.reasons.is_empty() {
             return Err(StatusError::NotReady {
-                id: self.id.clone(),
+                id: id.to_owned(),
                 reasons: verdict
                     .reasons
                     .iter()
@@ -308,10 +337,10 @@ impl Command for Status {
             if text != file.text {
                 write(&screen_path, &file.path, &text)?;
             }
-            tracing::info!(screen = %self.id, %hash, "status: handed off");
+            tracing::info!(screen = %id, %hash, "status: handed off");
         }
         let data = StatusData {
-            id: self.id.clone(),
+            id: id.to_owned(),
             status: Standing::Ready.word().to_owned(),
             content_hash: Some(hash),
             orphaned: verdict.orphaned,

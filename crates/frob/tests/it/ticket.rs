@@ -386,7 +386,7 @@ fn merge_driver_fails_with_exit_1_when_the_fold_fails() {
     let scratch = repo.path().join("ours.md");
     std::fs::write(&scratch, "x").expect("seed");
     let path = format!("tickets/{id}/ticket.md");
-    let out = repo.frob(&["merge-driver", "base", "ours.md", "theirs", &path]);
+    let out = repo.frob(&["ledger", "merge-driver", "base", "ours.md", "theirs", &path]);
     assert_eq!(code(&out), 1, "{}", String::from_utf8_lossy(&out.stdout));
 }
 

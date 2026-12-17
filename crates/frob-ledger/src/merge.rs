@@ -1,6 +1,6 @@
 //! The ledger merge driver: union the event files, re-fold the frontmatter.
 //!
-//! Git invokes `frob merge-driver %O %A %B %P` for a conflicted `ticket.md`.
+//! Git invokes `frob ledger merge-driver %O %A %B %P` for a conflicted `ticket.md`.
 //! The driver never picks a side: events are append-only files, so the union
 //! of every event file reachable for the ticket is the truth, and the
 //! frontmatter is its fold (tickets.md section 2).

@@ -16,27 +16,12 @@ use serde::Serialize;
 use gob_check::{CheckError, CheckReport, Counts, FailOn, FixOutcome, StageTime, Stats};
 
 use crate::baselined::{BaselinedSection, split};
-use crate::options::{CheckOptions, TeachSelect};
+use crate::options::CheckOptions;
 use crate::run_with_diff;
 
 /// Adds the `check` verb to a product root.
 pub fn register(cli: Cli) -> Cli {
     cli.register::<Check>()
-}
-
-/// The rule page of `--explain`.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct Explained {
-    /// Rule id.
-    pub id: String,
-    /// Kebab-case slug.
-    pub slug: String,
-    /// Default severity.
-    pub severity: String,
-    /// One-line summary.
-    pub summary: String,
-    /// The full explanation text.
-    pub explanation: String,
 }
 
 /// The timing breakdown of `--timing` and `-v`.
@@ -91,46 +76,12 @@ pub struct CheckData {
     pub notes: Vec<String>,
     /// Tracker proposals awaiting a decision: advisory, never part of the exit status.
     pub pending_proposals: usize,
-    /// The rule page, present with `--explain`.
-    pub explain: Option<Explained>,
-    /// Full rule pages of the findings selected by `--teach [RULE]`, one per rule that fired.
-    pub taught: Vec<Explained>,
     // frob:ticket 01M4D95B4W3XEMKKFG4B2ZBRER
     /// Per-rule accept, waive and open counts with the not-useful rate (filled in JSON mode only).
     pub precision: Vec<gob_rules::PrecisionRow>,
     // frob:ticket 01M66G70F82EC8EERE0077QKVV
     /// Findings `frob-baseline.toml` muted, with the keys it still lists per rule.
     pub baselined: BaselinedSection,
-}
-
-impl CheckData {
-    fn empty() -> Self {
-        Self {
-            counts: Counts::default(),
-            suppressed: 0,
-            lines: Vec::new(),
-            elsewhere: Vec::new(),
-            findings: Vec::new(),
-            stats: None,
-            timing: None,
-            profile: None,
-            fidelity: None,
-            siblings: Vec::new(),
-            sibling_lines: Vec::new(),
-            fix: None,
-            ticket: None,
-            fail_on: None,
-            required_unresolved: 0,
-            not_evaluated: 0,
-            fail_on_unresolved: None,
-            notes: Vec::new(),
-            pending_proposals: 0,
-            explain: None,
-            taught: Vec::new(),
-            precision: Vec::new(),
-            baselined: BaselinedSection::default(),
-        }
-    }
 }
 
 /// One-line summary of `frob check` (the generic verb's metadata).
@@ -146,8 +97,6 @@ pub struct Check {
     only: Vec<String>,
     fix: bool,
     fail_on: Option<FailOn>,
-    explain: Option<String>,
-    teach: Option<TeachSelect>,
     timing: bool,
     profile: bool,
     base: Option<String>,
@@ -364,17 +313,6 @@ struct CheckArgs {
         help = "Exit 1 at or above this severity (default: [check] fail_on)"
     )]
     fail_on: Option<String>,
-    #[arg(long, value_name = "RULEID", help = "Print the rule page and exit 0")]
-    explain: Option<String>,
-    #[arg(
-        long,
-        alias = "explain-all",
-        value_name = "RULE",
-        num_args = 0..=1,
-        default_missing_value = "",
-        help = "Print the full explain text for every finding of this run, or only for RULE"
-    )]
-    teach: Option<String>,
     #[arg(long, help = "Print the per-stage timing breakdown")]
     timing: bool,
     #[arg(long, help = "Report per-stage timings with the slowest stage flagged")]
@@ -471,8 +409,6 @@ impl Command for Check {
             only: a.only,
             fix: a.fix,
             fail_on,
-            explain: a.explain,
-            teach: a.teach.as_deref().map(TeachSelect::from_flag),
             timing: a.timing,
             profile: a.profile,
             base: a.base,
@@ -487,9 +423,6 @@ impl Command for Check {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<CheckData> {
-        if let Some(id) = &self.explain {
-            return explain(id);
-        }
         if self.ticket.is_some() {
             // check --ticket proves agent activity: keep the worktree lease inside its TTL.
             frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
@@ -536,10 +469,6 @@ impl Command for Check {
         let profile = stage_profile(&report.timing);
         if self.profile {
             data.profile = Some(profile.view(frob_present::SLOW_SHARE));
-        }
-        // frob:ticket 01M3ZX81N4AFEA0W55R756T5RD
-        if let Some(select) = &self.teach {
-            data.taught = taught_pages(report.findings.iter().map(|f| f.rule.as_str()), select);
         }
         // frob:ticket 01M3ZXGAWKZPVY6HF9NJ8GAFQV
         data.pending_proposals =
@@ -788,8 +717,6 @@ fn data_of(
         fail_on_unresolved: Some(report.fail_on_unresolved.name().to_owned()),
         notes: Vec::new(),
         pending_proposals: 0,
-        explain: None,
-        taught: Vec::new(),
         precision: if json {
             report.precision().rows()
         } else {
@@ -799,85 +726,10 @@ fn data_of(
     }
 }
 
-/// The full pages of the distinct `rules` that `select` keeps, in first-seen order (`--teach`).
-fn taught_pages<'a>(rules: impl Iterator<Item = &'a str>, select: &TeachSelect) -> Vec<Explained> {
-    let mut seen = BTreeSet::new();
-    let mut pages = Vec::new();
-    for id in rules {
-        if !seen.insert(id) {
-            continue;
-        }
-        let Some(meta) = Registry::global().by_id(id) else {
-            continue;
-        };
-        if select.selects(meta.id, meta.slug) {
-            tracing::debug!(rule = id, "teach: full explain text");
-            pages.push(page_of(meta));
-        }
-    }
-    pages
-}
-
-/// The [`Explained`] page of one registered rule.
-fn page_of(meta: &gob_rules::RuleMeta) -> Explained {
-    Explained {
-        id: meta.id.to_owned(),
-        slug: meta.slug.to_owned(),
-        severity: format!("{:?}", meta.severity).to_ascii_lowercase(),
-        summary: meta.summary.to_owned(),
-        explanation: meta.explanation.to_owned(),
-    }
-}
-
-/// The [`Explained`] page of one rule the product declares (a rule crate's `RuleDef`).
-// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-fn page_of_def(def: &gob_rules::RuleDef) -> Explained {
-    Explained {
-        id: def.id.to_owned(),
-        slug: def.slug.to_owned(),
-        severity: format!("{:?}", def.severity).to_ascii_lowercase(),
-        summary: def.summary().to_owned(),
-        explanation: def.doc.to_owned(),
-    }
-}
-
-/// The rule of this product's declared rule crates with `id` (any case) or slug.
-// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-fn declared_rule(id: &str) -> Option<&'static gob_rules::RuleDef> {
-    let wanted = id.trim().to_ascii_uppercase();
-    crate::product_rules::RULE_INDEXES
-        .iter()
-        .flat_map(|index| index.metas.iter().copied())
-        .find(|def| def.id == wanted || def.slug == id.trim())
-}
-
 /// The sentence naming where the rules of the sibling products are explained.
 // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
 pub fn sibling_explain_hint() -> &'static str {
     "grimble rules are explained by `grimble explain RULE`, crunk rules by `crunk explain RULE`"
-}
-
-/// `--explain`: the page of one rule, from the product's rule crates or the registry.
-// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-fn explain(id: &str) -> Outcome<CheckData> {
-    let wanted = id.trim().to_ascii_uppercase();
-    let page = if let Some(def) = declared_rule(id) {
-        page_of_def(def)
-    } else {
-        let meta = Registry::global()
-            .by_id(&wanted)
-            .or_else(|| Registry::global().by_slug(id.trim()))
-            .ok_or_else(|| {
-                CliError::Usage(format!(
-                    "no rule `{id}`; see docs/reference/rules ({})",
-                    sibling_explain_hint()
-                ))
-            })?;
-        page_of(meta)
-    };
-    let mut data = CheckData::empty();
-    data.explain = Some(page);
-    Ok(Payload::new(data))
 }
 
 #[cfg(test)]
@@ -984,18 +836,6 @@ mod tests {
         );
     }
 
-    // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-    // frob:tests crates/frob-check/src/verb.rs::explain
-    #[test]
-    fn explain_accepts_a_rule_a_product_crate_declares_and_refuses_a_sibling_rule_with_a_pointer() {
-        let page = explain("cov001").expect("COV001 is a frob rule").data;
-        assert_eq!(page.explain.expect("page").id, "COV001");
-        let Err(CliError::Usage(message)) = explain("DUP004") else {
-            panic!("DUP004 is a grimble rule");
-        };
-        assert!(message.contains("grimble explain RULE"), "{message}");
-    }
-
     // frob:ticket 01M4GKBXQS0VY1PWG3B6QH12NZ
     // frob:tests crates/frob-check/src/verb.rs::data_of
     #[test]
@@ -1035,17 +875,5 @@ mod tests {
         assert!(plain.timing.is_none(), "no flag, no timing");
         let json = serde_json::to_value(&timed).expect("json");
         assert!(json["timing"]["stages"].is_array());
-    }
-
-    // frob:tests crates/frob-check/src/verb.rs::taught_pages
-    #[test]
-    fn teach_with_a_rule_prints_only_that_rule_in_full() {
-        let fired = ["DOC001", "DOC002", "DOC001"];
-        let one = taught_pages(fired.iter().copied(), &TeachSelect::from_flag("DOC001"));
-        assert_eq!(one.len(), 1);
-        assert_eq!(one[0].id, "DOC001");
-        assert!(!one[0].explanation.is_empty());
-        let all = taught_pages(fired.iter().copied(), &TeachSelect::All);
-        assert_eq!(all.len(), 2);
     }
 }

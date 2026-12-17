@@ -1,4 +1,4 @@
-//! The data and text of `grimble status --vmodel` (vmodel-v2.md 5.1, 9.2).
+//! The data and text of `grimble status --view vmodel` (vmodel-v2.md 5.1, 9.2).
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 
@@ -8,7 +8,7 @@ use grimble_bind::vmodel_status::VReport;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-/// The vmodel v2 slice 1 report (`status --vmodel`).
+/// The vmodel v2 slice 1 report (`status --view vmodel`).
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct VmodelData {
     /// One row per need.

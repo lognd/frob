@@ -1,5 +1,5 @@
 //! Owner levels (evidence-strength.md 2.1, slice 5): a goal under an actor owes nothing of its own, a
-//! scenario arm is owned by the scenario, an outcome-map entry by its waypoint, and `status --vmodel`
+//! scenario arm is owned by the scenario, an outcome-map entry by its waypoint, and `status --view vmodel`
 //! shows each owner's required level.
 
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N

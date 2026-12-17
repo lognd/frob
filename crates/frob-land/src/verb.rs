@@ -14,7 +14,6 @@ use crate::train::{
     TrainDropReport, TrainOptions, TrainRunReport, TrainStatusReport, land_train, train_drain,
     train_drop, train_run, train_status,
 };
-use frob_ledger::TicketId;
 
 /// Land one or more leased ticket branches onto the base branch, close the tickets and clean up.
 #[derive(Debug, Clone, gob_cli::Command)]
@@ -74,11 +73,6 @@ struct LandArgs {
         help = "Merge the remote base into the kept branch of a ticket landed locally on a diverged base; never rebases; with --push, checks the result and pushes it to the [sync] remote"
     )]
     relaunch: bool,
-    #[arg(
-        long,
-        help = "Show who holds the land lock, at which stage and for how long; land nothing"
-    )]
-    status: bool,
     #[arg(long, help = "Keep the worktree and branch after landing")]
     keep_worktree: bool,
     #[arg(long, help = "Report per-stage timings with the slowest stage flagged")]
@@ -132,9 +126,9 @@ impl Command for Land {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<LandArgs>(m)?;
-        if a.ticket.len() > 1 && (a.train || a.enqueue_only || a.relaunch || a.status) {
+        if a.ticket.len() > 1 && (a.train || a.enqueue_only || a.relaunch) {
             return Err(CliError::Usage(
-                "several tickets cannot be combined with --train, --enqueue-only, --relaunch or --status".to_owned(),
+                "several tickets cannot be combined with --train, --enqueue-only or --relaunch".to_owned(),
             ));
         }
         let outcome = match a.outcome.clone() {
@@ -197,7 +191,6 @@ impl Command for Land {
                 ci_reader: None,
                 override_base_ci,
                 prechecked: false,
-                status: a.status,
                 tool_trust: None,
             },
         })
@@ -209,9 +202,6 @@ impl Command for Land {
         let mut opts = self.opts.clone();
         opts.dry_run = ctx.dry_run;
         let mut warnings = Vec::new();
-        if opts.status {
-            return lock_status(ctx);
-        }
         // frob:ticket 01M713HQC2TF14B5F316HMYVT3
         if !opts.dry_run {
             let notices = gate_land(ctx, self.offline.as_deref())?;
@@ -506,18 +496,13 @@ pub fn land_batch(
     Ok(Payload::new(report).with_rendered(rows))
 }
 
-/// The `--status` result: the lock state in an otherwise empty outcome.
-fn lock_status(ctx: &Context) -> Outcome<LandReport> {
+// frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+/// The land lock's holder, stage and age, read for `train status`.
+fn lock_status(ctx: &Context) -> Result<crate::lock::LockStatus, LandError> {
     let repo = gob_git::Repo::discover(&ctx.cwd).map_err(|e| LandError::Config(e.to_string()))?;
     let status = LandLock::status(repo.common_dir(), &*ctx.clock)?;
     tracing::info!(held = status.held, summary = %status.summary, "land lock status");
-    let nil: TicketId = "0"
-        .repeat(26)
-        .parse()
-        .map_err(|_| LandError::Config("nil id".to_owned()))?;
-    let mut out = crate::land::blank_outcome(nil, "-", "-", &LandOptions::default());
-    out.lock = Some(status.clone());
-    Ok(Payload::new(LandReport::One(out)).with_warning(status.summary))
+    Ok(status)
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
@@ -549,7 +534,9 @@ impl Command for TrainStatus {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<TrainStatusReport> {
-        Ok(Payload::new(train_status(&ctx.cwd, &ctx.clock)?))
+        let mut report = train_status(&ctx.cwd, &ctx.clock)?;
+        report.lock = Some(lock_status(ctx)?);
+        Ok(Payload::new(report))
     }
 }
 

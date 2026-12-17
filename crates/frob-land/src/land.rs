@@ -960,7 +960,6 @@ pub(crate) fn blank_outcome(
         changelog_exempt: None,
         stages: Vec::new(),
         profile: None,
-        lock: None,
     }
 }
 

@@ -121,14 +121,12 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         &[
             "allow-concurrent",
             "base",
-            "explain",
             "fail-on",
             "fix",
             "only",
             "profile",
             "quick",
             "skip-tools",
-            "teach",
             "ticket",
             "timing",
             "trust-from",
@@ -161,7 +159,8 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
     ),
     ("init", "grimble", &[]),
     ("status", "crunk", &["dry-run"]),
-    ("status", "grimble", &["sorry", "vmodel"]),
+    ("status", "frob", &[]),
+    ("status", "grimble", &["view"]),
 ];
 
 // frob:tests crates/gob-cli/src/flag_docs.rs::flag_docs

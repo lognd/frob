@@ -1,4 +1,4 @@
-//! `frob refresh` probes the remote once, caches the answer, and `--status` reads the cache alone.
+//! `frob refresh` probes the remote once, caches the answer, and `refresh status` reads the cache alone.
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 
 use crate::common;
@@ -65,7 +65,7 @@ fn refresh_probes_then_status_reads_the_cache() {
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["outcome"], "probed");
     assert_eq!(v["data"]["class"], "ok");
-    let (code, v) = frob(clone.path(), &["refresh", "--status"]);
+    let (code, v) = frob(clone.path(), &["refresh", "status"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["status"], "frob:ok");
     assert_eq!(v["data"]["outcome"], "status");
@@ -84,7 +84,7 @@ fn no_remote_is_local_only_without_warnings() {
     let (code, v) = frob(repo.path(), &["refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["status"], "frob:local-only");
-    let (code, v) = frob(repo.path(), &["refresh", "--status"]);
+    let (code, v) = frob(repo.path(), &["refresh", "status"]);
     assert_eq!(code, 0);
     assert_eq!(v["data"]["status"], "frob:local-only");
 }
@@ -175,7 +175,7 @@ fn status_reports_age_and_ranked_stale_notices() {
         "probed_at = 1\nclass = \"ok\"\nremote = \"origin\"\nbase = \"main\"\nfailures = 0\nnext_attempt_at = 0\ndetail = \"\"\n[oids]\n",
     )
     .expect("state");
-    let (code, v) = frob(clone.path(), &["refresh", "--status"]);
+    let (code, v) = frob(clone.path(), &["refresh", "status"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["freshness"], "stale", "{v}");
     assert!(v["data"]["age_secs"].as_i64().expect("age") > 86_400, "{v}");

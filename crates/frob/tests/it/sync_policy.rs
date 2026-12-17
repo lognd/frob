@@ -105,7 +105,7 @@ fn doable_probes_in_the_foreground() {
     let (code, v) = doable_once_probed(clone.path());
     assert_eq!(code, 0, "{v}");
     assert!(state_file(clone.path()).exists(), "foreground probe ran");
-    let (_, v) = frob(clone.path(), false, &["refresh", "--status"]);
+    let (_, v) = frob(clone.path(), false, &["refresh", "status"]);
     assert_eq!(v["data"]["status"], "frob:ok", "{v}");
 }
 

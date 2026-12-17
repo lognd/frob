@@ -3,7 +3,7 @@
 //! After a healthy probe the verb fetches only the changed refs (base and ledger branch), unions
 //! the ledger into the local ref by plumbing, publishes it with a server-side compare-and-swap and
 //! fast-forwards the base when that is safe (`distributed-tickets.md` sections 3.2, 4.6, 5.1).
-//! `--status` reads the cache and never touches the network.
+//! `refresh status` reads the cache and never touches the network.
 
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 // frob:ticket 01M5CW049SPSRGGP5ENQD7BPB3
@@ -34,11 +34,6 @@ use crate::workspace::{Located, config_refusal};
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct RefreshArgs {
-    #[arg(
-        long,
-        help = "Print the cached freshness line; no network, no state change"
-    )]
-    status: bool,
     #[arg(long, help = "Probe even inside the ttl or a failure backoff window")]
     force: bool,
     #[arg(
@@ -48,7 +43,7 @@ struct RefreshArgs {
     background: bool,
 }
 
-/// Probe the remote for freshness (bounded, never prompts) or, with `--status`, print the cached one-line freshness.
+/// Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refresh",
@@ -57,7 +52,6 @@ struct RefreshArgs {
     exits(ok, refused, usage, internal)
 )]
 pub struct Refresh {
-    status: bool,
     force: bool,
     background: bool,
 }
@@ -116,7 +110,6 @@ impl Command for Refresh {
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<RefreshArgs>(m)?;
         Ok(Self {
-            status: a.status,
             force: a.force,
             background: a.background,
         })
@@ -128,27 +121,8 @@ impl Command for Refresh {
         let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
         let now = ctx.clock.now().unix();
         let base = cfg.tickets.r#ref.clone();
-        if self.background && !self.status {
+        if self.background {
             return Ok(background(&repo, &root, &cfg, now, &ctx.env));
-        }
-        if self.status {
-            let state = RefreshState::load(repo.common_dir());
-            tracing::debug!(class = ?state.class, "refresh --status from cache");
-            let status = if repo.remote_url(&cfg.sync.remote).is_none() {
-                "frob:local-only".to_owned()
-            } else {
-                state.status_line(now, cfg.sync.ttl_secs)
-            };
-            let has_remote = repo.remote_url(&cfg.sync.remote).is_some();
-            let out = render(report(&state, status, "status", false));
-            return Ok(with_freshness(
-                out,
-                &state,
-                has_remote,
-                Signals::default(),
-                now,
-                &cfg.sync,
-            ));
         }
         let ledger = cfg.ledger();
         let ledger_branch = (ledger.mode == RefMode::Orphan).then_some(ledger.branch.as_str());
@@ -808,9 +782,61 @@ fn finish(done: &ProbeReport, now: i64, ttl: u32) -> CliOutcome<RefreshReport> {
     Err(refusal.into())
 }
 
-/// Register the `refresh` verb.
+/// Print the cached one-line freshness; no network, no state change.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "refresh status",
+    product = "frob",
+    idempotent = true,
+    exits(ok, refused, usage, internal)
+)]
+pub struct RefreshStatus;
+
+/// `refresh status` takes no flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct RefreshStatusArgs {}
+
+impl Command for RefreshStatus {
+    type Data = RefreshReport;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<RefreshStatusArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        gob_cli::parse::<RefreshStatusArgs>(m)?;
+        Ok(Self)
+    }
+
+    // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+    fn run(&self, ctx: &Context) -> CliOutcome<RefreshReport> {
+        let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
+        let now = ctx.clock.now().unix();
+        let state = RefreshState::load(repo.common_dir());
+        tracing::debug!(class = ?state.class, "refresh status from cache");
+        let has_remote = repo.remote_url(&cfg.sync.remote).is_some();
+        let status = if has_remote {
+            state.status_line(now, cfg.sync.ttl_secs)
+        } else {
+            "frob:local-only".to_owned()
+        };
+        let out = render(report(&state, status, "status", false));
+        Ok(with_freshness(
+            out,
+            &state,
+            has_remote,
+            Signals::default(),
+            now,
+            &cfg.sync,
+        ))
+    }
+}
+
+/// Register the `refresh` verbs.
 pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-    cli.register::<Refresh>()
+    cli.register::<Refresh>().register::<RefreshStatus>()
 }
 
 #[cfg(test)]

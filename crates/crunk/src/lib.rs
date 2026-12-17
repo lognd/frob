@@ -282,6 +282,7 @@ impl Product for CrunkProduct {
             .register::<review::Review>()
             .register::<review::Approve>()
             .register::<status::Status>()
+            .register::<status::HandoffReady>()
             .register::<query::Query>()
             .register::<map::Map>()
             .register::<outline::Outline>()

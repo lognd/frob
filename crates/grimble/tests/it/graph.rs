@@ -453,7 +453,7 @@ fn show_prose_and_trace_render_the_checkout_scenario() {
     ] {
         write(dir.path(), rel, &corpus(rel));
     }
-    let (code, env, err) = grimble(dir.path(), &["show", "--prose", "checkout", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["scenario", "show", "--prose", "checkout", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let prose = env["data"]["prose"].as_array().expect("prose lines");
     assert!(prose.iter().any(|l| {
@@ -461,11 +461,11 @@ fn show_prose_and_trace_render_the_checkout_scenario() {
             .unwrap()
             .contains("Retry customer enters payment up to 3 times")
     }));
-    let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["scenario", "trace", "checkout", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["verified_by"], 1);
     assert!(env["data"]["steps"].as_array().unwrap().len() >= 4);
-    let (code, _, _) = grimble(dir.path(), &["trace", "nope", "--json"]);
+    let (code, _, _) = grimble(dir.path(), &["scenario", "trace", "nope", "--json"]);
     assert_ne!(code, 0);
 }
 
@@ -495,7 +495,7 @@ fn web_repo_with_checkout_evidence(dir: &Path, evidence: &str) {
 fn trace_reports_a_verified_by_selector_that_resolves_to_no_test_as_unresolved() {
     let dir = repo();
     web_repo_with_checkout_evidence(dir.path(), "verified_by \"tests/e2e/checkout.spec.ts\";");
-    let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["scenario", "trace", "checkout", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["verified_by"], 1);
     assert_eq!(env["data"]["status"], "unresolved", "{env}");

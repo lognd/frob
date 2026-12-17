@@ -94,7 +94,7 @@ test covers is `PLAN006`. `grimble check --text` on this model passes.
 ## 2. Read a scenario as prose
 
 ```text
-grimble show --prose checkout --text
+grimble scenario show --prose checkout --text
 ```
 
 ```text
@@ -103,7 +103,7 @@ grimble show --prose checkout --text
 3. The scenario ends successfully.
 ```
 
-`show --prose` renders the steps as numbered English, one line per step, for a
+`scenario show --prose` renders the steps as numbered English, one line per step, for a
 product manager or designer who does not read `.grmb`. The scenario is named by
 `name` or `system.name`. The sentences are made from the step names, so choose
 names that read as actions.
@@ -111,7 +111,7 @@ names that read as actions.
 ## 3. Trace its verification
 
 ```text
-grimble trace checkout --text
+grimble scenario trace checkout --text
 ```
 
 ```text
@@ -122,7 +122,7 @@ shop.checkout [verified]
   verified_by clauses: 1
 ```
 
-`trace` walks from the goal down to the steps and says what is proven.
+`scenario trace` walks from the goal down to the steps and says what is proven.
 `[verified]` means the scenario has a resolving `verified_by`; `[unverified]`
 means it has none. `(bound)` on a step means an impl binds it to code and
 `(unbound)` means none does. Delete the two `impl` blocks and `verified_by`

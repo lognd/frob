@@ -1,4 +1,4 @@
-//! The shared engine behind `rename` and `extract-token`: a lexical scanner that finds token
+//! The shared engine behind `rename` and `tokens extract`: a lexical scanner that finds token
 //! references in stylesheets, scripts and TOML spec files, plus an all-or-nothing file commit.
 //!
 //! References are found structurally rather than by blind substring search: comments are skipped,
@@ -379,7 +379,7 @@ pub struct FileChange {
     pub replacements: usize,
 }
 
-/// Output shared by `rename` and `extract-token`.
+/// Output shared by `rename` and `tokens extract`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
 pub struct RewriteData {
     /// The token (or literal) that was replaced.

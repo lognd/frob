@@ -1,4 +1,4 @@
-//! `frob check` through the binary: exit codes, `--fail-on`, `--explain`, `--timing`.
+//! `frob check` through the binary: exit codes, `--fail-on`, `--timing`.
 
 use crate::common;
 
@@ -71,14 +71,10 @@ fn failing_check_json_carries_structured_findings_and_a_one_line_message() {
 }
 
 #[test]
-fn explain_prints_the_rule_page_and_unknown_is_usage() {
+fn check_has_no_explain_flag_and_an_unknown_only_is_usage() {
     let dir = tree();
-    let ok = frob(dir.path(), &["check", "--json", "--explain", "TODO001"]);
-    assert_eq!(code(&ok), 0);
-    let v: Value = serde_json::from_slice(&ok.stdout).expect("json");
-    assert_eq!(v["data"]["explain"]["id"], "TODO001");
     assert_eq!(
-        code(&frob(dir.path(), &["check", "--explain", "NOPE999"])),
+        code(&frob(dir.path(), &["check", "--explain", "TODO001"])),
         2
     );
     assert_eq!(code(&frob(dir.path(), &["check", "--only", "NOPE"])), 2);

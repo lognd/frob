@@ -268,7 +268,7 @@ pub fn check_task_id_pattern(pattern: &str) -> Result<(), String> {
 }
 
 /// The severity of a finding rule at the check, land and release gates (vmodel-v2.md 3.2). The rule
-/// macro has no entry for these ids, so `status --vmodel` reports them as advisory and shows this.
+/// macro has no entry for these ids, so `status --view vmodel` reports them as advisory and shows this.
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 pub const fn gates(rule: &str) -> [&'static str; 3] {
     match rule.as_bytes() {

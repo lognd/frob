@@ -1,7 +1,7 @@
 //! Review comments (`design/review/*.toml`): anchored notes a reviewer leaves on a screen.
 //!
 //! Each file holds `[[comment]]` rows. A comment names a screen and, optionally, one of its
-//! states (the anchor). An open blocking comment stops `crunk status ID ready`; a comment whose
+//! states (the anchor). An open blocking comment stops `crunk handoff ready ID`; a comment whose
 //! anchor no longer names a state is orphaned and never blocks (crunk.md 5, 8).
 
 // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3

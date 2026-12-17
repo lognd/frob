@@ -1,4 +1,4 @@
-//! `crunk extract-token` for px/rem lengths and the refused non-colour literals.
+//! `crunk tokens extract` for px/rem lengths and the refused non-colour literals.
 
 // frob:ticket 01M5H3RXZHDEDM508R6K4DBBVJ
 
@@ -82,7 +82,7 @@ fn extracting_a_hex_also_rewrites_its_named_colour_and_warns_when_the_tokens_she
         ".e { color: white; border-color: #FFF; background: whitesmoke; }\n.white { margin: 0; }\n",
     )
     .unwrap();
-    let (code, out, err) = crunk(p, &["extract-token", "#fff"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "#fff"]);
     assert_eq!(code, 0, "{out} {err}");
     let css = read(p, "styles/base/c.css");
     assert!(css.contains("color: var(--color-cfff"), "{css}");
@@ -107,7 +107,7 @@ fn extracting_a_hex_also_rewrites_its_named_colour_and_warns_when_the_tokens_she
 fn extract_token_promotes_a_length_and_rewrites_its_uses() {
     let dir = project();
     let p = dir.path();
-    let (code, out, err) = crunk(p, &["extract-token", "16px"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "16px"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(read(p, "crunk.toml").contains("spacing = [0, 8, 16]"));
     assert!(read(p, "styles/tokens.css").contains("--space-16:"));
@@ -148,10 +148,10 @@ fn extract_token_converts_rem_and_honours_scale_and_dry_run() {
     let dir = project();
     let p = dir.path();
     let before = read(p, "crunk.toml");
-    let (code, out, err) = crunk(p, &["extract-token", "1rem", "--dry-run"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "1rem", "--dry-run"]);
     assert_eq!(code, 0, "{out} {err}");
     assert_eq!(read(p, "crunk.toml"), before, "dry run writes nothing");
-    let (code, out, err) = crunk(p, &["extract-token", "1rem"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "1rem"]);
     assert_eq!(code, 0, "{out} {err}");
     let css = read(p, "styles/base/a.css");
     assert!(
@@ -159,18 +159,18 @@ fn extract_token_converts_rem_and_honours_scale_and_dry_run() {
         "{css}"
     );
     assert!(css.contains("padding: 16px;"), "same-unit only: {css}");
-    let (code, out, err) = crunk(p, &["extract-token", "4px", "--scale", "radii"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "4px", "--scale", "radii"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(read(p, "crunk.toml").contains("radii = [0, 4]"));
-    refused(p, &["extract-token", "0.5rem"], "E-EXTRACT-EXISTS");
+    refused(p, &["tokens", "extract", "0.5rem"], "E-EXTRACT-EXISTS");
     refused(
         p,
-        &["extract-token", "20px", "--name", "x"],
+        &["tokens", "extract", "20px", "--name", "x"],
         "E-EXTRACT-NAME",
     );
     refused(
         p,
-        &["extract-token", "#abcdef", "--scale", "radii"],
+        &["tokens", "extract", "#abcdef", "--scale", "radii"],
         "E-EXTRACT-SCALE",
     );
 }
@@ -186,7 +186,7 @@ fn extract_token_promotes_a_duration_and_rewrites_both_spellings() {
         ".a { transition: opacity 200ms; animation-duration: 0.2s; delay: 2000ms; }\n",
     )
     .unwrap();
-    let (code, out, err) = crunk(p, &["extract-token", "200ms"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "200ms"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(read(p, "crunk.toml").contains("durations = [200]"));
     assert!(read(p, "styles/tokens.css").contains("--duration-200: 200ms;"));
@@ -206,11 +206,11 @@ fn extract_token_promotes_a_duration_and_rewrites_both_spellings() {
 fn extract_token_refuses_unsupported_literals() {
     let dir = project();
     let p = dir.path();
-    refused(p, &["extract-token", "50%"], "E-EXTRACT-UNIT");
-    refused(p, &["extract-token", "1em"], "E-EXTRACT-UNIT");
-    refused(p, &["extract-token", "0px"], "E-EXTRACT-ZERO");
-    refused(p, &["extract-token", "0ms"], "E-EXTRACT-ZERO");
-    refused(p, &["extract-token", "-4px"], "E-EXTRACT-NEGATIVE");
+    refused(p, &["tokens", "extract", "50%"], "E-EXTRACT-UNIT");
+    refused(p, &["tokens", "extract", "1em"], "E-EXTRACT-UNIT");
+    refused(p, &["tokens", "extract", "0px"], "E-EXTRACT-ZERO");
+    refused(p, &["tokens", "extract", "0ms"], "E-EXTRACT-ZERO");
+    refused(p, &["tokens", "extract", "-4px"], "E-EXTRACT-NEGATIVE");
 }
 
 // frob:tests crates/crunk/src/extract.rs::ExtractToken
@@ -220,13 +220,13 @@ fn extract_token_keeps_crlf_and_multiline_lists() {
     let p = dir.path();
     let crlf = read(p, "crunk.toml").replace('\n', "\r\n");
     std::fs::write(p.join("crunk.toml"), crlf).unwrap();
-    let (code, out, err) = crunk(p, &["extract-token", "#abcdef"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "#abcdef"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(read(p, "crunk.toml").contains("cabcdef = \"#abcdef\"\r\n"));
     let multi =
         read(p, "crunk.toml").replace("spacing = [0, 8]", "spacing = [\r\n    0,\r\n    8,\r\n]");
     std::fs::write(p.join("crunk.toml"), multi).unwrap();
-    let (code, out, err) = crunk(p, &["extract-token", "4px"]);
+    let (code, out, err) = crunk(p, &["tokens", "extract", "4px"]);
     assert_eq!(code, 0, "{out} {err}");
     let toml = read(p, "crunk.toml");
     assert!(toml.contains("    4,"), "{toml}");

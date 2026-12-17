@@ -183,7 +183,6 @@ mod tests {
                 std::time::Duration::from_millis(5),
             )],
             profile: None,
-            lock: None,
         };
         let rows = land_rows(&LandReport::One(o));
         assert_eq!(rows[0], "~1Y53GFT landed onto main");

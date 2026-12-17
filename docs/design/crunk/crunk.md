@@ -326,7 +326,7 @@ All verbs have `--json` with the shared envelope and stable exit codes.
 | check | `crunk check [--only FAMILY] [--tier T] [--base REF]`, `crunk fix [--dry-run]` on gob-fix with tiered applicability, `crunk explain RULE`, `crunk query` (a `measure A B` verb is planned, not shipped) |
 | interop | `crunk export css|tailwind|uss|csharp|dtcg|figma-variables`, `crunk import dtcg` (shipped; penpot, figma-variables and css imports are planned, Penpot first), `crunk serve` (MCP from verb metadata like frob serve, ~MQ1NM4Q; token-economy pattern after Figma's: a sparse outline first, then drill into nodes; search over the design system; the code map; an agent-guidelines file; the patch tool later) |
 | review | `crunk review` (the queue of subjects whose digest moved since their ack), `crunk ack SUBJECT... --verdict` (person only, section 4.1) |
-| process | `crunk status ID ready` (refuses unless the screen's lints are green at its tier; records the content hash so a later change marks it `changed`), `crunk gallery ...` (enumerate, render, triage, check; the Python gallery, ported) |
+| process | `crunk handoff ready ID` (refuses unless the screen's lints are green at its tier; records the content hash so a later change marks it `changed`), `crunk gallery ...` (enumerate, render, triage, check; the Python gallery, ported) |
 
 ## 6. Lint families (D115)
 
@@ -407,7 +407,7 @@ enabled per project:
 | UI design | tokens, components, screens, content | sections 2 to 6 |
 | prototyping | flows with triggers, motion tokens | targets exist, timing within token bounds, reduced-motion twins; flows replay headlessly at T3 and assert the reached state |
 | usability and design QA | `design/qa/heuristics/*.toml` (the ten NN/g heuristics as an enum), `qa/walkthrough/*.toml` (the four cognitive-walkthrough questions per step; a step fails when any answer is no) | evidence present, every major finding has an owner reference, heuristic coverage per screen; design-vs-build parity (VIS) |
-| handoff | `crunk status ready`, `design/review/*.toml` anchored comments | ready refuses with open blocking comments, stale exports, missing code mapping or red lints; a change after ready marks the screen changed |
+| handoff | `crunk handoff ready ID`, `design/review/*.toml` anchored comments | ready refuses with open blocking comments, stale exports, missing code mapping or red lints; a change after ready marks the screen changed |
 | post-launch | `design/metrics/*.toml` (HEART goals, signals and metrics fields), `experiments/*.toml` | every flow step has a defined analytics event; experiment variants exist as declared component variants; guardrail metrics declared; stale experiments flagged |
 | game (GX) | `hud/*.toml`, `input.toml`, `ftue.toml`, `feedback.toml`, `gx-a11y.toml` keyed to Game Accessibility Guidelines items | HUD in safe area, input glyph and remap coverage, every mechanic has onboarding or an explicit none, feedback events with accessibility toggles, guideline coverage with evidence |
 
@@ -479,7 +479,7 @@ Layout: taffy in-process for T1 with a shaping library chosen by spike (cosmic-t
 
 ### D114
 
-crunk verbs: author (new, edit --patch, rename, extract-token), render, snapshot, diff, check, fix, explain, export, import, serve (MCP from verb metadata), review, ack, status ready, gallery
+crunk verbs: author (new, edit --patch, rename, extract-token), render, snapshot, diff, check, fix, explain, export, import, serve (MCP from verb metadata), review, approve, handoff ready, status, gallery
 
 ### D115
 

@@ -12,7 +12,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use gob_cli::clap::ArgMatches;
+use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 use gob_git::Repo;
 use gob_walk::WalkResult;
@@ -52,14 +52,11 @@ pub struct Status {
 struct StatusArgs {
     #[arg(
         long,
-        help = "Report vmodel node states (missing < stub < planned < stale < bound < verified) and the advisory VMOD001/VMOD004 findings instead of grants"
+        value_name = "VIEW",
+        value_parser = PossibleValuesParser::new(["vmodel", "sorry"]),
+        help = "Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) or `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason)"
     )]
-    vmodel: bool,
-    #[arg(
-        long,
-        help = "List the sorries: each skipped or xfail test a plan cites is a derived sorry bound to the test, with its reason"
-    )]
-    sorry: bool,
+    view: Option<String>,
 }
 
 /// One node's grants now and at the baseline.
@@ -121,9 +118,9 @@ pub struct StatusData {
     pub external_nodes: usize,
     /// Grant approvals a reviewer agent recorded, not a person (`node: atom by agent:NAME (digest D)`): audit or revoke each.
     pub agent_approved: Vec<String>,
-    /// The vmodel report; present only under `--vmodel`.
+    /// The vmodel report; present only under `--view vmodel`.
     pub vmodel: Option<VmodelData>,
-    /// The derived sorries; present only under `--sorry`.
+    /// The derived sorries; present only under `--view sorry`.
     pub sorries: Option<Vec<SorryRow>>,
 }
 
@@ -142,7 +139,7 @@ pub struct SorryRow {
     pub written: bool,
 }
 
-/// The `--sorry` rows of a planning report.
+/// The `--view sorry` rows of a planning report.
 // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
 fn sorry_rows(plan: &grimble_bind::plan::PlanReport) -> (Vec<SorryRow>, Vec<String>) {
     let derived = grimble_bind::plan::derived_sorries(plan);
@@ -184,8 +181,8 @@ impl Command for Status {
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<StatusArgs>(m)?;
         Ok(Self {
-            vmodel: a.vmodel,
-            sorry: a.sorry,
+            vmodel: a.view.as_deref() == Some("vmodel"),
+            sorry: a.view.as_deref() == Some("sorry"),
         })
     }
 

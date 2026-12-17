@@ -205,6 +205,9 @@ pub struct TrainStatusReport {
     pub stale: bool,
     /// Queued tickets whose branch carries a base merge that dropped their own hunks.
     pub dropped: Vec<QueueDropped>,
+    /// Who holds the land lock, at which stage and for how long.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lock: Option<crate::lock::LockStatus>,
 }
 
 // frob:ticket 01M5EBD66SH12P69KWVXA8K2NC
@@ -1019,6 +1022,7 @@ pub fn train_status(root: &Path, clock: &Arc<dyn Clock>) -> Result<TrainStatusRe
         live: status.live,
         stale: status.stale,
         dropped,
+        lock: None,
     })
 }
 

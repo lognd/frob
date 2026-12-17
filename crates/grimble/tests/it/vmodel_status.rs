@@ -1,4 +1,4 @@
-//! `grimble status --vmodel` end to end over a lithos-shaped corpus (vmodel-v2.md 9.2).
+//! `grimble status --view vmodel` end to end over a lithos-shaped corpus (vmodel-v2.md 9.2).
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 
@@ -43,7 +43,7 @@ fn corpus() -> tempfile::TempDir {
 }
 
 fn report(dir: &Path) -> Value {
-    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--vmodel", "--json"], dir);
+    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--view", "vmodel", "--json"], dir);
     assert_eq!(code, 0, "{out} {err}");
     let doc: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"));
     doc["data"]["vmodel"].clone()

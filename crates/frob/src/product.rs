@@ -111,6 +111,8 @@ impl Product for FrobProduct {
         let cli = cli.register::<crate::approve_cmd::Approve>();
         // frob:ticket 01M5B6QR4JZ19YAGB7922H0R69
         let cli = cli.register::<crate::coord_cmd::CoordStatus>();
+        // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+        let cli = cli.register::<crate::status_cmd::Status>();
         // frob:ticket 01M66G70F82EC8EERE0077QKVV
         let cli = crate::migrate_cmd::register(cli);
         let cli = crate::profile_cmd::register(cli);

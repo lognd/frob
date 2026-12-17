@@ -23,7 +23,7 @@ const NO_CONFIG_VERBS: &[&str] = &[
     "tutorial",
     "config show",
     "config sync",
-    "merge-driver",
+    "ledger merge-driver",
     "update",
 ];
 

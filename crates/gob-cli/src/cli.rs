@@ -673,8 +673,18 @@ impl<'a> Node<'a> {
         node.verb = Some(v);
     }
 
-    /// The clap command for this word: a leaf when it is only a verb, else a group.
+    /// The clap command for this word: a leaf when it is only a verb, else a group; a word that
+    /// is both a verb and the head of deeper verbs (`vet` and `vet refresh`) is the verb with
+    /// optional subcommands.
+    // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
     fn command(self, name: &'static str, relaxed: bool) -> clap::Command {
+        if let (Some(v), false) = (self.verb, self.children.is_empty()) {
+            let mut cmd = leaf_command(name, v, relaxed).subcommand_required(false);
+            for (child, node) in self.children {
+                cmd = cmd.subcommand(node.command(child, relaxed));
+            }
+            return cmd;
+        }
         if self.children.is_empty() {
             let v = self
                 .verb

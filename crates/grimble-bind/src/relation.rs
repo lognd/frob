@@ -255,7 +255,7 @@ pub struct ClauseResult {
     pub hidden: Vec<Reason>,
     /// Files whose path the selector may match (zero means MDL005 territory).
     pub files_matched: usize,
-    /// The walked paths a selector clause matched (empty for a ref clause); `grimble status --vmodel` reads case directories from them.
+    /// The walked paths a selector clause matched (empty for a ref clause); `grimble status --view vmodel` reads case directories from them.
     pub paths: Vec<String>,
     /// The matched units that are real test units (the universal model marker, or a test file cited whole); set for `verified_by` clauses only.
     pub tests: BTreeSet<String>,

@@ -113,7 +113,7 @@ fn init_writes_the_absolute_path_when_path_has_another_frob() {
     let cmd = driver(dir.path()).expect("driver set");
     assert_eq!(
         cmd,
-        format!("{} merge-driver %O %A %B %P", Shown::with_home(&exe, None))
+        format!("{} ledger merge-driver %O %A %B %P", Shown::with_home(&exe, None))
     );
     let env = json(&out);
     let info = &env["data"]["driver"];
@@ -136,7 +136,7 @@ fn init_keeps_bare_frob_when_path_is_the_running_binary() {
     assert_eq!(out.status.code(), Some(0), "{}", json(&out));
     assert_eq!(
         driver(dir.path()).as_deref(),
-        Some("frob merge-driver %O %A %B %P")
+        Some("frob ledger merge-driver %O %A %B %P")
     );
 }
 
@@ -152,13 +152,13 @@ fn init_driver_command_flag_overrides() {
         &[
             "init",
             "--driver-command",
-            "/opt/x/frob merge-driver %O %A %B %P",
+            "/opt/x/frob ledger merge-driver %O %A %B %P",
         ],
     );
     assert_eq!(out.status.code(), Some(0), "{}", json(&out));
     assert_eq!(
         driver(dir.path()).as_deref(),
-        Some("/opt/x/frob merge-driver %O %A %B %P")
+        Some("/opt/x/frob ledger merge-driver %O %A %B %P")
     );
     assert_eq!(json(&out)["data"]["driver"]["action"], "override");
 }
@@ -169,7 +169,7 @@ fn init_driver_command_flag_overrides() {
 fn doctor_reports_a_mismatched_driver_with_the_fix() {
     let dir = repo();
     let other = stub_dir("9.9.9");
-    set_driver(dir.path(), "frob merge-driver %O %A %B %P");
+    set_driver(dir.path(), "frob ledger merge-driver %O %A %B %P");
     let out = frob(dir.path(), other.path(), &["doctor"]);
     assert_eq!(out.status.code(), Some(0), "{}", json(&out));
     let env = json(&out);
@@ -192,10 +192,10 @@ fn doctor_reports_a_mismatched_driver_with_the_fix() {
 fn doctor_reports_unresolvable_and_ok_drivers() {
     let dir = repo();
     let same = running_dir();
-    set_driver(dir.path(), "/nonexistent/frob merge-driver %O %A %B %P");
+    set_driver(dir.path(), "/nonexistent/frob ledger merge-driver %O %A %B %P");
     let env = json(&frob(dir.path(), same.path(), &["doctor"]));
     assert_eq!(env["data"]["driver"]["state"], "unresolvable");
-    set_driver(dir.path(), "frob merge-driver %O %A %B %P");
+    set_driver(dir.path(), "frob ledger merge-driver %O %A %B %P");
     let env = json(&frob(dir.path(), same.path(), &["doctor"]));
     assert_eq!(env["data"]["driver"]["state"], "ok");
     assert!(env["data"]["driver"]["fix"].is_null());
@@ -216,7 +216,7 @@ fn init_rerun_is_idempotent_and_fix_driver_rewrites_a_mismatch() {
     assert_eq!(json(&again)["already"], true);
     assert_eq!(driver(dir.path()), first);
 
-    let stale = "frob merge-driver %O %A %B %P";
+    let stale = "frob ledger merge-driver %O %A %B %P";
     set_driver(dir.path(), stale);
     let left = frob(dir.path(), other.path(), &["init"]);
     let env = json(&left);

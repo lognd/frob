@@ -67,7 +67,7 @@ pub struct HolderRecord {
     pub build: String,
 }
 
-/// A read-out of the land lock for `frob land --status`.
+/// A read-out of the land lock for `frob train status`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct LockStatus {
     /// True when some process holds the lock.

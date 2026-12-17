@@ -25,7 +25,7 @@ use crate::workspace::Located;
 
 /// Merge driver arguments (`%O` ancestor, `%A` ours, `%B` theirs, `%P` path), after the program.
 /// The arguments after the program in the driver command; git substitutes the `%` placeholders.
-const DRIVER_ARGS: [&str; 5] = ["merge-driver", "%O", "%A", "%B", "%P"];
+const DRIVER_ARGS: [&str; 6] = ["ledger", "merge-driver", "%O", "%A", "%B", "%P"];
 /// The portable program name, used when `frob` on `PATH` is the running executable.
 const BARE_PROGRAM: &str = "frob";
 /// The git config key holding the ledger merge driver command.
@@ -1188,6 +1188,7 @@ base = \"main\"
         let line = driver_command_for(&windows_shell_path(r"C:\Program Files\frob\frob.exe"));
         let argv: Vec<Arg> = [
             "C:/Program Files/frob/frob.exe",
+            "ledger",
             "merge-driver",
             "%O",
             "%A",
@@ -1198,7 +1199,7 @@ base = \"main\"
         .map(Arg::from)
         .collect();
         assert_eq!(line, command_line(driver_shell(), &argv));
-        assert!(line.ends_with(" merge-driver %O %A %B %P"), "{line}");
+        assert!(line.ends_with(" ledger merge-driver %O %A %B %P"), "{line}");
         assert_eq!(
             driver_program(&line).as_deref(),
             Some("C:/Program Files/frob/frob.exe")

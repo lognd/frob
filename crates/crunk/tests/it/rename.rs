@@ -1,4 +1,4 @@
-//! `crunk rename` and `crunk extract-token` end to end over CSS, TSX and component specs.
+//! `crunk rename` and `crunk tokens extract` end to end over CSS, TSX and component specs.
 
 // frob:ticket 01M4CXRB2DX0B0BW7YJPAN1YXT
 // frob:ticket 01M5H3RXWHYH6MRJX6B2M35H0F
@@ -248,7 +248,7 @@ fn extract_token_promotes_a_literal_and_rewrites_uses() {
     .unwrap();
     let (code, out, err) = crunk(
         p,
-        &["extract-token", "#abcdef", "--name", "accent", "--json"],
+        &["tokens", "extract", "#abcdef", "--name", "accent", "--json"],
     );
     assert_eq!(code, 0, "{out} {err}");
     let css = read(p, "styles/base/b.css");
@@ -270,10 +270,10 @@ fn extract_token_promotes_a_literal_and_rewrites_uses() {
 fn extract_token_refuses_non_hex_and_existing_names() {
     let dir = project();
     let p = dir.path();
-    refused(p, &["extract-token", "banana"], "E-EXTRACT-LITERAL");
+    refused(p, &["tokens", "extract", "banana"], "E-EXTRACT-LITERAL");
     refused(
         p,
-        &["extract-token", "#abcdef", "--name", "ink"],
+        &["tokens", "extract", "#abcdef", "--name", "ink"],
         "E-EXTRACT-EXISTS",
     );
 }

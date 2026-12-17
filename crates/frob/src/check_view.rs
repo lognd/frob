@@ -1,7 +1,7 @@
 //! Human `--text` view of `frob check`: a pure function from the verb's data to printable rows.
 // frob:ticket 01M5EFE42EH8JYYRC0JXSZR52F
 
-use frob_check::{CheckData, Explained};
+use frob_check::CheckData;
 
 use crate::text_view::table;
 
@@ -35,17 +35,6 @@ fn section(out: &mut Vec<String>, title: &str, body: Vec<String>) {
     out.push(String::new());
     out.push(title.to_owned());
     out.extend(body.into_iter().map(|l| format!("  {l}")));
-}
-
-/// The rows of one rule page: heading, summary, then the indented explanation.
-fn page_rows(e: &Explained) -> Vec<String> {
-    let mut rows = vec![
-        format!("{} ({}, {})", e.id, e.slug, e.severity),
-        e.summary.clone(),
-        String::new(),
-    ];
-    rows.extend(e.explanation.lines().map(|l| format!("  {l}")));
-    rows
 }
 
 /// The `Baselined` rows: how many findings the baseline muted and the keys it still lists per rule.
@@ -141,9 +130,6 @@ fn fidelity_rows(data: &CheckData) -> Vec<String> {
 ///
 /// `verbose` adds the per-language fidelity table (`-v`).
 pub fn check_rows(data: &CheckData, verbose: bool) -> Vec<String> {
-    if let Some(page) = &data.explain {
-        return page_rows(page);
-    }
     let mut out = vec![headline(data)];
     if !data.lines.is_empty() {
         out.push(String::new());
@@ -161,10 +147,6 @@ pub fn check_rows(data: &CheckData, verbose: bool) -> Vec<String> {
     }
     section(&mut out, "Siblings", data.sibling_lines.clone());
     section(&mut out, "Notes", data.notes.clone());
-    for page in &data.taught {
-        out.push(String::new());
-        out.extend(page_rows(page));
-    }
     tracing::debug!(rows = out.len(), "check_view: check");
     out
 }
@@ -196,8 +178,6 @@ mod tests {
             fail_on_unresolved: None,
             notes: Vec::new(),
             pending_proposals: 0,
-            explain: None,
-            taught: Vec::new(),
             precision: Vec::new(),
             baselined: frob_check::BaselinedSection::default(),
         }
@@ -243,21 +223,5 @@ mod tests {
                 "  3 proposals pending",
             ]
         );
-    }
-
-    // frob:tests crates/frob/src/check_view.rs::check_rows
-    #[test]
-    fn check_view_explain_prints_only_the_rule_page() {
-        let mut d = data();
-        d.explain = Some(Explained {
-            id: "X001".to_owned(),
-            slug: "x-rule".to_owned(),
-            severity: "error".to_owned(),
-            summary: "sum".to_owned(),
-            explanation: "line one\nline two".to_owned(),
-        });
-        let rows = check_rows(&d, false);
-        assert_eq!(rows[0], "X001 (x-rule, error)");
-        assert_eq!(rows.last().map(String::as_str), Some("  line two"));
     }
 }

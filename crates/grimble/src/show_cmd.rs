@@ -1,4 +1,4 @@
-//! `show --prose` and `trace`: a planning scenario as numbered English steps, and as its derived
+//! `scenario show --prose` and `scenario trace`: a planning scenario as numbered English steps, and as its derived
 //! path from goals to steps with the paired verification status (grmb-spec 17.7, 14.5, C18).
 //!
 //! Both verbs re-read the `.grmb` models (as `graph --mermaid` does) and walk each scenario's
@@ -296,7 +296,7 @@ struct ShowArgs {
 /// Render a planning scenario as prose for PMs and designers.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "show",
+    verb = "scenario show",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)
@@ -351,7 +351,7 @@ struct TraceArgs {
 /// Show a scenario's derived path from goals to steps with verification status.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "trace",
+    verb = "scenario trace",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

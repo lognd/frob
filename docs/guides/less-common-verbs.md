@@ -45,7 +45,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob ticket triage accept\|decline\|snooze\|duplicate` | Clearing the inbox of `triage` tickets: accept them into `todo`, close them as wont-fix with a reason, hide them until a date, or close one as a duplicate of another. |
 | `frob ticket proposals list\|accept\|decline` | A tracker asked for a field change on a ticket: `list` shows the pending proposals, `accept` (at a terminal) shows the diff then applies it, `decline` records a reason and leaves the ticket alone. |
 | `frob ack [SYMREF\|PATH]...` | A code symbol and a doc are bound and one changed on purpose (see [ack](../glossary.md)): records the digests in `frob.lock` and commits it; `--all` re-acks every acked symbol and `frob:doc` binding. |
-| `frob refresh [--status]` | Probe the remote for freshness (bounded, never prompts), or print the cached one-line freshness; see [hooks.md](hooks.md). |
+| `frob refresh`, `frob refresh status` | Probe the remote for freshness (bounded, never prompts), or print the cached one-line freshness; see [hooks.md](hooks.md). |
 | `frob doc remap` | A document moved: rewrites markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `frob agent status\|digest` | `status` reports drift between the repository's agent manifest and each agent's home (exit 1 on drift); `digest CMD...` runs a command, stores its full output and prints the head, tail and error lines, for long logs an agent should not paste whole. |
 | `frob graph affects\|why` | The transitive dependents of a symbol grouped by file; or the bindings and acks that make a finding fire for it. |
@@ -65,13 +65,13 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 
 | Verb | Use it when |
 |---|---|
-| `grimble vet` | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata. `vet-refresh` updates the advisory snapshot. |
+| `grimble vet` | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata. `vet refresh` updates the advisory snapshot. |
 | `grimble shrink [--apply]` | The model grants more than the code uses: propose (and with `--apply` perform) removing unobserved grants and `owns` for unowned directories. |
 | `grimble explain RULE` | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
 | `grimble exceptions list` | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts, to see which waivers are still in use. |
-| `grimble trace` | Show a scenario's derived path from goals to steps with its verification status. |
+| `grimble scenario trace` | Show a scenario's derived path from goals to steps with its verification status. |
 | `grimble why TARGET` | A finding or a pass is a surprise: explains why the call site `file:line` or the symbol `file::symbol` is allowed or denied. |
-| `grimble graph`, `grimble show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
+| `grimble graph`, `grimble scenario show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `scenario show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
 | `grimble config [--for FILE]`, `grimble config diff` | Which packs and rules apply to a file and the `grimble.toml` line that switched each pack on; `diff` compares the policy at `--base` with `--head`. |
 | `grimble rule test\|check\|fmt\|new\|why\|words` | Build and debug your own `.grl` rules; `rule check` compiles them (default: every one under the workspace) and exits 1 on an error. |
 | `grimble schema` | Print the JSON schema of the output envelope and of every config table; `--schema` on any verb prints that verb's data schema. |

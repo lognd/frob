@@ -149,7 +149,7 @@ step system.reports_unfixed;
 
 step system.records_ready_hash;
 
-/// `crunk status ID ready`: the handoff gate; exit 3 and nothing recorded on a blocking comment, a stale export or a missing code mapping.
+/// `crunk handoff ready ID`: the handoff gate; exit 3 and nothing recorded on a blocking comment, a stale export or a missing code mapping.
 step reviewer.requests_ready : { ok, blocking_comment, stale_export, no_code_mapping };
 
 /// `crunk review`: the release gate fails on a missing human review (HUMAN001); `crunk ack` records one, refused without a terminal (E-ACK-NO-TTY) unless `--non-interactive`.

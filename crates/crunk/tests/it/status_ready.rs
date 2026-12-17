@@ -1,4 +1,4 @@
-//! `crunk status ID ready` end to end: the handoff gate refuses with every reason and records nothing, or records the hash.
+//! `crunk handoff ready ID` end to end: the handoff gate refuses with every reason and records nothing, or records the hash.
 
 // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
 // frob:ticket 01M7TCKMBT95HKXRACWVH5VVDY
@@ -63,7 +63,7 @@ fn comment(dir: &Path, text: &str) {
 }
 
 fn ready(dir: &Path) -> (i32, String) {
-    let (code, out, err) = crunk(dir, &["status", "home", "ready"]);
+    let (code, out, err) = crunk(dir, &["handoff", "ready", "home"]);
     (code, format!("{out}{err}"))
 }
 
@@ -107,7 +107,7 @@ fn a_missing_code_mapping_refuses() {
 #[test]
 fn an_unknown_id_exits_two() {
     let dir = project(SCREEN);
-    let (code, out, err) = crunk(dir.path(), &["status", "nope", "ready"]);
+    let (code, out, err) = crunk(dir.path(), &["handoff", "ready", "nope"]);
     assert_eq!(code, 2, "{out}{err}");
 }
 

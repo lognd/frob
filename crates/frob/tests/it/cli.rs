@@ -441,7 +441,7 @@ fn every_verb_is_in_the_command_inventory() {
         "ticket brief",
         "ticket doctor",
         "ticket branch init",
-        "merge-driver",
+        "ledger merge-driver",
         "lease list",
         "lease widen",
         "lease release",

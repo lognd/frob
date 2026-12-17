@@ -119,7 +119,7 @@ pub struct Binding {
     pub not_applicable: BTreeMap<&'static str, &'static str>,
     /// The grant approval state (`grimble approve grants` writes the ledger from it).
     pub grants: grant_ack::GrantState,
-    /// Every selector and ref clause result, for `grimble status --vmodel`.
+    /// Every selector and ref clause result, for `grimble status --view vmodel`.
     pub clauses: Vec<relation::ClauseResult>,
     /// Design status, planning edges and PLAN obligations of the planning entities.
     pub plan: plan::PlanReport,

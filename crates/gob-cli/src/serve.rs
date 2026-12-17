@@ -60,10 +60,7 @@ const EXCLUDED_VERBS: &[&str] = &["agent hook"];
 /// `check` is declared `read_only`, but `--ticket` and `--widen` move leases and heartbeats,
 /// `--allow-concurrent` overrides the worktree lock, `--base`/`--quick` only matter with
 /// `--ticket`, and `--trust-from` lets the caller choose which ref is trusted.
-const ARG_ALLOW: &[(&str, &[&str])] = &[(
-    "check",
-    &["only", "fail_on", "explain", "teach", "timing", "profile"],
-)];
+const ARG_ALLOW: &[(&str, &[&str])] = &[("check", &["only", "fail_on", "timing", "profile"])];
 
 /// Flags always added to a verb's argv, whatever the caller sent: `check` never runs the
 /// `[[check.tool]]` stages (arbitrary configured commands) from a tool call.

@@ -1,4 +1,4 @@
-//! `merge-driver`: the hidden verb git invokes for conflicted `ticket.md`, `milestone.md` and `cycle.md` files.
+//! `ledger merge-driver`: the hidden verb git invokes for conflicted `ticket.md`, `milestone.md` and `cycle.md` files.
 
 use std::path::PathBuf;
 
@@ -39,7 +39,7 @@ fn side_commits(ledger: &frob_ledger::Ledger) -> Vec<String> {
     sides
 }
 
-/// Output of `merge-driver`.
+/// Output of `ledger merge-driver`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct MergeData {
     /// The ticket, milestone or cycle whose frontmatter was re-folded.
@@ -53,7 +53,7 @@ pub struct MergeData {
 /// Union both sides' event files of a conflicted ticket.md and re-fold it (git invokes this).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "merge-driver",
+    verb = "ledger merge-driver",
     product = "frob",
     idempotent = true,
     exits(ok, negative, usage, internal)

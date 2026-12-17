@@ -218,7 +218,7 @@ fn merge_driver_verb_refolds_a_milestone_path() {
     let scratch = repo.path().join("ours.md");
     std::fs::write(&scratch, "<<<<<<< conflict").expect("seed");
     let path = format!("tickets/_milestones/{id}/milestone.md");
-    let out = repo.frob(&["merge-driver", "base", "ours.md", "theirs", &path]);
+    let out = repo.frob(&["ledger", "merge-driver", "base", "ours.md", "theirs", &path]);
     assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
     let text = std::fs::read_to_string(&scratch).expect("ours");
     assert!(text.contains("goal = \"first\""), "{text}");

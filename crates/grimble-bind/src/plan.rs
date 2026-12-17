@@ -463,7 +463,7 @@ fn plan_object(n: &PlanNode) -> Option<Value> {
     Some(object)
 }
 
-/// One sorry of `grimble status --sorry`: a derived one bound to a skipped or `xfail` test.
+/// One sorry of `grimble status --view sorry`: a derived one bound to a skipped or `xfail` test.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DerivedSorry {
     /// The planning anchor whose cited test carries the marker.
@@ -518,7 +518,7 @@ pub fn derived_sorries(plan: &PlanReport) -> Vec<DerivedSorry> {
 }
 
 impl DerivedSorry {
-    /// The line `explain` and `status --sorry` print.
+    /// The line `explain` and `status --view sorry` print.
     // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
     #[must_use]
     pub fn line(&self) -> String {

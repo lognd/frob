@@ -90,7 +90,7 @@ budget_ms = 500
 
 # frob:ticket 01M5FNMEZGVK7EJVKJ5C5VQ4J2
 [scenario."frob refresh"]
-args = ["refresh", "--status"]
+args = ["refresh", "status"]
 readonly = true
 exit = [0, 2, 3]
 budget_ms = 500
@@ -417,7 +417,7 @@ args = ["requeue", "{ticket}", "--reason", "profile probe"]
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob merge-driver"]
+[scenario."frob ledger merge-driver"]
 skip = "git runs it with four file paths during a conflicted merge and it is hidden from help; the cost is dominated by the merge, not the verb"
 
 [scenario."frob test"]
@@ -644,7 +644,7 @@ skip = "needs a design-token source and an output path to write the exported fil
 [scenario."crunk import dtcg"]
 skip = "reads a DTCG token file the repo fixture does not provide and rewrites crunk token sources in place; covered by crates/crunk/tests/dtcg.rs"
 
-[scenario."crunk extract-token"]
+[scenario."crunk tokens extract"]
 skip = "rewrites a literal into a token across sources and needs a literal argument, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/extract.rs"
 
 [scenario."crunk new"]
@@ -655,6 +655,13 @@ skip = "rewrites locked screen files in place to record their content hash, so i
 
 # frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
 [scenario."crunk status"]
+args = ["status", "home"]
+readonly = true
+exit = [0, 2, 3]
+budget_ms = 500
+
+# frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+[scenario."crunk handoff ready"]
 skip = "ready records a content hash in crunk.lock and rewrites the screen file, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/status_ready.rs"
 
 [scenario."crunk rename"]
@@ -806,10 +813,10 @@ skip = "grimble: needs a project config the repo fixture does not provide"
 [scenario."grimble explain"]
 skip = "grimble: the verb is a single table lookup needing a rule id argument"
 
-[scenario."grimble show"]
+[scenario."grimble scenario show"]
 skip = "grimble: the verb is a single lookup needing a node argument and a project the repo fixture does not provide"
 
-[scenario."grimble trace"]
+[scenario."grimble scenario trace"]
 skip = "grimble: the verb needs a project graph and a node argument the repo fixture does not provide"
 
 [scenario."grimble shrink"]
@@ -818,7 +825,7 @@ skip = "grimble: the verb rewrites files, so it is unsafe to profile against the
 [scenario."grimble vet"]
 skip = "grimble: needs a project the repo fixture does not provide"
 
-[scenario."grimble vet-refresh"]
+[scenario."grimble vet refresh"]
 skip = "grimble: the verb writes the advisory snapshot from a checkout the repo fixture does not provide"
 
 [scenario."frob teach"]
@@ -871,6 +878,13 @@ skip = "needs a scene corpus and committed baselines; covered by crates/crunk/te
 
 [scenario."frob claim notices"]
 args = ["claim", "notices"]
+readonly = true
+exit = [0, 3]
+budget_ms = 500
+
+# frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+[scenario."frob status"]
+args = ["status"]
 readonly = true
 exit = [0, 3]
 budget_ms = 500

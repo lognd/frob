@@ -389,7 +389,7 @@ pub fn bind_models(
     })
 }
 
-/// The vmodel v2 slice 1 report of the repository at `root` (`grimble status --vmodel`).
+/// The vmodel v2 slice 1 report of the repository at `root` (`grimble status --view vmodel`).
 ///
 /// `.grmb` files are scanned honouring `[check] exclude` (grimble.toml only); the binding that
 /// resolves evidence and refs runs over the unexcluded walk, so an excluded directory can still

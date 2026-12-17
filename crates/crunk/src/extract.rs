@@ -1,4 +1,4 @@
-//! `extract-token LITERAL`: promote a hex colour or a px/rem length literal to a design token.
+//! `tokens extract LITERAL`: promote a hex colour or a px/rem length literal to a design token.
 //!
 //! A colour is added to `[palette]`, a length to a `[scales]` list (`--scale`, default `spacing`).
 //! Every use of the literal in stylesheets and `[jsx] globs` sources becomes `var(--TOKEN)`, and
@@ -28,7 +28,7 @@ use crate::rewrite::{
 /// Promote a hex colour, px/rem length or ms/s duration literal to a token and rewrite its uses.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "extract-token",
+    verb = "tokens extract",
     product = "crunk",
     idempotent = false,
     dry_run,
@@ -66,7 +66,7 @@ struct ExtractArgs {
 }
 
 fn refuse(code: &str, msg: String) -> CliError {
-    tracing::info!(code, error = %msg, "extract-token refused");
+    tracing::info!(code, error = %msg, "tokens extract refused");
     Refusal::new(code, RefusalClass::GuardNeedsAction, msg)
         .with_remedy("fix the request as described, then rerun")
         .into()
@@ -100,7 +100,7 @@ impl Command for ExtractToken {
         if ctx.dry_run {
             tracing::info!(
                 files = changes.len(),
-                "extract-token: dry run, nothing written"
+                "tokens extract: dry run, nothing written"
             );
         } else {
             commit_atomic(&changes).map_err(|e| {
@@ -111,7 +111,7 @@ impl Command for ExtractToken {
                 )
                 .with_remedy("fix the file permissions; every earlier write was rolled back")
             })?;
-            tracing::info!(files = changes.len(), token = %name, "extract-token: written");
+            tracing::info!(files = changes.len(), token = %name, "tokens extract: written");
         }
         let lines = data.lines();
         let payload = Payload::new(data).with_rendered(lines);
@@ -270,7 +270,7 @@ impl LengthMatcher {
         if in_url(text, k) || in_prelude(text, k) {
             tracing::debug!(
                 at = k,
-                "extract-token: length skipped in url() or at-rule prelude"
+                "tokens extract: length skipped in url() or at-rule prelude"
             );
             return None;
         }
@@ -409,7 +409,7 @@ fn plan(
     })
     .map_err(|e| refuse("E-EXTRACT-UNREADABLE", e))?;
     if !tokens_linked(root, &new_spec, &files) {
-        tracing::warn!("extract-token: the tokens sheet is not linked from any source");
+        tracing::warn!("tokens extract: the tokens sheet is not linked from any source");
         warnings.push(format!(
             "{} is not linked from any stylesheet, script or html file, so var({name}) will not resolve; import it from your entry point",
             relative_tokens(root, &new_spec)
@@ -525,7 +525,7 @@ fn length_definition(
     let name = scale.token(spec, px);
     let edited = insert_scale_step(toml_text, scale.key(), px)
         .map_err(|why| refuse("E-EXTRACT-DEF", why))?;
-    tracing::debug!(%name, px, scale = scale.key(), "extract-token: length step");
+    tracing::debug!(%name, px, scale = scale.key(), "tokens extract: length step");
     Ok(Definition {
         name: name.clone(),
         edited,
@@ -550,7 +550,7 @@ fn duration_definition(
     let name = duration_token(&spec.tokens, ms);
     let edited = insert_scale_step(toml_text, "durations", ms)
         .map_err(|why| refuse("E-EXTRACT-DEF", why))?;
-    tracing::debug!(%name, ms, "extract-token: duration step");
+    tracing::debug!(%name, ms, "tokens extract: duration step");
     Ok(Definition {
         name: name.clone(),
         edited,

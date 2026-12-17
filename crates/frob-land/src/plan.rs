@@ -84,8 +84,6 @@ pub struct LandOptions {
     pub override_base_ci: Option<String>,
     /// The merge train already verified this ticket's tree as part of a batch; skip the per-ticket check (frob:ticket 01M4MH62H1AE14Z472QDSD1QBK).
     pub prechecked: bool,
-    /// Report the land lock's holder and stage, then stop (`--status`).
-    pub status: bool,
     /// Decides which `[[check.tool]]` stages may run; the user's trust store when absent (tests inject a grant).
     pub tool_trust: Option<Arc<dyn frob_check::tool_trust::ToolTrust>>,
 }
@@ -107,7 +105,6 @@ impl Default for LandOptions {
             ci_reader: None,
             override_base_ci: None,
             prechecked: false,
-            status: false,
             tool_trust: None,
         }
     }
@@ -200,9 +197,6 @@ pub struct LandOutcome {
     /// Per-stage share of the total with the slowest flagged; only with `--profile`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<frob_present::ProfileView>,
-    /// The land lock's state (`frob land --status` only).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock: Option<crate::lock::LockStatus>,
 }
 
 /// The facts a plan is a pure function of.
