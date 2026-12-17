@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-16T15:34:21Z"
-updated = "2026-12-16T16:32:08Z"
+updated = "2026-12-17T19:02:32Z"
 +++
 
 Narrow the remaining capability debt in design/model.grmb: path-scoped thread grants, per-site ticketed accepts instead of node-wide ones. Done when check shows no thread CAP001 and no MDL013 on the process.spawn and crunk env.read accepts.
