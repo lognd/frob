@@ -1,0 +1,13 @@
+kind = "create"
+title = "crunk consumer pilot: run crunk against a real consumer repo (owner to choose the repo and whether it uses Tailwind)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
+labels = ["blocked-on-owner"]
+acceptance = ["crunk check and tokens run on the chosen consumer repo and the friction findings are filed as tickets"]
+body = "Waiting on owner: which repo, and Tailwind or not."
+at = "2026-12-17T21:39:13Z"
+actor = "lognd"
+rev = 1
