@@ -2,7 +2,8 @@
 id = "01M9X0DNS8YE3DKM6SFW2G4ECA"
 title = "grimble evidence: slice 3 assertions and evidence kinds (test, property, static, differential)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
