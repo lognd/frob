@@ -16,7 +16,12 @@ pub fn git_repo() -> tempfile::TempDir {
         .status()
         .expect("git symbolic-ref");
     assert!(head.success(), "git symbolic-ref HEAD");
-    for (key, value) in [("user.name", "Test"), ("user.email", "test@example.com")] {
+    // Pin line endings so git for Windows prints no "LF will be replaced by CRLF" warning on stderr.
+    for (key, value) in [
+        ("user.name", "Test"),
+        ("user.email", "test@example.com"),
+        ("core.autocrlf", "false"),
+    ] {
         let status = std::process::Command::new("git")
             .args(["config", key, value])
             .current_dir(dir.path())

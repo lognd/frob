@@ -154,7 +154,7 @@ fn check_reports_sibling_locations_in_json_and_only_under_verbose_in_text() {
     let repo = repo();
     std::fs::write(
         repo.path().join("frob.toml"),
-        "[check]\nrequire_siblings = false\n",
+        "[check]\nrequire_siblings = false\n[grimble]\nmodels = [\"m.grmb\"]\n",
     )
     .expect("write");
     let absent = json(&run(&frob, repo.path(), None, &["check"]));

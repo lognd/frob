@@ -150,7 +150,7 @@ exit = [0, 2, 3]
 budget_ms = 500
 
 [scenario."frob ticket new"]
-args = ["ticket", "new", "--title", "profile probe"]
+args = ["ticket", "new", "--title", "profile probe", "--acceptance", "probe", "--standalone", "--reason", "profile probe"]
 budget_ms = 500
 
 [scenario."frob ticket update"]

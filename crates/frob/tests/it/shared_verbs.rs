@@ -113,6 +113,7 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
             "static",
             "ticket-scope",
             "tier",
+            "trust-node-tailwind",
         ],
     ),
     (
