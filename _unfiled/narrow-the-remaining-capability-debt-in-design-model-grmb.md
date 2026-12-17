@@ -2,7 +2,8 @@
 id = "01M9ZQV0ZPC9DE743JCJ6NNVDD"
 title = "Narrow the remaining capability debt in design/model.grmb: thread grants, per-site ticketed accepts"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
