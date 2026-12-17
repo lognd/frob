@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: eb31daf42f (docs(grimble): record sealed as the final obligation word in the boundaries page (ticket 0). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:59Z"
+actor = "lognd"
+rev = 1

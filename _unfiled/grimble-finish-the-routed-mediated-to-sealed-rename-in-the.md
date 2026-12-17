@@ -2,7 +2,8 @@
 id = "01M9Y4CS7B3NGD4MXT5HC691JR"
 title = "grimble: finish the routed/mediated to sealed rename in the boundaries design page"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
