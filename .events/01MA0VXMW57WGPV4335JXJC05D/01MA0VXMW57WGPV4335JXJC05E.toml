@@ -1,0 +1,9 @@
+kind = "create"
+title = "Merge train honours a baseline table the ticket branch adopts, like land does"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-17T02:04:56Z"
+actor = "lognd"
+rev = 1
