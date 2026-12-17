@@ -2,7 +2,8 @@
 id = "01M9KTGG6CFSJ47GMBRH2GX60D"
 title = "grimble guide says it reads Rust, Python, TypeScript, C#, CSS, HTML but Go is analysed too; SYS013 lists stdlib calls as unplaceable edges"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
