@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 0870310c29, fd18b4dbe6, 5c76142e66, 96569202ed (feat(approval): read crunk [[review]] rows and grimble.grants.toml rows as approval rows (). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:35Z"
+actor = "lognd"
+rev = 1
