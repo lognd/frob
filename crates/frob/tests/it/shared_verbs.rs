@@ -1,6 +1,6 @@
 //! Verb cohesion (docs/design/shared/verb-cohesion.md, slice V6): the verbs the three products
 //! share keep one flag vocabulary, and one idea keeps one spelling, so scatter cannot return.
-// frob:ticket 01MA2H7YEMX59JTXHMYARPAE3G
+// frob:ticket 01MA2TPWZ5E56T41SRHCF7Q9A1
 
 use std::collections::{BTreeMap, BTreeSet};
 
