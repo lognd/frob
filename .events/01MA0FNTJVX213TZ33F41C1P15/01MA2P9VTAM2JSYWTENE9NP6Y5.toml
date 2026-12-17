@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: e72b0cf25c (feat(grimble-bind): evidence clauses in the status view and SYS011 resolve through the uni). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:05:13Z"
+actor = "lognd"
+rev = 1
