@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: a4afa4a317, a86e513975 (feat(frob): frob find, a ranked search of public fn names, signatures and doc lines with o). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:48Z"
+actor = "lognd"
+rev = 1
