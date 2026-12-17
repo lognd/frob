@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 98d35bd558 (feat(grimble): an accept exits by ticket= instead of until= (live only while the ticket is). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:26Z"
+actor = "lognd"
+rev = 1

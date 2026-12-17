@@ -2,7 +2,8 @@
 id = "01M9ZS7Y3X3FTAXK25GNHG4F3T"
 title = "grimble: accept exits by ticket= instead of until="
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
