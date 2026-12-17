@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 6af9ddb0ed (feat(grimble): flow verbs calls/reads/writes with sends/returns, directional SYS013/SYS015). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:04Z"
+actor = "lognd"
+rev = 1
