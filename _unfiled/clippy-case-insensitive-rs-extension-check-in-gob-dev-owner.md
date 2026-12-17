@@ -2,7 +2,8 @@
 id = "01M9YV0Q0Z9NJYSS4WBZ9HEG1V"
 title = "clippy: case-insensitive .rs extension check in gob-dev owner_fns test"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"

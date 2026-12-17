@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 6c0f82b450 (fix(gob-dev): compare the .rs extension case-insensitively in the owner_fns test (ticket 0). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:57Z"
+actor = "lognd"
+rev = 1
