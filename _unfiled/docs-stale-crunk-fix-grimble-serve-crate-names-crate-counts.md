@@ -2,7 +2,8 @@
 id = "01M98RMPWE52PMCS1R7DQA4K68"
 title = "docs: stale crunk-fix/grimble-serve crate names, crate counts and frob serve --mcp prose"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
