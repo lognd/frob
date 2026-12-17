@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 0ef9ff55d2 (feat(testq): resolve Rust assertion macros through path_uses so an aliased std assert macr). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:46Z"
+actor = "lognd"
+rev = 1
