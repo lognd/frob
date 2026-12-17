@@ -2,7 +2,8 @@
 id = "01M9P137XPNEYC3BP0NYGKMRXH"
 title = "COLOR001 flags transparent as off-palette with a nonsense nearest token"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
