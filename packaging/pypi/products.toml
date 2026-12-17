@@ -21,7 +21,7 @@ depends = ["grimble"]
 name = "grimble"
 package = "grimble"
 manifest = "crates/grimble/Cargo.toml"
-summary = "The design goblin: design-model checks, init, doctor and fmt (preview). frob depends on it."
+summary = "The design goblin: design-model checks, init, doctor and fmt. frob depends on it."
 keywords = ["design", "agentic", "git", "ci"]
 depends = []
 

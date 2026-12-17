@@ -981,6 +981,7 @@ pub struct CutTag {
 }
 
 // frob:ticket 01M4069X6S9RJWRXX3YBZ9EG10
+// frob:ticket 01MA0G56WM5JS3V947S6G518F1
 /// What `release cut` did.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct CutReport {
@@ -990,7 +991,7 @@ pub struct CutReport {
     pub milestone: String,
     /// The one release commit on the base branch (empty for a dry run).
     pub commit: String,
-    /// The tags at that commit; grimble is tagged as a preview binary (empty for a dry run, see `planned_tags`).
+    /// The tags at that commit; a product on the `[release] preview` list is tagged as a preview (empty for a dry run, see `planned_tags`).
     pub tags: Vec<CutTag>,
     /// True for `--dry-run`: nothing was written, the other fields are the plan.
     pub dry_run: bool,

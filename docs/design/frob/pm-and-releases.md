@@ -773,8 +773,8 @@ part of the job's design:
 - **What the wheels carry (D87).** One binary per package: the
   `frob` wheels carry `frob` and depend on `grimble` (and `crunk` once it
   ships from this repository) pinned to the same version; the `grimble`
-  wheels carry `grimble`, a preview from 0.532.0 (its `--version` says
-  preview until 0.533.0).
+  wheels carry `grimble`, a preview from 0.532.0 until it left the
+  `[release] preview` list in 0.533.
 - **Trigger and gates.** Pushing a `frob-v*` tag starts the build and
   smoke jobs; the crates.io and PyPI publish jobs run in a protected
   environment that needs the owner's approval (v1's reviewer gate,

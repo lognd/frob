@@ -213,10 +213,10 @@ ready = 0
 require_ci = true
 # Tag name pattern of a release; `{product}` expands once per product below.
 tag = "{product}-v{version}"
-# Products a release ships, one tag each (grimble is a preview binary until 0.533.0; crunk is preview until parity with the Python crunk).
+# Products a release ships, one tag each (crunk is preview until parity with the Python crunk; grimble left preview in 0.533).
 products = ["frob", "grimble", "crunk"]
-# Products that ship as a preview: their tag message and changelog heading say so (grimble until 0.533.0, crunk until parity).
-preview = ["grimble", "crunk"]
+# Products that ship as a preview: their tag message and changelog heading say so (crunk until parity; grimble is no longer a preview).
+preview = ["crunk"]
 # Registry setup (trusted publishing on PyPI and crates.io) confirmed done by the owner on 2026-11-06; true re-lists it as an owner action.
 registry_setup = false
 

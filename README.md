@@ -21,7 +21,7 @@ merges what they report.
 | Product | What it does | Status |
 |---|---|---|
 | **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released. The main product. |
-| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview. |
+| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Released. |
 | **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview. Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
 
 "Preview" means the rule sets and verbs are still growing. All three are built, versioned and released together; the
@@ -93,9 +93,6 @@ That is the output for the model and the one-function crate in the
 [grimble guide](docs/guides/grimble.md): the code reads a file the model never
 allowed, and a secret flows into a node cleared only for public data. The
 finding even prints the narrowest grant that would permit the call.
-
-grimble is a **preview**: `frob.toml` keeps it on the preview list, so its rule
-set and verbs are still growing.
 
 - Rule pages: [CAP001](docs/reference/rules/CAP001.md), [FLOW001](docs/reference/rules/FLOW001.md).
 - Why each rule family exists: [docs/why/grimble.md](docs/why/grimble.md).

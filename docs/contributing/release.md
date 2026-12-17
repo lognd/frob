@@ -152,7 +152,7 @@ for a human view. Fix blockers first.
 
 Check the `[release] preview` list in `frob.toml`. The cut only bumps versions and compiles the
 changelog; it never edits `frob.toml`, so a product that graduates from preview in this release
-(grimble at 0.533.0) must be removed from `preview` in its own commit BEFORE the cut. Otherwise
+(as grimble did in 0.533) must be removed from `preview` in its own commit BEFORE the cut. Otherwise
 its tag message and its changelog heading still say "(preview)". The cut needs a clean tree, so
 that edit cannot be made after it starts.
 
