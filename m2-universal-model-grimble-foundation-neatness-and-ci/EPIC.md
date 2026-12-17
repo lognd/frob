@@ -4,10 +4,9 @@ title = "M2: universal model, grimble foundation, neatness and CI families"
 type = "epic"
 category = "todo"
 priority = "high"
-points = 13
 reporter = "lognd"
 created = "2026-10-02T21:04:38Z"
-updated = "2026-10-02T21:04:38Z"
+updated = "2026-12-17T23:54:47Z"
 
 [[acceptance]]
 text = "Given this repository, when grimble check runs standalone and frob check orchestrates it, then CYCLE, SYS and CAP findings appear with Unresolved reported for every partial language and no silent pass"
