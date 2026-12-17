@@ -15,7 +15,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob baseline adopt RULE --reason TEXT --ticket T` | A rule is red on existing code and `fail_on = "error"` blocks everything. Records the standing findings of `RULE` as debt owned by ticket `T`; new findings still fail. |
 | `frob baseline prune` | Some baselined findings are fixed. Removes the keys whose finding no longer occurs (judged by one full unscoped check). |
 | `frob dismiss RULE FINGERPRINT --reason TEXT` | One finding is a false positive: record it in the precision history instead of excepting it in code. |
-| `frob accept-review RULE PATH` | A `frob:accept` needs the second-identity review its policy asks for. |
+| `frob approve accept:PATH:RULE` | A `frob:accept` needs the second-identity approval its policy asks for. |
 
 ## frob: landing, claims and parallel work
 

@@ -17,7 +17,7 @@
 //! new identity and needs a re-ack. An approval whose attester is no longer in frob.toml's
 //! `[evidence] attesters` list counts as no approval. A repository with no ledger file opts out
 //! (nothing is pending), like `grimble status` with no baseline; creating the ledger is the
-//! first `grimble ack --grants`. Deleting a ledger that git history shows existed is *not* an
+//! first `grimble approve grants`. Deleting a ledger that git history shows existed is *not* an
 //! opt-out: it is reported (CAP005) and every grant and exception is pending again.
 
 // frob:ticket 01M4GYBNW01DT1MJ6NJN2GX6NN
@@ -274,7 +274,7 @@ pub fn render(approvals: &[Approval]) -> String {
     root.insert("grant".into(), toml::Value::Array(rows));
     let body = toml::to_string(&root).unwrap_or_default();
     format!(
-        "# Approvals of capability grants (a person, or a reviewer agent marked `agent:NAME`); written by `grimble ack --grants`.\n{body}"
+        "# Approvals of capability grants (a person, or a reviewer agent marked `agent:NAME`); written by `grimble approve grants`.\n{body}"
     )
 }
 
@@ -596,7 +596,7 @@ fn pending_exceptions(
     }
 }
 
-/// What `grimble ack --grants` works from: the pending grants and every live grant identity.
+/// What `grimble approve grants` works from: the pending grants and every live grant identity.
 #[derive(Clone, Debug, Default)]
 pub struct GrantState {
     /// Grants the ledger on file does not cover (all of them when there is no ledger).
@@ -736,7 +736,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
             "CAP005",
             Severity::Error,
             format!(
-                "`{LEDGER_FILE}` existed in git history but is gone; restore it or re-approve every grant with `grimble ack --grants --reason \"...\"`"
+                "`{LEDGER_FILE}` existed in git history but is gone; restore it or re-approve every grant with `grimble approve grants --reason \"...\"`"
             ),
             "cap/ledger",
             None,
@@ -768,7 +768,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
             "CAP005",
             Severity::Error,
             format!(
-                "`{}` {word} `{}` {what}; a human, or an independent reviewer agent, must run `grimble ack --grants --reason \"...\"`",
+                "`{}` {word} `{}` {what}; a human, or an independent reviewer agent, must run `grimble approve grants --reason \"...\"`",
                 p.node, p.name
             ),
             &anchor,

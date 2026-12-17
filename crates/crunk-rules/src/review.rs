@@ -140,7 +140,7 @@ pub fn judge(
             (
                 ReviewStatus::Stale(changed),
                 format!(
-                    "screen `{screen}` ({}) changed since {} reviewed it: {what}; run `crunk ack` after re-review",
+                    "screen `{screen}` ({}) changed since {} reviewed it: {what}; run `crunk approve` after re-review",
                     subject.id, e.reviewer
                 ),
             )

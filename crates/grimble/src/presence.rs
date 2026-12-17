@@ -32,7 +32,7 @@ pub fn authorize(
             ),
         )
         .with_remedy(
-            "stop and tell the user which grants need approval; only a person at an interactive terminal can run `grimble ack --grants`, and an agent never does",
+            "stop and tell the user which grants need approval; only a person at an interactive terminal can run `grimble approve grants`, and an agent never does",
         )
         .requiring_human()
         .into());

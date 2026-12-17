@@ -18,7 +18,7 @@ A recorded "no" must keep blocking a release until someone changes the screen or
 ## Remedy
 
 Fix what the note asks for (any change to the screen's inputs makes the review stale), then
-`crunk ack` the new state with `--verdict approved`.
+`crunk approve` the new state.
 
 ## Examples
 

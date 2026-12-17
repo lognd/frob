@@ -40,13 +40,13 @@ pub struct AckData {
     pub commit: Option<String>,
     /// The branch committed on.
     pub branch: Option<String>,
-    /// Grants approved by `--grants` (`node: grant`).
+    /// Grants approved by `approve grants` (`node: grant`).
     pub grants: Vec<String>,
-    /// The lock file, repo-relative (the grant ledger under `--grants`).
+    /// The lock file, repo-relative (the grant ledger under `approve grants`).
     pub lock_file: String,
     /// True when nothing was written because of `--dry-run`.
     pub dry_run: bool,
-    /// Under `--grants`: the digest of the pending grants and their sources, which a reviewer agent
+    /// Under `approve grants`: the digest of the pending grants and their sources, which a reviewer agent
     /// quotes as `--reviewed-digest`; empty when nothing is pending.
     pub digest: String,
     /// The reviewer agent that approved, when the approval is an agent's rather than a person's.
@@ -64,11 +64,8 @@ pub struct AckData {
 pub struct Ack {
     targets: Vec<String>,
     all: bool,
-    grants: bool,
     reason: Option<String>,
     renames: Vec<(String, String)>,
-    reviewer_agent: Option<String>,
-    reviewed_digest: Option<String>,
 }
 
 /// The refusal or usage error an [`AckError`] becomes.
@@ -255,9 +252,6 @@ impl Ack {
         if self.reason.as_deref().is_none_or(|r| r.trim().is_empty()) {
             return Err(AckError::ReasonRequired);
         }
-        if self.grants {
-            return Ok(());
-        }
         if self.targets.is_empty() && !self.all && self.renames.is_empty() {
             return Err(AckError::Plan(PlanError::NothingToAck));
         }
@@ -280,25 +274,6 @@ struct AckArgs {
         help = "Re-ack every acked entry that still exists; with --reason it migrates a stale lock"
     )]
     all: bool,
-    #[arg(
-        long,
-        help = "Approve every new or widened `may` grant in grimble.grants.toml (a person who is an [evidence] attester only)"
-    )]
-    grants: bool,
-    #[arg(
-        long = "reviewer-agent",
-        value_name = "NAME",
-        requires = "grants",
-        help = "Approve --grants as this reviewer agent: it must be listed under [evidence] reviewer_agents, must not be an author of the grants, and quotes --reviewed-digest"
-    )]
-    reviewer_agent: Option<String>,
-    #[arg(
-        long = "reviewed-digest",
-        value_name = "HEX",
-        requires = "reviewer_agent",
-        help = "The digest `grimble ack --grants --dry-run` printed for the grants the reviewer agent read"
-    )]
-    reviewed_digest: Option<String>,
     #[arg(
         long,
         value_name = "TEXT",
@@ -327,10 +302,7 @@ impl Command for Ack {
         Ok(Self {
             targets: a.targets,
             all: a.all,
-            grants: a.grants,
             reason: a.reason,
-            reviewer_agent: a.reviewer_agent,
-            reviewed_digest: a.reviewed_digest,
             renames: a
                 .rename
                 .as_chunks::<2>()
@@ -344,29 +316,6 @@ impl Command for Ack {
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         self.precheck().map_err(cli_error)?;
         let root = locate_root(&ctx.cwd);
-        if self.grants {
-            if !self.targets.is_empty() || self.all || !self.renames.is_empty() {
-                return Err(CliError::Usage(
-                    "--grants approves grants only; do not combine it with targets, --all or --rename"
-                        .to_owned(),
-                ));
-            }
-            let reason = self.reason.as_deref().unwrap_or_default().trim();
-            let agent = self.reviewer_agent.as_ref().map(|name| AgentReview {
-                name: name.clone(),
-                digest: self.reviewed_digest.clone(),
-            });
-            let data = ack_grants(
-                &root,
-                &Presence::detect(),
-                agent.as_ref(),
-                reason,
-                &ctx.clock.now().precise(),
-                ctx.dry_run,
-            )?;
-            let already = data.grants.is_empty();
-            return Ok(Payload::new(data).with_already(already));
-        }
         if self.all && self.targets.is_empty() && self.renames.is_empty() {
             let lock = gob_lock::LockFile::load(&root.join(gob_lock::file_name(PRODUCT)))
                 .map_err(|e| cli_error(AckError::Lock(e)))?;

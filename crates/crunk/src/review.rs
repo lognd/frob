@@ -14,7 +14,7 @@ use std::path::Path;
 
 use crunk_check::review::{self as gather, AckRefusal, AckRequest, GitSignatures};
 use crunk_rules::review::{ReviewFacts, ReviewStatus, Subject};
-use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
+use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -149,16 +149,16 @@ impl Command for Review {
     }
 }
 
-/// Record a human review of screen states into crunk.lock; needs a terminal unless --non-interactive.
+/// Approve (or `--reject`) screen states: record a human review into crunk.lock; needs a terminal unless --non-interactive.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "ack",
+    verb = "approve",
     product = "crunk",
     idempotent = false,
     dry_run,
     exits(ok, refused, usage, internal)
 )]
-pub struct Ack {
+pub struct Approve {
     subjects: Vec<String>,
     all_stale: bool,
     rejected: bool,
@@ -166,17 +166,17 @@ pub struct Ack {
     non_interactive: bool,
 }
 
-impl Ack {
+impl Approve {
     /// True when the caller may record: a terminal on stdin and stdout, or an explicit opt-out.
     fn attended(&self, tty: bool) -> bool {
         tty || self.non_interactive
     }
 }
 
-/// `Ack` flags.
+/// `Approve` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
-struct AckArgs {
+struct ApproveArgs {
     #[arg(
         num_args = 0..,
         value_name = "SUBJECT",
@@ -188,14 +188,8 @@ struct AckArgs {
         help = "Also record every subject whose review is missing or stale"
     )]
     all_stale: bool,
-    #[arg(
-        long,
-        value_name = "VERDICT",
-        value_parser = PossibleValuesParser::new(["approved", "rejected"]),
-        default_value = "approved",
-        help = "The verdict to record; a rejection needs --reason"
-    )]
-    verdict: String,
+    #[arg(long, help = "Record a rejection instead of an approval; needs --reason")]
+    reject: bool,
     #[arg(long, value_name = "TEXT", help = "The reason, stored with the entry")]
     reason: Option<String>,
     #[arg(
@@ -205,19 +199,19 @@ struct AckArgs {
     non_interactive: bool,
 }
 
-impl Command for Ack {
+impl Command for Approve {
     type Data = AckData;
 
     fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
-        gob_cli::augment::<AckArgs>(cmd)
+        gob_cli::augment::<ApproveArgs>(cmd)
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<AckArgs>(m)?;
+        let a = gob_cli::parse::<ApproveArgs>(m)?;
         Ok(Self {
             subjects: a.subjects,
             all_stale: a.all_stale,
-            rejected: a.verdict == "rejected",
+            rejected: a.reject,
             note: a.reason,
             non_interactive: a.non_interactive,
         })
@@ -229,7 +223,7 @@ impl Command for Ack {
             tracing::info!("ack refused: no terminal and no --non-interactive");
             return Err(refusal(
                 "E-ACK-NO-TTY",
-                "crunk ack records a human review and needs a terminal",
+                "crunk approve records a human review and needs a terminal",
             )
             .with_remedy(
                 "run it from a terminal, or pass --non-interactive to record it unattended",

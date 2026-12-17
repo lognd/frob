@@ -96,25 +96,8 @@ fn shared_verbs_have_one_flag_set_in_every_product() {
 /// Shared verbs whose flags still differ, frozen: (verb, product, flags). The table may only
 /// shrink; a row that no longer matches reality fails the test so it is removed or updated.
 const FROZEN: &[(&str, &str, &[&str])] = &[
-    (
-        "ack",
-        "crunk",
-        &["all", "dry-run", "non-interactive", "reason", "verdict"],
-    ),
     ("ack", "frob", &["all", "dry-run", "reason"]),
-    (
-        "ack",
-        "grimble",
-        &[
-            "all",
-            "dry-run",
-            "grants",
-            "reason",
-            "rename",
-            "reviewed-digest",
-            "reviewer-agent",
-        ],
-    ),
+    ("ack", "grimble", &["all", "dry-run", "reason", "rename"]),
     (
         "check",
         "crunk",

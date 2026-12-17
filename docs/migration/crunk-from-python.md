@@ -35,7 +35,7 @@ authoritative flag lists); the generated rule index is [the rules index](../refe
 | `crunk fix`, `crunk fix --dry-run` | `crunk check --fix`, `crunk check --fix --dry-run` | Applies the machine-applicable fixes to stylesheets only; a dry run prints the same diff and writes nothing. JSX style props are judged, never fixed. |
 | `crunk cache ls`, `crunk cache prune` | `crunk cache ls`, `crunk cache prune [--all] [--age N]` | Operate on the shared goblin cache; see "Cache" below. |
 | (none) | `crunk doctor`, `crunk schema`, `crunk serve` | Shared by every goblin binary. |
-| (none) | `crunk review`, `crunk ack` | Human review of screen states, recorded in `crunk.lock`. |
+| (none) | `crunk review`, `crunk approve` | Human review of screen states, recorded in `crunk.lock`. |
 | (none) | `crunk rule list` | The std pack rules that `[packs]` switches on. |
 | the Python gallery | `crunk gallery check` | Opt-in (`cargo install crunk --features gallery`); browser rendering is `crunk render --engine browser`, see "Browser rendering (opt-in)" in [the crunk guide](../guides/crunk.md#browser-rendering-opt-in). |
 

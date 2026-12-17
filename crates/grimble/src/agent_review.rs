@@ -1,7 +1,7 @@
 //! A reviewer agent as the approver of capability grants (owner rule 2026-12-17; design:
 //! docs/design/grimble/independent-approval.md).
 //!
-//! An agent may record `grimble ack --grants` only as a *separate* reviewer: it names itself with
+//! An agent may record `grimble approve grants` only as a *separate* reviewer: it names itself with
 //! `--reviewer-agent NAME`, the owner has listed NAME under `[evidence] reviewer_agents` in the
 //! committed `frob.toml`, it quotes the digest of exactly what it reviewed, NAME is none of the
 //! authors of the pending grants' source files, and it gives a reason that says something. Every
@@ -312,7 +312,7 @@ fn require_digest(agent: &AgentReview, digest: &str) -> Result<(), CliError> {
             "--reviewed-digest {} does not match the pending grants (digest {digest})",
             agent.digest.as_deref().unwrap_or("(none)")
         ),
-        "review the pending grants with `grimble ack --grants --dry-run`, then pass the digest it prints as --reviewed-digest",
+        "review the pending grants with `grimble approve grants --dry-run`, then pass the digest it prints as --reviewed-digest",
     ))
 }
 

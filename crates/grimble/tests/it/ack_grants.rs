@@ -1,4 +1,4 @@
-//! `grimble ack --grants` and CAP005 through the real CLI: a new or widened `may` grant is a
+//! `grimble approve grants` and CAP005 through the real CLI: a new or widened `may` grant is a
 //! finding of `grimble check` until a listed attester approves it; an agent or a stranger is
 //! refused.
 
@@ -173,14 +173,14 @@ fn an_agent_or_a_pipe_is_refused_as_not_human() {
     assert!(empty.to_string().contains("empty"), "{empty}");
 }
 
-// frob:tests crates/grimble/src/ack.rs::Ack
+// frob:tests crates/grimble/src/approve.rs::Approve
 #[test]
 fn the_cli_refuses_ack_grants_without_a_terminal() {
     let dir = repo("me@example.com", MODEL_NARROW);
     // The real binary with piped streams and no terminal, so the result never depends on the runner.
     let output = assert_cmd::Command::cargo_bin("grimble")
         .unwrap()
-        .args(["ack", "--grants", "--reason", "why", "--json"])
+        .args(["approve", "grants", "--reason", "why", "--json"])
         .current_dir(dir.path())
         .output()
         .unwrap();
@@ -451,7 +451,7 @@ fn a_directory_that_is_not_a_repository_cannot_name_an_author() {
     assert!(run_agent(d, &review("rev-a", &digest), GOOD_REASON).is_err());
 }
 
-// frob:tests crates/grimble/src/ack.rs::Ack
+// frob:tests crates/grimble/src/approve.rs::Approve
 #[test]
 fn the_cli_requires_grants_for_the_reviewer_flags() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
@@ -471,15 +471,15 @@ fn the_cli_requires_grants_for_the_reviewer_flags() {
     assert_ne!(output.status.code(), Some(0));
 }
 
-// frob:tests crates/grimble/src/ack.rs::Ack
+// frob:tests crates/grimble/src/approve.rs::Approve
 #[test]
 fn the_cli_refuses_an_agent_without_a_listed_name() {
     let dir = agent_repo("Builder", "builder@example.com", &[]);
     let output = assert_cmd::Command::cargo_bin("grimble")
         .unwrap()
         .args([
-            "ack",
-            "--grants",
+            "approve",
+            "grants",
             "--reviewer-agent",
             "rev-a",
             "--reviewed-digest",

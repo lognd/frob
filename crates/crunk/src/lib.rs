@@ -280,7 +280,7 @@ impl Product for CrunkProduct {
             .register::<cache::CacheLs>()
             .register::<cache::CachePrune>()
             .register::<review::Review>()
-            .register::<review::Ack>()
+            .register::<review::Approve>()
             .register::<status::Status>()
             .register::<query::Query>()
             .register::<map::Map>()

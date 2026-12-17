@@ -238,11 +238,11 @@ specific repository commit with a quotable body. Omitted rather than guessed.
 </details>
 
 <details>
-<summary><strong>Baselines, dismissals and reviews</strong>: <code>baseline adopt, dismiss, accept-review</code></summary>
+<summary><strong>Baselines, dismissals and reviews</strong>: <code>baseline adopt, dismiss, approve</code></summary>
 
 **What it does.** `baseline adopt` records the standing findings of a rule as
 debt under a reason and an owning ticket. `dismiss` records a finding as
-dismissed with a reason in the precision history. `accept-review` records a
+dismissed with a reason in the precision history. `approve accept:PATH:RULE` records a
 second-identity review of an inline `frob:accept`.
 
 **Why it matters.** Teams adopting a checker on an old codebase face a choice:
@@ -262,7 +262,7 @@ commits are the work of paying it back.
 
 **Public story.** None verified for this card; omitted rather than guessed.
 
-**Covers.** `frob baseline`, `frob dismiss`, `frob accept-review`; rules
+**Covers.** `frob baseline`, `frob dismiss`, `frob approve`; rules
 [BASE001](../reference/rules/BASE001.md),
 [BASE002](../reference/rules/BASE002.md) (baseline ticket dead); the
 [less-common verbs](../guides/less-common-verbs.md) guide.

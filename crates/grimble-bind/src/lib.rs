@@ -117,7 +117,7 @@ pub struct Binding {
     pub flow_contracts: BTreeMap<String, model::FlowContract>,
     /// Rules whose whole scope is `NotApplicable` on this model, with the reason (never a finding).
     pub not_applicable: BTreeMap<&'static str, &'static str>,
-    /// The grant approval state (`grimble ack --grants` writes the ledger from it).
+    /// The grant approval state (`grimble approve grants` writes the ledger from it).
     pub grants: grant_ack::GrantState,
     /// Every selector and ref clause result, for `grimble status --vmodel`.
     pub clauses: Vec<relation::ClauseResult>,
@@ -263,7 +263,7 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
                 Some(ledger(
                     false,
                     Some(format!(
-                        "`{}` is absent but `[grimble] require_ledger = true`; restore it or approve every grant with `grimble ack --grants --reason \"...\"`",
+                        "`{}` is absent but `[grimble] require_ledger = true`; restore it or approve every grant with `grimble approve grants --reason \"...\"`",
                         grant_ack::LEDGER_FILE
                     )),
                 ))
@@ -299,7 +299,7 @@ fn note_ungated_grants(grants: &grant_ack::GrantState, no_ledger: bool) {
     if no_ledger && !grants.pending.is_empty() {
         tracing::warn!(
             grants = grants.pending.len(),
-            "`may` grants have no approval ledger, so CAP005 is off; preview them with `grimble ack --grants --dry-run --reason \"...\"` and have an attester run it without --dry-run"
+            "`may` grants have no approval ledger, so CAP005 is off; preview them with `grimble approve grants --dry-run --reason \"...\"` and have an attester run it without --dry-run"
         );
     }
 }

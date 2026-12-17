@@ -22,7 +22,7 @@ unreviewed design change the lock exists to stop.
 
 ## Remedy
 
-Run `crunk review` to see the queue, look at each screen, then `crunk ack SUBJECT` (a person, at a
+Run `crunk review` to see the queue, look at each screen, then `crunk approve SUBJECT` (a person, at a
 terminal) to record the new digest, and commit `crunk.lock`.
 
 ## Examples

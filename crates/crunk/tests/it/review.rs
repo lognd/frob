@@ -1,4 +1,4 @@
-//! `crunk review`, `crunk ack` and `crunk check --gate release` end to end through the binary.
+//! `crunk review`, `crunk approve` and `crunk check --gate release` end to end through the binary.
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
 
@@ -43,11 +43,11 @@ fn crunk(dir: &Path, args: &[&str]) -> (i32, String, String) {
     )
 }
 
-// frob:tests crates/crunk/src/review.rs::Ack
+// frob:tests crates/crunk/src/review.rs::Approve
 #[test]
 fn ack_without_a_terminal_and_without_non_interactive_refuses() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["ack", "--all", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["approve", "--all", "--json"]);
     assert_ne!(code, 0, "{out} {err}");
     assert!(
         format!("{out}{err}").contains("E-ACK-NO-TTY"),
@@ -59,7 +59,7 @@ fn ack_without_a_terminal_and_without_non_interactive_refuses() {
     );
 }
 
-// frob:tests crates/crunk/src/review.rs::Ack
+// frob:tests crates/crunk/src/review.rs::Approve
 #[test]
 fn a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current() {
     let dir = project();
@@ -71,7 +71,7 @@ fn a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current
 
     let (code, out, err) = crunk(
         dir.path(),
-        &["ack", "screen/home/default", "--non-interactive", "--json"],
+        &["approve", "screen/home/default", "--non-interactive", "--json"],
     );
     assert_eq!(code, 0, "{out} {err}");
     let lock = std::fs::read_to_string(dir.path().join("crunk.lock")).expect("lock written");

@@ -5,7 +5,7 @@
 //! refused (`E-APPROVE-SELF`, or `E-ATTEST-NOT-HUMAN` where the subject's tier is `human`); a
 //! human who authored the subject is refused too, and where the principal list holds one human
 //! and nothing else the only way through is the named override (`--override-self`), which writes
-//! a marked row. The subject of an `accept` is the one `frob accept-review` already names, so
+//! a marked row. The subject of an `accept` is the one the retired `accept-review` named (`accept:PATH:RULE`), so
 //! the two verbs share one subject spelling and one lock file.
 
 // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH

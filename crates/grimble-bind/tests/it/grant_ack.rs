@@ -67,7 +67,7 @@ fn cap005(b: &Binding) -> Vec<String> {
         .collect()
 }
 
-/// Record an ack as `grimble ack --grants` does: approve everything pending, write the ledger.
+/// Record an ack as `grimble approve grants` does: approve everything pending, write the ledger.
 fn ack(root: &Path, who: &str) {
     let b = bind(root);
     let old = grant_ack::load(root).expect("load").unwrap_or_default();
@@ -111,7 +111,7 @@ fn grant_changes_need_a_human_ack() {
     let found = cap005(&bind(root));
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("fs.write"), "{found:?}");
-    assert!(found[0].contains("grimble ack --grants"), "{found:?}");
+    assert!(found[0].contains("grimble approve grants"), "{found:?}");
     ack(root, ME);
     assert!(cap005(&bind(root)).is_empty());
 

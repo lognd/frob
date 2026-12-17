@@ -487,6 +487,9 @@ readonly = true
 exit = [0, 1]
 budget_ms = 500
 
+[scenario."grimble approve"]
+skip = "records an independent grant approval in grimble.grants.toml and commits it, and refuses any session that is not an attester at an interactive terminal, so it is unsafe and not runnable against the repo fixture"
+
 [scenario."grimble ack"]
 args = ["ack"]
 fixture = "tmp"
@@ -542,7 +545,7 @@ exit = [0, 1, 3]
 budget_ms = 500
 
 # frob:ticket 01M4CXSM408E7A05DWKENDB7V4
-[scenario."crunk ack"]
+[scenario."crunk approve"]
 skip = "records a person's review in crunk.lock and refuses without a terminal, so it is not safe or meaningful to time against the repo fixture; covered by crates/crunk/tests/review.rs"
 
 [scenario."crunk tokens"]
@@ -839,9 +842,6 @@ skip = "records an independent approval row in frob.lock and commits it, and ref
 
 [scenario."frob find"]
 skip = "read-only but parses the public fns of every workspace crate, so its cost is that of one repo-wide source scan; no budget is calibrated for it yet"
-
-[scenario."frob accept-review"]
-skip = "writes an approved review into frob.lock and needs a rule id and a path under review, so it is not safe to time against the repo fixture; the cost is one small file read-modify-write"
 
 [scenario."frob baseline adopt"]
 skip = "rewrites frob-baseline.toml and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture; the cost is one full check plus a file write"

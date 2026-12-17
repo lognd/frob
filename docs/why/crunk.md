@@ -150,7 +150,7 @@ Companion pages: [why grimble](grimble.md), the [crunk guide](../guides/crunk.md
 
 **Real story (this repository).** `9f066cd681` (2026-11-15) folded the resolved value of every token into the screen content hash, "as COMP009 does for components", so changing a token invalidates the recorded hash instead of leaving a stale "ready" stamp.
 
-**Caught by.** [COMP001](../reference/rules/COMP001.md), [COMP002](../reference/rules/COMP002.md), [COMP003](../reference/rules/COMP003.md), [COMP004](../reference/rules/COMP004.md), [COMP005](../reference/rules/COMP005.md), [COMP006](../reference/rules/COMP006.md), [COMP007](../reference/rules/COMP007.md), [COMP008](../reference/rules/COMP008.md), [COMP009](../reference/rules/COMP009.md), [SPEC001](../reference/rules/SPEC001.md), [HUMAN001](../reference/rules/HUMAN001.md), [HUMAN002](../reference/rules/HUMAN002.md). Commands: `crunk review`, `crunk ack`, `crunk status`, `crunk stamp`.
+**Caught by.** [COMP001](../reference/rules/COMP001.md), [COMP002](../reference/rules/COMP002.md), [COMP003](../reference/rules/COMP003.md), [COMP004](../reference/rules/COMP004.md), [COMP005](../reference/rules/COMP005.md), [COMP006](../reference/rules/COMP006.md), [COMP007](../reference/rules/COMP007.md), [COMP008](../reference/rules/COMP008.md), [COMP009](../reference/rules/COMP009.md), [SPEC001](../reference/rules/SPEC001.md), [HUMAN001](../reference/rules/HUMAN001.md), [HUMAN002](../reference/rules/HUMAN002.md). Commands: `crunk review`, `crunk approve`, `crunk status`, `crunk stamp`.
 
 </details>
 
