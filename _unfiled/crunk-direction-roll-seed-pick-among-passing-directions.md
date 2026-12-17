@@ -2,7 +2,8 @@
 id = "01M7EXWMX8JXX95YD42D416JT7"
 title = "crunk direction roll --seed: pick among passing directions outside the model"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 parent = "01M7ETB68V756QR7EDQ8FBNYGR"
