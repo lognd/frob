@@ -7,7 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T14:06:38Z"
-updated = "2026-12-15T14:06:38Z"
+updated = "2026-12-17T19:00:53Z"
+labels = ["no-criteria"]
 +++
 
 Slice of the evidence-strength plan: see docs/design/grimble/evidence-strength.md (section 10).
