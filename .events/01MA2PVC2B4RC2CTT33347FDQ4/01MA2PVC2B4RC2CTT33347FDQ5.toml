@@ -1,0 +1,16 @@
+kind = "create"
+title = "language-v2 L15: Rest and erasure"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+idempotency_key = "e0-slice-L15"
+acceptance = ["DG bank rows 4 and 5", "A `declassify` boundary removes the node from the closure", "Deleting `erases` gives `no-erasure`"]
+body = """
+Slice L15 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L5, L12 (lane); DS D1; DF 8 item 1 for `held`.
+
+The rest closure, `erases`, FLOW013 with the answers `expires`, `held`, external; `explain rest`"""
+at = "2026-12-17T19:14:47Z"
+actor = "lognd"
+rev = 1
