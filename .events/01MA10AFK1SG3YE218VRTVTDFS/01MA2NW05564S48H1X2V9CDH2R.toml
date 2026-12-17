@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 7867359335, 006f2cf5fc, 5a1f3eb61f (fix(config): the layout scan stats through gob_fs::entry_metadata (the granted read primit). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:57:39Z"
+actor = "lognd"
+rev = 1
