@@ -2,7 +2,8 @@
 id = "01M9XFK6WXJPFRWZAFFQFSQZ9J"
 title = "Reserved words RW1-RW2: delete fanout, condition, growth and utilization"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
