@@ -2,7 +2,8 @@
 id = "01M9XYEYP83B1VPDP08MBPNXQC"
 title = "code proofs: slice 1"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
