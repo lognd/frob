@@ -1,0 +1,12 @@
+kind = "create"
+title = "best-practices: bound claims are always Unresolved: decide them from declared quantities or measurements, or reject the claim until decidable"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2YS9EW765XG9NXNDTXZY7J"
+acceptance = ["The behaviour is implemented with a test that fails before and passes after, or the item is dropped with a recorded reason"]
+body = "Source docs/design/grimble/best-practices-survey.md sections 5, 8 and 9."
+at = "2026-12-17T21:34:28Z"
+actor = "lognd"
+rev = 1
