@@ -148,3 +148,25 @@ VMOD020|planned|planned in docs/design/grimble/LANGUAGE.md:315 (status column 'p
 VMOD022|planned|planned in docs/design/grimble/LANGUAGE.md:314 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 VMOD023|planned|planned in docs/design/grimble/LANGUAGE.md:314 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 CAP008|planned|planned in docs/design/grimble/LANGUAGE.md:275 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP010|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP011|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP012|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP013|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP014|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+CAP015|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+MDL036|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
+MDL037|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
+MDL038|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW006|planned|planned in docs/design/grimble/cohesion.md (flows v2 rules, language-v2 slices); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW008|planned|planned in docs/design/grimble/cohesion.md (flows v2 rules, language-v2 slices); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW009|planned|planned in docs/design/grimble/cohesion.md (flows v2 rules, language-v2 slices); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW010|planned|planned in docs/design/grimble/cohesion.md (flows v2 rules, language-v2 slices); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW011|planned|planned in docs/design/grimble/cohesion.md (flows v2 rules, language-v2 slices); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW012|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW013|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW014|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW015|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW016|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW017|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
+SYS006|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
+SYS009|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
