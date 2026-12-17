@@ -7,7 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T15:40:56Z"
-updated = "2026-12-15T15:40:56Z"
+updated = "2026-12-17T18:58:44Z"
+labels = ["no-criteria"]
 +++
 
 Generate the keyword/rule reference and check design pages for drift.
