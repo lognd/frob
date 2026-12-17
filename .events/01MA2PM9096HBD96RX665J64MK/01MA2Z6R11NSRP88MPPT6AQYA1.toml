@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["crossing table, FLOW006 and FLOW007 exist (landed in 54ec903d52)"]
+moved = []
+at = "2026-12-17T21:40:48Z"
+actor = "lognd"
+rev = 1

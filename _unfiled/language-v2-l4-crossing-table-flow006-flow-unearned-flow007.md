@@ -7,5 +7,9 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-17T19:10:54Z"
-updated = "2026-12-17T19:10:54Z"
+updated = "2026-12-17T21:40:48Z"
+
+[[acceptance]]
+text = "crossing table, FLOW006 and FLOW007 exist (landed in 54ec903d52)"
+bound = false
 +++
