@@ -1,0 +1,109 @@
+# The grimble unit table (units-from-lithos.md, rank 1).
+#
+# Schema:
+#   [[prefix]]  family = "si" | "binary", symbol, scale (exact rational "a/b")
+#   [[unit]]    symbol, then exactly one of
+#                 base = "<symbol>"   a base dimension (core table only; a pack fragment may not add one)
+#                 def  = "<expr>"     product of earlier symbols: `a`, `a*b`, `a/b`, `a^2`, or `1`
+#               scale    exact rational, default "1": value in def units = magnitude * scale
+#               prefixes "none" (default), "si", "binary" or "si,binary"
+# A def may name only rows above it, so the table is acyclic. A duplicate symbol is an error.
+# A whole symbol wins over a prefix split (`min` is never milli-in, `d` is the day).
+
+[[prefix]]
+family = "si"
+symbol = "n"
+scale = "1/1000000000"
+
+[[prefix]]
+family = "si"
+symbol = "u"
+scale = "1/1000000"
+
+[[prefix]]
+family = "si"
+symbol = "m"
+scale = "1/1000"
+
+[[prefix]]
+family = "si"
+symbol = "k"
+scale = "1000"
+
+[[prefix]]
+family = "si"
+symbol = "M"
+scale = "1000000"
+
+[[prefix]]
+family = "si"
+symbol = "G"
+scale = "1000000000"
+
+[[prefix]]
+family = "binary"
+symbol = "Ki"
+scale = "1024"
+
+[[prefix]]
+family = "binary"
+symbol = "Mi"
+scale = "1048576"
+
+[[prefix]]
+family = "binary"
+symbol = "Gi"
+scale = "1073741824"
+
+[[prefix]]
+family = "binary"
+symbol = "Ti"
+scale = "1099511627776"
+
+# Bases.
+[[unit]]
+symbol = "s"
+base = "s"
+prefixes = "si"
+
+[[unit]]
+symbol = "B"
+base = "B"
+prefixes = "binary"
+
+[[unit]]
+symbol = "req"
+base = "req"
+
+[[unit]]
+symbol = "msg"
+base = "msg"
+
+[[unit]]
+symbol = "evt"
+base = "evt"
+
+[[unit]]
+symbol = "op"
+base = "op"
+
+# Derived.
+[[unit]]
+symbol = "min"
+def = "s"
+scale = "60"
+
+[[unit]]
+symbol = "h"
+def = "s"
+scale = "3600"
+
+[[unit]]
+symbol = "d"
+def = "s"
+scale = "86400"
+
+[[unit]]
+symbol = "%"
+def = "1"
+scale = "1/100"

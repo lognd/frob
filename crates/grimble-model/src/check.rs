@@ -157,32 +157,12 @@ fn root_findings(files: &ModelFiles, roots: &[LoadedRoot], ids: &mut FileInterne
     out
 }
 
+/// The quantity family a clause or bound metric requires.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Dim {
+enum Want {
     Time,
     Size,
-    Count,
-    Ratio,
     Rate,
-}
-
-const TIME: [&str; 7] = ["ns", "us", "ms", "s", "min", "h", "d"];
-const SIZE: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
-const COUNT: [&str; 4] = ["req", "msg", "evt", "op"];
-
-fn dim_of(unit: &str) -> Option<Dim> {
-    match unit.split_once('/') {
-        None if TIME.contains(&unit) => Some(Dim::Time),
-        None if SIZE.contains(&unit) => Some(Dim::Size),
-        None if COUNT.contains(&unit) => Some(Dim::Count),
-        None if unit == "%" => Some(Dim::Ratio),
-        Some((n, d))
-            if (COUNT.contains(&n) || SIZE.contains(&n) || n == "%") && TIME.contains(&d) =>
-        {
-            Some(Dim::Rate)
-        }
-        _ => None,
-    }
 }
 
 /// The ledger rule that audits capability exceptions; it is never itself excepted.
@@ -887,17 +867,27 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn quantity(&mut self, rec: &EntityRec<'_>, q: &Quantity, want: Dim, what: &str, anchor: &str) {
+    // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    fn quantity(
+        &mut self,
+        rec: &EntityRec<'_>,
+        q: &Quantity,
+        want: Want,
+        what: &str,
+        anchor: &str,
+    ) {
         let msg = if q.unit.is_empty() {
             Some(format!("{what} needs a unit, found bare `{}`", q.number))
         } else {
-            match dim_of(&q.unit) {
-                None => Some(format!("`{}` is not a unit in the closed table", q.unit)),
-                Some(d) if d == want => None,
-                Some(d) => Some(format!(
-                    "{what} needs a {want:?} quantity but `{}` is {d:?}",
-                    q.unit
-                )),
+            let table = crate::units::builtin();
+            match table.resolve(&q.unit) {
+                Err(_) => Some(format!("`{}` is not a unit in the closed table", q.unit)),
+                Ok(r) => {
+                    let d = table.class(&r.dim);
+                    (d != format!("{want:?}")).then(|| {
+                        format!("{what} needs a {want:?} quantity but `{}` is {d}", q.unit)
+                    })
+                }
             }
         };
         if let Some(msg) = msg {
@@ -925,8 +915,9 @@ impl<'a> Checker<'a> {
         }
     }
 
+    // frob:ticket 01MA302DSKXRE1B3664Y611T7C
     fn quantity_any(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
-        if !q.unit.is_empty() && dim_of(&q.unit).is_none() {
+        if !q.unit.is_empty() && crate::units::builtin().resolve(&q.unit).is_err() {
             self.raise(
                 "MDL009",
                 None,
@@ -2066,9 +2057,9 @@ impl<'a> Checker<'a> {
             }
             ClauseKind::Quantity(k, q) => {
                 let want = match k {
-                    QuantKey::Rate => Dim::Rate,
-                    QuantKey::Age => Dim::Time,
-                    QuantKey::Size => Dim::Size,
+                    QuantKey::Rate => Want::Rate,
+                    QuantKey::Age => Want::Time,
+                    QuantKey::Size => Want::Size,
                 };
                 self.quantity(rec, q, want, k.keyword(), anchor);
             }
@@ -2231,9 +2222,9 @@ impl<'a> Checker<'a> {
             return;
         }
         let want = match metric.text.as_str() {
-            "age" | "latency" => Some(Dim::Time),
-            "rate" => Some(Dim::Rate),
-            "size" => Some(Dim::Size),
+            "age" | "latency" => Some(Want::Time),
+            "rate" => Some(Want::Rate),
+            "size" => Some(Want::Size),
             _ => None,
         };
         match want {

@@ -52,6 +52,7 @@ pub mod refspec;
 pub mod rules;
 pub mod span;
 pub mod text;
+pub mod units;
 
 mod atoms;
 
