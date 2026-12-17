@@ -2,7 +2,8 @@
 id = "01M9XHXFYTRX0F035RFQ1PMBRT"
 title = "One version-literal owner: scan prose for semver, v-prefixed, tag, PEP 440 and build-suffixed versions; replace the six private version parsers"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"

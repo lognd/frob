@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: ce6e118729, 6ca563c2ed, 7e204e5ff3, e26281aa18 (refactor(version): rename the semver wrappers validate_semver and sibling_version_line so ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:45Z"
+actor = "lognd"
+rev = 1
