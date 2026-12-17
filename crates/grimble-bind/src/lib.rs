@@ -52,6 +52,8 @@ pub mod plan;
 mod proof_facts;
 pub mod relation;
 pub mod shrink;
+// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+pub mod sql;
 pub mod tickets;
 
 pub mod eval;

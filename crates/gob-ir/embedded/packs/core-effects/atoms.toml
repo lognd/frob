@@ -55,6 +55,38 @@ module = "ftplib"
 ctors = ["ftplib.FTP", "ftplib.FTP_TLS"]
 methods = ["net.connect:connect", "net.connect:login", "net.connect:retrbinary", "net.connect:retrlines", "net.connect:storbinary", "net.connect:storlines"]
 
+# DB-API connections run SQL through `execute`; the `db` atom is refined to db.query, db.exec, db.ddl or
+# db.admin by the literal SQL in the module's dialect (ticket 01MA0FFQ79GJC9FJAJ70WDE5MW).
+[[receiver_family]]
+lang = "python"
+module = "sqlite3"
+ctors = ["sqlite3.connect", "sqlite3.Connection"]
+methods = ["db:execute", "db:executemany", "db:executescript"]
+
+[[receiver_family]]
+lang = "python"
+module = "psycopg2"
+ctors = ["psycopg2.connect"]
+methods = ["db:execute", "db:executemany"]
+
+[[receiver_family]]
+lang = "python"
+module = "psycopg"
+ctors = ["psycopg.connect", "psycopg.Connection.connect"]
+methods = ["db:execute", "db:executemany"]
+
+[[receiver_family]]
+lang = "python"
+module = "pymysql"
+ctors = ["pymysql.connect"]
+methods = ["db:execute", "db:executemany"]
+
+[[receiver_family]]
+lang = "python"
+module = "MySQLdb"
+ctors = ["MySQLdb.connect"]
+methods = ["db:execute", "db:executemany"]
+
 # An asyncio event loop opens connections, servers and subprocesses through its methods.
 [[receiver_family]]
 lang = "python"
@@ -206,6 +238,41 @@ severity = { CAP001 = "error", CAP002 = "warn" }
 name = "ffi"
 doc = "loads a native library or calls a foreign function"
 cwe = ["CWE-111"]
+severity = { CAP001 = "error", CAP002 = "warn" }
+
+# Database access through a driver, split by what the literal SQL does (capabilities.md 3.5; ticket
+# 01MA0FFQ79GJC9FJAJ70WDE5MW). A grant of `db` covers every child; `db.query` does not cover `db.admin`.
+# SQL that is not a literal, does not parse or is not one statement is unbounded-effect/opaque-value.
+[[atom]]
+name = "db"
+doc = "any database access through a driver (grouping atom)"
+
+[[atom]]
+name = "db.query"
+doc = "reads rows: SELECT, SHOW, COPY TO STDOUT"
+parent = "db"
+cwe = ["CWE-89"]
+severity = { CAP001 = "error", CAP002 = "warn" }
+
+[[atom]]
+name = "db.exec"
+doc = "changes rows or session state: INSERT, UPDATE, DELETE, MERGE, transactions, SET"
+parent = "db"
+cwe = ["CWE-89"]
+severity = { CAP001 = "error", CAP002 = "warn" }
+
+[[atom]]
+name = "db.ddl"
+doc = "changes schema: CREATE, ALTER, DROP of tables, indexes, views, functions"
+parent = "db"
+cwe = ["CWE-89"]
+severity = { CAP001 = "error", CAP002 = "warn" }
+
+[[atom]]
+name = "db.admin"
+doc = "privileged work outside rows and schema: GRANT, REVOKE, roles and users, COPY PROGRAM or a server file, INTO OUTFILE, LOAD DATA, ATTACH, extensions, pg_read_file, lo_import, dblink"
+parent = "db"
+cwe = ["CWE-250", "CWE-89"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
 # `<type path>.<method>` names a method on a receiver whose resolved type is that path (grimble-bind types the receiver symbolically)
@@ -561,6 +628,13 @@ kind = "callee"
 
 [[detector]]
 atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "thread", "unsafe", "code.eval", "ffi"]
+lang = "python"
+kind = "callee"
+
+# The db sub-atoms are found in Python only, through the DB-API receiver families above; every other
+# language has no row, so a db grant there is a no-detector Unresolved (ticket 01MA0FFQ79GJC9FJAJ70WDE5MW).
+[[detector]]
+atoms = ["db.query", "db.exec", "db.ddl", "db.admin"]
 lang = "python"
 kind = "callee"
 

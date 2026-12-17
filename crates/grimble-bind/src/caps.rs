@@ -1832,7 +1832,8 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
 /// `socket` module is a May use (never passed silently); one built by another constructor, or in a
 /// file that never reaches `socket`, is not a socket call. Archive `extract` and `extractall` are
 /// typed the same way by `tarfile.open` / `zipfile.ZipFile` receivers (ticket
-/// 01M6422ZVVSTEKVMY0PR269X33).
+/// 01M6422ZVVSTEKVMY0PR269X33). A DB-API `execute` is refined by its SQL (`db_refined`).
+// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
 fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let mut added = 0usize;
@@ -1856,6 +1857,8 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
         };
         let found = gob_symbols::python_receiver_calls(&src);
         let file_unit = gob_symbols::Symref::file(path).to_string();
+        // the file's call arguments, parsed once on the first database call
+        let mut db_calls: Option<Vec<gob_symbols::CallArgs>> = None;
         for family in families {
             let reaches = found.reaches(family.module);
             for call in &found.calls {
@@ -1870,31 +1873,104 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                     continue;
                 };
                 for (atom, _) in family.methods.iter().filter(|(_, m)| *m == call.method) {
-                    if !seen.insert((unit.clone(), Some(call.line), (*atom).to_owned(), certain)) {
-                        continue;
+                    let base = Use {
+                        atom: (*atom).to_owned(),
+                        file: path.to_owned(),
+                        unit: unit.clone(),
+                        qual: qual.clone(),
+                        line: Some(call.line),
+                        offset: Some(call.offset),
+                        callee: format!("{}.{}", call.recv, call.method),
+                        certain,
+                        arg: None,
+                    };
+                    for u in db_refined(&mut db_calls, &src, family.module, base) {
+                        if !seen.insert((u.unit.clone(), u.line, u.atom.clone(), u.certain)) {
+                            continue;
+                        }
+                        tracing::debug!(file = path, line = call.line, atom = %u.atom, recv = %call.recv, certain, "python receiver capability use");
+                        added += 1;
+                        route(uses, &owner, u);
                     }
-                    tracing::debug!(file = path, line = call.line, atom, recv = %call.recv, certain, "python receiver capability use");
-                    added += 1;
-                    route(
-                        uses,
-                        &owner,
-                        Use {
-                            atom: (*atom).to_owned(),
-                            file: path.to_owned(),
-                            unit: unit.clone(),
-                            qual: qual.clone(),
-                            line: Some(call.line),
-                            offset: Some(call.offset),
-                            callee: format!("{}.{}", call.recv, call.method),
-                            certain,
-                            arg: None,
-                        },
-                    );
                 }
             }
         }
     }
     tracing::info!(added, "python receiver capability uses added");
+}
+
+/// The grouping atom a database driver call is found under before its SQL is read.
+const DB_ATOM: &str = "db";
+
+/// Keyword names the DB-API drivers give the SQL argument of `execute`.
+const SQL_KWARGS: &[&str] = &["sql", "query", "operation"];
+
+// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+/// The uses a driver call `base` of the `db` grouping atom stands for: one `db.query`, `db.exec`,
+/// `db.ddl` or `db.admin` use per operation its literal SQL performs, in the dialect of `module`.
+/// SQL that is not a literal, does not parse or is not one statement is one
+/// `unbounded-effect/opaque-value` use whose callee names why (fails closed). Any other use is
+/// returned unchanged.
+fn db_refined(
+    calls: &mut Option<Vec<gob_symbols::CallArgs>>,
+    src: &str,
+    module: &str,
+    base: Use,
+) -> Vec<Use> {
+    if base.atom != DB_ATOM {
+        return vec![base];
+    }
+    let calls = calls.get_or_insert_with(|| gob_symbols::call_args("python", src));
+    let facts = match sql_argument(calls, base.offset) {
+        Ok(sql) => match crate::sql::Dialect::of_engine(module) {
+            Some(d) => crate::sql::classify(d, &sql),
+            None => crate::sql::classify_any(&sql),
+        },
+        Err(why) => crate::sql::SqlFacts {
+            reasons: vec![why.to_owned()],
+            ..crate::sql::SqlFacts::default()
+        },
+    };
+    tracing::debug!(file = %base.file, line = ?base.line, module, ops = ?facts.ops, resolved = facts.resolved, "database call classified");
+    if !facts.resolved {
+        let why = facts.reasons.join("; ");
+        return vec![Use {
+            atom: UNBOUNDED_OPAQUE.to_owned(),
+            callee: format!("{} (SQL unresolved: {why})", base.callee),
+            ..base
+        }];
+    }
+    facts
+        .ops
+        .iter()
+        .map(|op| Use {
+            atom: op.atom().to_owned(),
+            ..base.clone()
+        })
+        .collect()
+}
+
+// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+/// The literal SQL text the call at `offset` passes (first positional argument, or the `sql` /
+/// `query` / `operation` keyword); `Err` says why there is none.
+fn sql_argument(
+    calls: &[gob_symbols::CallArgs],
+    offset: Option<usize>,
+) -> Result<String, &'static str> {
+    use gob_symbols::ArgValue;
+    let call = offset
+        .and_then(|o| calls.iter().find(|c| c.offset == o))
+        .ok_or("the call was not found to read its SQL")?;
+    let arg = call
+        .args
+        .first()
+        .or_else(|| SQL_KWARGS.iter().find_map(|k| call.kwargs.get(*k)));
+    match arg {
+        Some(Some(ArgValue::Str(s))) => Ok(s.clone()),
+        Some(Some(ArgValue::Prefix(_))) => Err("the SQL is built at run time"),
+        None if call.splat => Err("the SQL is passed through a splat"),
+        _ => Err("the SQL is not a literal string"),
+    }
 }
 
 /// Drops an edge-guess May use (no byte offset) when a certain resolved use of the same method sits

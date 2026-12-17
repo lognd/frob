@@ -50,8 +50,8 @@ WEBSEC is a family of the pack, but its rule ids live in the SEC namespace (`SEC
 `grimble rule catalog` shows family `WEBSEC` with namespace `SEC`. WEBPERF server rules use
 `WEBPERF2xx` (WEBPERF202 to WEBPERF204 are the first slice and read Python calls; other languages are NotApplicable or Unresolved, never clean), to stay clear of the markup rules `WEBPERF1xx` in crunk-web.
 
-The capability atom `net` is owned by core-effects. `db.query` is not a registered atom yet, so
-`may db.query` is MDL016 until an atom pack declares it (planned with the STORE family, ~3VM7F8C).
+The capability atoms `net` and `db` (with `db.query`, `db.exec`, `db.ddl`, `db.admin`, ticket
+01MA0FFQ79GJC9FJAJ70WDE5MW) are owned by core-effects.
 This pack declares no atoms and an empty `[effects]` table.
 
 ## Lock

@@ -1187,6 +1187,9 @@ is `unknown`, not not-applicable; there is deliberately no way to say
 
 #### 12.6.6 Acceptance scenario
 
+(Since ticket 01MA0FFQ79GJC9FJAJ70WDE5MW core-effects itself declares `db` and `db.query`, so a
+real repository pack would pick another atom name; the scenario keeps `db.query` as written.)
+
 The ticket's acceptance criterion as a fixture (mdtest, G14): a
 repository enables `core-effects` and a repository pack
 `packs/acme-db.toml` that adds ONE atom with ONE detector:
