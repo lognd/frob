@@ -2,7 +2,8 @@
 id = "01M9X0DT5EMBK430C7MAFEZ7E5"
 title = "grimble: delete verified_by manual and proof L1..L5 rungs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 reporter = "lognd"
