@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: 9a640eb9ff (feat(model): remove proof rungs and verified_by manual (vmodel v2 slice 4a, ticket 01MA0DK). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:05:28Z"
+actor = "lognd"
+rev = 1
