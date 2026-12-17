@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: bd764ed47d (test(gob-rules): ratchet that a rule scanning source text declares needs = Lexical; seven ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:03:23Z"
+actor = "lognd"
+rev = 1
