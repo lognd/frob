@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: d21ecfed28 (test(grimble,frob-ledger): cross-check the light ticket standing fold against the full led). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:57:47Z"
+actor = "lognd"
+rev = 1
