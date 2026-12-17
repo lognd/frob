@@ -2,7 +2,8 @@
 id = "01M9YGV1WZ9A10JTQSY01XZ34S"
 title = "Move grimble-ci shell command reading into gob-symbols, drop tree-sitter dep"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
