@@ -2,7 +2,8 @@
 id = "01M9ZXK665XDC0PHKZ00X4CCPM"
 title = 'grimble: named grant slots NAME:"v" with host/subdomain/port patterns for net.connect and net.listen'
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
