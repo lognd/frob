@@ -93,12 +93,19 @@ fn every_fixture_equals_the_python_spec_dump() {
         let spec = valid_spec(&std::fs::read_to_string(&toml).unwrap());
         let mut rust = serde_json::to_value(&spec).unwrap();
         rust.as_object_mut().unwrap().remove("root");
-        let python: Value = serde_json::from_str(
+        let mut python: Value = serde_json::from_str(
             &std::fs::read_to_string(toml.with_extension("spec.json")).unwrap_or_else(|e| {
                 panic!("{name}: missing reference dump (run dump_spec.py): {e}")
             }),
         )
         .unwrap();
+        // The Python reference defaulted the Tailwind engine to `node`; crunk now defaults to
+        // `static` and runs node only on a user-trusted run (ticket 01M9R5FJNNZG9SGN75075G7HWS).
+        if let Some(engine) = python.pointer_mut("/tailwind/engine")
+            && engine == "node"
+        {
+            *engine = Value::from("static");
+        }
         let mut diffs = Vec::new();
         same("$", &rust, &python, &mut diffs);
         assert!(
