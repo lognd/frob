@@ -13,7 +13,8 @@ predicates over B, the facets and the scope graph. The ids SYS001-SYS012
 are the ticket's set; they differ from the earlier ids (the earlier table of the model overview) and grmb-spec in places, and 11.3 gives the exact mapping and the
 two ids (SYS013, SYS014) reserved for the rules that no longer fit the
 twelve. Every rule is generated once with the `Rule` derive in
-`grimble-bind` (ownership and binding rules, G11; the drift rules SYS006-SYS008
+`grimble-bind` (ownership and binding rules, G11; the drift rules SYS007 and SYS008
+(SYS006 is retired)
 and the reserved ids G12; SYS012 is a matrix-build rule owned by G14; the exact split is the implementation tickets').
 
 Every rule declares polarity (shared/universal-model.md 4.2). A rule evaluated
@@ -34,7 +35,7 @@ Severity column: proposed defaults; Warn rules become Error under
 | SYS003 | SYS-BINDING-CONFLICT | P+ | Error | a binding row set or an operand | no |
 | SYS004 | SYS-ENTITY-WITHOUT-CODE | P- | Warn | a binding clause of an entity | no |
 | SYS005 | SYS-UNMODELED | P+ | Warn (strict: Error) | a unit in a `modeled` selector | yes |
-| SYS006 | SYS-CONTRACT-SKEW | P0 | Error | a flow with a contract and acked ends | yes |
+| SYS006 | SYS-CONTRACT-SKEW | retired | - | a flow binds no code, so it has no acked ends (language-v2.md 3.1) | no |
 | SYS007 | SYS-CHANGED | P0 | Error | a lock entry | yes |
 | SYS008 | SYS-RENAMED | P0 over the Body digest, May pairing | Advisory | a Gone anchor with entries | no |
 | SYS009 | SYS-FLOW-END-UNBOUND | P- | Warn | a flow end | no |
@@ -167,7 +168,11 @@ One rule with a `kind` attribute on each finding. All kinds fire from `lo`:
   to a check the languages cannot measure is a gate failure, not a quiet pass.
 - Dedup: subsumes SYS001 for artifacts under `modeled`.
 
-### 6.6 SYS006 contract skew (P0)
+### 6.6 SYS006 contract skew (retired)
+
+SYS006 no longer runs: a flow binds no code of its own, so no flow has acked ends
+to compare, and `grimble.lock` keeps its `flows` table only for older files that
+nothing reads. The text below is the historical design.
 
 - Subject: a flow F with a `contract` clause naming contract K, whose
   producer and consumer ends each have a `grimble.lock` flow entry.

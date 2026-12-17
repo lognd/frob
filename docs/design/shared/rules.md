@@ -647,30 +647,35 @@ today are Errors that are baselined (6.1.2), waived (6.1.4) or fixed.
 
 **6.1.2 The baseline (replaces ratchet-as-Warn and the ramp-in).**
 
-- File: `frob-baseline.toml` at the repo root, tracked, one per repo (per
-  product repo for grimble and crunk, which read the same file under their
-  own rule-id namespaces). It supersedes `frob-ratchet.lock.json`;
-  `frob migrate` converts the old file once, keeping its keys.
-- Format: sorted, one table per rule, so diffs are minimal and merges are
-  line-local:
+- File: `<host>-baseline.toml` at the repo root, tracked, one per repo, where
+  the host is the first of `frob`, `grimble`, `crunk` whose config file
+  exists (`frob` when none does). It supersedes `frob-ratchet.lock.json`;
+  `frob migrate` converts the old file once, keeping its keys. Each tool
+  reads and writes only its own tables and keeps the other tools' tables as
+  parsed.
+- Format: version 2, one top-level table per tool and one table per rule
+  under it, sorted, so diffs are minimal and merges are line-local:
 
   ```toml
-  version = 1
+  version = 2
 
-  [rules.PM009]
+  [frob.PM009]
   reason = "adopting the rule: 438 ready tickets unsized, burn-down ~61BXXNJ"
   ticket = "~61BXXNJ"
   findings = [
-    "3f9a1c0d5be2a7aa",
-    "9b02e4417c6d10f3",
+    "3f9a1c0d5be2a7aa3f9a1c0d5be2a7aa3f9a1c0d5be2a7aa3f9a1c0d5be2a7aa",
+    "9b02e4417c6d10f39b02e4417c6d10f39b02e4417c6d10f39b02e4417c6d10f3 subject text",
   ]
   ```
 
   `reason` and `ticket` (the burn-down ticket) are required per rule table.
   A key is the existing finding fingerprint (`Finding::fingerprint`: rule
   id, symref or file path, hash of the normalized message; digits and
-  whitespace are normalized away, never a line number), so an edit above a
-  baselined finding does not make it new. No second hashing scheme exists.
+  whitespace are normalized away, never a line number), written as 64
+  lowercase hex digits, so an edit above a baselined finding does not make
+  it new. No second hashing scheme exists. The optional text after the key
+  is the subject, written for the reviewer; it is never matched and never
+  required.
 - Matching: a finding whose fingerprint is in its rule's list is reported
   in the `baselined` section of the envelope (like `excepted`, never
   dropped) and does not fail the run. Every other Error fails it. There is

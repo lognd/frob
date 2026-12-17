@@ -90,11 +90,14 @@ an ack may cover follow from honesty:
    see what a human would be attesting. This is why the P0 rules of section 6
    are never Unresolved for an acked entry in the normal case: an entry
    exists only if it was Exact.
-2. Acking an entity role covers the identities of its flow ends and its
-   `shape` (the entries needed by SYS006); ownership of a whole directory
+2. Acking an entity role covers the identities of its `shape`. A flow binds
+   no code of its own, so it has no acked ends (SYS006 is retired);
+   `grimble ack --all` leaves a flow's lock entry alone. Ownership of a whole directory
    is not digest-locked by default, because `owns "crates/gob-*/**"`
    legitimately grows (a new crate is a new identity under the glob, not
    drift). Locking a specific symbol of a node is `grimble ack <symref>`.
+   `grimble ack --all --reason R` re-attests every lock entry that is still
+   Must and Exact and leaves the others alone with a warning.
 3. An ack is evidence about the digest, not a permanent claim about the
    binding: if the row later becomes May or Unknown (the adapter lost
    precision), the P0 rules go Unresolved with the fidelity reason; the
@@ -102,6 +105,10 @@ an ack may cover follow from honesty:
 4. A scheme change (digest scheme, or the `.grmb` language major) makes every
    entry stale with the recorded reason (section 14, grmb-spec 3.4),
    which is SYS007 with kind `scheme` and not a re-key.
+5. An ack may re-key an entry for a rename (`--rename old=new`) only when
+   the old anchor is gone, the new anchor has no entry and its Body equals
+   the acked Body; a lock stale under a scheme change refuses a rename until
+   it is migrated.
 
 ### 5.4 Rename: the heuristic
 
