@@ -191,3 +191,65 @@ fn ps1_and_psm1_are_claimed_and_psd1_is_not() {
     }
     assert!(adapter_for_path("m.psd1").is_none());
 }
+
+// Capability scanner fixtures (ticket 01MA0EK0F7MTRYY6PHKJJFRS14): each line is scanned alone and
+// must yield the path, or the opaque-value reason, its trailing comment names.
+const CAPS_MAPPED: &str = include_str!("../corpus/powershell/caps_mapped.ps1");
+const CAPS_ALIASES: &str = include_str!("../corpus/powershell/caps_aliases.ps1");
+const CAPS_FAIL_CLOSED: &str = include_str!("../corpus/powershell/caps_fail_closed.ps1");
+
+/// Every `(line, expectation)` of a fixture whose comment starts with `marker`.
+fn cases<'a>(fixture: &'a str, marker: &str) -> Vec<(&'a str, &'a str)> {
+    let tag = format!("# {marker} ");
+    fixture
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| {
+            let at = l.find(&tag)?;
+            Some((l, l[at + tag.len()..].trim()))
+        })
+        .collect()
+}
+
+/// Every `(path, spelled)` the capability scanner reports for `src`.
+fn scanned(src: &str) -> Vec<(String, String)> {
+    gob_symbols::path_uses("powershell", src)
+        .into_iter()
+        .map(|u| (u.path, u.spelled))
+        .collect()
+}
+
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:tests crates/gob-symbols/src/canon.rs::path_uses
+#[test]
+fn every_mapped_and_aliased_fixture_line_yields_its_path() {
+    let all: Vec<_> = cases(CAPS_MAPPED, "expect")
+        .into_iter()
+        .chain(cases(CAPS_ALIASES, "expect"))
+        .collect();
+    assert!(all.len() > 70, "{}", all.len());
+    for (line, want) in all {
+        let got = scanned(line);
+        assert!(got.iter().any(|(p, _)| p == want), "{line}: {got:?}");
+        let opaque = got
+            .iter()
+            .any(|(p, _)| p == "unbounded-effect/opaque-value");
+        assert!(!opaque, "a mapped line fails closed: {line}: {got:?}");
+    }
+}
+
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:tests crates/gob-symbols/src/canon.rs::path_uses
+#[test]
+fn every_fail_closed_fixture_line_is_an_opaque_use_naming_why() {
+    let all = cases(CAPS_FAIL_CLOSED, "opaque");
+    assert!(all.len() >= 15, "{}", all.len());
+    for (line, why) in all {
+        let got = scanned(line);
+        assert!(
+            got.iter()
+                .any(|(p, s)| p == "unbounded-effect/opaque-value" && s.contains(why)),
+            "{line}: {got:?}"
+        );
+    }
+}

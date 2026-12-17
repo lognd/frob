@@ -351,10 +351,12 @@ pub(crate) fn python_head_renames(src: &str, root: Node<'_>) -> BTreeMap<usize, 
 }
 
 // frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 /// Every import-resolved call and function-valued reference in `source`, in source order.
 /// `language` is the adapter tag (`rust`, `python`, or a `typescript`/`csharp` family tag, where
-/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `github-actions` reads a
-/// workflow's `run:` scripts, `uses:` actions and `secrets` expressions); other languages and unparsable files give nothing.
+/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `shell` and `powershell`
+/// read command words; `github-actions` reads a workflow's `run:` scripts, `uses:` actions and
+/// `secrets` expressions); other languages and unparsable files give nothing.
 pub fn path_uses(language: &str, source: &str) -> Vec<PathUse> {
     if language == "github-actions" {
         let mut out = crate::actions_uses::scan(source);
@@ -375,6 +377,7 @@ pub fn path_uses(language: &str, source: &str) -> Vec<PathUse> {
         "c" => Language::C,
         "cpp" => Language::Cpp,
         "shell" => Language::Shell,
+        "powershell" => Language::PowerShell,
         _ => return Vec::new(),
     };
     let ParseResult::Parsed(tree) = parse(lang, source, &ParseLimits::default()) else {
@@ -390,6 +393,7 @@ pub fn path_uses(language: &str, source: &str) -> Vec<PathUse> {
             crate::c_uses::scan(&tree.text, tree.root(), lang == Language::Cpp)
         }
         Language::Shell => crate::shell_uses::scan(&tree.text, tree.root()),
+        Language::PowerShell => crate::powershell_uses::scan(&tree.text, tree.root()),
         _ => crate::lookups::scan(language, &tree.text, tree.root()),
     };
     out.sort_by_key(|u| u.offset);

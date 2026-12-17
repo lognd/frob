@@ -7,14 +7,16 @@
 //!
 //! - [`Spawned::Plain`]: no script from a string (a script file, an interactive shell, no shell);
 //! - [`Spawned::Script`]: a POSIX shell script known in full, which the caller scans for uses;
+//! - [`Spawned::PsScript`]: a PowerShell `-Command` script known in full, which the caller scans
+//!   with the PowerShell scanner (ticket 01MA0EK0F7MTRYY6PHKJJFRS14);
 //! - [`Spawned::Poison`]: a script the analysis cannot read, with the cause and the reason. It is
 //!   never silent: the shell scanner emits it as a [`POISON_ARBITRARY`] or [`POISON_OPAQUE`] use
 //!   beside the spawn, and the capability pass reports it.
 //!
 //! Fail-closed reasons: a script body built at run time, an option word built at run time before
-//! the script flag, PowerShell `-EncodedCommand`, `Invoke-Expression` / `iex`, a PowerShell or
-//! `cmd` script (no capability scanner reads them yet, ticket 01MA0EK0F7MTRYY6PHKJJFRS14), a shell
-//! the scanner does not read (`fish -c`), a script that does not parse, and nesting deeper than
+//! the script flag, PowerShell `-EncodedCommand`, `Invoke-Expression` / `iex`, a PowerShell script
+//! read from standard input, a `cmd` script (no capability scanner reads batch), a shell the
+//! scanner does not read (`fish -c`), a script that does not parse, and nesting deeper than
 //! [`MAX_SPAWN_DEPTH`] layers.
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
@@ -83,6 +85,8 @@ pub enum Spawned {
     Plain,
     /// A POSIX shell script known in full.
     Script(String),
+    /// A PowerShell script known in full.
+    PsScript(String),
     /// A script the analysis cannot read, and why.
     Poison(Poison, String),
 }
@@ -235,8 +239,8 @@ fn ps_flag(word: &str) -> PsFlag {
 }
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
-/// The script a PowerShell spawn runs. No capability scanner reads PowerShell yet, so every
-/// script it runs is arbitrary execution, with the most specific reason.
+/// The script a PowerShell spawn runs: a literal `-Command` script for the PowerShell scanner, or
+/// arbitrary execution with the most specific reason.
 fn powershell(base: &str, args: &[Option<String>]) -> Spawned {
     let mut i = 0;
     while let Some(w) = args.get(i) {
@@ -265,7 +269,9 @@ fn powershell(base: &str, args: &[Option<String>]) -> Spawned {
 }
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
-/// The poison of a PowerShell `-Command` script made of `words`.
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+/// The PowerShell `-Command` script made of `words`: returned for the PowerShell scanner when it
+/// is literal and parses, else the poison naming why it cannot be read.
 fn ps_script(base: &str, words: &[Option<String>]) -> Spawned {
     let Some(parts) = words.iter().cloned().collect::<Option<Vec<String>>>() else {
         return Spawned::Poison(
@@ -281,7 +287,7 @@ fn ps_script(base: &str, words: &[Option<String>]) -> Spawned {
     } else if !powershell_parses(&script) {
         "a {base} -Command script that does not parse"
     } else {
-        "a {base} -Command script whose statements no capability scanner maps (PowerShell scanner, ticket 01MA0EK0F7MTRYY6PHKJJFRS14)"
+        return Spawned::PsScript(script);
     };
     Spawned::Poison(Poison::Arbitrary, reason.replace("{base}", base))
 }
@@ -381,11 +387,6 @@ mod tests {
     #[test]
     fn each_powershell_reason_is_named() {
         let cases: &[(&str, &[&str], &str)] = &[
-            (
-                "pwsh",
-                &["-NoProfile", "-Command", "Get-Item x"],
-                "no capability scanner maps",
-            ),
             ("powershell.exe", &["-c", "iex $x"], "Invoke-Expression"),
             (
                 "pwsh",
@@ -398,11 +399,6 @@ mod tests {
             ("pwsh", &["$"], "built at run time"),
             ("pwsh", &["-Command", "if ("], "does not parse"),
             ("pwsh", &["-Command", "-"], "standard input"),
-            (
-                "powershell",
-                &["-ExecutionPolicy", "Bypass", "Get-Item x"],
-                "no capability scanner maps",
-            ),
         ];
         for (program, ws, want) in cases {
             let (p, r) = reason(program, ws);
@@ -414,6 +410,23 @@ mod tests {
             Spawned::Plain
         );
         assert_eq!(classify("pwsh", &words(&["a.ps1"])), Spawned::Plain);
+    }
+
+    // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+    #[test]
+    fn a_literal_powershell_script_is_returned_for_the_scanner() {
+        let s = Spawned::PsScript("Get-Item x".to_owned());
+        assert_eq!(
+            classify("pwsh", &words(&["-NoProfile", "-Command", "Get-Item x"])),
+            s
+        );
+        assert_eq!(
+            classify(
+                "powershell",
+                &words(&["-ExecutionPolicy", "Bypass", "Get-Item x"])
+            ),
+            s
+        );
     }
 
     #[test]

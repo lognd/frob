@@ -84,7 +84,6 @@ fn an_unparsable_or_too_deep_script_is_arbitrary_execution() {
 #[test]
 fn each_powershell_and_cmd_reason_is_arbitrary_execution() {
     for (src, why) in [
-        ("pwsh -Command 'Get-Item x'\n", "no capability scanner maps"),
         ("pwsh -Command 'iex $s'\n", "Invoke-Expression"),
         ("powershell -EncodedCommand SQBFAFgA\n", "-EncodedCommand"),
         ("pwsh -Command \"$1\"\n", "built at run time"),
@@ -94,6 +93,23 @@ fn each_powershell_and_cmd_reason_is_arbitrary_execution() {
     ] {
         assert_arbitrary(src, why);
     }
+}
+
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:tests crates/grimble-bind/src/caps.rs::vocab_hits
+#[test]
+fn a_literal_powershell_script_carries_its_effects_onto_the_spawn() {
+    let m = cap001(&bind("pwsh -Command 'Remove-Item x'\n", ""));
+    assert!(
+        m.iter().any(|(s, m)| *s == Severity::Error
+            && m.contains("`fs.write`")
+            && m.contains("ps.Remove-Item")),
+        "{m:?}"
+    );
+    assert!(
+        !m.iter().any(|(_, m)| m.contains("arbitrary-execution")),
+        "{m:?}"
+    );
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::spawn_poison_atom

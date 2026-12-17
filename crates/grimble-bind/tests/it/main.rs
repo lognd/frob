@@ -17,6 +17,7 @@ mod caps_interop;
 mod caps_java;
 mod caps_langs;
 mod caps_provider;
+mod caps_powershell;
 mod caps_python_alias;
 mod caps_python_binding;
 mod caps_python_entry_points;

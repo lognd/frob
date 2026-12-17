@@ -776,3 +776,31 @@ inventory::submit! {
 inventory::submit! {
     VocabEntry { lang: "shell", kind: "code.eval", names: &["sh.eval"] }
 }
+
+// PowerShell command, variable and .NET uses (ticket 01MA0EK0F7MTRYY6PHKJJFRS14);
+// `powershell_uses` spells them `ps.<Cmdlet>` or a `ps.` stand-in (`crate::powershell_vocab`).
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "code.eval", names: crate::powershell_vocab::CODE_EVAL }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "process.spawn", names: crate::powershell_vocab::PROCESS_SPAWN }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "net.connect", names: crate::powershell_vocab::NET_CONNECT }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "net.listen", names: crate::powershell_vocab::NET_LISTEN }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "fs.read", names: crate::powershell_vocab::FS_READ }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "fs.write", names: crate::powershell_vocab::FS_WRITE }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "env.read", names: crate::powershell_vocab::ENV_READ }
+}
+inventory::submit! {
+    VocabEntry { lang: "powershell", kind: "env.write", names: crate::powershell_vocab::ENV_WRITE }
+}

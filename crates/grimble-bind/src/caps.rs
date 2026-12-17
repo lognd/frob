@@ -343,10 +343,19 @@ fn computed_reaches(lang: &str, name: &str, path: &str) -> bool {
 
 /// True for languages whose uses are found only by import resolution: a spelled call-graph text
 /// (`fs.readFile`) proves nothing there, since the receiver may be any local object named `fs`.
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 fn resolved_only(lang: &str) -> bool {
     matches!(
         lang,
-        "typescript" | "csharp" | "go" | "java" | "c" | "cpp" | "shell" | "github-actions"
+        "typescript"
+            | "csharp"
+            | "go"
+            | "java"
+            | "c"
+            | "cpp"
+            | "shell"
+            | "powershell"
+            | "github-actions"
     )
 }
 
@@ -370,14 +379,18 @@ struct Hit {
 /// and the atoms of the enabled repository packs whose detector row is a `callee` row.
 ///
 /// A workflow's `run:` scripts are shell, so the `github-actions` vocabulary also holds the shell
-/// command words (ticket 01M9QTR45AEB94EHD9HBD14EVM).
+/// command words (ticket 01M9QTR45AEB94EHD9HBD14EVM). A shell script's spawned `pwsh -Command`
+/// script and a PowerShell script's spawned `bash -c` script are scanned in place, so the shell,
+/// PowerShell and workflow vocabularies each hold the other shells' words (`sh.` and `ps.` paths
+/// never collide; ticket 01MA0EK0F7MTRYY6PHKJJFRS14).
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 fn vocabularies<'a>(
     lang: &str,
     packs: &'a BTreeMap<String, PackPin>,
 ) -> Vec<(&'a str, BTreeSet<&'a str>)> {
     let mut out = vocabularies_of(lang, packs);
-    if lang == "github-actions" {
-        for (atom, names) in vocabularies_of("shell", packs) {
+    for other in spawned_script_languages(lang) {
+        for (atom, names) in vocabularies_of(other, packs) {
             match out.iter_mut().find(|(a, _)| *a == atom) {
                 Some((_, have)) => have.extend(names),
                 None => out.push((atom, names)),
@@ -385,6 +398,17 @@ fn vocabularies<'a>(
         }
     }
     out
+}
+
+/// The other script languages whose uses a `lang` file carries: the scripts its shells spawn.
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+fn spawned_script_languages(lang: &str) -> &'static [&'static str] {
+    match lang {
+        "github-actions" => &["shell", "powershell"],
+        "shell" => &["powershell"],
+        "powershell" => &["shell"],
+        _ => &[],
+    }
 }
 
 /// The vocabularies of `lang` alone.
@@ -927,9 +951,12 @@ fn shown_callee(pu: &gob_symbols::PathUse, callee: &str) -> String {
 /// A Python `exec` / `eval` / `compile` builtin reaches here only when its source is not a
 /// constant (a constant one is scanned for its own uses), and a TypeScript `eval`, `Function` or
 /// `vm.run*` evaluates its argument whatever it is: the use is certain, with no receiver involved.
-/// Every other language keeps `base`, which is false for a spelled evaluator.
+/// A PowerShell evaluator (`Invoke-Expression`, `Add-Type`, `[ScriptBlock]::Create`) is a command
+/// the scanner resolved by name, alias and shadowing, so it keeps `base`. Every other language
+/// keeps `base` only outside the resolved-only languages, which is false for a spelled evaluator.
 // frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 fn builtin_eval_is_certain(
     language: &str,
     pu: &gob_symbols::PathUse,
@@ -951,6 +978,7 @@ fn builtin_eval_is_certain(
                 ))
         }
         "typescript" => !pu.computed && !pu.maybe && pu.wildcards.is_empty() && pu.call,
+        "powershell" => base,
         _ => base && !resolved_only(language),
     }
 }
@@ -1022,7 +1050,8 @@ fn lang_of(code: &crate::code::CodeFile) -> &str {
 }
 
 /// Languages the import-resolution pass reads.
-const SCANNED_LANGUAGES: [&str; 10] = [
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+const SCANNED_LANGUAGES: [&str; 11] = [
     "rust",
     "python",
     "typescript",
@@ -1032,6 +1061,7 @@ const SCANNED_LANGUAGES: [&str; 10] = [
     "c",
     "cpp",
     "shell",
+    "powershell",
     "github-actions",
 ];
 
@@ -4820,7 +4850,8 @@ fn is_data_file(f: &crate::code::CodeFile) -> bool {
 
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 /// Adapter languages whose files are executable but that carry no capability detector rows.
-const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions", "powershell"];
+/// PowerShell has its scanner and detector row, so it is measured.
+const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions"];
 
 /// True for a Go module manifest (`go.mod`, `go.sum`, `go.work`): dependency data, not code, even
 /// though its extension (`mod`) is unlisted.

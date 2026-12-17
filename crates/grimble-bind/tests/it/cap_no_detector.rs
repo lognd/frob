@@ -113,13 +113,8 @@ fn anchored(files: &[(&str, &str)], part: &str) -> Vec<(bool, String)> {
 // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
 // frob:tests crates/grimble-bind/src/caps.rs::cap_no_detector
 #[test]
-fn nodet_unscanned_php_rb_ps1_kt_files_are_a_required_unresolved() {
-    for (path, tag) in [
-        ("src/a.php", "php"),
-        ("src/a.rb", "rb"),
-        ("src/a.ps1", "powershell"),
-        ("src/a.kt", "kt"),
-    ] {
+fn nodet_unscanned_php_rb_kt_files_are_a_required_unresolved() {
+    for (path, tag) in [("src/a.php", "php"), ("src/a.rb", "rb"), ("src/a.kt", "kt")] {
         let m = anchored(&[(path, "x\n")], "no-detector");
         assert_eq!(m.len(), 1, "{path}: {m:?}");
         assert!(m[0].0, "{path} must be required: {m:?}");
@@ -150,6 +145,41 @@ fn an_html_page_without_executable_inline_script_is_quiet() {
         let m = anchored(&[("src/p.html", page)], "inline-script");
         assert!(m.is_empty(), "{page}: {m:?}");
     }
+}
+
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:tests crates/grimble-bind/src/caps.rs::cap_no_detector
+#[test]
+fn nodet_powershell_is_measured_by_its_scanner_and_an_unmapped_command_fails_closed() {
+    for atom in [
+        "fs.read",
+        "fs.write",
+        "net.connect",
+        "env.read",
+        "process.spawn",
+        "code.eval",
+    ] {
+        assert!(
+            matches!(
+                gob_ir::registry::detectors(atom, "powershell"),
+                gob_ir::Answer::Exact(_)
+            ),
+            "{atom} has no powershell detector"
+        );
+    }
+    for p in ["src/a.ps1", "src/m.psm1"] {
+        assert!(no_detector(&[(p, "Write-Host hi\n")]).is_empty(), "{p}");
+        assert!(cap001(&[(p, "Write-Host hi\n")]).is_empty(), "{p}");
+    }
+    let m: Vec<(bool, String)> = bind_files(&[("src/a.ps1", "Frob-Widget -x 1\n")])
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CAP001" && f.message.contains("unbounded-effect/opaque-value"))
+        .map(|f| (f.required, f.message.clone()))
+        .collect();
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].0, "an unmapped command gates: {m:?}");
+    assert!(m[0].1.contains("Frob-Widget"), "{m:?}");
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate

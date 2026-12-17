@@ -75,6 +75,9 @@ mod shell;
 // frob:ticket 01MA0EJXY1PNPS1CQKY3WQPBAN
 mod powershell;
 mod powershell_calls;
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+mod powershell_uses;
+mod powershell_vocab;
 // frob:ticket 01M4H0RKJHHWWT0XC17W5JD1VG
 mod docstatus;
 mod field_writes;
