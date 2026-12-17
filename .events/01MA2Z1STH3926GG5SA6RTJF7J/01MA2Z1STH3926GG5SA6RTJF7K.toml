@@ -1,0 +1,13 @@
+kind = "create"
+title = "verbs cohesion leftover: --prose and --mermaid become --format values"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+labels = ["blocked-on-owner"]
+acceptance = ["grimble verbs take --format prose|mermaid, the old flags are removed, docs and tutorial pages updated"]
+body = "Deferred from V2-V5 builder branch feat/verbs-v2-v5 (worktree C:/t/w173). Awaiting owner on the --format extension."
+at = "2026-12-17T21:38:06Z"
+actor = "lognd"
+rev = 1
