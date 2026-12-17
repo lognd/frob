@@ -25,6 +25,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [packs-and-plugins.md](shared/packs-and-plugins.md) | the one extension mechanism: data packs, declarative plans, WASM rules, the drift-lock |
 | [security.md](shared/security.md) | security of packs, plugins, tool stages and the mirror |
 | [tutorial.md](shared/tutorial.md) | draft: the `tutorial` verb for all three products: choose-your-own-adventure topics, one shared engine in gob-cli, drift locks |
+| [drift-lock-v2.md](shared/drift-lock-v2.md) | draft: audit of every drift mechanism (frob:doc, ack, GEN001, mirrors, tutorial manifest) and one lock model with reviewer identity, name-level anchors, `frob stale`, batch and revoke; test bank |
 | [sibling-contract.md](shared/sibling-contract.md) | the sibling `--json` contract (`gob.sibling/1`, `grimble.graph/1`), see also [schemas/sibling.json](../schemas/sibling.json) |
 | [build-test-ci.md](shared/build-test-ci.md) | build locality, test kinds, generated artifacts, CI budget, release and CI across the products |
 | [documentation.md](shared/documentation.md) | one home per kind of knowledge, generated versus written pages, ADRs, rustdoc discipline, the navigation contract |
