@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Retitled in the E0 hygiene pass: the old evidence slices are the vmodel v2 slices of docs/design/grimble/evidence-strength.md section 10 (same numbering as the landed commits). landed as slice 5 (ticket 96J0W3N, commit e02080c): verify and close"
+at = "2026-12-17T19:10:00Z"
+actor = "lognd"
+rev = 1
