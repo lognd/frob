@@ -7,7 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T14:06:45Z"
-updated = "2026-12-15T14:06:45Z"
+updated = "2026-12-17T18:56:32Z"
+labels = ["no-criteria"]
 +++
 
 From the capability review (docs/design/grimble/capabilities.md); hardening list in priority order.
