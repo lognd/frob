@@ -19,6 +19,10 @@ target = "01MA2PV2Y2V9H62AHATBXQZN6Z"
 kind = "blocked-by"
 target = "01MA2PV3SK8MQZ4YKG9N9YHNBZ"
 
+[[links]]
+kind = "blocked-by"
+target = "01MA2PV6R9PV9M98M2T090RBRY"
+
 [[acceptance]]
 text = "DG bank rows 1 to 3 (snapshot)"
 bound = false
