@@ -1,6 +1,6 @@
 # Work truth: what we say we will do, what we did
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (adopted by the owner 2026-12-17, all 14 at the recommended defaults) | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (adopted by the owner 2026-12-17, all 14 at the recommended defaults; 7 and 11 amended by the `open` clause) | **Audience:** contributor | **Implementation:** planned
 
 One purpose: make the plan, the model, the code and the ledger one record. Today "planned" lives in four unconnected places (a slice table in a prose page, a rule id in an allow-list, a `not-built` refusal in the parser, a ticket in the ledger), and nothing compares any of them with what the code does. This page proposes one item kind for planned work, one derived "built" fact, one set of findings when claim and fact disagree, and a consolidation discipline so a written thing cannot stay outside the corpus. It builds on [vmodel-v2.md](vmodel-v2.md) (items, states, rules), [evidence-strength.md](evidence-strength.md) (levels), [independent-approval.md](independent-approval.md) (who may approve) and [drift-lock-v2.md](../shared/drift-lock-v2.md) (generated tables, `frob ack`). Names of the new clauses and rules below are proposals; keyword spelling is free before v1.
 
@@ -16,7 +16,7 @@ One purpose: make the plan, the model, the code and the ledger one record. Today
 | planned or retired rule ids tracked only by an allow-list | 175 lines in `docs_rule_ids.allow` (129 planned, 19 retired, 18 diagnostic, 4 mapped, 4 reserved) | `crates/frob/tests/siblings/docs_rule_ids.allow` |
 | planned syntax refused by `MDL000 not-built` | 221-line `unbuilt.rs`, 9 slice references | `crates/grimble-model/src/parse/unbuilt.rs` |
 | planned language facts | 111 rows marked `planned` or `open` in LANGUAGE.md (471 lines) | hand-written, "skeleton until the generated twin exists" |
-| decision log | 207 records in `decisions.toml`, generated README (good); the newer pages keep their own "Decisions recorded" lists instead | `docs/decisions` |
+| decision log | 207 records in `decisions.toml`, generated README; the newer pages keep their own "Decisions recorded" lists instead; becomes a frozen legacy file (5.1) | `docs/decisions` |
 | open tickets | 1440 (70 epics); 220 landed but still open; 966 of 1370 leaves with no acceptance criteria; 93 blocker links point at a done ticket | ledger (`frob-tickets`) |
 | slice tickets for L4 to L20, V2 to V5, AD1.., DL4 to DL7, T3 to T12 | none exist yet | only the prose tables |
 
@@ -30,12 +30,13 @@ A slice, a planned rule, a planned verb and a planned production are all the sam
 
 | Need | Reuse | Meaning for a deliverable |
 |---|---|---|
-| the item | `artifact` head (owner-confirmed with `decision`), `text`, `status`, `tier`, `owner` | one deliverable, one line of `text` |
+| the item | `artifact` head, `text`, `status`, `tier`, `owner` | one deliverable, one line of `text` |
 | level | `design` kind (`component_design` for a rule, verb or production; `system_design` for a multi-part slice) | what it is, by the 2.1 reading of vmodel-v2 |
 | why it exists | `satisfies NEED_OR_REQ` | the requirement it meets; a slice with no `satisfies` is VMOD002 (unjustified) |
 | how it is proven | `verified_by CASE_OR_TEST [for OBLIGATION]`, `verified_by sorry ... ticket=ID until=DATE` | the acceptance column of the slice table, as obligations |
 | state | the six evidence states of vmodel-v2 2.3, plus the authored `status` (`draft`, `accepted`, `retired`) | planned is `status accepted` with evidence `missing`/`planned`; built and verified are derived |
-| the choice that shaped it | `decision` head, `decides ITEM` | a decision names what it decided; the item names no decision |
+| the choice that shaped it | `because` on the item | a choice is the edit to the item plus its reason; there is no decision head or register for new work |
+| a question waiting on the owner | `open "QUESTION"` clause, optional `option` lines, one `recommended` | deleted when answered (authoring-surface.md section 4) |
 
 Three clauses are new and each is one fact, not a convention:
 
@@ -114,7 +115,7 @@ New family `WORK` in grimble (model and plan checks) and `frob` (ledger checks).
 | WORK012 | open-but-built | an open ticket's item is `verified` | Warn (same finding from the other side; one message) |
 | WORK013 | orphan-ticket | a non-epic ticket `implements` no item and has no acceptance criteria (the 966) | Advisory, ratcheted |
 | WORK020 | page-unregistered | a design page is not in the page register (section 5) | Error in `gen --check` |
-| WORK021 | decision-stale | a page has an open decision older than `[work] decision_days` (default 21) | Warn |
+| WORK021 | open-stale | an `open` question is older than `[work] owner_days` (21; age from git of the clause) | Warn |
 | WORK022 | duplicate-claim | two pages define the same keyword, rule id or clause (LANGUAGE.md checklist part 2, mechanised) | Warn; Error once the checklist is clean |
 
 WORK010 to WORK013 need no model at all: they are the commit-versus-ledger comparison the survey did by hand (594 ids in commits, 220 open). They can ship first (section 9, slice W1) and cost nothing to adopt.
@@ -131,23 +132,23 @@ When the slice ticket lands (`frob land`), the gate adds one check, `plan-item`,
 | a new built id has its rule page and no allow-list row | GEN001, docs-ids test | existing |
 | an **approval record** for the item exists at its current digest | `[[approval]]` row in the one lock | `E-LAND-NOT-APPROVED`, with the command to record it |
 
-**Who approves.** The item's obligations are the checklist; approval is the judgement that the evidence exercises what it claims (VMOD018, which is undecidable in general). By [independent-approval.md](independent-approval.md) and the owner's standing decision (agent approval is permanent), a **separate, capable agent that did not write the change** may record the approval through `frob approve`, with its identity, the item digest and a one-line verdict in the row; the author's own agent may not. A human is required only for items whose `level` is `need`, whose `satisfies` set changed, or that widen a permission (the price list of language-v2 5). The approval is keyed by the item digest, so a later edit to the item or its delivered rule's body stales it and `frob stale` lists it (DL2/DL3, landed).
+**Who approves.** The item's obligations are the checklist; approval is the judgement that the evidence exercises what it claims (VMOD018, which is undecidable in general). By [independent-approval.md](independent-approval.md) and the owner's standing ruling (agent approval is permanent), a **separate, capable agent that did not write the change** may record the approval through `frob approve`, with its identity, the item digest and a one-line verdict in the row; the author's own agent may not. A human is required only for items whose `level` is `need`, whose `satisfies` set changed, or that widen a permission (the price list of language-v2 5). The approval is keyed by the item digest, so a later edit to the item or its delivered rule's body stales it and `frob stale` lists it (DL2/DL3, landed).
 
 ## 5. Consolidation discipline
 
-### 5.1 Page register and decisions register
+### 5.1 Page register and open questions
 
 - **Page register:** one file `docs/design/pages.toml` (id, path, kind: `reference | design | audit | pilot`, owner, `supersedes`, `home_of` the facts it defines). `cargo dev gen docs-index` already generates the design map from something; make this the source so README tables stop being hand-written (the two README files cost 62 + 180 lines of hand-kept rows). A page not in the register is WORK020.
-- **Decisions register:** the existing `decisions.toml` (207 records) is the only place a decision is recorded. The newer pages write "Decisions recorded 2026-12-15" lists and answered "Owner decisions" sections in prose; each gets a `[[decision]]` row with `home = "design/grimble/page.md#anchor"` and the page keeps a one-line anchor, exactly as D65 onward already do. A decision on a plan item also appears as a `decision` item with `decides ITEM` in the model (it is the same record: the toml row is generated from the item when the item exists).
-- **Open decisions** are `status = "draft"` rows with a `date`. WORK021 lists the ones older than 21 days; `frob next` shows the oldest first, with the page and the question, so a decision cannot rest inside a page.
+- **No decisions register.** A decision that changes the spec is the spec change: the edited item or page plus its `because`, with git history as the log. `decisions.toml` (207 records) stays as a frozen legacy file: not generated from anything, not imported into items. The newer pages' "Decisions recorded" lists stay as prose rationale.
+- **Open questions** are `open "QUESTION"` clauses (optional `option` lines, one `recommended`) on any item or page, defined in [authoring-surface.md](authoring-surface.md) section 4. `frob next` and `frob owner` list them oldest first with the page and the question; answering is the edit that deletes the clause (reason in `because`, trailer `Decided-by: owner|default`). WORK021 warns on the old ones.
 
 ### 5.2 Generated headers
 
-The `Status:` and `Decisions:` and `Implementation:` fields of a page header are generated from the register and the items it owns: Status from `pages.toml`, Decisions from the open `draft` rows it homes, Implementation from the derived state of the items on the page (`planned` when none built, `partial`, `implemented`). The hand-written header is replaced by a marker block; today 69 pages say `draft` with no check on when they stopped being drafts.
+The `Status:` and `Decisions:` and `Implementation:` fields of a page header are generated from the register and the items it owns: Status from `pages.toml`, Decisions from the `open` questions on the page (a query, nothing else), Implementation from the derived state of the items on the page (`planned` when none built, `partial`, `implemented`). The hand-written header is replaced by a marker block; today 69 pages say `draft` with no check on when they stopped being drafts.
 
 ### 5.3 The rule for a new page, and for retiring one
 
-1. **Every written thing is consolidated in the commit that writes it.** A new design page is added to `pages.toml`, its decisions to `decisions.toml`, its slices to a plan item file, its language facts to LANGUAGE.md or the items that generate it. CI (WORK020 plus the existing docs-ids test) fails otherwise. No exceptions for "draft".
+1. **Every written thing is consolidated in the commit that writes it.** A new design page is added to `pages.toml`, its open questions as `open` clauses, its slices to a plan item file, its language facts to LANGUAGE.md or the items that generate it. CI (WORK020 plus the existing docs-ids test) fails otherwise. No exceptions for "draft".
 2. A page is **retired** when its register entry says `adopted` and every slice item is `verified`: its rationale folds into the owning reference page (one paragraph per decision), the page becomes a stub of one line plus a redirect, and the stub is deleted one release later. `superseded-by` is already a valid status; make the register enforce that the successor exists and cites it.
 3. A page that is only an **audit or opinion** has a shelf life: when its findings are tickets or items, the page goes to `docs/audits/` or is deleted. Pilots and audits do not stay in `design/`.
 4. A page may not define a fact it does not `home_of` (WORK022); the checklist's part 2 becomes this check.
@@ -186,14 +187,13 @@ That is about 1,800 lines (5 percent of the corpus) removed or moved with no los
 
 Owner lean: yes. An audit is where most of the corpus's unconsolidated advice comes from: `docs/audits` holds 37 pages (5,077 lines) and `library-reuse-audit.md` (219 lines, `historical`) sits in `design/` although it is an audit. Their recommendations are sentences; nothing asks whether they became a ticket, a rule or text.
 
-### 8.1 Heads and lifecycle (reuse `decision`; add three)
+### 8.1 Heads and lifecycle (add three; no `decision` head)
 
 | Head | One fact | Key clauses |
 |---|---|---|
 | `page` | a row of the page register of 5.1 (no second register) | `path`, `kind` (`reference`, `design`, `audit`, `pilot`), `home_of` facts, `supersedes` |
 | `audit` | one audit run: what was read, when, of what tree | `source` (page), `tree` (commit), `date`, `scope` |
 | `finding` | one claim of an audit or a design page, with what it recommends | `text`, `severity`, `recommends ACTION`, `resolved_by TARGET` |
-| `decision` (exists) | a choice; the answer to a finding or an open question | `decides`, `because`, `rejected "ALT" because`, `status`, `date` |
 
 `recommends` is one of `ticket`, `item`, `rule`, `doc`, `none` (an observation). `resolved_by` names what now holds it: `ticket ID`, an item, `rule ID`, or `doc PATH#anchor`. A finding that `recommends none` is prose with a name; it is never counted.
 
@@ -201,14 +201,14 @@ Lifecycle of a finding, and of a recommendation inside a design page (same machi
 
 `proposed` -> `accepted` | `rejected` (needs `because`) | `deferred until=DATE` -> **consolidated** -> `built` -> `verified`.
 
-Only `proposed`, `accepted`, `rejected`, `deferred` are authored (a `decision` on the finding sets them). **Consolidated, built and verified are derived**: consolidated means every `resolved_by` target exists (ticket in the ledger, item in the plan, rule id in the registry or an item that `delivers` it, anchor in the doc); built and verified are the states of 3 and vmodel-v2 2.3 read through that target. So nobody can write "consolidated" and be wrong, the same way nobody can write "built".
+Only `proposed`, `accepted`, `rejected`, `deferred` are authored (an edit to the finding sets them, with `because`; a rejected alternative is `rejected "ALT" because` on the finding). **Consolidated, built and verified are derived**: consolidated means every `resolved_by` target exists (ticket in the ledger, item in the plan, rule id in the registry or an item that `delivers` it, anchor in the doc); built and verified are the states of 3 and vmodel-v2 2.3 read through that target. So nobody can write "consolidated" and be wrong, the same way nobody can write "built".
 
 ### 8.2 Who turns a recommendation into work
 
 Mechanical and judgement parts are separate, so an agent does the first and a reviewer the second.
 
 1. **Capture (at write time).** `frob audit new NAME` scaffolds the page and its `audit` item; the author writes each recommendation as a `finding` (the page's table of recommendations is then generated, as in 2.3). A page of recommendations with no findings is WORK020 plus WORK031 (below). Prose stays rationale.
-2. **Triage (within 14 days).** `frob triage PAGE` lists the unresolved findings and, per finding, prints the proposed edit it can generate with no judgement: a ticket (`frob ticket new --from-item`, 6) when `recommends ticket`; an item with `delivers` when `recommends rule` (the audit's "rule that would have prevented it" column is exactly a `delivers rule`); a `[[decision]]` stub when the finding asks a question; a doc anchor stub when it is text. The triager (a person, or a separate agent per independent-approval) sets accept, reject-with-because or defer. The tool writes the targets and the `resolved_by` lines; nothing else needs hand-editing.
+2. **Triage (within 14 days).** `frob triage PAGE` lists the unresolved findings and, per finding, prints the proposed edit it can generate with no judgement: a ticket (`frob ticket new --from-item`, 6) when `recommends ticket`; an item with `delivers` when `recommends rule` (the audit's "rule that would have prevented it" column is exactly a `delivers rule`); an `open` clause when the finding asks the owner a question; a doc anchor stub when it is text. The triager (a person, or a separate agent per independent-approval) sets accept, reject-with-because or defer. The tool writes the targets and the `resolved_by` lines; nothing else needs hand-editing.
 3. **Fold the text.** For `recommends doc`, the paragraph is moved to the owning reference page's anchor in the same commit and the audit keeps one line. This is the only step that is authored prose, and `home_of` says which page owns it.
 
 ### 8.3 What marks a page consolidated, and retirable
@@ -216,7 +216,7 @@ Mechanical and judgement parts are separate, so an agent does the first and a re
 | Page kind | Consolidated when | Retirable when | Then |
 |---|---|---|---|
 | audit | every finding that recommends something is terminal: rejected with `because`, deferred with a date, or `resolved_by` an existing target | consolidated, plus 30 days (a re-read window) | move to `docs/audits/` if in `design/`; the page shrinks to its generated findings table; never deleted while a finding is `deferred` |
-| design page | every open question is a `decision` row, every slice is an item with a ticket or built, every language fact is in LANGUAGE.md or generated from items | consolidated and every item `verified` | rationale folds into the owner page (5.3), page becomes a one-line stub, deleted one release later |
+| design page | every open question is an `open` clause, every slice is an item with a ticket or built, every language fact is in LANGUAGE.md or generated from items | consolidated and every item `verified` | rationale folds into the owner page (5.3), page becomes a one-line stub, deleted one release later |
 | pilot | its asks are findings, consolidated as an audit | same as an audit | same |
 
 The page's `Status:` header reads `consolidated 7/10` (derived). `frob docs retire PAGE` does the move or stub only when the derived state allows it.
@@ -225,7 +225,7 @@ The page's `Status:` header reads `consolidated 7/10` (derived). `frob docs reti
 
 | Id | Name | Fires when | Surfaces in |
 |---|---|---|---|
-| WORK030 | unconsolidated-finding | a `proposed` finding (or a design page's open decision) is older than `[work] triage_days` (14) | `frob next`, `doctor`, Warn; Error at release |
+| WORK030 | unconsolidated-finding | a `proposed` finding (or an `open` question on a design page, see WORK021) is older than `[work] triage_days` (14) | `frob next`, `doctor`, Warn; Error at release |
 | WORK031 | recommendation-outside-an-item | a page of kind `audit` or `pilot` has none or fewer `finding`s than its recommendation table has rows (counted from generated-block markers, not prose) | Warn |
 | WORK032 | dangling-resolution | a `resolved_by` target no longer exists, or the ticket is closed with no commit (WORK010) | Error |
 | WORK033 | stale-finding | the finding's probe (a `delivers` or a rule it names) says the problem is gone or the tree moved more than `[work] audit_tree_days` (60) with the finding still `accepted`: re-verify or close | Advisory |
@@ -253,7 +253,7 @@ finding lr_rule_owner_clone in audit_library_reuse {
     text "a rule that fails a second copy of an owner's logic";
     recommends rule;  resolved_by item rule_owner_clone;   // delivers rule ARCH0xx
 }
-decision d_reuse_scope decides lr_d8 { status rejected; because "hashing waits for the gob-text split"; }
+finding lr_d8 in audit_library_reuse { status rejected; because "hashing waits for the gob-text split"; }
 ```
 
 Triage of this page: `frob triage` lists the unlinked rows (the audit is 2026-12-15, so past 14 days: WORK030 on each), generates tickets for them (their acceptance is the page's own "merge target" sentence, copied by reference), creates the `rule_owner_clone` item whose `delivers rule` stays unbuilt, and records the rejected ones. When all ten are terminal and 30 days pass, the page is retirable: it moves to `docs/audits/`, which is where it belongs by kind (it is the only audit in `design/`), its table becomes generated, and `Status: historical` becomes `consolidated 10/10`. The Lithos friction audit works the same way: its 11 tickets (survey E6, PGBHET first) are the `resolved_by` targets, and a friction row with no ticket is the WORK030 finding.
@@ -272,7 +272,7 @@ Cheapest useful cut first: read-only reports, no new grammar. Points are 1 to 13
 | W6 | replace `docs_rule_ids.allow` planned/retired rows and the `unbuilt.rs` slice names by items; keep `not_a_rule` | 3 | W4, two weeks of W3 reports clean |
 | W7 | the `plan-item` landing gate and `E-LAND-NOT-APPROVED`; agent approval through `frob approve` with item digest | 5 | W4; DL4 (reviewer identity) |
 | W8 | `frob ticket new --from-item`, derived acceptance criteria, `frob ticket criteria --suggest`; WORK013 ratchet | 5 | W4, W7 |
-| W9 | decisions register: move "Decisions recorded" lists into `decisions.toml`, generated page headers, WORK021 as Warn | 5 | W2 |
+| W9 | `open` clause on items and pages (authoring-surface A2), generated page `Decisions:` header, WORK021 as Warn; `decisions.toml` frozen | 2 | W2 |
 | W10 | the section 5.4 merges and moves (docs only; one commit per page) | 3 | W2 |
 | W11 | `page`, `audit`, `finding` heads; `frob audit new`, `frob triage`; WORK030 to WORK033 read-only first; move `library-reuse-audit.md` as the pilot | 5 | W2, W4, W8 |
 
@@ -286,13 +286,13 @@ Cheapest useful cut first: read-only reports, no new grammar. Points are 1 to 13
 | 2 | Are the plan items one file per prose page (`design/plan/language-v2.grmb`) or in the page itself? | one `.grmb` per plan under `design/plan/`; the page holds a generated block, so the model stays checkable by `grimble check` |
 | 3 | Where is built-ness decided for a production: a fixture parse or an AST flag? | a fixture that parses as non-`Unbuilt`; no second flag |
 | 4 | May `frob land` fail when an item's probe is absent (W7), or only report? | report through W6; fail at W7, with the first release after as Warn |
-| 5 | Is `E-LAND-NOT-APPROVED` satisfied by a separate agent alone? | yes for slice items; a human for needs, `satisfies` changes and widened permissions (matches the standing agent-approval decision) |
+| 5 | Is `E-LAND-NOT-APPROVED` satisfied by a separate agent alone? | yes for slice items; a human for needs, `satisfies` changes and widened permissions (matches the standing agent-approval ruling) |
 | 6 | Acceptance criteria derived from obligations: copy into the ticket or render by reference? | by reference; copying recreates the drift |
-| 7 | Open-decision age limit (WORK021) | 21 days; Warn; `frob next` lists oldest first |
+| 7 | Open-question age limit (WORK021) | 21 days (`[work] owner_days`); Warn; `frob next` lists oldest first |
 | 8 | Delete or move the pages in 5.4 now? | yes, in W10, after a skim; keep the `superseded` stub for one release |
 | 9 | Keep `docs_rule_ids.allow` after W6? | no; keep only `not_a_rule` (26 rows) in config |
 | 10 | Allocate WORK as a new family, or fold into DOC/PM/VMOD? | new `WORK` family (ledger-versus-code checks have no home today); ids per the allocation rule in LANGUAGE.md |
 | 11 | Retire the page header hand-written fields (Status, Decisions, Implementation)? | yes, generate all three (W5, W9) |
-| 12 | Are `audit`, `finding`, `page` first-class heads (`decision` reused)? | yes, three new heads, additive and `Unbuilt` until W11; no head for "recommendation" (it is a finding clause) |
+| 12 | Are `audit`, `finding`, `page` first-class heads (no `decision` head)? | yes, three new heads, additive and `Unbuilt` until W11; no head for "recommendation" (it is a finding clause) |
 | 13 | Triage window and who may triage | 14 days; any person or a separate agent; the author's own agent may not mark its own findings accepted |
 | 14 | Do audits stay in `design/` or only `docs/audits/`? | only `docs/audits/`; WORK020 flags an audit page in `design/` (library-reuse-audit.md moves first) |
