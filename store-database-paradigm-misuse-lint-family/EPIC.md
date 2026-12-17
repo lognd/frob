@@ -4,9 +4,10 @@ title = "STORE: database-paradigm misuse lint family"
 type = "epic"
 category = "todo"
 priority = "medium"
+parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "agent"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-12-17T19:13:00Z"
+updated = "2026-12-17T19:25:06Z"
 aliases = ["T-6430"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
