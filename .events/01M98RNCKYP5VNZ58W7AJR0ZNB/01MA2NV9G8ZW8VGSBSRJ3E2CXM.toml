@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: b95f3830c0, 81cfa4c9e5 (fix(coh): bump COH004 rule version so cached reports from before the test and primitive-wo). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:57:16Z"
+actor = "lognd"
+rev = 1
