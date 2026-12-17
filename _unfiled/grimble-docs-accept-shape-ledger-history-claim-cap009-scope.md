@@ -2,7 +2,8 @@
 id = "01M8MRTEVRRWQJ472HY6QQ3JVP"
 title = "grimble docs: accept shape, ledger history claim, CAP009 scope, MDL008 severity and CAP004 status drift from the code"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
