@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble evidence: slice 7 runners and conformance cases ([[evidence.runner]], frob:verifies)"
+new = "vmodel v2 slice 7: runners and conformance cases ([[evidence.runner]], frob:verifies)"
+at = "2026-12-17T19:11:00Z"
+actor = "lognd"
+rev = 1
