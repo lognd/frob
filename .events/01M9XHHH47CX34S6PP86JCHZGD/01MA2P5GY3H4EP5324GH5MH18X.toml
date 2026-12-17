@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 4f8ab02c12, a542ba7b1b, 3032ff088d, 4a598ad8f7 (fix(packs): apply the TypeScript thread rows and core-effects 1.5.0 to the packs/ source, ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:51Z"
+actor = "lognd"
+rev = 1
