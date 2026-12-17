@@ -2,7 +2,8 @@
 id = "01M9QFJY82D6M52RMP6WZB5TPA"
 title = "Bind tests to four COV001 fns: load_with_timeout, suggested_outcome, summary_lines, project_rules join"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
