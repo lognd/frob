@@ -1,0 +1,13 @@
+kind = "create"
+title = "verb cohesion V5: `fmt` for crunk design JSON and frob `frob.toml`/ledger text; `init --fix`; `frob init --with`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+idempotency_key = "e0-slice-V5"
+acceptance = ["fmt covers crunk design JSON and frob.toml/ledger text", "init --fix and frob init --with work and are documented"]
+body = "Slice V5 of docs/design/shared/verb-cohesion.md. Needs: V2."
+at = "2026-12-17T19:14:56Z"
+actor = "lognd"
+rev = 1
