@@ -228,21 +228,29 @@ feedback fb_7K2QX9 {
 
 States, authored by the system, never by hand: `filed` (consumer wrote it) -> `sent` (reached the channel) -> `received` (frob pulled it) -> `triaged` (linked to a ticket or marked `duplicate_of`/`wontfix because`) -> `fixed fixed_in=0.533.N` (derived: the linked ticket landed in a release; changelog fragments carry a `feedback:` field) -> `confirmed` (consumer ran `frob feedback status` on a version at or above and did not reopen), or `reopened`.
 
-### 13.2 Transport: one auditable, offline-capable channel
+### 13.2 Pluggable sinks: one record, per-project transport
 
-Order of preference, all carrying the same file:
+The record (13.1) is the same bytes for every sink. `frob feedback new` only writes `.frob/feedback/outbox/ID.toml` (offline, git-ignored); `frob feedback send` hands the outbox to the project's sink, chosen in config and never assumed to be the frob ledger:
 
-1. **Outbox then GitHub issue (default).** `frob feedback new` writes `.frob/feedback/outbox/ID.toml` (git-ignored, offline). `frob feedback send` posts each as a GitHub issue on the frob repository with label `feedback` and the record as a fenced block, through `gh` or the API token the consumer already has; the issue number is stored back as `channel_ref`. This is auditable (public timeline, edits logged), needs no shared directory and no frob-ledger write access.
-2. **Bundle file (fallback).** `frob feedback export` writes one `ID.feedback.toml` to hand over by any means (email, the old mailbox path, an air-gapped copy); `frob feedback pull --from FILE` takes it. Same schema, same validation.
-3. **Ledger orphan branch (maintainer side only).** `frob feedback pull` (run by the coordinator or CI) reads new issues, validates each, and commits records into the ledger's `feedback/` area on the existing orphan branch. Consumers never push to the ledger.
+```
+[feedback]
+sink = "github-issues"     # default | "file" | "mailbox"
+repo = "lognd/frob"        # github-issues only
+```
 
-A shared mailbox directory is not a channel; it is one possible bundle path.
+| Sink | Who it is for | Send | Ingest by frob (`frob triage --feedback`) | Status flowback |
+|---|---|---|---|---|
+| `github-issues` (default) | ordinary users | `gh`/API opens an issue on the upstream repo, label `feedback`, record as a fenced block; issue number stored as `channel_ref` | lists labelled issues, validates each block as data | issue state and labels (`triaged`, `fixed in 0.533.N` comment on close) read by `frob feedback status`; the release asset of 13.3 as the offline cache |
+| `file` | offline, air-gapped, tests, anyone handing a bundle over by any means | write `ID.feedback.toml` into `[feedback] dir` | `frob triage --feedback --from DIR_OR_FILE` | the maintainer returns a `status.toml` by the same means; `status --from FILE` reads it |
+| `mailbox` | the pilot user (Lithos) with a direct line | the `file` sink with `dir` set to the shared directory we control; one record file per record, named by id, plus a `status/` subdirectory the maintainer writes | same as `file`, polled | record state files in `status/`, per id; there is no `seen.txt` or ping file |
+
+All sinks are adapters of a three-function interface (`send(record)`, `list_new()`, `read_status(id)`); the ingest side calls only `list_new` and then writes a `received` record into the ledger's `feedback/` area on the orphan branch (maintainer only; consumers never write the ledger). Triage, dedupe, tickets and states (13.3) do not know which sink a record came from beyond the `channel` field, so a user can change sink without losing history. `mailbox` is thin: it is `file` plus a fixed directory layout, around 40 lines of adapter. What stays pilot-only: the direct shared directory, the 30 s poll cadence, replies addressed to a known session, and the live ping latency; none of those are in the record format or in the default path. Other users need nothing but `gh` and the default.
 
 ### 13.3 Automatic triage, and status flowing back
 
-`frob feedback triage` (the feedback case of `frob triage`, section 6): for each `received` record it (a) matches `dedupe` and then a text similarity above 0.9 against open tickets, other records and the changelog; a hit sets `duplicate_of` and adds the consumer as a watcher; (b) otherwise creates a ticket with `frob ticket new --from-item`, acceptance copied by reference to the record's `repro`, and sets `ticket`; (c) leaves anything with `kind question` or `severity high` for a person. Judgement (wontfix) is a `decision`; the author of the report is never the triager.
+`frob triage --feedback` (the feedback case of `frob triage`, section 6; it ingests from every configured sink): for each `received` record it (a) matches `dedupe` and then a text similarity above 0.9 against open tickets, other records and the changelog; a hit sets `duplicate_of` and adds the consumer as a watcher; (b) otherwise creates a ticket with `frob ticket new --from-item`, acceptance copied by reference to the record's `repro`, and sets `ticket`; (c) leaves anything with `kind question` or `severity high` for a person. Judgement (wontfix) is a `decision`; the author of the report is never the triager.
 
-Status back, with no connection assumed: the maintainer's release publishes `feedback-status.json` as a release asset (id to state, ticket, `fixed_in`), and mirrors state to the issue (label, closing comment). The consumer:
+Status back is per sink (13.2). With no connection assumed, the maintainer's release also publishes `feedback-status.json` as a release asset (id to state, ticket, `fixed_in`) for any sink that is not a live shared directory. The consumer:
 
 - `frob feedback status` shows `fb_7K2QX9  triaged  T-D0M6GG  fixed in 0.533.17`, read from the cached asset or the issue.
 - `frob update` prints, after the version it installs, "fixes 2 of your reports: fb_7K2QX9, fb_9ABC12", read from that same asset. This is the round trip the owner asked for.
@@ -250,7 +258,7 @@ Status back, with no connection assumed: the maintainer's release publishes `fee
 ### 13.4 Ping replaces `seen.txt` and `ping_pending.txt`
 
 - `seen.txt` disappears: handled-ness is the record state, per record.
-- `frob feedback ping` creates a `kind ping` record with a nonce and sends it. `pull` marks it `received` and sets `acked`. `frob feedback status` reports the channel as healthy when the last ping is acked within `[feedback] ping_days` (default 7; the channel is asynchronous, so minutes would be wrong). Unanswered past that is finding **FB001 ping-unanswered** (Warn, in `doctor`). A ping is never triaged and expires after 30 days.
+- `frob feedback ping` creates a `kind ping` record with a nonce and sends it. `pull` marks it `received` and sets `acked`. `frob feedback status` reports the channel as healthy when the last ping is acked within `[feedback] ping_days` (default 7; the channel is asynchronous, so minutes would be wrong). The ping goes through the configured sink, so it tests the real channel (an issue, a file hand-over, or the pilot directory). Unanswered past that is finding **FB001 ping-unanswered** (Warn, in `doctor`). A ping is never triaged and expires after 30 days.
 
 ### 13.5 Security and privacy
 
@@ -265,7 +273,7 @@ Status back, with no connection assumed: the maintainer's release publishes `fee
 
 ### 13.6 Migration of the existing mail
 
-One-time `frob feedback import-mail DIR` (the only code that ever reads the mailbox): each `to_frob` file is split by bullet; each bullet becomes a record with `source` from the file's header, `filed` from the timestamp, `origin mail`, `legacy true`. Bullets in files named in `seen.txt` import as `triaged` with `ticket unknown`; a short manual pass links the ones that already have tickets (the import proposes by dedupe). The 114 `to_lithos` replies import as notes on the record they cite, or are archived in one file `docs/audits/lithos-mailbox-archive.md` when they cite none. After the import the directory is read-only, `seen.txt` and `ping_pending.txt` are deleted, and the first `frob feedback ping` to Lithos proves the new channel.
+One-time `frob feedback import-mail DIR` (the only code that ever reads the mailbox): each `to_frob` file is split by bullet; each bullet becomes a record with `source` from the file's header, `filed` from the timestamp, `origin mail`, `legacy true`. Bullets in files named in `seen.txt` import as `triaged` with `ticket unknown`; a short manual pass links the ones that already have tickets (the import proposes by dedupe). The 114 `to_lithos` replies import as notes on the record they cite, or are archived in one file `docs/audits/lithos-mailbox-archive.md` when they cite none. After the import the directory is read-only, `seen.txt` and `ping_pending.txt` are deleted, and Lithos then runs `sink = "mailbox"` (record files in the same directory), and the first `frob feedback ping` proves it; moving Lithos to `github-issues` later is a one-line config change.
 
 Fit with work-truth: a feedback record is the `finding` of section 8.1 with the extra clauses, so WORK030 (unconsolidated finding) already covers an untriaged record, WORK032 its dangling ticket, `frob next` lists it, and the consolidation loop of section 6 is unchanged. No head is added; `feedback` is the `finding` head with a record form for out-of-repo authors, if the owner prefers a distinct spelling it is a rename.
 
@@ -273,21 +281,22 @@ Fit with work-truth: a feedback record is the `finding` of section 8.1 with the 
 
 | Slice | Content | Points | Needs |
 |---|---|---|---|
-| F1 | record schema, `frob feedback new [--last]` with scrubber and size limits, outbox, `status` (local) | 3 | none |
-| F2 | `send` via GitHub issue, `export`, `pull` with validation and quarantine | 5 | F1 |
-| F3 | `triage`: dedupe, ticket create/link, watchers | 5 | F2, work-truth W8 |
+| F1 | record schema, `frob feedback new [--last]` with scrubber and size limits, outbox, sink interface, `file` sink, local `status` | 3 | none |
+| F2 | `github-issues` sink: `send`, label-based ingest, validation and quarantine, status read from the issue | 5 | F1 |
+| F3 | `frob triage --feedback`: ingest from all sinks, dedupe, ticket create/link, watchers | 5 | F1, work-truth W8 |
 | F4 | `feedback-status.json` release asset, changelog `feedback:` field, `status` and `frob update` fixed-in lines | 3 | F3 |
-| F5 | `ping`, acked state, FB001 | 2 | F2 |
-| F6 | `import-mail` and the Lithos cutover; delete `seen.txt` and `ping_pending.txt` | 3 | F2 |
+| F5 | `ping` through the sink, acked state, FB001 | 2 | F2 |
+| F6 | `mailbox` adapter (about 40 lines over `file`), `import-mail`, Lithos cutover; delete `seen.txt` and `ping_pending.txt` | 3 | F1, F3 |
 | F7 | `frob next` and `doctor` lines; confirmed/reopened | 2 | F4 |
 
-Total 23 points; F1 to F2 (8 points) already replace the hand-copy. Slices A1 to A9 above are 31 more.
+Total 23 points; F1 and F3 (8 points) with the `file` sink already replace the hand-copy; the pilot needs F6 only. Slices A1 to A9 above are 31 more.
 
 | # | Question | Recommended |
 |---|---|---|
-| 9 | Default transport | GitHub issue with the bundle file as fallback; no shared directory, no consumer write access to the ledger |
+| 9 | Transport model | pluggable sinks per project, one record format: `github-issues` default, `file`, `mailbox` as a thin pilot-only adapter; consumers never write the ledger |
 | 10 | Is `feedback` the `finding` head with `origin feedback`, not a new head? | yes |
 | 11 | Ping staleness window | 7 days, FB001 Warn |
 | 12 | Scrub-by-default with confirmation, text only, 16 KB | yes |
 | 13 | Status back through a release asset plus the issue, shown by `frob update` | yes |
-| 14 | Import the old mail as `legacy` records and retire the directory | yes, then delete `seen.txt` and `ping_pending.txt` |
+| 14 | Import the old mail as `legacy` records and move Lithos to the `mailbox` sink | yes, then delete `seen.txt` and `ping_pending.txt` |
+| 15 | Keep the `mailbox` sink in the product or as a pilot-only plugin outside it? | in the repo behind a config value, documented as pilot-only; drop it when Lithos moves to `github-issues` |
