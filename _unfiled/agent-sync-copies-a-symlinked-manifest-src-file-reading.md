@@ -2,7 +2,8 @@
 id = "01M9PB9Y5G8KPFMR501XNEY213"
 title = "agent sync copies a symlinked manifest src file, reading targets outside the repository into the agent home"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
