@@ -21,10 +21,6 @@ target = "01M44YQZF413Z6EMF7GYTBSVVT"
 
 [[links]]
 kind = "blocked-by"
-target = "01M44YYP1SH9VVNAY5A62XMCHN"
-
-[[links]]
-kind = "blocked-by"
 target = "01M44YYPF4YCDQQ5HJHN3Z20Z4"
 
 [[acceptance]]
