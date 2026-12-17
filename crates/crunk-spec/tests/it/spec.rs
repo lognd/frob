@@ -7,7 +7,7 @@ use crate::common;
 
 use std::path::{Path, PathBuf};
 
-use common::{detail, err, full, line_of, load, ok, swap, with};
+use common::{detail, err, full, line_of, load, swap, valid_spec, with};
 use crunk_spec::table::{Action, ClassCase, OrgModel, TailwindVersion};
 use crunk_spec::{
     DesignSpec, Severity, SpecError, SpecErrorKind, catalog, load_spec, load_spec_file, naming,
@@ -17,7 +17,7 @@ use gob_diagnostics::ExitCode;
 // frob:tests crates/crunk-spec/src/load.rs::load_spec
 #[test]
 fn full_example_loads_every_field() {
-    let spec = ok(full());
+    let spec = valid_spec(full());
     assert_eq!(spec.project.css_root, "styles");
     assert_eq!(spec.project.tokens_file, "tokens.css");
     assert!((spec.project.root_font_size - 16.0).abs() < f64::EPSILON);
@@ -180,7 +180,7 @@ fn palette_value_must_be_a_string() {
 #[test]
 fn empty_palette_is_legal() {
     let text = "[palette]\n\n[project]\ncss_root = \"s\"\ntokens_file = \"t.css\"\nroot_font_size = 16\n\n[scales]\nspacing = [1]\nfont_sizes = [1]\n\n[typography]\nfamilies = [\"x\"]\nweights = [400]\n\n[org]\nbuckets = [\"b\"]\n";
-    assert!(ok(text).palette.is_empty());
+    assert!(valid_spec(text).palette.is_empty());
 }
 
 #[test]
@@ -204,7 +204,7 @@ fn empty_required_scale_is_rejected() {
 
 #[test]
 fn sizes_and_radii_validate_only_when_declared() {
-    let spec = ok(&swap("radii = [0, 4, 8, 16]", "radii = []"));
+    let spec = valid_spec(&swap("radii = [0, 4, 8, 16]", "radii = []"));
     assert!(spec.scales.radii.is_empty() && spec.scales.sizes.is_empty());
     let e = err(&swap("radii = [0, 4, 8, 16]", "radii = [4, 4]"));
     assert!(detail(&e).contains("[scales].radii"));
@@ -227,9 +227,9 @@ fn dangling_role_reference_is_invalid() {
 
 #[test]
 fn role_pair_floor_defaults_and_extended_form() {
-    let spec = ok(full());
+    let spec = valid_spec(full());
     assert!((spec.roles["body"].floor - catalog::CONTRAST_AA_FLOOR).abs() < f64::EPSILON);
-    let spec = ok(&swap(
+    let spec = valid_spec(&swap(
         "body = [\"ink\", \"paper\"]",
         "body = { pair = [\"ink\", \"paper\"], floor = 3 }",
     ));
@@ -330,7 +330,7 @@ fn layers_are_optional_ints() {
         "[layers]\nbase = 0\ndropdown = 100\noverlay = 200\ntoast = 300\n",
         "",
     );
-    assert!(ok(&text).layers.is_empty());
+    assert!(valid_spec(&text).layers.is_empty());
     let e = err(&swap("base = 0", "base = \"zero\""));
     assert_eq!(
         e.location().map(|l| l.line),
@@ -342,11 +342,11 @@ fn layers_are_optional_ints() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_catalog_and_overrides() {
-    let spec = ok(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"warn\""));
+    let spec = valid_spec(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"warn\""));
     assert_eq!(spec.severity("SPACE001"), Severity::Warn, "override");
     // frob:ticket 01M9PTHJKKE0H25QF8VY13BP97
     assert!(
-        ok(full()).lint.rules.is_empty(),
+        valid_spec(full()).lint.rules.is_empty(),
         "the shipped preset sets no [lint] severity (it used to ship SPACE001 = \"warn\")"
     );
     assert_eq!(
@@ -369,7 +369,7 @@ fn lint_catalog_and_overrides() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_catalog_and_overrides_part_2() {
-    let spec = ok(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"off\""));
+    let spec = valid_spec(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"off\""));
     assert_eq!(spec.severity("SPACE001"), Severity::Off);
 }
 
@@ -392,7 +392,7 @@ fn lint_errors_are_located() {
 #[test]
 fn lint_absent_defaults() {
     let text = swap("[lint]\nfix_tolerance = 0.15\ncolor_tolerance = 8.0\n", "");
-    let spec = ok(&text);
+    let spec = valid_spec(&text);
     assert!(spec.lint.rules.is_empty());
     assert!((spec.lint.fix_tolerance - 0.15).abs() < f64::EPSILON);
     assert!((spec.lint.color_tolerance - 8.0).abs() < f64::EPSILON);
@@ -404,7 +404,7 @@ fn lint_absent_defaults() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_accepts_any_rule_id_and_any_family_prefix() {
-    let spec = ok(&swap_sp(
+    let spec = valid_spec(&swap_sp(
         "SPACE001 = \"warn\"",
         "SPACE001 = \"warn\"\nGX002 = \"off\"\nGX = \"off\"\nCRAFT = \"warn\"\nTW = \"off\"",
     ));
@@ -423,7 +423,7 @@ fn lint_accepts_any_rule_id_and_any_family_prefix() {
 
 #[test]
 fn org_values_and_defaults() {
-    let spec = ok(&swap("class_case = \"kebab\"", "class_case = \"camel\""));
+    let spec = valid_spec(&swap("class_case = \"kebab\"", "class_case = \"camel\""));
     assert_eq!(spec.org.class_case, ClassCase::Camel);
     assert_eq!(spec.org.model, OrgModel::Buckets);
     assert!(spec.org.ignore.is_empty() && spec.org.entry.is_empty());
@@ -442,13 +442,13 @@ fn org_values_and_defaults_part_2() {
 
 #[test]
 fn org_values_and_defaults_part_3() {
-    let spec = ok(&with("[org2]\n").replace("[org2]\n", ""));
+    let spec = valid_spec(&with("[org2]\n").replace("[org2]\n", ""));
     assert!(spec.org.component_prefix && spec.org.tokens_only_custom_props);
 }
 
 #[test]
 fn org_values_and_defaults_part_4() {
-    let spec = ok(&swap(
+    let spec = valid_spec(&swap(
         "class_case = \"kebab\"",
         "model = \"utility-first\"\nignore = [\"a\"]\nentry = [\"b\"]",
     ));
@@ -523,8 +523,8 @@ fn typography_validation() {
 
 #[test]
 fn stacks_default_empty_match_case_insensitively_and_reject_strangers() {
-    assert!(ok(full()).typography.stacks.is_empty());
-    let spec = ok(&with(
+    assert!(valid_spec(full()).typography.stacks.is_empty());
+    let spec = valid_spec(&with(
         "[typography.stacks]\nsans = [\"inter\", \"SYSTEM-UI\"]",
     ));
     assert_eq!(spec.typography.stacks["sans"], ["inter", "SYSTEM-UI"]);
@@ -537,7 +537,7 @@ fn stacks_default_empty_match_case_insensitively_and_reject_strangers() {
 
 #[test]
 fn tokens_defaults_and_prefix_rules() {
-    let spec = ok(full());
+    let spec = valid_spec(full());
     assert_eq!(spec.tokens.color, "color");
     assert_eq!(spec.tokens.space, "space");
     assert_eq!(spec.tokens.font_size, "font-size");
@@ -582,7 +582,7 @@ fn an_empty_size_token_prefix_is_refused() {
 
 #[test]
 fn tokens_defaults_and_prefix_rules_part_3() {
-    let spec = ok(&with(
+    let spec = valid_spec(&with(
         "[tokens.prefixes]\ncolor = \"\"\nlayer = \"\"\nfont_family = \"\"",
     ));
     assert_eq!(naming::color_token(&spec.tokens, "ink"), "--ink");
@@ -602,7 +602,7 @@ fn tokens_defaults_and_prefix_rules_part_5() {
 
 #[test]
 fn tokens_header_and_json_file() {
-    let spec = ok(&with(
+    let spec = valid_spec(&with(
         "[tokens]\nheader = \"/* keep */\"\njson_file = \"tokens.json\"",
     ));
     assert_eq!(spec.tokens.header, "/* keep */");
@@ -631,7 +631,7 @@ fn a_tokens_header_with_an_interior_closer_is_refused() {
 
 #[test]
 fn jsx_and_tailwind_defaults_and_values() {
-    let spec = ok(full());
+    let spec = valid_spec(full());
     assert!(spec.jsx.globs.is_empty());
     assert_eq!(spec.tailwind.config, "");
     assert_eq!(spec.tailwind.tokens_file, "");
@@ -641,7 +641,7 @@ fn jsx_and_tailwind_defaults_and_values() {
 
 #[test]
 fn jsx_and_tailwind_defaults_and_values_part_2() {
-    let spec = ok(&with(
+    let spec = valid_spec(&with(
         "[jsx]\nglobs = [\"src/**/*.tsx\"]\n[tailwind]\nconfig = \"tw.config.ts\"\ntokens_file = \"tw.json\"\nnamespace_keys = true\nalpha_channels = true\nversion = \"v4\"\ncss_entry = \"a.css\"",
     ));
     assert_eq!(spec.jsx.globs, ["src/**/*.tsx"]);
@@ -654,7 +654,7 @@ fn jsx_and_tailwind_defaults_and_values_part_2() {
 // frob:tests crates/crunk-spec/src/model.rs::tokens_path
 #[test]
 fn path_base_law_project_file_keys_resolve_against_css_root_others_against_root() {
-    let spec = ok(&with(
+    let spec = valid_spec(&with(
         "[tailwind]\nconfig = \"tw/tailwind.config.ts\"\ntokens_file = \"tailwind.tokens.json\"\n[tokens]\njson_file = \"out/tokens.json\"",
     ));
     // [project] tokens_file: against css_root.
@@ -678,7 +678,7 @@ fn path_base_law_project_file_keys_resolve_against_css_root_others_against_root(
 #[test]
 fn path_base_law_project_file_keys_resolve_against_css_root_others_against_root_part_2() {
     // Unset keys have no path.
-    let bare = ok(full());
+    let bare = valid_spec(full());
     assert_eq!(bare.tailwind_tokens_path(), None);
     assert_eq!(bare.json_tokens_path(), None);
     assert_eq!(bare.tailwind_config_path(), None);
@@ -686,7 +686,7 @@ fn path_base_law_project_file_keys_resolve_against_css_root_others_against_root_
 
 #[test]
 fn paths_collapse_dot_segments_lexically() {
-    let spec = ok(&swap(
+    let spec = valid_spec(&swap(
         "css_root = \"styles\"",
         "css_root = \"./a/../styles\"",
     ));
@@ -695,7 +695,7 @@ fn paths_collapse_dot_segments_lexically() {
 
 #[test]
 fn paths_collapse_dot_segments_lexically_part_2() {
-    let spec = ok(&swap(
+    let spec = valid_spec(&swap(
         "tokens_file = \"tokens.css\"",
         "tokens_file = \"../up.css\"",
     ));
@@ -707,7 +707,10 @@ fn preset_comments_state_the_path_base_rule() {
     for (name, text) in crunk_spec::presets::PRESETS {
         assert!(text.contains("resolves against css_root"), "{name}");
         assert!(text.contains("project root"), "{name}");
-        assert!(ok(text).palette.contains_key("ink"), "{name} must load");
+        assert!(
+            valid_spec(text).palette.contains_key("ink"),
+            "{name} must load"
+        );
     }
     assert_eq!(crunk_spec::presets::preset_names(), ["default", "mono"]);
     assert!(crunk_spec::presets::preset("nope").is_none());
@@ -717,7 +720,7 @@ fn preset_comments_state_the_path_base_rule() {
 // frob:tests crates/crunk-spec/src/presets.rs::DEFAULT
 #[test]
 fn default_preset_declares_the_state_roles() {
-    let spec = ok(crunk_spec::presets::DEFAULT);
+    let spec = valid_spec(crunk_spec::presets::DEFAULT);
     let names: Vec<&str> = spec.roles.keys().map(String::as_str).collect();
     assert_eq!(names, ["body", "danger", "warning", "success"]);
     for role in ["danger", "warning", "success"] {
@@ -730,7 +733,7 @@ fn default_preset_declares_the_state_roles() {
 // frob:tests crates/crunk-spec/src/presets.rs::MONO
 #[test]
 fn mono_preset_declares_the_state_roles_too() {
-    let spec = ok(crunk_spec::presets::MONO);
+    let spec = valid_spec(crunk_spec::presets::MONO);
     for role in ["danger", "warning", "success"] {
         assert!(spec.roles.contains_key(role), "{role}");
     }
@@ -739,14 +742,14 @@ fn mono_preset_declares_the_state_roles_too() {
 #[test]
 fn breakpoints_precedence() {
     // Absent, no tailwind: BP off.
-    let spec = ok(full());
+    let spec = valid_spec(full());
     assert!(spec.breakpoints.points.is_empty() && spec.breakpoints.base_required.is_empty());
 }
 
 #[test]
 fn breakpoints_precedence_part_2() {
     // Absent, tailwind declared: v3 defaults.
-    let spec = ok(&with("[tailwind]\nconfig = \"tailwind.config.ts\""));
+    let spec = valid_spec(&with("[tailwind]\nconfig = \"tailwind.config.ts\""));
     assert_eq!(
         spec.breakpoints
             .points
@@ -770,7 +773,7 @@ fn breakpoints_precedence_part_2() {
 #[test]
 fn breakpoints_precedence_part_3() {
     // Declared wins, keeping base_required split off.
-    let spec = ok(&with(
+    let spec = valid_spec(&with(
         "[tailwind]\nconfig = \"tailwind.config.ts\"\n[breakpoints]\nsm = 600\nmd = 900\nbase_required = [\"flex\", \"w-\"]",
     ));
     assert_eq!(spec.breakpoints.points.len(), 2);
@@ -781,7 +784,7 @@ fn breakpoints_precedence_part_3() {
 #[test]
 fn breakpoints_precedence_part_4() {
     // Declared without base_required: documented default list.
-    let spec = ok(&with("[breakpoints]\nsm = 600"));
+    let spec = valid_spec(&with("[breakpoints]\nsm = 600"));
     assert_eq!(
         spec.breakpoints.base_required,
         catalog::DEFAULT_BASE_REQUIRED
@@ -820,14 +823,14 @@ fn gallery(extra: &str) -> String {
 
 #[test]
 fn screens_and_platforms_absent_default_empty() {
-    let spec: DesignSpec = ok(full());
+    let spec: DesignSpec = valid_spec(full());
     assert!(spec.platforms.is_empty() && spec.screens.is_empty());
     assert!(spec.sessions.is_empty() && spec.mock_sets.is_empty());
 }
 
 #[test]
 fn web_and_command_platforms_resolve_defaults() {
-    let spec = ok(&gallery(
+    let spec = valid_spec(&gallery(
         "[[platform]]\nid = \"cmd\"\nrenderer = \"command\"\ncommand = \"run\"\n",
     ));
     let json = serde_json::to_value(&spec.platforms).unwrap();
@@ -964,7 +967,7 @@ fn a_zero_viewport_width_is_refused() {
 #[test]
 fn screens_resolve_tags_and_report_dangling_references() {
     let ok_screen = "[[screen]]\nid = \"home\"\nentry = \"/\"\napplies_to = [\"tag:d\", \"mob\"]\n[[screen.states]]\nid = \"a\"\n[[screen.states]]\nid = \"b\"\napplies_to = [\"tag:m\"]\ndiff_against = \"a\"\n";
-    let spec = ok(&gallery(ok_screen));
+    let spec = valid_spec(&gallery(ok_screen));
     assert_eq!(spec.screens["home"].states.len(), 2);
 }
 
@@ -1165,7 +1168,7 @@ fn screens_resolve_tags_and_report_dangling_references_part_5() {
 
 #[test]
 fn rosters_and_duplicate_ids() {
-    let spec = ok(&gallery(
+    let spec = valid_spec(&gallery(
         "[[session]]\nid = \"s\"\ndata = { role = \"admin\" }\n[[mock_set]]\nid = \"m\"\n[[screen]]\nid = \"h\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\nsession = \"s\"\nmock = \"m\"\n",
     ));
     assert_eq!(
@@ -1213,7 +1216,7 @@ id = \"a/b\"
 
 #[test]
 fn actions_round_trip_with_their_kind() {
-    let spec = ok(&gallery(
+    let spec = valid_spec(&gallery(
         "[[screen]]\nid = \"h\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\nactions = [{ kind = \"fill\", selector = \"i\", value = \"v\" }, { kind = \"wait_for\", selector = \"d\" }]\n",
     ));
     let actions = &spec.screens["h"].states[0].actions;
@@ -1245,7 +1248,7 @@ fn tables_owned_by_other_crates_are_left_to_their_owners() {
         #[config(default = 1)]
         level: u32,
     }
-    let spec = ok(&with("[check]\nlevel = 2\n"));
+    let spec = valid_spec(&with("[check]\nlevel = 2\n"));
     assert_eq!(spec.project.css_root, "styles");
 }
 
@@ -1316,7 +1319,7 @@ fn review_table_and_screen_review_fields_load_and_validate() {
     let text = gallery(
         "[review]\nrequire_signed = true\n[[review.reviewers]]\nid = \"me@example.com\"\nkeys = [\"ABCD\"]\n\n[[screen]]\nid = \"home\"\nentry = \"/\"\nprovenance = \"agent\"\nreview = \"human\"\nsources = [\"src/home\"]\n[[screen.states]]\nid = \"a\"\n",
     );
-    let spec = ok(&text);
+    let spec = valid_spec(&text);
     assert!(spec.review.require_signed);
     assert_eq!(spec.review.reviewers[0].keys, ["ABCD"]);
     let home = &spec.screens["home"];
@@ -1326,17 +1329,17 @@ fn review_table_and_screen_review_fields_load_and_validate() {
     let dup = "[[review.reviewers]]\nid = \"a\"\n[[review.reviewers]]\nid = \"a\"\n";
     assert!(detail(&err(&with(dup))).contains("duplicate reviewer id `a`"));
     assert!(detail(&err(&with("[[review.reviewers]]\nid = \"\"\n"))).contains("id must not"));
-    assert!(ok(full()).review.is_default());
+    assert!(valid_spec(full()).review.is_default());
 }
 
 // frob:ticket 01M4CXT4Z45GR5QE71B10FRR8N
 // frob:tests crates/crunk-spec/src/validate.rs::decisions
 #[test]
 fn decisions_table_declares_known_decisions_with_reasons() {
-    let spec = ok(&with("[decisions]\nfonts = \"Inter is the brand face\"\n"));
+    let spec = valid_spec(&with("[decisions]\nfonts = \"Inter is the brand face\"\n"));
     assert!(spec.decided("fonts"));
     assert!(!spec.decided("accent"));
-    assert!(ok(full()).decisions.is_empty());
+    assert!(valid_spec(full()).decisions.is_empty());
     let unknown = err(&with("[decisions]\nvibes = \"x\"\n"));
     assert!(detail(&unknown).contains("unknown decision `vibes`"));
     let blank = err(&with("[decisions]\nfonts = \"\"\n"));
@@ -1347,14 +1350,14 @@ fn decisions_table_declares_known_decisions_with_reasons() {
 // frob:tests crates/crunk-spec/src/table.rs::FigmaConfig
 #[test]
 fn figma_table_is_absent_by_default() {
-    assert!(ok(full()).figma.is_none());
+    assert!(valid_spec(full()).figma.is_none());
 }
 
 // frob:ticket 01M5XCVZFESE41V1GVEYC5VP5X
 // frob:tests crates/crunk-spec/src/table.rs::FigmaConfig
 #[test]
 fn figma_plan_sets_the_modes_limit() {
-    let spec = ok(&with("[figma]\nplan = \"professional\"\n"));
+    let spec = valid_spec(&with("[figma]\nplan = \"professional\"\n"));
     assert_eq!(spec.figma.expect("figma").modes_limit(), Some(10));
 }
 
@@ -1362,7 +1365,9 @@ fn figma_plan_sets_the_modes_limit() {
 // frob:tests crates/crunk-spec/src/table.rs::FigmaConfig
 #[test]
 fn figma_max_modes_overrides_the_plan() {
-    let custom = ok(&with("[figma]\nmax_modes = 4\n")).figma.expect("figma");
+    let custom = valid_spec(&with("[figma]\nmax_modes = 4\n"))
+        .figma
+        .expect("figma");
     assert_eq!(custom.modes_limit(), Some(4));
 }
 
@@ -1380,8 +1385,8 @@ fn figma_table_rejects_unknown_plans_and_zero_limits() {
 // frob:tests crates/crunk-spec/src/table.rs::GameConfig
 #[test]
 fn game_table_loads_reports_missing_keys_and_rejects_unknown_or_duplicate_keys() {
-    assert!(ok(full()).game.is_none());
-    let spec = ok(&with(
+    assert!(valid_spec(full()).game.is_none());
+    let spec = valid_spec(&with(
         "[game]\ncoverage = [\"volume_channels\", \"glyph_icons\"]\n",
     ));
     let missing: Vec<&str> = spec
@@ -1415,7 +1420,7 @@ fn game_table_loads_reports_missing_keys_and_rejects_unknown_or_duplicate_keys()
 // frob:tests crates/crunk-spec/src/table.rs::GameSubtitles
 #[test]
 fn game_profiles_actions_and_subtitles_load_and_validate() {
-    let spec = ok(&with(concat!(
+    let spec = valid_spec(&with(concat!(
         "[game]\ndevices = [\"xbox\"]\nglyph_height_pct = 70\n",
         "[[game.profile]]\nid = \"tv\"\nkind = \"console\"\nwidth = 1920\nheight = 1080\n",
         "[[game.action]]\nid = \"jump\"\nremappable = true\nglyphs = [\"xbox\"]\n",
@@ -1443,7 +1448,7 @@ fn game_profiles_actions_and_subtitles_load_and_validate() {
 #[test]
 fn packs_table_defaults_off_and_switches_crunk_web() {
     use crunk_spec::table::PacksConfig;
-    assert!(!ok(full()).packs.crunk_web, "packs are opt-in");
+    assert!(!valid_spec(full()).packs.crunk_web, "packs are opt-in");
     assert!(PacksConfig::default().is_default());
     assert!(
         !PacksConfig {
@@ -1452,9 +1457,9 @@ fn packs_table_defaults_off_and_switches_crunk_web() {
         }
         .is_default()
     );
-    let on = ok(&with("[packs]\ncrunk_web = true\n"));
+    let on = valid_spec(&with("[packs]\ncrunk_web = true\n"));
     assert!(on.packs.crunk_web && !on.packs.design_cycle);
-    let dc = ok(&with("[packs]\ndesign_cycle = true\n"));
+    let dc = valid_spec(&with("[packs]\ndesign_cycle = true\n"));
     assert!(dc.packs.design_cycle && !dc.packs.crunk_web);
     let bad = err(&with("[packs]\nunknown = true\n"));
     assert!(detail(&bad).contains("unknown"), "{}", detail(&bad));
@@ -1464,7 +1469,7 @@ fn packs_table_defaults_off_and_switches_crunk_web() {
 // frob:tests crates/crunk-spec/src/validate.rs::palette
 #[test]
 fn palette_modes_overlay_declared_names_and_reject_unknown_ones() {
-    let ok_spec = ok(&swap(
+    let ok_spec = valid_spec(&swap(
         "[palette.roles]",
         "[palette.modes.dark]\nink = \"#ffffff\"\n\n[palette.roles]",
     ));
@@ -1484,7 +1489,10 @@ fn palette_modes_overlay_declared_names_and_reject_unknown_ones() {
 // frob:tests crates/crunk-spec/src/load.rs::load_spec
 #[test]
 fn a_rules_table_loads_without_error() {
-    assert_eq!(ok(&with("[rules]\nramp = false")), ok(&with("")));
+    assert_eq!(
+        valid_spec(&with("[rules]\nramp = false")),
+        valid_spec(&with(""))
+    );
 }
 
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.platforms_for
@@ -1492,7 +1500,7 @@ fn a_rules_table_loads_without_error() {
 #[test]
 fn cell_triples_expand_tags_in_declaration_order() {
     let screen = "[[screen]]\nid = \"home\"\nentry = \"/\"\napplies_to = [\"tag:d\", \"mob\"]\n[[screen.states]]\nid = \"a\"\n[[screen.states]]\nid = \"b\"\napplies_to = [\"tag:m\"]\ndiff_against = \"a\"\n";
-    let spec = ok(&gallery(screen));
+    let spec = valid_spec(&gallery(screen));
     let cell = |s: &str, p: &str| ("home".to_owned(), s.to_owned(), p.to_owned());
     assert_eq!(
         spec.cell_triples(),
@@ -1738,7 +1746,9 @@ fn a_header_that_is_a_bare_closer_is_refused() {
 #[test]
 fn a_header_that_is_an_empty_comment_is_accepted() {
     assert_eq!(
-        ok(&with("[tokens]\nheader = \"/**/\"")).tokens.header,
+        valid_spec(&with("[tokens]\nheader = \"/**/\""))
+            .tokens
+            .header,
         "/**/"
     );
 }
@@ -1843,7 +1853,7 @@ fn configured_paths_may_not_be_a_drive_relative_path() {
 // frob:tests crates/crunk-spec/src/validate.rs::contained
 #[test]
 fn a_css_root_that_stays_inside_the_project_is_kept() {
-    let spec = ok(&swap("css_root = \"styles\"", "css_root = \"a/../b/./c\""));
+    let spec = valid_spec(&swap("css_root = \"styles\"", "css_root = \"a/../b/./c\""));
     assert_eq!(spec.project.css_root, "a/../b/./c");
 }
 
@@ -1872,7 +1882,7 @@ fn an_absolute_tokens_file_is_refused() {
 // frob:tests crates/crunk-spec/src/load.rs::parse_spec
 #[test]
 fn a_declared_phase_is_an_accepted_top_level_key() {
-    let spec = ok(&format!("phase = \"live\"\n{}", full()));
+    let spec = valid_spec(&format!("phase = \"live\"\n{}", full()));
     assert_eq!(spec.project.css_root, "styles");
 }
 

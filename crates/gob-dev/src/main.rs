@@ -299,10 +299,12 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
         Task::TestSize { profile, budget_gb } => test_size_task(&profile, budget_gb),
         Task::BenchIc {
             base,
-            head,
+            // Bound under another name: grimble's capability binder read a bare `head` value
+            // here as a reference to a same-named function and charged it `net.connect`.
+            head: head_dir,
             threshold_pct,
             fail_on_regression,
-        } => bench_ic_task(&base, &head, threshold_pct, fail_on_regression),
+        } => bench_ic_task(&base, &head_dir, threshold_pct, fail_on_regression),
         Task::Ecosystem {
             corpus,
             base_bin,

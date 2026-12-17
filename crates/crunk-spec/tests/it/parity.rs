@@ -14,7 +14,7 @@ use crate::common;
 
 use std::path::{Path, PathBuf};
 
-use common::ok;
+use common::valid_spec;
 use crunk_spec::DesignSpec;
 use serde_json::Value;
 
@@ -90,7 +90,7 @@ fn every_fixture_equals_the_python_spec_dump() {
     assert!(files.len() >= 7, "corpus shrank: {files:?}");
     for toml in files {
         let name = toml.file_stem().unwrap().to_string_lossy().into_owned();
-        let spec = ok(&std::fs::read_to_string(&toml).unwrap());
+        let spec = valid_spec(&std::fs::read_to_string(&toml).unwrap());
         let mut rust = serde_json::to_value(&spec).unwrap();
         rust.as_object_mut().unwrap().remove("root");
         let python: Value = serde_json::from_str(

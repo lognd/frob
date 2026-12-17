@@ -13,7 +13,7 @@ use gob_git::{RelPath, Repo};
 use gob_rules::Severity;
 
 use crate::rel001_corpus;
-use rel001_corpus::{FROB_TOML, MAIN, commit, fixture, opts, recorded, tag};
+use rel001_corpus::{FROB_TOML, MAIN, commit, opts, recorded, rel001_fixture, tag};
 
 fn errors(repo: &Repo, cuts: &[CutData]) -> Vec<String> {
     evaluate(repo, cuts)
@@ -27,7 +27,7 @@ fn errors(repo: &Repo, cuts: &[CutData]) -> Vec<String> {
 #[test]
 fn a_tag_made_by_plain_tag_creation_fires() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     tag(&repo, "frob-v0.0.1", c);
     let e = evaluate(&repo, &[]);
@@ -47,7 +47,7 @@ fn a_tag_made_by_plain_tag_creation_fires() {
 #[test]
 fn the_stray_tag_remedy_names_adopt_before_deletion() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     tag(&repo, "frob-v0.0.1", c);
     let m = evaluate(&repo, &[]).findings[0].message.clone();
@@ -59,7 +59,7 @@ fn the_stray_tag_remedy_names_adopt_before_deletion() {
 #[test]
 fn a_matching_recorded_cut_is_silent() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     let t = tag(&repo, "frob-v0.0.1", c);
     let e = evaluate(&repo, &[recorded("0.0.1", c, vec![t])]);
@@ -89,7 +89,7 @@ impl CutLedger for Fake {
 #[test]
 fn tags_made_by_release_cut_itself_are_silent() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (dir, repo) = fixture();
+    let (dir, repo) = rel001_fixture();
     let files = [
         ("frob.toml", FROB_TOML),
         (
@@ -149,7 +149,7 @@ fn tags_made_by_release_cut_itself_are_silent() {
 #[test]
 fn a_moved_tag_fires_naming_the_recorded_commit() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c1 = commit(&repo, "0.0.1");
     let t = tag(&repo, "frob-v0.0.1", c1);
     let cuts = [recorded("0.0.1", c1, vec![t])];
@@ -175,7 +175,7 @@ fn a_moved_tag_fires_naming_the_recorded_commit() {
 #[test]
 fn a_version_mismatch_at_the_tagged_commit_fires() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.9");
     let t = tag(&repo, "frob-v0.1.0", c);
     let msgs = errors(&repo, &[recorded("0.1.0", c, vec![t])]);
@@ -188,7 +188,7 @@ fn a_version_mismatch_at_the_tagged_commit_fires() {
 #[test]
 fn the_version_is_read_from_the_commit_not_the_working_tree() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (d, repo) = fixture();
+    let (d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     let t = tag(&repo, "frob-v0.0.1", c);
     fs::write(
@@ -206,7 +206,7 @@ fn the_version_is_read_from_the_commit_not_the_working_tree() {
 #[test]
 fn tags_outside_the_product_prefixes_are_ignored() {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.531.0");
     for name in ["v0.531.0", "frob-vnext", "other-v1.0.0"] {
         tag(&repo, name, c);
@@ -224,7 +224,7 @@ fn tags_outside_the_product_prefixes_are_ignored() {
 fn no_tags_and_no_cuts_is_not_applicable_with_a_reason() {
     // frob:tests crates/frob-release/src/rel001.rs::not_applicable
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     commit(&repo, "0.0.1");
     let e = evaluate(&repo, &[]);
     let why = e.not_applicable.expect("not applicable");
@@ -270,7 +270,7 @@ fn cut_of_event(text: &str) -> CutData {
 fn annotated_tags_recorded_in_the_real_event_shape_are_silent() {
     // frob:ticket 01M45AYN8TNWRM2NWXW7PER6T9
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     let t = tag(&repo, "frob-v0.0.1", c);
     assert_ne!(
@@ -316,7 +316,7 @@ fn this_repository_is_clean_or_not_applicable() {
 fn the_configured_tag_pattern_decides_which_tags_are_product_tags() {
     // frob:ticket 01M413T4PVDKZ014X3WB5DF7DD
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (d, repo) = fixture();
+    let (d, repo) = rel001_fixture();
     fs::write(d.path().join("frob.toml"), "").unwrap();
     let c = commit(&repo, "0.0.1");
     // Default pattern: `v{version}` is a product tag, `frob-v{version}` is not.

@@ -37,6 +37,7 @@ extend node grimble {
   may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:224), which spawns the user's pager with the gob-exec runner";
 
   // rng
+  may rng at "crates/grimble-bind/src/tickets.rs::tests.event_sourced" | "crates/grimble-bind/tests/it/accept_hygiene.rs::with_open_ledger_ref" because="the two fixture builders commit ticket events with gob_git::Repo::commit_paths (tickets.rs:294, accept_hygiene.rs:325), whose compare-and-swap loop backs off with gob-time full_jitter (gob-git ledger.rs:40-42, gob-time backoff.rs:20), which seeds RandomState";
   may rng at "crates/grimble/src/ack.rs" because="reached through gob-time retry jitter in the ack path; no RandomState in grimble itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 
   // stdio

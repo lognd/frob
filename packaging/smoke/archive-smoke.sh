@@ -30,7 +30,13 @@ mkdir "$work/unpacked"
 case "$archive" in
     *.tar.xz) tar -xJf "$archive" -C "$work/unpacked" ;;
     # Git Bash has no unzip; the runners' python reads zips everywhere.
-    *.zip) "$(command -v python3 || command -v python)" -m zipfile -e "$archive" "$work/unpacked" ;;
+    *.zip)
+        if command -v python3 >/dev/null 2>&1; then
+            python3 -m zipfile -e "$archive" "$work/unpacked"
+        else
+            python -m zipfile -e "$archive" "$work/unpacked"
+        fi
+        ;;
     *) log "unknown archive type: $archive"; exit 1 ;;
 esac
 exe="$(find "$work/unpacked" \( -name "$product" -o -name "$product.exe" \) -type f | head -n 1)"
@@ -44,7 +50,7 @@ for other in frob grimble crunk fake-sibling; do
     fi
 done
 case "$product" in
-    frob) "$here/fixture-loop.sh" "$(dirname "$exe")" "$want" ;;
+    frob) sh "$here/fixture-loop.sh" "$(dirname "$exe")" "$want" ;;
     grimble | crunk)
         got="$("$exe" --version | tr -d '\r')"
         log "$got"

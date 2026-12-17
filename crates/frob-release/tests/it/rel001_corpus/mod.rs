@@ -25,7 +25,7 @@ pub fn author() -> (String, String) {
     ("Test".to_owned(), "test@example.com".to_owned())
 }
 
-pub fn fixture() -> (tempfile::TempDir, Repo) {
+pub fn rel001_fixture() -> (tempfile::TempDir, Repo) {
     let dir = tempfile::tempdir().unwrap();
     let repo = Repo::init(dir.path()).unwrap();
     fs::write(repo.git_dir().join("HEAD"), "ref: refs/heads/main\n").unwrap();
@@ -64,7 +64,7 @@ pub fn recorded(version: &str, commit: Oid, tags: Vec<TagRecord>) -> CutData {
 
 pub fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/frob-release/src/rel001.rs::evaluate
-    let (_d, repo) = fixture();
+    let (_d, repo) = rel001_fixture();
     let mut head = None;
     let mut cuts: Vec<CutData> = Vec::new();
     for line in case.text.lines().filter(|l| !l.trim().is_empty()) {

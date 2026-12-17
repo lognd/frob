@@ -26,6 +26,7 @@ extend node crunk {
 
   // ffi
   may ffi at "crates/{crunk-check,crunk-gallery,crunk-ingest,crunk-spec,crunk-tailwind,crunk-tokens,crunk}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/crunk/tests/it/parity.rs::run_corpus" because="`observe(..)` (parity.rs:45) runs the real crunk in process through gob_cli::run_for_test, and crunk reads the corpus files through the gob-fs capped open, which sets O_NONBLOCK (gob-fs ensure.rs:161)";
   may ffi at "crates/crunk-check/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 
   // fs.read

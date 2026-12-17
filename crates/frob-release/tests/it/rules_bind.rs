@@ -37,7 +37,7 @@ fn bind_yields_one_rule_per_declared_rule() {
 // frob:tests crates/frob-release/src/rel001.rs::recorded_cuts
 #[test]
 fn a_ledger_with_no_tip_records_no_cuts() {
-    let (_d, repo) = crate::rel001_corpus::fixture();
+    let (_d, repo) = crate::rel001_corpus::rel001_fixture();
     let ledger = frob_ledger::Ledger::open(
         repo,
         frob_ledger::LedgerConfig::default(),

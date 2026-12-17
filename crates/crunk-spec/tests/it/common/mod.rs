@@ -24,7 +24,7 @@ pub fn load(text: &str) -> Result<DesignSpec, SpecError> {
 }
 
 /// Parse `text`, panicking with the error when it is invalid.
-pub fn ok(text: &str) -> DesignSpec {
+pub fn valid_spec(text: &str) -> DesignSpec {
     load(text).unwrap_or_else(|e| panic!("expected a valid spec, got: {e}"))
 }
 

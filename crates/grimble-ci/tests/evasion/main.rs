@@ -127,7 +127,7 @@ fn judge(ex: &Example, text: &str) -> Outcome {
     let extra = support::extras(&ex.config);
     let mut repo: Vec<(&str, &str)> = vec![(ex.path.as_str(), text)];
     repo.extend(extra.iter().map(|(p, t)| (*p, t.as_str())));
-    let report = support::run(&repo, &support::config_of(&ex.config));
+    let report = support::analyze_repo(&repo, &support::config_of(&ex.config));
     outcome_of(&report.findings, ex.rule)
 }
 

@@ -7,12 +7,12 @@ use frob_release::adopt::{AdoptError, resolve};
 use frob_release::rel001::evaluate;
 
 use crate::rel001_corpus;
-use rel001_corpus::{commit, fixture, tag};
+use rel001_corpus::{commit, rel001_fixture, tag};
 
 #[test]
 fn hand_made_annotated_and_lightweight_tags_resolve_to_the_cut_they_would_have_recorded() {
     // frob:tests crates/frob-release/src/adopt.rs::resolve
-    let (dir, repo) = fixture();
+    let (dir, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     let annotated = tag(&repo, "frob-v0.0.1", c);
     fs::create_dir_all(repo.git_dir().join("refs/tags")).unwrap();
@@ -47,7 +47,7 @@ fn a_missing_tag_is_refused_naming_every_missing_tag() {
     // frob:tests crates/frob-release/src/adopt.rs::resolve
     // frob:tests crates/frob-release/src/adopt.rs::AdoptError.is_refusal
     // frob:tests crates/frob-release/src/adopt.rs::AdoptError.remedy
-    let (dir, repo) = fixture();
+    let (dir, repo) = rel001_fixture();
     let c = commit(&repo, "0.0.1");
     tag(&repo, "frob-v0.0.1", c);
     let err = resolve(dir.path(), "0.0.1").unwrap_err();
@@ -67,7 +67,7 @@ fn a_missing_tag_is_refused_naming_every_missing_tag() {
 #[test]
 fn a_bad_version_is_refused() {
     // frob:tests crates/frob-release/src/adopt.rs::resolve
-    let (dir, _repo) = fixture();
+    let (dir, _repo) = rel001_fixture();
     let err = resolve(dir.path(), "v0.0.1").unwrap_err();
     assert!(matches!(err, AdoptError::InvalidVersion(_)), "{err}");
 }

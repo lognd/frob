@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use grimble_ci::{CiConfig, CiInput, analyze};
 
 /// Analyze an in-memory repository of `(path, text)` pairs.
-pub fn run(repo: &[(&str, &str)], config: &CiConfig) -> grimble_ci::CiReport {
+pub fn analyze_repo(repo: &[(&str, &str)], config: &CiConfig) -> grimble_ci::CiReport {
     let files: Vec<String> = repo.iter().map(|(p, _)| (*p).to_owned()).collect();
     let map: BTreeMap<&str, &str> = repo.iter().copied().collect();
     let read = |p: &str| map.get(p).map(|t| (*t).to_owned());
