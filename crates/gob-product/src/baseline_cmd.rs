@@ -189,11 +189,7 @@ macro_rules! baseline_verbs {
 
         /// Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket.
         #[derive(Debug, Clone, Default, gob_cli::Command)]
-        #[command(
-                                    verb = "baseline adopt",
-                                    product = $product,
-                                    exits(ok, refused, usage, internal)
-                                )]
+        #[command(verb = "baseline adopt", product = $product, exits(ok, refused, usage, internal))]
         pub struct BaselineAdopt {
             rule: String,
             reason: String,
@@ -202,12 +198,8 @@ macro_rules! baseline_verbs {
 
         /// Remove baseline keys whose finding no longer occurs, judged by one full unscoped check.
         #[derive(Debug, Clone, Default, gob_cli::Command)]
-        #[command(
-                                    verb = "baseline prune",
-                                    product = $product,
-                                    idempotent = true,
-                                    exits(ok, refused, usage, internal)
-                                )]
+        #[rustfmt::skip]
+        #[command(verb = "baseline prune", product = $product, idempotent = true, exits(ok, refused, usage, internal))]
         pub struct BaselinePrune;
 
         impl Command for BaselineAdopt {
