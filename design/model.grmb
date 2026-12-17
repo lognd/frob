@@ -11,6 +11,7 @@ node crunk : trusted {
   clearance Internal;
   owns "crates/crunk-*/**";
   owns "crates/crunk/**";
+  surface "crates/crunk*/src/**";
   accept CAP001 for env.read at "crates/crunk-ingest/src/html.rs::ingest" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-12 because="`cache.get_artifact(..)` (html.rs:117) is matched by name to gob-cli env.rs:49 `std::env::var_os` over an unresolved edge; ingest reads no environment variable at run time" reason="unresolved-edge";
   accept CAP001 for env.read at "crates/crunk-ingest/src/jsx/mod.rs::parse_jsx_source" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-12 because="`SymbolGraph::from_files(..)` (mod.rs:143) is matched by name to gob-cli env.rs:49 `std::env::var_os` over an unresolved edge; parse_jsx_source reads no environment variable at run time" reason="unresolved-edge";
   accept CAP001 for env.read at "crates/crunk-ingest/src/jsx/project.rs::ingest" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-12 because="`cache.get_artifact(..)` (project.rs:215) is matched by name to gob-cli env.rs:49 `std::env::var_os` over an unresolved edge; ingest reads no environment variable at run time" reason="unresolved-edge";
@@ -84,6 +85,7 @@ node gob : trusted {
   kind component;
   clearance Internal;
   owns "crates/gob-*/**";
+  surface "crates/gob-*/src/**";
 }
 
 /// The design goblin.
@@ -92,6 +94,7 @@ node grimble : trusted {
   clearance Internal;
   owns "crates/grimble-*/**";
   owns "crates/grimble/**";
+  surface "crates/grimble*/src/**";
   accept CAP001 for process.spawn at "crates/grimble/src/rule_cmd.rs" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-03-12 because="the `gob_product::rule_verbs!` expansion (rule_cmd.rs:10) calls `.push(..)` on a plain vector, which is matched by name to `Command::new` in the gob-exec runner (runner.rs:387, 486, 535) over an unresolved edge; the expansion (gob-product rule_cmd.rs) only registers the rule verbs and spawns nothing. The file is one module-level macro call with no enclosing symbol, so the pin stays on the file" reason="unresolved-edge";
   accept CAP001 for thread at "crates/grimble/src/rule_cmd.rs" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-03-12 because="the `gob_product::rule_verbs!` expansion (rule_cmd.rs:10) calls `.push(..)` on a plain vector, which is matched by name to the gob-exec runner output thread (runner.rs:577) over an unresolved edge; the expansion starts no thread. The file is one module-level macro call with no enclosing symbol, so the pin stays on the file" reason="unresolved-edge";
 }
@@ -101,6 +104,7 @@ node gob_tools : trusted {
   kind component;
   clearance Internal;
   owns "crates/gob-dev/**";
+  surface "crates/gob-dev/src/**";
   accept CAP001 for net.connect at "crates/gob-dev/src/ci.rs::run" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-26 because="`exec.run(root, step)` (ci.rs:1217) on a `&dyn StepRunner` is matched by name to a network `.run` over an unresolved edge; both runners spawn processes and open no socket in process: ExecRunner runs the step locally and GowayRunner offloads it to a remote host through the goway tool" reason="unresolved-edge";
 }
 

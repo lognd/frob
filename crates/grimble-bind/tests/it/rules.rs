@@ -249,6 +249,17 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         };
         write(root, "jobs/run.py", call);
     }
+    if has("seamab") {
+        write(root, "a/__init__.py", "");
+        write(
+            root,
+            "a/run.py",
+            "from b.api import route\n\n\ndef run():\n    return route()\n",
+        );
+        write(root, "b/__init__.py", "");
+        write(root, "b/api.py", "def route():\n    return 1\n");
+        write(root, "b/inner.py", "def helper():\n    return 1\n");
+    }
     if has("grants") {
         write(
             root,

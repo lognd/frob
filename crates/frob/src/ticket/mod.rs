@@ -9,10 +9,10 @@
 pub mod branch_cmd;
 pub mod doctor_cmd;
 pub mod doctor_gate;
-pub mod new_gate;
 pub mod fragment_cmd;
 pub mod merge_cmd;
 pub mod migrate_cmd;
+pub mod new_gate;
 pub mod proposals_accept;
 pub mod proposals_cmd;
 pub mod read;

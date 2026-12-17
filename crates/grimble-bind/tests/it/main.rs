@@ -59,6 +59,7 @@ mod profile_config;
 mod rules;
 mod rules_bind;
 mod rust_twins_owned;
+mod seam;
 mod shrink_apply;
 mod shrink_owns;
 mod sql_classify;

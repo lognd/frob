@@ -1483,8 +1483,7 @@ fn work_shares_the_warm_primary_cache_with_the_new_worktree() {
     assert_eq!(hit.as_deref(), Some(&b"warm"[..]));
 }
 
-const ORPHAN_TOML: &str =
-    "[tickets]\nref = \"refs/heads/main\"\nref_mode = \"orphan\"\nbranch = \"frob-tickets\"\n[pm]\nready_requires = []\n";
+const ORPHAN_TOML: &str = "[tickets]\nref = \"refs/heads/main\"\nref_mode = \"orphan\"\nbranch = \"frob-tickets\"\n[pm]\nready_requires = []\n";
 
 /// Run `git` with `args` in `dir`, panicking on failure, and return trimmed stdout.
 fn git_in(dir: &Path, args: &[&str]) -> String {

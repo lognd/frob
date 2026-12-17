@@ -315,6 +315,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -326,7 +327,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         ),
         EntityKind::Flow => matches!(
             key,
-            "sends" | "returns" | "rate" | "age" | "size" | "transport" | "critical"
+            "sends" | "returns" | "only" | "rate" | "age" | "size" | "transport" | "critical"
         ),
         EntityKind::Contract => matches!(key, "shape" | "versioning" | "critical"),
         EntityKind::Claim => matches!(
@@ -363,6 +364,7 @@ fn is_list(key: &str) -> bool {
             | "provides"
             | "exempt"
             | "surface"
+            | "only"
             | "evidence"
             | "alias"
             | "renamed_from"
@@ -1915,6 +1917,7 @@ impl<'a> Checker<'a> {
         reason = "a flat dispatch with one arm per clause kind (grmb-spec 4 and 11)"
     )]
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+    // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
         match &c.kind {
@@ -1923,6 +1926,11 @@ impl<'a> Checker<'a> {
             | ClauseKind::Shape(s)
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
+            }
+            ClauseKind::Only(v) => {
+                for s in v {
+                    self.selector(rec, s, anchor);
+                }
             }
             // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
             ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {

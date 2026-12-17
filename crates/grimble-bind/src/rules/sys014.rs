@@ -1,18 +1,18 @@
-//! SYS014: A public symbol reached from another node that its node surface does not select.
+//! SYS014: A crossing edge targets a unit outside the allowed surface of its flow.
 
-// frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 
 use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::BindHost;
 
-/// A public symbol reached from another node that its node surface does not select.
+/// A crossing edge targets a unit outside the allowed surface of its flow.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "SYS014",
-    slug = "public-outside-surface",
+    slug = "sys-outside-surface",
     severity = Error,
-    polarity = Pminus,
+    polarity = Pplus,
     must_measure = false,
     scope = Repo,
     fix = Manual,

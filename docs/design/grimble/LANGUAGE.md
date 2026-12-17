@@ -110,7 +110,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `via` | the provider a use must go through; on a boundary (planned), the enforcer | adopted on grants; boundary position planned | B fail on a grant (read as a location); CP: B pass, R weak | [CAP 5.3](capabilities.md), [BD 4](boundaries.md) |
 | `offers` | names the sanctioned wrapper for an effect (and, in a distributed stack, a dimension value) | adopted; was `provides` | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
 | `policy`, `use` | a named bundle of grants; include it (also the file include) | adopted | B pass | [grmb-lexical 3.2](grmb-lexical.md) |
-| `surface` | intended public API | adopted; read by SYS014 `public-outside-surface` | B pass; R `api` | [LA 5.1](language-audit.md) |
+| `surface` | intended public API; the allowed surface of every inbound flow that writes no `only` | adopted; read by SYS014 `sys-outside-surface` and FLOW009 | B pass; R `api` | [LA 5.1](language-audit.md) |
 | `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
 | `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
 | `transport` | flow annotation no rule reads yet | adopted (`transport` kept only if LK reads it; `growth`, `fanout`, `condition`, `utilization` deleted, reserved-words.md RW1 and RW2) | B unverifiable | [LA 5.1](language-audit.md) |
@@ -366,7 +366,10 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | PLAN066 `plan-check-then-act`, PLAN067 `plan-exclusive-shape`, PLAN068 `plan-overlapping-repeat` | [CC 4.2](concurrency.md) | planned |
 | PLAN070 `plan-check-unit-unclear` | [CP 8.4](code-proofs.md) | not created: it is FLOW005 ([BD 13](boundaries.md)) |
 | SYS001 to SYS013 | [binding-rules](binding-rules.md) | adopted |
-| SYS014 | [binding](binding.md) 11.3 | implemented (`public-outside-surface`, reserved-words.md RW4) |
+| SYS014 | [flows-v2](flows-v2.md) 5.1 | implemented (`sys-outside-surface`: a crossing edge outside the allowed surface, route line first; language-v2 L5) |
+| FLOW008 | [flows-v2](flows-v2.md) 5.1 | implemented for the `surface` kind (an unused `only` operand; Error until the warning level exists); `budget`, `outage`, `ships` kinds wait for L11 to L13 |
+| FLOW009 | [flows-v2](flows-v2.md) 5.1 | implemented (`flow-surface-missing`) |
+| `only SEL {, SEL}` (flow clause) | [flows-v2](flows-v2.md) 3.1 | implemented (selector form); the slot form `only (slot=V)` is refused as not built (L10) |
 | SYS015, SYS016 | [grmb-rules 16.3](grmb-rules.md) | adopted |
 | AMB001, AMB003, AMB004, AMB005, AMB007, AMB008, AMB009 (AMB002, AMB006 retired) | [grmb-rules 16.4](grmb-rules.md) | adopted |
 | FLOW001 `flow-label-closure`, FLOW002 `flow-unendorsed`, FLOW003 `flow-no-rate` | none: generated pages only; described in [LA 1](language-audit.md) | adopted; owning page open |

@@ -42,6 +42,23 @@ pub(crate) struct CrossingTable {
     open: BTreeSet<String>,
     /// True when an edge starts in code owned at May only: any subject could be it.
     open_any: bool,
+    /// Every edge between two Must-owned nodes (a different pair of owners), for the seam rules.
+    pub(crate) edges: Vec<SeamEdge>,
+}
+
+/// One import or call edge between two different nodes, kept for SYS014 and FLOW008 (language-v2 L5).
+#[derive(Debug)]
+pub(crate) struct SeamEdge {
+    /// The owner of the referring unit.
+    pub from_owner: String,
+    /// The owner of the target unit.
+    pub to_owner: String,
+    /// The target unit.
+    pub to: gob_symbols::Symref,
+    /// True when the edge is Must; a May edge only names a candidate target.
+    pub must: bool,
+    /// `path:line: from -> to`.
+    pub site: String,
 }
 
 impl CrossingTable {
@@ -110,9 +127,16 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
                 if a == &b {
                     continue;
                 }
+                let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
+                let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
+                t.edges.push(SeamEdge {
+                    from_owner: a.clone(),
+                    to_owner: b.clone(),
+                    to: to.clone(),
+                    must: edge.status == EdgeStatus::Must,
+                    site: site.clone(),
+                });
                 if edge.status == EdgeStatus::Must {
-                    let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
-                    let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
                     t.must.entry((a.clone(), b)).or_default().insert(site);
                 } else {
                     t.open_from(&from);
@@ -187,6 +211,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     let table = build(cx);
     flow006(cx, &table, out);
     flow007(cx, &table, out);
+    crate::seam::evaluate(cx, &table, out);
 }
 
 /// FLOW006 over every flow between two nodes that own code.

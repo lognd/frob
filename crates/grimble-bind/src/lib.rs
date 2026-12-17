@@ -63,6 +63,7 @@ pub mod eval;
 pub mod flow_ends;
 pub mod host;
 pub mod rules;
+pub mod seam;
 pub mod types;
 pub mod vmodel_status;
 
@@ -178,7 +179,9 @@ fn inapplicable_verdicts(
         ("SYS011", eval::sys011_inapplicable(model)),
         ("SYS012", caps::sys012_inapplicable(model)),
         ("SYS013", edges::sys013_inapplicable(model, graph)),
-        ("SYS014", edges::sys014_inapplicable(model, graph)),
+        ("SYS014", seam::sys014_inapplicable(model, graph)),
+        ("FLOW008", seam::seam_inapplicable(model)),
+        ("FLOW009", seam::seam_inapplicable(model)),
         ("FLOW018", flow_ends::flow018_inapplicable(model)),
         ("FLOW006", crossing::flow006_inapplicable(model)),
         ("FLOW007", crossing::flow007_inapplicable(model)),

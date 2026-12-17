@@ -1,0 +1,1 @@
+grimble: language-v2 L5: `only SEL, ...;` on a flow is read; SYS014 sys-outside-surface (a crossing edge outside the allowed surface, with the legal route first), FLOW009 flow-surface-missing and FLOW008 flow-slack (an unused `only` operand); this repository's model declares a `surface` on gob, crunk, grimble and gob_tools (ticket 01MA2PV2Y2V9H62AHATBXQZN6Z).

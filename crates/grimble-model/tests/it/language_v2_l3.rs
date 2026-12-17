@@ -36,7 +36,7 @@ fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
     let cases = [
         ("key \"k1\";", "L10"),
         ("ships with b;", "L13"),
-        ("only a.x, (slot=\"v\");", "L5"),
+        ("only a.x, (slot=\"v\");", "L10"),
         ("offers latency = 5;", "DS"),
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),

@@ -8,3 +8,5 @@ owner crates/gob-walk/src/lib.rs::walk must:node/gob
 owner crates/frob-ledger/src/lib.rs must:node/frob
 finding FLOW006 error ~f_walk
 finding FLOW006 error ~f_sibling
+finding FLOW009 error ~f_walk
+finding FLOW009 error ~f_sibling

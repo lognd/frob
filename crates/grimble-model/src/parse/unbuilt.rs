@@ -93,10 +93,6 @@ impl Parser<'_> {
                 self.ref_list("a node name")?;
                 ("ships with", "L13")
             }
-            "only" => {
-                self.only_parts()?;
-                ("only", "L5")
-            }
             "needs" => {
                 self.dimension_ref()?;
                 if !(self.eat_p(Punct::Ge) || self.eat_p(Punct::Eq) || self.eat_p(Punct::Le)) {
@@ -115,10 +111,24 @@ impl Parser<'_> {
         Ok(self.unbuilt(from, slice.0, slice.1))
     }
 
+    /// `only SEL {, SEL};` is read (slice L5); a `(slot=value)` part is the grant slot form of L10 and
+    /// keeps the whole clause as refused text (cursor after `only`).
+    // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+    pub(super) fn only_clause(&mut self, from: usize) -> PResult<ClauseKind> {
+        let mut sels = Vec::new();
+        let mut slots = false;
+        self.only_parts(&mut sels, &mut slots)?;
+        if slots {
+            return Ok(self.unbuilt(from, "only", "L10"));
+        }
+        Ok(ClauseKind::Only(sels))
+    }
+
     /// `part {, part}` of an `only` clause: a selector or `(slot=value, ...)`.
-    fn only_parts(&mut self) -> PResult<()> {
+    fn only_parts(&mut self, sels: &mut Vec<crate::ast::Sel>, slots: &mut bool) -> PResult<()> {
         loop {
             if self.eat_p(Punct::LParen) {
+                *slots = true;
                 loop {
                     self.any_ident("a slot name")?;
                     self.expect_p(Punct::Eq)?;
@@ -132,7 +142,7 @@ impl Parser<'_> {
                 self.stop_at_comma = true;
                 let sel = self.selector();
                 self.stop_at_comma = false;
-                sel?;
+                sels.push(sel?);
             }
             if !self.eat_p(Punct::Comma) {
                 return Ok(());

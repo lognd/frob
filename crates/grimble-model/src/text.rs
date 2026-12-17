@@ -182,6 +182,7 @@ fn is_bare_atom(a: &str) -> bool {
 /// The clause keyword used for anchors and ordering.
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
@@ -192,6 +193,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Clearance(_) => "clearance",
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
+        ClauseKind::Only(_) => "only",
         ClauseKind::May(_) => "may",
         ClauseKind::Forbid(_) => "forbid",
         ClauseKind::Use(_) => "use",
@@ -234,6 +236,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 /// The canonical order rank of a clause (grmb-spec 9.3 item 3, extended to every clause).
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
@@ -245,6 +248,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
         ClauseKind::Surface(_) => 5,
+        ClauseKind::Only(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,
@@ -356,6 +360,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 #[allow(clippy::too_many_lines)] // one arm per clause kind; splitting hurts readability
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
         ClauseKind::Alias(i) => format!("alias {}", i.written()),
@@ -369,6 +374,10 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Clearance(i) => format!("clearance {}", i.written()),
         ClauseKind::Owns(s) => format!("owns {}", selector_text(s)),
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),
+        ClauseKind::Only(v) => format!(
+            "only {}",
+            v.iter().map(selector_text).collect::<Vec<_>>().join(", ")
+        ),
         ClauseKind::May(m) => {
             let mut out = format!("may {}", m.atom.written());
             out.push_str(&grant_args_text(&m.args, &m.slots));

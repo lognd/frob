@@ -463,6 +463,8 @@ pub enum ClauseKind {
     Owns(Sel),
     /// `surface SEL;`
     Surface(Sel),
+    /// `only SEL {, SEL};` on a flow: the units of the object node the subject may touch (language-v2 L5).
+    Only(Vec<Sel>),
     /// `may ...;`
     May(May),
     /// `never uses ATOM [except ...] [at SEL];`: the enclosing item never uses the atom.

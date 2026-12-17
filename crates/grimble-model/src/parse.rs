@@ -1442,7 +1442,8 @@ impl Parser<'_> {
             "may" => self.may(from)?,
             "use" => ClauseKind::Use(self.name("a policy name")?),
             "offers" => self.offers(from)?,
-            "key" | "ships" | "only" | "needs" => self.node_unbuilt(word, from)?,
+            "key" | "ships" | "needs" => self.node_unbuilt(word, from)?,
+            "only" => self.only_clause(from)?,
             "exempt" => {
                 let atom = self.atom()?;
                 if self.at_kw("for") {

@@ -501,6 +501,10 @@ pub struct Entity {
     /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
     // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
     pub surface: Vec<Selector>,
+    /// A flow's `only SEL, ...;` selectors: the units of its object node the subject may touch (SYS014, language-v2 L5); empty when none is written.
+    pub only: Vec<Selector>,
+    /// The text of each `surface` and `only` operand as written, in the order of `surface` then `only`.
+    pub seam_text: SeamText,
     /// A `critical;` clause is written (artifact, claim, flow, contract): evidence-strength.md 5.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub critical: bool,
@@ -527,6 +531,15 @@ pub struct FlowContract {
     pub anchor: String,
     /// The contract's `versioning compat=` value, when written.
     pub compat: Option<String>,
+}
+
+/// The source text of the `surface` and `only` operands of an entity (flow messages print them).
+#[derive(Debug, Clone, Default)]
+pub struct SeamText {
+    /// `surface` operands, in order.
+    pub surface: Vec<String>,
+    /// `only` operands, in order.
+    pub only: Vec<String>,
 }
 
 impl Entity {
@@ -721,6 +734,7 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
 
 /// Add the binding facts of one AST clause to `ent`.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -784,11 +798,27 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             }
         },
         ClauseKind::Surface(s) => match &s.parsed {
-            Ok(sel) => ent.surface.push(sel.clone()),
+            Ok(sel) => {
+                ent.surface.push(sel.clone());
+                ent.seam_text.surface.push(s.text.trim().to_owned());
+            }
             Err(_) => {
                 tracing::debug!(entity = %ent.anchor, "surface selector did not parse; clause skipped");
             }
         },
+        ClauseKind::Only(v) => {
+            for s in v {
+                match &s.parsed {
+                    Ok(sel) => {
+                        ent.only.push(sel.clone());
+                        ent.seam_text.only.push(s.text.trim().to_owned());
+                    }
+                    Err(_) => {
+                        tracing::debug!(entity = %ent.anchor, "only selector did not parse; operand skipped");
+                    }
+                }
+            }
+        }
         ClauseKind::Ref(s) => push(ent, Role::Ref, None, Some(s.value.clone())),
         ClauseKind::Kind(k) if k.text == "external" => ent.external = true,
         ClauseKind::Kind(k) if k.text == "test" && ent.kind == EntityKind::Node => {
@@ -903,6 +933,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 never: None,
                 noflow: None,
                 surface: Vec::new(),
+                only: Vec::new(),
+                seam_text: SeamText::default(),
                 critical: false,
             });
         if let Header::Node { trust: Some(t) } = &e.header {
