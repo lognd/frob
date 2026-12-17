@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 31ad512373, ab5858c9df (docs: fix inbound links after moving contributor and migration pages). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:18Z"
+actor = "lognd"
+rev = 1
