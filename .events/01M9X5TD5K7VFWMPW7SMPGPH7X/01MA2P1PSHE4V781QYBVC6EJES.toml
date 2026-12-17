@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 2ef1a3fd93, 39abf1a121, 2c74e16616, bcb2c1d171 (docs: regenerate reference pages (accept reason=, EXC016) (ticket 01M9X5TD5K7VFWMPW7SMPGPH). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:46Z"
+actor = "lognd"
+rev = 1
