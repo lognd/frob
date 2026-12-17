@@ -2,7 +2,8 @@
 id = "01M9X0DKYM1R2VJ2RW1RZHCXAC"
 title = "grimble evidence: slice 1 evidence must resolve to a real test unit (VMOD014)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 reporter = "lognd"
