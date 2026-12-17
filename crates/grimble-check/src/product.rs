@@ -1159,7 +1159,10 @@ impl Product for Grimble {
                 .or_default() += 1;
         }
         let table = GrimbleTable::load(&cx.core.root)?;
-        let overrides = RuleOverrides::load(&cx.core.root, cx.core.text("grimble.toml"))?;
+        let overrides = RuleOverrides::load(
+            &cx.core.root,
+            cx.core.text(&gob_config::config_file_name(&cx.core.root, "grimble")),
+        )?;
         for nested in crate::config::nested_roots(&cx.core.root)? {
             tracing::info!(dir = ?nested, "nested grimble.toml is a separate project; check it with its own root");
         }

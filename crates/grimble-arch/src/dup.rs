@@ -891,11 +891,11 @@ mod tests {
         }
     }
 
-    /// The `dup_min_tokens` the repository's own `grimble.toml` ships.
+    /// The `dup_min_tokens` the repository's own `frob.toml` ships.
     // frob:ticket 01M97P01DY9MHFJ3Q15N3V7C0Z
     fn shipped_min_tokens() -> usize {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let config = std::fs::read_to_string(root.join("grimble.toml")).expect("grimble.toml");
+        let config = std::fs::read_to_string(root.join("frob.toml")).expect("frob.toml");
         let line = config
             .lines()
             .find(|l| l.trim_start().starts_with("dup_min_tokens"))

@@ -232,7 +232,8 @@ fn repo_runner(case: &Case) -> Vec<Finding> {
 fn sib_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
-    write_file(root, "grimble.toml", "");
+    write_file(root, "frob.toml", "[grimble]\nmodels = [\"m.grmb\"]\n");
+    write_file(root, "m.grmb", "node x {}\n");
     write_file(root, ".fake-sibling", &case.text);
     write_file(root, "a.txt", "aaa\n");
     let opts = CheckOptions {

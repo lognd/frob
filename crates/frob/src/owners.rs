@@ -1,4 +1,4 @@
-//! The owner table `owners.toml` at the repository root, read for `ticket show` and `find`.
+//! The `[[owner]]` table of `frob.toml`, read for `ticket show` and `find`.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 
 use std::path::Path;
@@ -6,36 +6,64 @@ use std::path::Path;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// One capability row of `owners.toml`.
+/// A third-party crate only the owner may depend on, and the grandfathered other users.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Ban {
+    /// The banned crate (`name*` is a family).
+    #[serde(rename = "crate")]
+    pub krate: String,
+    /// Workspace crates still using it.
+    pub allowed: Vec<String>,
+}
+
+/// One capability row of `[[owner]]` in `frob.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct OwnerRow {
     /// Words a ticket title is matched against.
     pub capability: String,
     /// Crates that may define the fn patterns and use the banned crates.
     pub owners: Vec<String>,
+    /// Third-party crates only an owner may depend on.
+    #[serde(default)]
+    pub bans: Vec<Ban>,
     /// Fn names (`*` wildcard) only an owner may define.
     #[serde(default)]
     pub fn_patterns: Vec<String>,
+    /// `crate::fn` definitions outside the owner that exist today.
+    #[serde(default)]
+    pub fn_allowed: Vec<String>,
 }
 
-#[derive(Deserialize)]
-struct Table {
-    owner: Vec<OwnerRow>,
-}
-
-/// Every row of `<root>/owners.toml`; empty when the file is absent or malformed.
-// frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
-pub fn load(root: &Path) -> Vec<OwnerRow> {
-    let Ok(text) = std::fs::read_to_string(root.join("owners.toml")) else {
-        return Vec::new();
+/// The `[[owner]]` rows of `doc`; empty when the table is absent.
+///
+/// # Errors
+///
+/// `Invalid` naming the row problem (unknown field, wrong type) so a typo fails closed.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+pub fn from_document(doc: &gob_config::ConfigDocument) -> Result<Vec<OwnerRow>, gob_config::ConfigError> {
+    let Some(value) = doc.raw("owner") else {
+        return Ok(Vec::new());
     };
-    toml::from_str::<Table>(&text).map_or_else(
-        |e| {
-            tracing::warn!(error = %e, "owners.toml does not parse");
-            Vec::new()
-        },
-        |t| t.owner,
-    )
+    value
+        .clone()
+        .try_into::<Vec<OwnerRow>>()
+        .map_err(|e| gob_config::ConfigError::Invalid {
+            table: "owner".to_owned(),
+            message: e.to_string(),
+        })
+}
+
+/// Every `[[owner]]` row of `<root>/frob.toml`; empty when the file is absent or the table malformed.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+pub fn load(root: &Path) -> Vec<OwnerRow> {
+    let rows = gob_config::ConfigDocument::read(root, crate::PRODUCT)
+        .and_then(|doc| from_document(&doc));
+    rows.unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "[[owner]] does not load");
+        Vec::new()
+    })
 }
 
 /// Lowercased alphanumeric words of `text`.
@@ -87,6 +115,8 @@ mod tests {
             capability: cap.into(),
             owners: vec!["gob-time".into()],
             fn_patterns: vec![],
+            bans: vec![],
+            fn_allowed: vec![],
         }
     }
 

@@ -67,7 +67,11 @@ impl Located {
 }
 
 /// A config failure as a refusal naming the file to fix.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
 pub(crate) fn config_refusal(e: &ConfigError) -> CliError {
+    if let ConfigError::OldFile { .. } = e {
+        return CliError::Usage(e.to_string());
+    }
     Refusal::new("E-CONFIG", RefusalClass::GuardNeedsAction, e.to_string())
         .with_remedy("fix frob.toml as described, then rerun")
         .into()

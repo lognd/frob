@@ -217,7 +217,6 @@ fn the_config_files_the_sibling_inits_scaffold_are_not_counted_as_opaque() {
     let root = dir.path();
     write(root, "frob.toml", b"# frob config\n");
     write(root, "crunk.toml", b"# crunk config\n");
-    write(root, "grimble.toml", b"# grimble config\n");
     write(root, "package.json", b"{\"name\": \"x\"}\n");
     write(root, "a.py", b"def f():\n    return 1\n");
     let report = run(root, &options()).expect("run");

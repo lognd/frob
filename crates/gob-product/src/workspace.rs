@@ -16,11 +16,16 @@ pub const CODE_NO_CONFIG: &str = "E-NO-CONFIG";
 const NO_CONFIG_VERBS: &[&str] = &["doctor", "schema"];
 
 /// The nearest ancestor of `cwd` holding `<product>.toml` or a `.git` entry, else `cwd`.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
 pub fn locate_root(product: &str, cwd: &Path) -> PathBuf {
     let config = format!("{product}.toml");
-    let found = cwd
-        .ancestors()
-        .find(|d| d.join(&config).is_file() || d.join(".git").exists());
+    // grimble also reads the host `frob.toml` (config-consolidation.md 4.1).
+    let host = (product == "grimble").then_some("frob.toml");
+    let found = cwd.ancestors().find(|d| {
+        d.join(&config).is_file()
+            || host.is_some_and(|h| d.join(h).is_file())
+            || d.join(".git").exists()
+    });
     let root = found.unwrap_or(cwd).to_path_buf();
     tracing::debug!(root = ?root, "repository root located");
     root
@@ -88,7 +93,12 @@ pub fn require_untracked_state(root: &Path) -> Result<(), CliError> {
 }
 
 /// A config failure as a refusal naming the file to fix.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
 pub fn config_refusal(product: &str, e: &ConfigError) -> CliError {
+    if let ConfigError::OldFile { .. } = e {
+        tracing::warn!("E-CONFIG-OLD-FILE: old-layout file present");
+        return CliError::Usage(e.to_string());
+    }
     Refusal::new("E-CONFIG", RefusalClass::GuardNeedsAction, e.to_string())
         // Decision (~ZM895NQ): text; "fix the file as described" is an edit, not a command.
         .with_remedy(format!("fix {product}.toml as described, then rerun"))

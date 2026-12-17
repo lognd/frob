@@ -307,10 +307,9 @@ fn the_configured_ledger_dir_is_frob_owned_and_nothing_else_moves() {
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
-        "grimble.toml",
-        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+        "frob.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n[tickets]\ndir = \"work/items\"\n",
     );
-    write(dir.path(), "frob.toml", "[tickets]\ndir = \"work/items\"\n");
     write(
         dir.path(),
         "design/m.grmb",

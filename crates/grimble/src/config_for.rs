@@ -167,7 +167,7 @@ impl ConfigFor {
                 Shown::of(&root)
             )));
         };
-        let config_file = format!("{PRODUCT}.toml");
+        let config_file = gob_config::config_file_name(&root, PRODUCT);
         let text =
             match gob_fs::read_repo_file_capped(&root, &config_file, gob_fs::MAX_CONFIG_BYTES) {
                 Ok(Some(t)) => t,
@@ -210,7 +210,7 @@ impl ConfigFor {
     /// `config diff --base REF [--head REF]`.
     fn run_diff(base: &str, head: Option<&str>, ctx: &Context) -> Outcome<ConfigData> {
         let root = locate_root(&ctx.cwd);
-        let config_file = format!("{PRODUCT}.toml");
+        let config_file = gob_config::config_file_name(&root, PRODUCT);
         let repo = gob_git::Repo::discover(&root)
             .map_err(|e| CliError::Usage(format!("config diff needs a git repository: {e}")))?;
         let at_ref = |rev: &str| -> Result<String, CliError> {

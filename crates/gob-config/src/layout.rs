@@ -202,6 +202,20 @@ pub fn detect(root: &Path) -> Layout {
     scan.layout
 }
 
+/// The old-layout files whose presence is an error now: `grimble.toml` beside a `frob.toml` (also under a workspace member) and `owners.toml`.
+///
+/// A name joins this set in the slice that deletes the file from this repository
+/// (config-consolidation.md 5.1); [`detect`] lists the rest without refusing them yet.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[must_use]
+pub fn retired(root: &Path) -> Vec<OldFile> {
+    let mut found = detect(root).old;
+    found.retain(|o| {
+        o.path == "owners.toml" || o.path.rsplit('/').next() == Some("grimble.toml")
+    });
+    found
+}
+
 /// The first host whose config file exists; `None` when none does or a candidate cannot be judged.
 // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
 fn host_of(scan: &mut Scan<'_>) -> Option<Host> {

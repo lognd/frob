@@ -40,13 +40,8 @@ fn repo(email: &str, model: &str) -> tempfile::TempDir {
     git(d, &["config", "user.name", "Me"]);
     write(
         d,
-        "grimble.toml",
-        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
-    );
-    write(
-        d,
         "frob.toml",
-        "[evidence]\nattesters = [\"me@example.com\"]\n",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n[evidence]\nattesters = [\"me@example.com\"]\n",
     );
     write(d, "design/m.grmb", model);
     write(d, "src/lib.rs", "pub fn f() {}\n");

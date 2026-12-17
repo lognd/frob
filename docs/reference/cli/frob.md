@@ -42,7 +42,7 @@
 | `doc remap` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rewrite markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `doctor` | yes | no | 0 ok, 3 refused | Report toolchain, git, cache, config and ledger health; never fails on findings. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
-| `find` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the owners.toml rows for it first, to see whether something already does it. |
+| `find` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
 | `graph affects` | yes | no | 0 ok, 2 usage, 4 internal | List the transitive dependents of a symbol, grouped by file. |
 | `graph why` | yes | no | 0 ok, 2 usage, 4 internal | Explain the bindings and acks that make a finding fire for a symbol. |
 | `init` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Write frob.toml knobs, ignore .frob/, and install the ledger merge driver; safe to repeat. |

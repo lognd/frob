@@ -1,4 +1,4 @@
-//! The owner table `owners.toml` at the repository root: one row per capability with its owner
+//! The `[[owner]]` table of `frob.toml` at the repository root: one row per capability with its owner
 //! crates, banned third-party crates and owner-only fn-name patterns.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 
@@ -14,7 +14,7 @@ pub struct Ban {
     pub allowed: Vec<String>,
 }
 
-/// One capability row of `owners.toml`.
+/// One capability row of `[[owner]]` in `frob.toml`.
 #[derive(Deserialize)]
 pub struct Row {
     pub capability: String,
@@ -37,12 +37,12 @@ pub fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Every row of `owners.toml`; panics with the parse error when the file is malformed.
+/// Every `[[owner]]` row of `frob.toml`; panics with the parse error when the file is malformed.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 pub fn load() -> Vec<Row> {
-    let text = std::fs::read_to_string(root().join("owners.toml")).expect("read owners.toml");
+    let text = std::fs::read_to_string(root().join("frob.toml")).expect("read frob.toml");
     toml::from_str::<Table>(&text)
-        .expect("owners.toml parses")
+        .expect("frob.toml [[owner]] parses")
         .owner
 }
 

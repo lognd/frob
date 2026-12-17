@@ -271,16 +271,18 @@ pub fn attesters(root: &Path) -> Vec<String> {
 ///
 /// # Errors
 ///
-/// The reason `grimble.toml` cannot be trusted.
+/// The reason the host config cannot be trusted.
 pub fn require_ledger(root: &Path) -> Result<bool, String> {
-    let text = match gob_symbols::read_manifest(&root.join("grimble.toml")) {
+    let file = gob_config::config_path(root, "grimble");
+    let name = gob_config::config_file_name(root, "grimble");
+    let text = match gob_symbols::read_manifest(&file) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(e) => return Err(format!("cannot read grimble.toml: {e}")),
+        Err(e) => return Err(format!("cannot read {name}: {e}")),
     };
     let table = text
         .parse::<toml::Table>()
-        .map_err(|e| format!("grimble.toml is not valid TOML: {e}"))?;
+        .map_err(|e| format!("{name} is not valid TOML: {e}"))?;
     match table.get("grimble").and_then(|g| g.get("require_ledger")) {
         None => Ok(false),
         Some(v) => v

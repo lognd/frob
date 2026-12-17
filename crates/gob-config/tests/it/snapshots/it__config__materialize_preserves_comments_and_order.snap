@@ -3,7 +3,7 @@ source: crates/gob-config/tests/it/config.rs
 expression: text
 ---
 # project config
-[zeta]
+[pm]
 keep = true # trailing
 
 [tickets]

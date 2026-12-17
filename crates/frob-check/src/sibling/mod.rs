@@ -59,7 +59,7 @@ pub struct Sib001;
 ///
 /// `crunk` is registered ahead of its release: it is spawned only when `crunk.toml`
 /// exists, so a repository without one sees no change.
-const SIBLINGS: &[(&str, &str)] = &[("grimble", "grimble.toml"), ("crunk", "crunk.toml")];
+const SIBLINGS: &[(&str, &str)] = &[("grimble", "frob.toml"), ("crunk", "crunk.toml")];
 
 /// A started sibling run: the product and the thread driving its process.
 struct Pending {
@@ -121,9 +121,48 @@ fn skip_reason(
     })
 }
 
-/// The root model files declared in `grimble.toml` `[grimble] models`; empty when unreadable.
+/// Whether the sibling `product` is configured at `root`: its own file exists, or (grimble) a root model declared in the host `frob.toml` `[grimble] models` exists.
+///
+/// `frob init` writes a default `[grimble]` table, so the table alone does not opt a repository in.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+fn configured(root: &Path, product: &str, config: &str) -> bool {
+    if product != "grimble" {
+        return root.join(config).is_file();
+    }
+    root.join("grimble.toml").is_file()
+        || grimble_models(root)
+            .iter()
+            .any(|m| root.join(m).is_file())
+}
+
+/// `digests` with the `frob.toml` entry replaced by a digest of only the tables `product` reads,
+/// so editing an unrelated table (`[pm]`, another product's override) keeps a sibling's cache key.
+///
+/// Unreadable or unparsable `frob.toml` keeps the whole-file digest (a wider key, never a stale hit).
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+fn digests_for_sibling(
+    root: &Path,
+    product: &str,
+    digests: &std::collections::HashMap<String, String>,
+) -> std::collections::HashMap<String, String> {
+    let mut out = digests.clone();
+    let Ok(Some(text)) = gob_fs::read_repo_file_capped(root, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
+    else {
+        return out;
+    };
+    let Ok(table) = text.parse::<toml::Table>() else {
+        return out;
+    };
+    out.remove("frob.toml");
+    let read = gob_config::tables::read_digest(&toml::Value::Table(table), product);
+    out.insert(format!("frob.toml#tables:{product}"), read);
+    out
+}
+
+/// The root model files declared in `[grimble] models` of the host config; empty when unreadable.
 fn grimble_models(root: &Path) -> Vec<String> {
-    let text = gob_fs::read_repo_file_capped(root, "grimble.toml", gob_fs::MAX_CONFIG_BYTES)
+    let file = gob_config::config_file_name(root, "grimble");
+    let text = gob_fs::read_repo_file_capped(root, &file, gob_fs::MAX_CONFIG_BYTES)
         .ok()
         .flatten()
         .unwrap_or_default();
@@ -191,7 +230,7 @@ impl Siblings {
             .clock
             .clone()
             .unwrap_or_else(|| std::sync::Arc::new(gob_time::SystemClock::pin()));
-        let tree_key = tree_key(digests, base, &clock.today().to_string());
+        let day = clock.today().to_string();
         let mut pending = self
             .pending
             .lock()
@@ -207,7 +246,7 @@ impl Siblings {
             return;
         }
         for (product, config) in SIBLINGS {
-            if !root.join(config).is_file() {
+            if !configured(root, product, config) {
                 tracing::debug!(product, "sibling not configured");
                 continue;
             }
@@ -254,7 +293,11 @@ impl Siblings {
                 timeout: Duration::from_secs(table.sibling_timeout_secs),
                 compute_digest,
                 output_cap: usize::try_from(table.output_cap_bytes).unwrap_or(usize::MAX),
-                tree_key: Some(tree_key.clone()),
+                tree_key: Some(tree_key(
+                    &digests_for_sibling(root, product, digests),
+                    base,
+                    &day,
+                )),
             };
             tracing::info!(
                 product,
@@ -581,6 +624,28 @@ mod tests {
         d.insert("a.rs".to_owned(), "1".to_owned());
         d.insert("b.rs".to_owned(), "1".to_owned());
         assert_ne!(first, tree_key(&d, "main", "d1"));
+    }
+
+    // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+    // frob:tests crates/frob-check/src/sibling/mod.rs::digests_for_sibling
+    #[test]
+    fn sibling_cache_key_ignores_unrelated_tables() {
+        let key = |toml: &str, product: &str| {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join("frob.toml"), toml).unwrap();
+            let digests: std::collections::HashMap<String, String> = [
+                ("frob.toml".to_owned(), toml.to_owned()),
+                ("a.rs".to_owned(), "1".to_owned()),
+            ]
+            .into();
+            tree_key(&digests_for_sibling(dir.path(), product, &digests), "main", "d1")
+        };
+        let base = "# note\n[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 2\n";
+        let pm = "[check]\nbase = \"main\"\n[pm]\nx = 9\n[coh]\nmax_level_spread = 2\n";
+        let coh = "[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 4\n";
+        assert_eq!(key(base, "grimble"), key(pm, "grimble"));
+        assert_ne!(key(base, "grimble"), key(coh, "grimble"));
+        assert_ne!(key(base, "frob"), key(pm, "frob"));
     }
 
     // frob:ticket 01M4HDRT4RSDZN3PRJ4CV286BH

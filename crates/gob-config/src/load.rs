@@ -13,6 +13,8 @@ pub struct ConfigSource {
     pub file: PathBuf,
     /// Overrides keyed by full dotted key, e.g. `tickets.cas_retries`.
     pub overrides: BTreeMap<String, toml::Value>,
+    /// The product reading the file; its `[check.<product>]` table overrides `[check]`.
+    pub product: Option<String>,
 }
 
 impl ConfigSource {
@@ -21,6 +23,7 @@ impl ConfigSource {
         Self {
             file: crate::config_path(root, product),
             overrides: BTreeMap::new(),
+            product: Some(product.to_owned()),
         }
     }
 }
@@ -42,6 +45,7 @@ pub struct ConfigDocument {
     root: toml::Value,
     file: PathBuf,
     file_present: bool,
+    product: Option<String>,
 }
 
 impl ConfigDocument {
@@ -51,13 +55,34 @@ impl ConfigDocument {
     ///
     /// `Io`/`Parse` for an unreadable or malformed file.
     pub fn read(root: &Path, product: &str) -> Result<Self, ConfigError> {
+        crate::check_layout(root)?;
         let file = crate::config_path(root, product);
-        let (root, file_present) = read_table(&file)?;
+        let (table, file_present) = read_table(&file)?;
+        validate_host_tables(&table, &file)?;
         Ok(Self {
-            root,
+            root: table,
             file,
             file_present,
+            product: Some(product.to_owned()),
         })
+    }
+
+    /// The tables `product` reads, as a digest (comments, order and other products' tables do not change it).
+    #[must_use]
+    pub fn read_digest(&self, product: &str) -> String {
+        crate::tables::read_digest(&self.root, product)
+    }
+
+    /// The file this document was read from.
+    #[must_use]
+    pub fn file(&self) -> &Path {
+        &self.file
+    }
+
+    /// The raw value at dotted path `dotted` (for example `owner`), `None` when absent.
+    #[must_use]
+    pub fn raw(&self, dotted: &str) -> Option<&toml::Value> {
+        lookup(&self.root, dotted)
     }
 
     /// Parse TOML `text` labelled `label` (for example a committed blob).
@@ -76,6 +101,7 @@ impl ConfigDocument {
             root: toml::Value::Table(table),
             file: label.to_owned(),
             file_present: true,
+            product: None,
         })
     }
 
@@ -88,6 +114,7 @@ impl ConfigDocument {
         let source = ConfigSource {
             file: self.file.clone(),
             overrides: BTreeMap::new(),
+            product: self.product.clone(),
         };
         build(&self.root, self.file_present, &source)
     }
@@ -121,6 +148,7 @@ pub struct Loaded<T> {
 ///
 /// See [`load_with`].
 pub fn load<T: ConfigTable>(root: &Path, product: &str) -> Result<Loaded<T>, ConfigError> {
+    crate::check_layout(root)?;
     load_with(&ConfigSource::new(root, product))
 }
 
@@ -133,6 +161,7 @@ pub fn load<T: ConfigTable>(root: &Path, product: &str) -> Result<Loaded<T>, Con
 /// wrong-shaped table or mistyped value.
 pub fn load_with<T: ConfigTable>(source: &ConfigSource) -> Result<Loaded<T>, ConfigError> {
     let (root, file_present) = read_table(&source.file)?;
+    validate_host_tables(&root, &source.file)?;
     build(&root, file_present, source)
 }
 
@@ -151,6 +180,7 @@ pub fn load_str<T: ConfigTable>(text: &str, label: &Path) -> Result<Loaded<T>, C
     let source = ConfigSource {
         file: label.to_owned(),
         overrides: BTreeMap::new(),
+        product: None,
     };
     build(&toml::Value::Table(table), true, &source)
 }
@@ -172,6 +202,9 @@ fn build<T: ConfigTable>(
         }
         None => toml::Table::new(),
     };
+    if desc.table == "check" {
+        apply_check_product(&mut merged, source.product.as_deref())?;
+    }
     let mut provenance: BTreeMap<String, Provenance> = desc
         .fields
         .iter()
@@ -214,6 +247,81 @@ fn build<T: ConfigTable>(
         file_present,
         provenance,
     })
+}
+
+/// Fold the `[check.<product>]` override of `product` into the shared `[check]` table `merged`.
+///
+/// A key set there replaces the shared value; `exclude_also` appends to `exclude`
+/// (config-consolidation.md 4.1). Every product's sub-table is checked for shape, so a typo in
+/// another product's override is an error for everyone; only `product`'s is applied.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+fn apply_check_product(
+    merged: &mut toml::Table,
+    product: Option<&str>,
+) -> Result<(), ConfigError> {
+    let invalid = |message: String| ConfigError::Invalid {
+        table: "check".to_owned(),
+        message,
+    };
+    let mut mine: Option<toml::Table> = None;
+    for name in crate::tables::PRODUCTS {
+        let Some(value) = merged.remove(name) else {
+            continue;
+        };
+        let toml::Value::Table(sub) = value else {
+            return Err(invalid(format!("`[check.{name}]` must be a table")));
+        };
+        if let Some(also) = sub.get("exclude_also") {
+            let ok = also
+                .as_array()
+                .is_some_and(|a| a.iter().all(toml::Value::is_str));
+            if !ok {
+                return Err(invalid(format!(
+                    "`[check.{name}] exclude_also` must be a list of strings"
+                )));
+            }
+        }
+        if product == Some(name) {
+            mine = Some(sub);
+        }
+    }
+    let Some(mut mine) = mine else {
+        return Ok(());
+    };
+    if let Some(toml::Value::Array(also)) = mine.remove("exclude_also") {
+        let mut all = match merged.remove("exclude") {
+            Some(toml::Value::Array(base)) => base,
+            _ => Vec::new(),
+        };
+        all.extend(also);
+        merged.insert("exclude".to_owned(), toml::Value::Array(all));
+    }
+    for (key, value) in mine {
+        merged.insert(key, value);
+    }
+    tracing::debug!(product, "applied [check.<product>] override");
+    Ok(())
+}
+
+/// Reject a top-level table of a `frob.toml` or `grimble.toml` that no product reads.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+fn validate_host_tables(root: &toml::Value, file: &Path) -> Result<(), ConfigError> {
+    let host = file.file_name().is_some_and(|n| {
+        n == std::ffi::OsStr::new("frob.toml") || n == std::ffi::OsStr::new("grimble.toml")
+    });
+    if !host {
+        return Ok(());
+    }
+    match crate::tables::unknown_tables(root).into_iter().next() {
+        Some(table) => {
+            tracing::warn!(%table, file = ?file, "unknown config table");
+            Err(ConfigError::UnknownTable {
+                table,
+                path: file.to_owned(),
+            })
+        }
+        None => Ok(()),
+    }
 }
 
 /// The most bytes read from one config file: a regular file this large is already absurd, and the

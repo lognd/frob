@@ -36,7 +36,7 @@ fn repo(siblings: Option<&str>) -> tempfile::TempDir {
         write(dir.path(), "crunk.toml", &crunk_spec_text());
         write(
             dir.path(),
-            "grimble.toml",
+            "frob.toml",
             "[grimble]\nmodels = [\"design/web.grmb\"]\n",
         );
         write(dir.path(), "design/web.grmb", model);

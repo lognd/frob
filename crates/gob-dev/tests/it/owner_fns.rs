@@ -1,5 +1,5 @@
 //! A `fn` whose name matches an owner's `fn_patterns` may only be defined in an owner crate
-//! (library-reuse-audit.md 7.1). Today's other definitions are grandfathered in `owners.toml`
+//! (library-reuse-audit.md 7.1). Today's other definitions are grandfathered in `[[owner]]` in `frob.toml`
 //! (`fn_allowed`); the list can only shrink.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 
@@ -89,7 +89,7 @@ fn failures(rows: &[Row], found: &BTreeSet<(usize, String)>) -> Vec<String> {
         for key in &row.fn_allowed {
             if !found.contains(&(i, key.clone())) {
                 out.push(format!(
-                    "stale fn_allowed row `{key}` in owners.toml: remove it"
+                    "stale fn_allowed row `{key}` in frob.toml [[owner]]: remove it"
                 ));
             }
         }

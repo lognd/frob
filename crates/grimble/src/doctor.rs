@@ -71,7 +71,7 @@ pub struct DoctorData {
 }
 
 fn config_row(root: &std::path::Path) -> ConfigRow {
-    let present = root.join("grimble.toml").is_file();
+    let present = gob_config::config_path(root, "grimble").is_file();
     let loaded =
         ComputeTable::load_for(root).and_then(|(c, src)| Ok((c, src, PacksTable::load(root)?)));
     match loaded {

@@ -43,15 +43,21 @@ fn opts() -> CheckOptions {
 /// A configured-grimble repository whose fake sibling runs in `mode`.
 fn repo(mode: &str, frob_toml: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
-    write(dir.path(), "grimble.toml", "");
     write(dir.path(), ".fake-sibling", mode);
     write(dir.path(), "a.txt", "aaa\n");
     write(dir.path(), "b.txt", "bbb\n");
     write(dir.path(), "model/a.grmb", "node x {}\n");
-    if !frob_toml.is_empty() {
-        write(dir.path(), "frob.toml", frob_toml);
-    }
+    configure_grimble(dir.path(), frob_toml);
     dir
+}
+
+/// Configure grimble the host way: a `[grimble] models` row in `frob.toml` naming `model/a.grmb`.
+fn configure_grimble(root: &Path, frob_toml: &str) {
+    write(
+        root,
+        "frob.toml",
+        &format!("{frob_toml}\n[grimble]\nmodels = [\"model/a.grmb\"]\n"),
+    );
 }
 
 fn of_rule<'a>(r: &'a CheckReport, rule: &str) -> Vec<&'a gob_rules::Finding> {
@@ -278,7 +284,7 @@ fn a_document_that_looks_like_it_holds_a_secret_is_parsed_as_printed() {
 #[test]
 fn an_unconfigured_sibling_is_not_run_and_says_nothing() {
     let dir = repo("malformed", "");
-    std::fs::remove_file(dir.path().join("grimble.toml")).expect("remove");
+    std::fs::remove_file(dir.path().join("model/a.grmb")).expect("remove");
     let r = run(dir.path(), &opts()).expect("run");
     assert!(of_rule(&r, "SIB001").is_empty());
     assert!(r.timing.stages.iter().all(|s| s.name != "sibling:grimble"));
@@ -327,7 +333,7 @@ fn crunk_opts(program: PathBuf) -> CheckOptions {
 /// A repository configured for crunk alone, its fake in `mode`.
 fn crunk_repo(mode: &str) -> tempfile::TempDir {
     let dir = repo(mode, "");
-    std::fs::remove_file(dir.path().join("grimble.toml")).expect("remove");
+    std::fs::remove_file(dir.path().join("model/a.grmb")).expect("remove");
     write(dir.path(), "crunk.toml", "");
     dir
 }
@@ -421,7 +427,8 @@ fn ledger_repo(mode_for: impl Fn(&str, &str) -> String) -> (tempfile::TempDir, S
         .id;
     ledger.drop_ticket(done, "not needed").expect("drop");
     let (open, done) = (open.to_string(), done.to_string());
-    write(dir.path(), "grimble.toml", "");
+    let existing = std::fs::read_to_string(dir.path().join("frob.toml")).unwrap_or_default();
+    configure_grimble(dir.path(), &existing);
     write(dir.path(), ".fake-sibling", &mode_for(&open, &done));
     write(dir.path(), "src/a/lib.rs", "//! A.\n");
     write(dir.path(), "model/a.grmb", "node x {}\n");

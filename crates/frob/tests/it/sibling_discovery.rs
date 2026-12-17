@@ -39,8 +39,12 @@ fn stub(dir: &Path, body: &str) {
 fn repo() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     gob_git::Repo::init(dir.path()).expect("git init");
-    std::fs::write(dir.path().join("grimble.toml"), "").expect("write");
-    std::fs::write(dir.path().join("frob.toml"), "").expect("write");
+    std::fs::write(
+        dir.path().join("frob.toml"),
+        "[grimble]\nmodels = [\"m.grmb\"]\n",
+    )
+    .expect("write");
+    std::fs::write(dir.path().join("m.grmb"), "node x {}\n").expect("write");
     dir
 }
 
@@ -183,7 +187,7 @@ fn crunk_stub(dir: &Path, body: &str) {
 /// A repository configured for crunk alone.
 fn crunk_repo() -> tempfile::TempDir {
     let dir = repo();
-    std::fs::remove_file(dir.path().join("grimble.toml")).expect("remove");
+    std::fs::remove_file(dir.path().join("m.grmb")).expect("remove");
     std::fs::write(dir.path().join("crunk.toml"), "").expect("write");
     dir
 }

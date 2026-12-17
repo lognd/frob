@@ -67,7 +67,7 @@ pub trait Product: Sized + 'static {
 
     /// True when `<root>/<NAME>.toml` exists.
     fn has_config(root: &Path) -> bool {
-        root.join(format!("{}.toml", Self::NAME)).is_file()
+        gob_config::config_path(root, Self::NAME).is_file()
     }
 
     /// The workspace root a verb run from `cwd` operates on.

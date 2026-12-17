@@ -211,7 +211,7 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
         compute_source,
         packs,
         loaded_packs,
-        has_config: root.join(format!("{PRODUCT}.toml")).is_file(),
+        has_config: gob_config::config_path(root, PRODUCT).is_file(),
         ticket_scope: opts.ticket_scope.clone(),
         base: opts.base.clone(),
         bindings: trace.bindings,

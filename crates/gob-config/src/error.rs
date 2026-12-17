@@ -33,6 +33,20 @@ pub enum ConfigError {
         /// Where the key sits, as `file:line:column`, when the loader knows.
         at: Option<String>,
     },
+    /// A top-level table of the host config that no product reads.
+    #[error("unknown table `[{table}]` in {}; no product reads it (check the spelling or delete it)", gob_path::Shown::with_home(path, None))]
+    UnknownTable {
+        /// The table name.
+        table: String,
+        /// File it was found in.
+        path: PathBuf,
+    },
+    /// Old-layout files that are still present (config-consolidation.md section 5).
+    #[error("E-CONFIG-OLD-FILE: {}\n\ndelete {}; its content now lives in the file named", old_file_lines(files), if files.len() == 1 { "it" } else { "them" })]
+    OldFile {
+        /// Each old path with where its content lives now.
+        files: Vec<(String, String)>,
+    },
     /// A table exists but has the wrong shape or a value of the wrong type.
     #[error("invalid [{table}]: {message}")]
     Invalid {
@@ -50,4 +64,14 @@ fn at_text(at: Option<&str>) -> String {
 
 fn suggestion_text(suggestion: Option<&str>) -> String {
     suggestion.map_or_else(String::new, |s| format!("; did you mean `{s}`?"))
+}
+
+/// One line per old file: `path (now: replacement)`.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+fn old_file_lines(files: &[(String, String)]) -> String {
+    files
+        .iter()
+        .map(|(path, becomes)| format!("{path} (now: {becomes})"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }

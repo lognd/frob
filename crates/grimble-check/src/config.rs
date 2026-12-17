@@ -342,6 +342,10 @@ impl GrimbleTable {
 ///
 /// The [`ConfigError`] for an unreadable root file or invalid `[workspace] members`.
 pub fn nested_roots(root: &Path) -> Result<Vec<std::path::PathBuf>, ConfigError> {
+    // A nested `grimble.toml` beside a host `frob.toml` is `E-CONFIG-OLD-FILE`, so the host form has no nested roots.
+    if gob_config::config_path(root, PRODUCT).ends_with("frob.toml") {
+        return Ok(Vec::new());
+    }
     let dirs = gob_config::nested_config_dirs(root, &format!("{PRODUCT}.toml"))?;
     tracing::debug!(count = dirs.len(), "nested grimble roots resolved");
     Ok(dirs)
@@ -382,10 +386,10 @@ impl RuleOverrides {
     /// invalid severity.
     pub fn load(root: &Path, read: std::io::Result<String>) -> Result<Self, ConfigError> {
         match read {
-            Ok(text) => Self::parse(&text, &root.join(format!("{PRODUCT}.toml"))),
+            Ok(text) => Self::parse(&text, &gob_config::config_path(root, PRODUCT)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(source) => Err(ConfigError::Io {
-                path: root.join(format!("{PRODUCT}.toml")),
+                path: gob_config::config_path(root, PRODUCT),
                 source,
             }),
         }

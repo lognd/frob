@@ -142,7 +142,7 @@ fn materialize_preserves_comments_and_order() {
     let dir = tempfile::tempdir().unwrap();
     write(
         &dir,
-        "# project config\n[zeta]\nkeep = true # trailing\n\n[tickets]\n# my own note\nref = \"branch\"\n",
+        "# project config\n[pm]\nkeep = true # trailing\n\n[tickets]\n# my own note\nref = \"branch\"\n",
     );
     let (t, l) = descs();
     let report = materialize(dir.path(), "frob", &[&t, &l]).unwrap();
@@ -356,4 +356,102 @@ fn render_default_writes_toml_values_and_nothing_for_null() {
     assert_eq!(gob_config::render_default(&5_u32), "5");
     assert_eq!(gob_config::render_default(&"trunk"), "\"trunk\"");
     assert_eq!(gob_config::render_default(&Option::<u32>::None), "");
+}
+
+/// A stand-in for the shared `[check]` table (the real one lives in gob-check).
+#[derive(Debug, ConfigTable)]
+#[config(table = "check")]
+struct CheckLike {
+    /// Paths left out.
+    #[config(default = Vec::new())]
+    exclude: Vec<String>,
+    /// Failure threshold.
+    #[config(default = "error".to_owned())]
+    fail_on: String,
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn grimble_reads_its_tables_from_frob_toml() {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir, "[check]\nfail_on = \"warning\"\n[grimble]\nmodels = [\"a\"]\n");
+    let doc = gob_config::ConfigDocument::read(dir.path(), "grimble").unwrap();
+    assert_eq!(doc.file(), dir.path().join("frob.toml"));
+    assert_eq!(doc.table::<CheckLike>().unwrap().value.fail_on, "warning");
+    assert!(doc.raw("grimble.models").is_some());
+    // Standalone grimble keeps its own file.
+    let solo = tempfile::tempdir().unwrap();
+    std::fs::write(solo.path().join("grimble.toml"), "[check]\nfail_on = \"info\"\n").unwrap();
+    let doc = gob_config::ConfigDocument::read(solo.path(), "grimble").unwrap();
+    assert_eq!(doc.file(), solo.path().join("grimble.toml"));
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn second_config_file_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir, "[check]\n");
+    std::fs::write(dir.path().join("grimble.toml"), "[check]\n").unwrap();
+    std::fs::write(dir.path().join("owners.toml"), "").unwrap();
+    for product in ["frob", "grimble"] {
+        let err = gob_config::ConfigDocument::read(dir.path(), product).unwrap_err();
+        assert!(matches!(err, ConfigError::OldFile { .. }), "{err}");
+        let text = err.to_string();
+        assert!(text.starts_with("E-CONFIG-OLD-FILE:"), "{text}");
+        assert!(text.contains("grimble.toml") && text.contains("owners.toml"), "{text}");
+    }
+    assert!(load::<CheckLike>(dir.path(), "frob").is_err());
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn check_product_table_overrides_and_appends() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        &dir,
+        "[check]\nfail_on = \"error\"\nexclude = [\"a\"]\n[check.grimble]\nfail_on = \"warning\"\nexclude_also = [\"b\"]\n[check.frob]\nexclude_also = [\"c\"]\n",
+    );
+    let g = load::<CheckLike>(dir.path(), "grimble").unwrap().value;
+    assert_eq!((g.fail_on.as_str(), g.exclude), ("warning", vec!["a".to_owned(), "b".to_owned()]));
+    let f = load::<CheckLike>(dir.path(), "frob").unwrap().value;
+    assert_eq!((f.fail_on.as_str(), f.exclude), ("error", vec!["a".to_owned(), "c".to_owned()]));
+    // An unknown key in the product's own override is an unknown `[check]` key.
+    write(&dir, "[check.frob]\nexclude_alsoo = [\"c\"]\n");
+    assert!(matches!(
+        load::<CheckLike>(dir.path(), "frob"),
+        Err(ConfigError::UnknownKey { .. })
+    ));
+    // A malformed override fails closed for every product.
+    write(&dir, "[check.frob]\nexclude_also = \"c\"\n");
+    assert!(matches!(
+        load::<CheckLike>(dir.path(), "grimble"),
+        Err(ConfigError::Invalid { .. })
+    ));
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn unknown_table_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir, "[check]\n[bogus]\nx = 1\n");
+    let err = load::<CheckLike>(dir.path(), "frob").unwrap_err();
+    assert!(matches!(err, ConfigError::UnknownTable { .. }), "{err}");
+    assert!(err.to_string().contains("[bogus]"));
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn table_names_are_unique_across_products() {
+    // Registered tables of one name may belong to one product only (crunk's `packs`, `rules`
+    // and `review` fold into the shared tables at slice 7).
+    let mut owner: BTreeMap<String, String> = BTreeMap::new();
+    for t in all_tables() {
+        if t.product == "crunk" {
+            continue;
+        }
+        let top = t.table.split('.').next().unwrap().to_owned();
+        if let Some(prev) = owner.insert(top.clone(), t.product.clone()) {
+            assert_eq!(prev, t.product, "table `{top}` is registered by two products");
+        }
+    }
 }

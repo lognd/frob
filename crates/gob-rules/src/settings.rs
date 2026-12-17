@@ -103,8 +103,15 @@ impl RuleSettings {
     reason = "reads the product's own config file, which is not walked content"
 )]
 /// The `[rules]` of `<root>/<product>.toml`, or the defaults when it is absent or unreadable.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
 fn product_settings(root: &std::path::Path, product: &str) -> RuleSettings {
-    let path = root.join(format!("{product}.toml"));
+    // grimble reads the host `frob.toml` when there is one (config-consolidation.md 4.1).
+    let host = root.join("frob.toml");
+    let path = if product == "grimble" && host.is_file() {
+        host
+    } else {
+        root.join(format!("{product}.toml"))
+    };
     match std::fs::read_to_string(&path) {
         Ok(text) => RuleSettings::from_toml(&text).unwrap_or_else(|e| {
             tracing::warn!(path = %path.display(), error = %e, "[rules] unreadable; defaults used");

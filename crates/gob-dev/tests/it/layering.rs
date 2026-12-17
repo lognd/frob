@@ -351,7 +351,7 @@ fn docs_name_the_import_example_not_a_gob_dev_importer() {
 }
 
 /// One third-party crate (or `name*` family) whose workspace owner wraps it (library-reuse-audit.md
-/// 7.1 rule 1; the cargo-deny `[bans] wrappers` list, kept in `owners.toml` because cargo-deny is not
+/// 7.1 rule 1; the cargo-deny `[bans] wrappers` list, kept in `[[owner]]` in `frob.toml` because cargo-deny is not
 /// run by the test suite). Other crates may use it only while on `allowed`; the list can only shrink.
 struct Owned {
     krate: String,
@@ -371,7 +371,7 @@ fn owned(krate: &str, owners: &[&str], allowed: &[&str]) -> Owned {
 
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 /// Third-party crates with a workspace owner, and today's other users (grandfathered edges), from
-/// the `bans` of `owners.toml`. Remove a crate from `allowed` when it moves to the owner; never add one.
+/// the `bans` of `[[owner]]` in `frob.toml`. Remove a crate from `allowed` when it moves to the owner; never add one.
 fn owned_rows() -> Vec<Owned> {
     super::owners::load()
         .into_iter()

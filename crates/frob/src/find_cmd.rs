@@ -1,5 +1,5 @@
 //! `find WORDS...`: see whether something in the workspace already does a job, by searching an
-//! index of public fn names, signatures and doc first lines, with the matching `owners.toml` rows first.
+//! index of public fn names, signatures and doc first lines, with the matching `[[owner]]` rows first.
 
 // frob:ticket 01M9XPQFJ42Q8JKYPZDJ1ETG74
 
@@ -40,7 +40,7 @@ pub struct FindHit {
 pub struct FindData {
     /// The query words, lowercased.
     pub words: Vec<String>,
-    /// Owner rows of `owners.toml` whose capability shares a word with the query.
+    /// Owner rows of `[[owner]]` whose capability shares a word with the query.
     pub owners: Vec<OwnerRow>,
     /// The best hits, at most 20, best first.
     pub hits: Vec<FindHit>,
@@ -58,7 +58,7 @@ struct FindArgs {
     words: Vec<String>,
 }
 
-/// Search the workspace's public fns for words describing a job, with the owners.toml rows for it first, to see whether something already does it.
+/// Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "find",
@@ -261,7 +261,7 @@ mod tests {
             "/// Read a file and parse the date in it.\npub fn read_file() {}\n",
         );
         w(
-            "owners.toml",
+            "frob.toml",
             "[[owner]]\ncapability = \"time and date\"\nowners = [\"gob-time\"]\n",
         );
         t
@@ -282,6 +282,23 @@ mod tests {
         let rows = render(&d);
         assert_eq!(rows[1], "Owners");
         assert!(rows.last().expect("row").starts_with("gob_fs::read_file"));
+    }
+
+    // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+    // frob:tests crates/frob/src/owners.rs::load
+    #[test]
+    fn find_reads_owner_tables_from_config() {
+        let t = fixture();
+        let d = find(t.path(), &["parse".into(), "date".into()]);
+        assert_eq!(d.owners.len(), 1);
+        assert_eq!(d.owners[0].owners, ["gob-time"]);
+        // A typo in a row is a config error, not a silent empty table.
+        std::fs::write(
+            t.path().join("frob.toml"),
+            "[[owner]]\ncapability = \"x\"\nowners = []\nbogus = 1\n",
+        )
+        .unwrap();
+        assert!(crate::config::FrobConfig::load(t.path()).is_err());
     }
 
     // frob:ticket 01M9XPQFJ42Q8JKYPZDJ1ETG74

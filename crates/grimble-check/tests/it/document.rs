@@ -39,17 +39,17 @@ fn gob_config_default() -> ComputeTable {
 
 // frob:tests crates/gob-config/src/compute.rs::ComputeTable
 #[test]
-fn frob_toml_wins_over_grimble_toml_for_compute() {
+fn the_host_config_or_standalone_grimble_toml_gives_the_compute_knobs() {
     let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "frob.toml", "[compute]\nexpansion_steps = 7\n");
+    let (table, source) = ComputeTable::load_for_product(dir.path(), "grimble").unwrap();
+    assert_eq!((table.expansion_steps, source), (7, "frob"));
+    std::fs::remove_file(dir.path().join("frob.toml")).unwrap();
     write(
         dir.path(),
         "grimble.toml",
         "[compute]\nexpansion_steps = 5\n",
     );
-    write(dir.path(), "frob.toml", "[compute]\nexpansion_steps = 7\n");
-    let (table, source) = ComputeTable::load_for_product(dir.path(), "grimble").unwrap();
-    assert_eq!((table.expansion_steps, source), (7, "frob"));
-    std::fs::remove_file(dir.path().join("frob.toml")).unwrap();
     let (table, source) = ComputeTable::load_for_product(dir.path(), "grimble").unwrap();
     assert_eq!((table.expansion_steps, source), (5, "grimble"));
     assert_ne!(

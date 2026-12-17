@@ -159,7 +159,7 @@ pub struct ShowData {
     /// The one-line forecast for an open ticket (same function as `release status`); absent once done.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forecast: Option<String>,
-    /// Owner rows of `owners.toml` whose capability words appear in the title.
+    /// Owner rows of `[[owner]]` whose capability words appear in the title.
     // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub owners: Vec<crate::owners::OwnerRow>,

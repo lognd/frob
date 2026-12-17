@@ -51,6 +51,7 @@ mod mirror;
 mod product;
 pub mod rules;
 mod schema;
+pub mod tables;
 mod ui;
 mod workspace;
 
@@ -84,7 +85,39 @@ pub use toml;
 pub use ui::UiTable;
 pub use workspace::{nested_config_dirs, workspace_members};
 
-/// Path of the product config file under `root`: `<root>/<product>.toml`.
-pub(crate) fn config_path(root: &std::path::Path, product: &str) -> std::path::PathBuf {
+/// Path of the host config file `product` reads under `root`: `<root>/<product>.toml`, except that grimble reads `frob.toml` when it exists (config-consolidation.md 4.1).
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[must_use]
+pub fn config_path(root: &std::path::Path, product: &str) -> std::path::PathBuf {
+    if product == "grimble" && root.join("frob.toml").is_file() {
+        return root.join("frob.toml");
+    }
     root.join(format!("{product}.toml"))
+}
+
+/// The file name of the host config `product` reads under `root` (`frob.toml` or `grimble.toml`).
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[must_use]
+pub fn config_file_name(root: &std::path::Path, product: &str) -> String {
+    if product == "grimble" && root.join("frob.toml").is_file() {
+        return "frob.toml".to_string();
+    }
+    format!("{product}.toml")
+}
+
+/// Fail with `E-CONFIG-OLD-FILE` when a retired old-layout file is present at `root`.
+///
+/// # Errors
+///
+/// [`ConfigError::OldFile`] naming each retired file and where its content lives now.
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+pub fn check_layout(root: &std::path::Path) -> Result<(), ConfigError> {
+    let old = layout::retired(root);
+    if old.is_empty() {
+        return Ok(());
+    }
+    tracing::warn!(count = old.len(), "retired old-layout files present");
+    Err(ConfigError::OldFile {
+        files: old.into_iter().map(|o| (o.path, o.becomes)).collect(),
+    })
 }

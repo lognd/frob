@@ -174,6 +174,8 @@ impl FrobConfig {
             // frob:ticket 01M5BA1W8S9BW9Z47AV2ZKVEX0
             mirror: doc.table::<gob_config::MirrorTable>()?.value,
         };
+        // The `[[owner]]` rows are read lazily by `find`/`ticket show`; a malformed row fails here.
+        crate::owners::from_document(&doc)?;
         tracing::debug!(root = %Shown::of(root), "frob config loaded");
         Ok(cfg)
     }
