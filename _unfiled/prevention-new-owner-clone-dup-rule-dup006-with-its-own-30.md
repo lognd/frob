@@ -7,7 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T17:12:43Z"
-updated = "2026-12-15T17:12:43Z"
+updated = "2026-12-17T19:03:09Z"
+labels = ["no-criteria"]
 +++
 
 grimble [grimble] dup_owners (gob-path, gob-fs, gob-text, gob-time, gob-walk): fingerprint public functions with the DUP004 statement-shape hash at ~30 tokens; report same-shape functions outside the owner. Also add dup_min_fn_tokens (60) for DUP004/DUP005. Source: docs/design/library-reuse-audit.md section 7.1 rule 3.
