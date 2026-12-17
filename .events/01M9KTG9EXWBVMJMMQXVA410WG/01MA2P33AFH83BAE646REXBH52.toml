@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: e6e0efb218 (fix(grimble): why refuses a target whose file does not exist; add the December 2026 grimbl). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:32Z"
+actor = "lognd"
+rev = 1
