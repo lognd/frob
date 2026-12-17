@@ -2,7 +2,8 @@
 id = "01MA092B5DH87NY0QQCM9Q9EBS"
 title = "drop the unused gob-languages dependency from grimble-ci (cargo-shear CI step)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
