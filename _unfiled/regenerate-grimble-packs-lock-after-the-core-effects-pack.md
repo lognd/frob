@@ -2,7 +2,8 @@
 id = "01M9XM55430K2P1C9BBZKMJZHB"
 title = "regenerate grimble.packs.lock after the core-effects pack change"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
