@@ -83,7 +83,7 @@ fn is_dev_edge(from: &str, tests: &BTreeSet<String>, parents: &BTreeMap<String, 
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn is_bench_unit(from: &str) -> bool {
     let path = from.split("::").next().unwrap_or(from);
-    path.split('/').rev().skip(1).any(|seg| seg == "benches")
+    gob_symbols::is_bench_path(path)
 }
 
 /// Findings for import cycles, and the number of nodes examined.

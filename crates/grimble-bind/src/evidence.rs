@@ -248,24 +248,31 @@ impl Reach<'_> {
             return Writes::Unknown("no capability facts were computed".to_owned());
         };
         let calls = self.calls_by_unit();
-        let mut seen: BTreeSet<String> = BTreeSet::new();
-        let mut todo: Vec<String> = starts.iter().map(|s| (*s).to_owned()).collect();
-        while let Some(u) = todo.pop() {
-            if !seen.insert(u.clone()) {
-                continue;
+        let mut unknown: Option<String> = None;
+        let seeds: Vec<String> = starts.iter().map(|s| (*s).to_owned()).collect();
+        let mut reached = gob_ir::reach::reachable(seeds.clone(), |u: &String, next| {
+            for e in calls.get(u.as_str()).into_iter().flatten() {
+                match next_unit(e) {
+                    Ok(Some(t)) => next.push(t),
+                    Ok(None) => {}
+                    Err(why) => {
+                        unknown.get_or_insert_with(|| format!("{u}: {why}"));
+                    }
+                }
             }
+        });
+        reached.extend(seeds);
+        let mut reached: Vec<String> = reached.into_iter().collect();
+        reached.sort();
+        for u in reached {
             // a use in code no node owns sits in its file unit, so a write anywhere in the file counts (fail closed)
             let file = gob_symbols::Symref::file(path_of(&u)).to_string();
             if units.contains(&u) || units.contains(&file) {
                 return Writes::Yes(u);
             }
-            for e in calls.get(u.as_str()).into_iter().flatten() {
-                match next_unit(e) {
-                    Ok(Some(t)) => todo.push(t),
-                    Ok(None) => {}
-                    Err(why) => return Writes::Unknown(format!("{u}: {why}")),
-                }
-            }
+        }
+        if let Some(why) = unknown {
+            return Writes::Unknown(why);
         }
         Writes::No
     }

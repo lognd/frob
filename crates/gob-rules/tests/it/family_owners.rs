@@ -104,6 +104,10 @@ const SPLIT_ALLOWED: &[(&str, &[&str])] = &[
     ("A11Y", &["crunk-check", "crunk-rules"]),
     ("CLAIM", &["grimble-bind", "grimble-model"]),
     ("GX", &["crunk-check", "crunk-rules"]),
+    // FLOW001..005 run on the model alone; FLOW006/007 judge the code a flow names and need the
+    // relation pass and `BindHost`, which only grimble-bind has (grimble-model cannot depend on it).
+    // Same split as CLAIM, PLAN and SYS. Ticket 01MA27749WD501BV151ERMNYX4.
+    ("FLOW", &["grimble-bind", "grimble-model"]),
     ("PLAN", &["grimble-bind", "grimble-model"]),
     ("SYS", &["grimble-bind", "grimble-model"]),
     ("TICK", &["frob-ledger", "frob-obligations"]),

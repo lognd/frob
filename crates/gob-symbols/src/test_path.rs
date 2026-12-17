@@ -65,6 +65,14 @@ pub fn is_test_module_segment(segment: &str) -> bool {
     matches!(segment, "tests" | "test")
 }
 
+/// True when the repository-relative `path` lies under a `benches/` directory (a Cargo bench
+/// target). Narrower than [`is_test_path`], which does not treat `benches` as test code.
+// frob:ticket 01MA27749WD501BV151ERMNYX4
+pub fn is_bench_path(path: &str) -> bool {
+    let norm = path.replace('\\', "/");
+    norm.split('/').rev().skip(1).any(|seg| seg == "benches")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,5 +214,15 @@ mod tests {
     fn other_segments_are_not_test_modules() {
         assert!(!is_test_module_segment("contest"));
         assert!(!is_test_module_segment("fixtures"));
+    }
+
+    // frob:ticket 01MA27749WD501BV151ERMNYX4
+    #[test]
+    fn bench_path_is_a_directory_not_a_file_name() {
+        assert!(is_bench_path("crates/a/benches/b.rs"));
+        assert!(is_bench_path("crates\\a\\benches\\b.rs"));
+        assert!(!is_bench_path("crates/a/src/benches"));
+        assert!(!is_bench_path("crates/a/src/lib.rs"));
+        assert!(!is_test_path("crates/a/benches/b.rs"));
     }
 }

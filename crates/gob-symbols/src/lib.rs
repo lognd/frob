@@ -234,7 +234,7 @@ pub use tailwind_config::{
     Entry as TailwindEntry, JsonLoader, V3Read as TailwindV3Read, Val as TailwindVal,
     read_v3 as read_tailwind_v3,
 };
-pub use test_path::{is_test_module_segment, is_test_path};
+pub use test_path::{is_bench_path, is_test_module_segment, is_test_path};
 pub use test_scope::{
     Class as ScopeClass, DepKind, Dependency, FileScope, Package as CargoPackage, ScopeInput,
     ScopeMap, Target as CargoTarget, TargetKind, Undecided as ScopeUndecided,
