@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: c2d5a87b0f (docs(release): keep release tags at the cut commit; docs regeneration is a follow-up commi). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:03:41Z"
+actor = "lognd"
+rev = 1
