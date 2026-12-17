@@ -329,7 +329,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket review` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: records a ticket review |
 | `ticket doctor` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: repairs the ledger |
 | `ticket reconcile` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: repairs the ledger |
-| `merge-driver` (hidden, git invokes it) | frob | frob-ledger | yes, pure union and re-fold | git contract: 0 merged, 1 conflict | 1 | effect: merges ledger files for git |
+| `ledger merge-driver` (hidden, git invokes it) | frob | frob-ledger | yes, pure union and re-fold | git contract: 0 merged, 1 conflict | 1 | effect: merges ledger files for git |
 | `cycle new\|assign\|plan\|close`; the one forecast is a line printed by `ticket show` and `release status`, not a verb | frob | frob-pm | yes | 0 2 3 4 | 2 | object: the cycle noun, with the one forecast |
 | `board [--brief] [--live]` | frob | frob-pm | yes, read-only | 0 2 4 | 1 | policy: WIP limits shared with PM013 |
 | `lease list [--contention]` | frob | frob-lease | yes, read-only | 0 2 4 | 1 | object: the lease noun |
@@ -394,8 +394,11 @@ described in their own files, and are Milestone 2 or later (D36).
 | `profile` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the measured verb timings |
 | `refresh` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: rebuilds the derived caches |
 | `release adopt\|bump\|cut\|notes` | frob | frob (bin) | `cut` no, the others yes | 0 2 3 4 | 1 | object: the release noun |
-| `rule catalog\|check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
-| `rule catalog` | crunk | crunk | yes | 0 1 2 4 | 1 | object: the rule noun, one authoring surface per product |
+| `rule words\|check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
+| `fmt [--check]` | frob | frob (bin) | yes | 0 1 2 4 | 1 | effect: rewrites ledger-adjacent files to canonical form, or reports them with `--check` |
+| `status` | frob | frob (bin) | yes, read-only | 0 2 4 | 1 | object: the one standing summary of a repo |
+| `grimble approve grants` | grimble | grimble (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: an independent reviewer approves new or widened `may` grants; refused for an author |
+| `grimble scenario show\|trace` | grimble | grimble (bin) | yes, read-only | 0 2 4 | 2 | object: the scenario noun |
 | `teach` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the agent teaching text |
 | `ticket branch init` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: creates the tickets branch |
 | `ticket fragment` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: writes a changelog fragment |
