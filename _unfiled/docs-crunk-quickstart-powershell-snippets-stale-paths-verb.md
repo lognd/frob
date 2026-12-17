@@ -2,7 +2,8 @@
 id = "01M96B8NK96XGRATNBMTWYHJ20"
 title = "docs: crunk quickstart, PowerShell snippets, stale paths, verb index, glossary"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
