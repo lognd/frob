@@ -2,7 +2,8 @@
 id = "01M8MR4ZGCA72ZCRM2PF5J1PJJ"
 title = "symlink/junction escapes: dir evidence store, frob doc remap, config reads; crunk lacks big-stack main"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "low"
 points = 3
 reporter = "lognd"
