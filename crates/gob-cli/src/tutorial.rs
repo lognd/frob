@@ -324,12 +324,12 @@ macro_rules! tutorial_verb {
         /// Guided, offline walkthrough: pick a path, get the commands.
         #[derive(Debug, Clone, Default, $crate::Command)]
         #[command(
-                                    verb = "tutorial",
-                                    product = $product,
-                                    idempotent = true,
-                                    read_only,
-                                    exits(ok, usage, internal)
-                                )]
+                                            verb = "tutorial",
+                                            product = $product,
+                                            idempotent = true,
+                                            read_only,
+                                            exits(ok, usage, internal)
+                                        )]
         pub struct $name {
             topic: Option<String>,
         }
