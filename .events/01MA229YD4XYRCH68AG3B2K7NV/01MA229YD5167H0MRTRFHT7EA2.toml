@@ -1,0 +1,9 @@
+kind = "create"
+title = "vmodel v2 slice 6a: static component reach and VMOD018 (cited test must reach the impl it is cited for)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-17T13:15:45Z"
+actor = "lognd"
+rev = 1
