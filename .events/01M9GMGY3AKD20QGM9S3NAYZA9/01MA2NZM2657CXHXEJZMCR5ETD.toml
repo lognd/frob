@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: 4ec28f8a09, ebc2998ad0 (fix: tests no longer read the clock or host paths, and the scene test handles its refusal ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:37Z"
+actor = "lognd"
+rev = 1
