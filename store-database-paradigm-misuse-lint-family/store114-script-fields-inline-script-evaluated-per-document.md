@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:39Z"
+updated = "2026-12-17T19:07:17Z"
 aliases = ["T-6484"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_elasticsearch.py", "tests/fixtures/store/store114-es-script-fields-hotpath/**"]
@@ -16,10 +16,6 @@ scope = ["src/frob/store/_elasticsearch.py", "tests/fixtures/store/store114-es-s
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD8EJE4SFMVFJJF41NMA"
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD97HRBA035Y3FNX3ACG"
 +++
 
 Rule id: STORE114.
