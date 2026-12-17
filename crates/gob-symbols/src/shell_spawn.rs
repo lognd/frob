@@ -9,14 +9,16 @@
 //! - [`Spawned::Script`]: a POSIX shell script known in full, which the caller scans for uses;
 //! - [`Spawned::PsScript`]: a PowerShell `-Command` script known in full, which the caller scans
 //!   with the PowerShell scanner (ticket 01MA0EK0F7MTRYY6PHKJJFRS14);
+//! - [`Spawned::CmdScript`]: a `cmd /c` script known in full, which the caller scans with the
+//!   batch scanner (ticket 01MA1338J7JJFF79BJ63K9ATQF);
 //! - [`Spawned::Poison`]: a script the analysis cannot read, with the cause and the reason. It is
 //!   never silent: the shell scanner emits it as a [`POISON_ARBITRARY`] or [`POISON_OPAQUE`] use
 //!   beside the spawn, and the capability pass reports it.
 //!
 //! Fail-closed reasons: a script body built at run time, an option word built at run time before
 //! the script flag, PowerShell `-EncodedCommand`, `Invoke-Expression` / `iex`, a PowerShell script
-//! read from standard input, a `cmd` script (no capability scanner reads batch), a shell the
-//! scanner does not read (`fish -c`), a script that does not parse, and nesting deeper than
+//! read from standard input, a shell the scanner does not read (`fish -c`), a script that does
+//! not parse (a `cmd /c` script the batch reader cannot follow included), and nesting deeper than
 //! [`MAX_SPAWN_DEPTH`] layers.
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
@@ -87,6 +89,8 @@ pub enum Spawned {
     Script(String),
     /// A PowerShell script known in full.
     PsScript(String),
+    /// A `cmd /c` batch script known in full (ticket 01MA1338J7JJFF79BJ63K9ATQF).
+    CmdScript(String),
     /// A script the analysis cannot read, and why.
     Poison(Poison, String),
 }
@@ -310,7 +314,9 @@ fn powershell_parses(script: &str) -> bool {
 }
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
-/// The poison of a `cmd /c` or `/k` script; no scanner reads batch.
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+/// The script of a `cmd /c`, `/k` or `/r`: returned for the batch scanner when it is literal,
+/// else the poison naming why it cannot be read.
 fn cmd(args: &[Option<String>]) -> Spawned {
     for (i, w) in args.iter().enumerate() {
         let Some(word) = w.as_deref() else {
@@ -321,18 +327,32 @@ fn cmd(args: &[Option<String>]) -> Spawned {
         };
         let lower = word.to_ascii_lowercase();
         if lower == "/c" || lower == "/k" || lower == "/r" {
-            let reason = if args[i + 1..].iter().any(Option::is_none) {
-                "a cmd /c script built at run time"
-            } else {
-                "a cmd /c script, which no capability scanner reads"
-            };
-            return Spawned::Poison(Poison::Arbitrary, reason.to_owned());
+            return cmd_script(&args[i + 1..]);
         }
         if !lower.starts_with('/') {
             return Spawned::Plain;
         }
     }
     Spawned::Plain
+}
+
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+/// The `cmd /c` script made of `words`: one pair of quotes around the whole of it is dropped,
+/// as cmd.exe does. Parsing is left to the batch scanner, which names a script it cannot read.
+fn cmd_script(words: &[Option<String>]) -> Spawned {
+    let Some(parts) = words.iter().cloned().collect::<Option<Vec<String>>>() else {
+        return Spawned::Poison(
+            Poison::Arbitrary,
+            "a cmd /c script built at run time".to_owned(),
+        );
+    };
+    let script = parts.join(" ");
+    let trimmed = script.trim();
+    let inner = trimmed
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .unwrap_or(trimmed);
+    Spawned::CmdScript(inner.to_owned())
 }
 
 #[cfg(test)]
@@ -429,10 +449,20 @@ mod tests {
         );
     }
 
+    // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
     #[test]
-    fn a_cmd_script_is_arbitrary_execution() {
-        let (_, r) = reason("cmd.exe", &["/C", "del x"]);
-        assert!(r.contains("no capability scanner reads"), "{r}");
+    fn a_literal_cmd_script_is_returned_for_the_batch_scanner() {
+        assert_eq!(
+            classify("cmd.exe", &words(&["/C", "del x"])),
+            Spawned::CmdScript("del x".to_owned())
+        );
+        assert_eq!(
+            classify(
+                "cmd",
+                &words(&["/d", "/s", "/c", "\"\"C:\\a b\\x.exe\" y\""])
+            ),
+            Spawned::CmdScript("\"C:\\a b\\x.exe\" y".to_owned())
+        );
         let (_, r) = reason("cmd", &["/c", "$"]);
         assert!(r.contains("built at run time"), "{r}");
         assert_eq!(classify("cmd", &words(&["x"])), Spawned::Plain);

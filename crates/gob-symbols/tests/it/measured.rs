@@ -87,6 +87,11 @@ fn corpus_of(lang: &str) -> Vec<(String, String)> {
             "tests/corpus/powershell/a.ps1".to_owned(),
             "# Cleans.\nfunction Clear-Build { Remove-Item build }\n".to_owned(),
         )],
+        // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+        "batch" => vec![(
+            "tests/corpus/batch/a.bat".to_owned(),
+            "@echo off\r\nrem Cleans.\r\n:clean\r\nrd /s /q build\r\n".to_owned(),
+        )],
         "typescript" => files_under(&r.join("web"), &["ts", "tsx", "js", "jsx"]),
         "css" => files_under(&r.join("web/css"), &["css"]),
         "scss" => files_under(&r.join("web/scss"), &["scss"]),
@@ -299,7 +304,7 @@ fn corpus_cases_on_disk_match_the_claimed_operators() {
 
 /// Per-adapter probe inputs: (language, path, a truncated source, garbage source).
 // frob:accept PATH001 because="false positive: the literal is YAML with a backslash-n escape, not a drive path"
-const PROBES: [(&str, &str, &str, &str); 18] = [
+const PROBES: [(&str, &str, &str, &str); 19] = [
     (
         "rust",
         "p.rs",
@@ -360,6 +365,12 @@ const PROBES: [(&str, &str, &str, &str); 18] = [
         "p.ps1",
         "function f {",
         "\u{0}\u{1}}}}{{((( \u{7f} function",
+    ),
+    (
+        "batch",
+        "p.bat",
+        ":main\r\nif exist x (\r\n  del x",
+        "\u{0}\u{1}%%%!!!^^^ \u{7f} ))((( :",
     ),
     ("c", "p.c", "int f( {", "\u{0}\u{1}}}}{{((( \u{7f} int"),
     (

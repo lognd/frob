@@ -11,9 +11,11 @@ Cells: `Implemented` (with its precision), `NotApplicable` (the language has no 
 | Extension | Language | Fidelity |
 |---|---|---|
 | `.bash` | shell | F1 |
+| `.bat` | batch | F1 |
 | `.c` | c | F1 |
 | `.cc` | cpp | F1 |
 | `.cjs` | typescript | F3 |
+| `.cmd` | batch | F1 |
 | `.cpp` | cpp | F1 |
 | `.cs` | csharp | F1 |
 | `.css` | css | F2 |
@@ -195,6 +197,22 @@ Fidelity F1; extensions `.sh`, `.bash`.
 ## powershell
 
 Fidelity F1; extensions `.ps1`, `.psm1`.
+
+| Capability | Cell | Precision |
+|---|---|---|
+| resolve_ref | Gap | none |
+| apply_targets | Gap | none |
+| visibility | NotApplicable | not-applicable |
+| effects | Gap | none |
+| test_items | Gap | none |
+| imports | Gap | none |
+| expand | Gap | none |
+| order | Gap | none |
+| project_model | Gap | none |
+
+## batch
+
+Fidelity F1; extensions `.bat`, `.cmd`.
 
 | Capability | Cell | Precision |
 |---|---|---|

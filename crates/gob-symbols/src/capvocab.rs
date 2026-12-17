@@ -804,3 +804,25 @@ inventory::submit! {
 inventory::submit! {
     VocabEntry { lang: "powershell", kind: "env.write", names: crate::powershell_vocab::ENV_WRITE }
 }
+
+// Batch (cmd.exe) command, redirection and variable uses (ticket 01MA1338J7JJFF79BJ63K9ATQF);
+// `batch_uses` spells them `bat.<command>` or a `bat.` stand-in (`crate::batch_vocab`).
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "process.spawn", names: crate::batch_vocab::PROCESS_SPAWN }
+}
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "net.connect", names: crate::batch_vocab::NET_CONNECT }
+}
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "fs.read", names: crate::batch_vocab::FS_READ }
+}
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "fs.write", names: crate::batch_vocab::FS_WRITE }
+}
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "env.read", names: crate::batch_vocab::ENV_READ }
+}
+inventory::submit! {
+    VocabEntry { lang: "batch", kind: "env.write", names: crate::batch_vocab::ENV_WRITE }
+}

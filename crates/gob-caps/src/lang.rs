@@ -22,6 +22,8 @@ pub enum Lang {
     Shell,
     /// PowerShell scripts and modules (`.ps1`, `.psm1`).
     PowerShell,
+    /// cmd.exe batch scripts (`.bat`, `.cmd`).
+    Batch,
     /// TypeScript, covering `.ts`, `.tsx`, `.js` and `.jsx`.
     TypeScript,
     /// CSS.
@@ -50,7 +52,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language, in matrix row order.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Rust,
         Self::Python,
         Self::CSharp,
@@ -59,6 +61,7 @@ impl Lang {
         Self::C,
         Self::Shell,
         Self::PowerShell,
+        Self::Batch,
         Self::TypeScript,
         Self::Css,
         Self::Html,
@@ -84,6 +87,7 @@ impl Lang {
             Self::C => "c",
             Self::Shell => "shell",
             Self::PowerShell => "powershell",
+            Self::Batch => "batch",
             Self::TypeScript => "typescript",
             Self::Css => "css",
             Self::Html => "html",
@@ -111,6 +115,7 @@ impl Lang {
                 "cpp" | "c++" | "cxx" => Some(Self::C),
                 "sh" | "bash" => Some(Self::Shell),
                 "ps1" | "psm1" | "pwsh" => Some(Self::PowerShell),
+                "bat" | "cmd" => Some(Self::Batch),
                 _ => None,
             })
     }

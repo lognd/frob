@@ -678,6 +678,21 @@ atoms = ["fs.read", "fs.write", "net.connect", "env.read", "process.spawn", "cod
 lang = "github-actions"
 kind = "callee"
 
+# PowerShell scripts (ticket 01MA0EK0F7MTRYY6PHKJJFRS14): cmdlets, aliases, `$env:` variables, .NET type members and
+# native programs, read by gob-symbols `powershell_uses`; a command it cannot map is an unbounded-effect use.
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "process.spawn", "code.eval"]
+lang = "powershell"
+kind = "callee"
+
+# cmd.exe batch scripts (ticket 01MA1338J7JJFF79BJ63K9ATQF): internal and external commands, redirections and
+# `%var%` reads, read by gob-symbols `batch_uses`; a command it cannot map is an unbounded-effect use, and a
+# `cmd /c` or `powershell -Command` script it cannot read is arbitrary execution (`code.eval`).
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "env.read", "env.write", "process.spawn", "code.eval"]
+lang = "batch"
+kind = "callee"
+
 [[detector]]
 atoms = "*"
 langs = ["css", "markdown", "toml", "json"]

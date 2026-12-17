@@ -182,6 +182,42 @@ fn nodet_powershell_is_measured_by_its_scanner_and_an_unmapped_command_fails_clo
     assert!(m[0].1.contains("Frob-Widget"), "{m:?}");
 }
 
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+// frob:tests crates/grimble-bind/src/caps.rs::cap_no_detector
+#[test]
+fn nodet_batch_is_measured_by_its_scanner_and_an_unmapped_command_fails_closed() {
+    for atom in [
+        "fs.read",
+        "fs.write",
+        "net.connect",
+        "env.read",
+        "env.write",
+        "process.spawn",
+        "code.eval",
+    ] {
+        assert!(
+            matches!(
+                gob_ir::registry::detectors(atom, "batch"),
+                gob_ir::Answer::Exact(_)
+            ),
+            "{atom} has no batch detector"
+        );
+    }
+    for p in ["src/a.bat", "src/b.cmd", "src/C.BAT"] {
+        assert!(no_detector(&[(p, "echo hi\r\n")]).is_empty(), "{p}");
+        assert!(cap001(&[(p, "echo hi\r\n")]).is_empty(), "{p}");
+    }
+    let m: Vec<(bool, String)> = bind_files(&[("src/a.bat", "frobnicate --all\r\n")])
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CAP001" && f.message.contains("unbounded-effect/opaque-value"))
+        .map(|f| (f.required, f.message.clone()))
+        .collect();
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].0, "an unmapped command gates: {m:?}");
+    assert!(m[0].1.contains("frobnicate"), "{m:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn nodet_several_unmeasured_files_report_once_per_node_and_language() {

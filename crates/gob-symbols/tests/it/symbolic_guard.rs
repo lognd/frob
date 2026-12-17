@@ -178,6 +178,30 @@ const GUARDED: &[Guarded] = &[
             },
         ],
     },
+    // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+    // batch has no aliases or functions: a `cmd /c` script stands in for the alias (the command
+    // is reached through `%COMSPEC%`) and a label of the command's name for the shadow
+    Guarded {
+        adapter: "batch",
+        tags: &["batch"],
+        probes: &[
+            Probe {
+                kind: "alias",
+                src: "%COMSPEC% /c start x\r\n",
+                want: Want::Path("bat.start"),
+            },
+            Probe {
+                kind: "string",
+                src: "echo \"start x & del y\"\r\nrem start z & del w\r\n:: start q\r\n",
+                want: Want::Absent("start"),
+            },
+            Probe {
+                kind: "shadow",
+                src: "call :start\r\ngoto :eof\r\n:start\r\nexit /b\r\n",
+                want: Want::Absent("start"),
+            },
+        ],
+    },
     Guarded {
         adapter: "cpp",
         tags: &["cpp"],

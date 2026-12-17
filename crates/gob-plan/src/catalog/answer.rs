@@ -45,6 +45,7 @@ pub const fn comment_markers(lang: Lang) -> &'static [&'static str] {
         | Lang::Dotenv
         | Lang::Shell
         | Lang::PowerShell => &["#"],
+        Lang::Batch => &["::", "REM"],
         Lang::Css => &["/*"],
         Lang::Html | Lang::Markdown => &["<!--"],
         Lang::OpaqueText | Lang::Binary => &[],
@@ -80,6 +81,7 @@ impl Answers {
                     | Lang::C
                     | Lang::Shell
                     | Lang::PowerShell
+                    | Lang::Batch
             ),
             Self::Capability(cap) => gob_caps::provides(lang, cap),
             Self::Langs(langs, _) => langs.contains(&lang),

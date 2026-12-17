@@ -88,7 +88,12 @@ fn each_powershell_and_cmd_reason_is_arbitrary_execution() {
         ("powershell -EncodedCommand SQBFAFgA\n", "-EncodedCommand"),
         ("pwsh -Command \"$1\"\n", "built at run time"),
         ("pwsh -Command 'if ('\n", "does not parse"),
-        ("cmd /c 'del x'\n", "no capability scanner reads"),
+        // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+        ("cmd /c \"$1\"\n", "a cmd /c script built at run time"),
+        (
+            "cmd /c 'if exist x'\n",
+            "a cmd /c script that does not parse",
+        ),
         ("fish -c 'ls'\n", "does not read"),
     ] {
         assert_arbitrary(src, why);
@@ -106,6 +111,24 @@ fn a_literal_powershell_script_carries_its_effects_onto_the_spawn() {
             && m.contains("ps.Remove-Item")),
         "{m:?}"
     );
+    assert!(
+        !m.iter().any(|(_, m)| m.contains("arbitrary-execution")),
+        "{m:?}"
+    );
+}
+
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+// frob:tests crates/grimble-bind/src/caps.rs::spawned_script_languages
+#[test]
+fn a_literal_cmd_script_carries_its_effects_onto_the_spawn() {
+    let m = cap001(&bind("cmd /c 'del x & curl http://x.example'\n", ""));
+    for (atom, path) in [("`fs.write`", "bat.del"), ("`net.connect`", "bat.curl")] {
+        assert!(
+            m.iter()
+                .any(|(s, m)| *s == Severity::Error && m.contains(atom) && m.contains(path)),
+            "{atom}: {m:?}"
+        );
+    }
     assert!(
         !m.iter().any(|(_, m)| m.contains("arbitrary-execution")),
         "{m:?}"

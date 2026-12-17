@@ -5,7 +5,7 @@
 //! # Overview
 //!
 //! - [`Adapter`]: the contract `parse`, `fold`, `capabilities`, `fidelity`.
-//!   [`RustAdapter`] (F4), [`PythonAdapter`] (F3), [`CSharpAdapter`] (F1), [`GoAdapter`] (F1), [`JavaAdapter`] (F1), [`CAdapter`] (F1, C and C++), [`ShellAdapter`] (F1), [`PowerShellAdapter`] (F1), [`TypeScriptAdapter`] (F3), [`CssAdapter`] (F2), [`ScssAdapter`] (F2), [`HtmlAdapter`] (F0), [`MarkdownAdapter`] (F3) and [`OpaqueAdapter`] (F0, for
+//!   [`RustAdapter`] (F4), [`PythonAdapter`] (F3), [`CSharpAdapter`] (F1), [`GoAdapter`] (F1), [`JavaAdapter`] (F1), [`CAdapter`] (F1, C and C++), [`ShellAdapter`] (F1), [`PowerShellAdapter`] (F1), [`BatchAdapter`] (F1), [`TypeScriptAdapter`] (F3), [`CssAdapter`] (F2), [`ScssAdapter`] (F2), [`HtmlAdapter`] (F0), [`MarkdownAdapter`] (F3) and [`OpaqueAdapter`] (F0, for
 //!   every file with no adapter) each produce a [`gob_ir::Term`] and a
 //!   [`gob_ir::ScopeGraph`] ([`Folded`]); [`adapters`] lists them and the `inventory`-based registry
 //!   ([`AdapterEntry`]) lets crates that depend on this one add more.
@@ -78,6 +78,11 @@ mod powershell_calls;
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 mod powershell_uses;
 mod powershell_vocab;
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+mod batch;
+mod batch_lex;
+mod batch_uses;
+mod batch_vocab;
 // frob:ticket 01M4H0RKJHHWWT0XC17W5JD1VG
 mod docstatus;
 mod field_writes;
@@ -144,6 +149,7 @@ pub use adapter::{
 };
 pub use ambient::{AMBIENT_CLASSES, is_ambient_name};
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
+pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};
 pub use call_args::{ArgValue, CallArgs, call_args, subscript_args};
 pub use canon::{

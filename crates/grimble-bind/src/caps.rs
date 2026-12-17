@@ -348,6 +348,7 @@ fn computed_reaches(lang: &str, name: &str, path: &str) -> bool {
 /// True for languages whose uses are found only by import resolution: a spelled call-graph text
 /// (`fs.readFile`) proves nothing there, since the receiver may be any local object named `fs`.
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 fn resolved_only(lang: &str) -> bool {
     matches!(
         lang,
@@ -359,6 +360,7 @@ fn resolved_only(lang: &str) -> bool {
             | "cpp"
             | "shell"
             | "powershell"
+            | "batch"
             | "github-actions"
     )
 }
@@ -402,7 +404,8 @@ struct Hit {
 /// command words (ticket 01M9QTR45AEB94EHD9HBD14EVM). A shell script's spawned `pwsh -Command`
 /// script and a PowerShell script's spawned `bash -c` script are scanned in place, so the shell,
 /// PowerShell and workflow vocabularies each hold the other shells' words (`sh.` and `ps.` paths
-/// never collide; ticket 01MA0EK0F7MTRYY6PHKJJFRS14).
+/// never collide; ticket 01MA0EK0F7MTRYY6PHKJJFRS14). Batch (`bat.` paths) is one more member of
+/// that family (ticket 01MA1338J7JJFF79BJ63K9ATQF).
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 fn vocabularies<'a>(
     lang: &str,
@@ -421,12 +424,17 @@ fn vocabularies<'a>(
 }
 
 /// The other script languages whose uses a `lang` file carries: the scripts its shells spawn.
+/// A `cmd /c` script is read by the batch scanner, and a batch script's `bash -c` and
+/// `powershell -Command` scripts by theirs, so batch joins the shell family both ways
+/// (ticket 01MA1338J7JJFF79BJ63K9ATQF).
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 fn spawned_script_languages(lang: &str) -> &'static [&'static str] {
     match lang {
-        "github-actions" => &["shell", "powershell"],
-        "shell" => &["powershell"],
-        "powershell" => &["shell"],
+        "github-actions" => &["shell", "powershell", "batch"],
+        "shell" => &["powershell", "batch"],
+        "powershell" => &["shell", "batch"],
+        "batch" => &["shell", "powershell"],
         _ => &[],
     }
 }
@@ -1071,7 +1079,8 @@ fn lang_of(code: &crate::code::CodeFile) -> &str {
 
 /// Languages the import-resolution pass reads.
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
-const SCANNED_LANGUAGES: [&str; 11] = [
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+const SCANNED_LANGUAGES: [&str; 12] = [
     "rust",
     "python",
     "typescript",
@@ -1082,6 +1091,7 @@ const SCANNED_LANGUAGES: [&str; 11] = [
     "cpp",
     "shell",
     "powershell",
+    "batch",
     "github-actions",
 ];
 
@@ -4880,10 +4890,13 @@ fn cap002(cx: &Cx<'_>, uses: &Uses, today: gob_time::Day, out: &mut Output) {
 }
 
 /// Extensions of opaque (adapter-less) files that are executable code, so a node owning them is
-/// not measured: shell, batch, scripting and compiled languages without a capability detector.
+/// not measured: shell, scripting and compiled languages without a capability detector. Batch
+/// (`bat`, `cmd`) has its adapter and scanner (ticket 01MA1338J7JJFF79BJ63K9ATQF), so it is not
+/// listed; a `.bat` / `.cmd` file is never opaque.
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 const UNMEASURED_EXTS: &[&str] = &[
-    "zsh", "fish", "ksh", "ps1", "bat", "cmd", "rb", "go", "java", "kt", "php", "pl", "lua",
-    "swift", "c", "cc", "cpp", "h", "hpp", "scala", "ex", "exs", "r", "dart",
+    "zsh", "fish", "ksh", "ps1", "rb", "go", "java", "kt", "php", "pl", "lua", "swift", "c", "cc",
+    "cpp", "h", "hpp", "scala", "ex", "exs", "r", "dart",
 ];
 
 // frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE

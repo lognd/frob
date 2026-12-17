@@ -15,9 +15,10 @@
 //!   not known without running the script, so the consumer reports it Unresolved;
 //! - `eval` is the command `sh.eval`, computed when its argument holds an expansion;
 //! - a spawned shell carries the effects of its script (ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ): the
-//!   literal script of `bash -c '...'` or `pwsh -Command '...'` is scanned in turn (up to
-//!   [`MAX_SPAWN_DEPTH`] layers) and its uses are emitted at the spawn word; a script the scan
-//!   cannot read (built at run time, too deep, unparsable, `-EncodedCommand`, `cmd /c`, another shell) is emitted as an `unbounded-effect/<cause>`
+//!   literal script of `bash -c '...'`, `pwsh -Command '...'` or `cmd /c "..."` is scanned in
+//!   turn (up to [`MAX_SPAWN_DEPTH`] layers) and its uses are emitted at the spawn word; a script
+//!   the scan cannot read (built at run time, too deep, unparsable, `-EncodedCommand`, another
+//!   shell) is emitted as an `unbounded-effect/<cause>`
 //!   use whose spelling names the reason ([`crate::shell_spawn`]), never dropped;
 //! - strings, heredocs and comments are never command nodes, so text inside them names nothing.
 //!
@@ -151,6 +152,7 @@ pub fn script_uses(script: &str, depth: usize) -> Option<Vec<PathUse>> {
 
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 /// The uses a spawn of `program` with `args` runs from a string, `depth` layers deep, each with
 /// the offset and line of the script it came from (the caller re-anchors them at the spawn).
 #[must_use]
@@ -177,7 +179,23 @@ pub fn spawn_uses(program: &str, args: &[Option<String>], depth: usize) -> Vec<P
             format!("a PowerShell -Command script nested deeper than {MAX_SPAWN_DEPTH} layers"),
         ),
         Spawned::PsScript(script) => ps_script_uses(program, &script, depth),
+        Spawned::CmdScript(_) if depth >= MAX_SPAWN_DEPTH => poison(
+            Poison::Arbitrary,
+            format!("a cmd /c script nested deeper than {MAX_SPAWN_DEPTH} layers"),
+        ),
+        Spawned::CmdScript(script) => cmd_script_uses(&script, depth),
     }
+}
+
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+/// The uses of a literal `cmd /c` script, read by the batch scanner.
+fn cmd_script_uses(script: &str, depth: usize) -> Vec<PathUse> {
+    crate::batch_uses::script_uses(script, depth + 1).unwrap_or_else(|| {
+        vec![poison_use(
+            Poison::Arbitrary,
+            "a cmd /c script that does not parse".to_owned(),
+        )]
+    })
 }
 
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
@@ -578,6 +596,11 @@ mod tests {
         for want in ["ps.Remove-Item", "ps.Invoke-WebRequest"] {
             assert!(p.iter().any(|(p, _)| p == want), "{want}: {p:?}");
         }
+        // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+        let p = spawn_paths("cmd.exe /c 'del x & curl http://u'\n");
+        for want in ["bat.del", "bat.curl"] {
+            assert!(p.iter().any(|(p, _)| p == want), "{want}: {p:?}");
+        }
         let p = spawn_paths("sudo sh -ec \"bash -c 'wget u'\"\n");
         assert!(
             p.iter().any(|(p, s)| p == "sh.wget" && s.contains("-c")),
@@ -604,11 +627,9 @@ mod tests {
                 POISON_ARBITRARY,
                 "-EncodedCommand",
             ),
-            (
-                "cmd /c 'del x'\n",
-                POISON_ARBITRARY,
-                "no capability scanner reads",
-            ),
+            // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+            ("cmd /c \"$x\"\n", POISON_ARBITRARY, "built at run time"),
+            ("cmd /c 'if exist x'\n", POISON_ARBITRARY, "does not parse"),
             ("fish -c 'ls'\n", POISON_ARBITRARY, "does not read"),
         ];
         for (src, path, why) in cases {

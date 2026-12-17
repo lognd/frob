@@ -350,16 +350,27 @@ pub(crate) fn python_head_renames(src: &str, root: Node<'_>) -> BTreeMap<usize, 
         .collect()
 }
 
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+/// The uses of a language whose scanner reads the text itself (no tree-sitter grammar of its
+/// own): a workflow and a batch script. `None` for every other language.
+fn text_scanned_uses(language: &str, source: &str) -> Option<Vec<PathUse>> {
+    match language {
+        "github-actions" => Some(crate::actions_uses::scan(source)),
+        "batch" => Some(crate::batch_uses::scan(source)),
+        _ => None,
+    }
+}
+
 // frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 /// Every import-resolved call and function-valued reference in `source`, in source order.
 /// `language` is the adapter tag (`rust`, `python`, or a `typescript`/`csharp` family tag, where
-/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `shell` and `powershell`
-/// read command words; `github-actions` reads a workflow's `run:` scripts, `uses:` actions and
-/// `secrets` expressions); other languages and unparsable files give nothing.
+/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `shell`, `powershell` and
+/// `batch` read command words; `github-actions` reads a workflow's `run:` scripts, `uses:` actions
+/// and `secrets` expressions); other languages and unparsable files give nothing.
 pub fn path_uses(language: &str, source: &str) -> Vec<PathUse> {
-    if language == "github-actions" {
-        let mut out = crate::actions_uses::scan(source);
+    if let Some(mut out) = text_scanned_uses(language, source) {
         out.sort_by_key(|u| u.offset);
         out.dedup_by(|a, b| a.offset == b.offset && a.path == b.path);
         return out;

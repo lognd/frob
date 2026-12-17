@@ -14,6 +14,7 @@ use gob_walk::LanguageHint;
 
 use crate::actions::{ActionsAdapter, is_workflow_path};
 use crate::adapter::{Adapter, Capability, Fidelity, Precision};
+use crate::batch::BatchAdapter;
 use crate::c::CAdapter;
 use crate::csharp::CSharpAdapter;
 use crate::css::{CssAdapter, EXTENSIONS as CSS_EXTENSIONS};
@@ -46,6 +47,8 @@ static JAVA: JavaAdapter = JavaAdapter;
 static SHELL: ShellAdapter = ShellAdapter;
 // frob:ticket 01MA0EJXY1PNPS1CQKY3WQPBAN
 static POWERSHELL: PowerShellAdapter = PowerShellAdapter;
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+static BATCH: BatchAdapter = BatchAdapter;
 // frob:ticket 01M64VBRHX20P2EJGQ2S1VG0FG
 static C: CAdapter = CAdapter::c();
 static CPP: CAdapter = CAdapter::cpp();
@@ -64,7 +67,7 @@ static DOTENV: DotenvAdapter = DotenvAdapter;
 static OPAQUE: OpaqueAdapter = OpaqueAdapter;
 
 /// Extensions (no dot, lowercase) claimed by the built-in adapters, by language.
-const BUILTIN_EXTENSIONS: [(&str, &[&str]); 18] = [
+const BUILTIN_EXTENSIONS: [(&str, &[&str]); 19] = [
     ("rust", &["rs"]),
     ("markdown", &["md", "markdown"]),
     ("yaml", &["yml", "yaml"]),
@@ -74,6 +77,7 @@ const BUILTIN_EXTENSIONS: [(&str, &[&str]); 18] = [
     ("java", &["java"]),
     ("shell", &["sh", "bash"]),
     ("powershell", &["ps1", "psm1"]),
+    ("batch", &["bat", "cmd"]),
     ("c", &["c", "h"]),
     ("cpp", &["cc", "cpp", "cxx", "hpp", "hh", "hxx"]),
     ("typescript", TYPESCRIPT_EXTENSIONS),
@@ -190,6 +194,7 @@ pub fn registry_conflicts() -> Vec<DuplicateExtension> {
     registry().duplicates.clone()
 }
 
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 /// Every real adapter (F1 and above): the built-ins, then registered ones by language name.
 pub fn adapters() -> Vec<&'static dyn Adapter> {
     let mut out: Vec<&'static dyn Adapter> = vec![
@@ -202,6 +207,7 @@ pub fn adapters() -> Vec<&'static dyn Adapter> {
         &JAVA,
         &SHELL,
         &POWERSHELL,
+        &BATCH,
         &C,
         &CPP,
         &TYPESCRIPT,
@@ -222,6 +228,7 @@ pub fn opaque_adapter() -> &'static dyn Adapter {
 }
 
 // frob:ticket 01M418CXCED7DEBX4WV2PM2R2K
+// frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
 /// The adapter claiming `hint`, or `None` for an adapter-less language.
 pub fn adapter_for(hint: &LanguageHint) -> Option<&'static dyn Adapter> {
     match hint {
@@ -235,6 +242,7 @@ pub fn adapter_for(hint: &LanguageHint) -> Option<&'static dyn Adapter> {
         LanguageHint::Other(ext) if ext.as_str() == "java" => Some(&JAVA),
         LanguageHint::Other(ext) if matches!(ext.as_str(), "sh" | "bash") => Some(&SHELL),
         LanguageHint::Other(ext) if matches!(ext.as_str(), "ps1" | "psm1") => Some(&POWERSHELL),
+        LanguageHint::Other(ext) if matches!(ext.as_str(), "bat" | "cmd") => Some(&BATCH),
         LanguageHint::Other(ext) if matches!(ext.as_str(), "c" | "h") => Some(&C),
         LanguageHint::Other(ext)
             if matches!(ext.as_str(), "cc" | "cpp" | "cxx" | "hpp" | "hh" | "hxx") =>
