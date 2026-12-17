@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "2026-12-17 build-speed check: sccache hit rate 43.9% (16388 hits / 20953 misses), cache 36 of 40 GiB so eviction churn is likely; 'Base directories (none)'. Non-cacheable calls are inherent (bin/proc-macro/multi-input). Per-worktree target dirs with CARGO_INCREMENTAL=0 recompile all ~74 workspace crates (units builder cold ~4 min test, warm 1-2 min; CI nextest 12-38 min). Next step: try SCCACHE_BASEDIRS=C:/t (and raise SCCACHE_CACHE_SIZE once C: has room) in a quiet window with no active builders, since the server must restart; measure hit rate on two worktrees."
+at = "2026-12-17T23:54:07Z"
+actor = "lognd"
+rev = 1
