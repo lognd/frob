@@ -2,7 +2,8 @@
 id = "01M9ZZN1VR5RXV8NKHA9DFRWW1"
 title = "Cross-check gob-ticket-standing against the frob-ledger replay, and test grimble trunk-mode ticket reading"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
