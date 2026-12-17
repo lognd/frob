@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "2026-12-17 build-speed check: sccache 40 GiB cap active, 16 GiB used, hit rate 44% over 15,280 requests (5,194 hits / 6,541 misses, all Rust); 'Base directories' is (none). Likely fix to test: set sccache base_dirs (config file or SCCACHE_BASEDIRS) to each builder's worktree root so workspace-crate keys stop depending on the worktree path (C:/t/w15x vs C:/t/rel2). Warm check on C:/t/b131 = 1.6 s; target dirs 20 GB (b131) and 1.4 GB (b158); C: 76 GB free. Cold full build/test time still unmeasured; CI nextest Windows ~1460-1820 s."
+at = "2026-12-17T15:57:44Z"
+actor = "lognd"
+rev = 1
