@@ -7,10 +7,11 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-12T11:51:40Z"
-updated = "2026-12-12T13:27:38Z"
+updated = "2026-12-17T18:59:59Z"
 persona = "frob user with installed frob, grimble and crunk binaries"
 capability = "run frob update (optionally --nightly) to check GitHub releases and install newer binaries"
 outcome_text = "I stay current without reinstalling by hand or downgrading a newer dev build"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given an installed frob, when frob update --check runs, then it reports current, newer or dev-ahead without installing anything"
