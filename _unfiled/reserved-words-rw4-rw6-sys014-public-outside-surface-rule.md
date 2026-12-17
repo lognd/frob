@@ -7,5 +7,9 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-15T20:51:03Z"
-updated = "2026-12-17T19:06:03Z"
+updated = "2026-12-17T21:41:17Z"
+
+[[acceptance]]
+text = "SYS014 public-outside-surface exists, RW5 is noted and RW6 docs are written (landed in 58ff34887e)"
+bound = false
 +++
