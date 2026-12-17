@@ -2,7 +2,8 @@
 id = "01M9PNSW3DVRNVNTN759H2RW15"
 title = "grimble check does not report a design .grmb file that is not in fmt form (lithos batch 9)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
