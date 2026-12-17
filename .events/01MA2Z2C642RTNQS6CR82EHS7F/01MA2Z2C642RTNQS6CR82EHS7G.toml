@@ -1,0 +1,12 @@
+kind = "create"
+title = "work-truth W1: frob doctor and frob next report WORK010-WORK013 from the ledger and git log"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
+acceptance = ["WORK010-WORK013 are reported with a fixture for a landed-but-open ticket and a closed-with-no-commit ticket; ratchet baseline recorded"]
+body = "docs/design/grimble/work-truth.md section 9, slice W1. Needs nothing."
+at = "2026-12-17T21:38:25Z"
+actor = "lognd"
+rev = 1
