@@ -2,7 +2,8 @@
 id = "01M9X5TD5K7VFWMPW7SMPGPH7X"
 title = "grimble: debt-forms consolidation with permanent vs temporary grammar"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
