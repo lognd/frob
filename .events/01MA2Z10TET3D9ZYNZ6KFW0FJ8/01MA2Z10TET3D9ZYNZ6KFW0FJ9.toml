@@ -1,0 +1,12 @@
+kind = "create"
+title = "clippy default_trait_access in gob-product tests"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+parent = "01MA2PT5ATN4V1E5KH7P98QESV"
+acceptance = ["cargo clippy --workspace --all-targets is clean for gob-product"]
+body = "Found 2026-12-17 while burning down CI on experimental (see ticket 01MA2TQ46M03BZSRYP9HGEKVVD). "
+at = "2026-12-17T21:37:41Z"
+actor = "lognd"
+rev = 1
