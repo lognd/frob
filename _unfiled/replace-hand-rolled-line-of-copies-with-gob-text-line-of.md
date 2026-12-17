@@ -2,7 +2,8 @@
 id = "01M9KWXWJCSHH6K2NTV2NXJTZD"
 title = "Replace hand-rolled line_of copies with gob_text::line_of"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
