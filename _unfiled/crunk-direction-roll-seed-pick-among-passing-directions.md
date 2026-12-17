@@ -16,6 +16,10 @@ labels = ["no-story", "no-criteria"]
 kind = "blocked-by"
 target = "01M7EXWMNPZ0YZC99ACRBJH1HJ"
 
+[[links]]
+kind = "duplicates"
+target = "01M7ETB68V756QR7EDQ8FBNYGR"
+
 [[acceptance]]
 text = "the same seed gives the same direction (test)"
 bound = false
