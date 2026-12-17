@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-10-23T21:02:04Z"
-updated = "2026-11-16T10:44:10Z"
+updated = "2026-12-17T21:36:10Z"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**"]
 +++
