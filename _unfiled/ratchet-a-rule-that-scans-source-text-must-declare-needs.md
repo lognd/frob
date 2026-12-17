@@ -2,7 +2,8 @@
 id = "01M9AB0T4FNKT50JDHXW63SJC9"
 title = "ratchet: a rule that scans source text must declare needs = Lexical"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
