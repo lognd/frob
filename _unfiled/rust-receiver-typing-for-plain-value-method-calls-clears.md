@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-16T15:15:39Z"
-updated = "2026-12-16T16:31:41Z"
+updated = "2026-12-17T19:06:04Z"
 +++
 
 The binder cannot type the receiver of calls such as .get, .len, .push, .iter, .path and .collect on std, toml and Vec values, so CAP001 matches them to unrelated effect leaves (gob-cli env var_os, gob-exec Command::new and thread spawn, net get). Resolve those receivers. Delete once the resolver types them: the 29 crunk env.read accepts, the 5 net.connect accepts (crunk rename.rs, frob-land train_state.rs, frob-release bump.rs, gob-dev main.rs and ci.rs), the thread accept at grimble rule_cmd.rs and the process.spawn accept at grimble rule_cmd.rs in design/model.grmb.
