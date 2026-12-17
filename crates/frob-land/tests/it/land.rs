@@ -1812,6 +1812,95 @@ fn a_baseline_on_the_base_tip_does_not_block_a_train_entry() {
     assert_eq!(landed, 1, "{report:?}");
 }
 
+/// Enqueue the ticket `s` on the train with the system clock.
+fn train_enqueue(s: &Started) -> Result<frob_land::Enqueued, LandError> {
+    let clock = Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>;
+    let lo = LandOptions {
+        handle: Some(s.handle.clone()),
+        ..LandOptions::default()
+    };
+    frob_land::enqueue(&s.wt, &lo, &clock)
+}
+
+// frob:ticket 01MA0VXMW57WGPV4335JXJC05D
+// frob:tests crates/frob-land/src/train_check.rs::baselined_base
+// frob:tests crates/frob-land/src/train_check.rs::GitBackend
+#[test]
+fn a_table_the_branch_adopts_does_not_block_a_train_entry() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start(
+        "Add a marked file and baseline it",
+        &["src/**", "frob-baseline.toml"],
+    );
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    let key = todo_key(&s.wt, "src/new.rs");
+    let text = todo_baseline(&key).replace("~T1", &s.id.to_string());
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", &text);
+    Fixture::evidence(&s, "src/new.rs");
+    let queued = train_enqueue(&s).expect("an adopted table is honoured at enqueue, like land");
+    assert!(matches!(queued, frob_land::Enqueued::Queued { .. }));
+    let opts = frob_land::TrainOptions {
+        land: LandOptions::default(),
+        runner: None,
+        enqueue_only: false,
+    };
+
+    let clock = Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>;
+    let report = frob_land::train_drain(&fx.root, &opts, &clock).expect("drain");
+    let landed: usize = report.rounds.iter().map(|r| r.landed.len()).sum();
+    assert_eq!(landed, 1, "{report:?}");
+}
+
+// frob:ticket 01MA0VXMW57WGPV4335JXJC05D
+// frob:tests crates/frob-land/src/train_check.rs::baselined_base
+#[test]
+fn keys_a_branch_adds_to_a_base_table_do_not_pass_the_train() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    commit_on_main(&fx, "src/old.rs", &marked(""));
+    let probe = fx.start("Read the base finding key", &["src/**"]);
+    let old = todo_key(&probe.wt, "src/old.rs");
+    commit_on_main(&fx, "frob-baseline.toml", &todo_baseline(&old));
+    let s = fx.start("Add a marked file", &["src/**", "frob-baseline.toml"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    let new = todo_key(&s.wt, "src/new.rs");
+    let grown =
+        todo_baseline(&old).replace(&format!("[\"{old}\"]"), &format!("[\"{new}\", \"{old}\"]"));
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", &grown);
+    Fixture::evidence(&s, "src/new.rs");
+
+    let err = train_enqueue(&s)
+        .err()
+        .expect("a grown base table does not hide the finding");
+    let msg = refusal(&err).message.clone();
+    assert_eq!(refusal(&err).code, "E-LAND-CHECK-RED", "{msg}");
+    assert!(msg.contains("TODO001 src/new.rs"), "{msg}");
+}
+
+// frob:ticket 01MA0VXMW57WGPV4335JXJC05D
+// frob:tests crates/frob-land/src/train_check.rs::baselined_base
+#[test]
+fn a_branch_baseline_that_does_not_parse_refuses_the_train() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add a file", &["src/**", "frob-baseline.toml"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", "pub fn f() {}\n");
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", "<<<<<<< ours\n");
+    Fixture::evidence(&s, "src/new.rs");
+
+    let err = train_enqueue(&s)
+        .err()
+        .expect("an unreadable branch baseline fails closed");
+    assert_eq!(refusal(&err).code, "E-LAND-BASELINE", "{err}");
+}
+
 // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
 // frob:tests crates/frob-land/src/land.rs::refuse
 #[test]

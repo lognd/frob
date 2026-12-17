@@ -1,0 +1,1 @@
+The merge train applies the same baseline as `frob land`: the base tip's tables plus each table the ticket branch adopted, so a ticket relying on its own new table is no longer blocked at enqueue or in the train; keys a branch adds to a base table are still ignored, and an unreadable branch baseline refuses with E-LAND-BASELINE.

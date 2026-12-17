@@ -16,7 +16,7 @@ use frob_ledger::LedgerConfig;
 use gob_git::Repo;
 use gob_rules::Baseline;
 
-use crate::baseline_prune::{base_tip_baseline, mute_notes, mute_report};
+use crate::baseline_prune::{land_baseline, mute_notes, mute_report};
 use crate::bisect::{CheckFault, Runner, Verdict};
 use crate::candidate::{CandidateMember, build_candidate, scopes_overlap};
 use crate::error::LandError;
@@ -314,21 +314,24 @@ pub fn run_member_rules(
     Ok(ratchet::blocking(&report))
 }
 
-/// The base findings at `base_oid` minus those the base tip's baseline covers, with that baseline.
+/// The base findings at `base_oid` minus those the land baseline covers, with that baseline.
 ///
-/// One definition for enqueue and the driver's checks, so every train path honours the table land does.
+/// The table is [`land_baseline`]'s, read with the checkout `at`: the base tip's tables as the base
+/// lists them plus each table the branch (or candidate) adopted, so every train path honours exactly
+/// what `frob land` does.
 ///
 /// # Errors
 ///
-/// `E-LAND-BASELINE` when the base baseline cannot be read, or the base findings cannot be computed.
+/// `E-LAND-BASELINE` when either baseline cannot be read or parsed, or the base findings cannot be computed.
 // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+// frob:ticket 01MA0VXMW57WGPV4335JXJC05D
 pub(crate) fn baselined_base(
     repo: &Repo,
     at: &Path,
     base_oid: &str,
     ledger: &LedgerConfig,
 ) -> Result<(Vec<FindingNote>, Option<Baseline>), LandError> {
-    let baseline = base_tip_baseline(repo, base_oid)?;
+    let baseline = land_baseline(repo, at, base_oid)?.map(|lb| lb.table);
     let mut set = ratchet::base_findings(repo, at, base_oid, ledger)?;
     if let Some(b) = &baseline {
         mute_notes(b, &mut set);
@@ -345,10 +348,11 @@ impl GitBackend {
         }
     }
 
-    /// The base findings the train ratchets against, and the base tip's baseline that already muted them.
+    /// The base findings the train ratchets against, and the land baseline (read with checkout `at`) that already muted them.
     ///
-    /// The same table `frob land` applies: a finding the base tip baselines never blocks a train entry.
+    /// The same table `frob land` applies: a finding the base tip baselines, or a table the branch adopted covers, never blocks a train entry.
     // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+    // frob:ticket 01MA0VXMW57WGPV4335JXJC05D
     fn base(&self, at: &Path) -> Result<(Vec<FindingNote>, Option<Baseline>), LandError> {
         let repo = Repo::discover(&self.primary).map_err(|e| LandError::Config(e.to_string()))?;
         baselined_base(&repo, at, &self.base_oid, &self.ledger)
