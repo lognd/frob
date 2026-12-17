@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Superseded by the v2 design: docs/design/grimble/vmodel-v2.md (rules, status and ratchet) supersedes the VMOD rule additions; verified_by naming is covered by evidence-strength.md. Closed in the E0 backlog hygiene pass."
+at = "2026-12-17T19:08:30Z"
+actor = "lognd"
+rev = 1
