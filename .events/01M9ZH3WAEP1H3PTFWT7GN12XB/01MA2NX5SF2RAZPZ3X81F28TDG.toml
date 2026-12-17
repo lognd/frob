@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 0a8f06f34e, d4d5e1c100 (fix(design): name the actual call in each CAP001 unresolved-edge accept (ticket 01M9ZH3WAE). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:58:18Z"
+actor = "lognd"
+rev = 1
