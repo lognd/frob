@@ -24,7 +24,7 @@ Section numbers are stable: code and tests cite "grmb-spec 6.5" or "binding.md s
 4. Meaning: [grmb-entities.md](grmb-entities.md), [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md), [planning-semantics.md](planning-semantics.md), [capabilities.md](capabilities.md), [binding.md](binding.md).
 5. Rules: [grmb-rules.md](grmb-rules.md), [binding-rules.md](binding-rules.md), [rule-families.md](rule-families.md), and `docs/design/shared/rules.md` for the pipeline and the EXC family.
 6. The review that started the cleanup: [language-audit.md](language-audit.md).
-7. The designs in flight, in dependency order: [evidence-strength.md](evidence-strength.md), [evidence-foundations.md](evidence-foundations.md), [reach-rules.md](reach-rules.md), [links.md](links.md), [independent-approval.md](independent-approval.md), [debt-forms.md](debt-forms.md), [boundaries.md](boundaries.md), [step-properties.md](step-properties.md), [code-proofs.md](code-proofs.md), [concurrency.md](concurrency.md), [distributed-stacks.md](distributed-stacks.md), [work-truth.md](work-truth.md) (how planned work, audits and tickets are checked against the code).
+7. The designs in flight, in dependency order: [evidence-strength.md](evidence-strength.md), [evidence-foundations.md](evidence-foundations.md), [reach-rules.md](reach-rules.md), [links.md](links.md), [independent-approval.md](independent-approval.md), [debt-forms.md](debt-forms.md), [boundaries.md](boundaries.md), [step-properties.md](step-properties.md), [code-proofs.md](code-proofs.md), [concurrency.md](concurrency.md), [distributed-stacks.md](distributed-stacks.md), [work-truth.md](work-truth.md) (how planned work, audits and tickets are checked against the code), [authoring-surface.md](authoring-surface.md) (how audits, reports and owner questions enter it).
 
 Requirements and the V-model of grimble itself live in [system-requirements.md](system-requirements.md) (the human view) and `design/requirements.grmb` (the machine view, checked by `grimble check`).
 
@@ -98,7 +98,8 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Links: edges the call graph cannot see | [links.md](links.md) | decided | planned |
 | Link staleness, second opinion | [link-staleness-opinion.md](link-staleness-opinion.md) | superseded by links.md | - |
 | Independent approval | [independent-approval.md](independent-approval.md) | open (its section 11 items 1, 4, 5, 6) | planned |
-| Work truth: plan, audits, tickets as items; built-ness derived | [work-truth.md](work-truth.md) | open (section 10, 14 items) | planned |
+| Work truth: plan, audits, tickets as items; built-ness derived | [work-truth.md](work-truth.md) | decided 2026-12-17 (14 of 14 adopted) | planned |
+| Authoring surface: where audits, surveys, reports and owner questions enter the corpus | [authoring-surface.md](authoring-surface.md) | open (section 10, 8 items) | planned |
 | Unbounded effects (`unbounded-effect/<cause>`, formerly unknown callees): bypass analysis, site-pinned vouches, taint | [unknown-callee.md](unknown-callee.md) | open (its section 9) | planned |
 | Step properties: `idempotent`, `atomic`, `compensate`, `within` | [step-properties.md](step-properties.md) | open (its section 10) | planned |
 | Code proofs and keywords with teeth | [code-proofs.md](code-proofs.md) | open (its section 13, remaining); its boundary parts are superseded by boundaries.md | planned |

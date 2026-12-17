@@ -1,6 +1,6 @@
 # Work truth: what we say we will do, what we did
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (open, for the owner) | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (adopted by the owner 2026-12-17, all 14 at the recommended defaults) | **Audience:** contributor | **Implementation:** planned
 
 One purpose: make the plan, the model, the code and the ledger one record. Today "planned" lives in four unconnected places (a slice table in a prose page, a rule id in an allow-list, a `not-built` refusal in the parser, a ticket in the ledger), and nothing compares any of them with what the code does. This page proposes one item kind for planned work, one derived "built" fact, one set of findings when claim and fact disagree, and a consolidation discipline so a written thing cannot stay outside the corpus. It builds on [vmodel-v2.md](vmodel-v2.md) (items, states, rules), [evidence-strength.md](evidence-strength.md) (levels), [independent-approval.md](independent-approval.md) (who may approve) and [drift-lock-v2.md](../shared/drift-lock-v2.md) (generated tables, `frob ack`). Names of the new clauses and rules below are proposals; keyword spelling is free before v1.
 
@@ -277,6 +277,8 @@ Cheapest useful cut first: read-only reports, no new grammar. Points are 1 to 13
 | W11 | `page`, `audit`, `finding` heads; `frob audit new`, `frob triage`; WORK030 to WORK033 read-only first; move `library-reuse-audit.md` as the pilot | 5 | W2, W4, W8 |
 
 ## 10. Owner decisions, with recommended defaults
+
+**Adopted 2026-12-17: the owner accepted all 14 rows at the recommended default.** The table below is now the record; the next work is the slices of section 9, and the surface for intake and owner questions is in [authoring-surface.md](authoring-surface.md).
 
 | # | Question | Recommended |
 |---|---|---|

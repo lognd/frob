@@ -1,0 +1,205 @@
+# Authoring surface: where audits, surveys, reports and owner questions enter the corpus
+
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (open, for the owner) | **Audience:** contributor | **Implementation:** planned
+
+The owner named it a design blind spot: grimble models the product (needs, requirements, rules, code) and now, by [work-truth.md](work-truth.md), the plan; it does not model the **work products that produce the plan** (audits, surveys, designer prose, agent reports, questions to the owner). They are written, read once, and their recommendations survive only if someone re-reads them. This page asks what we can do structurally, under the lean rule: fewest new heads, reuse `artifact`, `decision`, `page`, `audit`, `finding` from work-truth section 8, and leave prose free where nothing downstream consumes it.
+
+## 1. Inventory: where each product lives and what happens to its advice
+
+Measured 2026-12-17 on dev-next and the working directories of the agents.
+
+| Work product | Lives today | Consumer | Fate of its recommendations |
+|---|---|---|---|
+| design page | `docs/design/**` (87 pages, about 36,700 lines) | contributors, builders | slice tables and "open decisions" are prose; 69 of 86 headed pages are `draft`; nothing checks that a slice became a ticket |
+| audit (correctness, completeness, crunk pilots, code-pattern taxonomy) | `docs/audits/` (37 pages), one in `design/` | whoever triages next | a table of recommendations; no link to tickets; consolidated only if a person remembers |
+| survey (backlog survey, root-cause report, accept-review, sql research) | `C:/t/*.md`, outside the repo | the coordinator, one session | read once in chat; the numbers (1440 open, 220 landed-but-open, 93 stale blockers) are true on the day and unqueryable; lost with the scratch dir |
+| research note | `C:/t/`, or a design page appendix | a designer | folded into a page by hand or lost |
+| postmortem or retro | commit messages, chat | nobody in particular | the "rule that would have prevented it" is a sentence; a few become tickets |
+| Lithos friction mail | `claude-mailbox/frob-lithos/to_frob` (about 20 files) and `to_lithos` (114) | the coordinator, by a 30 s poll | each bullet is hand-copied to a ticket (`_unfiled`, 1054 unparented leaves); `seen.txt` is the only "handled" mark, per file not per bullet |
+| runbook | `docs/contributing/*.md`, `docs/guides/*.md`, skills | agents, humans | prose; drift against the verbs is caught only by DOC rules on names |
+| release notes | `changelog` fragments, generated docs | users | already structured; not a gap |
+| review or approval | a `[[approval]]` row (frob approve), chat for agent reviews | `frob land` | the row is structured; the reasoning is chat |
+| decision asked of the owner, and its answer | chat, and "Owner decisions" sections in 27 pages; 207 formal rows in `docs/decisions/decisions.toml` | the owner, then everyone | the ask is prose in a page, the answer is a chat sentence that someone re-types into the page or the toml; "what is waiting on the owner" has no query |
+| agent (builder, designer) report | chat final message, plus the commit and ticket | the coordinator | the sha and the key claims reach the ticket by hand; the "what I did not check" part is lost |
+
+The pattern: every product has an author and a first reader, and **no product has a second reader that is a tool**. The blind spot is the missing second reader, not the prose.
+
+## 2. What becomes structure (lean cut)
+
+Rule of thumb: a thing becomes an item only if a tool will later ask "is it resolved?" about it. If nobody ever asks, it stays prose.
+
+| Product | Becomes | New heads | Why |
+|---|---|---|---|
+| design page | `page` row (work-truth 5.1); slices as `artifact`; open questions as `decision` | none | already decided in work-truth |
+| audit, survey, root-cause report, postmortem | `audit` plus `finding`s (one head family) | none | they are the same shape: claims with recommendations. `kind` on the page says which (`audit`, `survey`, `postmortem`) |
+| research note | `page` of kind `research`, no findings required | none (a kind value) | consumed by reading; only its orphan and link state is checked |
+| Lithos friction mail | `audit` (source = the mail file, one per message) plus `finding` per bullet | none | a bullet is a finding that `recommends ticket`; handled-ness becomes `resolved_by` per bullet |
+| owner question and answer | `decision` (section 4) | none | the only product with an addressee and a clock |
+| agent report | a record attached to the ticket (section 5), digested, not a head | none | it is evidence, and `frob evidence` already exists |
+| review or approval | stays `[[approval]]` plus the report record | none | already structured |
+| runbook | stays prose, checked as a `page` of kind `guide` | none | its truth is the verbs, already covered by the DOC rules |
+| release notes | stays generated fragments | none | solved |
+| decision log toml | becomes the generated view of `decision` items | none | one register (work-truth 5.1) |
+
+**No new head is added by this page.** The only additions are enum values (`page kind`: `survey`, `postmortem`, `research`, `guide`; finding `origin`: `audit`, `mail`, `report`, `chat`) and one clause on `decision` (section 4).
+
+Free prose stays free: rationale, tutorials, the reasoning in a report, the argument inside an audit. The structured part is the **claim list and its dispositions**, because that is what is consumed.
+
+## 3. Intake: how a report enters the corpus
+
+Two equivalent paths; the second is the target, the first is the bridge.
+
+**Path A, `frob intake REPORT` (bridge, for prose already written).** Reads a markdown file with no structure requirement except one convention: recommendations are `- REC:` or a table row under a heading `Recommendations`. It scaffolds `docs/audits/NAME.md` (header generated) and `design/audits/NAME.grmb` with an `audit` item and one `finding` per recommendation, each `recommends` guessed from keywords (`ticket`, `rule`, `doc`, `none`) and marked `guess`. A person or the triage agent fixes the guesses. Nothing is silently dropped: a recommendation that does not parse is listed in the output and in WORK031.
+
+**Path B, authored as `.grmb` with prose strings (target).** The author writes the report as the model, and the page is generated from it:
+
+```
+audit survey_backlog_2026_12_17 {
+    page "docs/audits/backlog-survey-2026-12.md";  kind survey;
+    tree "ce921e5636";  date 2026-12-17;  scope "ledger C:/t/tk, dev-next";
+    summary "1440 open; 220 landed but still open; 93 blockers point at done tickets.";
+}
+finding bs_landed_open in survey_backlog_2026_12_17 {
+    text "220 tickets are landed per git log but still open";
+    severity high;  origin audit;  recommends ticket;
+    evidence "git log ticket ids vs ledger, reproducible";
+}
+```
+
+Prose longer than a paragraph goes in a `body` string (markdown) on the audit or finding; the generated page interleaves body and the generated findings table. Templates (`frob audit new --kind survey|audit|postmortem|friction`) emit the skeleton with the required clauses empty, so the author fills fields, not an essay: `scope`, `tree`, `date`, `summary`, then findings with `text`, `severity`, `recommends`. An audit with a `summary` but zero findings is flagged (an essay with no claims is `research`, say so).
+
+Friction mail uses the same path with `frob intake --mail FILE`: one audit per file, one finding per bullet, `origin mail`, and the file name recorded in `source` so `seen.txt` becomes derived (every finding terminal means the mail is handled).
+
+## 4. Owner questions as first-class `decision` items
+
+Today a question to the owner is a paragraph in a page and an answer is chat. A `decision` already exists (work-truth 8.1); this page adds clauses, not a head.
+
+```
+decision d_agent_approval_scope {
+    asks "May a separate agent alone satisfy E-LAND-NOT-APPROVED?";
+    option a "yes for slice items, human for needs and permission changes" recommended;
+    option b "yes for everything";  option c "human always";
+    asked 2026-12-17;  by agent coordinator;  page work_truth;
+    needed_by 2026-12-31;            // optional; drives ordering
+}
+// the answer, written once, by the owner or by an agent quoting the owner with the message anchor:
+decision d_agent_approval_scope { chose a;  answered 2026-12-17;  quote "adopted all 14";  decides item_land_gate; }
+```
+
+Clauses: `asks`, `option` (one `recommended`), `asked`, `by`, `page`, `needed_by`, then `chose`, `answered`, `quote` (a short verbatim string so the record is the owner's, not the agent's paraphrase), `decides`. State is derived: `asked` (no answer), `answered`, `applied` (every `decides` target exists and reflects it, per work-truth 8.1), `stale` (asked longer than `[work] owner_days`, 21).
+
+Consequences:
+
+- **One query.** `frob owner` (a read-only view; `frob next --owner`) lists asked decisions, oldest first, each with options and the recommended one, short enough to answer in one reply: "adopt all recommended" is a legal answer that sets `chose` on every listed row.
+- **Answered once.** The answer is written into the item; the page's "Owner decisions" table is generated from items (work-truth 5.2), so the answer is never retyped. `decisions.toml` and its README are generated from the same items; the 207 existing rows import as `answered` with `quote` empty and `legacy`.
+- **Agents may draft, only the owner answers.** `chose` by an agent is accepted only with a `quote`; WORK021 is raised if a `decision` answered with no `quote` and no `legacy`. The standing agent-approval decision (a separate agent may approve slice items) is a different act and does not apply here.
+
+## 5. Agent reports as ticket-attached records
+
+A builder or designer report today is the final chat message. Structure it like evidence, since `frob evidence` already attaches a record to a ticket.
+
+`frob report TICKET --file report.toml` (also written by the dispatch skill's closing step) stores, under the ticket, a record with required fields:
+
+| Field | Meaning |
+|---|---|
+| `commit` | sha, branch, whether pushed |
+| `claims` | up to 7 short sentences, each with `evidence` (test, command output digest, or `none`) |
+| `not_checked` | what the agent did not verify; empty is allowed but must be written |
+| `findings` | new `finding`s it discovered, `origin report`, each `recommends ticket|rule|doc|none` |
+| `asks` | questions for the owner, each becoming a `decision` in `asked` state |
+| `files` | paths touched, for the ticket's scope check |
+
+The record is digested (as approvals are), so a later reader can tell it was not edited. The chat message becomes a rendering of it; the coordinator's "report" is `frob report show TICKET`. `findings` and `asks` are the bridge to the rest of this page: a report cannot leave a recommendation in chat, because `frob land` (W7 in section 9) warns when a report names `findings` or `asks` not present as items. Reports are not new items; they are evidence with a schema.
+
+## 6. The consolidation loop, end to end: backlog survey and root-cause report
+
+Inputs (`C:/t/backlog-survey-2026-12-17.md`, the root-cause report beside it). Both are surveys; neither is in the repo.
+
+| Stage | What exists | Page header (generated) | What is stale or flagged |
+|---|---|---|---|
+| 0. today | two files in `C:/t`, prose | none | everything: not in any corpus |
+| 1. intake | `frob intake` makes `audit survey_backlog` and `audit rootcause`, pages under `docs/audits/`; findings guessed: about 25 from the backlog (220 landed-open, 93 stale blockers, 966 leaves with no acceptance, slice tickets L4-L20 missing, 11 friction tickets, E7 reuse epic) and about 10 from the root-cause report | `Status: draft  Findings: 0/35 consolidated  Owner: coordinator` | WORK031 if a recommendation row did not parse; WORK030 after 14 days on each |
+| 2. triage | `frob triage` proposes per finding: "220 landed-open" becomes one ticket plus a generated checklist (`frob ticket close --landed`) because W1 already computes it; "93 stale blockers" becomes a `chore` ticket with the id list attached by reference; "no acceptance criteria" becomes a model item with `delivers rule WORK013` (ratchet), not 966 tickets; "slice tickets missing" becomes `frob ticket new --from-item` over the plan items of work-truth W3; the root-cause recommendations that name a rule become `artifact` items with `delivers rule`; questions (e.g. delete or archive scratch dirs) become `decision` rows `asked` | `Findings: 31/35 consolidated, 4 asked` | the 4 asked decisions appear in `frob owner` |
+| 3. owner | owner answers once, `chose` per row; rejected findings carry `because` | `Findings: 35/35 consolidated` (derived: every `resolved_by` exists) | WORK032 if a created ticket is later closed without a commit |
+| 4. built | tickets land; the `delivers` probes of work-truth 3 flip to built; the numbers regenerate | `Findings: 35/35, 28 built, 7 verified` | WORK033 on a finding whose probe now says the problem is gone, or a survey number (via `gen:` block of the ledger query) that no longer matches |
+| 5. retire | 30 days after consolidated | `consolidated 35/35, retirable` | `frob docs retire` moves the page to `docs/audits/archive/`, keeps the generated findings table; never while a finding is `deferred` |
+
+What finds stale: the survey's counts are written as **`gen:` blocks over ledger queries** (open count, landed-open count, stale-blocker count), so the page reprints the true figure and the "1440" stops being a claim that goes wrong silently. That is the one structural answer to "numbers true only on the day".
+
+## 7. How the checks surface unconsolidated work
+
+| Surface | What it shows | Severity |
+|---|---|---|
+| `grimble check` | WORK031 (recommendation outside an item), WORK032 (dangling resolution), the page rules of section 8 | Warn, Error at release for WORK032 |
+| `frob next` | one list: asked decisions (owner), unconsolidated findings oldest first, landed-but-open tickets, ready slices | ordering only |
+| `frob doctor` | counts and ages: "3 decisions waiting on the owner (oldest 9 days)", "12 findings unconsolidated (oldest 33 days)", "2 reports with unrecorded findings" | Warn over `[work]` limits |
+| `frob land` | a ticket whose report names findings or asks that are not items; a page edited in the diff whose header is stale | Warn, Error after the section 9 ratchet |
+| release gate | any `asked` decision older than `owner_days` whose `page` is in the release scope, any finding `accepted` with no `resolved_by` | Error at release |
+
+All read-only first, per work-truth: report, then Warn, then Error.
+
+## 8. Prose quality rules a machine can check
+
+Few and mechanical; each has a baseline so adoption is not noisy. All are Warn except where marked.
+
+| Rule | Check | Noise control |
+|---|---|---|
+| page has status and owner | header present and matches the register (already planned as WORK020) | generated, so authors rarely write it |
+| decisions section generated | a `## Owner decisions` heading in a page with `decision` items must sit inside a `gen:` block | baseline existing 27 pages; fires for new pages |
+| no duplicate claims | two findings or two decisions whose normalized `text` is identical (token-set Jaccard over 0.9), or two pages with the same `home_of` | exact and near-exact only; never semantic |
+| link rot | a relative link or `PATH#anchor` that does not resolve; a `resolved_by` target that vanished | existing DOC rules; extend to anchors |
+| orphan page | a page no README index row, no `page` register entry, and no inbound link | baseline; Advisory |
+| essay with no claims | an `audit` or `survey` page of over 80 lines with zero findings | Advisory; clears by adding one finding or changing kind to `research` |
+| stale count | a number in a `gen:` block that differs from its query | already GEN001 |
+
+Not checked: style, length, tone, or "is this recommendation good". That is review, not lint.
+
+## 9. Non-goals
+
+- No prose understanding: `frob intake` guesses are labelled `guess`, never trusted, never auto-accepted.
+- No head for "report", "survey", "retro", "runbook", "question". They are a kind, an evidence record, or a `decision`.
+- No workflow engine or status board; `frob next` and `frob owner` are queries over items.
+- No migration of every old audit: the 37 audit pages are imported when someone triages them, oldest last; unimported pages are `legacy` and not flagged.
+- No auto-answering of owner questions by agents, and no deadline enforcement beyond a release gate.
+- No second register: `decisions.toml`, `pages.toml` and the finding list are views of items.
+- No chat capture: a chat answer counts only when someone writes it into `decision` with a `quote`.
+
+## 10. Other blind spots noticed
+
+- **Scratch directories** (`C:/t/*`): reports, clones and worktrees outside the repo are the real working set and are invisible to every check. Intake (section 3) is the exit; a `frob scratch` listing of unintaken reports would make them a query.
+- **Coordinator state**: the milestone goals, the two tracks (release and speculative dev), the builder fleet, and the memory notes live in agent memory, not the corpus. A `plan` view over `artifact` items with `owner` and a lane covers the goals; the rest is operational and stays out.
+- **Standing owner rulings** (rename freedom pre-v1, fail-closed unknowns, delete approval): they live in memory files as sentences. They are `decision`s with `applied` state and should be imported as such, because checks need to cite them.
+- **Mailbox as an interface**: the Lithos channel is an inbound API with no schema and no acknowledgement per item; section 3's mail path fixes the inbound side, and replies in `to_lithos` should cite the finding id.
+- **Time**: nothing models "this was accepted for the 0.538 milestone". Milestone is a ledger field and an item clause (`target`), never a page paragraph.
+- **Agent skill files** (dispatch, release, land): runbooks in `.claude/skills`, unchecked against the verbs they cite; treat as `guide` pages for DOC link rules.
+
+## 11. Slices
+
+Read-only and cheap first. Points follow the ledger scale. Depends on work-truth W1 to W4 for the model parts.
+
+| Slice | Content | Points | Needs |
+|---|---|---|---|
+| A1 | `frob owner` and `frob next --owner`: parse "Owner decisions" tables from pages (read-only, no model), list the open rows with age | 2 | none |
+| A2 | `decision` clauses `asks`, `option`, `asked`, `chose`, `answered`, `quote`, derived state; generated Owner-decisions block; import the 207 toml rows as `legacy` | 5 | W9 |
+| A3 | `frob audit new --kind` templates and the `page kind` values | 2 | W11 |
+| A4 | `frob intake REPORT` (path A): recommendation extraction, `guess` flags, WORK031 | 5 | W11 |
+| A5 | `frob intake --mail`; derived `seen` for the mailbox; per-bullet `resolved_by` | 3 | A4 |
+| A6 | `frob report TICKET` record, digest, `frob report show`, land warning on unrecorded findings and asks | 5 | W7 |
+| A7 | `gen:` blocks over ledger queries (open, landed-open, stale blocker counts); survey pages reprint | 3 | W5 |
+| A8 | section 8 rules with baselines; `frob doctor` summary lines | 3 | A2, A4 |
+| A9 | the worked example of section 6 run for real on the backlog survey and root-cause report (pilot) | 3 | A4, A7 |
+
+Total 31 points. The cut A1, A3, A9 manually (7 points) already gives the owner a single "waiting on you" list and one pilot.
+
+## 12. Owner decisions, with recommended defaults
+
+| # | Question | Recommended |
+|---|---|---|
+| 1 | Do audits, surveys and postmortems share the `audit`/`finding` heads, distinguished by `page kind`? | yes; no new head |
+| 2 | Is `decision` extended with ask/answer clauses rather than a new `question` head? | yes |
+| 3 | Must an agent-recorded answer carry a verbatim `quote`? | yes; WORK021 otherwise |
+| 4 | Is the author path `.grmb` with prose strings (B) the target, with `frob intake` (A) only a bridge? | yes; remove A when the 37 pages are triaged |
+| 5 | Is a builder or designer report a digested evidence record on the ticket, not an item? | yes |
+| 6 | Does `frob land` warn (then error) when a report's findings or asks are not items? | warn first; error one release later |
+| 7 | Do survey counts become `gen:` blocks over ledger queries? | yes |
+| 8 | Import the 207 `decisions.toml` rows and the standing owner rulings as `legacy`/`applied` decisions? | yes, rulings first (section 10) |

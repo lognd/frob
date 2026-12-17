@@ -53,7 +53,7 @@ in [grimble/LANGUAGE.md](grimble/LANGUAGE.md); the design pages hold the rationa
 [grimble/system-requirements.md](grimble/system-requirements.md). The order and layout `grimble fmt` enforces is
 [grimble/fmt-canonical.md](grimble/fmt-canonical.md). The rule language itself is
 [shared/grl-spec.md](shared/grl-spec.md). Planned work (slices, planned rules and syntax, audits, tickets) as one model with derived built-ness:
-[grimble/work-truth.md](grimble/work-truth.md) (draft). Duplicate-code tiers and their cost are in [dup.md](dup.md).
+[grimble/work-truth.md](grimble/work-truth.md) (draft, decided). How audits, surveys, agent reports and owner questions enter the corpus: [grimble/authoring-surface.md](grimble/authoring-surface.md) (draft). Duplicate-code tiers and their cost are in [dup.md](dup.md).
 
 ## crunk (`crunk/`)
 
