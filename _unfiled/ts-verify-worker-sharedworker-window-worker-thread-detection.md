@@ -2,7 +2,8 @@
 id = "01M9Y6ANK3D211XYPH9N51QHSZ"
 title = "ts: verify Worker/SharedWorker/window.Worker thread detection, fail closed when unverifiable"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
