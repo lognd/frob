@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 799e5d651b (test(grimble-bind): expose the CLAIM004 never certificate to the corpus harness with a cer). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:15Z"
+actor = "lognd"
+rev = 1
