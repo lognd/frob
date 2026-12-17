@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["frob land closes the todo and in-progress tickets a landed commit names (landed in b81774ead2)"]
+moved = []
+at = "2026-12-17T21:40:09Z"
+actor = "lognd"
+rev = 1
