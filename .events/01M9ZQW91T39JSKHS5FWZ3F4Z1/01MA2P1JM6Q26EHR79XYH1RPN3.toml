@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 1cae79cf36 (fix(grimble): close accept bypasses B1 B7 B14 (ticket 01M9ZQW91T39JSKHS5FWZ3F4Z1)). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:42Z"
+actor = "lognd"
+rev = 1
