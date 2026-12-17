@@ -1,6 +1,6 @@
 # Adoption: the tools find the user
 
-> **Status:** draft | **Owner:** gob | **Decisions:** none; every open choice is in section 11 with a default | **Audience:** contributor
+> **Status:** draft | **Owner:** gob | **Decisions:** owner adopted every section 11 default on 2026-12-17 ("adopt it"); slices AD1 to AD3 are next in the queue | **Audience:** contributor
 
 One purpose: a downstream user must get the whole power of frob, grimble and crunk without knowing it exists: they will not know they need a grimble model, a vet request, a ticket branch or evidence. The [tutorial](tutorial.md) serves people who look; this page designs how the tools look for the user. Written 2026-12-17 against `origin/dev-next`, docs only; nothing was built or run. It reuses findings, rule ids, `frob.toml`, the ack engine ([drift-lock-v2.md](drift-lock-v2.md), [independent-approval.md](../grimble/independent-approval.md) = IA), `RemedyCommand` and the tutorial command strings. The verb names it uses (`next`, `status`, `ack`, `approve`) follow [verb-cohesion.md](verb-cohesion.md).
 
