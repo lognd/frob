@@ -8,14 +8,10 @@ points = 5
 parent = "01M44R5D47XBH3E2N3B8FNMT9F"
 reporter = "lognd"
 created = "2026-10-05T00:42:19Z"
-updated = "2026-10-28T12:56:48Z"
+updated = "2026-12-17T19:07:43Z"
 persona = "a developer writing tests"
 capability = "be warned when a test date literal meets wall clock code"
 outcome_text = "time dependent tests do not rot silently"
-
-[[links]]
-kind = "blocked-by"
-target = "01M44R5W4WJEXFM000S8KVQQN5"
 
 [[acceptance]]
 text = "Given a test with a hardcoded future date reaching a today() read with no clock injected, when grimble checks it, then TIME003 fires"
