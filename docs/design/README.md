@@ -52,8 +52,8 @@ informative). Every fact of the language (keyword, clause, debt and evidence for
 in [grimble/LANGUAGE.md](grimble/LANGUAGE.md); the design pages hold the rationale; the requirements are in
 [grimble/system-requirements.md](grimble/system-requirements.md). The order and layout `grimble fmt` enforces is
 [grimble/fmt-canonical.md](grimble/fmt-canonical.md). The rule language itself is
-[shared/grl-spec.md](shared/grl-spec.md). Duplicate-code
-tiers and their cost are in [dup.md](dup.md).
+[shared/grl-spec.md](shared/grl-spec.md). Planned work (slices, planned rules and syntax, audits, tickets) as one model with derived built-ness:
+[grimble/work-truth.md](grimble/work-truth.md) (draft). Duplicate-code tiers and their cost are in [dup.md](dup.md).
 
 ## crunk (`crunk/`)
 
