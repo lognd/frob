@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-15T15:40:56Z"
-updated = "2026-12-15T15:40:56Z"
+updated = "2026-12-17T19:00:48Z"
+labels = ["no-criteria"]
 +++
 
 xfail/skip yields a derived sorry bound to the test selector.
