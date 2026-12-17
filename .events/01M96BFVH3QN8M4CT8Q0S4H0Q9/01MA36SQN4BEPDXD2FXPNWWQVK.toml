@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "work landed in commit 822e0101ce (ancestor of origin/dev-next); hygiene sweep"
+at = "2026-12-17T23:53:30Z"
+actor = "lognd"
+rev = 1
