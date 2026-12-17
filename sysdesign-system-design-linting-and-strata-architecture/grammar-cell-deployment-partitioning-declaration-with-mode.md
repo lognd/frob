@@ -8,7 +8,7 @@ points = 3
 parent = "01M3AXSDBEQGV8V5VHYGXBEQTV"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:36Z"
+updated = "2026-12-17T19:07:37Z"
 aliases = ["T-6422"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["strata-core/src/parse/grammar_infra.rs", "src/frob/strata/_models.py", "docs/design/grmb-spec.md"]
@@ -16,10 +16,6 @@ scope = ["strata-core/src/parse/grammar_infra.rs", "src/frob/strata/_models.py",
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD8GJ5GX7CMF943DYKWJ"
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD926S7M96AQB9BTK4E2"
 +++
 
 frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its story scaffold, none exists on dev yet"
