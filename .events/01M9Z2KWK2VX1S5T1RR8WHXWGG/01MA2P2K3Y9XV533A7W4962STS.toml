@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: 4aded6cc30 (feat(grimble-model): a certificate premise carries all its reasons, ordered and deduplicat). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:15Z"
+actor = "lognd"
+rev = 1
