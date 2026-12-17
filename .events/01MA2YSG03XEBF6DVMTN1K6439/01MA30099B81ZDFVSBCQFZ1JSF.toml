@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Owner answered the 16-row table (language-v3-exploration.md section 11) on 2026-12-17, all at the documented defaults: 1 arm-first 'ok verified_by'; 2 step body is the impl; 3 impl owns per-arm evidence; 4 scenario evidence on terminals; 5 composition on; 6 actor never uses; 7 actor channel ADOPTED (PLAN007 table moves to data, channel overrides per actor); 8 assumed only; 9 goal statement line Warn; 10 survives only now, goal bound comes with the units work; 11 goal approval skipped until independent-approval slices land; 12 goal outcome type SKIPPED; 13 rejected declarations confirmed; 14 for keeps one meaning; 15 realization has no =; 16 satisfies is the scenario header word."
+at = "2026-12-17T21:54:46Z"
+actor = "lognd"
+rev = 1
