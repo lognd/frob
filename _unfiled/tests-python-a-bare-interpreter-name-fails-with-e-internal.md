@@ -2,7 +2,8 @@
 id = "01M9GMGTSD29YP7J7KC7JC8H7J"
 title = "[tests] python: a bare interpreter name fails with E-INTERNAL unless also in allowed_tools; py launcher unusable; python coverage ignores that interpreter"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
