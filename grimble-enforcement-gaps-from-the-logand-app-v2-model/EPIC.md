@@ -4,9 +4,10 @@ title = "grimble enforcement gaps from the logand.app-v2 model"
 type = "epic"
 category = "todo"
 priority = "high"
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-10-09T05:06:25Z"
-updated = "2026-10-09T05:06:25Z"
+updated = "2026-12-17T19:26:25Z"
 idempotency_key = "logand-grimble-gaps-epic"
 labels = ["adoption:logand-app", "grimble"]
 +++
