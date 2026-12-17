@@ -2,7 +2,8 @@
 id = "01M9Y10W8MJV0H7ZP07AT38MKH"
 title = "ticket new --scope a,b: SCOPE001 message hints one glob per --scope flag"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
