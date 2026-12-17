@@ -107,6 +107,13 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Distributed stacks: `offers`, `needs`, GUAR rules | [distributed-stacks.md](distributed-stacks.md) | open (its section 7) | planned |
 | vmodel v2: a type-checked specification | [vmodel-v2.md](vmodel-v2.md) | open (its section 12 items 14 to 17); superseded in part by evidence-strength.md and evidence-foundations.md | partial (slice 1) |
 | Canonical declaration order and layout enforced by `grimble fmt` | [fmt-canonical.md](fmt-canonical.md) | adopted | built |
+| Cohesion: flows, use cases, the V-model and capabilities as one language | [cohesion.md](cohesion.md) | open (its section 12) | partial |
+| Flows v2: who depends on whom, which way data moves, FLOW rules | [flows-v2.md](flows-v2.md) | open (its section 11) | partial (L1 to L4 built) |
+| Language v2: one grammar and one build order for flows, cohesion and guarantees | [language-v2.md](language-v2.md) | open (its section 9) | partial |
+| Design guarantees: what a product may promise about flows, nodes and boundaries | [design-guarantees.md](design-guarantees.md) | open (its section 13) | planned |
+| Capability narrowing audit: which atoms narrow by a static argument | [capability-narrowing-audit.md](capability-narrowing-audit.md) | draft | review only |
+| Evidence judge: open questions | [evidence-judge-notes.md](evidence-judge-notes.md) | draft | planned |
+| Test scope: which code is test code and the proof it does not ship | [test-scope.md](test-scope.md) | draft | planned |
 
 ## Stability
 
