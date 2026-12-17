@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: flow producer/consumer paths must exist and be owned by their end; contract shape type must resolve (FLOW006, FLOW007)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-17T13:21:54Z"
+actor = "lognd"
+rev = 1
