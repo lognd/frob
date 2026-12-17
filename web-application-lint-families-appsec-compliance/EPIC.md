@@ -4,9 +4,10 @@ title = "Web application lint families: appsec, compliance, accessibility, SEO a
 type = "epic"
 category = "todo"
 priority = "medium"
+parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "human"
 created = "2026-09-20T00:00:00Z"
-updated = "2026-10-04T22:22:23Z"
+updated = "2026-12-17T19:25:45Z"
 aliases = ["T-5140"]
 labels = ["component:gates", "v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
