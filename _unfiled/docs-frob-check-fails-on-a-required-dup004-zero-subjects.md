@@ -2,7 +2,8 @@
 id = "01M9NZPWYJHSZQGZVGK28TKCKE"
 title = "docs: frob check fails on a required DUP004 zero-subjects once grimble.toml exists in a repo with no parsed functions; README and DUP004 page say it passes"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
