@@ -8,14 +8,10 @@ points = 3
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:43Z"
-updated = "2026-11-03T04:55:00Z"
+updated = "2026-12-17T19:06:53Z"
 idempotency_key = "m2-mirror-push-verb"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX841SP0ZXM4CT18A4B8CV"
 
 [[links]]
 kind = "blocked-by"
