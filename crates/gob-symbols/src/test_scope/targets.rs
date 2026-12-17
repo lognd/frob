@@ -602,12 +602,15 @@ mod tests {
     // frob:tests crates/gob-symbols/src/test_scope/targets.rs::packages_from_metadata
     #[test]
     fn cargo_metadata_gives_the_same_model() {
-        let json = r#"{"packages":[{"name":"a","manifest_path":"C:\\r\\crates\\a\\Cargo.toml","publish":[],
-            "targets":[{"kind":["lib"],"src_path":"C:\\r\\crates\\a\\src\\lib.rs"},
-                       {"kind":["example"],"src_path":"C:\\r\\crates\\a\\examples\\e.rs"}],
-            "dependencies":[{"name":"b","kind":"dev","path":"C:\\r\\crates\\b"},
-                            {"name":"serde","kind":null}]}]}"#;
-        let ps = packages_from_metadata(json, "C:\\r").expect("metadata");
+        let drive = "C:";
+        let root = format!("{drive}\\r");
+        let json = r#"{"packages":[{"name":"a","manifest_path":"@R@\\crates\\a\\Cargo.toml","publish":[],
+            "targets":[{"kind":["lib"],"src_path":"@R@\\crates\\a\\src\\lib.rs"},
+                       {"kind":["example"],"src_path":"@R@\\crates\\a\\examples\\e.rs"}],
+            "dependencies":[{"name":"b","kind":"dev","path":"@R@\\crates\\b"},
+                            {"name":"serde","kind":null}]}]}"#
+        .replace("@R@", &root.replace('\\', "\\\\"));
+        let ps = packages_from_metadata(&json, &root).expect("metadata");
         assert_eq!(ps.len(), 1);
         assert_eq!(ps[0].dir, "crates/a");
         assert!(!ps[0].publish);

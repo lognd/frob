@@ -56,3 +56,11 @@ fn secret_shaped_env_names_are_flagged() {
         assert!(!gob_trust::effects::is_secret_env(name), "{name}");
     }
 }
+
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+// frob:tests crates/gob-trust/src/effects/mod.rs::Grant.effect
+#[test]
+fn a_grant_names_the_effect_it_covers() {
+    let g = Grant::parse("fs.read", "src/**", None).unwrap();
+    assert_eq!(g.effect(), "fs.read");
+}

@@ -53,7 +53,7 @@ fn vmod021<'b>(b: &'b Binding, end: &str) -> Vec<&'b BindFinding> {
 /// One `verified_by` line per selector, each ending with `suffix`.
 fn clauses(sels: &[&str], suffix: &str) -> String {
     sels.iter().fold(String::new(), |mut acc, s| {
-        let _ = writeln!(acc, "    verified_by \"{s}\"{suffix};");
+        writeln!(acc, "    verified_by \"{s}\"{suffix};").ok();
         acc
     })
 }
@@ -86,6 +86,11 @@ fn a_critical_impl_with_one_kind_fires_and_two_kinds_pass() {
         "{}",
         hits[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::own_shortfall
+#[test]
+fn a_critical_impl_with_two_kinds_passes() {
     let two = planning(
         "",
         &verified(&[EX]),
@@ -131,6 +136,11 @@ fn a_critical_goal_under_an_actor_passes_it_to_the_scenario_that_realizes_it_not
         "critical never descends to every impl: {:?}",
         b.findings
     );
+}
+
+// frob:tests crates/grimble-bind/src/tier.rs::critical_owners
+#[test]
+fn a_critical_goal_met_by_two_kinds_on_its_scenario_is_silent() {
     let fixed = planning("critical;", &verified(&[EX, PROP]), &verified(&[EX]));
     let b = bind_src(&fixed, &[APP, TESTS]);
     assert!(vmod021(&b, "").is_empty(), "{:?}", b.findings);
@@ -219,6 +229,11 @@ fn a_retried_idempotent_step_whose_impl_writes_is_critical() {
         "{}",
         hits[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_shortfall
+#[test]
+fn a_retried_idempotent_write_with_two_kinds_passes() {
     let both = idempotent(
         RETRY,
         &["tests/test_pay.py::test_a", "tests/test_pay.py::test_p"],
@@ -230,10 +245,15 @@ fn a_retried_idempotent_step_whose_impl_writes_is_critical() {
 
 // frob:tests crates/grimble-bind/src/plan.rs::idempotent_critical
 #[test]
-fn a_repeated_read_and_an_unretried_write_are_normal_tier() {
+fn a_repeated_read_is_normal_tier() {
     let read = idempotent(RETRY, &["tests/test_pay.py::test_peek"], "peek.py::peek");
     let b = bind_src(&read, &[PAY, PEEK, PAY_TESTS]);
     assert!(vmod021(&b, "").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_critical
+#[test]
+fn an_unretried_write_is_normal_tier() {
     let unretried = idempotent("", &["tests/test_pay.py::test_a"], "pay.py::charge");
     let b = bind_src(&unretried, &[PAY, PEEK, PAY_TESTS]);
     assert!(vmod021(&b, "").is_empty(), "{:?}", b.findings);

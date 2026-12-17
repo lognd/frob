@@ -382,7 +382,11 @@ fn grimble_reads_its_tables_from_frob_toml() {
     assert_eq!(doc.file(), dir.path().join("frob.toml"));
     assert_eq!(doc.table::<CheckLike>().unwrap().value.fail_on, "warning");
     assert!(doc.raw("grimble.models").is_some());
-    // Standalone grimble keeps its own file.
+}
+
+// frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
+#[test]
+fn standalone_grimble_keeps_its_own_file() {
     let solo = tempfile::tempdir().unwrap();
     std::fs::write(
         solo.path().join("grimble.toml"),
@@ -391,6 +395,23 @@ fn grimble_reads_its_tables_from_frob_toml() {
     .unwrap();
     let doc = gob_config::ConfigDocument::read(solo.path(), "grimble").unwrap();
     assert_eq!(doc.file(), solo.path().join("grimble.toml"));
+}
+
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+// frob:tests crates/gob-config/src/load.rs::ConfigDocument.read_digest
+#[test]
+fn the_read_digest_ignores_tables_the_product_does_not_read() {
+    let label = std::path::Path::new("frob.toml");
+    let base = "[check]\nfail_on = \"error\"\n[pm]\nx = 1\n";
+    let pm_edit = "[check]\nfail_on = \"error\"\n[pm]\nx = 2\n";
+    let check_edit = "[check]\nfail_on = \"info\"\n[pm]\nx = 1\n";
+    let digest = |text: &str| {
+        gob_config::ConfigDocument::parse(text, label)
+            .unwrap()
+            .read_digest("grimble")
+    };
+    assert_eq!(digest(base), digest(pm_edit));
+    assert_ne!(digest(base), digest(check_edit));
 }
 
 // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6

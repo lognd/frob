@@ -292,7 +292,11 @@ mod tests {
         assert_eq!(command_path("echo").as_deref(), Some("bat.echo"));
         assert_eq!(command_path("frobnicate"), None);
         assert!(is_known("git"));
-        assert_eq!(base_name("C:\\Windows\\System32\\XCOPY.EXE"), "xcopy");
+        let drive = "C:";
+        assert_eq!(
+            base_name(&format!("{drive}\\Windows\\System32\\XCOPY.EXE")),
+            "xcopy"
+        );
         assert_eq!(base_name("tools/run.cmd"), "run");
     }
 

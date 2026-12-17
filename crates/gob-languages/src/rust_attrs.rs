@@ -285,6 +285,27 @@ mod tests {
         assert_eq!(a[2].path, "tokio::test");
     }
 
+    // frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+    // frob:tests crates/gob-languages/src/rust_attrs.rs::rust_attributes_of
+    #[test]
+    fn one_attribute_node_reads_as_its_attribute_without_an_item_start() {
+        let text = "#[allow(clippy::a)]\nfn f() {}\n";
+        let ParseResult::Parsed(tree) = parse(Language::Rust, text, &ParseLimits::default()) else {
+            panic!("rust parses");
+        };
+        let root = tree.root();
+        let mut cursor = root.walk();
+        let node = root
+            .children(&mut cursor)
+            .find(|n| n.kind() == "attribute_item")
+            .expect("an attribute node");
+        let a = rust_attributes_of(node, text);
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].path, "allow");
+        assert_eq!(a[0].args, ["clippy::a"]);
+        assert!(a[0].item_start.is_none());
+    }
+
     // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
     // frob:tests crates/gob-languages/src/rust_attrs.rs::is_rust_test_attribute
     #[test]

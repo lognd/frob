@@ -713,11 +713,16 @@ mod tests {
     fn quotes_and_carets_hide_operators() {
         assert_eq!(names("echo \"a & del x\"\n"), ["echo"]);
         assert_eq!(names("echo a ^& del x\n"), ["echo"]);
+        assert_eq!(names("echo a^"), ["echo"]);
+        assert_eq!(names("echo ^\u{e9}t\u{e9} & del x\n"), ["echo", "del"]);
+    }
+
+    // frob:tests crates/gob-symbols/src/batch_lex.rs::read
+    #[test]
+    fn a_caret_continues_a_line_and_quotes_group_a_word() {
         let s = read("copy a ^\n b\n");
         let Cmd::Simple(s) = &s.cmds[0] else { panic!() };
         assert_eq!(s.words.len(), 3, "{s:?}");
-        assert_eq!(names("echo a^"), ["echo"]);
-        assert_eq!(names("echo ^\u{e9}t\u{e9} & del x\n"), ["echo", "del"]);
         let s = read("copy \"a b\" c^&d\n");
         let Cmd::Simple(s) = &s.cmds[0] else { panic!() };
         assert_eq!(s.words[1].literal().as_deref(), Some("a b"));
@@ -784,7 +789,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/gob-symbols/src/batch_lex.rs::Word::expansions
+    // frob:tests crates/gob-symbols/src/batch_lex.rs::Word.expansions
     #[test]
     fn expansions_are_named() {
         let w = |raw: &str| Word {

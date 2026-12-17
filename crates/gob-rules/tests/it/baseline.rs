@@ -478,11 +478,33 @@ fn subject_text_is_ignored_when_matching() {
     assert!(c.covers_key("CRN001", KEY_B));
     assert!(growth(&b, &c).is_empty(), "a subject edit is not growth");
     assert_eq!(b.rules["CRN001"].subjects[KEY_B], "other spacing");
-    // a bare key with no subject text is read too
-    assert!(
-        Baseline::parse(&two_tools())
-            .unwrap()
-            .covers_key("PM009", KEY_A)
+}
+
+#[test]
+fn a_bare_key_with_no_subject_text_is_read_too() {
+    // frob:tests crates/gob-rules/src/baseline.rs::Baseline
+    let b = Baseline::parse(&two_tools()).unwrap();
+    assert!(b.covers_key("PM009", KEY_A));
+}
+
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+// frob:tests crates/gob-rules/src/baseline.rs::baseline_file_name
+#[test]
+fn the_baseline_file_is_named_for_the_first_host_config_present() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(
+        gob_rules::baseline_file_name(dir.path()),
+        "frob-baseline.toml"
+    );
+    std::fs::write(dir.path().join("crunk.toml"), "").unwrap();
+    assert_eq!(
+        gob_rules::baseline_file_name(dir.path()),
+        "crunk-baseline.toml"
+    );
+    std::fs::write(dir.path().join("grimble.toml"), "").unwrap();
+    assert_eq!(
+        gob_rules::baseline_file_name(dir.path()),
+        "grimble-baseline.toml"
     );
 }
 

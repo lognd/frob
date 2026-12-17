@@ -65,9 +65,14 @@ fn plain_call_args_still_skip_java() {
 
 // frob:tests crates/gob-symbols/src/call_args.rs::sql_call_args
 #[test]
-fn the_other_languages_read_as_call_args_does() {
+fn go_reads_as_call_args_does() {
     let go = "package m\nfunc f() { db.QueryContext(ctx, \"SELECT 1\") }\n";
     assert_eq!(sql_call_args("go", go), call_args("go", go));
+}
+
+// frob:tests crates/gob-symbols/src/call_args.rs::sql_call_args
+#[test]
+fn typescript_reads_as_call_args_does() {
     let ts = "pool.query(`SELECT ${x}`); db.exec('DELETE FROM t');\n";
     assert_eq!(sql_call_args("typescript", ts), call_args("typescript", ts));
 }

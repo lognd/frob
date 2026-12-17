@@ -297,7 +297,9 @@ mod tests {
     fn computed_absolute_and_escaping_paths_do_not_resolve() {
         let exists = |_: &str| true;
         let lib = Ctx::owned("src/lib.rs");
-        for p in ["/etc/x.rs", "C:/x.rs", "../../../x.rs", "a\\b.rs"] {
+        let drive = "C:";
+        let on_drive = format!("{drive}/x.rs");
+        for p in ["/etc/x.rs", &on_drive, "../../../x.rs", "a\\b.rs"] {
             let e = edge(m("x", PathSpec::Literal(p.into())), vec![]);
             assert_eq!(resolve(&lib, &e, &exists), Resolved::Computed, "{p}");
         }

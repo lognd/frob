@@ -823,3 +823,19 @@ fn a_plain_comment_between_a_doc_block_and_its_item_keeps_the_doc() {
     assert_eq!(doc(&split), doc(&plain));
     assert_ne!(doc(&split), doc(&none));
 }
+
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+// frob:tests crates/gob-symbols/src/model.rs::SelfKind.as_attr
+#[test]
+fn a_self_kind_reads_back_from_the_attribute_text_it_writes() {
+    use gob_symbols::SelfKind;
+    for kind in [
+        SelfKind::None,
+        SelfKind::Ref,
+        SelfKind::RefMut,
+        SelfKind::Value,
+    ] {
+        assert_eq!(SelfKind::from_attr(kind.as_attr()), Some(kind));
+    }
+    assert_eq!(SelfKind::from_attr("by-move"), None);
+}

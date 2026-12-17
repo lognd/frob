@@ -276,10 +276,11 @@ pub fn tokens(page: &Page) -> usize {
 }
 
 /// Lowercase hex sha256 of `text` after line-ending normalization.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
 pub fn sha256_hex(text: &str) -> String {
     let digest = Sha256::digest(normalize(text).as_bytes());
     digest.iter().fold(String::new(), |mut out, b| {
-        let _ = write!(out, "{b:02x}");
+        write!(out, "{b:02x}").ok();
         out
     })
 }
@@ -295,6 +296,7 @@ pub fn product_digest(files: &[TopicFile]) -> String {
 }
 
 // frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
 /// The generated text of `docs/tutorial/MANIFEST.toml` under the first-line `marker` for `sets`, each a product name and its topic files.
 ///
 /// Only derived fields: per topic its token count and computed status. The digests of the prose
@@ -310,10 +312,11 @@ pub fn manifest_toml(marker: &str, sets: &[(String, Vec<(String, String)>)]) -> 
         for (id, text) in sorted_files {
             let (status, count) =
                 parse_page(text).map_or(("invalid", 0), |p| (p.front.status.word(), tokens(&p)));
-            let _ = write!(
+            write!(
                 topics,
                 "\n[[topic]]\nproduct = \"{product}\"\nid = \"{id}\"\ntokens = {count}\nstatus = \"{status}\"\n"
-            );
+            )
+            .ok();
         }
     }
     format!(

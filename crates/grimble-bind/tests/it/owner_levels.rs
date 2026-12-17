@@ -144,6 +144,11 @@ fn optional_evidence_on_an_actor_goal_that_does_not_count_still_fires() {
     };
     let f = spec.findings();
     assert!(has(&f, "PLAN005", "customer.buy", "test_none"), "{f:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::goal_unverified
+#[test]
+fn optional_evidence_on_an_actor_goal_that_counts_is_silent() {
     let ok = Spec {
         buy: "verified_by \"test_pay.py::test_a\";",
         ..Spec::default()
@@ -230,6 +235,11 @@ fn a_waypoint_for_that_names_no_entry_of_it_is_unbound() {
         has(&f, "PLAN006", "wp[c]", "names no outcome-map entry"),
         "{f:?}"
     );
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::unowed_waypoint_pairs
+#[test]
+fn a_waypoint_for_that_names_an_entry_of_it_is_bound() {
     let named = Spec {
         wp: DECLINED,
         ..Spec::default()
@@ -301,6 +311,11 @@ fn an_unevidenced_map_entry_makes_its_waypoint_and_impl_missing() {
     let imp = node(&r, "impl/s.sc.system.pays");
     assert!(imp.children.iter().any(|c| c.ends_with("wp[c]")), "{imp:?}");
     assert_eq!(imp.state, EvState::Missing, "{imp:?}");
+}
+
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::collect_waypoints
+#[test]
+fn an_evidenced_map_entry_binds_its_waypoint_and_impl() {
     let covered = Spec {
         wp: DECLINED,
         ..Spec::default()
@@ -325,7 +340,11 @@ fn a_nested_goal_is_a_child_of_the_goal_it_refines() {
             .any(|c| c.ends_with("customer.browse.fast")),
         "{browse:?}"
     );
-    // the impl's own evidence does not include its waypoint's clauses
+}
+
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::collect_planning
+#[test]
+fn an_impls_own_evidence_does_not_include_its_waypoints_clauses() {
     let covered = Spec {
         wp: DECLINED,
         ..Spec::default()

@@ -517,10 +517,7 @@ fn runs(counter: &Path) -> usize {
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn counted_ledger_repo(counter: &Path) -> (tempfile::TempDir, String, String) {
     ledger_repo(|open, _| {
-        format!(
-            "valid {open} {}",
-            counter.display().to_string().replace('\\', "/")
-        )
+        format!("valid {open} {}", counter.display())
     })
 }
 

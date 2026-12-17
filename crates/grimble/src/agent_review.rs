@@ -265,52 +265,73 @@ pub fn authorize_agent(
 ) -> Result<String, CliError> {
     check_reason(reason)?;
     let name = agent.name.trim();
+    require_listed(root, name)?;
+    if pending.is_empty() {
+        return Ok(format!("{}{name}", grant_ack::AGENT_PREFIX));
+    }
+    require_digest(agent, digest)?;
+    require_not_author(root, name, pending)?;
+    Ok(format!("{}{name}", grant_ack::AGENT_PREFIX))
+}
+
+/// `E-REVIEW-NOT-LISTED` unless `name` is a well-formed name the committed `reviewer_agents` list holds.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+fn require_listed(root: &Path, name: &str) -> Result<(), CliError> {
     let valid = !name.is_empty()
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
     let listed = grant_ack::reviewer_agents(root);
-    if !valid || !listed.iter().any(|n| n == name) {
-        tracing::warn!(%name, "reviewer agent not listed");
-        return Err(refuse(
-            "E-REVIEW-NOT-LISTED",
-            format!(
-                "`{name}` is not a listed reviewer agent; the committed frob.toml `[evidence] reviewer_agents` lists {}",
-                if listed.is_empty() {
-                    "nobody".to_owned()
-                } else {
-                    listed.join(", ")
-                }
-            ),
-            "the repository owner must commit the reviewer's name under [evidence] reviewer_agents in frob.toml; an agent must not edit that list",
-        ));
+    if valid && listed.iter().any(|n| n == name) {
+        return Ok(());
     }
-    if pending.is_empty() {
-        return Ok(format!("{}{name}", grant_ack::AGENT_PREFIX));
+    tracing::warn!(%name, "reviewer agent not listed");
+    Err(refuse(
+        "E-REVIEW-NOT-LISTED",
+        format!(
+            "`{name}` is not a listed reviewer agent; the committed frob.toml `[evidence] reviewer_agents` lists {}",
+            if listed.is_empty() {
+                "nobody".to_owned()
+            } else {
+                listed.join(", ")
+            }
+        ),
+        "the repository owner must commit the reviewer's name under [evidence] reviewer_agents in frob.toml; an agent must not edit that list",
+    ))
+}
+
+/// `E-REVIEW-DIGEST` unless the reviewed digest of `agent` is the pending grants' `digest`.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+fn require_digest(agent: &AgentReview, digest: &str) -> Result<(), CliError> {
+    if agent.digest.as_deref() == Some(digest) {
+        return Ok(());
     }
-    if agent.digest.as_deref() != Some(digest) {
-        return Err(refuse(
-            "E-REVIEW-DIGEST",
-            format!(
-                "--reviewed-digest {} does not match the pending grants (digest {digest})",
-                agent.digest.as_deref().unwrap_or("(none)")
-            ),
-            "review the pending grants with `grimble ack --grants --dry-run`, then pass the digest it prints as --reviewed-digest",
-        ));
-    }
+    Err(refuse(
+        "E-REVIEW-DIGEST",
+        format!(
+            "--reviewed-digest {} does not match the pending grants (digest {digest})",
+            agent.digest.as_deref().unwrap_or("(none)")
+        ),
+        "review the pending grants with `grimble ack --grants --dry-run`, then pass the digest it prints as --reviewed-digest",
+    ))
+}
+
+/// `E-REVIEW-SELF` when `name` authored or committed the files of the `pending` grants.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+fn require_not_author(root: &Path, name: &str, pending: &[Pending]) -> Result<(), CliError> {
     let files: BTreeSet<&str> = pending.iter().map(|p| p.site.0.as_str()).collect();
     let authors = authors_of(root, &files)?;
-    if authors.contains(&name.to_lowercase()) {
-        tracing::warn!(%name, "reviewer agent is an author");
-        return Err(refuse(
-            "E-REVIEW-SELF",
-            format!(
-                "`{name}` authored or committed these grants, or is the identity running this command; an author cannot approve its own change"
-            ),
-            "ask a different reviewer agent, one that did not write the change, to review and approve it",
-        ));
+    if !authors.contains(&name.to_lowercase()) {
+        return Ok(());
     }
-    Ok(format!("{}{name}", grant_ack::AGENT_PREFIX))
+    tracing::warn!(%name, "reviewer agent is an author");
+    Err(refuse(
+        "E-REVIEW-SELF",
+        format!(
+            "`{name}` authored or committed these grants, or is the identity running this command; an author cannot approve its own change"
+        ),
+        "ask a different reviewer agent, one that did not write the change, to review and approve it",
+    ))
 }
 
 #[cfg(test)]

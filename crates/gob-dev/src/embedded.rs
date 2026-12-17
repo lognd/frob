@@ -9,7 +9,7 @@
 // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::files::GenFile;
 use crate::package_includes::{self, GuardError};
@@ -99,7 +99,24 @@ pub fn generate(root: &Path, generated: &[GenFile]) -> Result<Vec<GenFile>, Embe
 /// Repo-relative path of the generated tutorial manifest.
 pub const TUTORIAL_MANIFEST: &str = "docs/tutorial/MANIFEST.toml";
 
+/// The topic id and path of each `*.md` file among `paths`.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+fn topic_files(paths: Vec<PathBuf>) -> Vec<(String, PathBuf)> {
+    paths
+        .into_iter()
+        .filter(|f| f.extension().is_some_and(|e| e == "md"))
+        .filter_map(|f| {
+            let id = f
+                .file_stem()
+                .and_then(gob_path::exact_text)
+                .map(str::to_owned)?;
+            Some((id, f))
+        })
+        .collect()
+}
+
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
 /// `docs/tutorial/MANIFEST.toml`: the sha256, token count and status of every topic file plus the set digests (lock c of docs/design/shared/tutorial.md section 4a). None when there is no `docs/tutorial`.
 fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
     let dir = root.join("docs/tutorial");
@@ -119,16 +136,10 @@ fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
         let mut topics = Vec::new();
         let listing =
             std::fs::read_dir(entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
-        for file in listing.flatten().map(|f| f.path()) {
-            if file.extension().is_some_and(|e| e == "md")
-                && let Some(id) = file
-                    .file_stem()
-                    .and_then(gob_path::exact_text)
-                    .map(str::to_owned)
-            {
-                let text = std::fs::read_to_string(&file).map_err(|e| io(&product, &file, e))?;
-                topics.push((id, text));
-            }
+        let paths: Vec<PathBuf> = listing.flatten().map(|f| f.path()).collect();
+        for (id, file) in topic_files(paths) {
+            let text = std::fs::read_to_string(&file).map_err(|e| io(&product, &file, e))?;
+            topics.push((id, text));
         }
         sets.push((product, topics));
     }

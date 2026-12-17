@@ -939,7 +939,12 @@ fn idempotent_critical(cx: &Cx<'_>, n: &PlanNode, targets: &BTreeSet<&str>) -> O
         || Writes::Unknown("no call graph was read".to_owned()),
         |r| r.writes(targets),
     );
-    let name = &step.name;
+    retry_reason(&step.name, writes)
+}
+
+/// The sentence saying why a retry of step `name` makes its obligation critical; `None` when its impl surely does not write.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+fn retry_reason(name: &str, writes: Writes) -> Option<String> {
     match writes {
         Writes::No => None,
         Writes::Yes(unit) => Some(format!(
@@ -1766,14 +1771,19 @@ fn lift_outcome_maps(model: &Model, facts: &BTreeMap<String, ErrorFacts>, out: &
     }
 }
 
-/// Count the outcome-map entries (PLAN006) and the waypoint evidence clauses (VMOD014) of `n`'s chain.
+/// Count the outcome-map entries (PLAN006) of `n`'s waypoints.
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
-fn count_waypoint_subjects(n: &PlanNode, out: &mut PlanFindings) {
+fn count_map_entries(n: &PlanNode, out: &mut PlanFindings) {
     let entries: usize = n.waypoints.iter().map(|w| w.targets.len()).sum();
-    let clauses: usize = n.waypoints.iter().map(|w| w.clauses.len()).sum();
     if entries > 0 {
         *out.subjects.entry("PLAN006").or_default() += entries;
     }
+}
+
+/// Count the waypoint evidence clauses (VMOD014) of `n`'s chain.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn count_waypoint_clauses(n: &PlanNode, out: &mut PlanFindings) {
+    let clauses: usize = n.waypoints.iter().map(|w| w.clauses.len()).sum();
     if clauses > 0 {
         *out.subjects.entry("VMOD014").or_default() += clauses;
     }
@@ -1800,7 +1810,8 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
         if evidence > 0 {
             *out.subjects.entry("VMOD014").or_default() += evidence;
         }
-        count_waypoint_subjects(n, out);
+        count_map_entries(n, out);
+        count_waypoint_clauses(n, out);
         match n.kind {
             "goal" if n.leaf => {
                 *out.subjects.entry("PLAN001").or_default() += 1;
