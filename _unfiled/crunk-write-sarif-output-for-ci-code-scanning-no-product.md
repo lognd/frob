@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-06T20:55:16Z"
-updated = "2026-12-06T21:44:04Z"
+updated = "2026-12-17T19:12:10Z"
+labels = ["no-criteria"]
 +++
 
 From audit-18 crunk-pilot. Add a sarif view to the crunk check envelope (and ideally to gob-cli so frob/grimble share it). Today gob-check/sarif.rs only reads SARIF.
