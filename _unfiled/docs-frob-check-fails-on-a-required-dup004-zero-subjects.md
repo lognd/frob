@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T20:39:29Z"
-updated = "2026-12-12T20:39:29Z"
-labels = ["docs-audit"]
+updated = "2026-12-17T18:58:33Z"
+labels = ["docs-audit", "no-criteria"]
 scope = ["docs/reference/rules/DUP004.md", "README.md", "docs/guides/grimble.md"]
 
 [[acceptance]]
