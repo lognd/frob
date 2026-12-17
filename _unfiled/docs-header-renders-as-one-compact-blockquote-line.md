@@ -2,7 +2,8 @@
 id = "01M9NZQD5VFGQDK2JVY970QXDT"
 title = "Docs header renders as one compact blockquote line"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
