@@ -2,7 +2,8 @@
 id = "01M9ZPGD46DPXDW15RC0DZAK5N"
 title = "call_args folds a path-qualified Rust constant (crate::other::K) to a same-named local const, so an argument-narrowed grant can pass the wrong value (fail open)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 2
 reporter = "lognd"
