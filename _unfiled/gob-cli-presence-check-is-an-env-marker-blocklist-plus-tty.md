@@ -7,6 +7,6 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-11T22:39:40Z"
-updated = "2026-12-11T22:39:40Z"
+updated = "2026-12-17T19:05:58Z"
 scope = ["crates/gob-cli"]
 +++
