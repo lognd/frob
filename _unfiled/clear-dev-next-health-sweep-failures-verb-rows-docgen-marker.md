@@ -2,7 +2,8 @@
 id = "01M9Z3DYQDY8WP9SEW130QG5QF"
 title = "Clear dev-next health sweep failures: verb rows, docgen marker filter, VMOD split, read_dir confinement"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
