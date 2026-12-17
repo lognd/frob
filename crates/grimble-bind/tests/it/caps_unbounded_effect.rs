@@ -69,6 +69,81 @@ fn an_untyped_receiver_names_bounded_candidates() {
     );
 }
 
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:tests crates/grimble-bind/src/caps/candidates.rs::note
+#[test]
+fn an_untyped_receiver_names_its_candidate_set_and_the_grant_naming_the_union() {
+    let m = messages(&bind("src/lib.rs", TABLE, ""), "CAP001");
+    let net = m
+        .iter()
+        .find(|m| m.starts_with("`net.connect`"))
+        .unwrap_or_else(|| panic!("{m:?}"));
+    assert!(
+        net.contains("candidate sets: src/lib.rs:3 <unresolved receiver>.get is one of"),
+        "{net}"
+    );
+    assert!(net.contains("whose union is {"), "{net}");
+    assert!(net.contains("net.connect"), "{net}");
+    assert!(
+        net.contains("may net.connect at \"src/lib.rs::lookup\""),
+        "{net}"
+    );
+    // the set is a report: the finding is the same undecidable use, with the same reason
+    assert!(net.contains("reason=\"unresolved-edge\""), "{net}");
+}
+
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:tests crates/grimble-bind/src/caps/candidates.rs::note
+#[test]
+fn the_grant_the_set_names_covers_the_site() {
+    let b = bind(
+        "src/lib.rs",
+        TABLE,
+        "may net.connect at \"src/lib.rs::lookup\" because=\"x\";",
+    );
+    let m = messages(&b, "CAP001");
+    assert!(!m.iter().any(|m| m.starts_with("`net.connect`")), "{m:?}");
+}
+
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:tests crates/grimble-bind/src/caps/candidates.rs::note
+#[test]
+fn a_known_prefix_names_the_callees_under_it() {
+    let src = "import subprocess\n\ndef go(n):\n    getattr(subprocess, n)('x')\n";
+    let m = messages(&bind("src/a.py", src, ""), "CAP001");
+    assert!(
+        m.iter().any(
+            |m| m.contains("candidate sets: src/a.py:4 subprocess is one of")
+                && m.contains("subprocess.run")
+                && m.contains("may process.spawn at \"src/a.py::go\"")
+        ),
+        "{m:?}"
+    );
+}
+
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:tests crates/grimble-bind/src/caps/candidates.rs::of_callee
+#[test]
+fn a_prefix_reaching_more_callees_than_the_bound_names_no_set_and_still_fails_closed() {
+    let src = "import os\n\ndef go(n):\n    getattr(os, n)('x')\n";
+    let m = messages(&bind("src/a.py", src, ""), "CAP001");
+    assert!(
+        m.iter()
+            .any(|m| m.contains("src/a.py:4 os") && m.contains("reason=\"unresolved-edge\"")),
+        "{m:?}"
+    );
+    assert!(!m.iter().any(|m| m.contains("candidate sets")), "{m:?}");
+}
+
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:tests crates/grimble-bind/src/caps/candidates.rs::note
+#[test]
+fn an_opaque_value_names_no_candidate_set() {
+    let m = messages(&bind("src/a.sh", SHELL, ""), "CAP001");
+    assert!(!m.is_empty(), "the opaque site still fails closed");
+    assert!(!m.iter().any(|m| m.contains("candidate sets")), "{m:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::vocab_hits
 #[test]
 fn a_computed_callee_is_opaque_value_and_an_accept_naming_it_parks_it() {

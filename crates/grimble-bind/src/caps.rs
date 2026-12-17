@@ -158,6 +158,7 @@ use grimble_model::ast::EntityKind;
 use grimble_model::{PackDetectorKind, PackPin, pack_arg_kind};
 
 mod argdet;
+mod candidates;
 mod csopen;
 mod python_modules;
 mod rstype;
@@ -4057,6 +4058,7 @@ fn certain_eval_units<'a>(
 // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+// frob:ticket 01MA0FFPJREKS9053KN2Q3690V
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -4310,10 +4312,11 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         "CAP001",
                         reason,
                         &format!(
-                            "`{atom}` may be used by `{}` with no grant; {}: {}{}",
+                            "`{atom}` may be used by `{}` with no grant; {}: {}{}{}",
                             e.anchor,
                             unresolved_why(atom),
                             list(&us),
+                            candidates::note(cx, &us),
                             pass_hint(reason, atom)
                         ),
                         &anchor,
