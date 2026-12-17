@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Owner decision 2026-12-17: crunk defaults to the static Tailwind engine; Node (repository JS) runs only on explicit opt-in trusted by the user or the base ref. Clone-and-check and CI never run repository JS by default. Ready to dispatch."
+at = "2026-12-17T19:09:54Z"
+actor = "lognd"
+rev = 1
