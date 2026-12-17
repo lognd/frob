@@ -8,13 +8,9 @@ points = 3
 parent = "01M48QZYWAMKC7MXHQ6AYNV7BN"
 reporter = "lognd"
 created = "2026-10-06T13:56:11Z"
-updated = "2026-12-17T19:06:59Z"
+updated = "2026-12-17T19:07:00Z"
 labels = ["no-story"]
 scope = ["crates/gob-rules/**", "crates/gob-macros/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M48R05NH09VNCDWSPJHD5710"
 
 [[acceptance]]
 text = "no rule id string literal outside id maps (grep test)"
