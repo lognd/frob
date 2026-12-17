@@ -3,6 +3,7 @@ id = "01MA0QNEDZP9HZ6NZ25JEHX064"
 version = "0.533.8"
 goal = "symbol-pinned accepts, PowerShell adapter, unbounded-effect, test-scope classifier, artifact/decision heads"
 state = "open"
+epics = ["01MA0SCCA9QCA5DNCP88D8CPCT"]
 created = "2026-12-17T00:50:33Z"
-updated = "2026-12-17T00:50:33Z"
+updated = "2026-12-17T01:20:33Z"
 +++
