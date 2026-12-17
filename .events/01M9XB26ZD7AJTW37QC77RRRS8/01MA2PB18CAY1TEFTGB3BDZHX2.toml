@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "E0 hygiene pass: commits naming this ticket on origin/dev-next or experimental (c0ef35184d) deliver only part of the title or are audit/test/fix-up commits, so the ticket stays open. Re-check its acceptance against those commits before closing."
+at = "2026-12-17T19:05:52Z"
+actor = "lognd"
+rev = 1
