@@ -264,6 +264,8 @@
 | [FLOW001](FLOW001.md) | flow-label-closure | error | manual | P+ | false | A flow's label exceeds the destination node's clearance and no declassify boundary lowers it. |
 | [FLOW002](FLOW002.md) | flow-unendorsed | error | manual | P+ | false | A flow into a higher-trust node has no endorse boundary reaching that trust. |
 | [FLOW003](FLOW003.md) | flow-no-rate | error | manual | P+ | false | A flow from a foreign node declares no rate. |
+| [FLOW006](FLOW006.md) | flow-end-path | error | manual | P+ | false | A flow's producer or consumer path matches no file, or is not owned by the flow's end node. |
+| [FLOW007](FLOW007.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 
 ## GATE
 

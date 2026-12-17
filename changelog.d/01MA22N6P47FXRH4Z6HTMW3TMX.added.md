@@ -1,0 +1,1 @@
+grimble: FLOW006 flow-end-path fires when a flow producer or consumer path matches no file or is not owned by the flow end node, and FLOW007 flow-shape-type fires when a flow contract shape names no file or no type in it; both are Unresolved when the file set or the language cannot be read (ticket 01MA22N6P47FXRH4Z6HTMW3TMX).

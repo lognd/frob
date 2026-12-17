@@ -53,6 +53,8 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "MDL003",
     "SYS013",
     "SYS014",
+    "FLOW006",
+    "FLOW007",
     "MDL009",
     "SYS011",
     "PATH003",

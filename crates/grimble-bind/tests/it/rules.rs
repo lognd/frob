@@ -182,6 +182,8 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
+    // frob:tests crates/grimble-bind/src/rules/flow006.rs::Flow006
+    // frob:tests crates/grimble-bind/src/rules/flow007.rs::Flow007
     // frob:tests crates/grimble-bind/src/rules/vmod021.rs::Vmod021
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
@@ -205,6 +207,13 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     }
     for (rel, text) in fixed_files(has("web")) {
         write(root, rel, &text);
+    }
+    if has("shape") {
+        write(
+            root,
+            "a/types.rs",
+            "pub struct Doc {\n    pub id: u32,\n}\n",
+        );
     }
     if has("py") {
         write(root, "src/x.py", PY);
