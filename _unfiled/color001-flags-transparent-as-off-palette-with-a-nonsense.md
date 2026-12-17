@@ -7,7 +7,8 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-12T21:03:43Z"
-updated = "2026-12-12T21:03:43Z"
+updated = "2026-12-17T18:57:25Z"
+labels = ["no-criteria"]
 +++
 
 background: transparent and border: 0 solid transparent fire COLOR001 'nearest is --color-ink ... fix preserves alpha'. Fully transparent paints nothing. Fixed: alpha 0 literals are skipped.
