@@ -1,0 +1,8 @@
+# Ratchet for `frob ticket doctor --ratchet`: issues per code; counts may only fall.
+[ticket-doctor]
+E-DOCTOR-CONFLICT = 7
+E-DOCTOR-DONE-BLOCKER = 93
+E-DOCTOR-EPIC-CLOSABLE = 26
+E-DOCTOR-LANDED-OPEN = 421
+E-DOCTOR-ORPHAN-EVENTS = 1
+E-DOCTOR-POINTS-ROLLUP = 51
