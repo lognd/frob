@@ -25,7 +25,7 @@ merges what they report.
 | **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview. Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
 
 "Preview" means the rule sets and verbs are still growing. All three are built, versioned and released together; the
-current release is 0.533.7<!-- version: current -->. This repository is a workspace of 72 crates, 68 of
+current release is 0.533.8<!-- version: current -->. This repository is a workspace of 72 crates, 68 of
 them published.
 
 ## frob: the ticket goblin
