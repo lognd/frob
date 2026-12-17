@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 3aff32c933 (feat(frameworks): K0 Port fact for the http mechanism, built from HttpEdge data (ticket 01). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:43Z"
+actor = "lognd"
+rev = 1
