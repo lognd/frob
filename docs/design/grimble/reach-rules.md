@@ -150,7 +150,7 @@ Measured with the two existing harnesses in `crates/grimble-bind/tests`: corpus 
 
 ## 8. Open questions
 
-> Answered by the owner on 2026-12-15 (EF and links.md, "Decisions recorded"): 1, 2 and 4. Questions 3, 5 and 6 stay open here.
+> Answered by the owner on 2026-12-15 (EF and links.md, "Decisions recorded"): 1, 2 and 4. Questions 3, 5 and 6 are settled, with reasons, in [config-consolidation.md](../shared/config-consolidation.md) section 7 (e); the owner left them to the coordinator and may overturn them.
 
 1. **`reach explicit`** adds a written reach fact to a design whose levels are otherwise never written. Accept it as a checked bridge (recommended), and may a bridged item count for a **critical** obligation, or only for normal ones? **Answered: replaced by the `link` model item. Under critical, an item crossing a link needs a per-item `accept VMOD022` at the strict tier (interim; links.md decision 5 is still open).**
 2. **Component reach is transitive** (T anywhere in `P(f)`), so a broad test is component evidence for everything it reaches; only the assertion rule limits it. Keep, or require the path to stay inside T's owning node? **Answered: reach is transitive, credit is not. Transit never counts (EF 5).**
@@ -158,3 +158,9 @@ Measured with the two existing harnesses in `crates/grimble-bind/tests`: corpus 
 4. **Conditional skips count** (`skipif(platform)`), relying on PM051 for critical obligations only. Should a normal obligation also need one passing evidence event when its only item carries a conditional skip? **Answered: yes, for every tier. An unredeemed conditional skip is a derived sorry bound to the test (EF 7).**
 5. **`explain reach`** as an operand form of `explain`, or a flag on `status --vmodel` (`--why TEST`)? Either keeps the verb count at zero.
 6. **`unit` as a named level.** This page uses it for the depth-0 rule that properties and outcome-map entries need. Name it in `status --vmodel` output (five reach levels), or keep four and call it a shape requirement?
+
+Settled 2026-12-16 ([config-consolidation.md](../shared/config-consolidation.md) section 7 (e)):
+
+- **3: keep.** An acceptance test may call bound units in setup (the fixtures and hooks of 2.1 only). A value such a call returns that reaches the assertion makes the assertion not derived, and `explain reach` prints each such setup call.
+- **5: an operand of `explain`.** `grimble explain reach TEST`, forwarded by `frob explain reach`; not a flag on `status --vmodel`.
+- **6: four reach levels.** `unit` is the name of the depth-0 shape requirement, not a level. Where an obligation needs it the item reads `component (direct call required)` and a miss has the reason `not-direct`.

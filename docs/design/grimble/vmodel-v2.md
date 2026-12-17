@@ -1,6 +1,6 @@
 # vmodel v2: a type-checked specification
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** section 12; later owner decisions in [evidence-foundations.md](evidence-foundations.md), "Decisions recorded 2026-12-15" | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 12; later owner decisions in [evidence-foundations.md](evidence-foundations.md), "Decisions recorded 2026-12-15"; items 14 to 17 in [config-consolidation.md](../shared/config-consolidation.md) section 7 | **Audience:** contributor | **Implementation:** planned
 
 > **The `planned:` marker is retired** (owner decision 2026-12-15, evidence-foundations.md decision 3). The stated debt is written in the model as `verified_by sorry [for OBLIGATION] because="..." ticket=ID until=DATE;`, the existing `sorry` in the evidence position; there is no comment directive for it. `planned` remains only as the name of the state a written sorry gives. A cited test that is skipped or `xfail` is a derived sorry bound to that test and gives no `planned` state. The text below is edited to match.
 
@@ -122,6 +122,8 @@ Severity for an `accepted` node, per gate. `-` means the rule does not run there
 Landing-ticket rule: a written `verified_by sorry` whose `ticket=` is the landing ticket and that is still open is an Error at Land. A sorry that names a **ticket id** which is terminal while evidence is still not `bound` is an Error everywhere (a task id such as `T10` is never terminal, so this rule applies to ticket ids only). A newly accepted node that fails closure is an Error at Land.
 
 ### 3.3 Ratchet and the failing sibling
+
+> **Superseded in part** (section 12, item 17). The baseline is not its own file: the keys below are `[grimble.VMOD0xx]` tables of the one baseline file, written by `baseline adopt` and `baseline prune` ([config-consolidation.md](../shared/config-consolidation.md) 4.3 and 7). The key shape and the rule that a land appends nothing stand. "Land with no baseline file yet" no longer reports a Warn: a new rule is an Error and its standing findings are adopted in the same change.
 
 The adoption path is a **committed baseline** in its own file, `vmodel-baseline.toml` (like `frob-baseline.toml`; not `frob.lock`), holding the **set of keys** that fail today, one sorted entry per line so merges are easy. The key is `(rule, node)` for node-level rules (VMOD001) and `(rule, node, selector)` for **evidence-level** rules (VMOD004, VMOD013, VMOD014, VMOD018, and written sorries, keyed by node and obligation). A coarser key would let a newly stale sorry on an already listed node pass (117 lithos stale markers sit on 24 nodes), and the finer key is also how a new sorry is told from a baselined one (3.4).
 
@@ -352,9 +354,11 @@ Taken by the decider (Fable) on this draft; the user may overturn any of them:
 | 12 | Performance | Under 2 s cold, 200 ms incremental; NDJSON opt-in |
 | 13 | Bare `planned` | A new `verified_by sorry` names a ticket or task id; baselined bare ones Warn, Error at release (the `planned:` marker itself is retired) |
 
-Still open for the user; each carries the recommendation made by the first consumer (lithos) after review:
+Items 14 to 17 were open here and are now settled in one place, [config-consolidation.md](../shared/config-consolidation.md) section 7, which holds the reasons. Where that page and the text above disagree (3.3 and 3.4 name `vmodel-baseline.toml` and `grimble.toml`), that page wins.
 
-14. Where is a "recorded passing result" stored? Recommended: a **generated run record**, never `frob.lock` and nothing hand-editable, keyed by `(selector, evidence digest, commit, platform)`. The CI record for the exact commit is authoritative at release; `.frob/` is a local cache for display only. A generic result file (one JSON object per line with selector and status, or JUnit) is accepted, so non-Rust evidence such as conformance cases can report. Until a source exists, release requires `bound` and says so in the report.
-15. Release scope: tier, milestone, or both? Recommended: both, one list (3.4). A node may carry `tier "v0"`, inherited down nesting; a milestone is a named set of tiers and/or root node ids in `[vmodel.release]` in `grimble.toml`. A node with no tier is in every scope, and the report lists what the scope excluded.
-16. Authored `implemented`? Recommended: reject. `status` is new in v2 and no existing row has one, so there is nothing to stay compatible with; if some grimble already accepts it, read it as `accepted` with an MDL012 Warn (3.1).
-17. Where does the baseline live? Recommended: its own file, `vmodel-baseline.toml`, one sorted entry per line; no snapshots appended (every land would conflict); history in per-land records or the file's git history (3.3).
+| # | Question | Decision | Where |
+|---|---|---|---|
+| 14 | Where is a "recorded passing result" stored? | Owner decided: a **generated run record**, never `frob.lock`, never in the tree, keyed by `(selector, evidence digest, commit, platform)`. The CI record for the exact commit is authoritative at release; the copy under `.frob/runs/` is for display only. A generic result file (one JSON object per line with selector and status, or JUnit) is accepted; the importer stamps commit, digest and platform itself. Until a source exists, release requires `bound` and says so | config-consolidation.md 4.5 and 7 (c) |
+| 15 | Release scope: tier, milestone, or both? | Owner decided: both, one list. A node may carry `tier "v0"`, inherited down nesting; a milestone is a named set of tiers and root node ids in `[vmodel.release.milestones]` of the host config file. A node with no tier is in every scope; a tier no milestone lists and an undefined milestone name are Errors | config-consolidation.md 7 (b) |
+| 16 | Authored `implemented`? | Rejected (coordinator decision, confirmed): status is derived from evidence, and an authored claim cannot be falsified. A row that carries it is read as `accepted` and raises MDL012 (3.1) | config-consolidation.md 7 (d) |
+| 17 | Where does the baseline live? | In the one baseline file, as `[grimble.VMOD0xx]` tables of the existing store (rules.md 6.1.2), one sorted entry per line. There is no `vmodel-baseline.toml` and no `grimble vmodel baseline write`; `baseline adopt` and `baseline prune` are the writers. Nothing is appended by a land | config-consolidation.md 4.3 and 7 (a) |

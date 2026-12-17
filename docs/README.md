@@ -170,6 +170,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/charter.md](design/shared/charter.md) | Charter: goals, products, monorepo and boundaries | current | gob |
 | [design/shared/cli-contract.md](design/shared/cli-contract.md) | CLI contract, diagnostics and GUI | current | frob |
 | [design/shared/code-model.md](design/shared/code-model.md) | Code model, symbolic binding, and the directive DSL | current | gob |
+| [design/shared/config-consolidation.md](design/shared/config-consolidation.md) | Config consolidation: one authored file, one lock, one baseline | draft | gob |
 | [design/shared/documentation.md](design/shared/documentation.md) | Documentation: what is written, what is generated, and where rationale lives | current | gob |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |

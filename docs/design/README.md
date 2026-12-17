@@ -18,6 +18,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [architecture.md](shared/architecture.md) | workspace layering, data flow, storage, errors, logging, config; git via gix, bounded spawns; the path and time disciplines |
 | [cli-contract.md](shared/cli-contract.md) | verb surface, JSON envelope, exit codes, idempotency, jobs; diagnostics that teach; the web GUI and TUI |
 | [code-model.md](shared/code-model.md) | symbols, symref grammar, digests and the lock, the directive DSL, one adapter chapter per language |
+| [config-consolidation.md](shared/config-consolidation.md) | draft: every config, lock, baseline and ledger file surveyed; the target of one authored file, one lock and one baseline; migration, slices; the settled vmodel v2 and reach-rules items |
 | [universal-model.md](shared/universal-model.md) | the universal structural model U: scope graph, provenance, the answer lattice, the query interface |
 | [rules.md](shared/rules.md) | rule derivation, families, the check pipeline, waivers and the ratchet, rule authoring and testing |
 | [grl-spec.md](shared/grl-spec.md) | GRL, the grimble rule language |
