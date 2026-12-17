@@ -136,9 +136,7 @@ crate measures the fresh-process case.
 | ticket events (comments are events) | `.events/<ulid>/<ulid>.toml` on the `frob-tickets` branch | yes |
 | non-ticket events (budget raises, audits, reviews of exceptions) | `events/<ulid>.toml` at the repo root | yes |
 | acks | `frob.lock`, `grimble.lock` (one lock file per product, `gob-lock`) | yes |
-| exceptions | `exceptions.toml` (one array per product: `[[frob.exception]]`, `[[grimble.exception]]`, `[[crunk.exception]]`; the accept digest lives in the lock, docs/design/shared/rules.md section 10.2) | yes |
-| ratchet pools | `frob-ratchet.lock.json`, `grimble-ratchet.lock.json` | yes |
-| quarantine (Milestone 2 or later (D36)) | `frob-quarantine.json` | yes |
+| baseline (known findings that only shrink) | `frob-baseline.toml` (one per repository, read by every product; written by `baseline adopt` and `baseline prune`; docs/design/shared/rules.md section 6.1.2) | yes |
 | design model | `design/model.grmb` and the files it `use`s, such as `design/caps/*.grmb` (grimble) | yes |
 | invariants, decisions | `invariants/INV-*.md`, `docs/decisions/*.md` | yes |
 | config | `frob.toml`, `grimble.toml`, `crunk.toml` (one per product) | yes |

@@ -106,9 +106,6 @@ min_version = "1.50.0"
 max_version = "1.50.99"
 optional = true
 
-# Warn and Advisory are retired (rules.md 6.1.1): a rule is error or off. These rules still have findings in this repo and the baseline store (~7FDF275) does not exist yet,
-# so they stay off here, each tied to the ticket that burns them down; turn one back on (delete its table) when its findings are fixed or baselined.
-
 [git]
 # Compare-and-swap retries when moving a ledger ref.
 cas_retries = 5
