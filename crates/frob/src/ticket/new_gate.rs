@@ -79,7 +79,7 @@ mod tests {
 
     const NONE: &[String] = &[];
 
-    fn shape<'a>(ty: TicketType, acceptance: &'a [String]) -> Shape<'a> {
+    fn shape(ty: TicketType, acceptance: &[String]) -> Shape<'_> {
         Shape {
             ty,
             acceptance,

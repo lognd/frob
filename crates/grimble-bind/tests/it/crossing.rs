@@ -17,7 +17,10 @@ fn bind(files: &[(&str, &str)]) -> Binding {
         let p = dir.path().join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, text).unwrap();
-        if rel.ends_with(".grmb") {
+        if std::path::Path::new(rel)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("grmb"))
+        {
             model = model.with_file(rel, text.as_bytes().to_vec());
         }
     }

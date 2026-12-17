@@ -8,6 +8,7 @@
 // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::Path;
 
 use frob_ledger::doctor::Issue;
@@ -24,6 +25,9 @@ pub const BASELINE_FILE: &str = "ticket-doctor-baseline.toml";
 const TABLE: &str = "ticket-doctor";
 
 /// One `E-DOCTOR-LANDED-OPEN` issue per open ticket that a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment).
+///
+/// # Errors
+/// [`CliError`] when the base branch or its history cannot be read.
 pub fn landed_open_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
     let base = frob_worktree::work::base_branch(ledger);
     let repo = ledger.repo();
@@ -65,6 +69,9 @@ pub fn counts<'a>(codes: impl Iterator<Item = &'a str>) -> BTreeMap<String, usiz
 }
 
 /// The counts stored in the baseline under `root`; empty when the file is absent.
+///
+/// # Errors
+/// [`CliError`] when the baseline file exists but is unreadable or malformed.
 pub fn read_baseline(root: &Path) -> Result<Option<BTreeMap<String, usize>>, CliError> {
     let path = root.join(BASELINE_FILE);
     let Ok(text) = std::fs::read_to_string(&path) else {
@@ -111,6 +118,9 @@ pub fn ratchet_refusal(grown: &[String]) -> CliError {
 }
 
 /// Write the baseline with the current counts; a count above an existing baseline is refused.
+///
+/// # Errors
+/// [`CliError`] when a count is above the existing baseline, or the file cannot be written.
 pub fn write_baseline(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), CliError> {
     if let Some(base) = read_baseline(root)? {
         let up = grown(now, &base);
@@ -122,7 +132,7 @@ pub fn write_baseline(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), 
         "# Ratchet for `frob ticket doctor --ratchet`: issues per code; counts may only fall.\n[{TABLE}]\n"
     );
     for (code, n) in now {
-        text.push_str(&format!("{code} = {n}\n"));
+        let _ = writeln!(text, "{code} = {n}");
     }
     std::fs::write(root.join(BASELINE_FILE), text).map_err(CliError::internal)
 }

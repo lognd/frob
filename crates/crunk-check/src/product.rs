@@ -423,6 +423,26 @@ impl Product for Crunk {
     }
 }
 
+/// The style sheets of the project, or `None` (with a warning) when ingest fails.
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+fn ingest_styles(spec: &DesignSpec, cache: &gob_cache::Cache) -> Option<ProjectStyles> {
+    match crunk_ingest::ingest_tree(spec, cache) {
+        Ok(ingested) => {
+            tracing::info!(
+                sheets = ingested.styles.sheets.len(),
+                parsed = ingested.stats.parsed,
+                cached = ingested.stats.cached,
+                "crunk collect: styles ingested"
+            );
+            Some(ingested.styles)
+        }
+        Err(err) => {
+            tracing::warn!(%err, "crunk collect: ingest failed; style rules do not apply");
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -448,28 +468,5 @@ mod tests {
     #[test]
     fn a_serializable_value_digests_as_its_json() {
         assert_eq!(digest_bytes(&[1, 2]), b"[1,2]".to_vec());
-    }
-}
-
-/// The style sheets of the project, or `None` (with a warning) when ingest fails.
-// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
-fn ingest_styles(
-    spec: &crunk_spec::Spec,
-    cache: &gob_check::Cache,
-) -> Option<crunk_ingest::Styles> {
-    match crunk_ingest::ingest_tree(spec, cache) {
-        Ok(ingested) => {
-            tracing::info!(
-                sheets = ingested.styles.sheets.len(),
-                parsed = ingested.stats.parsed,
-                cached = ingested.stats.cached,
-                "crunk collect: styles ingested"
-            );
-            Some(ingested.styles)
-        }
-        Err(err) => {
-            tracing::warn!(%err, "crunk collect: ingest failed; style rules do not apply");
-            None
-        }
     }
 }

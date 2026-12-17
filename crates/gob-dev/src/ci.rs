@@ -652,7 +652,6 @@ pub fn steps_with(root: &Path, require_python: bool) -> Result<Vec<Step>, CiErro
     let mut docs = cargo("docs", &["doc", "--no-deps", "--all-features"]);
     docs.env = vec![("RUSTDOCFLAGS".to_owned(), "-D warnings".to_owned())];
     docs.offload = true;
-    let nextest = nextest_step(require_python);
     let mut fmt = cargo("fmt", &["fmt", "--all", "--check"]);
     fmt.linux_only = true;
     let mut all = vec![
@@ -674,7 +673,7 @@ pub fn steps_with(root: &Path, require_python: bool) -> Result<Vec<Step>, CiErro
         docs,
         pytest_install(),
         snapshots(),
-        nextest,
+        nextest_step(require_python),
         cargo("gen", &["dev", "gen", "all", "--check"]),
         uvx("zizmor", "zizmor")?,
         uvx("actionlint", "actionlint")?,

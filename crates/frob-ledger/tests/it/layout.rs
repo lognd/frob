@@ -576,14 +576,14 @@ fn the_doctor_flags_a_done_blocker_and_an_epic_whose_children_are_all_done() {
         ledger.new_ticket(req).expect("new").ticket.front.id
     };
     let epic = new("An epic", TicketType::Epic, None);
-    let blocker = new("Blocker", TicketType::Task, Some(epic));
-    let blocked = new("Blocked", TicketType::Task, Some(epic));
+    let gate = new("Blocker", TicketType::Task, Some(epic));
+    let waiting = new("Blocked", TicketType::Task, Some(epic));
     ledger
-        .link(blocked, LinkKind::BlockedBy, blocker)
+        .link(waiting, LinkKind::BlockedBy, gate)
         .expect("link");
     assert!(ledger.doctor(false).expect("doctor").is_clean());
     ledger
-        .transition(blocker, Category::Done, Some(Outcome::Done), None)
+        .transition(gate, Category::Done, Some(Outcome::Done), None)
         .expect("done");
     let report = ledger.doctor(false).expect("doctor");
     let codes: Vec<(&str, TicketId)> = report
@@ -591,9 +591,9 @@ fn the_doctor_flags_a_done_blocker_and_an_epic_whose_children_are_all_done() {
         .iter()
         .map(|i| (i.code.as_str(), i.ticket))
         .collect();
-    assert_eq!(codes, [("E-DOCTOR-DONE-BLOCKER", blocked)], "{report:?}");
+    assert_eq!(codes, [("E-DOCTOR-DONE-BLOCKER", waiting)], "{report:?}");
     ledger
-        .transition(blocked, Category::Done, Some(Outcome::Done), None)
+        .transition(waiting, Category::Done, Some(Outcome::Done), None)
         .expect("done");
     let report = ledger.doctor(false).expect("doctor");
     let codes: Vec<(&str, TicketId)> = report

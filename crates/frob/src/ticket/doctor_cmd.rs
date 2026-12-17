@@ -226,7 +226,7 @@ impl TicketDoctor {
     /// Apply `--update-baseline` and `--ratchet`; true when the ratchet held, so the known issues no longer fail the run.
     // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
     fn gate(
-        &self,
+        self,
         ctx: &Context,
         issues: &[Issue],
         pm: &[PmIssue],

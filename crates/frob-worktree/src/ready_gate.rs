@@ -126,12 +126,8 @@ mod tests {
     // frob:tests crates/frob-worktree/src/ready_gate.rs::check
     #[test]
     fn a_bare_task_fails_every_predicate_and_the_refusal_names_them() {
-        let err = check(
-            "~ABC",
-            &front(TicketType::Task, &[]),
-            &ReadyRequirement::ALL,
-        )
-        .expect_err("refused");
+        let err = check("~ABC", &front(TicketType::Task, &[]), ReadyRequirement::ALL)
+            .expect_err("refused");
         let WorktreeError::Refused(r) = err else {
             panic!("not a refusal");
         };
@@ -147,14 +143,14 @@ mod tests {
         let all = ReadyRequirement::ALL;
         let waived = failures(
             &front(TicketType::Task, &["no-criteria", "standalone"]),
-            &all,
+            all,
         );
         assert_eq!(
             waived,
             [ReadyRequirement::Points, ReadyRequirement::Scope],
             "points and scope stay required"
         );
-        let chore = failures(&front(TicketType::Chore, &[]), &all);
+        let chore = failures(&front(TicketType::Chore, &[]), all);
         assert!(!chore.contains(&ReadyRequirement::Criteria));
         assert!(chore.contains(&ReadyRequirement::Parent));
     }
