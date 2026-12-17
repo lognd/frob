@@ -1,0 +1,9 @@
+kind = "create"
+title = "Landing closes the tickets it names: host-land matches trailers, fragments and subject ids, includes todo, uses real close guards"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-17T19:01:47Z"
+actor = "lognd"
+rev = 1
