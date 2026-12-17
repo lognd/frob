@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: 9c9b6c9031, a7009091f6 (test(log): document that the Python LOG scanner already resolves import aliases and print ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:52Z"
+actor = "lognd"
+rev = 1
