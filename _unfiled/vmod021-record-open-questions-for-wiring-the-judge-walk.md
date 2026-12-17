@@ -2,7 +2,8 @@
 id = "01M9Z50NVRH6GS0RPKZFYCCJGG"
 title = "VMOD021: record open questions for wiring the judge walk (mocked / not-negative)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
