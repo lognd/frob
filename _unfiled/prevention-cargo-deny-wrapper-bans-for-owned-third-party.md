@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-15T17:12:42Z"
-updated = "2026-12-15T17:12:42Z"
+updated = "2026-12-17T19:03:06Z"
 +++
 
 deny.toml [bans] deny with wrappers for globset, walkdir, ignore, gix, jiff, ulid, blake3, sha2, tree-sitter*, toml_edit; start with today's users as wrappers and shrink. Source: docs/design/library-reuse-audit.md section 7.1 rule 1.
