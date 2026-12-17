@@ -14,10 +14,6 @@ scope = ["crates/gob-rules/**", "crates/gob-macros/**"]
 
 [[links]]
 kind = "blocked-by"
-target = "01M48R0538K77RY0W3W6AN9XJY"
-
-[[links]]
-kind = "blocked-by"
 target = "01M48R05NH09VNCDWSPJHD5710"
 
 [[acceptance]]
