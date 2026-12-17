@@ -2,7 +2,8 @@
 id = "01M9MHQ3T6BDADDZSM8PPFYW02"
 title = "COLOR001 docs say fix applies within color_tolerance but the machine ceiling is 2.0 plus contrast and the reason is not shown"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
