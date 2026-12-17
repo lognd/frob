@@ -2,7 +2,8 @@
 id = "01M8MRHBRBN718TS73CWDWDRSK"
 title = "crunk has no scene text-on-background contrast rule"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
