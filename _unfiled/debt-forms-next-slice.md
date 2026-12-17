@@ -2,7 +2,8 @@
 id = "01M9XWQH2SAJNKJCZJQ3QM6R8G"
 title = "debt forms: next slice"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
