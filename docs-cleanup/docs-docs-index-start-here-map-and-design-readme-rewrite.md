@@ -2,7 +2,8 @@
 id = "01M9631Z2F4DWH10Q0FMETMKB4"
 title = "Docs: docs index start-here map and design README rewrite"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 parent = "01M9631TNN322THAPMP7M3XW2W"
