@@ -2,7 +2,8 @@
 id = "01M9M2R5Y548YEQ5QHN2XY0ZVQ"
 title = "On Windows frob test and doctor pick the extensionless node_modules/.bin shim (a shell script) before the .cmd, so vitest/jest fail with E-INTERNAL os error 193 and doctor says vitest is not installed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
