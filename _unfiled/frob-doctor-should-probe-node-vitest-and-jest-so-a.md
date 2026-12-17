@@ -2,7 +2,8 @@
 id = "01M9G9TGCR6ATKNGXNBYJZEH8P"
 title = "frob doctor should probe node, vitest and jest so a TypeScript repository sees its test runners"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
