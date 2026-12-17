@@ -9,12 +9,27 @@ fn rule() -> RuleId {
     "PM009".parse().unwrap()
 }
 
-/// An empty run of the crunk pipeline in a fresh project, as a report to add findings to.
-fn report_in(root: &std::path::Path) -> CheckReport {
-    std::fs::write(root.join("crunk.toml"), "").unwrap();
-    crunk_check::run(root, &crunk_check::CheckOptions::default())
-        .unwrap()
-        .report
+/// A report with no findings, to add findings to.
+fn report_in(_root: &std::path::Path) -> CheckReport {
+    CheckReport {
+        findings: Vec::new(),
+        suppressed: Vec::new(),
+        files: Default::default(),
+        digests: Default::default(),
+        timing: Default::default(),
+        stats: Default::default(),
+        fix: None,
+        warnings: Vec::new(),
+        scope: None,
+        fail_on: gob_check::FailOn::Error,
+        fail_on_unresolved: Default::default(),
+        subjects_examined: Default::default(),
+        fidelity: Default::default(),
+        fix_blocked: Default::default(),
+        namespaces: Default::default(),
+        siblings: Vec::new(),
+        precision_history: None,
+    }
 }
 
 fn with_finding(mut report: CheckReport) -> CheckReport {
