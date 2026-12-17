@@ -58,6 +58,7 @@ pub fn format_file(file: &ParsedFile) -> Result<String, FmtError> {
     Ok(p.out)
 }
 
+mod order;
 mod plan;
 
 struct Printer<'a> {
@@ -71,52 +72,6 @@ struct Printer<'a> {
 fn ceiling_text(c: &crate::ast::Ceiling) -> String {
     let atoms: Vec<String> = c.forbids.iter().map(crate::ast::Atom::written).collect();
     format!("ceiling {} {{ never uses {}; }}", c.level.text, atoms.join(", "))
-}
-
-fn item_rank(i: &Item) -> (u8, u8, String, bool, String) {
-    match i {
-        Item::Include(inc) => (
-            0,
-            0,
-            inc.path.value.clone(),
-            false,
-            inc.mount
-                .as_ref()
-                .map(crate::ast::RefPath::written)
-                .unwrap_or_default(),
-        ),
-        Item::Namespace(n) => (2, 0, n.name.text.clone(), false, String::new()),
-        Item::Entity(e) => {
-            let kind = match e.kind {
-                EntityKind::Pack => (1, 0),
-                EntityKind::Node => (3, 0),
-                EntityKind::Flow => (3, 1),
-                EntityKind::Contract => (3, 2),
-                EntityKind::Claim => (3, 3),
-                EntityKind::Vmodel => (3, 4),
-                EntityKind::Boundary => (3, 5),
-                EntityKind::Template => (3, 6),
-                EntityKind::Policy => (3, 7),
-            };
-            (
-                kind.0,
-                kind.1,
-                e.target.written(),
-                e.extension,
-                String::new(),
-            )
-        }
-        Item::Exception(t) => (
-            4,
-            0,
-            t.exception.rule.text.clone(),
-            false,
-            exception_text(&t.exception),
-        ),
-        Item::Ceiling(c) => (4, 1, c.level.text.clone(), false, ceiling_text(c)),
-        Item::Plan(p) => crate::fmt::plan::rank(p),
-        Item::Hole { .. } => (5, 0, String::new(), false, String::new()),
-    }
 }
 
 /// Wraps `line` after `|`, `&` or `,` (outside strings) so no line passes [`WRAP_COLUMN`].
@@ -295,8 +250,10 @@ impl Printer<'_> {
     }
 
     fn items(&mut self, items: &[&Item], indent: usize, top: bool) {
-        let mut sorted: Vec<&Item> = items.to_vec();
-        sorted.sort_by_key(|i| item_rank(i));
+        let keys = order::keys(items);
+        let mut at: Vec<usize> = (0..items.len()).collect();
+        at.sort_by(|&a, &b| keys[a].cmp(&keys[b]));
+        let sorted: Vec<&Item> = at.iter().map(|&i| items[i]).collect();
         let anchors: Vec<(usize, usize)> = items.iter().map(|i| (i.id(), i.span().start)).collect();
         let mut banners = self.pin_banners(&anchors);
         let mut prev_include = false;
@@ -479,7 +436,7 @@ mod tests {
         let once = fmt(src);
         assert_eq!(
             once,
-            "grimble = \"2\";\nmodule m;\n\n// tail\nnode a : trusted {\n}\n\nnode b : trusted {\n  kind component;\n  owns \"a\" | \"z\";\n}\n"
+            "grimble = \"2\";\nmodule m;\n\nnode b : trusted {\n  kind component;\n  owns \"a\" | \"z\";\n}\n\n// tail\nnode a : trusted {\n}\n"
         );
         assert_eq!(fmt(&once), once);
     }
@@ -519,7 +476,7 @@ mod tests {
         assert_eq!(
             once,
             format!(
-                "{HEAD}\n// ---- nodes ----\n\nnode a : trusted {{\n}}\n\nnode b : trusted {{\n}}\n"
+                "{HEAD}\n// ---- nodes ----\n\nnode b : trusted {{\n}}\n\nnode a : trusted {{\n}}\n"
             )
         );
         assert_eq!(fmt(&once), once);
@@ -534,7 +491,7 @@ mod tests {
         assert_eq!(
             once,
             format!(
-                "{HEAD}\nnode a : trusted {{\n}}\n\n// about b\nnode b : trusted {{\n  // the kind\n  kind component;\n  // the owner\n  owns \"z\";\n}}\n"
+                "{HEAD}\n// about b\nnode b : trusted {{\n  // the kind\n  kind component;\n  // the owner\n  owns \"z\";\n}}\n\nnode a : trusted {{\n}}\n"
             )
         );
         assert_eq!(fmt(&once), once);
@@ -564,9 +521,129 @@ mod tests {
         assert_eq!(
             once,
             format!(
-                "{HEAD}\nuse \"a\";\n\n// banner\n\nnode y : trusted {{\n}}\n\n// own\nnode z : trusted {{\n}}\n"
+                "{HEAD}\nuse \"a\";\n\n// banner\n\n// own\nnode z : trusted {{\n}}\n\nnode y : trusted {{\n}}\n"
             )
         );
         assert_eq!(fmt(&once), once);
+    }
+
+    /// The names of the top-level declarations of `text`, in printed order.
+    fn heads(text: &str) -> Vec<String> {
+        text.lines()
+            .filter(|l| !l.starts_with([' ', '/', '}']) && !l.is_empty())
+            .skip(2)
+            .map(|l| {
+                l.split([' ', ';', '{'])
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect()
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn declarations_follow_the_v_from_needs_to_acceptance() {
+        let src = format!(
+            "{HEAD}\nartifact t : customer_test {{ ref \"a\"; }}\nimpl s.a for * {{ in node n; }}\nceiling Internal forbids net.connect;\nnode n : trusted {{ kind component; }}\nflow f : n calls n {{ }}\nartifact d : component_design {{ ref \"a\"; }}\nscenario sc realizes g {{ s.a -> end ok; }}\ngoal g {{ v; }}\nactor u : human;\nartifact r : requirement_spec {{ ref \"a\"; }}\nartifact need : requirements {{ ref \"a\"; }}\nuse \"x.grmb\";\n"
+        );
+        let once = fmt(&src);
+        assert_eq!(
+            heads(&once),
+            [
+                "use \"x.grmb\"",
+                "artifact need",
+                "artifact r",
+                "actor u",
+                "goal g",
+                "scenario sc",
+                "artifact d",
+                "node n",
+                "flow f",
+                "ceiling Internal",
+                "impl s.a",
+                "artifact t"
+            ]
+        );
+        assert_eq!(fmt(&once), once);
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn a_parent_precedes_its_children_depth_first_and_siblings_keep_their_order() {
+        let src = format!(
+            "{HEAD}\ngoal b.y {{ v; }}\ngoal a.x {{ v; }}\ngoal b {{ v; }}\ngoal a {{ v; }}\ngoal b.x {{ v; }}\n"
+        );
+        let once = fmt(&src);
+        assert_eq!(
+            heads(&once),
+            ["goal b", "goal b.y", "goal b.x", "goal a", "goal a.x"]
+        );
+        assert_eq!(fmt(&once), once);
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn same_level_satisfies_nests_a_child_under_its_parent_and_flows_follow_their_source_node() {
+        let src = format!(
+            "{HEAD}\nflow g : z calls y {{ }}\nflow f : y calls z {{ }}\nnode z : trusted {{ }}\nnode y : trusted {{ }}\nartifact c2 : requirement_spec {{ satisfies c1; }}\nartifact o : requirement_spec {{ ref \"a\"; }}\nartifact c1 : requirement_spec {{ ref \"a\"; }}\n"
+        );
+        let once = fmt(&src);
+        assert_eq!(
+            heads(&once),
+            [
+                "artifact c1",
+                "artifact c2",
+                "artifact o",
+                "node z",
+                "node y",
+                "flow g",
+                "flow f"
+            ]
+        );
+        assert_eq!(fmt(&once), once);
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn comments_travel_with_the_declaration_that_moves_and_a_banner_stays() {
+        let src = format!(
+            "{HEAD}\n// banner\n\n/// doc of n\n// own of n\nnode n : trusted {{}}\n\n/// doc of r\nartifact r : requirement_spec {{ ref \"a\"; }}\n"
+        );
+        let once = fmt(&src);
+        assert_eq!(
+            once,
+            format!(
+                "{HEAD}\n// banner\n\n/// doc of r\nartifact r : requirement_spec {{\n  ref \"a\";\n}}\n\n// own of n\n/// doc of n\nnode n : trusted {{\n}}\n"
+            )
+        );
+        assert_eq!(fmt(&once), once);
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn every_permutation_of_unrelated_declarations_prints_the_same_kinds_in_the_same_sections() {
+        let parts = [
+            "artifact need : requirements { ref \"a\"; }",
+            "actor u : human;",
+            "node n : trusted { kind component; }",
+            "pack p { version \"1.0.0\"; ref \"grimble/p\"; }",
+        ];
+        let want = fmt(&format!("{HEAD}\n{}\n", parts.join("\n")));
+        for shift in 1..parts.len() {
+            let mut rot = parts.to_vec();
+            rot.rotate_left(shift);
+            assert_eq!(fmt(&format!("{HEAD}\n{}\n", rot.join("\n"))), want);
+        }
+    }
+
+    // frob:ticket 01MA2F1V97T4VZ1C1FVV57PKD3
+    #[test]
+    fn a_crlf_source_formats_to_the_same_text_as_its_lf_twin() {
+        let lf = format!(
+            "{HEAD}\n// c\nnode b : trusted {{\n  owns \"x\";\n}}\n\nartifact n : requirements {{ ref \"a\"; }}\n"
+        );
+        let crlf = lf.replace('\n', "\r\n");
+        assert_eq!(fmt(&crlf), fmt(&lf));
     }
 }

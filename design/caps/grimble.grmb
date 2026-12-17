@@ -7,46 +7,39 @@ part of frob_repo;
 /// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
 /// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node grimble {
-  use test_scaffolding;
-
+  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may clock at "crates/grimble*/src/**" because="reached through gob-languages parse timing and gob-exec and gob-git deadlines; only grimble-arch and grimble-check read the clock themselves. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // clock
   may clock at "crates/grimble-arch/src/dup_struct.rs" because="starts a timer around the duplicate-structure scan (dup_struct.rs:251)";
   may clock at "crates/grimble-check/src/{lib,product}.rs" because="times the run and its phases (lib.rs:154, product.rs:913-1179)";
-  may clock at "crates/grimble*/src/**" because="reached through gob-languages parse timing and gob-exec and gob-git deadlines; only grimble-arch and grimble-check read the clock themselves. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
+  may env.read at "crates/grimble*/src/**" because="reached through gob-cache, gob-check, gob-trust, gob-config, gob-exec and gob-path, which read the executable path, PATH and the home dir; most grimble crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // env.read
   may env.read at "crates/grimble-bind/src/caps.rs" because="GRIMBLE_PROFILE picks the capability profile for a run (caps.rs:2819)";
   may env.read at "crates/grimble-check/src/{config,weaken}.rs" because="the DUP005 scan can be switched on from the environment (config.rs:285) and GRIMBLE_PROFILE is reported when it weakens a check (weaken.rs:27)";
   may env.read at "crates/grimble/src/serve_mcp.rs" because="the MCP server resolves its root from the working directory (serve_mcp.rs:72)";
-  may env.read at "crates/grimble*/src/**" because="reached through gob-cache, gob-check, gob-trust, gob-config, gob-exec and gob-path, which read the executable path, PATH and the home dir; most grimble crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // exit
   may exit at "crates/grimble/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
-
   // ffi
   may ffi at "crates/{grimble-arch,grimble-bind,grimble-check,grimble-vet,grimble}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may ffi at "crates/{grimble-arch,grimble-bind,grimble-check}/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // fs.read, fs.write
   may fs.read at "crates/grimble*/src/**" because="the checker reads the .grmb model and the sources it binds to (grimble-bind caps.rs:2246, grimble-check lib.rs:203, grimble-model args.rs:303), vets dependency advisories (grimble-vet advisory.rs:186) and runs its verbs on the workspace (grimble compile_cmd.rs:77)";
   may fs.write at "crates/grimble*/src/**" because="writes the bind cache and the compiled model, the vet advisory cache and formatted or scaffolded model files (grimble-arch dup_index.rs:102, grimble-bind caps.rs:2270, grimble-vet advisory.rs:231, grimble fmt_cmd.rs:139, init.rs:75)";
-
   // process.spawn
   may process.spawn at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:164), whose pipeline runs git through the gob-exec runner; grimble-check spawns nothing itself";
   may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:224), which spawns the user's pager with the gob-exec runner";
-
   // rng
-  may rng at "crates/grimble-bind/src/tickets.rs::tests.event_sourced" | "crates/grimble-bind/tests/it/accept_hygiene.rs::with_open_ledger_ref" because="the two fixture builders commit ticket events with gob_git::Repo::commit_paths (tickets.rs:294, accept_hygiene.rs:325), whose compare-and-swap loop backs off with gob-time full_jitter (gob-git ledger.rs:40-42, gob-time backoff.rs:20), which seeds RandomState";
+  may rng at "crates/grimble-bind/src/tickets.rs::tests.event_sourced" |
+      "crates/grimble-bind/tests/it/accept_hygiene.rs::with_open_ledger_ref" because="the two fixture builders commit ticket events with gob_git::Repo::commit_paths (tickets.rs:294, accept_hygiene.rs:325), whose compare-and-swap loop backs off with gob-time full_jitter (gob-git ledger.rs:40-42, gob-time backoff.rs:20), which seeds RandomState";
   may rng at "crates/grimble/src/ack.rs" because="reached through gob-time retry jitter in the ack path; no RandomState in grimble itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
+  may stdio.read at "crates/grimble/src/**" because="the MCP server reads requests on stdin (serve_mcp.rs:84) and ack prompts on it";
   // stdio
   may stdio.read at "crates/grimble/tests/it/ack_grants.rs" because="the ack test checks whether stdin is a terminal through the presence probe (ack_grants.rs:168-170)";
-  may stdio.read at "crates/grimble/src/**" because="the MCP server reads requests on stdin (serve_mcp.rs:84) and ack prompts on it";
   may stdio.write at "crates/grimble-check/src/log/*.rs" because="the log renderer prints its report (lang_rust.rs:498, tests_lang.rs:423)";
   may stdio.write at "crates/grimble/src/**" because="verbs print their envelope and the MCP server answers on stdout (serve_mcp.rs:86-88)";
   may stdio.write at "crates/grimble/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // thread
   may thread at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:171), whose tool start spawns a thread (gob-check tools.rs:1386) and whose runner drains child output on one; grimble-check starts no thread itself";
-  may thread at "crates/grimble/src/explain_cmd.rs" because="reached through gob_cli::explain (explain_cmd.rs:224), which pages through the gob-exec runner (runner.rs:577); no thread of its own";}
+  may thread at "crates/grimble/src/explain_cmd.rs" because="reached through gob_cli::explain (explain_cmd.rs:224), which pages through the gob-exec runner (runner.rs:577); no thread of its own";
+  use test_scaffolding;
+}

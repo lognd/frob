@@ -7,72 +7,62 @@ part of frob_repo;
 /// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
 /// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node frob {
-  use test_scaffolding;
-
+  may clock at "crates/frob*/src/**" because="reached through gob-check, gob-git, gob-cache, gob-languages and gob-time, which time their phases and sleep between retries; most frob crates have no clock call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may clock at "crates/frob-check/src/sibling/**" because="times each sibling check so a slow one is named in the report (sibling/mod.rs:300, spawn.rs:185)";
   // clock
   may clock at "crates/frob-check/src/{concurrent,snapshot}.rs" because="a second `frob check` waits for the running one to publish, bounded by a deadline (concurrent.rs:371-398, 445), and each snapshot phase is timed for the report (snapshot.rs:488-635)";
-  may clock at "crates/frob-check/src/sibling/**" because="times each sibling check so a slow one is named in the report (sibling/mod.rs:300, spawn.rs:185)";
-  may clock at "crates/frob-land/src/{land,lock,train,train_close}.rs" because="land times each phase for its report (land.rs:510-1338), polls the land lock with a stall watchdog (lock.rs:213-249) and the train ages and sleeps between merge attempts (train.rs:1282-1305, train_close.rs:192)";
   may clock at "crates/frob-land/src/git.rs" because="hands std::thread::sleep to the git retry helper so a locked ref is retried after a pause (git.rs:59)";
+  may clock at "crates/frob-land/src/{land,lock,train,train_close}.rs" because="land times each phase for its report (land.rs:510-1338), polls the land lock with a stall watchdog (lock.rs:213-249) and the train ages and sleeps between merge attempts (train.rs:1282-1305, train_close.rs:192)";
   may clock at "crates/frob-lease/src/{store,wait}.rs" because="a lease has a time to live and a waiter polls until it is free or its deadline passes (store.rs:241-278, wait.rs:41-68)";
   may clock at "crates/frob-ledger/src/**" because="ledger writes stamp the time of the operation and retry a lost compare-and-swap after a pause (ledger.rs:432, ledger.rs:1449, ops.rs:666-724, scrub.rs:114)";
   may clock at "crates/frob-present/src/events.rs" because="stamps each presented event with the time it was shown (events.rs:54)";
   may clock at "crates/frob-worktree/src/{work,gc/pass}.rs" because="worktree claims age out and the gc pass compares a worktree's last activity to a cutoff (work.rs:437-462, gc/pass.rs:153, 212)";
   may clock at "crates/frob/src/{agent_heavy_cmd,mirror_recreate_cmd}.rs" because="the heavy-agent run and the mirror recreate poll and time out while they wait on a child or a remote (agent_heavy_cmd.rs:123, mirror_recreate_cmd.rs:272, 419)";
-  may clock at "crates/frob*/src/**" because="reached through gob-check, gob-git, gob-cache, gob-languages and gob-time, which time their phases and sleep between retries; most frob crates have no clock call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
-  // env.read
-  may env.read at "crates/frob/build.rs" because="stamps the build id and target triple the binary reports (build.rs:55-62)";
+  may env.read at "crates/frob*/src/**" because="reached through gob-exec, gob-config, gob-path, gob-cache and gob-trust, which read PATH, the home dir and the executable path; most frob crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may env.read at "crates/frob-check/src/{concurrent,ledger_protection,tool_trust}.rs" because="reads the switch that allows a concurrent check (concurrent.rs:70), the protected-ledger override (ledger_protection.rs:17) and the tool-trust key location (tool_trust.rs:177)";
   may env.read at "crates/frob-evidence/src/{provider,coverage/js}.rs" because="evidence providers are found next to the running executable (provider.rs:1517), honor an env override (provider.rs:1091) and the JS coverage reader a node path (coverage/js.rs:206)";
   may env.read at "crates/frob-land/src/{git,land,lock}.rs" because="land finds its own executable and the primary worktree and reads its lock and git overrides (git.rs:123, land.rs:1282, 2014, lock.rs:124)";
   may env.read at "crates/frob-lease/src/store.rs" because="a lease records the holder's identity from the environment (store.rs:152)";
   may env.read at "crates/frob-ledger/src/{design,freshness}.rs" because="reads the ledger freshness and design-sync switches (design.rs:238, freshness.rs:371, 452)";
   may env.read at "crates/frob-worktree/src/{gc/pass,shared_target,verbs}.rs" because="worktree verbs resolve the working directory and the shared cargo target dir from the environment (gc/pass.rs:297, shared_target.rs:119, 141, verbs.rs:98-781)";
+  // env.read
+  may env.read at "crates/frob/build.rs" because="stamps the build id and target triple the binary reports (build.rs:55-62)";
   may env.read at "crates/frob/src/**" because="verbs resolve the working directory, the agent home (agent/codex.rs:18), the sync hook switch (sync_hook.rs:26), the refresh executable (refresh_cmd.rs:233), the trust key (trust_cmd.rs:214-244) and the repo init location (init.rs:498)";
-  may env.read at "crates/frob*/src/**" because="reached through gob-exec, gob-config, gob-path, gob-cache and gob-trust, which read PATH, the home dir and the executable path; most frob crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // env.write
   may env.write at "crates/frob-land/src/land.rs::leave_worktree" because="land steps out of the worktree it is about to delete, since Windows will not remove a directory that is some process's working directory (land.rs:2020)";
-
   // exit
   may exit at "crates/frob-land/src/lock.rs" because="the land watchdog exits the process with a stalled code when the land makes no progress, after releasing the lock (lock.rs:715)";
   may exit at "crates/frob/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:15); other exits are reached through gob_product";
-
+  may ffi at "crates/frob/tests/it/approve.rs::deleting_every_approval_row_removes_no_finding" because="the test loads a lock file through gob_lock::LockFile::load, which reaches gob-fs O_NONBLOCK (approve.rs:99), as in the product crates";
   // ffi
   may ffi at "crates/{frob-ack,frob-check,frob-doc,frob-evidence,frob-land,frob-lease,frob-ledger,frob-obligations,frob-pm,frob-release,frob-tests,frob-worktree,frob}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may ffi at "crates/{frob-ack,frob-land,frob-tests,frob-worktree}/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may ffi at "crates/frob/tests/it/approve.rs::deleting_every_approval_row_removes_no_finding" because="the test loads a lock file through gob_lock::LockFile::load, which reaches gob-fs O_NONBLOCK (approve.rs:99), as in the product crates";
-
   // fs.read, fs.write
-  may fs.read at "crates/frob*/src/**" | "crates/frob*/build.rs" because="the product reads the repository it is checking: tickets, design files, config, ledgers, worktrees and caches under the checkout (see each crate: frob-check packs.rs:26, frob-evidence store.rs:22, frob-ledger redact.rs:220, frob-worktree gc/scan.rs:30, frob release_cmd.rs:236)";
+  may fs.read at "crates/frob*/build.rs" |
+      "crates/frob*/src/**" because="the product reads the repository it is checking: tickets, design files, config, ledgers, worktrees and caches under the checkout (see each crate: frob-check packs.rs:26, frob-evidence store.rs:22, frob-ledger redact.rs:220, frob-worktree gc/scan.rs:30, frob release_cmd.rs:236)";
   may fs.write at "crates/frob*/src/**" because="the product writes ledger entries, lease and claim files, config, baselines, release files and caches under the checkout or the user cache dir (frob-ledger index.rs:193, frob-lease store.rs:257-601, frob-worktree claim_record.rs:42, frob-land lock.rs:208, frob-release skeleton.rs:106, frob init.rs:311)";
-
   // net
   may net.connect("*") at "crates/frob-mirror/src/github/http.rs::NativeTransport[HttpTransport]" until=2027-06-30 because="the GitHub mirror talks to api.github.com over HTTPS with ureq; the host is fixed by the API root the request URI is built from, but `Agent.run(request)` takes a finished http::Request so the host is not statically visible and a host-restricted grant could never be satisfied (http.rs:120)";
-  may net.listen at "crates/frob-mirror/src/github/http.rs::tests.**" because="the mirror's HTTP tests answer on a loopback listener instead of reaching GitHub (http.rs:154, 238)";
-  may net.connect("*") at "crates/frob/src/update/source.rs::GithubSource[impl]" until=2027-06-30 because="frob update lists releases on api.github.com and downloads the archive from github.com (redirects to GitHub release asset hosts under same_origin); `Agent.run(request)` takes a finished http::Request so the host is not statically visible and a host-restricted grant could never be satisfied (source.rs:198)";
-  may net.connect("127.0.0.1") at "crates/frob/src/update/source.rs::tests.**" because="the update tests fetch from a loopback listener instead of reaching GitHub (source.rs:664, 807)";
   may net.connect("*") at "crates/frob-mirror/src/run.rs::run_locked" until=2027-03-16 because="`host.execute(item, writer.store_mut(), &mut *adapter)` (run.rs:303) runs one mirror work item against the tracker through the injected `&mut dyn TrackerAdapter`, whose production adapter talks to the GitHub API over HTTPS; the effect is the adapter's, and the host is not statically visible from here";
   may net.connect("*") at "crates/frob-obligations/src/tick_protect.rs::check_branch" until=2027-03-16 because="`probe.get(..)` (tick_protect.rs:190, 201) calls the injected `&dyn ProtectionProbe`, whose production implementation GithubProbe (frob-check ledger_protection.rs:23-39) GETs the branch protection and rulesets from the hosting API over HTTPS through NativeTransport; the host is not statically visible from here";
+  may net.connect("*") at "crates/frob/src/update/source.rs::GithubSource[impl]" until=2027-06-30 because="frob update lists releases on api.github.com and downloads the archive from github.com (redirects to GitHub release asset hosts under same_origin); `Agent.run(request)` takes a finished http::Request so the host is not statically visible and a host-restricted grant could never be satisfied (source.rs:198)";
+  may net.connect("127.0.0.1") at "crates/frob/src/update/source.rs::tests.**" because="the update tests fetch from a loopback listener instead of reaching GitHub (source.rs:664, 807)";
+  may net.listen at "crates/frob-mirror/src/github/http.rs::tests.**" because="the mirror's HTTP tests answer on a loopback listener instead of reaching GitHub (http.rs:154, 238)";
   may net.listen at "crates/frob/src/update/source.rs::tests.**" because="the update tests answer on a loopback listener instead of reaching GitHub (source.rs:664, 807)";
-
   // process.spawn
   may process.spawn at "crates/frob/build.rs" because="asks git for the commit stamped into the binary (build.rs:17)";
   may process.spawn at "crates/{frob,frob-check,frob-evidence,frob-land,frob-ledger,frob-release,frob-worktree}/src/**" because="every spawn goes through the gob-exec runner under its allowlist and timeouts: git for land, worktree, ledger and release facts (frob-land git.rs:152, frob-worktree work.rs:955), the sibling and type-fact checkers frob check hosts (frob-check sibling/spawn.rs:218, typefacts.rs:132), the test and coverage providers (frob-evidence provider.rs), gh and cargo for a release cut (frob-release ci.rs:369, bump.rs:521) and the pager and doctor probes of the frob verbs. frob-check lib.rs:163 reaches the runner through gob_check::run";
-
+  may rng at "crates/*/tests/**" because="test code reaches the same retry jitter through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // rng
   may rng at "crates/frob*/src/**" because="reached through gob-time and gob-git retry jitter, which seeds RandomState; only frob-ledger's tip_jitter is a call in this node. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may rng at "crates/*/tests/**" because="test code reaches the same retry jitter through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // stdio
   may stdio.read at "crates/frob-worktree/src/verbs.rs" because="worktree verbs confirm a destructive action on stdin (verbs.rs:787, 814)";
   may stdio.read at "crates/frob/src/**" because="the agent hook reads its payload on stdin (agent_hook_cmd.rs:95) and the tour, trust and proposal verbs confirm interactively (tour_cmd.rs:283, trust_cmd.rs:238, ticket/proposals_accept.rs:370)";
+  may stdio.write at "crates/*/{tests,examples}/**" because="tests and examples run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may stdio.write at "crates/frob-docgen/src/main.rs" because="reached through gob_cli output; the generator itself prints only through it. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may stdio.write at "crates/frob-worktree/src/verbs.rs" because="worktree verbs prompt and print their result (verbs.rs:787-810)";
   may stdio.write at "crates/frob/src/**" because="verbs print their envelope and prompts (board_cmd.rs:380, tour_cmd.rs:230-296, trust_cmd.rs:231-501)";
-  may stdio.write at "crates/frob-docgen/src/main.rs" because="reached through gob_cli output; the generator itself prints only through it. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may stdio.write at "crates/*/{tests,examples}/**" because="tests and examples run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // thread
   may thread at "crates/{frob,frob-check,frob-evidence,frob-land,frob-ledger,frob-release,frob-worktree}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (frob-check lib.rs:169; frob product.rs:64, doctor.rs), whose tool start spawns one (gob-check tools.rs:1386); the frob crates start a thread themselves only to run each sibling checker under a deadline (frob-check sibling/mod.rs:264), to remove the aside copy of a land in the background (frob-land land.rs:2311) and to parse ledger events in scoped threads (frob-ledger ledger.rs:50). Tests are covered by test_scaffolding";
+  use test_scaffolding;
 }

@@ -7,23 +7,20 @@ part of frob_repo;
 /// Python and shell scripts are scanned per file, so these grants are per script or per directory
 /// where the whole directory is one tool.
 extend node repo_support {
+  may clock at "fuzz/fuzz_targets/directives.rs" because="the fuzz target calls gob_symbols::extract_file (directives.rs:21), which parses through gob-languages, whose parse timeout reads Instant::now (gob-languages parse.rs:244)";
   // clock
   may clock at "notes/research/text-shaping-spike/src/main.rs" because="the text-shaping spike times each library's shaping of each string, which is the measurement it exists to make (main.rs, per-string timing)";
-  may clock at "fuzz/fuzz_targets/directives.rs" because="the fuzz target calls gob_symbols::extract_file (directives.rs:21), which parses through gob-languages, whose parse timeout reads Instant::now (gob-languages parse.rs:244)";
   may clock at "scripts/claude-hooks/frob-suggest.py" because="the hook expires its rename-state and version-check cache by age and stamps each logged decision (frob-suggest.py:321, 409, 534)";
-
-  // env.read
-  may env.read at "crates/gob-term/src/caps.rs" because="terminal capability detection reads the color-related variables (caps.rs:41); the node model gives this one file to repo_support rather than gob";
   may env.read at ".github/workflows/release.yml::jobs.crates.steps.3.env.FIRST_PUBLISH_TOKEN" because="the crates job passes the registry secret to the step that detects a first publish (release.yml:189)";
   may env.read at ".github/workflows/release.yml::jobs.crates.steps.5.env.CARGO_REGISTRY_TOKEN" because="the crates job passes the registry secret to the publish step (release.yml:208)";
+  // env.read
+  may env.read at "crates/gob-term/src/caps.rs" because="terminal capability detection reads the color-related variables (caps.rs:41); the node model gives this one file to repo_support rather than gob";
   may env.read at "packaging/smoke/fixture-loop.sh" because="the smoke loop reads PATH to put the installed frob first (fixture-loop.sh:15) and runs frob and git, which read their environment";
   may env.read at "scripts/claude-hooks/frob-suggest.py" because="the hook reads FROB_AGENT to attribute a decision and FROB_SUGGEST_ALLOW and FROB_SUGGEST_ACK for the per-command allow and acknowledge switches (frob-suggest.py:516, 805, 807)";
   may env.read at "tests/crunk-parity/capture_plugin.py" because="the pytest plugin records which test made each `python -m crunk` call (PYTEST_CURRENT_TEST)";
-
   // exit
   may exit at ".github/scripts/cone-compare.py" because="the script returns main's status as the process exit code (cone-compare.py:104)";
   may exit at "packaging/pypi/render.py" because="the renderer returns main's status as the process exit code (render.py:119)";
-
   // fs.read
   may fs.read at "notes/research/text-shaping-spike/src/main.rs" because="the spike reads the corpus and the font files it measures";
   may fs.read at "packaging/pypi/render.py" because="reads products.toml and the pyproject and readme templates it renders from";
@@ -31,7 +28,6 @@ extend node repo_support {
   may fs.read at "scripts/claude-hooks/**" because="the hook reads its rename-state and version-check cache files";
   may fs.read at "tests/claude_hooks/test_frob_suggest.py" because="the hook's tests read back the cache the hook wrote";
   may fs.read at "tests/crunk-parity/**" because="the parity corpus tools copy fixtures and compare recorded outputs";
-
   // fs.write
   may fs.write at ".github/scripts/**" because="the CI script tests stage fake repositories in a temp dir";
   may fs.write at "notes/research/text-shaping-spike/src/main.rs" because="the spike writes its measurements to the output file named on the command line";
@@ -40,7 +36,6 @@ extend node repo_support {
   may fs.write at "scripts/claude-hooks/**" because="the hook rewrites its cache atomically through a temp file";
   may fs.write at "tests/crunk-parity/regen.py" because="regenerates the committed parity corpus";
   may fs.write at "tests/scripts/test_shell_scripts.py" because="the shell-script tests build a throwaway repository in a temp dir";
-
   // process.spawn
   may process.spawn at ".github/scripts/cone-compare.py" because="runs the git and frob commands whose cone and full-check verdicts it compares (cone-compare.py:50)";
   may process.spawn at "packaging/pypi/**" because="asks `cargo metadata` for the workspace's package versions when it renders a product (render.py:51)";
@@ -48,7 +43,6 @@ extend node repo_support {
   may process.spawn at "tests/claude_hooks/test_frob_suggest.py" because="runs the hook as a subprocess, the way the harness does";
   may process.spawn at "tests/crunk-parity/**" because="runs `python -m crunk` to record the legacy tool's output";
   may process.spawn at "tests/scripts/test_shell_scripts.py" because="runs the shell scripts under test";
-
   // stdio
   may stdio.write at ".github/scripts/plan-jobs.py" because="prints the job set CI reads from its stdout";
   may stdio.write at "packaging/pypi/render.py" because="prints the rendered project's location";

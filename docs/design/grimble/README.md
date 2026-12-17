@@ -104,6 +104,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Concurrency: `exclusive`, `shared`, RACE rules | [concurrency.md](concurrency.md) | adopted (all seven decided) | planned |
 | Distributed stacks: `offers`, `needs`, GUAR rules | [distributed-stacks.md](distributed-stacks.md) | open (its section 7) | planned |
 | vmodel v2: a type-checked specification | [vmodel-v2.md](vmodel-v2.md) | open (its section 12 items 14 to 17); superseded in part by evidence-strength.md and evidence-foundations.md | partial (slice 1) |
+| Canonical declaration order and layout enforced by `grimble fmt` | [fmt-canonical.md](fmt-canonical.md) | adopted | built |
 
 ## Stability
 

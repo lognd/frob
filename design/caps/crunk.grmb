@@ -7,56 +7,46 @@ part of frob_repo;
 /// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
 /// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node crunk {
-  use test_scaffolding;
-
+  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may clock at "crates/crunk*/src/**" because="reached through gob-cache, gob-languages, gob-symbols, gob-exec and gob-git, which time their phases and sleep between retries; only crunk-check lib.rs reads the clock itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // clock
   may clock at "crates/crunk-check/src/lib.rs" because="times a check run (lib.rs:149)";
-  may clock at "crates/crunk*/src/**" because="reached through gob-cache, gob-languages, gob-symbols, gob-exec and gob-git, which time their phases and sleep between retries; only crunk-check lib.rs reads the clock itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
+  may env.read at "crates/crunk-ingest/src/tailwind/v3.rs::read_v3" because="reads the Tailwind v3 config through gob_symbols::read_tailwind_v3, which resolves the home directory through gob-path (home.rs:14); one call (v3.rs:16)";
   // env.read
   may env.read at "crates/crunk-tailwind/src/runtime/notice.rs" because="finds the per-user crunk state dir from XDG_STATE_HOME, HOME or LOCALAPPDATA to remember a notice was shown (notice.rs:32-34)";
   may env.read at "crates/crunk/src/lib.rs" because="reads CI to decide whether a gate defaults to enforcing (lib.rs:176)";
   may env.read at "crates/crunk/src/preview.rs" because="honors NO_COLOR for the preview output (preview.rs:70)";
-  may env.read at "crates/crunk-ingest/src/tailwind/v3.rs::read_v3" because="reads the Tailwind v3 config through gob_symbols::read_tailwind_v3, which resolves the home directory through gob-path (home.rs:14); one call (v3.rs:16)";
   may env.read at "crates/{crunk-check,crunk-gallery,crunk-tailwind,crunk}/src/**" because="reached through gob-exec, gob-config and gob-path, which read PATH, the home dir and the executable path; no call in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // exit
   may exit at "crates/crunk/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
-
+  may ffi at "crates/crunk-check/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/crunk/tests/it/parity.rs::run_corpus" because="`observe(..)` (parity.rs:45) runs the real crunk in process through gob_cli::run_for_test, and crunk reads the corpus files through the gob-fs capped open, which sets O_NONBLOCK (gob-fs ensure.rs:161)";
   // ffi
   may ffi at "crates/{crunk-check,crunk-gallery,crunk-ingest,crunk-spec,crunk-tailwind,crunk-tokens,crunk}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may ffi at "crates/crunk/tests/it/parity.rs::run_corpus" because="`observe(..)` (parity.rs:45) runs the real crunk in process through gob_cli::run_for_test, and crunk reads the corpus files through the gob-fs capped open, which sets O_NONBLOCK (gob-fs ensure.rs:161)";
-  may ffi at "crates/crunk-check/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // fs.read
   may fs.read at "crates/crunk*/src/**" because="the checker reads the design spec it validates (screens, components, tokens, flows, scenes: crunk-spec screen_file.rs:96, crunk-rules *_files.rs), the project sources it ingests (crunk-ingest walk.rs:366, tailwind/detect.rs:70) and its own cache (crunk cache.rs:110)";
   may fs.read at "crates/crunk-gallery/node/**" because="the Playwright helpers read the request file the Rust side hands them and the bundled axe-core script (boxes.mjs:12, render.mjs:9, 88)";
   may fs.read at "crates/crunk-tailwind/node/helper.mjs" because="the Tailwind helper reads the request file and the project's CSS entry (helper.mjs:40, 103)";
-
+  may fs.write at "crates/crunk-gallery/node/**" because="the Playwright helpers write the accessibility and box results back for the Rust side (boxes.mjs:98, render.mjs:91)";
+  may fs.write at "crates/crunk-tailwind/node/helper.mjs::logError" because="the Tailwind helper writes its error text to stderr with fs.writeSync on fd 2, so it is not lost when the process exits right after (helper.mjs:45)";
+  may fs.write at "crates/crunk/src/fix_engine/**" because="the fix engine applies its plan through gob-fix atomic writes (crunk fix, formerly the crunk-fix crate). See ticket 01M97P02WW0FD677P1HENMXPA7";
+  may fs.write at "crates/{crunk-check,crunk-ingest,crunk-spec}/src/**" because="reached through gob-fs atomic writes (fix applies, cache and generated files); crunk-ingest writes a detect probe in a temp dir (tailwind/detect.rs). See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // fs.write
   may fs.write at "crates/{crunk-gallery,crunk-tailwind,crunk-tokens,crunk}/src/**" because="writes render output, accessibility and box artifacts, the Tailwind runtime's staged files, token exports and scaffolds (crunk-gallery render/mod.rs:199, a11y.rs:288, crunk-tailwind runtime/exec.rs:120-141, crunk-tokens interchange.rs:484, crunk export.rs:75, new.rs:459)";
-  may fs.write at "crates/{crunk-check,crunk-ingest,crunk-spec}/src/**" because="reached through gob-fs atomic writes (fix applies, cache and generated files); crunk-ingest writes a detect probe in a temp dir (tailwind/detect.rs). See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-  may fs.write at "crates/crunk/src/fix_engine/**" because="the fix engine applies its plan through gob-fix atomic writes (crunk fix, formerly the crunk-fix crate). See ticket 01M97P02WW0FD677P1HENMXPA7";
-  may fs.write at "crates/crunk-tailwind/node/helper.mjs::logError" because="the Tailwind helper writes its error text to stderr with fs.writeSync on fd 2, so it is not lost when the process exits right after (helper.mjs:45)";
-  may fs.write at "crates/crunk-gallery/node/**" because="the Playwright helpers write the accessibility and box results back for the Rust side (boxes.mjs:98, render.mjs:91)";
-
-  // net
-  may net.listen at "crates/crunk-gallery/src/triage/server.rs::bind" because="the triage UI serves the gallery on a loopback port for the reviewer's browser; bind takes the port as a parameter (0 picks a free one) and writes the host as the literal 127.0.0.1 (server.rs:342). A host-restricted listen grant cannot be satisfied by a port that is not static, so the grant names the one function instead of the host";
   may net.connect("*") at "crates/crunk-gallery/tests/it/triage.rs::http" until=2027-06-30 because="the gallery tests connect to 127.0.0.1 on the port the triage server they started picked at runtime; a host grant needs a static port, so the grant names the http test helper and expires for review (triage.rs:76)";
   may net.connect("*") at "crates/crunk/tests/it/gallery.rs::http" until=2027-06-30 because="the gallery test connects to 127.0.0.1 on the port the triage server it started picked at runtime; a host grant needs a static port, so the grant names the http test helper and expires for review (gallery.rs:124)";
   may net.listen at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
-
+  // net
+  may net.listen at "crates/crunk-gallery/src/triage/server.rs::bind" because="the triage UI serves the gallery on a loopback port for the reviewer's browser; bind takes the port as a parameter (0 picks a free one) and writes the host as the literal 127.0.0.1 (server.rs:342). A host-restricted listen grant cannot be satisfied by a port that is not static, so the grant names the one function instead of the host";
   // process.spawn
   may process.spawn at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="every spawn goes through the gob-exec runner: crunk-check asks git who signed a review (review.rs:60, 494) and its check pipeline reaches the runner (lib.rs:168); the gallery runs the Playwright and render helpers (a11y.rs:266, boxes.rs:263, render/command.rs:72, render/playwright.rs:44, 179); crunk-tailwind runs its Node helper (runtime/exec.rs:71). Tests are covered by test_scaffolding";
-
+  may stdio.read at "crates/crunk/src/**" because="reached through gob_cli, which reads stdin for confirms and payloads. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // stdio
   may stdio.read at "crates/crunk/src/review.rs" because="`crunk ack` asks whether stdin and stdout are a terminal before it prompts (review.rs:225)";
-  may stdio.read at "crates/crunk/src/**" because="reached through gob_cli, which reads stdin for confirms and payloads. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may stdio.write at "crates/crunk-tailwind/src/runtime/mod.rs" because="the default notice sink prints the Tailwind helper's user-facing notice on stderr (mod.rs:166)";
   may stdio.write at "crates/crunk/src/**" because="verbs print their envelope through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may stdio.write at "crates/crunk/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
-
   // thread
   may thread at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (crunk-check lib.rs:185), whose tool start spawns one (gob-check tools.rs:1386); these crates start no thread themselves. Tests are covered by test_scaffolding";
+  use test_scaffolding;
 }

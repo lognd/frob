@@ -652,7 +652,9 @@ parse then print, defined on the canonical facet stream.
 2. Digest-preserving: for every entity and facet, the digest of
    `fmt(x)` equals that of `x`. Reformatting never changes a digest
    (universal-model.md 7.1); a semantic edit always does.
-3. Canonical order: items of a file in the order module/part, `use` items
+3. Canonical order (the current table and the derived within-kind order are
+   [fmt-canonical.md](../grimble/fmt-canonical.md); the list below is the
+   original alpha-normal form): items of a file in the order module/part, `use` items
    (by path), packs, namespaces, entities by (kind order node, flow,
    contract, claim, vmodel, boundary, template; then name, a declaration before
    its `extend`), then top-level exceptions (D70); clauses of an entity

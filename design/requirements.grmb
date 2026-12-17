@@ -1,29 +1,6 @@
 grimble = "2";
 part of frob_repo;
 
-artifact impl_capped_read : component_design {
-  ref "crates/gob-fs/src/ensure.rs::read_regular_capped";
-  satisfies r_res_3;
-  satisfies r_sec_1;
-}
-
-artifact impl_fmt : component_design {
-  ref "crates/grimble-model/src/fmt.rs::format_file";
-  satisfies r_det_1;
-  satisfies r_enc_1;
-}
-
-artifact impl_grant_cells : component_design {
-  ref "crates/grimble-bind/src/caps.rs::grant_cells";
-  satisfies r_herm_1;
-  satisfies r_sec_2;
-}
-
-artifact impl_kernel_closure : component_design {
-  ref "crates/grimble-model/src/kernel.rs::vmodel_findings";
-  satisfies r_compat_1;
-}
-
 /// grimble stays fast enough to run on every change and stays compatible across the lockstep releases. Accepted when every requirement_spec that satisfies it has evidence.
 artifact need_fit : requirements {
   ref "docs/design/grimble/system-requirements.md#4-performance-and-compatibility";
@@ -159,5 +136,28 @@ artifact spec_order_independence : system_spec {
 
 artifact spec_versioning : system_spec {
   ref "docs/design/grimble/grmb-lexical.md#34-versioning-header";
+  satisfies r_compat_1;
+}
+
+artifact impl_capped_read : component_design {
+  ref "crates/gob-fs/src/ensure.rs::read_regular_capped";
+  satisfies r_res_3;
+  satisfies r_sec_1;
+}
+
+artifact impl_fmt : component_design {
+  ref "crates/grimble-model/src/fmt.rs::format_file";
+  satisfies r_det_1;
+  satisfies r_enc_1;
+}
+
+artifact impl_grant_cells : component_design {
+  ref "crates/grimble-bind/src/caps.rs::grant_cells";
+  satisfies r_herm_1;
+  satisfies r_sec_2;
+}
+
+artifact impl_kernel_closure : component_design {
+  ref "crates/grimble-model/src/kernel.rs::vmodel_findings";
   satisfies r_compat_1;
 }

@@ -12,32 +12,6 @@ use crate::plan::{
 };
 use crate::text::{clause_text, quantity_text, quote, selector_text};
 
-/// The `item_rank` tuple of a planning item: after templates (3,6), kinds in `PLAN_HEADS` order.
-pub(super) fn rank(p: &PlanItem) -> (u8, u8, String, bool, String) {
-    let k = crate::plan::PLAN_HEADS
-        .iter()
-        .position(|h| *h == p.keyword())
-        .unwrap_or(0);
-    let name = match p {
-        PlanItem::System(x) => x.name.text.clone(),
-        PlanItem::Actor(x) => x.name.text.clone(),
-        PlanItem::Goal(x) => x.path.written(),
-        PlanItem::Step(x) => x.target.written(),
-        PlanItem::Scenario(x) => x.name.text.clone(),
-        PlanItem::Impl(x) => x.step.written(),
-        PlanItem::Page(x) => x.name.text.clone(),
-    };
-    let tie = match p {
-        PlanItem::Impl(x) => match &x.target {
-            ImplTarget::Scenario(r) => r.written(),
-            ImplTarget::Any(_) => "*".to_owned(),
-        },
-        PlanItem::Goal(x) => x.key.as_ref().map(|i| i.text.clone()).unwrap_or_default(),
-        _ => String::new(),
-    };
-    (3, 7 + u8::try_from(k).unwrap_or(0), name, false, tie)
-}
-
 fn outcome_text(o: &[Outcome]) -> String {
     let parts: Vec<String> = o
         .iter()

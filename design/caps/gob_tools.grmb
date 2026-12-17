@@ -6,14 +6,13 @@ part of frob_repo;
 /// These grants moved unchanged from node gob when gob-dev became its own node: it drives the
 /// crunk and grimble crates, which the shared substrate must never name (language-v2.md 3.1).
 extend node gob_tools {
-  use test_scaffolding;
-
   may clock at "crates/gob-dev/src/{ci,main}.rs" because="`cargo dev ci` backs off between goway retries and times each step it reports (ci.rs:997, ci.rs:1190), and the crates.io publisher is handed std::thread::sleep to wait out index propagation (main.rs:651, main.rs:666)";
   may env.read at "crates/gob-dev/src/**" because="the developer runner finds the workspace root from the working directory (lib.rs:237), reads CI and PATH to decide which checks are mandatory (ci.rs:565, ci.rs:729), the publish token (publish.rs:724), CARGO_TARGET_DIR (wheel.rs:494) and the GitHub step summary (main.rs:583)";
   may fs.read at "crates/gob-dev/src/**" because="the generators and gates read the docs, rule sources, workflows and manifests they render from or verify (render/*.rs, files.rs, ci.rs:430, wheel.rs:173)";
   may fs.write at "crates/gob-dev/src/**" because="the generators write the docs, schemas, embedded copies and scaffolds they render, and gates stage temp trees (files.rs:240, ecosystem/run.rs:123-336, publish.rs:809, test_size.rs:96)";
   may stdio.read at "crates/gob-dev/src/main.rs" because="`cargo dev` reads a piece of input from stdin (main.rs:545)";
   may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
+  use test_scaffolding;
 }
 
 /// Test, bench and example code of the substrate crates that exercise the products built on it.
