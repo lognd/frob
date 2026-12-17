@@ -8,14 +8,10 @@ points = 3
 parent = "01M1T07NXGXQ1VDNZ4FWF10TGF"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-28T12:55:52Z"
+updated = "2026-12-17T19:07:54Z"
 aliases = ["T-4040"]
 labels = ["v1-cluster:C4a", "triage:accepted", "no-story"]
 scope = ["src/frob/graph/dsl.py"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M1T07NXGXQ1VDNZ4FWF10TGF"
 
 [[acceptance]]
 text = "given a frob:tests directive waived for a tooling reason, when the waiver is recorded, then it carries the same kind= the directive would have claimed if bound"
