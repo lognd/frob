@@ -2,7 +2,8 @@
 id = "01M99N5G9QN80M21P76B7YZHDZ"
 title = "CLAIM005 reports clean for TypeScript, JavaScript and C# it never analysed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
