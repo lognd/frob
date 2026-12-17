@@ -2,7 +2,8 @@
 id = "01M9XB2863HCWJNWZBCAJWVT6H"
 title = "audit D5+L3: one test-item detection (gob_symbols::is_test_item / test_attributes)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
