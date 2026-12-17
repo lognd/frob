@@ -2,7 +2,8 @@
 id = "01M9XB2CQZFXRNY18C3NYSAFT5"
 title = "prevention: wider clippy/confinement owner table incl. disallowed read_dir/walkdir"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
