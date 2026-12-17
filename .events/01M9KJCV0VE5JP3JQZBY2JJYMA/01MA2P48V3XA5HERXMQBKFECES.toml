@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: fc32d8f221, 9b58b9739e (fix(frob): ticket doctor re-verifies attestation events on read and reports E-DOCTOR-ATTES). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:10Z"
+actor = "lognd"
+rev = 1
