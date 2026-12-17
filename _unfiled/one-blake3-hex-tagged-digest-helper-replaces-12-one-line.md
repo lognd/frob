@@ -2,7 +2,8 @@
 id = "01M9NBRDEYXVA87G9GE74XJ7BZ"
 title = "One blake3 hex/tagged digest helper replaces 12 one-line copies"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 reporter = "lognd"
