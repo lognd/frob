@@ -2,7 +2,8 @@
 id = "01M9YK619THMZSDVHRR5ZYEHAN"
 title = "gob-symbols: unit tests for workflow_uses_sites, read_tailwind_v3, shell_script"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
