@@ -2,7 +2,8 @@
 id = "01MA13SGZD7RE6R7A38659JDHZ"
 title = "vmodel v2 slice 4b: critical marking, derived critical, inheritance to owner levels, kind slots and VMOD021"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
