@@ -2,7 +2,8 @@
 id = "01M9YPE8EKDY7NMMJZK3AY853M"
 title = "LANGUAGE.md: outside/lang are contextual markers (3.3); drop stale dev-next labels"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
