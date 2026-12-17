@@ -2,7 +2,8 @@
 id = "01M9N1MP0VVMS04XNKFNAWT9E8"
 title = "No user doc explains grimble serve: the per-run token is on stderr and must go in params._meta.token, written only in the cli-contract design page"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
