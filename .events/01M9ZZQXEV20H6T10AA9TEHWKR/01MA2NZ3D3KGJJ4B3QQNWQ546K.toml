@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: b9c658f6a7, ef78148c24 (docs: regenerate docs/README.md index for the historical library-reuse-audit status (ticke). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:21Z"
+actor = "lognd"
+rev = 1
