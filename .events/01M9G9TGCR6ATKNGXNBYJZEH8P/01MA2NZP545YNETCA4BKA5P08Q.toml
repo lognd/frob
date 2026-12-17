@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 8ea87687b1 (feat(frob): doctor probes node, vitest and jest and prints an install remedy (ticket 01M9G). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:40Z"
+actor = "lognd"
+rev = 1
