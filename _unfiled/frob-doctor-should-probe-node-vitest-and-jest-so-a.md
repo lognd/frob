@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-10T15:40:48Z"
-updated = "2026-12-10T18:53:07Z"
+updated = "2026-12-17T18:59:39Z"
+labels = ["no-criteria"]
 +++
 
 doctor probes node, vitest and jest (node_modules/.bin first, then PATH) and prints an install remedy for a declared runner or missing node. Files: crates/frob/src/doctor_js.rs.
