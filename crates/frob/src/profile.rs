@@ -285,7 +285,17 @@ mod tests {
         git(dir.path(), &["commit", "-q", "-m", "base"]);
         let (code, out, err) = gob_cli::run_for_test(
             &cli,
-            &["ticket", "new", "--title", "One", "--type", "chore"],
+            &[
+                "ticket",
+                "new",
+                "--title",
+                "One",
+                "--type",
+                "chore",
+                "--standalone",
+                "--reason",
+                "fixture",
+            ],
             dir.path(),
         );
         assert_eq!(code, 0, "{out} {err}");

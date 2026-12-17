@@ -84,7 +84,7 @@ impl Fixture {
     // frob:ticket 01M9GMN8EM4GEHMTJW1SY81SV0
     // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     fn write_config(&self, text: &str) {
-        let text = &format!("[tickets]\nref_mode = \"trunk\"\n{text}");
+        let text = &format!("[tickets]\nref_mode = \"trunk\"\n[pm]\nready_requires = []\n{text}");
         std::fs::write(self.root.join("frob.toml"), text).expect("config");
         let repo = Repo::discover(&self.root).expect("repo");
         repo.commit_paths(
@@ -909,11 +909,11 @@ fn work_takes_the_repository_wip_limit_from_the_base_ref_not_the_worktree_copy()
     // The worktree copy is stale (cap 1); the base ref raised it to 3.
     commit_base_config(
         &fx,
-        "[tickets]\nref_mode = \"trunk\"\n[pm.wip]\nin_progress = 3\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\nready_requires = []\n[pm.wip]\nin_progress = 3\n",
     );
     std::fs::write(
         fx.root.join("frob.toml"),
-        "[tickets]\nref_mode = \"trunk\"\n[pm.wip]\nin_progress = 1\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\nready_requires = []\n[pm.wip]\nin_progress = 1\n",
     )
     .expect("stale");
     let ledger = fx.ledger(None);
@@ -1484,7 +1484,7 @@ fn work_shares_the_warm_primary_cache_with_the_new_worktree() {
 }
 
 const ORPHAN_TOML: &str =
-    "[tickets]\nref = \"refs/heads/main\"\nref_mode = \"orphan\"\nbranch = \"frob-tickets\"\n";
+    "[tickets]\nref = \"refs/heads/main\"\nref_mode = \"orphan\"\nbranch = \"frob-tickets\"\n[pm]\nready_requires = []\n";
 
 /// Run `git` with `args` in `dir`, panicking on failure, and return trimmed stdout.
 fn git_in(dir: &Path, args: &[&str]) -> String {
