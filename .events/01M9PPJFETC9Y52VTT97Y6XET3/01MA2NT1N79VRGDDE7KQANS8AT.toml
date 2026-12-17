@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 348fe20983 (test: split the SIB001 and trace tests and stop spelling process paths in the ERR002 tests). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:35Z"
+actor = "lognd"
+rev = 1
