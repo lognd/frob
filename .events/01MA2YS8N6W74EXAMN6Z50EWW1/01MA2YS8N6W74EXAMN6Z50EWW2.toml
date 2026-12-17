@@ -1,0 +1,10 @@
+kind = "create"
+title = "Grimble platform stress test: language additions recommended by the Codeville findings"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["Every recommended addition in findings section 8 is decided: adopted into language v3 with a slice ticket landed, or dropped with a reason", "Section 9 owner decisions are recorded on the decision ticket"]
+body = "Findings in docs/design/grimble/platform/stress-findings.md (branch design/platform-stress, worktree C:/t/w177). Each addition is a ticket blocked on an owner decision."
+at = "2026-12-17T21:33:27Z"
+actor = "lognd"
+rev = 1
