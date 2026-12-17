@@ -2,7 +2,8 @@
 id = "01M9KWXX9QVYK08M7R14NMG0RW"
 title = "Use gob_fs::read_optional for NotFound-to-None file reads"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
