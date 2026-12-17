@@ -1,0 +1,379 @@
+# Language v2: one grammar and one build order for flows, cohesion and guarantees
+
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 9 open | **Audience:** contributor | **Implementation:** planned
+
+One purpose: merge [flows-v2.md](flows-v2.md) (FV), [cohesion.md](cohesion.md) (CO) and [design-guarantees.md](design-guarantees.md) (DG) into a single grammar, a single rule list and a single slice sequence, so that nobody builds from three pages that disagree. Where this page and one of the three differ, this page wins and section 2 says why; the reasoning for each design stays in its own page. It also reads [vmodel-v2.md](vmodel-v2.md) (V2), [evidence-strength.md](evidence-strength.md) (ES) and [LANGUAGE.md](LANGUAGE.md). A proposal: it edits no other page and no code (section 10 lists the edits owed). Other short names: BD boundaries, CAP capabilities, DF debt-forms, DS distributed-stacks, EF evidence-foundations, IA independent-approval, LK links, SP step-properties, LA language-audit, CP code-proofs.
+
+Two rules hold on every line below. **Fail closed:** an unknown is never a pass; it is Unresolved and required, or it takes the value that fires. **No word without a consequence** (LA R2): the parser accepts a word only when a rule reads it (section 8, slice L3 says how the grammar can still land in one piece).
+
+## 1. Defaults applied
+
+These are taken as decided for this page. Each was an open decision in its source page; the recommended option is applied.
+
+| # | Default | Source | Effect here |
+|---|---|---|---|
+| A1 | Arrows between nodes disappear | CO decision 1 | `noflow A -> B` is `never A flows to B`; `reach A -> B` is `A flows to B`. `->` joins steps (then) and levels (becomes), nothing else |
+| A2 | `forbid` becomes `never` | CO decision 2 | `forbid`, `forbids` are deleted unbuilt; `never uses ATOM` is a body clause with the enclosing item as subject |
+| A3 | One "meets" verb | CO decision 3 | `satisfies` on scenarios too; `realizes` is deleted |
+| A4 | Dates only on debt words | CO decision 4 | `may ... until=` is refused (MDL013); a temporary widening is an `accept` |
+| A5 | Evidence states `owed`, `cited`, `passing` | CO decision 5 | replace `planned`, `bound`, `verified` in V2 2.3 and in reports |
+| A6 | A grant that names another node lives on the flow | CO decision 6 | `may` is a flow clause; a node-level grant whose slot names a declared node is X2 |
+| A7 | Test code is a `kind test` node | CO decision 6, FV decision 3 | no `tests` marker, no test policy as carrier; `profile=` is for run-time environments only |
+| A8 | A slot value names a node by the node's name or its `key` | CO decision 7 | `key "..."` on a node (LK's word) |
+| A9 | One approval price list | CO decision 8 | section 5; priced by breadth, not by surface |
+| A10 | Every critical goal owes an outage statement | DG decision 1 | FLOW012 |
+| A11 | The exact `survives all but` form is kept | DG decision 2 | both claim forms exist |
+| A12 | Erasure is owed once `Pii` rests anywhere | DG decision 3 | FLOW013 `no-erasure`; `Pii` only |
+| A13 | A rule that would fail this repository's own models is held until its grammar lands | owner | section 6 |
+
+Also taken from FV as recommended: three verbs (decision 1 A), a surface is required on every flow (2 A), widening needs independent approval (4 A), `gob-dev` is split out of node `gob` (7).
+
+## 2. Conflicts between the three pages, resolved
+
+| # | Conflict | FV | CO | DG | Ruling |
+|---|---|---|---|---|---|
+| M1 | data claims between nodes | keeps `noflow A -> B`, `reach A -> B` ("an arrow means data") | sentences | writes `noflow` in premise `I1` | CO (A1). DG's `I1` is printed on `never ... flows to` |
+| M2 | which direction a boundary is about | `on sends` | `for sends` | - | CO: `on` takes a model item, `for` a part of one |
+| M3 | scenario header | - | `satisfies` | `scenario close_account realizes ...`; "every scenario that realizes it" | CO (A3) |
+| M4 | narrowing an `accept` | `accept` with keys only | clauses `for ATOM` and `at SEL`; no `atom=`, `at=` keys | `accept FLOW016 reason=config-opaque at=...` | CO: `accept FLOW016 on NODE at SEL reason=config-opaque owner= until= because=` |
+| M5 | prohibiting an atom | - | `never uses` | survey row 17 names `forbid`, `ceiling ... forbids` | CO (A2) |
+| M6 | `versioning` | - | `versioning(scheme=semver, current="1.2.0", compat=backward)` | key list without parentheses | CO G4 |
+| M7 | price of widening | class `flow`, tier `review` | by breadth; a grant on a flow takes the higher class | class `flow` for a widened `all but`, `ships with`, FLOW016 | one list, section 5 |
+| M8 | a flow into a node that owns no code | earned by a use whose slot names B, or a link; else SYS016 (Warn) | earned by a `may` under the flow; SYS016 is Error after the burn-down | - | CO: FLOW006 unless a grant under the flow is used; SYS016 needs a hop |
+| M9 | operands of `only` | selectors | selectors, or slot constraints when the object owns no code | - | CO: `only (table="accounts")` |
+| M10 | `only via` against `never ... except via` | positive form for nodes, with `vacuous` | "`only via M` is `never ... except via M`", both productions kept | - | **one spelling per verb.** `depends on` takes `only via` (no path at all is `vacuous`, which `never ... except` cannot say); `uses` takes `never ... except via`. The other combination is MDL000 with the fix line |
+| M11 | `offers` | flow clause, "unchanged" (DS guarantee) | `offers ATOM via UNIT` (was `provides`) | `offers retention = 30 d` | one word, two forms told apart by shape: `via` (a capability door) or `=` (a DS guarantee). The `=` form is a third place for `name = value` that CO G4 did not list: allowed for DS dimensions only, until DS is decided (section 9, item 6) |
+| M12 | where `critical` comes from | written on a flow; derived from `Pii` / `Secret` | derived for every `never` and `only via` sentence (R7) | FLOW012 reads "a goal marked `critical;`"; an `erases` scenario is derived critical | all four hold. FLOW012 reads the **derived tier** of a goal (written or inherited, ES 5), and a claim on a goal covers the goals that refine it. A `survives` claim is not derived critical: it is class A/B and owes no evidence |
+| M13 | `exempt` | - | `exempt ATOM at SEL` | `exempt FLOW013 on NODE owner= because=` (DF's rule form, open in DF 8) | both forms in one production (section 3). The rule form waits for DF 8 item 1; until then a legal hold has no exit and FLOW013 stays an Error |
+| M14 | the seam budget metric | `bound width FLOW` | - | adds `bound writers` | renamed `units_used` by the litmus (section 7); `writers` kept |
+| M15 | test code | re-own under a `kind test` node | the `kind test` node carries its grants | row 25: `kind test` nodes need no flow, "not designed" | A7. New here, to keep it closed: a `kind test` node may be the **subject** of an edge with no flow, never the object. A Must edge from a product node into a `kind test` node is SYS013 and no flow licenses it |
+| M16 | the word "owner" | `owner=` on `accept` | a person or role, key form only; ES's concept is "holder" | `owner=ID` | CO: `owner=` in syntax, **holder** in prose and `explain` output |
+| M17 | evidence ends of a flow | the crossing | D1: ES and RR move | "the crossing of FV 3.1" | FV: a counting path traverses a crossing edge |
+
+## 3. The grammar
+
+Additions and replacements only; productions not shown are unchanged in the three grammar pages. All new words are contextual (as `uses` is today) except `flow` verbs, which are read only in a flow head.
+
+```
+item        = doc KIND name [ ":" ( class | sentence ) ] ( ";" | "{" { clause } "}" ) ;
+
+(* structure *)
+flow        = "flow" name ":" ref verb ref ( ";" | "{" { flow_cl } "}" ) ;
+verb        = "calls" | "reads" | "writes" ;
+flow_cl     = "sends" label [ "contract" ref ] ";"
+            | "returns" label [ "contract" ref ] ";"
+            | "only" part { "," part } ";"
+            | permit | evidence | debt | "satisfies" ref ";"
+            | rate | age | size | transport | needs | offer_g ;          (* unchanged; needs, offer_g are DS's *)
+part        = selector | "(" slot "=" value { "," slot "=" value } ")" ;
+node_cl    += "surface" selector { "," selector } ";"
+            | "key" string ";"
+            | "ships" "with" ref { "," ref } ";"
+            | "offers" atomref "via" selector ";"
+            | offer_g | permit | never_body ;
+offer_g     = "offers" DIMENSION [ "(" name ")" ] "=" value ";" ;        (* DS 3.1 *)
+
+(* authority *)
+permit      = "may" atomref [ "at" selector ] [ "via" selector ] [ "because" "=" string ] ";" ;    (* never until= *)
+never_body  = "never" "uses" atomref { "," atomref } [ "except" "via" selector ] ";" ;   (* node, policy, ceiling *)
+
+(* claims *)
+what        = "never" ref "depends" "on" ref ";"
+            | ref "depends" "on" ref "only" "via" ref { "," ref } ";"
+            | [ "never" ] ref "flows" "to" ref ";"
+            | "never" ref "uses" atomref { "," atomref } [ "except" "via" selector ] ";"
+            | "bound" metric ref "<=" number ";"          (* metric += fan_out | fan_in | units_used | writers *)
+            | ref "survives" ref { "," ref } ";"
+            | ref "survives" "all" "but" ref { "," ref } ";" ;
+
+(* behaviour and proof *)
+scenario    = "scenario" name "satisfies" ref "{" { scenario_cl } "}" ;
+scenario_cl+= "erases" LABEL "everywhere" "within" quantity ";" ;
+hop         = step "->" step [ "via" ref ] ;                             (* ref: a flow; written only when asked *)
+boundary    = "boundary" name KIND ref [ "for" ( "sends" | "returns" ) ] ":" level "->" level ... ;
+double_cl  += "stands_for" ref ";" ;                                     (* a unit, or a flow *)
+evidence    = "verified_by" ( selector | "sorry" ) [ "for" part_name ] keys ";" | "critical" ";" ;
+                                                                         (* part_name += outage | sends | returns *)
+(* debt *)
+debt        = "accept" RULE "on" ref [ "for" ( atomref | part_name ) ] [ "at" selector ] keys ";"
+            | "exempt" ( RULE "on" ref | atomref ) [ "at" selector ] keys ";"
+            | "assumed" [ string [ "on" ref ] ] keys ";" ;
+keys        = { ( "because" | "owner" | "until" | "ticket" | "reason" ) "=" value } ;       (* always last *)
+```
+
+### 3.1 Sentences
+
+The subject is written first, or is the enclosing item; it is always the side that acts and depends.
+
+| Verb | Subject | Object | Where | Dependency | Data |
+|---|---|---|---|---|---|
+| `calls` | node | node | flow head | subject on object | both ways; `sends` and `returns` both required |
+| `reads` | node | node | flow head | subject on object | object to subject; `returns` required, `sends` is MDL009 |
+| `writes` | node | node | flow head | subject on object | subject to object; `sends` required, `returns` is MDL009 |
+| `depends on` | node | node | `never`, `only via` | read on the declared graph, transitively | - |
+| `flows to` | node | node | claim, positive or `never` | - | read on the data graph, transitively |
+| `uses` | node (or the enclosing item) | atom list | `never` | - | - |
+| `survives` | goal or scenario | outage units | claim | - | - |
+| `satisfies` | flow, boundary, claim, scenario, impl, artifact | goal, artifact | clause; scenario header | - | - |
+
+- **No arrow joins two nodes**, in a head or in a claim. No default verb, no inferred direction. Inverted control (a callback, a plugin) is written from the side whose code names the other.
+- **A flow's ends are derived.** The crossing is the set of Must edges from a unit of the subject to a unit of the object. `label`, `producer`, `consumer` are deleted.
+- **`reads` and `writes` treat the other direction's payload as `Public`** (keys, paths, acknowledgements). FLOW011 refutes what the tool can see; an author who cannot say so writes `calls`.
+
+### 3.2 Scope words: four words, one job each
+
+| Word | Job | On a flow | On a grant | On a debt line |
+|---|---|---|---|---|
+| `at` | where in the subject's code | on a `may` inside the flow | `may A at SEL` | `accept ... at SEL`, `exempt ATOM at SEL` |
+| `only` | which part of the object | selectors (object owns code) or slot constraints (it does not) | - | - |
+| `via` | every path passes through the operand | hop `a -> b via FLOW`; `only via NODE` | `may A via UNIT`; `except via UNIT`; `offers A via UNIT` | - |
+| `for` | which part of the model item | - | - | `for ATOM`, `for sends`, `for outage`, `for OBLIGATION` |
+
+`on` always takes a model item. The allowed surface of a flow is its `only` set when written, else the object's `surface`; with neither it is FLOW009, never "everything". `name=value` appears in slots, in the trailing debt keys, and in DS's `offers DIM = V` (M11); nowhere else.
+
+### 3.3 Node clauses
+
+| Clause | Says | Too little | Too much |
+|---|---|---|---|
+| `surface SEL, ...` | the units other nodes may touch. A model statement, not the language's own `pub` or `export` | SYS014 | none: an offered unit nobody uses yet is legal |
+| `key "..."` | the name code uses for this node (a table set, a topic, a binary) when it differs from the node's name | a slot that names neither a node nor a key resolves to no node: Unresolved, never "no node named" | two nodes with one key: MDL009 |
+| `ships with N` | one deployable with N: no version skew between them, and one outage unit. Symmetric | FLOW016 until config shows one deployable, or an approved `accept` | FLOW008 `ships` when no wire flow joins them |
+| `offers A via UNIT` | UNIT is the door through which callers get capability A | the effect inside UNIT is judged on its owner; X3 when UNIT is outside `surface` | unused door: CAP002-style |
+| `never uses A [except via UNIT]` | this node never uses A, by any path. Derived critical | CLAIM001, CLAIM004; a grant it contradicts does not load | none; X4 when no use needs the carve-out |
+| `kind test` | the node is test code: its outgoing edges need no flow; its grants are written on it once | - | it is never the object of a product edge (M15) |
+
+### 3.4 Claims
+
+| Form | Refuted (CLAIM001) | Unresolved, required (CLAIM003) | Holds |
+|---|---|---|---|
+| `never A depends on B` | a declared dependency path, named | a possible edge at a node reachable from A; a degraded model | no path, and premise `E1` (FV 5.3) |
+| `A depends on B only via C[, D]` | a path that avoids every mediator; no path at all (`vacuous`); FLOW010 | a possible edge before a mediator | every path passes one, `E1`, no FLOW010 |
+| `never A flows to B` | a path on the data graph (`calls` both ways, `reads` and `writes` one); any code edge between their units, either direction (ES 4, decided) | an Unresolved edge at either node | none of those |
+| `A flows to B` | no data path | a step or edge on the only path is Unknown | a path exists |
+| `never N uses A [except via U]` | a use outside the carve-out | an undecided use (CAP008) | CAP 8.2, by certificate (CLAIM004) |
+| `bound fan_out N <= K`, `fan_in`, `units_used FLOW`, `writers STORE` | measured value above K | a possible edge at the subject | at or below K; **above the measured value is FLOW008 slack** |
+| `G survives B, ...` | B is in G's need set | a possible edge on the path; an undecided outage variant where some arm ends `ok` | B is outside the need set |
+| `G survives all but L` | the need set has a node outside L | as above | need set inside L; **an entry of L outside the need set is FLOW008 `outage`** |
+
+`units_used FLOW` counts the distinct units of the object that the crossing targets. `writers STORE` counts the nodes with a `writes` or `calls` flow into it. A `survives` operand that is not an outage unit (a linked library) is MDL009. A sentence that begins `never` or holds `only via` is derived critical unless proven by certificate, on every surface.
+
+### 3.5 Scenarios, evidence, states
+
+- `erases L everywhere within Q` obliges every node where label L rests, now and later, to have exactly one answer: **erased** (a Must delete in a step of this scenario), **expires** (`offers retention <= Q` shown by config, and `retention(backup)` when it has backups), **held** (`exempt FLOW013 on NODE`, a legal hold), or external (`assumed "..." on NODE` with `until=`, approved). An `erases` scenario is derived critical; a repeated step of it must be `idempotent` (PLAN016).
+- A hop is an exercise of one flow. One candidate: inferred and printed. Several: the hop names it with `via`, else X1. Never "the first flow".
+- `in node` on an impl is derived from `owns`; written only where nothing is bound.
+- Evidence states, weakest first: `missing < stub < owed < stale < cited < passing`. `owed`: a written `sorry`. `cited`: a `verified_by` that resolves. `passing`: cited and a passing run is recorded.
+- The **holder** of an obligation is the item whose body the promise is written in. `owner=` is a person or role and appears only as a key.
+- A requirement satisfied only by a refuted or Unresolved claim is VMOD004: an undecided claim never lifts a row.
+
+### 3.6 Debt lines
+
+| Line | Required | Refused |
+|---|---|---|
+| `accept RULE on ITEM [for PART] [at SEL] owner= until= because=` | all three keys; `reason=` and `at` when the finding is Unresolved; `ticket=` for a compat window (FLOW015) | no date; a third renewal (EXC020); it never makes a `never`, `only via` or `survives` claim hold and never makes an evidence item count |
+| `exempt ATOM at SEL because=` / `exempt RULE on ITEM owner= because=` | `because`; `owner` on the rule form | `until=` (an exemption is permanent; a temporary one is an `accept`) |
+| `assumed ["S" on ITEM] owner= until= because=` | a pin or a date | under a critical obligation: VMOD022 |
+| `verified_by sorry` | - | counts for nothing; Error at release |
+
+`until=` on any other line is MDL013, and the message prints the `accept` to write instead.
+
+### 3.7 Old and near-miss spellings
+
+Pre-v1: no alias, no version switch. Each is MDL000 with a fix line; the parser knows the word only to print it.
+
+| Written | Fix line names |
+|---|---|
+| an arrow in a flow head; `depends on`, `uses`, `imports`, `above`, `below` in a flow head | choose `calls`, `reads` or `writes` |
+| `reads from`, `subscribes to`, `pulls from` / `writes to`, `publishes to`, `pushes to` | `reads` / `writes` |
+| `label`, `producer`, `consumer`; `receives` | `sends` / `returns`; delete the ends |
+| `noflow A -> B`, `reach A -> B`, `A reaches B` | `never A flows to B`, `A flows to B` |
+| `forbid`, `forbids`, `must not use` | `never uses` |
+| `never A depends on B except via C`; `N uses A only via U` | `A depends on B only via C`; `never N uses A except via U` |
+| `provides`; `exports`, `exposes`, `public` on a node | `offers ... via`; `surface` |
+| `realizes` | `satisfies` |
+| `bound width`, `bound touches`, `bound targets` | `bound units_used` |
+| `works without`, `tolerates`, `degrades when`, `optional` | `GOAL survives NODE` |
+| `deletes`, `forgets`, `purges`; `erases L within Q` | `erases L everywhere within Q` |
+| `retention` as a clause | `offers retention = Q` |
+| `deploys with`, `deployed with`, `colocated`, `same release` | `ships with` |
+| `waive`, `excuse`; `atom=`, `at=` keys; `on sends` | `accept`; `for ATOM`, `at SEL`; `for sends` |
+| `handler = "p"`, `cli check = "p"`, `owner "x";`, `because "x";` | the same without `=`; the key form |
+
+## 4. Rules
+
+Severity is Error unless noted. "Unresolved" is always required and gates at every trust level. X ids are provisional and are allocated at build.
+
+| Rule | Fires when | Unresolved when | Slice |
+|---|---|---|---|
+| SYS013 (restated) | a Must edge from a unit of A to a unit of B with no flow whose subject is A and object is B: `undeclared`, `against-direction`, `unapproved`, `into-test` | a May edge, a gap, a May-owned end | L2 |
+| SYS015 (restated) | a step in X is followed by a step in Y and no flow carries data from X to Y; `data-against-verb` | a step's node is Unknown | L2 |
+| FLOW006 `flow-unearned` | the crossing is empty; for a codeless object, no used `may` under the flow | an Unresolved edge or use that could be the crossing | L4 |
+| FLOW007 `flow-dependency-cycle` | a cycle in the declared dependency graph; names the cheapest cut | never | L4 |
+| SYS014 `sys-outside-surface` | a crossing edge, or a use's slot, outside the allowed surface; prints the legal route first | a May edge with a candidate outside; an unknown slot | L5 |
+| FLOW008 `flow-slack` (Warn, Error by the burn-down) | an unused `only` operand; a budget above the measured value; a stale `all but` entry; a pointless `ships with` | an unknown that could be the use | L5, L11, L12, L13 |
+| FLOW009 `flow-surface-missing` | no `only` and no `surface` on the object | - | L5 |
+| SYS016 (Warn, Error by the burn-down) | a data direction of a flow that no hop exercises | a step's node is Unknown | L7 |
+| X1 `hop-flow-ambiguous` | several flows fit a hop and none is named | - | L7 |
+| FLOW010 `flow-mediator-leak` | a mediator's surface unit names a type the mediated node owns (only where an `only via` claim names the mediator) | an unresolved, `dyn` or unbounded generic type | L14 |
+| FLOW011 `flow-data-against-verb` | signatures contradict the verb; `op-against-verb`: a grant on the flow whose op class does not fit the verb | a signature or op slot that does not resolve | L14, L10 |
+| X2 `grant-off-flow` | a node-level `may` whose slot names a declared node | the slot does not resolve (CAP008) | L10 |
+| X3 `offer-outside-surface` | `offers ... via U` with U outside `surface` | - | L10 |
+| X4 `carve-unused` | an `except via` no use needs | an undecided use | L6 |
+| MDL013 (cases added) | `until=` on a line that is not debt; a missing required debt key | - | L9 |
+| FLOW012 `flow-outage-unstated` | a goal whose derived tier is critical has no `survives all but` claim on it or above it; the fix line prints the computed list and never applies it | - | L12 |
+| FLOW013 `flow-rest-unanswered` | a label rests at a node with no answer: `no-delete`, `backup-outlives`, `queue-replays`, `external-unacknowledged`, `unmodelled-sink`, `no-erasure` | an open summary; a templated retention; a possible edge on the label's path | L15, L16 |
+| FLOW014 `flow-wire-uncontracted` | a direction of a wire flow has no contract, no `compat`, or is persisted with `forward` only | - | L13 |
+| FLOW015 `flow-skew-unsafe` | a contract change that is unsafe for a reader under `compat`; `unversioned` | a change the classifier does not know; fidelity below F2; no pin | L17 |
+| FLOW016 `flow-ships-unbacked` | - | `ships with` and no config row shows one deployable | L13 |
+| FLOW017 `flow-double-drift` | a double of a flow differs from the contract or invents an error | an untyped double | L18 |
+| VMOD021 (reasons added) | `fixture-stale`, `no-outage-case` | - | L18 |
+| GUAR005 `infra-graph-mismatch` | `permits-undeclared`, `verb-wider`, `wildcard`, `denies-declared`, `shared-identity` | a templated or opaque allow rule (`config-opaque`) | L19 |
+
+One derived fact, never written (DG 5): a flow is **linked** only when a crossing edge is a resolved call or import and none is a data-class link; otherwise **wire**, including `wire (mixed)` and `wire (unresolved)`.
+
+## 5. One price list for permissions and their excuses
+
+A flow, a grant, an `only` operand, an `all but` entry and a `ships with` are all permissions. The author never approves; an unapproved edit is judged as if absent.
+
+| Edit | Tier |
+|---|---|
+| removing or narrowing anything | none |
+| a new flow, a changed verb, a wider `only` or `surface` facet; a wider `all but` list; a deleted `survives` claim; a new `ships with` | `review` |
+| a `may` with an `at` site and no open slot | `review` |
+| a `may` with no `at`, or with an open slot | `dual` |
+| `may process.spawn`, `eval`, or an open host | `human` |
+| a `may` written on a flow | the higher of the flow's tier and the grant's |
+| `accept` of a finding | the tier of the permission it stands in for, never cheaper; `review` when it stands in for none |
+| `accept FLOW007` (a cycle); `accept` of FLOW013, or of FLOW015 on a `Pii` / `Secret` direction | `dual`, `until=` required |
+| `exempt FLOW013` (legal hold); `assumed` on an external node that holds a label | `dual` |
+
+## 6. Failing closed, and held rules
+
+| Situation | Verdict |
+|---|---|
+| an edge that is May, a gap, or May-owned | SYS013 Unresolved. For every negative conclusion (`never`, `only via`, FLOW006, FLOW008, a budget, `survives`) it counts as an edge to anywhere it could go |
+| a flow written the other way round | never licenses the edge: `against-direction` |
+| a crossing with both kinds of edge, or an Unresolved one | wire |
+| an outage variant that cannot be decided | every non-`ok` variant and the fault edge |
+| a crossing in code bound to no step | ridden by every scenario of the node (`at-start`) |
+| a label reaching a `store`, `queue`, `cache`, `external` node, or an unmodelled sink | it rests; FLOW013 until answered |
+| a slot, a retention value, an allow rule or a deployable that does not extract | Unresolved where a word asked for it; a printed limit where nothing asked. Never a pass |
+| a claim that is Unresolved | lifts no requirement (VMOD004) |
+| a grant that contradicts a `never` | the grant does not load |
+| a word parsed before its rule exists | MDL000 `not-built`, naming the slice (L3) |
+| a node with no `config` | GUAR005 is silent and `explain` prints "permitted graph: not in the repository"; premise `I1` is required only where `config` is written |
+
+**Held rules (A13).** "Held" means the rule does not exist yet, not that it exists at Warn. A rule that would fire on `design/**/*.grmb` lands only in the change that (a) follows the grammar its honest fix needs and (b) rewrites this repository's models so they are clean or carry dated, approved `accept` lines. No baseline entry is written for our own models, and no rule ships in a mode where it computes and stays silent.
+
+| Rule | Expected on this repository | Released by |
+|---|---|---|
+| SYS013 `against-direction` | `gob-dev` and three test directories reach up into the products (FV W7) | L2, with the `gob_tools` split and the `kind test` re-owning in the same change |
+| FLOW009 | no node has a `surface`; no flow has `only` | L5, with `surface` on `gob` and `only` on the two sibling flows |
+| FLOW006, FLOW008 | unknown until the first run; flows were added to silence SYS013 | L4, L5: delete what is unearned in the same change |
+| SYS016 as Error | unknown; Warn today | L7, after the hop inference prints which flows no hop exercises |
+| X2 | `frob`'s `may process.spawn` covers the sibling spawn | L10, moving it onto `frob_hosts_grimble` and `frob_hosts_crunk` |
+| MDL013 dated grant | five `may ... until=` lines | L9, each rewritten as an `accept` that names its sites |
+| VMOD004 through `satisfies` | `never grimble uses net, process` may be refuted by grimble's own pager grant (CO 8 row 8) | L8: the claim, the requirement text or the code is fixed first |
+| FLOW012, FLOW013, FLOW014 | nothing expected (no `critical;` goal, no `Pii`, the sibling flows carry a versioned contract); from reading, not from a run | L12, L15, L13: confirm by a run before the rule merges |
+
+Invariants for property tests, merged: (1) adding a flow, a wire flow, an allow row or a resting node never removes a SYS013 `against-direction`, FLOW007, FLOW013, GUAR005 or CLAIM001 finding; (2) replacing a decided fact by an unknown never turns a finding or an Unresolved into a pass; (3) reversing the subject and object of a flow with a non-empty crossing yields at least one Error; (4) deleting a `survives`, `erases` or `ships with` lowers the count only by findings that word alone caused, and deleting `erases` or a critical goal's claim raises it; (5) no `accept` changes the verdict of a claim.
+
+## 7. Haiku litmus (2026-12-17)
+
+**Method.** Nine fresh Haiku readers, no repository context, tools forbidden, each in its own prompt: two blind (snippets and a one-line hint, "what does this say"), two reverse (concepts in plain words, none of the design's spellings, "what would you write"), two head-to-head, three blind re-polls of renamed spellings. **One sample each: a signal, not a measurement.** A word **fails** when the blind reading is wrong, or when it is weak and the reverse poll offers the word neither first nor second. A blind pass with a different reverse first choice is kept and the first choice becomes an MDL000 fix line (3.7). The head-to-head prompts listed the known risks of both candidates, in one order only, so they lead the reader evenly but they do lead.
+
+| Word or spelling | Blind | Reverse (first; runner-up) | Verdict |
+|---|---|---|---|
+| `calls` | pass | `calls` | keep |
+| `reads`, `writes` | pass: dependency and data direction both right | `reads`, `writes` first (the earlier FV sample had `pulls from`, `pushes to` first) | keep; see head-to-head |
+| `sends`, `returns` | pass | `sends`, `receives` (the FV sample: `send`, `return`) | keep `returns`: it pairs with `calls`. `receives` gets a fix line |
+| `surface` | pass: "the public interface; the rest is private" | `exposes`; `public` (the FV sample: `exports`) | keep; see head-to-head |
+| `only SEL` on a flow | pass, and placed the path in the object | `uses only` | keep |
+| `only (table="accounts")` | pass | `tables` | keep: one word for "part of the object" |
+| `may` inside a flow | pass; called dense | "on the connection, with `may`" | keep |
+| `never A depends on B` | pass, transitive | `never needs`; `must not depend on` | keep (`needs` is DS's word) |
+| `A depends on B only via C` | pass | `only through`; `via` | keep |
+| `never A flows to B`, `A flows to B` | pass: read as data | `reaches`; `flows to` | keep. `reaches` was offered for dependency in the FV sample, so it names both relations |
+| `never uses` as a body clause | pass, subject read as the node | `must not use`; `forbid` | keep |
+| `except via` | pass | `except through`; `only via` | keep |
+| `bound fan_out` | pass | `max dependencies` | keep (`fan_in` unpolled; mirror) |
+| `bound width FLOW` | **fail**: "at most 5 distinct data items" | `max touches`; `max targets` | **renamed** |
+| - `bound touches` (re-poll) | **fail**: "how many changes touch the flow" | - | rejected |
+| - `bound targets` (re-poll) | weak: counted the offered units, not the used ones | - | rejected |
+| - `bound units_used` (re-poll) | pass: "units the flow uses when it calls api; a sixth endpoint web calls breaks it" | - | **adopted** |
+| `bound writers` | pass | `max writers` | keep |
+| `ships with` | pass: released together, versions in lockstep. Did not volunteer "one outage unit" | `deployed with`; `bundled with` | keep; the doc line states the outage merge |
+| `offers A via UNIT` | pass | `gateway`; `entry` | keep; reverse missed |
+| `offers retention = 30 d` | weak: "keeps data for 30 days", not "at most" | `retains for at most` | DS's spelling, not renamed here; section 9, item 6 |
+| `key "..."` on a node | pass | `known as` | keep (LK's word) |
+| `kind test` | pass | `test` | keep |
+| `survives` | pass | `survives`; `tolerates` | keep |
+| `survives all but` | half: the promise read right; the exactness was not. Asked about a stale entry, the re-poll reader expected the tool to accept it | `survives any outage except` | kept (A11). The misreading ends in a FLOW008 with a fix line, not in a silent pass; the doc line says "needs exactly these" |
+| `erases L within Q` | weak: "scope unstated" | `purge`; `erase` | **respelled** |
+| - `erases L everywhere within Q` (re-poll) | pass: "every store the system holds"; predicted the finding for a new index | - | **adopted** |
+| `satisfies` (scenario header, claim) | pass; a false claim "drops" the requirement | `satisfies`; `realizes` | keep |
+| `owed`, `cited`, `passing` | pass, including cited against passing | `planned`, `claimed`, `proven`; `pending`, `named`, `passing` | keep: `planned` is the collision A5 removes |
+| `holder` against `owner` | pass: "a thing in the system; a person" | `subject`; `target` | keep: "subject" is this grammar's own term |
+| the `accept` line | pass, every word, and the lapse after the date | `waive CAP001 in api for fs.read at ... owner ... until ... because ...`; `accept` | shape confirmed (`for`, `at`, then keys). `waive` is first for the second sample running: section 9, item 7 |
+| `exempt ATOM at SEL` | pass: broader, permanent | `exempt ... at ...` | keep |
+| `for sends` | pass | `on request` / `on response` | keep |
+| `stands_for FLOW` | pass | `stands in for` | keep |
+| `for outage` | pass | `@far_end_down`; `@outage` | keep |
+| hop `via FLOW` | pass | `via`; `over` | keep |
+
+| Head-to-head | Result |
+|---|---|
+| `reads` / `writes` against `pulls from` / `pushes to` | read blind, both gave the same dependency and data direction. Told the meaning: **`reads` / `writes`, clear.** `pulls from` says who initiates, which is wrong for a subscription and for an in-process getter; `pushes to` was preferred for a queue publish only. The two-word form also invites `pulls cache` |
+| `surface` against `exports` | read blind, both gave the same meaning and the same expected error. Told the meaning: **`surface`, slight.** `exports` is taken for the language's own keyword, so a reader assumes anything exported is allowed; beside `only` it reads as data sent out |
+
+Three changes come out of the poll: `width` is `units_used`; `erases` takes `everywhere`; and the two open questions of FV's poll are closed in favour of `reads` / `writes` and `surface`. Unpolled: `fan_in`, the MDL000 fix lines, the reason codes, `explain` output.
+
+## 8. Build order
+
+One sequence. **Merges** names the source slices. **Lane** is file ownership: slices in one lane run in list order; slices in different lanes run in parallel once **Needs** is met. Lanes: **P** grimble-model parse, fold, fmt, `check.rs`, and the `.grmb` files; **C** grimble-model `claim.rs`, `plan_check.rs`; **E** grimble-bind `edges.rs` and the crossing table; **B** grimble-bind `behaviour.rs`, `plan.rs`; **K** grimble-bind `caps.rs` and packs; **A** grimble-bind `grant_ack.rs`; **V** kernel and `status --vmodel`; **S** gob-symbols; **G** gob-lock; **I** gob config readers; **D** docs.
+
+| # | Slice | Merges | Lane | Size | Needs | Acceptance |
+|---|---|---|---|---|---|---|
+| L0 | **Record the litmus.** Section 7 into LANGUAGE.md as `planned` / `open` rows; the README index row | C0 | D | S | - | every word of section 3 has a row. C0 asked for five samples; one was taken |
+| L1 | **Grammar A, respelling only.** Verb heads, `sends` / `returns`; delete `label`, `producer`, `consumer`; the shape pass (CO G2 to G5, G8); `realizes` to `satisfies`, `provides` to `offers`; `forbid` and `forbids` leave the word list; every fix line of 3.7; fmt; rewrite 65 flow heads in 41 files | F0, C1, the rename halves of C2 and C5 | P | L | L0 | corpus and repository models load; each old spelling prints its fix line (snapshot). **Merges only together with L2** |
+| L2 | **Direction.** SYS013 and SYS015 as restated; Unresolved gates at every trust level; `into-test`; this repository's W7 fix | F1 | E, B | S | L1, same change | invariant 3 over the corpus; each `it/edges.rs` case has a reversed twin that is an Error; this repository is clean |
+| L3 | **Grammar B, parse and refuse.** Parse and format every other production of section 3; `check.rs` refuses each with MDL000 `not-built` and the slice that will read it. Later slices delete one refusal each and do not touch the parser | the parse halves of F3, F4, F6, C2, C4, DG1, DG3, DG4, DG7 | P | M | L1 | every production round-trips through fmt; every one is refused; no rule changes verdict |
+| L4 | **Earned and acyclic.** The crossing table; FLOW006, FLOW007 | F2 | E | S | L2 | FV bank rows 3 and 7; a gap edge turns FLOW006 into Unresolved; the cheapest cut is stable under edge reordering |
+| L5 | **Seams, and wire or linked.** `only`, `surface`, SYS014 with route lines, FLOW008, FLOW009; evidence and boundary ends from the crossing; the derived fact of DG 5 | F3, DG0 | E | M | L3, L4; LK K1 for data-class links (without it such a crossing is `wire (unresolved)`) | FV bank row 1 (snapshot); every unused operand found; replacing a call edge by a gap never yields `linked`; binding this repository at most 5% slower |
+| L6 | **Claims.** `never depends on`, `only via`, `flows to`, `never uses` as a body clause, `except`, X4, premise `E1`, the derived-critical rule; `explain flow`, `explain layers` | F4, C2 | C | M | L3, L4 | FV bank rows 4 and 6; CO 8 rows 2, 3, 10; a grant contradicting a `never` does not load; invariants 1 and 2 |
+| L7 | **Derive, do not write.** `in node` from `owns`; hop to flow, `via`, X1; SYS016 to Error | C3 | B | S | L2, L3 | `flows.grmb` loses 17 lines and reports the same nodes; a two-flow fixture demands `via` |
+| L8 | **Proof joins.** `satisfies` from a flow, claim or boundary; the states `owed`, `cited`, `passing`; "holder" in output | C5 | V | S | L6 | CO 8 row 8: `r_herm_1` reads the claim's verdict; an Unresolved claim gives VMOD004 |
+| L9 | **Approval and dated debt.** Class `flow` and the facet fingerprint; the price list of section 5; MDL013 for `may ... until=`; an `accept` is never cheaper than the permission it replaces | F7, C6 | A, then P (`check.rs`) | M | L5; IA slice A4 | a widened `only` is inert until approved and a narrowed one needs nothing; the five dated grants become accepts with sites |
+| L10 | **Grants on flows.** `may` in a flow, slot `only`, `key`, X2, X3, FLOW011 `op-against-verb` | C4 | K, E | M | L5, L9; SP slice 0 (store atoms) | CO 10 table rows 2, 6, 9; an unresolved slot is Unresolved, never "no node named" |
+| L11 | **Budgets.** `fan_out`, `fan_in`, `units_used`, `writers`; slack | F6, DG9 | C | S | L5, L6 | FV bank row 8; two writer flows over a bound of 1 is CLAIM001; a bound above the count is FLOW008; any other metric stays Unresolved |
+| L12 | **Outage.** Both `survives` forms, outage variants, the node-level lean, `at-start`, FLOW008 `outage`, FLOW012, approval of a widened list, `explain outage` | DG1, DG2 | C, A | M | L5, L6, L9 | DG bank rows 1 to 3 (snapshot); an undecided variant with an `ok` arm is CLAIM003, never Holds; the FLOW012 fix line parses |
+| L13 | **Wire contracts and `ships with`.** FLOW014, FLOW016, the merged outage unit, FLOW008 `ships` | DG3 | E | S | L5; DS D5 for the config side (Unresolved until then) | a persisted flow between `ships with` nodes still owes its contract; DG bank row 7 |
+| L14 | **Signature facts.** FLOW010, FLOW011 (a) to (c) | F5 | S, E | M | L6, L13 (lane) | FV bank row 5; per language one leak and one honest twin; an unresolved type is never clean |
+| L15 | **Rest and erasure.** The rest closure, `erases`, FLOW013 with the answers `expires`, `held`, external; `explain rest` | DG4 | C | M | L5, L12 (lane); DS D1; DF 8 item 1 for `held` | DG bank rows 4 and 5; a `declassify` boundary removes the node from the closure; deleting `erases` gives `no-erasure` |
+| L16 | **The erased answer.** Delete uses in effect summaries, pack `erase` rows | DG5 | K | M | L15, L10 (lane); SP slice 0 | a Must delete in a bound unit answers; the same delete in an unbound unit does not; an open summary is Unresolved |
+| L17 | **Skew.** FLOW015, the window `accept` | DG6 | G | M | L13; ticket ~6ZD3259 | DG bank row 6; a defaulted member is clean; binding-rules 6.6 loses its Warn paragraph |
+| L18 | **Flow doubles.** `stands_for FLOW`, `for outage`, FLOW017, two VMOD021 reasons, the recording pin | DG7 | C, E | M | L12, L15 (lane); EF slice 6 | DG bank rows 9 and 10; a contract change stales the double |
+| L19 | **Infrastructure exactness.** Allow rows, GUAR005, premise `I1`; Kubernetes and SQL `GRANT` first | DG8 | I, K | L | L5; DS D5 | DG bank row 8; each reason has a fixture and an honest twin; a templated rule is Unresolved |
+| L20 | **Seam drift.** Signature digests in the flow lock entry | F8 | G | M | L5, L17 (lane) | designed after L5 has run on this repository |
+
+Earliest starts, by wave: (1) L0, then L1 with L2. (2) L3, L4, L7 in parallel. (3) L5 and L6. (4) L8, L9, L11, L13. (5) L10, L12, L14, L17, L19. (6) L15, then L16, L18, L20. L0 to L9 are the language; L10 to L20 each add one guarantee and can stop anywhere. The cheapest useful cut is L0 to L6.
+
+## 9. Owner decisions left
+
+Everything else above is applied as stated unless overturned.
+
+1. **Scope of FLOW010** (FV 6). A: only where an `only via` claim names the mediator (**recommended**). B: every flow, which will fire widely on `gob` types.
+2. **Does every wire flow owe a contract on day one** (DG 5)? A: yes (**recommended**). B: persisted flows and `Pii`-or-above directions only. Either way: may `sends` repeat per contract, or may a contract's shape be a schema file (ticket ~6ZD3259 plans the latter; **recommended**)?
+3. **The exit for a cycle** (FV 5). A: `accept FLOW007` at `dual` with `until=` (**recommended**). B: none; a cycle never lands.
+4. **The `human` tier of the price list.** A: by breadth only: `process.spawn`, `eval`, an open host (**recommended**, CO D8). B: also every grant on a `trusted` node, as IA 4 has it today.
+5. **A legal hold** (DG 4). A: `exempt FLOW013 on NODE`, which needs DF's rule form of `exempt` decided yes (**recommended**). B: no exit until DF decides; a hold blocks the release.
+6. **DS's guarantee spelling.** `offers retention = 30 d` read blind as "for 30 days", and it is the one `name = value` outside slots and keys. A: DS writes quantity dimensions as a comparison, `offers retention <= 30 d` (**recommended**; it reads as a cap and matches `bound`). B: keep `=` and say "at most" in the doc line.
+7. **`accept` or `waive`.** Two independent reverse samples (FV's and this page's) chose `waive` or `excused` first; `accept` read correctly blind both times. A: keep `accept` (**recommended**: adopted, and DF's one debt vocabulary depends on it). B: rename before L9.
+8. **Where GUAR005 gates** (DG 7), **an external node that holds a label** (DG 8), and **dead letters and one-off privileged code** (DG 9). **Recommended:** only where `config` is written; `assumed` under approval is enough; leave the last two listed and undesigned until L15 has run.
+
+## 10. Edits owed, and limits
+
+- **Edits owed when a slice lands** (none made here): LANGUAGE.md sections 2, 3, 4, 7, 8, 9 (L0, then per slice); grmb-entities 4.2, 4.4; grmb-grammar-scoping (`flow`, `what`, node clauses); grmb-planning-grammar 11.6, 11.7; binding-rules 6.6, 6.12a; grmb-rules 16.3; CAP 2, 5.3, 7, 8, 10, 11; BD 1, 3; ES 2.1, 3, 4, 5; V2 2.3, 7; DF 4.1, 4.3; IA 4; LK 6.2; DS 3.2, 3.4; EF 6.2; KR 3. FV 3.1, 4, 5.3, 5.4, 9, CO 6 and DG 6.1, 7.1, 8.2 take this page's spellings (`units_used`, `everywhere`, M10, M13, M14).
+- **Not checked.** No code was read or run. What `edges.rs`, `claim.rs` and `caps.rs` do, the 65 heads, the 17 `in node` lines and the five dated grants are taken from FV, CO and DG. The "expected" column of section 6 is from those pages, not from a run.
+- **Standing on drafts.** LK K1, DS D1 and D5, SP slice 0, EF slice 6, IA A4 and DF 8 item 1 are prerequisites named in section 8; where one is missing the slice lands with that half Unresolved, never passing.
+- **The litmus is one sample per prompt.** A second sample could reverse any single row. The two renames rest on a blind failure followed by a blind pass of the replacement, which is the strongest evidence in the table and still one reader each.
