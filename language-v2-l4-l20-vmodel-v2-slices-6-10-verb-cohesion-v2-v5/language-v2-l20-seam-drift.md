@@ -8,12 +8,16 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:52Z"
-updated = "2026-12-17T19:15:27Z"
+updated = "2026-12-17T19:15:28Z"
 idempotency_key = "e0-slice-L20"
 
 [[links]]
 kind = "blocked-by"
 target = "01MA2PV2Y2V9H62AHATBXQZN6Z"
+
+[[links]]
+kind = "blocked-by"
+target = "01MA2PVE3PG10GEQT5VN2WN44E"
 
 [[acceptance]]
 text = "Designed after L5 has run on this repository"
