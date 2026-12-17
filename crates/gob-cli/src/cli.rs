@@ -161,6 +161,15 @@ impl Cli {
                 out.insert(path, flags);
                 continue;
             }
+            // A word that is both a verb and the head of deeper verbs (`refresh`, `refresh status`).
+            if !path.is_empty() && !cmd.is_subcommand_required_set() {
+                let mut flags = globals.clone();
+                flags.extend(
+                    cmd.get_arguments()
+                        .filter_map(|a| a.get_long().map(str::to_owned)),
+                );
+                out.insert(path.clone(), flags);
+            }
             for sub in subs {
                 let next = if path.is_empty() {
                     sub.get_name().to_owned()

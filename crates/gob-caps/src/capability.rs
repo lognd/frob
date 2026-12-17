@@ -109,7 +109,7 @@ impl Capability {
         }
     }
 
-    /// The spelling used in universal-model.md and `frob doctor --languages`.
+    /// The spelling used in universal-model.md and `frob doctor`.
     pub const fn name(self) -> &'static str {
         match self {
             Self::ResolveRef => "resolve_ref",
@@ -154,7 +154,7 @@ pub enum Precision {
 }
 
 impl Precision {
-    /// The label printed by `frob doctor --languages`.
+    /// The label printed by `frob doctor`.
     pub const fn label(self) -> &'static str {
         match self {
             Self::None => "none",

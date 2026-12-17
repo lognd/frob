@@ -3,7 +3,7 @@
 //!
 //! The pass runs inside verbs that already run often and are about to need disk
 //! (`frob work` before it builds a worktree, `frob land` after it removes one) and
-//! unthrottled from `frob doctor --fix`. It never fails the verb: [`pass::run`]
+//! unthrottled from `frob init --fix`. It never fails the verb: [`pass::run`]
 //! returns a [`pass::Report`] and every error inside is a warning in it.
 //!
 //! Safety is structural, not a convention:

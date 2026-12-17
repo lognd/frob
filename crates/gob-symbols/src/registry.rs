@@ -315,7 +315,7 @@ fn report_of(a: &dyn Adapter, extensions: Vec<&'static str>) -> AdapterReport {
     }
 }
 
-/// What `frob doctor --languages` lists: every adapter linked into this binary, then opaque.
+/// What `frob doctor` lists: every adapter linked into this binary, then opaque.
 pub fn fidelity_report() -> Vec<AdapterReport> {
     let mut out: Vec<AdapterReport> = Vec::new();
     for a in adapters() {

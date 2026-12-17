@@ -201,7 +201,7 @@ Materialized: yes.
 |---|---|---|---|---|
 | `artifact_retention_days` | `u64` | `30` | no | Evidence blobs under `.git/frob/artifacts` older than this many days and unreferenced by an open ticket are removed. |
 | `cache_budget_mb` | `u64` | `256` | no | Budget in MiB of the regenerable caches under each checkout's `.frob/`. |
-| `enabled` | `bool` | `true` | no | Run the automatic pass at all; `frob doctor --fix` still runs it on request. |
+| `enabled` | `bool` | `true` | no | Run the automatic pass at all; `frob init --fix` still runs it on request. |
 | `guard_min_free_gb` | `u64` | `20` | no | Free GiB below which a pass runs regardless of the interval; 0 turns the guard off. |
 | `incremental_max_age_secs` | `u64` | `21600` | no | Remove build incremental directories not used within this many seconds. |
 | `interval_secs` | `u64` | `3600` | no | Minimum seconds between automatic passes (the stamp lives under the git common dir). |

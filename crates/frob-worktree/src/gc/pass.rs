@@ -51,7 +51,7 @@ pub trait TicketOracle {
 pub enum Mode {
     /// Throttled by the interval, forced by the disk guard.
     Auto,
-    /// Unthrottled (`frob doctor --fix`).
+    /// Unthrottled (`frob init --fix`).
     Forced,
     /// Plan and report only; nothing is removed and the stamp is untouched.
     DryRun,

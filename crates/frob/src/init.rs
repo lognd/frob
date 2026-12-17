@@ -31,7 +31,7 @@ const BARE_PROGRAM: &str = "frob";
 /// The git config key holding the ledger merge driver command.
 pub(crate) const DRIVER_KEY: &str = "merge.frob-ledger.driver";
 /// Human label stored in git config next to the driver.
-const DRIVER_NAME: &str = "frob ledger union-and-refold";
+const DRIVER_NAME: &str = "frob ledger merge-driver";
 /// Attribute name selecting the driver in `.gitattributes`.
 const DRIVER_ATTR: &str = frob_ledger::layout::MERGE_DRIVER_ATTR;
 /// Lines that already ignore the cache directory.
@@ -112,6 +112,32 @@ pub struct Init {
     remove_hooks: bool,
     /// Also write the project's `.claude/settings.json` (frob MCP server, read-verb allowlist).
     agent: bool,
+    /// Repair setup: run the garbage-collection pass now and quarantine corrupt lease files.
+    fix: bool,
+    /// Sibling products to initialize in the same run (`grimble`, `crunk`).
+    with: Vec<String>,
+}
+
+// frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
+/// What `init --fix` repaired.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Repair {
+    /// The garbage-collection pass, run unthrottled.
+    pub gc: crate::doctor::GcInfo,
+    /// The corrupt lease files moved aside.
+    pub leases: crate::doctor::LeaseInfo,
+}
+
+// frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
+/// One sibling product's `init`, run by `--with`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct WithStep {
+    /// The sibling product.
+    pub product: String,
+    /// True when its `init` ran and exited 0.
+    pub ok: bool,
+    /// Its first output line, or why it could not run.
+    pub detail: String,
 }
 
 /// One file-or-config step of init.
@@ -146,6 +172,11 @@ pub struct InitData {
     pub freshness_hooks: Step,
     /// The project `.claude/settings.json` (only with `--agent`).
     pub agent_settings: Option<Step>,
+    /// What `--fix` repaired.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repair: Option<Repair>,
+    /// The sibling inits `--with` ran.
+    pub with: Vec<WithStep>,
     /// The CI configuration and workspaces already in the repository; init reads them and writes none.
     pub detected: detect::Detected,
     /// One plain line per detected CI file or workspace.
@@ -936,6 +967,18 @@ struct InitArgs {
         help = "Also write .claude/settings.json: the frob MCP server and an allowlist for read verbs"
     )]
     agent: bool,
+    #[arg(
+        long = "fix",
+        help = "Repair setup: run the garbage-collection pass now and quarantine corrupt lease files"
+    )]
+    fix: bool,
+    #[arg(
+        long = "with",
+        value_name = "PRODUCT",
+        value_parser = ["grimble", "crunk"],
+        help = "Also run this sibling product's init (grimble or crunk); repeatable"
+    )]
+    with: Vec<String>,
 }
 
 impl Command for Init {
@@ -953,6 +996,8 @@ impl Command for Init {
             ledger_ref: a.ledger_ref,
             remove_hooks: a.remove_hooks,
             agent: a.agent,
+            fix: a.fix,
+            with: a.with,
         })
     }
 
@@ -1022,6 +1067,15 @@ impl Command for Init {
         } else {
             None
         };
+        let repair = (self.fix && !ctx.dry_run).then(|| Repair {
+            gc: crate::doctor::gc_info(&located, &cfg, true, false, &ctx.clock),
+            leases: crate::doctor::lease_info(&located, &cfg, true, &ctx.clock),
+        });
+        let with: Vec<WithStep> = self
+            .with
+            .iter()
+            .map(|product| run_sibling_init(product, root, ctx.dry_run))
+            .collect();
         let already = config.added.is_empty()
             && !freshness.changed
             && ticket_branch.is_none()
@@ -1031,7 +1085,9 @@ impl Command for Init {
             && !gitignore.changed
             && !merge_driver.changed
             && !gitattributes.changed
-            && !agent_settings.as_ref().is_some_and(|s| s.changed);
+            && !agent_settings.as_ref().is_some_and(|s| s.changed)
+            && repair.is_none()
+            && with.is_empty();
         tracing::info!(already, dry_run = ctx.dry_run, "init finished");
         let payload = Payload::new(InitData {
             root: gob_path::forward_slashes(root),
@@ -1044,6 +1100,8 @@ impl Command for Init {
             ticket_branch,
             freshness_hooks: freshness,
             agent_settings,
+            repair,
+            with,
             detected_summary: detect::summary_lines(&detected),
             detected,
         })
@@ -1052,6 +1110,45 @@ impl Command for Init {
             Some(w) => payload.with_warning(w),
             None => payload,
         })
+    }
+}
+
+// frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
+/// Run `<product> init` in `root` through the discovered sibling binary; a dry run only reports that it would.
+fn run_sibling_init(product: &str, root: &Path, dry_run: bool) -> WithStep {
+    let step = |ok: bool, detail: String| WithStep {
+        product: product.to_owned(),
+        ok,
+        detail,
+    };
+    if dry_run {
+        return step(true, format!("would run `{product} init`"));
+    }
+    let Ok(found) = gob_exec::find_sibling(product) else {
+        return step(false, format!("{product} is not installed next to frob or on PATH"));
+    };
+    let spec = Spec {
+        program: Program::Hook { path: found.path },
+        args: vec!["init".to_owned()],
+        cwd: Some(root.to_path_buf()),
+        env: Vec::new(),
+        timeout: Duration::from_secs(60),
+        capture: true,
+    };
+    match Runner::new(Limits { jobs: 1 }).run(&spec) {
+        Ok(out) if out.status == ExecOutcome::Exited(0) => {
+            tracing::info!(product, "sibling init ran");
+            step(true, format!("`{product} init` ran"))
+        }
+        Ok(out) => step(
+            false,
+            format!(
+                "`{product} init` exited {:?}: {}",
+                out.status,
+                out.stderr.lines().next().unwrap_or_default()
+            ),
+        ),
+        Err(e) => step(false, format!("cannot run `{product} init`: {e}")),
     }
 }
 

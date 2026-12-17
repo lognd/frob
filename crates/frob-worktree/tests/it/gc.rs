@@ -488,7 +488,7 @@ fn throttle_is_honored_and_the_guard_forces_a_pass() {
     let guarded = c.run(Mode::Auto);
     assert!(guarded.ran && guarded.forced_by_guard, "{guarded:?}");
     c.free = u64::MAX;
-    assert!(c.run(Mode::Forced).ran, "doctor --fix is unthrottled");
+    assert!(c.run(Mode::Forced).ran, "init --fix is unthrottled");
     let st = stamp::load(fx.repo().common_dir());
     assert_eq!(st.passes, 3);
 }

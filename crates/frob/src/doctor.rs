@@ -32,10 +32,6 @@ pub const SUMMARY: &str =
 /// The flags and survey behind `frob doctor`, run through the generic `gob-product` verb.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Doctor {
-    /// Also report each language adapter's fidelity and capability precisions.
-    languages: bool,
-    /// Run the garbage-collection pass now, unthrottled, and report what it reclaimed.
-    fix: bool,
     /// Also run the dry-run garbage-collection plan (what a pass would reclaim); costly, so opt-in.
     gc_plan: bool,
 }
@@ -77,7 +73,7 @@ pub struct UnadaptedRow {
     pub files: usize,
 }
 
-/// `doctor --languages`: adapters and the extensions that have none.
+/// The `languages` section of `doctor`: adapters and the extensions that have none.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct LanguagesReport {
     /// Every adapter, then the F0 adapter.
@@ -203,7 +199,7 @@ pub struct GcCategory {
     pub bytes: u64,
 }
 
-/// What `doctor --fix` collected.
+/// What `init --fix` collected.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct GcFixed {
     /// Bytes reclaimed by the pass.
@@ -289,7 +285,7 @@ pub struct DoctorData {
     pub leases: LeaseInfo,
     /// Local lands origin's base lacks (distributed-tickets.md row 52).
     pub lands: LandsInfo,
-    /// Language adapters; present only with `--languages`.
+    /// Language adapters: fidelity and capability precisions.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub languages: Option<LanguagesReport>,
 }
@@ -670,23 +666,13 @@ fn sibling_row(runner: &Runner, product: &str, cwd: &std::path::Path) -> Sibling
 struct DoctorArgs {
     #[arg(
         long,
-        help = "Report each adapter's fidelity and capability precisions"
-    )]
-    languages: bool,
-    #[arg(
-        long,
-        help = "Run the garbage-collection pass now, unthrottled, and report it"
-    )]
-    fix: bool,
-    #[arg(
-        long,
         help = "Also run the dry-run garbage-collection plan (slower): what a pass would reclaim"
     )]
     gc_plan: bool,
 }
 
 impl Doctor {
-    /// Add the `--languages` and `--fix` flags to the generic `doctor` verb.
+    /// Add the `--gc-plan` flag to the generic `doctor` verb.
     pub fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
         gob_cli::augment::<DoctorArgs>(cmd)
     }
@@ -699,8 +685,6 @@ impl Doctor {
     pub fn from_matches(matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<DoctorArgs>(matches)?;
         Ok(Self {
-            languages: a.languages,
-            fix: a.fix,
             gc_plan: a.gc_plan,
         })
     }
@@ -755,12 +739,10 @@ impl Doctor {
             .iter()
             .map(|p| sibling_row(&runner, p, &ctx.cwd))
             .collect();
-        let gc = gc_info(&located, &cfg, self.fix, self.gc_plan, &ctx.clock);
-        let leases = lease_info(&located, &cfg, self.fix, &ctx.clock);
+        let gc = gc_info(&located, &cfg, false, self.gc_plan, &ctx.clock);
+        let leases = lease_info(&located, &cfg, false, &ctx.clock);
         let lands = lands_info(&located, &cfg, &ctx.clock);
-        let languages = self
-            .languages
-            .then(|| languages_report(&located.root, &cfg));
+        let languages = Some(languages_report(&located.root, &cfg));
         tracing::info!(
             git = git.discovered,
             cache = %cache.state,
@@ -777,7 +759,7 @@ impl Doctor {
             .collect();
         for c in &leases.corrupt {
             warnings.push(format!(
-                "corrupt lease file {} ({}); remedy: run `frob doctor --fix` to move it aside as <name>.toml.corrupt",
+                "corrupt lease file {} ({}); remedy: run `frob init --fix` to move it aside as <name>.toml.corrupt",
                 Shown::of(&c.path),
                 c.message
             ));
@@ -1235,7 +1217,7 @@ fn protection_check(
 
 /// The lease-file section: corrupt files, and with `fix` quarantine them (kept as `.toml.corrupt`, never deleted).
 // frob:ticket 01M42MGP62EPY4K7C29M0388X5
-fn lease_info(
+pub(crate) fn lease_info(
     located: &Located,
     cfg: &FrobConfig,
     fix: bool,
@@ -1415,7 +1397,7 @@ fn gc_skipped(why: &str) -> GcInfo {
 
 /// The garbage-collection section: stamp stats always; the costly dry-run plan only with `fix` or `plan_wanted`.
 // frob:ticket 01M424QEMYGC9VZZYX9BZXZK29
-fn gc_info(
+pub(crate) fn gc_info(
     located: &Located,
     cfg: &FrobConfig,
     fix: bool,
@@ -1642,10 +1624,9 @@ mod verb_tests {
     #[test]
     fn the_flags_round_trip_through_configure_and_from_matches() {
         let cmd = Doctor::configure(gob_cli::clap::Command::new("doctor"));
-        let m = cmd.get_matches_from(["doctor", "--languages"]);
+        let m = cmd.get_matches_from(["doctor"]);
         let d = Doctor::from_matches(&m).unwrap();
-        assert!(d.languages);
-        assert!(!d.fix);
+        assert!(!d.gc_plan);
     }
 
     // frob:tests crates/frob/src/doctor.rs::Doctor.run

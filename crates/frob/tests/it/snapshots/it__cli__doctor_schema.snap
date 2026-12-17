@@ -200,7 +200,7 @@ expression: v
       "type": "object"
     },
     "GcFixed": {
-      "description": "What `doctor --fix` collected.",
+      "description": "What `init --fix` collected.",
       "properties": {
         "by_category": {
           "description": "Reclaimed per category.",
@@ -465,7 +465,7 @@ expression: v
       "type": "object"
     },
     "LanguagesReport": {
-      "description": "`doctor --languages`: adapters and the extensions that have none.",
+      "description": "The `languages` section of `doctor`: adapters and the extensions that have none.",
       "properties": {
         "adapters": {
           "description": "Every adapter, then the F0 adapter.",
@@ -848,7 +848,7 @@ expression: v
           "type": "null"
         }
       ],
-      "description": "Language adapters; present only with `--languages`."
+      "description": "Language adapters: fidelity and capability precisions."
     },
     "layout": {
       "$ref": "#/$defs/Layout",

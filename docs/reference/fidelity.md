@@ -294,5 +294,5 @@ be equal in both directions; a pinned divergence (listed in `PINNED`, each
 tied to a ticket) holds only while both values stay exactly as recorded.
 Every adapter also ships a capability-matrix snapshot, a garbage-input case
 and a partial-parse case. The languages page (`docs/reference/languages.md`)
-and `frob doctor --languages` are generated from the same registry data
+and `frob doctor` are generated from the same registry data
 (`gob_symbols::fidelity_report`).

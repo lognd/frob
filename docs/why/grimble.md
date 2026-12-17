@@ -262,7 +262,7 @@ The lesson is that a quiet setting and a passing rule are different things: the 
 
 **Real story (this repository).** `654d74c351` "fix planning example and note spec drifts" and `2530b4aa5a` (which fixed SYS006 docs to "match the severity the code has") are small instances of the same failure the model checks for: a design text and the code saying different things.
 
-**Caught by.** [VMOD001](../reference/rules/VMOD001.md), [VMOD002](../reference/rules/VMOD002.md), [PLAN001](../reference/rules/PLAN001.md), [PLAN002](../reference/rules/PLAN002.md), [PLAN003](../reference/rules/PLAN003.md), [PLAN004](../reference/rules/PLAN004.md), [PLAN005](../reference/rules/PLAN005.md), [PLAN006](../reference/rules/PLAN006.md), [PLAN007](../reference/rules/PLAN007.md), [PLAN008](../reference/rules/PLAN008.md), [PLAN014](../reference/rules/PLAN014.md), [PLAN041](../reference/rules/PLAN041.md). Commands: `grimble show`, `grimble trace`, `grimble graph`.
+**Caught by.** [VMOD001](../reference/rules/VMOD001.md), [VMOD002](../reference/rules/VMOD002.md), [PLAN001](../reference/rules/PLAN001.md), [PLAN002](../reference/rules/PLAN002.md), [PLAN003](../reference/rules/PLAN003.md), [PLAN004](../reference/rules/PLAN004.md), [PLAN005](../reference/rules/PLAN005.md), [PLAN006](../reference/rules/PLAN006.md), [PLAN007](../reference/rules/PLAN007.md), [PLAN008](../reference/rules/PLAN008.md), [PLAN014](../reference/rules/PLAN014.md), [PLAN041](../reference/rules/PLAN041.md). Commands: `grimble scenario show`, `grimble scenario trace`, `grimble graph`.
 
 </details>
 
@@ -282,7 +282,7 @@ The lesson is that a quiet setting and a passing rule are different things: the 
 </details>
 
 <details>
-<summary><strong>The model language itself</strong>: syntax, includes, shadowing, unreachable arms, expiring exceptions (MDL000 to MDL034, `grimble fmt`, `grimble compile`)</summary>
+<summary><strong>The model language itself</strong>: syntax, includes, shadowing, unreachable arms, expiring exceptions (MDL000 to MDL034, `grimble fmt`, `grimble check`)</summary>
 
 **What it catches.** Syntax errors, duplicate or unresolved entities, include cycles, unknown packs and atoms, non-exhaustive or unreachable match arms, retries without bounds, exceptions without owner and expiry, and files that are not part of any model.
 
@@ -292,7 +292,7 @@ The lesson is that a quiet setting and a passing rule are different things: the 
 
 **Real story (public).** None verified for this card; omitted.
 
-**Caught by.** The [MDL](../reference/rules/MDL000.md) rules ([MDL001](../reference/rules/MDL001.md), [MDL013](../reference/rules/MDL013.md), [MDL022](../reference/rules/MDL022.md), [MDL025](../reference/rules/MDL025.md), [MDL027](../reference/rules/MDL027.md) are typical). Commands: `grimble fmt --check`, `grimble compile`, `grimble doctor`.
+**Caught by.** The [MDL](../reference/rules/MDL000.md) rules ([MDL001](../reference/rules/MDL001.md), [MDL013](../reference/rules/MDL013.md), [MDL022](../reference/rules/MDL022.md), [MDL025](../reference/rules/MDL025.md), [MDL027](../reference/rules/MDL027.md) are typical). Commands: `grimble fmt --check`, `grimble check`, `grimble doctor`.
 
 </details>
 

@@ -14,7 +14,7 @@ pub const MIB: u64 = 1 << 20;
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "gc", materialize)]
 pub struct GcConfig {
-    /// Run the automatic pass at all; `frob doctor --fix` still runs it on request.
+    /// Run the automatic pass at all; `frob init --fix` still runs it on request.
     #[config(default = true)]
     pub enabled: bool,
     /// Minimum seconds between automatic passes (the stamp lives under the git common dir).

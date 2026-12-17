@@ -1155,7 +1155,7 @@
         },
         "enabled": {
           "default": true,
-          "description": "Run the automatic pass at all; `frob doctor --fix` still runs it on request.",
+          "description": "Run the automatic pass at all; `frob init --fix` still runs it on request.",
           "type": "boolean"
         },
         "guard_min_free_gb": {

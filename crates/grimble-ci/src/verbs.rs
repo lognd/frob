@@ -45,6 +45,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ),
     ("coord", &["status"]),
     ("status", &[]),
+    ("fmt", &[]),
     ("board", &[]),
     (
         "ticket",

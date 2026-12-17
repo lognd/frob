@@ -78,7 +78,7 @@ fn doctor_languages_prints_fidelity_precisions_and_f0_extensions() {
     std::fs::write(dir.path().join("b.md"), "# B\n").expect("write");
     std::fs::write(dir.path().join("data.csv"), "1,2\n").expect("write");
     std::fs::write(dir.path().join("Makefile"), "all:\n").expect("write");
-    let out = frob(dir.path(), &["doctor", "--languages"]);
+    let out = frob(dir.path(), &["doctor"]);
     assert_eq!(code(&out), 0);
     let v = json(&out);
     let langs = &v["data"]["languages"];
@@ -106,7 +106,7 @@ fn doctor_languages_prints_fidelity_precisions_and_f0_extensions() {
     assert!(un.iter().all(|r| r["fidelity"] == "F0"));
 }
 
-/// The adapter row for `name` in a `doctor --languages` report.
+/// The adapter row for `name` in a `doctor` report.
 fn adapter_row(langs: &Value, name: &str) -> Value {
     langs["adapters"]
         .as_array()
@@ -115,13 +115,6 @@ fn adapter_row(langs: &Value, name: &str) -> Value {
         .find(|r| r["language"] == name)
         .unwrap_or_else(|| panic!("no adapter row {name}"))
         .clone()
-}
-
-#[test]
-fn doctor_without_the_languages_flag_has_no_report() {
-    let dir = repo();
-    let plain = json(&frob(dir.path(), &["doctor"]));
-    assert!(plain["data"].get("languages").is_none());
 }
 
 #[test]

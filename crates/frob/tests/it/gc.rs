@@ -124,7 +124,7 @@ fn work_runs_one_pass_then_the_interval_throttles_the_next() {
 
 // frob:tests crates/frob/src/doctor.rs::gc_info
 #[test]
-fn doctor_reports_the_last_pass_and_fix_runs_one_unthrottled() {
+fn doctor_reports_the_last_pass_and_init_fix_runs_one_unthrottled() {
     let repo = Repo::new();
     no_guard(&repo);
     let before = repo.ok(&["doctor"])["data"]["gc"].clone();
@@ -137,10 +137,10 @@ fn doctor_reports_the_last_pass_and_fix_runs_one_unthrottled() {
     );
     let planned = repo.ok(&["doctor", "--gc-plan"])["data"]["gc"].clone();
     assert!(planned["usage"].as_array().expect("usage").len() >= 4);
-    let fixed = repo.ok(&["doctor", "--fix"]);
-    assert_eq!(fixed["data"]["gc"]["fixed"]["reclaimed_bytes"], 0);
-    let again = repo.ok(&["doctor", "--fix"]);
-    assert!(again["data"]["gc"]["fixed"].is_object(), "not throttled");
+    let fixed = repo.ok(&["init", "--fix"]);
+    assert_eq!(fixed["data"]["repair"]["gc"]["fixed"]["reclaimed_bytes"], 0);
+    let again = repo.ok(&["init", "--fix"]);
+    assert!(again["data"]["repair"]["gc"]["fixed"].is_object(), "not throttled");
     let after = repo.ok(&["doctor"])["data"]["gc"].clone();
     assert_eq!(after["passes"], 2);
     assert!(after["last_run_unix"].is_i64());
@@ -154,7 +154,7 @@ fn doctor_reports_the_last_pass_and_fix_runs_one_unthrottled() {
 // frob:ticket 01M42MGP62EPY4K7C29M0388X5
 // frob:tests crates/frob-lease/src/store.rs::LeaseStore.quarantine_corrupt
 #[test]
-fn doctor_reports_a_corrupt_lease_and_fix_quarantines_it() {
+fn doctor_reports_a_corrupt_lease_and_init_fix_quarantines_it() {
     let repo = Repo::new();
     let leases = repo.path().join(".git").join("frob").join("leases");
     std::fs::create_dir_all(&leases).expect("leases dir");
@@ -170,14 +170,14 @@ fn doctor_reports_a_corrupt_lease_and_fix_quarantines_it() {
             .as_array()
             .expect("warnings")
             .iter()
-            .any(|w| w.as_str().is_some_and(|w| w.contains("frob doctor --fix"))),
+            .any(|w| w.as_str().is_some_and(|w| w.contains("frob init --fix"))),
         "{v}"
     );
     assert!(bad.exists(), "reporting never moves the file");
 
-    let v = repo.ok(&["doctor", "--fix"]);
+    let v = repo.ok(&["init", "--fix"]);
     assert_eq!(
-        v["data"]["leases"]["quarantined"].as_array().map(Vec::len),
+        v["data"]["repair"]["leases"]["quarantined"].as_array().map(Vec::len),
         Some(1),
         "{v}"
     );
@@ -192,4 +192,27 @@ fn doctor_reports_a_corrupt_lease_and_fix_quarantines_it() {
         Some(0),
         "{v}"
     );
+}
+
+// frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
+// frob:tests crates/frob/src/fmt_cmd.rs::canonical
+#[test]
+fn fmt_check_reports_and_fmt_rewrites_frob_toml() {
+    let repo = Repo::new();
+    let path = repo.path().join("frob.toml");
+    std::fs::write(&path, "[gc]  \nenabled = true\n\n\n").expect("write");
+    let out = repo.frob(&["fmt", "--check"]);
+    assert_eq!(code(&out), 1, "unformatted file fails --check");
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("read"),
+        "[gc]  \nenabled = true\n\n\n",
+        "--check never writes"
+    );
+    let v = repo.ok(&["fmt"]);
+    assert_eq!(v["data"]["changed"][0], "frob.toml", "{v}");
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("read"),
+        "[gc]\nenabled = true\n"
+    );
+    assert_eq!(code(&repo.frob(&["fmt", "--check"])), 0);
 }

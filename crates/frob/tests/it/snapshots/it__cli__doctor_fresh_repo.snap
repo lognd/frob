@@ -47,6 +47,935 @@ expression: v
       "lands": [],
       "state": "ok"
     },
+    "languages": {
+      "adapters": [
+        {
+          "adapter": "gob-symbols/v50/rust:tree-sitter-rust@0.24.2:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "lexical+imports"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "visibility",
+              "precision": "keyword"
+            },
+            {
+              "capability": "effects",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "test_items",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "imports",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "declared"
+            },
+            {
+              "capability": "project_model",
+              "precision": "manifest"
+            }
+          ],
+          "fidelity": "F4",
+          "files": 0,
+          "language": "rust"
+        },
+        {
+          "adapter": "gob-symbols/v50/markdown:tree-sitter-md@0.5.3:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "link-targets"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "link-targets"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "declared"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F3",
+          "files": 0,
+          "language": "markdown"
+        },
+        {
+          "adapter": "gob-symbols/v50/yaml:tree-sitter-yaml@0.7.2:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "yaml"
+        },
+        {
+          "adapter": "gob-symbols/v50/python:tree-sitter-python@0.25.0:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "lexical"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "visibility",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "effects",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "test_items",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "imports",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F3",
+          "files": 0,
+          "language": "python"
+        },
+        {
+          "adapter": "gob-symbols/v50/csharp:tree-sitter-c-sharp@0.23.5:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "keyword"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "manifest"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "csharp"
+        },
+        {
+          "adapter": "gob-symbols/v50/go:tree-sitter-go@0.25.0:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "go"
+        },
+        {
+          "adapter": "gob-symbols/v50/java:tree-sitter-java@0.23.5:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "java"
+        },
+        {
+          "adapter": "gob-symbols/v50/shell:tree-sitter-bash@0.25.1:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "shell"
+        },
+        {
+          "adapter": "gob-symbols/v50/powershell:tree-sitter-powershell@0.26.6:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "powershell"
+        },
+        {
+          "adapter": "gob-symbols/batch/v50",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "batch"
+        },
+        {
+          "adapter": "gob-symbols/v50/c:tree-sitter-c@0.24.2:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "c"
+        },
+        {
+          "adapter": "gob-symbols/v50/cpp:tree-sitter-cpp@0.23.4:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "cpp"
+        },
+        {
+          "adapter": "gob-symbols/v50/typescript:tree-sitter-typescript@0.23.2:abi14:ts0.27.0+tsx:tree-sitter-typescript@0.23.2:abi14:ts0.27.0+javascript:tree-sitter-javascript@0.25.0:abi15:ts0.27.0+jsx:tree-sitter-javascript@0.25.0:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "lexical"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "visibility",
+              "precision": "keyword"
+            },
+            {
+              "capability": "effects",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "test_items",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "imports",
+              "precision": "lexical+imports"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "manifest"
+            }
+          ],
+          "fidelity": "F3",
+          "files": 0,
+          "language": "typescript"
+        },
+        {
+          "adapter": "gob-symbols/v50/css:tree-sitter-css@0.25.0:abi15:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F2",
+          "files": 0,
+          "language": "css"
+        },
+        {
+          "adapter": "gob-symbols/v50/scss:cortexkit-tree-sitter-scss@1.0.1:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "by-name-in-crate (May)"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F2",
+          "files": 0,
+          "language": "scss"
+        },
+        {
+          "adapter": "gob-symbols/v50/html:tree-sitter-html@0.23.2:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "html"
+        },
+        {
+          "adapter": "gob-symbols/actions/v50/yaml:tree-sitter-yaml@0.7.2:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F3",
+          "files": 0,
+          "language": "github-actions"
+        },
+        {
+          "adapter": "gob-symbols/dockerfile/v50/yaml:tree-sitter-yaml@0.7.2:abi14:ts0.27.0",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F2",
+          "files": 0,
+          "language": "dockerfile"
+        },
+        {
+          "adapter": "gob-symbols/dotenv/v50",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "not-applicable"
+            }
+          ],
+          "fidelity": "F1",
+          "files": 0,
+          "language": "dotenv"
+        },
+        {
+          "adapter": "grimble-model/v2/grmb:grimble-model@0.533.8:major2",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "lexical"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "declared"
+            },
+            {
+              "capability": "visibility",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "effects",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "test_items",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "imports",
+              "precision": "syntactic"
+            },
+            {
+              "capability": "expand",
+              "precision": "not-applicable"
+            },
+            {
+              "capability": "order",
+              "precision": "declared"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F4",
+          "files": 0,
+          "language": "grmb"
+        },
+        {
+          "adapter": "gob-symbols/v50/opaque",
+          "capabilities": [
+            {
+              "capability": "resolve_ref",
+              "precision": "none"
+            },
+            {
+              "capability": "apply_targets",
+              "precision": "none"
+            },
+            {
+              "capability": "visibility",
+              "precision": "none"
+            },
+            {
+              "capability": "effects",
+              "precision": "none"
+            },
+            {
+              "capability": "test_items",
+              "precision": "none"
+            },
+            {
+              "capability": "imports",
+              "precision": "none"
+            },
+            {
+              "capability": "expand",
+              "precision": "none"
+            },
+            {
+              "capability": "order",
+              "precision": "none"
+            },
+            {
+              "capability": "project_model",
+              "precision": "none"
+            }
+          ],
+          "fidelity": "F0",
+          "files": 0,
+          "language": "opaque"
+        }
+      ],
+      "unadapted": []
+    },
     "layout": {
       "host": null,
       "old": [],

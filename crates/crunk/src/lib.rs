@@ -29,6 +29,7 @@ pub mod explain;
 pub mod export;
 pub mod extract;
 pub mod fix;
+pub mod fmt_cmd;
 pub mod fix_engine;
 pub mod gallery;
 pub mod guidelines;
@@ -275,6 +276,7 @@ impl Product for CrunkProduct {
 
     fn register(cli: Cli) -> Cli {
         baseline_cmd::register(cli)
+            .register::<fmt_cmd::Fmt>()
             .register::<tokens::Tokens>()
             .register::<tutorial_cmd::Tutorial>()
             .register::<cache::CacheLs>()
