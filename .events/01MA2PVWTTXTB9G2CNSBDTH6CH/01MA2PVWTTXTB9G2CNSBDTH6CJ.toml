@@ -1,0 +1,16 @@
+kind = "create"
+title = "tutorial T7: frob: `work`, `evidence`, `gates`, `release`, `config`, `cheat`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
+idempotency_key = "e0-slice-T7"
+acceptance = ["Sh fences", "Each flag exists"]
+body = """
+Slice T7 of docs/design/shared/tutorial.md. Needs: T4.
+
+Land and release as `--dry-run`"""
+at = "2026-12-17T19:15:04Z"
+actor = "lognd"
+rev = 1
