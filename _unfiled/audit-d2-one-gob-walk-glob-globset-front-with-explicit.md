@@ -2,7 +2,8 @@
 id = "01M9XB1WPE2K5XVVNG32VKXSF4"
 title = "audit D2: one gob_walk Glob/GlobSet front with explicit dialects (Path, Fnmatch, MsBuild, CaseInsensitive)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
