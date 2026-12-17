@@ -2,7 +2,8 @@
 id = "01M9X0DX1SX4THQS1FKY9WYNG1"
 title = 'caps: fail closed by default for unresolved uses ([grimble] unknowns = "error"), drop trusted exemption'
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
