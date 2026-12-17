@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use crunk_check::{CheckOptions, Tier, run, run_to_tier};
+use crunk_check::{CheckOptions, CrunkRun, Tier, run, run_to_tier};
 
 fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
@@ -70,40 +70,44 @@ tokens_only_custom_props = true
     dir
 }
 
+/// The (file, message) of each finding of rule `id` in `found`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn by(found: &CrunkRun, id: &str) -> Vec<(String, String)> {
+    found
+        .report
+        .findings
+        .iter()
+        .filter(|f| f.rule.as_str() == id)
+        .map(|f| {
+            let file = f
+                .span
+                .and_then(|s| found.report.files.path(s.file))
+                .unwrap_or("")
+                .to_owned();
+            (file, f.message.clone())
+        })
+        .collect()
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/crunk-check/src/lib.rs::run
 // frob:tests crates/crunk-check/src/lib.rs::run_to_tier
 #[test]
 fn a_generated_landing_page_reports_the_slop_findings_and_the_missing_craft_decisions() {
     let dir = landing_page();
     let found = run(dir.path(), &CheckOptions::default()).expect("run");
-    let by = |id: &str| -> Vec<(String, String)> {
-        found
-            .report
-            .findings
-            .iter()
-            .filter(|f| f.rule.as_str() == id)
-            .map(|f| {
-                let file = f
-                    .span
-                    .and_then(|s| found.report.files.path(s.file))
-                    .unwrap_or("")
-                    .to_owned();
-                (file, f.message.clone())
-            })
-            .collect()
-    };
 
-    let indigo = by("SLOP001");
+    let indigo = by(&found, "SLOP001");
     assert!(
         indigo.iter().any(|(file, _)| file == "styles/a.css"),
         "{indigo:?}"
     );
-    let emoji = by("SLOP040");
+    let emoji = by(&found, "SLOP040");
     assert!(
         emoji.iter().any(|(file, _)| file == "styles/a.css"),
         "{emoji:?}"
     );
-    let cards = by("SLOP020");
+    let cards = by(&found, "SLOP020");
     assert!(
         cards
             .iter()
@@ -119,7 +123,7 @@ fn a_generated_landing_page_reports_the_slop_findings_and_the_missing_craft_deci
     }
 
     // The paired presence rules say which decisions are missing.
-    let scales = by("CRAFT006");
+    let scales = by(&found, "CRAFT006");
     assert!(
         scales.iter().all(|(file, _)| file == "crunk.toml") && !scales.is_empty(),
         "{scales:?}"
@@ -128,7 +132,7 @@ fn a_generated_landing_page_reports_the_slop_findings_and_the_missing_craft_deci
         scales.iter().any(|(_, m)| m.contains("no radius policy")),
         "{scales:?}"
     );
-    let roles = by("CRAFT008");
+    let roles = by(&found, "CRAFT008");
     assert!(
         roles.iter().all(|(file, _)| file == "crunk.toml") && !roles.is_empty(),
         "{roles:?}"
@@ -138,7 +142,7 @@ fn a_generated_landing_page_reports_the_slop_findings_and_the_missing_craft_deci
         "{roles:?}"
     );
     assert!(
-        !by("CRAFT013").is_empty(),
+        !by(&found, "CRAFT013").is_empty(),
         "scene copy key without voice file"
     );
 

@@ -328,12 +328,10 @@ fn a_syntax_error_in_a_script_body_is_a_partial_parse_that_keeps_good_calls() {
     assert!(folded.file.calls.iter().any(|c| c.callee == "ok"));
 }
 
-#[test]
-// frob:tests crates/gob-symbols/src/html/mod.rs::element
-fn elements_nested_five_thousand_deep_collapse_past_the_limit_without_overflowing() {
-    let depth = 5000;
-    let src = format!("{}x{}", "<div>".repeat(depth), "</div>".repeat(depth));
-    let run = std::thread::Builder::new()
+/// Fold `src` on a thread with a 2 MiB stack: its opaque node and element counts.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn census_on_a_small_stack(src: String) -> (usize, usize) {
+    std::thread::Builder::new()
         .stack_size(2 << 20)
         .spawn(move || {
             let folded = fold(&src);
@@ -345,8 +343,18 @@ fn elements_nested_five_thousand_deep_collapse_past_the_limit_without_overflowin
                 .count();
             (opaque, elements)
         })
-        .expect("spawn");
-    let (opaque, elements) = run.join().expect("no stack overflow");
+        .expect("spawn")
+        .join()
+        .expect("no stack overflow")
+}
+
+#[test]
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/gob-symbols/src/html/mod.rs::element
+fn elements_nested_five_thousand_deep_collapse_past_the_limit_without_overflowing() {
+    let depth = 5000;
+    let src = format!("{}x{}", "<div>".repeat(depth), "</div>".repeat(depth));
+    let (opaque, elements) = census_on_a_small_stack(src);
     assert_eq!(opaque, 1, "the subtree below the limit is one opaque node");
     assert_eq!(elements, 256, "elements up to the limit are lowered");
 }

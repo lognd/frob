@@ -103,17 +103,37 @@ fn fold_up(doc: &SceneDoc, named: &mut [bool]) {
 /// An `aria-labelledby` counts only when one of the ids it lists is the `id` of an element in the
 /// document that is itself named (by text, `aria-label`, `title` or `alt`); a dangling reference
 /// or one to an empty element names nothing.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn subtree_named(doc: &SceneDoc) -> Vec<bool> {
     let mut named: Vec<bool> = doc.elements.iter().map(names_itself).collect();
     fold_up(doc, &mut named);
+    let resolved = labelled_by_named(doc, &named);
+    if !resolved.is_empty() {
+        for index in resolved {
+            named[index] = true;
+        }
+        fold_up(doc, &mut named);
+    }
+    named
+}
+
+/// The first element carrying each `id`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn element_by_id(doc: &SceneDoc) -> HashMap<&str, usize> {
     let mut by_id: HashMap<&str, usize> = HashMap::new();
     for (index, el) in doc.elements.iter().enumerate() {
         if let Some(id) = attr(el, "id") {
             by_id.entry(id).or_insert(index);
         }
     }
-    let resolved: Vec<usize> = doc
-        .elements
+    by_id
+}
+
+/// The elements whose `aria-labelledby` lists the `id` of an element `named` marks as named.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn labelled_by_named(doc: &SceneDoc, named: &[bool]) -> Vec<usize> {
+    let by_id = element_by_id(doc);
+    doc.elements
         .iter()
         .enumerate()
         .filter(|(_, el)| {
@@ -123,14 +143,7 @@ fn subtree_named(doc: &SceneDoc) -> Vec<bool> {
             })
         })
         .map(|(index, _)| index)
-        .collect();
-    if !resolved.is_empty() {
-        for index in resolved {
-            named[index] = true;
-        }
-        fold_up(doc, &mut named);
-    }
-    named
+        .collect()
 }
 
 /// The `id`s some `<label for>` with a name of its own points at; an empty label names nothing.

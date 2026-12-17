@@ -436,6 +436,7 @@ fn relative_tokens(root: &Path, spec: &DesignSpec) -> String {
 }
 
 // frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 /// True when some stylesheet, script or html entry names the generated tokens sheet's file name.
 fn tokens_linked(root: &Path, spec: &DesignSpec, files: &[(PathBuf, Lang)]) -> bool {
     let tokens = spec.tokens_path();
@@ -445,12 +446,19 @@ fn tokens_linked(root: &Path, spec: &DesignSpec, files: &[(PathBuf, Lang)]) -> b
     let html = ["index.html", "public/index.html", "src/index.html"]
         .into_iter()
         .map(|p| root.join(p));
-    files
-        .iter()
-        .map(|(p, _)| p.clone())
-        .chain(html)
-        .filter(|p| *p != tokens)
-        .any(|p| std::fs::read_to_string(&p).is_ok_and(|text| text.contains(&file)))
+    some_names(
+        files.iter().map(|(p, _)| p.clone()).chain(html),
+        &tokens,
+        &file,
+    )
+}
+
+/// True when some readable path other than `tokens` itself holds the text `file`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn some_names(paths: impl Iterator<Item = PathBuf>, tokens: &Path, file: &str) -> bool {
+    paths
+        .filter(|p| p != tokens)
+        .any(|p| std::fs::read_to_string(&p).is_ok_and(|text| text.contains(file)))
 }
 
 /// The palette definition for a hex colour.

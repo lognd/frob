@@ -2146,7 +2146,17 @@ fn a_passed_attestation_is_the_pass_verdict_of_a_manual_row(layout: Layout) {
 }
 both_layouts!(a_passed_attestation_is_the_pass_verdict_of_a_manual_row);
 
+/// The verdict of the first manual row of `graph` as `ledger` judges it now.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn first_verdict(
+    ledger: &Ledger,
+    graph: &frob_ledger::design::DesignGraph,
+) -> frob_ledger::design::RowVerdict {
+    ledger.manual_row_verdicts(graph).expect("verdicts")[0].1
+}
+
 // frob:ticket 01M69J39HA547HNNCMCAMNDCCT
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/frob-ledger/src/ops.rs::Ledger.manual_row_verdicts
 fn a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not(layout: Layout) {
     use frob_ledger::design::{DesignGraph, RowVerdict};
@@ -2165,15 +2175,14 @@ fn a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not(
     ledger
         .append(other, attestation("k", "measured", true, &[row]))
         .expect("attest");
-    let verdict = || ledger.manual_row_verdicts(&graph).expect("verdicts")[0].1;
-    assert_eq!(verdict(), RowVerdict::NotRun);
+    assert_eq!(first_verdict(&ledger, &graph), RowVerdict::NotRun);
     let mut parent = NewTicket::new("Goal", TicketType::Epic);
     parent.implements = vec!["design:goal/w.g".to_owned()];
     let parent = ledger.new_ticket(parent).expect("goal").ticket.front.id;
     ledger
         .append(parent, attestation("k", "measured", true, &[row]))
         .expect("attest");
-    assert_eq!(verdict(), RowVerdict::Pass);
+    assert_eq!(first_verdict(&ledger, &graph), RowVerdict::Pass);
 }
 both_layouts!(a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not);
 

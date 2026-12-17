@@ -1635,15 +1635,12 @@ impl StarSets {
 }
 
 /// What the repository module at `file` exports under `name` to a wildcard importer.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn star_export(cx: &Cx<'_>, stars: &mut StarSets, file: &str, name: &str) -> StarExport {
     let Some(code) = cx.code.file(file) else {
         return StarExport::Maybe;
     };
-    let listed = stars
-        .all_with(file, || {
-            code.source().and_then(|src| gob_symbols::python_all(&src))
-        })
-        .map(|all| all.contains(name));
+    let listed = listed_in_all(stars, file, code, name);
     let excluded = match listed {
         Some(listed) => !listed,
         None => name.starts_with('_'),
@@ -1661,6 +1658,16 @@ fn star_export(cx: &Cx<'_>, stars: &mut StarSets, file: &str, name: &str) -> Sta
     } else {
         StarExport::Maybe
     }
+}
+
+/// Whether the `__all__` of the module `code` at `file` lists `name`; `None` when it has none.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn listed_in_all(stars: &mut StarSets, file: &str, code: &CodeFile, name: &str) -> Option<bool> {
+    stars
+        .all_with(file, || {
+            code.source().and_then(|src| gob_symbols::python_all(&src))
+        })
+        .map(|all| all.contains(name))
 }
 
 /// Resolves a Python use of a name bound by `from m import *` to the vocabulary atoms it may
@@ -2846,6 +2853,7 @@ fn attach_args(cx: &Cx<'_>, uses: &mut Uses) {
 /// The folded path of a `Path("a").method()` receiver call on `line`: the one `method` call whose
 /// callee is exactly a flat `Path(..)` / `pathlib.Path(..)` constructor, and that constructor's only
 /// argument. Anything else (chained steps, `/` joins, several calls) is `None`, never guessed.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn path_receiver_arg(
     calls: &BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>,
     line: u32,
@@ -2854,11 +2862,7 @@ fn path_receiver_arg(
     let [outer] = calls.get(&(line, method.to_owned()))?.as_slice() else {
         return None;
     };
-    let tail = format!(").{method}");
-    let inner_text = ["Path(", "pathlib.Path("]
-        .iter()
-        .find_map(|p| outer.callee.strip_prefix(p))?
-        .strip_suffix(tail.as_str())?;
+    let inner_text = path_ctor_text(&outer.callee, method)?;
     if inner_text.contains(['(', ')']) {
         return None;
     }
@@ -2872,6 +2876,16 @@ fn path_receiver_arg(
         [Some(gob_symbols::ArgValue::Str(s))] => Some(s.clone()),
         _ => None,
     }
+}
+
+/// The constructor argument text of a `Path(..).method` / `pathlib.Path(..).method` callee.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn path_ctor_text<'a>(callee: &'a str, method: &str) -> Option<&'a str> {
+    let tail = format!(").{method}");
+    ["Path(", "pathlib.Path("]
+        .iter()
+        .find_map(|p| callee.strip_prefix(p))?
+        .strip_suffix(tail.as_str())
 }
 
 /// The calls on `line` that start at byte `offset`: how a call spelled through an alias

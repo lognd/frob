@@ -2,7 +2,9 @@
 
 // frob:ticket 01M5XCWXYNXW0RW8VRDQPY31M6
 
-use crunk_layout::style::{FindingKind, ParentCtx, StyleError, TokenMap, build_taffy, style_scene};
+use crunk_layout::style::{
+    FindingKind, ParentCtx, StyleError, StyledNode, StyledScene, TokenMap, build_taffy, style_scene,
+};
 use crunk_scene::parse_scene_html;
 use taffy::{AvailableSpace, Size, TraversePartialTree};
 
@@ -188,6 +190,19 @@ fn fit_content_width_keyword_solves() {
     assert!(lt.tree.layout(lt.ids["i"]).is_ok());
 }
 
+/// The styled node of `scene` whose `data-id` is `id`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn node<'a>(scene: &'a StyledScene, id: &str) -> &'a StyledNode {
+    scene.nodes.iter().find(|n| n.data_id == id).expect("node")
+}
+
+/// The width the styled node `id` of `scene` resolved to.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn wide(scene: &StyledScene, id: &str) -> taffy::Dimension {
+    node(scene, id).style.size.width
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests style_scene
 #[test]
 fn rules_reach_every_matching_element_in_order_and_inline_wins() {
@@ -197,12 +212,13 @@ fn rules_reach_every_matching_element_in_order_and_inline_wins() {
     html.push_str("<div data-id=\"inl\" class=\"a\" style=\"width:7px\"></div>");
     let doc = parse_scene_html(&html).expect("parses");
     let scene = style_scene(&doc, &TokenMap::new(), ParentCtx::DEFINITE).expect("styles");
-    let node = |id: &str| scene.nodes.iter().find(|n| n.data_id == id).expect("node");
-    let wide = |id: &str| node(id).style.size.width;
-    assert_eq!(wide("n0"), taffy::Dimension::length(20.0));
-    assert_eq!(wide("n49"), taffy::Dimension::length(20.0));
-    assert_eq!(node("n7").style.size.height, taffy::Dimension::length(5.0));
-    assert_eq!(wide("inl"), taffy::Dimension::length(7.0));
+    assert_eq!(wide(&scene, "n0"), taffy::Dimension::length(20.0));
+    assert_eq!(wide(&scene, "n49"), taffy::Dimension::length(20.0));
+    assert_eq!(
+        node(&scene, "n7").style.size.height,
+        taffy::Dimension::length(5.0)
+    );
+    assert_eq!(wide(&scene, "inl"), taffy::Dimension::length(7.0));
 }
 
 // frob:tests style_scene

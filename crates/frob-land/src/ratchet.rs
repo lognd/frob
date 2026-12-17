@@ -606,7 +606,16 @@ fn counts(notes: &[FindingNote]) -> HashMap<&str, usize> {
 mod count_tests {
     use super::*;
 
+    /// Stage everything in the worktree `d` of `repo` and commit it as `msg`.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn commit_all(repo: &Repo, d: &Path, msg: &str) {
+        for args in [vec!["add", "-A"], vec!["commit", "-q", "-m", msg]] {
+            assert!(git(repo, d, &args).expect("git").ok());
+        }
+    }
+
     // frob:ticket 01M91ZM3BD3V6M4CD645PKDNQN
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/frob-land/src/ratchet.rs::code_tree_key
     #[test]
     fn the_tree_key_ignores_a_ledger_dir_whose_name_git_would_quote() {
@@ -616,11 +625,6 @@ mod count_tests {
             dir: "t\u{ef}ckets".to_owned(),
             ..LedgerConfig::default()
         };
-        let commit = |msg: &str| {
-            for args in [vec!["add", "-A"], vec!["commit", "-q", "-m", msg]] {
-                assert!(git(&repo, d, &args).expect("git").ok());
-            }
-        };
         for kv in [["user.name", "T"], ["user.email", "t@example.com"]] {
             assert!(
                 git(&repo, d, &["config", kv[0], kv[1]])
@@ -629,14 +633,14 @@ mod count_tests {
             );
         }
         std::fs::write(d.join("code.rs"), "x\n").expect("code");
-        commit("code");
+        commit_all(&repo, d, "code");
         let before = code_tree_key(&repo, d, "HEAD", &cfg).expect("key");
         std::fs::create_dir(d.join(&cfg.dir)).expect("ledger dir");
         std::fs::write(d.join(&cfg.dir).join("a.md"), "t\n").expect("ledger file");
-        commit("ledger");
+        commit_all(&repo, d, "ledger");
         assert_eq!(code_tree_key(&repo, d, "HEAD", &cfg).expect("key"), before);
         std::fs::write(d.join("code.rs"), "y\n").expect("code");
-        commit("code2");
+        commit_all(&repo, d, "code2");
         assert_ne!(code_tree_key(&repo, d, "HEAD", &cfg).expect("key"), before);
     }
 

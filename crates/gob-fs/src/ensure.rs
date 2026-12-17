@@ -349,16 +349,21 @@ mod tests {
         assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
     #[test]
     fn a_repo_file_reads_when_present_and_is_none_when_any_component_is_absent() {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join("a/b")).unwrap();
         fs::write(dir.path().join("a/b/f.toml"), "x = 1").unwrap();
-        let read = |rel: &str| read_repo_file_capped(dir.path(), rel, 16).unwrap();
-        assert_eq!(read("a/b/f.toml").as_deref(), Some("x = 1"));
-        assert_eq!(read("a/none/f.toml"), None);
-        assert_eq!(read("a/b/none.toml"), None);
+        for (rel, want) in [
+            ("a/b/f.toml", Some("x = 1")),
+            ("a/none/f.toml", None),
+            ("a/b/none.toml", None),
+        ] {
+            let got = read_repo_file_capped(dir.path(), rel, 16).unwrap();
+            assert_eq!(got.as_deref(), want, "{rel}");
+        }
     }
 
     // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped

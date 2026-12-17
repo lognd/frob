@@ -1749,37 +1749,44 @@ mod verb_tests {
         assert!(rows.contains("not found; install it"), "{rows}");
     }
 
+    /// Run `git args` in `dir` and require it to exit 0.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn git_ok(dir: &std::path::Path, args: &[&str]) {
+        let spec = gob_git::git_spec(dir, args, PROBE_TIMEOUT);
+        let out = Runner::new(Limits { jobs: 1 }).run(&spec).expect("git");
+        assert_eq!(
+            out.status,
+            ExecOutcome::Exited(0),
+            "git {args:?}: {}",
+            out.stderr
+        );
+    }
+
     // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/frob/src/doctor.rs::base_warning
     #[test]
     fn a_stale_check_base_is_flagged_with_the_real_default_branch() {
         let dir = tempfile::tempdir().unwrap();
-        let git = |args: &[&str]| {
-            let spec = gob_git::git_spec(dir.path(), args, PROBE_TIMEOUT);
-            let out = Runner::new(Limits { jobs: 1 }).run(&spec).expect("git");
-            assert_eq!(
-                out.status,
-                ExecOutcome::Exited(0),
-                "git {args:?}: {}",
-                out.stderr
-            );
-        };
-        git(&["init", "-q", "-b", "trunk"]);
+        git_ok(dir.path(), &["init", "-q", "-b", "trunk"]);
         let runner = Runner::new(Limits { jobs: 1 });
         let repo = gob_git::Repo::discover(dir.path()).expect("repo");
         // No commits yet: nothing to resolve against, so no warning.
         assert!(base_warning(&runner, &repo, dir.path(), "main").is_none());
-        git(&[
-            "-c",
-            "user.name=T",
-            "-c",
-            "user.email=t@example.com",
-            "commit",
-            "-q",
-            "--allow-empty",
-            "-m",
-            "x",
-        ]);
+        git_ok(
+            dir.path(),
+            &[
+                "-c",
+                "user.name=T",
+                "-c",
+                "user.email=t@example.com",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "x",
+            ],
+        );
         let warn = base_warning(&runner, &repo, dir.path(), "main").expect("stale base");
         assert!(
             warn.contains("`main`") && warn.contains("`trunk`"),

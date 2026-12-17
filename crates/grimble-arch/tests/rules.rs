@@ -1082,30 +1082,25 @@ fn dup006_is_off_without_owners() {
     assert!(dup006(COPY, &[]).is_empty());
 }
 
+/// The DUP006 findings over `root` for `owners` at a `dup_min_fn_tokens` of `floor`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn dup006_count(root: &Path, owners: &[String], floor: usize) -> usize {
+    run_floor(root, 400, 50, 3, &BTreeSet::new(), false, owners, floor)
+        .iter()
+        .filter(|f| f.rule == "DUP006")
+        .count()
+}
+
 #[test]
 fn dup006_skips_a_function_under_dup_min_fn_tokens() {
     // frob:tests crates/grimble-arch/src/lib.rs::check_dup_owner
     // frob:ticket 01M9XZ9KFZN6DHA4H7VSCJZ26M
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     let owners = ["own".to_owned()];
     let dir = tempfile::tempdir().expect("tempdir");
     owner_crate(dir.path());
     write(dir.path(), "app/src/lib.rs", COPY);
-    let count = |floor| {
-        run_floor(
-            dir.path(),
-            400,
-            50,
-            3,
-            &BTreeSet::new(),
-            false,
-            &owners,
-            floor,
-        )
-        .iter()
-        .filter(|f| f.rule == "DUP006")
-        .count()
-    };
-    assert_eq!(count(30), 1);
-    assert_eq!(count(10_000), 0);
-    assert_eq!(count(0), 0);
+    assert_eq!(dup006_count(dir.path(), &owners, 30), 1);
+    assert_eq!(dup006_count(dir.path(), &owners, 10_000), 0);
+    assert_eq!(dup006_count(dir.path(), &owners, 0), 0);
 }

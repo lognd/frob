@@ -311,17 +311,14 @@ fn at_rule_sites_of(model: &Model, lines: &gob_text::LineIndex) -> Vec<SceneAtRu
 // frob:ticket 01M5XDN67KE9HCKFSX3CDS3X1G
 // frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
 // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 /// Every style rule of the model with its matched elements and enclosing at-rule, in source order.
 fn rules_of(
     model: &Model,
     lines: &gob_text::LineIndex,
     elements: &[SceneElement],
 ) -> Vec<SceneRule> {
-    // First occurrence wins, as a front-to-back search of the at-rule list would.
-    let mut at_nodes: HashMap<NodeId, usize> = HashMap::new();
-    for (i, a) in style::at_rules(model).into_iter().enumerate() {
-        at_nodes.entry(a.node).or_insert(i);
-    }
+    let at_nodes = at_rule_positions(model);
     let index = ElementIndex::new(elements);
     let mut rules: Vec<SceneRule> = style::style_rules(model)
         .into_iter()
@@ -349,6 +346,17 @@ fn rules_of(
         .collect();
     rules.sort_by_key(|r| r.offset);
     rules
+}
+
+/// Each at-rule node of the model with its position in the at-rule list.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn at_rule_positions(model: &Model) -> HashMap<NodeId, usize> {
+    // First occurrence wins, as a front-to-back search of the at-rule list would.
+    let mut at_nodes: HashMap<NodeId, usize> = HashMap::new();
+    for (i, a) in style::at_rules(model).into_iter().enumerate() {
+        at_nodes.entry(a.node).or_insert(i);
+    }
+    at_nodes
 }
 
 /// Byte offset where `node` starts, when it has a text location.

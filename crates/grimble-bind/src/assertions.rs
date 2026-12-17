@@ -796,6 +796,7 @@ pub enum SecondResult {
 ///
 /// `stmts` are the direct assertions plus the calls to assertion helpers. The first call (every call
 /// bound before `second`) never counts, nor does an assertion that ends before `second` starts.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 pub fn second_result_asserted(
     body: &Body,
     stmts: &[Stmt],
@@ -805,6 +806,28 @@ pub fn second_result_asserted(
     if stmts.is_empty() {
         return SecondResult::No("no-assertion");
     }
+    let names = bound_names(body, want, second);
+    let after: Vec<&Stmt> = stmts.iter().filter(|s| s.end >= second.0).collect();
+    if after.is_empty() {
+        return SecondResult::No("assertion-before-second-call");
+    }
+    judge_after(&after, want, &names)
+}
+
+/// The names `body` binds around the two calls to `want`.
+struct BoundNames {
+    /// Bound from the first call (every call before `second`), directly or through another first name.
+    first: BTreeSet<String>,
+    /// Bound from the second call, or from a name already derived from it.
+    derived: BTreeSet<String>,
+    /// Bound after the second call from a read of other state.
+    reads: BTreeSet<String>,
+}
+
+/// Sort every binding of `body` into first, derived and state-read names for the call to `want`
+/// on lines `second`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn bound_names(body: &Body, want: &str, second: (u32, u32)) -> BoundNames {
     let mut first_names: BTreeSet<String> = BTreeSet::new();
     let mut derived: BTreeSet<String> = BTreeSet::new();
     let mut reads: BTreeSet<String> = BTreeSet::new();
@@ -827,13 +850,19 @@ pub fn second_result_asserted(
             reads.extend(names);
         }
     }
-    let after: Vec<&Stmt> = stmts.iter().filter(|s| s.end >= second.0).collect();
-    if after.is_empty() {
-        return SecondResult::No("assertion-before-second-call");
+    BoundNames {
+        first: first_names,
+        derived,
+        reads,
     }
+}
+
+/// The verdict over the assertions `after` that end at or past the second call.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn judge_after(after: &[&Stmt], want: &str, names: &BoundNames) -> SecondResult {
     if after
         .iter()
-        .any(|s| derived_from_second(s, want, &first_names, &derived, &reads))
+        .any(|s| derived_from_second(s, want, &names.first, &names.derived, &names.reads))
     {
         return SecondResult::Yes;
     }
@@ -842,7 +871,7 @@ pub fn second_result_asserted(
     }
     if after
         .iter()
-        .any(|s| first_names.iter().any(|n| mentions(&s.text, n)))
+        .any(|s| names.first.iter().any(|n| mentions(&s.text, n)))
     {
         SecondResult::No("assertion-before-second-call")
     } else {

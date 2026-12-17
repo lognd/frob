@@ -36,23 +36,36 @@ fn engine(e: &taffy::TaffyError) -> SolveError {
     SolveError::Engine(e.to_string())
 }
 
-/// Build the tree from non-hidden nodes; a text element with children gets a synthetic text child.
-pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
-    // one pass, not a scan of every node per node
+/// Per prepared node, whether a non-hidden node names it as parent: one pass, not a scan of
+/// every node per node.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn parent_flags(prep: &[Prepared]) -> Vec<bool> {
     let mut parents = vec![false; prep.len()];
     for q in prep.iter().filter(|p| !p.hidden).filter_map(|p| p.parent) {
         if let Some(flag) = parents.get_mut(q) {
             *flag = true;
         }
     }
-    let has_children = |i: usize| parents.get(i).copied().unwrap_or(false);
+    parents
+}
+
+/// Whether node `i` has a non-hidden child, from [`parent_flags`].
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn has_children(parents: &[bool], i: usize) -> bool {
+    parents.get(i).copied().unwrap_or(false)
+}
+
+/// Build the tree from non-hidden nodes; a text element with children gets a synthetic text child.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
+    let parents = parent_flags(prep);
     let mut tree: TaffyTree<TextCtx> = TaffyTree::new();
     tree.disable_rounding();
     let mut entries: Vec<Entry> = Vec::new();
     let mut slot: BTreeMap<usize, usize> = BTreeMap::new();
     for (i, p) in prep.iter().enumerate().filter(|(_, p)| !p.hidden) {
         let parent = p.parent.and_then(|q| slot.get(&q).copied());
-        let leaf_ctx = p.text.clone().filter(|_| !has_children(i));
+        let leaf_ctx = p.text.clone().filter(|_| !has_children(&parents, i));
         let leaf_text = leaf_ctx.clone().filter(|t| t.control.is_none());
         let id = match &leaf_ctx {
             Some(t) => tree.new_leaf_with_context(p.style.clone(), t.clone()),
@@ -67,7 +80,7 @@ pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
         if let Some(t) = p
             .text
             .clone()
-            .filter(|t| has_children(i) && t.control.is_none())
+            .filter(|t| has_children(&parents, i) && t.control.is_none())
         {
             add_synthetic(&mut tree, &mut entries, t)?;
         }

@@ -241,20 +241,27 @@ fn new_takes_its_end_from_cycle_days_and_a_repeat_is_already() {
     assert_eq!(repo.ok(&["cycle", "list"])["data"]["count"], 1);
 }
 
+/// `racers` threads each running `args` in `repo` at once, their outputs in spawn order.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn race(repo: &Repo, args: &[&str], racers: usize) -> Vec<Output> {
+    std::thread::scope(|s| {
+        let handles: Vec<_> = (0..racers).map(|_| s.spawn(|| repo.run(args))).collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("racer"))
+            .collect()
+    })
+}
+
 // frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 #[test]
 fn racing_identical_cycle_news_leave_one_cycle() {
     // frob:tests crates/frob/src/cycle_cmd.rs::CycleNew
     // frob:tests crates/frob-pm/src/store.rs::PmStore.create
     let repo = Repo::new();
     let args = ["--json", "cycle", "new", "--start", d(0), "--goal", "race"];
-    let outs: Vec<Output> = std::thread::scope(|s| {
-        let racers: Vec<_> = (0..6).map(|_| s.spawn(|| repo.run(&args))).collect();
-        racers
-            .into_iter()
-            .map(|h| h.join().expect("racer"))
-            .collect()
-    });
+    let outs = race(&repo, &args, 6);
     for out in &outs {
         assert_eq!(code(out), 0, "{}", String::from_utf8_lossy(&out.stdout));
     }

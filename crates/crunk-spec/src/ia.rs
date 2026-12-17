@@ -437,19 +437,25 @@ mod tests {
         assert_eq!(code(unknown), "E-IA-PARENT");
     }
 
-    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths
-    #[test]
-    fn a_long_parent_chain_is_measured_in_one_pass_and_a_cycle_ends() {
-        let page = |route: &str, parent: Option<&str>| SitePage {
+    /// A page at `route` under `parent`, labelled by its route.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn site_page(route: &str, parent: Option<&str>) -> SitePage {
+        SitePage {
             route: route.to_owned(),
             label: route.to_owned(),
             screen: None,
             parent: parent.map(str::to_owned),
             links: Vec::new(),
-        };
+        }
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths
+    #[test]
+    fn a_long_parent_chain_is_measured_in_one_pass() {
         let mut pages: Vec<SitePage> = (0..20_000)
             .map(|i| {
-                page(
+                site_page(
                     &format!("/{i}"),
                     (i > 0).then(|| format!("/{}", i - 1)).as_deref(),
                 )
@@ -464,10 +470,16 @@ mod tests {
         let depths = chain.depths();
         assert_eq!(depths[0], 19_999);
         assert_eq!(depths[19_999], 0);
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths
+    #[test]
+    fn a_parent_cycle_ends() {
         let cycle = Sitemap {
             home: "/a".to_owned(),
             max_depth: None,
-            pages: vec![page("/a", Some("/b")), page("/b", Some("/a"))],
+            pages: vec![site_page("/a", Some("/b")), site_page("/b", Some("/a"))],
         };
         assert_eq!(cycle.depths().len(), 2);
     }

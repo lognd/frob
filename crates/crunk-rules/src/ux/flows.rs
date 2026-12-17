@@ -105,12 +105,11 @@ fn reachable<'a>(
 }
 
 /// Reachability, dead-end, error-path and branch findings for one flow.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn check_flow(path: &str, flow: &FlowFile, notes: &FlowNotes) -> Vec<FlowFinding> {
     let by_source = outgoing_edges(flow);
     let reached = reachable(flow, &by_source);
-    let mut sorted: Vec<&String> = flow.nodes.iter().collect();
-    sorted.sort();
-    sorted
+    sorted_nodes(flow)
         .into_iter()
         .flat_map(|node| {
             let outgoing: &[&FlowEdge] = by_source.get(node.as_str()).map_or(&[], Vec::as_slice);
@@ -124,6 +123,14 @@ fn check_flow(path: &str, flow: &FlowFile, notes: &FlowNotes) -> Vec<FlowFinding
             node_findings(&state, notes)
         })
         .collect()
+}
+
+/// The flow's states in name order.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn sorted_nodes(flow: &FlowFile) -> Vec<&String> {
+    let mut sorted: Vec<&String> = flow.nodes.iter().collect();
+    sorted.sort();
+    sorted
 }
 
 /// One flow state as `check_flow` sees it.

@@ -254,24 +254,39 @@ fn tier(
 }
 
 /// Both engines over the corpus into one report; `node` is the program that runs Playwright.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn run_tiers(corpus: &Corpus, node: Program) -> EngineReport {
     let cells = solve(corpus);
     let mut opts = RenderOptions::new(corpus.root.join(".stage"));
     opts.node = node;
-    let parity = tier(&cells, |cell, layout| {
+    let parity = parity_tier(corpus, &cells, &opts);
+    let vis = visual_tier(corpus, &cells, &opts);
+    let axe = axe_tier(corpus, &cells, &opts);
+    EngineReport { parity, vis, axe }
+}
+
+/// The solver against the browser's boxes, per cell.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn parity_tier(corpus: &Corpus, cells: &[(Cell, String)], opts: &RenderOptions) -> Status {
+    tier(cells, |cell, layout| {
         let solver = parse_solver(layout).map_err(Stop::Failed)?;
         let ids: Vec<String> = solver.nodes.iter().map(|n| n.id.clone()).collect();
-        let browser = capture_boxes(&corpus.spec_for(cell), cell, &ids, &opts)?;
+        let browser = capture_boxes(&corpus.spec_for(cell), cell, &ids, opts)?;
         let report = compare(&solver, &browser, DEFAULT_TOLERANCE_PX);
         Ok(report
             .mismatches
             .iter()
             .map(|m| format!("{}: {m}", label(cell)))
             .collect())
-    });
-    let vis = tier(&cells, |cell, _| {
+    })
+}
+
+/// The rendered build against the design image, per cell.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn visual_tier(corpus: &Corpus, cells: &[(Cell, String)], opts: &RenderOptions) -> Status {
+    tier(cells, |cell, _| {
         let spec = corpus.spec_for(cell);
-        let rendered = render(&spec, std::slice::from_ref(cell), &opts)?
+        let rendered = render(&spec, std::slice::from_ref(cell), opts)?
             .results
             .into_iter()
             .next()
@@ -291,9 +306,14 @@ fn run_tiers(corpus: &Corpus, node: Program) -> EngineReport {
         .map(|f| format!("{} {}", f.rule, f.message))
         .into_iter()
         .collect())
-    });
+    })
+}
+
+/// The axe scan of each rendered cell.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn axe_tier(corpus: &Corpus, cells: &[(Cell, String)], opts: &RenderOptions) -> Status {
     let scanner = PlaywrightAxe::new(opts.clone());
-    let axe = tier(&cells, |cell, _| {
+    tier(cells, |cell, _| {
         let found = check_a11y(&corpus.spec_for(cell), cell, &scanner as &dyn AxeScanner)?;
         Ok(found
             .iter()
@@ -306,8 +326,7 @@ fn run_tiers(corpus: &Corpus, node: Program) -> EngineReport {
                 )
             })
             .collect())
-    });
-    EngineReport { parity, vis, axe }
+    })
 }
 
 fn init_logging() {

@@ -925,23 +925,61 @@ mod tests {
         assert_eq!(prompt, Some(std::ffi::OsStr::new("0")));
     }
 
-    // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
-    // frob:tests crates/gob-exec/src/runner.rs::base_command
-    #[test]
-    fn a_git_spawn_overrides_the_repo_config_that_would_run_a_program() {
+    /// A capturing `git args` spec run in `dir`.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn git_in(dir: &std::path::Path, args: &[&str]) -> Spec {
         // a named constant, not a hand-built git spec, keeps the gob-git ratchet quiet
         const GIT: Program = Program::Git;
-        let dir = tempfile::tempdir().expect("tempdir");
-        let git = |args: &[&str]| Spec {
+        Spec {
             program: GIT,
             args: args.iter().map(|a| (*a).to_owned()).collect(),
-            cwd: Some(dir.path().to_path_buf()),
+            cwd: Some(dir.to_path_buf()),
             env: Vec::new(),
             timeout: std::time::Duration::from_secs(30),
             capture: true,
-        };
+        }
+    }
+
+    /// `git args` run in `dir` with `global` as its global config and no system config.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn git_with_global(
+        dir: &std::path::Path,
+        global: &std::path::Path,
+        args: &[String],
+    ) -> std::io::Result<std::process::Output> {
+        let mut c = std::process::Command::new("git");
+        c.args(args)
+            .current_dir(dir)
+            .env("GIT_CONFIG_GLOBAL", global)
+            .env("GIT_CONFIG_NOSYSTEM", "1");
+        c.output()
+    }
+
+    /// Every value of config `key` in `dir`, read through git run with the `hardening` arguments.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn config_values(
+        dir: &std::path::Path,
+        global: &std::path::Path,
+        hardening: &[String],
+        key: &str,
+    ) -> Vec<String> {
+        let mut a = hardening.to_vec();
+        a.extend(["config".into(), "--get-all".into(), key.into()]);
+        let out = git_with_global(dir, global, &a).expect("git");
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-exec/src/runner.rs::base_command
+    #[test]
+    fn a_git_spawn_overrides_the_repo_config_that_would_run_a_program() {
+        let dir = tempfile::tempdir().expect("tempdir");
         let runner = Runner::new(Limits { jobs: 1 });
-        if runner.run(&git(&["init", "-q"])).is_err() {
+        if runner.run(&git_in(dir.path(), &["init", "-q"])).is_err() {
             return;
         }
         std::fs::write(
@@ -950,31 +988,28 @@ mod tests {
         )
         .expect("config");
         for (key, want) in [("core.fsmonitor", "false"), ("core.hooksPath", "/dev/null")] {
-            let out = runner.run(&git(&["config", "--get", key])).expect("run");
+            let out = runner
+                .run(&git_in(dir.path(), &["config", "--get", key]))
+                .expect("run");
             assert_eq!(out.stdout.trim(), want, "{key}");
         }
         let out = runner
-            .run(&git(&["config", "--get", "protocol.ext.allow"]))
+            .run(&git_in(
+                dir.path(),
+                &["config", "--get", "protocol.ext.allow"],
+            ))
             .expect("run");
         assert_eq!(out.stdout.trim(), "never");
     }
 
     // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-exec/src/runner.rs::base_command
     #[test]
     fn a_git_spawn_overrides_the_repo_config_keys_that_run_a_network_program() {
-        const GIT: Program = Program::Git;
         let dir = tempfile::tempdir().expect("tempdir");
-        let git = |args: &[&str]| Spec {
-            program: GIT,
-            args: args.iter().map(|a| (*a).to_owned()).collect(),
-            cwd: Some(dir.path().to_path_buf()),
-            env: Vec::new(),
-            timeout: std::time::Duration::from_secs(30),
-            capture: true,
-        };
         let runner = Runner::new(Limits { jobs: 1 });
-        if runner.run(&git(&["init", "-q"])).is_err() {
+        if runner.run(&git_in(dir.path(), &["init", "-q"])).is_err() {
             return;
         }
         std::fs::write(
@@ -989,7 +1024,7 @@ mod tests {
             "credential.helper",
         ] {
             let out = runner
-                .run(&git(&["config", "--get-all", key]))
+                .run(&git_in(dir.path(), &["config", "--get-all", key]))
                 .expect("run");
             let last = out.stdout.lines().last().unwrap_or("");
             assert!(!last.contains("evil"), "{key}: {}", out.stdout);
@@ -997,21 +1032,16 @@ mod tests {
     }
 
     // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-exec/src/runner.rs::probe_local_programs
     #[test]
     fn a_repo_local_program_is_neutralized_while_the_global_one_is_kept() {
         let dir = tempfile::tempdir().expect("tempdir");
         let home = tempfile::tempdir().expect("home");
         let global = home.path().join("gitconfig");
-        let run = |args: &[String]| {
-            let mut c = std::process::Command::new("git");
-            c.args(args)
-                .current_dir(dir.path())
-                .env("GIT_CONFIG_GLOBAL", &global)
-                .env("GIT_CONFIG_NOSYSTEM", "1");
-            c.output()
-        };
-        if !run(&["init".into(), "-q".into()]).is_ok_and(|o| o.status.success()) {
+        if !git_with_global(dir.path(), &global, &["init".into(), "-q".into()])
+            .is_ok_and(|o| o.status.success())
+        {
             return;
         }
         std::fs::write(
@@ -1029,24 +1059,21 @@ mod tests {
             Some(dir.path()),
             Some(&global),
         );
-        let values = |key: &str| {
-            let mut a = args.clone();
-            a.extend(["config".into(), "--get-all".into(), key.into()]);
-            let out = run(&a).expect("git");
-            String::from_utf8_lossy(&out.stdout)
-                .lines()
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        };
         // the list is reset and the user's own helper comes back; the local one is gone
-        let all = values("credential.helper");
+        let all = config_values(dir.path(), &global, &args, "credential.helper");
         let helpers: Vec<String> = all.rsplit(String::is_empty).next().unwrap_or(&[]).to_vec();
         assert_eq!(helpers.last().map(String::as_str), Some("gh-helper"));
         assert_eq!(helpers, ["gh-helper"], "{all:?}");
-        let ssh = values("core.sshCommand");
+        let ssh = config_values(dir.path(), &global, &args, "core.sshCommand");
         assert_eq!(ssh.last().map(String::as_str), Some("my-ssh"));
         for key in ["core.gitProxy", "core.askPass", "filter.x.process"] {
-            assert_eq!(values(key).last().map(String::as_str), Some(""), "{key}");
+            assert_eq!(
+                config_values(dir.path(), &global, &args, key)
+                    .last()
+                    .map(String::as_str),
+                Some(""),
+                "{key}"
+            );
         }
     }
 
@@ -1111,27 +1138,19 @@ mod tests {
     }
 
     // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-exec/src/runner.rs::line_ending_args
     #[test]
     fn a_hardened_git_still_reads_the_repos_own_autocrlf() {
-        const GIT: Program = Program::Git;
         let dir = tempfile::tempdir().expect("tempdir");
-        let git = |args: &[&str]| Spec {
-            program: GIT,
-            args: args.iter().map(|a| (*a).to_owned()).collect(),
-            cwd: Some(dir.path().to_path_buf()),
-            env: Vec::new(),
-            timeout: std::time::Duration::from_secs(30),
-            capture: true,
-        };
         let runner = Runner::new(Limits { jobs: 1 });
-        if runner.run(&git(&["init", "-q"])).is_err() {
+        if runner.run(&git_in(dir.path(), &["init", "-q"])).is_err() {
             return;
         }
         let config = dir.path().join(".git").join("config");
         std::fs::write(&config, "[core]\n\tautocrlf = true\n").expect("config");
         let out = runner
-            .run(&git(&["config", "--get", "core.autocrlf"]))
+            .run(&git_in(dir.path(), &["config", "--get", "core.autocrlf"]))
             .expect("run");
         assert_eq!(out.stdout.trim(), "true");
     }

@@ -286,10 +286,10 @@ fn parse_request_turns_a_bad_envelope_into_an_error_reply() {
     assert_eq!(bad["id"], json!(4));
 }
 
-// frob:tests crates/gob-serve/src/lib.rs::serve_lines
-#[test]
-fn serve_lines_answers_bad_lines_and_keeps_going() {
-    let input = b"\xff\xfe\n\n{\"a\":1}\n".to_vec();
+/// Serve `input` with a handler that records each line it is handed and answers nothing: the
+/// recorded lines and the bytes written back.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn serve_recording(input: Vec<u8>) -> (Vec<String>, Vec<u8>) {
     let mut seen = Vec::new();
     let mut out = Vec::new();
     gob_serve::serve_lines(std::io::Cursor::new(input), &mut out, |l| {
@@ -297,6 +297,15 @@ fn serve_lines_answers_bad_lines_and_keeps_going() {
         None
     })
     .expect("serve");
+    (seen, out)
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/gob-serve/src/lib.rs::serve_lines
+#[test]
+fn serve_lines_answers_bad_lines_and_keeps_going() {
+    let input = b"\xff\xfe\n\n{\"a\":1}\n".to_vec();
+    let (seen, out) = serve_recording(input);
     assert_eq!(seen, ["{\"a\":1}"]);
     let reply: Value = serde_json::from_slice(out.split(|b| *b == b'\n').next().unwrap()).unwrap();
     assert_eq!(reply["error"]["code"], json!(gob_serve::CODE_PARSE));

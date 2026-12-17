@@ -292,6 +292,7 @@ mod tests {
         dir
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/frob/src/profile.rs::next_step
     // frob:tests crates/frob/src/profile.rs::failure_help
     #[test]
@@ -306,8 +307,8 @@ mod tests {
         )
         .unwrap();
         let cli = crate::cli();
-        let run = |args: &[&str]| gob_cli::run_for_test(&cli, args, dir.path());
-        let (code, out, _) = run(&["ticket", "doable", "--text"]);
+        let (code, out, _) =
+            gob_cli::run_for_test(&cli, &["ticket", "doable", "--text"], dir.path());
         assert_eq!(code, 0, "{out}");
         assert!(
             out.trim_end()
@@ -317,19 +318,21 @@ mod tests {
                 .starts_with("next: frob work "),
             "{out}"
         );
-        let (_, out_json, _) = run(&["ticket", "doable", "--json"]);
+        let (_, out_json, _) =
+            gob_cli::run_for_test(&cli, &["ticket", "doable", "--json"], dir.path());
         assert!(!out_json.contains("next:"));
         // A failure that carries its own remedy (or is a usage error) is
         // self-sufficient: no stacked guide help, even for a newcomer.
-        let (code, _, err) = run(&["bogus", "--text"]);
+        let (code, _, err) = gob_cli::run_for_test(&cli, &["bogus", "--text"], dir.path());
         assert_ne!(code, 0);
         assert!(!err.contains(GUIDE_PAGE), "{err}");
 
-        let (code, _, _) = run(&["profile", "experienced", "--json"]);
+        let (code, _, _) =
+            gob_cli::run_for_test(&cli, &["profile", "experienced", "--json"], dir.path());
         assert_eq!(code, 0);
-        let (_, out, _) = run(&["ticket", "doable", "--text"]);
+        let (_, out, _) = gob_cli::run_for_test(&cli, &["ticket", "doable", "--text"], dir.path());
         assert!(!out.contains("next:"), "{out}");
-        let (_, _, err) = run(&["bogus", "--text"]);
+        let (_, _, err) = gob_cli::run_for_test(&cli, &["bogus", "--text"], dir.path());
         assert!(!err.contains(GUIDE_PAGE), "{err}");
     }
 

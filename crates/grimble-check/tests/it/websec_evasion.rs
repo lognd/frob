@@ -536,16 +536,29 @@ fn wrong(set: &[Rewrite], want: bool) -> Vec<String> {
         .collect()
 }
 
-/// Fail on a wrong answer nobody listed and on a listed pair of `set` that now answers right.
-fn judged(set: &[Rewrite], want: bool) {
-    let wrong = wrong(set, want);
-    let listed: Vec<String> = EXPECTED
+/// The (rule, rewrite) pairs of `set` listed in `EXPECTED`, as "RULE rewrite".
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn listed(set: &[Rewrite]) -> Vec<String> {
+    EXPECTED
         .iter()
         .filter(|e| set.iter().any(|r| r.name == e.rewrite))
         .map(|e| format!("{} {}", e.rule, e.rewrite))
-        .collect();
-    let new: Vec<&String> = wrong.iter().filter(|w| !listed.contains(w)).collect();
-    let stale: Vec<&String> = listed.iter().filter(|l| !wrong.contains(l)).collect();
+        .collect()
+}
+
+/// The entries of `xs` that `ys` does not hold.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn missing_from<'a>(xs: &'a [String], ys: &[String]) -> Vec<&'a String> {
+    xs.iter().filter(|x| !ys.contains(x)).collect()
+}
+
+/// Fail on a wrong answer nobody listed and on a listed pair of `set` that now answers right.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn judged(set: &[Rewrite], want: bool) {
+    let wrong = wrong(set, want);
+    let listed = listed(set);
+    let new = missing_from(&wrong, &listed);
+    let stale = missing_from(&listed, &wrong);
     assert!(
         new.is_empty(),
         "new evasions (ticket them in EXPECTED): {new:#?}"

@@ -373,29 +373,39 @@ mod tests {
         }
     }
 
-    // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
-    // frob:ticket 01M9XVVNRP39GDTV31ENX7WKK8
-    // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
-    #[test]
-    fn a_required_unresolved_argument_does_not_claim_the_node_is_below_trusted() {
-        let mut b = BindFinding::unresolved("CAP001", Reason::UnresolvedArgument, "m", "a", None);
-        b.required = true;
+    /// The evaluation error a required unresolved CAP001 finding for `reason` carries.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn required_error(reason: Reason) -> String {
+        let b = BindFinding {
+            required: true,
+            ..BindFinding::unresolved("CAP001", reason, "m", "a", None)
+        };
         let f = b
             .into_finding(&mut FileInterner::default())
             .expect("valid rule id");
         let Some(RequiredReason::EvaluationFailed { error, .. }) = f.required else {
             panic!("required: {:?}", f.required);
         };
+        error
+    }
+
+    // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+    // frob:ticket 01M9XVVNRP39GDTV31ENX7WKK8
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
+    #[test]
+    fn a_required_unresolved_argument_does_not_claim_the_node_is_below_trusted() {
+        let error = required_error(Reason::UnresolvedArgument);
         assert!(!error.contains("below `trusted`"), "{error}");
         assert!(error.contains("any trust level"), "{error}");
-        let mut other = BindFinding::unresolved("CAP001", Reason::UnresolvedEdge, "m", "a", None);
-        other.required = true;
-        let f = other
-            .into_finding(&mut FileInterner::default())
-            .expect("valid rule id");
-        let Some(RequiredReason::EvaluationFailed { error, .. }) = f.required else {
-            panic!("required");
-        };
+    }
+
+    // frob:ticket 01M9XVVNRP39GDTV31ENX7WKK8
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
+    #[test]
+    fn a_required_unresolved_edge_fails_closed_without_naming_a_trust_level() {
+        let error = required_error(Reason::UnresolvedEdge);
         assert!(error.contains("fails closed"), "{error}");
         assert!(!error.contains("any trust level"), "{error}");
     }

@@ -109,7 +109,23 @@ pub fn name_callers(
         .collect();
     let count = name_counts(&funcs);
     let callers = callers_by_name(&funcs, sources);
-    let found: BTreeSet<Symref> = gob_ir::reach::reachable(seeds.iter().cloned(), |s, out| {
+    let found = reach_by_name(seeds, &count, &callers);
+    tracing::debug!(
+        seeds = seeds.len(),
+        found = found.len(),
+        "name-based reach computed"
+    );
+    found
+}
+
+/// Every function reached from `seeds` by following `callers` through names `count` holds once.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn reach_by_name(
+    seeds: &BTreeSet<Symref>,
+    count: &HashMap<&str, usize>,
+    callers: &HashMap<String, Vec<Symref>>,
+) -> BTreeSet<Symref> {
+    gob_ir::reach::reachable(seeds.iter().cloned(), |s, out| {
         if let Some(name) = s.name()
             && count.get(name).copied() == Some(1)
         {
@@ -117,13 +133,7 @@ pub fn name_callers(
         }
     })
     .into_iter()
-    .collect();
-    tracing::debug!(
-        seeds = seeds.len(),
-        found = found.len(),
-        "name-based reach computed"
-    );
-    found
+    .collect()
 }
 
 /// How many of `funcs` carry each name.

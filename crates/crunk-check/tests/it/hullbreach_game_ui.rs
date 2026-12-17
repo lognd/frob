@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use crunk_check::{CheckOptions, run};
+use crunk_check::{CheckOptions, CrunkRun, run};
 
 fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
@@ -23,6 +23,26 @@ fn config() -> String {
     )
 }
 
+/// The (file, message) of each finding of rule `id` in `found`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn of(found: &CrunkRun, id: &str) -> Vec<(String, String)> {
+    found
+        .report
+        .findings
+        .iter()
+        .filter(|f| f.rule.as_str() == id)
+        .map(|f| {
+            let file = f
+                .span
+                .and_then(|s| found.report.files.path(s.file))
+                .unwrap_or("")
+                .to_owned();
+            (file, f.message.clone())
+        })
+        .collect()
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/crunk-check/src/lib.rs::run
 // frob:tests crates/crunk-check/src/ugui.rs::Gx014
 // frob:tests crates/crunk-check/src/gx_pack.rs::group
@@ -46,37 +66,21 @@ fn hullbreach_game_ui_reports_uss_token_ugui_literal_and_gx_findings() {
         r#"{"viewport":{"width":1920,"height":1080},"root":{"id":"root","kind":"box","style":{"width":1920,"height":1080},"children":[{"id":"pause","kind":"box","interactive":true,"style":{"width":200,"height":60}}]}}"#,
     );
     let found = run(dir.path(), &CheckOptions::default()).expect("run");
-    let of = |id: &str| -> Vec<(String, String)> {
-        found
-            .report
-            .findings
-            .iter()
-            .filter(|f| f.rule.as_str() == id)
-            .map(|f| {
-                let file = f
-                    .span
-                    .and_then(|s| found.report.files.path(s.file))
-                    .unwrap_or("")
-                    .to_owned();
-                (file, f.message.clone())
-            })
-            .collect()
-    };
 
-    let uss = of("COLOR001");
+    let uss = of(&found, "COLOR001");
     assert!(
         uss.iter()
             .any(|(file, m)| file == "styles/hud.uss" && m.contains("nearest is")),
         "{uss:?}"
     );
-    let ugui = of("GX014");
+    let ugui = of(&found, "GX014");
     assert!(
         ugui.iter()
             .any(|(file, m)| file == "Editor/HudPrefabBuilder.cs"
                 && m.contains("generated token constant")),
         "{ugui:?}"
     );
-    let gx = of("GX015");
+    let gx = of(&found, "GX015");
     assert!(
         gx.iter()
             .any(|(file, m)| file == "design/scenes/hud.scene.json" && !m.is_empty()),

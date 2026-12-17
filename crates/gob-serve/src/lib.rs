@@ -174,6 +174,7 @@ struct Deadline {
 /// Run `name` on a fresh thread, waiting at most `limit`; an unfinished call is abandoned because
 /// a thread cannot be cancelled. `running` counts call threads alive, so on entry (calls are
 /// served one at a time) it is exactly the abandoned ones.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn run_bounded<T: Tools + Send + Sync + 'static>(
     tools: &Arc<T>,
     running: &Arc<AtomicUsize>,
@@ -186,17 +187,7 @@ fn run_bounded<T: Tools + Send + Sync + 'static>(
     }
     let (tx, rx) = mpsc::channel();
     running.fetch_add(1, Ordering::SeqCst);
-    let (tools, alive) = (Arc::clone(tools), Arc::clone(running));
-    let spawned = std::thread::Builder::new()
-        .name("gob-serve-call".to_owned())
-        .spawn(move || {
-            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                tools.call(&name, &arguments)
-            }));
-            // A send fails only when the caller already gave up on this call.
-            tx.send(out).ok();
-            alive.fetch_sub(1, Ordering::SeqCst);
-        });
+    let spawned = spawn_call(tools, running, tx, name, arguments);
     if let Err(e) = spawned {
         running.fetch_sub(1, Ordering::SeqCst);
         return Bounded::Done(Err(format!("cannot start the tool call: {e}")));
@@ -206,6 +197,32 @@ fn run_bounded<T: Tools + Send + Sync + 'static>(
         Ok(Err(payload)) => Bounded::Panicked(payload),
         Err(_) => Bounded::TimedOut(limit),
     }
+}
+
+/// What a call thread sends back: the tool's answer, or the payload of its panic.
+type CallOutcome = std::thread::Result<Result<Value, String>>;
+
+/// Start the thread that runs `name` and sends its outcome on `tx`; the thread decrements
+/// `running` when it ends, whether or not anyone still waits for it.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn spawn_call<T: Tools + Send + Sync + 'static>(
+    tools: &Arc<T>,
+    running: &Arc<AtomicUsize>,
+    tx: mpsc::Sender<CallOutcome>,
+    name: String,
+    arguments: Map<String, Value>,
+) -> std::io::Result<std::thread::JoinHandle<()>> {
+    let (tools, alive) = (Arc::clone(tools), Arc::clone(running));
+    std::thread::Builder::new()
+        .name("gob-serve-call".to_owned())
+        .spawn(move || {
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tools.call(&name, &arguments)
+            }));
+            // A send fails only when the caller already gave up on this call.
+            tx.send(out).ok();
+            alive.fetch_sub(1, Ordering::SeqCst);
+        })
 }
 
 impl<T: Tools> Server<T> {

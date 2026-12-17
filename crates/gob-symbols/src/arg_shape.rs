@@ -481,14 +481,22 @@ mod tests {
     }
 
     // frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-symbols/src/arg_shape.rs::kwarg_text
     #[test]
     fn kwarg_text_reads_a_keyword_by_exact_name() {
         let call = "requests.get(url, ssl_verify=False, verify  =  True)";
-        let kw = |name: &str| kwarg_text("python", call, 0, call.len(), name);
-        assert_eq!(kw("verify"), Some(Some("True".to_string())));
-        assert_eq!(kw("ssl_verify"), Some(Some("False".to_string())));
-        assert_eq!(kw("timeout"), Some(None));
+        for (name, want) in [
+            ("verify", Some(Some("True".to_string()))),
+            ("ssl_verify", Some(Some("False".to_string()))),
+            ("timeout", Some(None)),
+        ] {
+            assert_eq!(
+                kwarg_text("python", call, 0, call.len(), name),
+                want,
+                "{name}"
+            );
+        }
         assert_eq!(kwarg_text("rust", call, 0, call.len(), "verify"), None);
     }
 }

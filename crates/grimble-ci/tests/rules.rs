@@ -1109,39 +1109,75 @@ fn ci012_reads_a_later_rustup_line_and_skips_tooling_directories() {
     assert!(!anchored(&var_files, ":toolchain:"));
 }
 
+/// A minimal hardened workflow whose one step `uses` the given reference.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn ci017_workflow(uses: &str) -> String {
+    format!(
+        "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: {uses}\n"
+    )
+}
+
+/// How many CI017 findings the repository of `files` gets.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn ci017_hits(files: &[(&str, String)]) -> usize {
+    let repo: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
+    analyze_repo(&repo, &CiConfig::default())
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CI017")
+        .count()
+}
+
+/// CI017 findings for one workflow using `uses`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn ci017_one(uses: &str) -> usize {
+    ci017_hits(&[(".github/workflows/a.yml", ci017_workflow(uses))])
+}
+
+/// CI017 findings for two workflows pinning `x/y` at `sa # ca` and `sb # cb`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn ci017_pair(ca: &str, sa: &str, cb: &str, sb: &str) -> usize {
+    ci017_hits(&[
+        (
+            ".github/workflows/a.yml",
+            ci017_workflow(&format!("x/y@{sa} # {ca}")),
+        ),
+        (
+            ".github/workflows/b.yml",
+            ci017_workflow(&format!("x/y@{sb} # {cb}")),
+        ),
+    ])
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 #[test]
-fn ci017_judges_pin_comments_and_cross_workflow_conflicts() {
+fn ci017_judges_pin_comments() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let a = "a".repeat(40);
+    assert_eq!(ci017_one(&format!("x/y@{a}")), 1);
+    assert_eq!(ci017_one(&format!("x/y@{a} # latest")), 1);
+    assert_eq!(ci017_one(&format!("x/y@{a} # v1.2.3")), 0);
+    assert_eq!(ci017_one("x/y@v1"), 0);
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+#[test]
+fn ci017_judges_cross_workflow_conflicts() {
     // frob:tests crates/grimble-ci/src/lib.rs::analyze
     let a = "a".repeat(40);
     let b = "b".repeat(40);
-    let wf = |uses: &str| {
-        format!(
-            "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: {uses}\n"
-        )
-    };
-    let hits = |files: &[(&str, String)]| {
-        let repo: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
-        analyze_repo(&repo, &CiConfig::default())
-            .findings
-            .iter()
-            .filter(|f| f.rule == "CI017")
-            .count()
-    };
-    let one = |uses: &str| hits(&[(".github/workflows/a.yml", wf(uses))]);
-    assert_eq!(one(&format!("x/y@{a}")), 1);
-    assert_eq!(one(&format!("x/y@{a} # latest")), 1);
-    assert_eq!(one(&format!("x/y@{a} # v1.2.3")), 0);
-    assert_eq!(one("x/y@v1"), 0);
-    let pair = |ca: &str, sa: &str, cb: &str, sb: &str| {
-        hits(&[
-            (".github/workflows/a.yml", wf(&format!("x/y@{sa} # {ca}"))),
-            (".github/workflows/b.yml", wf(&format!("x/y@{sb} # {cb}"))),
-        ])
-    };
-    assert_eq!(pair("v1", &a, "v1", &a), 0);
-    assert_eq!(pair("v1", &a, "v2", &a), 1, "one commit, two versions");
-    assert_eq!(pair("v1", &a, "v1", &b), 1, "one version, two commits");
-    assert_eq!(pair("v1", &a, "v2", &b), 0);
+    assert_eq!(ci017_pair("v1", &a, "v1", &a), 0);
+    assert_eq!(
+        ci017_pair("v1", &a, "v2", &a),
+        1,
+        "one commit, two versions"
+    );
+    assert_eq!(
+        ci017_pair("v1", &a, "v1", &b),
+        1,
+        "one version, two commits"
+    );
+    assert_eq!(ci017_pair("v1", &a, "v2", &b), 0);
 }
 
 #[test]

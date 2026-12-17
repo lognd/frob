@@ -443,6 +443,13 @@ mod tests {
         assert_eq!(out(&http_ports(&c, &[])).len(), 3);
     }
 
+    /// How many of `ports` satisfy `f`.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn count_where(ports: &[Port], f: impl Fn(&Port) -> bool) -> usize {
+        ports.iter().filter(|p| f(p)).count()
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
     fn none_dropped_every_call_and_route_has_exactly_one_outcome() {
         let calls = [
@@ -466,10 +473,15 @@ mod tests {
         let ports = http_ports(&calls, &routes);
         assert_eq!(out(&ports).len(), calls.len());
         assert_eq!(ports.len() - out(&ports).len(), routes.len());
-        let count = |f: &dyn Fn(&Port) -> bool| ports.iter().filter(|p| f(p)).count();
-        assert_eq!(count(&|p| p.outcome == Outcome::Unresolved), 4);
-        assert_eq!(count(&|p| matches!(p.outcome, Outcome::Unmatched(_))), 2);
-        assert_eq!(count(&|p| matches!(p.outcome, Outcome::Matched { .. })), 4);
+        assert_eq!(count_where(&ports, |p| p.outcome == Outcome::Unresolved), 4);
+        assert_eq!(
+            count_where(&ports, |p| matches!(p.outcome, Outcome::Unmatched(_))),
+            2
+        );
+        assert_eq!(
+            count_where(&ports, |p| matches!(p.outcome, Outcome::Matched { .. })),
+            4
+        );
         // Unresolved outcomes always carry an unresolved key (fail closed).
         for p in &ports {
             assert_eq!(

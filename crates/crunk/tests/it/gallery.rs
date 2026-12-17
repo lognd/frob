@@ -176,8 +176,31 @@ fn wait_for_page(
     panic!("server came up");
 }
 
+/// A triage server for the project at `root` on some free port, with the port and its first page.
+///
+/// Port 0 reports the bound port only after the server exits, so a free port is probed and the
+/// server is retried when another process takes it first (E-GALLERY-PORT).
+#[cfg(feature = "gallery")]
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn start_triage(
+    root: &Path,
+    token: &str,
+) -> (std::thread::JoinHandle<(i32, String, String)>, u16, String) {
+    (0..5)
+        .find_map(|_| {
+            let port = {
+                let l = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("probe");
+                l.local_addr().expect("addr").port()
+            };
+            let server = spawn_triage(root, port, token);
+            wait_for_page(port, &server).map(|page| (server, port, page))
+        })
+        .expect("a triage server came up on some free port")
+}
+
 #[cfg(feature = "gallery")]
 // frob:ticket 01M43ATE06MNRNVJJ314KW24RJ
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/crunk/src/gallery.rs::GalleryTriage
 #[test]
 fn triage_serves_a_contact_sheet_and_saves_verdicts_to_the_manifest() {
@@ -194,19 +217,8 @@ fn triage_serves_a_contact_sheet_and_saves_verdicts_to_the_manifest() {
         manifest.to_string(),
     )
     .expect("manifest");
-    // Port 0 reports the bound port only after the server exits, so a free port is probed and
-    // the server is retried when another process takes it first (E-GALLERY-PORT).
     let token = "t0ken".repeat(8);
-    let (server, port, page) = (0..5)
-        .find_map(|_| {
-            let port = {
-                let l = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("probe");
-                l.local_addr().expect("addr").port()
-            };
-            let server = spawn_triage(dir.path(), port, &token);
-            wait_for_page(port, &server).map(|page| (server, port, page))
-        })
-        .expect("a triage server came up on some free port");
+    let (server, port, page) = start_triage(dir.path(), &token);
     assert!(
         !page.contains(&token),
         "the served page must not disclose the token"

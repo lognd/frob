@@ -89,15 +89,16 @@ fn naive_uses(model: &Model<'_>, name: &str) -> usize {
 
 /// A project that reuses tokens at several lines, twice on one line, across sheets, and in
 /// utilities whose class suffix matches more than one token.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn project(set: &TokenSet) -> ProjectStyles {
     let names: Vec<String> = set.iter().take(6).map(|t| t.name.clone()).collect();
-    let bare = |i: usize| bare_name(&names[i]).to_owned();
+    let bare: Vec<&str> = names.iter().map(String::as_str).map(bare_name).collect();
     let (a, b, c) = (names[0].as_str(), names[1].as_str(), names[2].as_str());
     let utilities = vec![
-        utility(&format!("bg-{}", bare(3)), 1),
-        utility(&format!("bg-{}", bare(3)), 2),
-        utility(&format!("text-{}/50", bare(4)), 3),
-        utility(&format!("p-x-{}", bare(5)), 4),
+        utility(&format!("bg-{}", bare[3]), 1),
+        utility(&format!("bg-{}", bare[3]), 2),
+        utility(&format!("text-{}/50", bare[4]), 3),
+        utility(&format!("p-x-{}", bare[5]), 4),
         utility("no-such-token-anywhere", 5),
     ];
     ProjectStyles {

@@ -303,16 +303,19 @@ mod tests {
 
     // frob:tests crates/gob-git/src/content.rs::WorktreeReader.read
     // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
     fn a_worktree_file_over_the_cap_is_an_error_not_an_allocation() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = Repo::init(dir.path()).expect("init");
         std::fs::write(dir.path().join("big.txt"), "0123456789").expect("write");
-        let read = |cap| {
-            repo.with_worktree_reader(|r| r.read_within("big.txt", cap))
-                .expect("reader")
-        };
-        assert_eq!(read(10).expect("at the cap").map(|b| b.len()), Some(10));
-        assert!(read(9).is_err());
+        let at_cap = repo
+            .with_worktree_reader(|r| r.read_within("big.txt", 10))
+            .expect("reader");
+        assert_eq!(at_cap.expect("at the cap").map(|b| b.len()), Some(10));
+        let over_cap = repo
+            .with_worktree_reader(|r| r.read_within("big.txt", 9))
+            .expect("reader");
+        assert!(over_cap.is_err());
     }
 }

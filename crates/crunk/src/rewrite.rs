@@ -760,6 +760,15 @@ mod tests {
         assert_eq!(glob_extensions(&g(&["src/**/*"])), None);
     }
 
+    /// Every file `walk` hands over under `root`, in the order it hands them.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn walked(root: &Path) -> Vec<PathBuf> {
+        let mut seen = Vec::new();
+        walk(root, 0, &mut |p| seen.push(p));
+        seen
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/crunk/src/rewrite.rs::walk
     #[test]
     fn walk_hands_over_files_and_skips_hidden_directories() {
@@ -767,8 +776,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("a/.hidden")).unwrap();
         std::fs::write(dir.path().join("a/x.css"), "").unwrap();
         std::fs::write(dir.path().join("a/.hidden/y.css"), "").unwrap();
-        let mut seen = Vec::new();
-        walk(dir.path(), 0, &mut |p| seen.push(p));
+        let seen = walked(dir.path());
         assert_eq!(seen.len(), 1);
         assert!(seen[0].ends_with("x.css"));
     }

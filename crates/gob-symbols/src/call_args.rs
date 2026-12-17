@@ -1329,20 +1329,21 @@ mod tests {
         assert_eq!(got, vec![None, None, None]);
     }
 
+    /// The first argument of the first call to `name` in `calls`.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    fn first_arg_of<'a>(calls: &'a [CallArgs], name: &str) -> Option<&'a Option<ArgValue>> {
+        calls.iter().find(|c| c.callee == name).map(|c| &c.args[0])
+    }
+
     // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args
     #[test]
     fn typescript_constructors_and_jsx_files_are_scanned() {
         let src = "const ws = new WebSocket(\"wss://h.com/s\");\nconst el = <div onClick={() => fetch(\"https://j.com\")} />;\n";
         let calls = call_args("typescript", src);
-        let by = |name: &str| {
-            calls
-                .iter()
-                .find(|c| c.callee == name)
-                .map(|c| c.args[0].clone())
-        };
-        assert_eq!(by("WebSocket"), Some(s("wss://h.com/s")));
-        assert_eq!(by("fetch"), Some(s("https://j.com")));
+        assert_eq!(first_arg_of(&calls, "WebSocket"), Some(&s("wss://h.com/s")));
+        assert_eq!(first_arg_of(&calls, "fetch"), Some(&s("https://j.com")));
     }
 
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args
