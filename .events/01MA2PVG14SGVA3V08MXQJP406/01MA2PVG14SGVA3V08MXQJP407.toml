@@ -1,0 +1,16 @@
+kind = "create"
+title = "language-v2 L19: Infrastructure exactness"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+idempotency_key = "e0-slice-L19"
+acceptance = ["DG bank row 8", "Each reason has a fixture and an honest twin", "A templated rule is Unresolved"]
+body = """
+Slice L19 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L5; DS D5.
+
+Allow rows, GUAR005, premise `I1`; Kubernetes and SQL `GRANT` first"""
+at = "2026-12-17T19:14:51Z"
+actor = "lognd"
+rev = 1
