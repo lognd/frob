@@ -1,0 +1,16 @@
+kind = "create"
+title = "language-v2 L16: The erased answer"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+idempotency_key = "e0-slice-L16"
+acceptance = ["A Must delete in a bound unit answers", "The same delete in an unbound unit does not", "An open summary is Unresolved"]
+body = """
+Slice L16 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L15, L10 (lane); SP slice 0.
+
+Delete uses in effect summaries, pack `erase` rows"""
+at = "2026-12-17T19:14:48Z"
+actor = "lognd"
+rev = 1
