@@ -160,7 +160,8 @@ fn every_failure_is_one_required_sib001_with_its_reason_and_fails_the_gate() {
         let r = run(dir.path(), &opts()).expect("run");
         let sib = of_rule(&r, "SIB001");
         assert_eq!(sib.len(), 1, "{mode}: exactly one SIB001");
-        let want = if *code == "malformed" {
+        // frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+        let want = if matches!(*code, "malformed" | "timeout") {
             Severity::Error
         } else {
             Severity::Unresolved
@@ -651,6 +652,51 @@ fn an_unparseable_sibling_gates_even_under_never() {
         run(bad.path(), &opts()).expect("run").exit_code(),
         ExitCode::Negative
     );
+}
+
+// frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+// frob:tests crates/frob-check/src/sibling/mod.rs::fails_closed
+#[test]
+fn a_timed_out_sibling_fails_the_gate_even_under_never() {
+    let dir = repo(
+        "hang",
+        "[check]\nsibling_timeout_secs = 1\nfail_on_unresolved = \"never\"\n",
+    );
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib.len(), 1);
+    assert_eq!(sib[0].severity, Severity::Error, "{}", sib[0].message);
+    assert!(sib[0].message.contains("(timeout)"), "{}", sib[0].message);
+    assert_eq!(r.exit_code(), ExitCode::Negative);
+}
+
+// frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+#[test]
+fn a_truncated_sibling_document_fails_the_gate_even_under_never() {
+    let dir = repo(
+        "big 3000000",
+        "[check]\noutput_cap_bytes = 1000000\nfail_on_unresolved = \"never\"\n",
+    );
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib[0].severity, Severity::Error, "{}", sib[0].message);
+    assert_eq!(r.exit_code(), ExitCode::Negative);
+}
+
+// frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+#[test]
+fn a_timed_out_optional_sibling_does_not_gate() {
+    // Negative twin: `require_siblings = false` opts out of the sibling mark, as for a malformed one.
+    let dir = repo(
+        "hang",
+        "[check]\nsibling_timeout_secs = 1\nfail_on_unresolved = \"never\"\nrequire_siblings = false\n",
+    );
+    let r = run(dir.path(), &opts()).expect("run");
+    assert_eq!(of_rule(&r, "SIB001")[0].severity, Severity::Unresolved);
+    assert_eq!(r.exit_code(), ExitCode::Ok);
 }
 
 // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G

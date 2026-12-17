@@ -1,0 +1,1 @@
+A required sibling (grimble or crunk) that times out is now an Error SIB001, like an unparsable one, so it fails the frob check gate even under fail_on_unresolved = "never" (fail closed); with require_siblings = false both stay a non-required Unresolved.

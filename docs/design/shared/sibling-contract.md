@@ -473,7 +473,12 @@ These are all the `sibling_missing` case of docs/design/shared/cli-contract.md s
 (since ticket 01M3ZAABA0DY25WGBZ8KDJD9BA) names all five reasons as required: `failed`,
 `timeout` and `malformed` are the same hole as `absent` and
 `incompatible` by another door (a sibling that cannot be used is a
-sibling that did not run), so they carry the same mark. Rule SIB001 is
+sibling that did not run), so they carry the same mark. A required
+`timeout` or `malformed` is raised to severity Error (fail closed,
+~VV5AKB4; `malformed` since ~2X2C22G): the sibling ran but none of its
+findings were read, so `fail_on_unresolved = "never"` cannot wave the run
+through; with `require_siblings = false` both stay a non-required
+Unresolved like the other reasons. Rule SIB001 is
 registered in rules.md and charter.md 4.2.5 (family SIB, ids
 SIB001-SIB099, owner frob-check).
 

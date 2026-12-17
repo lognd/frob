@@ -38,8 +38,9 @@ use spawn::{Failure, Reason, Run, Spawned};
 /// exact remedy command. It is a required Unresolved of kind `sibling_missing` while
 /// `[check] require_siblings` is true (the default), so the default gate fails; with
 /// the knob off it still prints and fails only under `fail_on_unresolved = "all"`. A sibling whose
-/// output could not be parsed (`malformed`, including a truncated read) is reported as an Error
-/// while the knob is on, so it fails the default `fail_on` gate whatever `fail_on_unresolved` says.
+/// output could not be parsed (`malformed`, including a truncated read) or that timed out is
+/// reported as an Error while the knob is on, so it fails the default `fail_on` gate whatever
+/// `fail_on_unresolved` says (fail closed).
 #[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
 #[rule(
     id = "SIB001",
@@ -446,8 +447,19 @@ fn failure_message(product: &str, failure: &Failure) -> String {
     )
 }
 
+/// True when a required sibling's `reason` fails the gate as an Error: it ran, but its findings were never read.
+///
+/// A timed-out run and an unparsable document (`malformed`, a truncated read included) both leave
+/// the report without the sibling's findings, so neither may be waved through by
+/// `fail_on_unresolved = "never"` (fail closed).
+// frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+fn fails_closed(reason: Reason) -> bool {
+    matches!(reason, Reason::Malformed | Reason::Timeout)
+}
+
 /// The one `SIB001` of `product` for `failure`, required when `require` is set.
 // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
 fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
     // The SIB001 finding below is the user-facing report; the log line is diagnostic only.
     tracing::info!(product, reason = failure.reason.code(), detail = %failure.detail, "sibling unavailable");
@@ -456,9 +468,7 @@ fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
         .meta()
         .rule_id()
         .unwrap_or_else(|e| unreachable!("derive validates the id: {e}"));
-    // A sibling whose own output failed to parse is an Error, so `fail_on_unresolved = "never"` cannot
-    // wave through a run whose findings were never read (frob:ticket 01M9PFW87TDN39B2V2H3X2C22G).
-    let severity = if require && failure.reason == Reason::Malformed {
+    let severity = if require && fails_closed(failure.reason) {
         Severity::Error
     } else {
         Severity::Unresolved
@@ -479,6 +489,33 @@ mod tests {
 
     fn scope(paths: &[&str]) -> BTreeSet<String> {
         paths.iter().map(|p| (*p).to_owned()).collect()
+    }
+
+    // frob:ticket 01MA0G54TP2HXWKZSK8VV5AKB4
+    // frob:tests crates/frob-check/src/sibling/mod.rs::fails_closed
+    // frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+    #[test]
+    fn a_timeout_or_malformed_required_sibling_is_an_error_and_the_rest_stay_unresolved() {
+        let all = [
+            Reason::Absent,
+            Reason::Incompatible,
+            Reason::Failed,
+            Reason::Timeout,
+            Reason::Malformed,
+        ];
+        for reason in all {
+            let closed = matches!(reason, Reason::Timeout | Reason::Malformed);
+            assert_eq!(fails_closed(reason), closed, "{reason:?}");
+            let f = unavailable("grimble", &Failure::new(reason, "x"), true);
+            let want = if closed {
+                Severity::Error
+            } else {
+                Severity::Unresolved
+            };
+            assert_eq!(f.severity, want, "{reason:?}");
+            let optional = unavailable("grimble", &Failure::new(reason, "x"), false);
+            assert_eq!(optional.severity, Severity::Unresolved, "{reason:?}");
+        }
     }
 
     // frob:ticket 01M6BDWBY1XVHFBVCMK8P8875B
