@@ -4,9 +4,10 @@ title = "Adoption readiness: frob v2 usable in another project (blind trial 2026
 type = "epic"
 category = "todo"
 priority = "critical"
+parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-10-08T04:02:24Z"
-updated = "2026-10-08T04:02:24Z"
+updated = "2026-12-17T19:21:41Z"
 
 [[acceptance]]
 text = "Given a repeat blind adoption trial, when it runs, then it reports no BLOCKER or HIGH finding"
