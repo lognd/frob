@@ -1,1 +1,0 @@
-frob: REL004 checks product version literals in README.md (or the docs named by `[release] version_docs`): one carrying the `version: current` HTML marker must equal the workspace version, an unmarked one that differs is reported as unresolved, and `frob release cut` rewrites the `current` ones in the cut commit.

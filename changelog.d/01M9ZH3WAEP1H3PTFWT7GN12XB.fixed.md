@@ -1,1 +1,0 @@
-Pin the CAP001 `accept ... reason="unresolved-edge"` entries in `design/model.grmb` to the one call site each (`at=`), and give the resolved direct uses path-scoped `may` grants, so MDL013 no longer fires for them.

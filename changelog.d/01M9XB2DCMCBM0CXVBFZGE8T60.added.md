@@ -1,1 +1,0 @@
-New rule `DUP006` (arch-owner-clone): with `[grimble] dup_owners` listing owner crates, a function outside them whose statement shapes match a public owner function, at a 30-token floor, is an error; off while the list is empty, adoptable through `frob-baseline.toml`.

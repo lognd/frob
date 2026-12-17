@@ -12,12 +12,12 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-time = { version = "0.533.7", path = "../gob-time" }
-gob-fs = { version = "0.533.7", path = "../gob-fs" }
-gob-path = { version = "0.533.7", path = "../gob-path" }
-gob-rules = { version = "0.533.7", path = "../gob-rules" }
-gob-version = { version = "0.533.7", path = "../gob-version" }
-grimble-verdict = { version = "0.533.7", path = "../grimble-verdict" }
+gob-time = { version = "0.533.8", path = "../gob-time" }
+gob-fs = { version = "0.533.8", path = "../gob-fs" }
+gob-path = { version = "0.533.8", path = "../gob-path" }
+gob-rules = { version = "0.533.8", path = "../gob-rules" }
+gob-version = { version = "0.533.8", path = "../gob-version" }
+grimble-verdict = { version = "0.533.8", path = "../grimble-verdict" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
@@ -26,5 +26,5 @@ tracing = "0.1"
 
 [dev-dependencies]
 gob-mdtest = { path = "../gob-mdtest" }
-gob-text = { version = "0.533.7", path = "../gob-text" }
+gob-text = { version = "0.533.8", path = "../gob-text" }
 tempfile = "3"

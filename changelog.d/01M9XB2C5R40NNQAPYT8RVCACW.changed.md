@@ -1,1 +1,0 @@
-The workspace now has an owner table for walkdir, globset, ignore, gix, jiff, ulid, toml_edit and tree-sitter (layering test) and a shrink-only call-line ratchet for WalkDir::new, globset constructors and read_dir (gob-path confinement test); 24 dependency edges and the current call lines are grandfathered.

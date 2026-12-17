@@ -1,1 +1,0 @@
-A test cited as evidence that carries an xfail or skip marker is a derived sorry bound to the test selector (file::name) with the marker's reason; `grimble status --sorry` lists them, a written sorry on the same entity is reported once, and removing the marker removes the sorry with no model edit.

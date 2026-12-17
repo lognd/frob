@@ -1,1 +1,0 @@
-Grimble proof certificates now read per-unit completeness facts (parse holes, skipped, unowned and path-dropped units, open and name-only edges, function values, `unknown-callee`, unexpanded macros) over a reach closure of `Must` edges; premises P1-P3 can hold, nothing is proven yet (code proofs slice 2).

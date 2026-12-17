@@ -1,1 +1,0 @@
-`frob approve accept:PATH:RULE` records an independent approval on the new `[[approval]]` row: an author never approves their own subject, and a single-member group can only self-approve through the named `--override-self REASON`, which writes a marked row.

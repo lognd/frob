@@ -1,1 +1,0 @@
-The model language parses and prints `forbid ATOM [except via SEL | except ATOM(ARGS)] [at SEL] [because=...];` as a node or policy clause (capabilities.md 8.1); a `forbid` is now a known clause instead of a syntax error.

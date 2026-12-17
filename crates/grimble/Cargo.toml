@@ -23,30 +23,30 @@ path = "src/main.rs"
 [dependencies]
 blake3 = "1"
 clap = { version = "4", features = ["derive"] }
-gob-exec = { version = "0.533.7", path = "../gob-exec" }
-gob-time = { version = "0.533.7", path = "../gob-time" }
-gob-check = { version = "0.533.7", path = "../gob-check" }
-gob-diagnostics = { version = "0.533.7", path = "../gob-diagnostics" }
-gob-cli = { version = "0.533.7", path = "../gob-cli" }
-gob-config = { version = "0.533.7", path = "../gob-config" }
-gob-serve = { version = "0.533.7", path = "../gob-serve" }
-gob-product = { version = "0.533.7", path = "../gob-product" }
-gob-fs = { version = "0.533.7", path = "../gob-fs" }
-gob-git = { version = "0.533.7", path = "../gob-git" }
-gob-packs = { version = "0.533.7", path = "../gob-packs" }
-gob-lock = { version = "0.533.7", path = "../gob-lock" }
-gob-rules = { version = "0.533.7", path = "../gob-rules" }
-gob-trust = { version = "0.533.7", path = "../gob-trust" }
-gob-plan = { version = "0.533.7", path = "../gob-plan" }
-gob-path = { version = "0.533.7", path = "../gob-path" }
-gob-frameworks = { version = "0.533.7", path = "../gob-frameworks" }
-gob-symbols ={ version = "0.533.7", path = "../gob-symbols" }
-gob-walk = { version = "0.533.7", path = "../gob-walk" }
-grimble-bind = { version = "0.533.7", path = "../grimble-bind" }
-grimble-capabilities = { version = "0.533.7", path = "../grimble-capabilities" }
-grimble-check = { version = "0.533.7", path = "../grimble-check" }
-grimble-model = { version = "0.533.7", path = "../grimble-model" }
-grimble-vet = { version = "0.533.7", path = "../grimble-vet" }
+gob-exec = { version = "0.533.8", path = "../gob-exec" }
+gob-time = { version = "0.533.8", path = "../gob-time" }
+gob-check = { version = "0.533.8", path = "../gob-check" }
+gob-diagnostics = { version = "0.533.8", path = "../gob-diagnostics" }
+gob-cli = { version = "0.533.8", path = "../gob-cli" }
+gob-config = { version = "0.533.8", path = "../gob-config" }
+gob-serve = { version = "0.533.8", path = "../gob-serve" }
+gob-product = { version = "0.533.8", path = "../gob-product" }
+gob-fs = { version = "0.533.8", path = "../gob-fs" }
+gob-git = { version = "0.533.8", path = "../gob-git" }
+gob-packs = { version = "0.533.8", path = "../gob-packs" }
+gob-lock = { version = "0.533.8", path = "../gob-lock" }
+gob-rules = { version = "0.533.8", path = "../gob-rules" }
+gob-trust = { version = "0.533.8", path = "../gob-trust" }
+gob-plan = { version = "0.533.8", path = "../gob-plan" }
+gob-path = { version = "0.533.8", path = "../gob-path" }
+gob-frameworks = { version = "0.533.8", path = "../gob-frameworks" }
+gob-symbols ={ version = "0.533.8", path = "../gob-symbols" }
+gob-walk = { version = "0.533.8", path = "../gob-walk" }
+grimble-bind = { version = "0.533.8", path = "../grimble-bind" }
+grimble-capabilities = { version = "0.533.8", path = "../grimble-capabilities" }
+grimble-check = { version = "0.533.8", path = "../grimble-check" }
+grimble-model = { version = "0.533.8", path = "../grimble-model" }
+grimble-vet = { version = "0.533.8", path = "../grimble-vet" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

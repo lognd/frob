@@ -1,1 +1,0 @@
-A grimble `accept` may now end by `ticket="ULID"` instead of `until=` (or both; the earlier exit wins). A ticket-only accept silences only while that ticket is open in the ledger; a closed, dropped or missing ticket, or an unreadable ledger, stops it silencing and raises CAP007. An accept with neither exit stays an MDL013 error.

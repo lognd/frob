@@ -1,1 +1,0 @@
-A grimble `node` must state its `clearance`: there is no default any more, and a node without one is MDL008. A flow into a node with no `clearance` is read against `Public`, so it fails closed as FLOW001.
