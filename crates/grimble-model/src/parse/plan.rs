@@ -917,7 +917,9 @@ impl Parser<'_> {
         } else {
             None
         };
-        if self.at_p(Punct::Eq) || (!named && self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Eq)) {
+        if self.at_p(Punct::Eq)
+            || (!named && self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Eq))
+        {
             return fail(
                 self.peek().span,
                 "a realization takes no `=`; write `handler \"path\";` or `cli check \"path\";` (language-v2.md 3.7)",

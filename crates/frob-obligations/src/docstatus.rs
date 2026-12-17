@@ -26,7 +26,9 @@ const TUTORIAL_DIR: &str = "docs/tutorial";
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 fn is_doc(path: &str) -> bool {
     let p = Path::new(path);
-    p.starts_with(DOCS_DIR) && !p.starts_with(TUTORIAL_DIR) && p.extension().is_some_and(|e| e == "md")
+    p.starts_with(DOCS_DIR)
+        && !p.starts_with(TUTORIAL_DIR)
+        && p.extension().is_some_and(|e| e == "md")
 }
 
 /// True when `target` names a file beside `path` or under the docs directory.

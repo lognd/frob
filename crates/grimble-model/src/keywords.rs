@@ -153,7 +153,9 @@ pub fn flow_verb_message(verb: &str) -> Option<String> {
         "publishes" | "pushes" | "writes" => "write `A writes B`",
         _ => return None,
     };
-    Some(format!("`{verb}` is not a flow verb; {fix} (language-v2.md 3.7)"))
+    Some(format!(
+        "`{verb}` is not a flow verb; {fix} (language-v2.md 3.7)"
+    ))
 }
 
 // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X

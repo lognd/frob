@@ -720,8 +720,10 @@ fn load_baselines(
         None
     };
     if let Some(head) = &head {
-        head.check_known("frob", |id| gob_rules::Registry::global().by_id(id).is_some())
-            .map_err(|e| baseline_config_error(&e))?;
+        head.check_known("frob", |id| {
+            gob_rules::Registry::global().by_id(id).is_some()
+        })
+        .map_err(|e| baseline_config_error(&e))?;
     }
     if head.is_none() {
         return Ok((None, None));

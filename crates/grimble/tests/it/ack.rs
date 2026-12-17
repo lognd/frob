@@ -61,7 +61,14 @@ fn ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit() {
     fixture(dir.path());
     let (code, env, err) = grimble(
         dir.path(),
-        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "initial",
+            "--json",
+        ],
     );
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["acked"].as_array().unwrap().len(), 2, "{env}");
@@ -70,7 +77,14 @@ fn ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit() {
     assert_eq!(rules(&env), Vec::<String>::new(), "{env}");
     let (code, env, _) = grimble(
         dir.path(),
-        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "again", "--json"],
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "again",
+            "--json",
+        ],
     );
     assert_eq!(code, 0);
     assert_eq!(env["already"], true, "a second ack changes nothing: {env}");
@@ -100,7 +114,14 @@ fn ack_refuses_a_stale_scheme_for_a_targeted_ack_and_all_with_reason_migrates() 
     fixture(dir.path());
     grimble(
         dir.path(),
-        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "initial",
+            "--json",
+        ],
     );
     let lock = std::fs::read_to_string(dir.path().join("grimble.lock")).unwrap();
     write(
@@ -131,7 +152,15 @@ fn ack_dry_run_writes_nothing_and_a_node_target_is_refused() {
     fixture(dir.path());
     let (code, env, _) = grimble(
         dir.path(),
-        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "try", "--dry-run", "--json"],
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "try",
+            "--dry-run",
+            "--json",
+        ],
     );
     assert_eq!(code, 0, "{env}");
     assert!(!dir.path().join("grimble.lock").exists());
@@ -145,7 +174,10 @@ fn ack_dry_run_writes_nothing_and_a_node_target_is_refused() {
 fn ack_without_a_reason_is_a_usage_error_with_the_remedy() {
     let dir = tempfile::tempdir().unwrap();
     fixture(dir.path());
-    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"]);
+    let (code, env, err) = grimble(
+        dir.path(),
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"],
+    );
     assert_eq!(code, 2, "{env} {err}");
     assert_eq!(env["error"]["code"], "E-USAGE", "{env}");
     assert!(env.to_string().contains("--reason"), "{env}");
@@ -163,14 +195,34 @@ fn ack_honours_the_grimble_table_like_check() {
         "grimble.toml",
         "[grimble]\nmodels = [\"nowhere.grmb\"]\n",
     );
-    let (code, env, _) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "x", "--json"]);
+    let (code, env, _) = grimble(
+        dir.path(),
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "x",
+            "--json",
+        ],
+    );
     assert_ne!(code, 0, "no declared model root means nothing binds: {env}");
     write(
         dir.path(),
         "grimble.toml",
         "[grimble]\nmodels = [\"design/m.grmb\"]\n",
     );
-    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "x", "--json"]);
+    let (code, env, err) = grimble(
+        dir.path(),
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "x",
+            "--json",
+        ],
+    );
     assert_eq!(code, 0, "{env} {err}");
 }
 
@@ -181,7 +233,10 @@ fn invalid_arguments_are_refused_before_the_repository_is_bound() {
     fixture(dir.path());
     // A config that cannot load: binding would fail first and replace the argument error.
     write(dir.path(), "grimble.toml", "[grimble\n");
-    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"]);
+    let (code, env, err) = grimble(
+        dir.path(),
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"],
+    );
     assert_eq!(code, 2, "{env} {err}");
     assert!(
         env["error"]["message"]
@@ -236,7 +291,14 @@ fn ack_on_a_detached_head_names_git_switch_as_a_structured_command() {
     git(dir.path(), &["checkout", "-q", "--detach"]);
     let (code, env, err) = grimble(
         dir.path(),
-        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
+        &[
+            "ack",
+            "p/lib.rs::emit",
+            "c/lib.rs::take",
+            "--reason",
+            "initial",
+            "--json",
+        ],
     );
     assert_eq!(code, 3, "{env} {err}");
     let e = &env["error"];

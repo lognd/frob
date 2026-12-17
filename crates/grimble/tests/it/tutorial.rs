@@ -122,7 +122,10 @@ fn every_example_fence_runs_under_the_real_tool() {
 fn a_drifted_grmb_example_fails_the_real_tool() {
     let dir = project("grimble = \"2\";\nmodule model;\nnode;;;\n");
     let (code, _, _) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
-    assert_ne!(code, 0, "a model that does not parse must fail the check an example relies on");
+    assert_ne!(
+        code, 0,
+        "a model that does not parse must fail the check an example relies on"
+    );
 }
 
 // frob:tests crates/grimble/src/tutorial_cmd.rs::Tutorial
@@ -132,7 +135,10 @@ fn the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb() {
     let cwd = std::env::temp_dir();
     let (code, menu, _) = run_for_test(&cli, &["tutorial", "--text"], &cwd);
     assert_eq!(code, 0, "{menu}");
-    assert!(menu.contains("first") && menu.contains("grimble tutorial first"), "{menu}");
+    assert!(
+        menu.contains("first") && menu.contains("grimble tutorial first"),
+        "{menu}"
+    );
     let (code, json, _) = run_for_test(&cli, &["tutorial", "first", "--json"], &cwd);
     assert_eq!(code, 0, "{json}");
     let doc: serde_json::Value = serde_json::from_str(&json).expect("json");

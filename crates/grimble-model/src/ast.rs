@@ -808,7 +808,7 @@ pub enum Item {
     /// `namespace N { ... }`
     Namespace(Namespace),
     /// A declared entity or an extension.
-    Entity(Entity),
+    Entity(Box<Entity>),
     /// A top-level exception.
     Exception(TopException),
     /// A trust-level capability ceiling.

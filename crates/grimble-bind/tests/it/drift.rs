@@ -159,7 +159,11 @@ fn message_of<'a>(b: &'a Binding, rule: &str) -> &'a str {
 fn acked_repo() -> Repo {
     let r = Repo::new();
     let acked = r
-        .ack(&["p/lib.rs::emit", "c/lib.rs::take"], false, Some("initial"))
+        .ack(
+            &["p/lib.rs::emit", "c/lib.rs::take"],
+            false,
+            Some("initial"),
+        )
         .unwrap();
     assert_eq!(acked.len(), 2, "the two units: {acked:?}");
     r
@@ -174,9 +178,16 @@ fn ack_records_both_units_and_a_second_ack_is_a_no_op_and_clean() {
     assert!(lock.entries.contains_key("c/lib.rs::take"));
     let b = r.bind();
     assert_eq!(drift(&b), Vec::<String>::new(), "{:#?}", b.findings);
-    assert!(!b.subjects.contains_key("SYS006"), "a flow binds no code, so SYS006 has no subject");
+    assert!(
+        !b.subjects.contains_key("SYS006"),
+        "a flow binds no code, so SYS006 has no subject"
+    );
     assert_eq!(b.subjects["SYS007"], 2);
-    assert!(r.ack(&["p/lib.rs::emit"], false, Some("why")).unwrap().is_empty());
+    assert!(
+        r.ack(&["p/lib.rs::emit"], false, Some("why"))
+            .unwrap()
+            .is_empty()
+    );
 }
 
 // frob:tests crates/grimble-bind/src/drift.rs::evaluate

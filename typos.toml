@@ -43,6 +43,10 @@ nd = "nd"          # short identifier in the board renderer
 ratatui = "ratatui" # the ratatui crate
 # Spellings that tests feed to the code on purpose (did-you-mean, unknown-key suggestions).
 retrys = "retrys"
+frist = "frist"          # unknown tutorial topic fed to the did-you-mean tests
+SELEKT = "SELEKT"        # unparsable SQL keyword in the SQL classifier tests
+invokation = "invokation" # misspelt verb fed to the did-you-mean tests
+extrac = "extrac"        # truncated verb fed to the did-you-mean tests
 provder = "provder"
 chekc = "chekc"
 projet = "projet"

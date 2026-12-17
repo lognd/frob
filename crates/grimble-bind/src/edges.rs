@@ -262,9 +262,7 @@ fn why_text(why: &str, a: &str, b: &str) -> String {
         "against-direction" => format!(
             "run against the direction of the flow between them (against-direction): its subject is `{b}`, so `{a}` may not name `{b}`; reverse the flow or remove the dependency"
         ),
-        _ => format!(
-            "with no flow `flow NAME : {a} calls|reads|writes {b}` (undeclared)"
-        ),
+        _ => format!("with no flow `flow NAME : {a} calls|reads|writes {b}` (undeclared)"),
     }
 }
 
@@ -300,7 +298,10 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         out.fire(
             RULE,
             Severity::Error,
-            format!("{n} edge(s) from `{a}` to `{b}` {}: {shown}", why_text(why, &a, &b)),
+            format!(
+                "{n} edge(s) from `{a}` to `{b}` {}: {shown}",
+                why_text(why, &a, &b)
+            ),
             &format!("edge/{a}->{b}"),
             site.as_deref().map(|f| (f, (0, 0))),
         );

@@ -183,7 +183,10 @@ pub(crate) fn lift(model: &Model, cx: &Cx<'_>, owners: &Owners) -> Vec<BindFindi
                 "flow `{flow}` joins them but its verb moves no data from {} to {} (data-against-verb)",
                 a.node, b.node
             ),
-            None => format!("node {} has no flow to node {} (undeclared)", a.node, b.node),
+            None => format!(
+                "node {} has no flow to node {} (undeclared)",
+                a.node, b.node
+            ),
         };
         out.push(BindFinding {
             rule: RULE,

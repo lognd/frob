@@ -71,11 +71,7 @@ pub fn unknown_tables(root: &toml::Value) -> Vec<String> {
     let Some(table) = root.as_table() else {
         return Vec::new();
     };
-    let mut out: Vec<String> = table
-        .keys()
-        .filter(|k| !is_known(k))
-        .cloned()
-        .collect();
+    let mut out: Vec<String> = table.keys().filter(|k| !is_known(k)).cloned().collect();
     out.sort();
     out
 }
@@ -142,9 +138,16 @@ mod tests {
     fn read_digest_ignores_tables_the_product_does_not_read() {
         let base = parse("[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 2\n");
         let pm_edit = parse("[check]\nbase = \"main\"\n[pm]\nx = 2\n[coh]\nmax_level_spread = 2\n");
-        let coh_edit = parse("[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 3\n");
-        assert_eq!(read_digest(&base, "grimble"), read_digest(&pm_edit, "grimble"));
-        assert_ne!(read_digest(&base, "grimble"), read_digest(&coh_edit, "grimble"));
+        let coh_edit =
+            parse("[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 3\n");
+        assert_eq!(
+            read_digest(&base, "grimble"),
+            read_digest(&pm_edit, "grimble")
+        );
+        assert_ne!(
+            read_digest(&base, "grimble"),
+            read_digest(&coh_edit, "grimble")
+        );
         assert_ne!(read_digest(&base, "frob"), read_digest(&pm_edit, "frob"));
     }
 

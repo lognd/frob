@@ -113,7 +113,8 @@ fn sys003_examines_a_singleton_clause_and_is_clean_on_a_good_one() {
 // frob:tests crates/grimble-bind/src/eval.rs::evaluate
 #[test]
 fn sys010_examines_a_claim_and_fires_without_evidence() {
-    let model = format!("{PLAIN}\nclaim c {{ never a flows to d; verified_by \"src/lib.rs::run\"; }}\n");
+    let model =
+        format!("{PLAIN}\nclaim c {{ never a flows to d; verified_by \"src/lib.rs::run\"; }}\n");
     let b = bind(&[
         ("design/m.grmb", &model),
         ("src/lib.rs", "pub fn run() {}\n"),

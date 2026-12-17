@@ -36,5 +36,5 @@ mod slop_report;
 mod stamp;
 mod status_ready;
 mod tokens;
-mod verbs;
 mod tutorial;
+mod verbs;

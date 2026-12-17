@@ -439,7 +439,11 @@ mod tests {
         let paths: Vec<_> = retired(dir.path()).into_iter().map(|o| o.path).collect();
         assert_eq!(
             paths,
-            ["grimble-baseline.toml", "frob-baseline.toml", "vmodel-baseline.toml"]
+            [
+                "grimble-baseline.toml",
+                "frob-baseline.toml",
+                "vmodel-baseline.toml"
+            ]
         );
         let ok = tree(&[("frob.toml", ""), ("frob-baseline.toml", "version = 2\n")]);
         assert!(retired(ok.path()).is_empty());

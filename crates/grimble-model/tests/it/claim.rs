@@ -64,7 +64,8 @@ fn bound_on_an_uncomputable_quantity_is_unresolved_with_the_reason() {
 #[test]
 fn a_proof_clause_is_removed_and_the_error_says_to_delete_it() {
     for rung in ["L1", "L2", "L5"] {
-        let text = format!("{NODES}{FLOWS}claim k {{\n  never c flows to a;\n  proof {rung};\n}}\n");
+        let text =
+            format!("{NODES}{FLOWS}claim k {{\n  never c flows to a;\n  proof {rung};\n}}\n");
         let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
         let found: Vec<_> = check_model(&model)
             .into_iter()

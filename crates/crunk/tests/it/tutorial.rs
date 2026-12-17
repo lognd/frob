@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use gob_cli::{fences, parse_page, run_for_test};
 use crunk::tutorial_cmd::TOPICS;
+use gob_cli::{fences, parse_page, run_for_test};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -17,7 +17,8 @@ fn root() -> PathBuf {
 #[test]
 fn every_page_passes_the_checker_and_nothing_is_skipped() {
     let cli = crunk::cli();
-    let known = gob_cli::tutorial_known(&cli, "crunk", &root(), BTreeSet::new()).expect("registries");
+    let known =
+        gob_cli::tutorial_known(&cli, "crunk", &root(), BTreeSet::new()).expect("registries");
     let files: Vec<(&str, &str)> = TOPICS.to_vec();
     let report = gob_cli::check_tutorial(&files, &known);
     assert!(report.problems.is_empty(), "{}", report.render());

@@ -89,9 +89,7 @@ fn an_accept_that_silences_a_use_is_clean() {
 #[test]
 fn an_accept_that_silences_nothing_is_cap009() {
     let b = bind_with(
-        &model(
-            "accept CAP001 for net.connect owner=lognd until=2999-01-01 because=\"legacy\";",
-        ),
+        &model("accept CAP001 for net.connect owner=lognd until=2999-01-01 because=\"legacy\";"),
         &[("src/w.rs", WRITE)],
     );
     assert_eq!(count(&b, "CAP009"), 1, "{:?}", b.findings);

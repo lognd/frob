@@ -172,7 +172,9 @@ fn is_bare_atom(a: &str) -> bool {
     a == "*"
         || (!a.is_empty()
             && a.split('.').all(|seg| {
-                seg.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                seg.chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
                     && seg.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             }))
 }

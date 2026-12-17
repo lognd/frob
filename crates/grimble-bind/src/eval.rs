@@ -236,7 +236,9 @@ pub fn sys004_inapplicable(model: &Model) -> Option<&'static str> {
             .plan
             .iter()
             .any(|p| p.clauses.iter().any(|c| c.role == Role::Realization));
-    (!has).then_some("the model has no node owns, contract shape or claim evidence selector to check for code")
+    (!has).then_some(
+        "the model has no node owns, contract shape or claim evidence selector to check for code",
+    )
 }
 
 /// Whether SYS004 checks this clause of `e` for code.
@@ -589,13 +591,11 @@ pub fn sys003_inapplicable(model: &Model, rel: &Relation) -> Option<&'static str
     let has = rel.operands > 0
         || !rel.dir_owns.is_empty()
         || model.entities.values().any(|e| {
-            e.clauses.iter().any(|c| {
-                matches!(c.role, Role::Shape | Role::Ref)
-            })
+            e.clauses
+                .iter()
+                .any(|c| matches!(c.role, Role::Shape | Role::Ref))
         });
-    (!has).then_some(
-        "the model has no operand, directive owner, shape or ref clause to examine",
-    )
+    (!has).then_some("the model has no operand, directive owner, shape or ref clause to examine")
 }
 
 /// Why SYS010 has no subject, or `None` when a claim that writes evidence and is not assumed exists.
@@ -932,8 +932,8 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
 pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
-        "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013",
-        "SYS014", "FLOW007", "CAP001", "CAP002", "CAP004",
+        "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
+        "FLOW007", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }

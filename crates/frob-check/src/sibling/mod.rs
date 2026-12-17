@@ -130,9 +130,7 @@ fn configured(root: &Path, product: &str, config: &str) -> bool {
         return root.join(config).is_file();
     }
     root.join("grimble.toml").is_file()
-        || grimble_models(root)
-            .iter()
-            .any(|m| root.join(m).is_file())
+        || grimble_models(root).iter().any(|m| root.join(m).is_file())
 }
 
 /// `digests` with the `frob.toml` entry replaced by a digest of only the tables `product` reads,
@@ -638,7 +636,11 @@ mod tests {
                 ("a.rs".to_owned(), "1".to_owned()),
             ]
             .into();
-            tree_key(&digests_for_sibling(dir.path(), product, &digests), "main", "d1")
+            tree_key(
+                &digests_for_sibling(dir.path(), product, &digests),
+                "main",
+                "d1",
+            )
         };
         let base = "# note\n[check]\nbase = \"main\"\n[pm]\nx = 1\n[coh]\nmax_level_spread = 2\n";
         let pm = "[check]\nbase = \"main\"\n[pm]\nx = 9\n[coh]\nmax_level_spread = 2\n";

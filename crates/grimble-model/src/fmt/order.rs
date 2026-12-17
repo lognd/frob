@@ -319,7 +319,10 @@ fn plan_place(p: &PlanItem) -> (u8, Shape, bool) {
         PlanItem::Step(x) => (sec::STEP, Shape::Path(x.target.segments.clone()), false),
         PlanItem::Scenario(x) => (
             sec::SCENARIO,
-            Shape::Scenario(x.realizes.first().map(crate::ast::RefPath::dotted), x.name.text.clone()),
+            Shape::Scenario(
+                x.realizes.first().map(crate::ast::RefPath::dotted),
+                x.name.text.clone(),
+            ),
             false,
         ),
         PlanItem::Impl(x) => (

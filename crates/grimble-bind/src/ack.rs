@@ -12,7 +12,9 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use gob_lock::{Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions, file_name};
+use gob_lock::{
+    Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions, file_name,
+};
 
 use crate::Binding;
 use crate::PRODUCT;

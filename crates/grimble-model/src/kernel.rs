@@ -212,7 +212,9 @@ fn direction_findings(
                 file: rec.file,
                 flow: name.clone(),
                 span,
-                message: format!("flow `{name}` {word} data from a foreign node and declares no `rate`"),
+                message: format!(
+                    "flow `{name}` {word} data from a foreign node and declares no `rate`"
+                ),
             });
         }
     }

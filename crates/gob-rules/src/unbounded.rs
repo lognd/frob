@@ -225,11 +225,16 @@ mod tests {
     #[test]
     fn the_old_spelling_and_a_bare_or_unknown_cause_are_refused() {
         let old = parse_atom("unknown-callee").unwrap().unwrap_err();
-        assert!(old.contains("was renamed to `unbounded-effect/<cause>`"), "{old}");
+        assert!(
+            old.contains("was renamed to `unbounded-effect/<cause>`"),
+            "{old}"
+        );
         assert!(old.contains("unbounded-effect/opaque-value"), "{old}");
         let bare = parse_atom("unbounded-effect").unwrap().unwrap_err();
         assert!(bare.contains("needs its cause"), "{bare}");
-        let bad = parse_atom("unbounded-effect/whatever").unwrap().unwrap_err();
+        let bad = parse_atom("unbounded-effect/whatever")
+            .unwrap()
+            .unwrap_err();
         assert!(bad.contains("names no cause"), "{bad}");
         assert_eq!(parse_atom("net.connect"), None);
         assert_eq!(parse_atom("unbounded-effects"), None);
@@ -241,7 +246,10 @@ mod tests {
             let m = refused_accept_message(atom).unwrap();
             assert!(m.contains("never acceptable"), "{m}");
         }
-        assert_eq!(refused_accept_message("unbounded-effect/opaque-value"), None);
+        assert_eq!(
+            refused_accept_message("unbounded-effect/opaque-value"),
+            None
+        );
         assert!(finding_note(Cause::ArbitraryExecution).contains("never parked"));
         assert_eq!(
             finding_note(Cause::BoundedCandidates),

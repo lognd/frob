@@ -34,7 +34,10 @@ pub enum ConfigError {
         at: Option<String>,
     },
     /// A top-level table of the host config that no product reads.
-    #[error("unknown table `[{table}]` in {}; no product reads it (check the spelling or delete it)", gob_path::Shown::with_home(path, None))]
+    #[error(
+        "unknown table `[{table}]` in {}; no product reads it (check the spelling or delete it)",
+        gob_path::Shown::with_home(path, None)
+    )]
     UnknownTable {
         /// The table name.
         table: String,

@@ -150,7 +150,15 @@ fn db_grants_take_table_and_engine_slots() {
         assert!(parse_errors(body).is_empty(), "{body}");
         assert!(mdl008(body).is_empty(), "{body}: {:?}", mdl008(body));
         let once = formatted(body);
-        assert!(once.contains(body.split(" because").next().unwrap().trim_start_matches("may ")), "{once}");
+        assert!(
+            once.contains(
+                body.split(" because")
+                    .next()
+                    .unwrap()
+                    .trim_start_matches("may ")
+            ),
+            "{once}"
+        );
     }
     for body in [
         "may db.query(engine=\"oracle\") because=\"x\";",

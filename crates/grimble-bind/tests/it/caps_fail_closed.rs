@@ -65,7 +65,8 @@ fn trusted_exempt_still_gates_an_unscanned_language() {
 // frob:tests crates/grimble-bind/src/model.rs::silenced_undecided
 #[test]
 fn an_accept_needs_its_reason_code() {
-    let with = "accept CAP001 for * owner=lognd until=2999-01-01 because=\"x\" reason=\"no-detector\";";
+    let with =
+        "accept CAP001 for * owner=lognd until=2999-01-01 because=\"x\" reason=\"no-detector\";";
     assert!(nodet(&bind(Unknowns::Error, "trusted", with)).is_empty());
     let without = "accept CAP001 for * owner=lognd until=2999-01-01 because=\"x\";";
     assert_eq!(

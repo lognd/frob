@@ -20,20 +20,23 @@ impl Parser<'_> {
             let glued = !matches!((prev, &t.tok), (Some(Tok::Ident(w)), Tok::P(Punct::LParen)) if w == "only")
                 && matches!(
                     (prev, &t.tok),
-                    (None, _)
-                        | (
-                            _,
-                            Tok::P(
-                                Punct::Comma
-                                    | Punct::Semi
-                                    | Punct::RParen
-                                    | Punct::Dot
-                                    | Punct::ColonColon
-                                    | Punct::Eq
-                                    | Punct::LParen
-                            )
+                    (
+                        None | Some(Tok::P(
+                            Punct::LParen | Punct::Dot | Punct::ColonColon | Punct::Eq
+                        )),
+                        _
+                    ) | (
+                        _,
+                        Tok::P(
+                            Punct::Comma
+                                | Punct::Semi
+                                | Punct::RParen
+                                | Punct::Dot
+                                | Punct::ColonColon
+                                | Punct::Eq
+                                | Punct::LParen
                         )
-                        | (Some(Tok::P(Punct::LParen | Punct::Dot | Punct::ColonColon | Punct::Eq)), _)
+                    )
                 );
             if !glued {
                 out.push(' ');
@@ -45,7 +48,12 @@ impl Parser<'_> {
     }
 
     /// The clause for the tokens from `from` to the cursor, refused later by check.
-    pub(super) fn unbuilt(&self, from: usize, word: &'static str, slice: &'static str) -> ClauseKind {
+    pub(super) fn unbuilt(
+        &self,
+        from: usize,
+        word: &'static str,
+        slice: &'static str,
+    ) -> ClauseKind {
         ClauseKind::Unbuilt(Unbuilt {
             word,
             slice,
@@ -134,7 +142,11 @@ impl Parser<'_> {
 
     /// The sentence clauses that start with a name: `A depends on B only via C`, `G survives ...`,
     /// and the removed `A reaches B` and `N uses A only via U` (cursor on the first name).
-    pub(super) fn relation_clause(&mut self, word: &str, from: usize) -> PResult<Option<ClauseKind>> {
+    pub(super) fn relation_clause(
+        &mut self,
+        word: &str,
+        from: usize,
+    ) -> PResult<Option<ClauseKind>> {
         let Tok::Ident(second) = self.peek_n(1).tok.clone() else {
             return Ok(None);
         };
@@ -190,7 +202,10 @@ impl Parser<'_> {
         self.bump();
         let part = self.any_ident("`outage`, `sends` or `returns`")?;
         if !matches!(part.text.as_str(), "outage" | "sends" | "returns") {
-            return fail(part.span, "a verified part is `outage`, `sends` or `returns`");
+            return fail(
+                part.span,
+                "a verified part is `outage`, `sends` or `returns`",
+            );
         }
         self.key_vals()?;
         Ok(self.unbuilt(from, "verified_by for", "L18"))

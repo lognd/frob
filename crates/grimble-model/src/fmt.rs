@@ -71,7 +71,11 @@ struct Printer<'a> {
 /// The canonical one-line text of a ceiling item.
 fn ceiling_text(c: &crate::ast::Ceiling) -> String {
     let atoms: Vec<String> = c.forbids.iter().map(crate::ast::Atom::written).collect();
-    format!("ceiling {} {{ never uses {}; }}", c.level.text, atoms.join(", "))
+    format!(
+        "ceiling {} {{ never uses {}; }}",
+        c.level.text,
+        atoms.join(", ")
+    )
 }
 
 /// Wraps `line` after `|`, `&` or `,` (outside strings) so no line passes [`WRAP_COLUMN`].

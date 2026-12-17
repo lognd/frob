@@ -17,7 +17,7 @@ mod serve_tools;
 mod shrink;
 mod status;
 mod summary;
+mod tutorial;
 mod verbs;
 mod vet;
 mod vmodel_status;
-mod tutorial;

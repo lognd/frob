@@ -48,9 +48,9 @@ pub struct BaselinePruneData {
 
 /// A ticket handle as the ledger writes it: `~` and at least four letters or digits.
 fn is_handle(ticket: &str) -> bool {
-    ticket.strip_prefix('~').is_some_and(|rest| {
-        rest.len() >= 4 && rest.bytes().all(|b| b.is_ascii_alphanumeric())
-    })
+    ticket
+        .strip_prefix('~')
+        .is_some_and(|rest| rest.len() >= 4 && rest.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
 /// The baseline text at `root`, `None` when the file is absent; a link or an oversized file is refused.
@@ -190,10 +190,10 @@ macro_rules! baseline_verbs {
         /// Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket.
         #[derive(Debug, Clone, Default, gob_cli::Command)]
         #[command(
-            verb = "baseline adopt",
-            product = $product,
-            exits(ok, refused, usage, internal)
-        )]
+                    verb = "baseline adopt",
+                    product = $product,
+                    exits(ok, refused, usage, internal)
+                )]
         pub struct BaselineAdopt {
             rule: String,
             reason: String,
@@ -203,11 +203,11 @@ macro_rules! baseline_verbs {
         /// Remove baseline keys whose finding no longer occurs, judged by one full unscoped check.
         #[derive(Debug, Clone, Default, gob_cli::Command)]
         #[command(
-            verb = "baseline prune",
-            product = $product,
-            idempotent = true,
-            exits(ok, refused, usage, internal)
-        )]
+                    verb = "baseline prune",
+                    product = $product,
+                    idempotent = true,
+                    exits(ok, refused, usage, internal)
+                )]
         pub struct BaselinePrune;
 
         impl Command for BaselineAdopt {

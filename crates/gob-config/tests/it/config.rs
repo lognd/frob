@@ -374,14 +374,21 @@ struct CheckLike {
 #[test]
 fn grimble_reads_its_tables_from_frob_toml() {
     let dir = tempfile::tempdir().unwrap();
-    write(&dir, "[check]\nfail_on = \"warning\"\n[grimble]\nmodels = [\"a\"]\n");
+    write(
+        &dir,
+        "[check]\nfail_on = \"warning\"\n[grimble]\nmodels = [\"a\"]\n",
+    );
     let doc = gob_config::ConfigDocument::read(dir.path(), "grimble").unwrap();
     assert_eq!(doc.file(), dir.path().join("frob.toml"));
     assert_eq!(doc.table::<CheckLike>().unwrap().value.fail_on, "warning");
     assert!(doc.raw("grimble.models").is_some());
     // Standalone grimble keeps its own file.
     let solo = tempfile::tempdir().unwrap();
-    std::fs::write(solo.path().join("grimble.toml"), "[check]\nfail_on = \"info\"\n").unwrap();
+    std::fs::write(
+        solo.path().join("grimble.toml"),
+        "[check]\nfail_on = \"info\"\n",
+    )
+    .unwrap();
     let doc = gob_config::ConfigDocument::read(solo.path(), "grimble").unwrap();
     assert_eq!(doc.file(), solo.path().join("grimble.toml"));
 }
@@ -398,7 +405,10 @@ fn second_config_file_is_an_error() {
         assert!(matches!(err, ConfigError::OldFile { .. }), "{err}");
         let text = err.to_string();
         assert!(text.starts_with("E-CONFIG-OLD-FILE:"), "{text}");
-        assert!(text.contains("grimble.toml") && text.contains("owners.toml"), "{text}");
+        assert!(
+            text.contains("grimble.toml") && text.contains("owners.toml"),
+            "{text}"
+        );
     }
     assert!(load::<CheckLike>(dir.path(), "frob").is_err());
 }
@@ -412,9 +422,15 @@ fn check_product_table_overrides_and_appends() {
         "[check]\nfail_on = \"error\"\nexclude = [\"a\"]\n[check.grimble]\nfail_on = \"warning\"\nexclude_also = [\"b\"]\n[check.frob]\nexclude_also = [\"c\"]\n",
     );
     let g = load::<CheckLike>(dir.path(), "grimble").unwrap().value;
-    assert_eq!((g.fail_on.as_str(), g.exclude), ("warning", vec!["a".to_owned(), "b".to_owned()]));
+    assert_eq!(
+        (g.fail_on.as_str(), g.exclude),
+        ("warning", vec!["a".to_owned(), "b".to_owned()])
+    );
     let f = load::<CheckLike>(dir.path(), "frob").unwrap().value;
-    assert_eq!((f.fail_on.as_str(), f.exclude), ("error", vec!["a".to_owned(), "c".to_owned()]));
+    assert_eq!(
+        (f.fail_on.as_str(), f.exclude),
+        ("error", vec!["a".to_owned(), "c".to_owned()])
+    );
     // An unknown key in the product's own override is an unknown `[check]` key.
     write(&dir, "[check.frob]\nexclude_alsoo = [\"c\"]\n");
     assert!(matches!(
@@ -451,7 +467,10 @@ fn table_names_are_unique_across_products() {
         }
         let top = t.table.split('.').next().unwrap().to_owned();
         if let Some(prev) = owner.insert(top.clone(), t.product.clone()) {
-            assert_eq!(prev, t.product, "table `{top}` is registered by two products");
+            assert_eq!(
+                prev, t.product,
+                "table `{top}` is registered by two products"
+            );
         }
     }
 }

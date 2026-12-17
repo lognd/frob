@@ -892,3 +892,27 @@ skip = "writes a tracker-key alias event onto a ticket and needs a ticket and ke
 
 [scenario."frob ticket usage"]
 skip = "appends a token-usage audit event and needs token counts; the cost is a single ledger write"
+
+[scenario."frob stale"]
+skip = "reports stale pins from the repository lock and is read-only, but its cost is that of a lock read plus a digest pass already covered by `frob check`"
+
+[scenario."frob tutorial"]
+skip = "prints a bundled tutorial topic and does no repository work; the cost is a string print"
+
+[scenario."grimble tutorial"]
+skip = "prints a bundled tutorial topic and does no repository work; the cost is a string print"
+
+[scenario."crunk tutorial"]
+skip = "prints a bundled tutorial topic and does no repository work; the cost is a string print"
+
+[scenario."grimble baseline adopt"]
+skip = "rewrites frob-baseline.toml and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture"
+
+[scenario."grimble baseline prune"]
+skip = "rewrites frob-baseline.toml after one full grimble check, so it mutates the repo fixture and its cost is that of `grimble check`"
+
+[scenario."crunk baseline adopt"]
+skip = "rewrites the baseline and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture"
+
+[scenario."crunk baseline prune"]
+skip = "rewrites the baseline after one full crunk check, so it mutates the repo fixture and its cost is that of `crunk check`"

@@ -479,7 +479,11 @@ fn subject_text_is_ignored_when_matching() {
     assert!(growth(&b, &c).is_empty(), "a subject edit is not growth");
     assert_eq!(b.rules["CRN001"].subjects[KEY_B], "other spacing");
     // a bare key with no subject text is read too
-    assert!(Baseline::parse(&two_tools()).unwrap().covers_key("PM009", KEY_A));
+    assert!(
+        Baseline::parse(&two_tools())
+            .unwrap()
+            .covers_key("PM009", KEY_A)
+    );
 }
 
 #[test]
@@ -542,5 +546,8 @@ fn base001_growth_still_fails() {
     );
     let head = Baseline::parse(&grown).unwrap();
     let g = growth(&base, &head);
-    assert_eq!((g.len(), g[0].tool.as_str(), g[0].added.len()), (1, "crunk", 1));
+    assert_eq!(
+        (g.len(), g[0].tool.as_str(), g[0].added.len()),
+        (1, "crunk", 1)
+    );
 }

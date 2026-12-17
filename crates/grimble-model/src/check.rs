@@ -16,9 +16,9 @@ use gob_text::{FileInterner, Span as TextSpan, TextRange};
 use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
-    ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus, FlowLabel,
-    Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity, RefPath, Sel,
-    Value,
+    ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
+    FlowLabel, Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity,
+    RefPath, Sel, Value,
 };
 use crate::claim::Verdict;
 use crate::fold::{LABELS, TRUST_LEVELS};
@@ -1750,7 +1750,14 @@ impl<'a> Checker<'a> {
             EntityKind::Contract => &[("shape", &["shape"])],
             EntityKind::Claim => &[(
                 "what",
-                &["noflow", "reach", "depends", "never", "assumed statement", "bound"],
+                &[
+                    "noflow",
+                    "reach",
+                    "depends",
+                    "never",
+                    "assumed statement",
+                    "bound",
+                ],
             )],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
@@ -1827,7 +1834,11 @@ impl<'a> Checker<'a> {
             let exempt_misplaced = key == "exempt"
                 && matches!(c.kind, ClauseKind::Excuse(_)) != (e.kind == EntityKind::Template);
             if let Some(slice) = unbuilt_placement(e.kind, &c.kind) {
-                let what = format!("`{}` on a {}", clause_written_key(&c.kind), e.kind.keyword());
+                let what = format!(
+                    "`{}` on a {}",
+                    clause_written_key(&c.kind),
+                    e.kind.keyword()
+                );
                 self.not_built(rec.file, c.span, &what, slice, anchor);
                 continue;
             }
@@ -2186,6 +2197,58 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+    /// A `bound METRIC TARGET <= Q` claim: resolve the target, check the metric and its unit.
+    fn bound_claim(
+        &mut self,
+        rec: &EntityRec<'_>,
+        parts: (&Ident, &RefPath, &Quantity),
+        anchor: &str,
+    ) {
+        let (metric, target, limit) = parts;
+        self.resolve_kind(
+            (rec.file, &rec.ctx),
+            target,
+            &[EntityKind::Node, EntityKind::Flow],
+            "MDL006",
+            anchor,
+        );
+        if crate::keywords::UNBUILT_BOUND_METRICS.contains(&metric.text.as_str()) {
+            self.not_built(
+                rec.file,
+                metric.span,
+                &format!("`bound {}`", metric.text),
+                "L11",
+                anchor,
+            );
+            return;
+        }
+        let want = match metric.text.as_str() {
+            "age" | "latency" => Some(Dim::Time),
+            "rate" => Some(Dim::Rate),
+            "size" => Some(Dim::Size),
+            _ => None,
+        };
+        match want {
+            Some(d) => {
+                self.quantity(rec, limit, d, &format!("`bound {}`", metric.text), anchor);
+            }
+            None => self.raise(
+                "MDL009",
+                None,
+                rec.file,
+                metric.span,
+                format!(
+                    "`{}` is not a metric (age, rate, latency, size)",
+                    metric.text
+                ),
+                anchor,
+            ),
+        }
+        let v = crate::claim::bound_verdict(&metric.text, target);
+        self.claim_verdict(rec, metric.span, &v, anchor);
+    }
+
+    // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) | ClaimWhat::Depends(a, b) => {
@@ -2252,49 +2315,7 @@ impl<'a> Checker<'a> {
                 metric,
                 target,
                 limit,
-            } => {
-                self.resolve_kind(
-                    (rec.file, &rec.ctx),
-                    target,
-                    &[EntityKind::Node, EntityKind::Flow],
-                    "MDL006",
-                    anchor,
-                );
-                if crate::keywords::UNBUILT_BOUND_METRICS.contains(&metric.text.as_str()) {
-                    self.not_built(
-                        rec.file,
-                        metric.span,
-                        &format!("`bound {}`", metric.text),
-                        "L11",
-                        anchor,
-                    );
-                    return;
-                }
-                let want = match metric.text.as_str() {
-                    "age" | "latency" => Some(Dim::Time),
-                    "rate" => Some(Dim::Rate),
-                    "size" => Some(Dim::Size),
-                    _ => None,
-                };
-                match want {
-                    Some(d) => {
-                        self.quantity(rec, limit, d, &format!("`bound {}`", metric.text), anchor);
-                    }
-                    None => self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        metric.span,
-                        format!(
-                            "`{}` is not a metric (age, rate, latency, size)",
-                            metric.text
-                        ),
-                        anchor,
-                    ),
-                }
-                let v = crate::claim::bound_verdict(&metric.text, target);
-                self.claim_verdict(rec, metric.span, &v, anchor);
-            }
+            } => self.bound_claim(rec, (metric, target, limit), anchor),
         }
     }
 

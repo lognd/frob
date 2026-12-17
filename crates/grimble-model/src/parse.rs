@@ -16,10 +16,10 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept, GrantSlot, Header, Ident,
-    Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile,
-    Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException,
-    Value, VersionHeader, Versioning,
+    ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept,
+    GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind,
+    Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse,
+    TopException, Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -834,7 +834,7 @@ impl Parser<'_> {
         let r = match word.as_str() {
             "include" | "use" => self.include().map(Item::Include),
             "namespace" => self.namespace().map(Item::Namespace),
-            "extend" => self.extend().map(Item::Entity),
+            "extend" => self.extend().map(|e| Item::Entity(Box::new(e))),
             w if crate::plan::PLAN_HEADS.contains(&w) => {
                 self.plan_item(w).map(|p| Item::Plan(Box::new(p)))
             }
@@ -848,9 +848,11 @@ impl Parser<'_> {
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",
             ),
-            "artifact" | "decision" => self.entity(EntityKind::Vmodel).map(Item::Entity),
+            "artifact" | "decision" => self
+                .entity(EntityKind::Vmodel)
+                .map(|e| Item::Entity(Box::new(e))),
             w => match EntityKind::from_keyword(w) {
-                Some(k) => self.entity(k).map(Item::Entity),
+                Some(k) => self.entity(k).map(|e| Item::Entity(Box::new(e))),
                 None => fail(start, format!("unexpected `{w}`, expected an item")),
             },
         };
@@ -983,7 +985,8 @@ impl Parser<'_> {
         self.expect_p(Punct::LBrace)?;
         let mut forbids = Vec::new();
         while !self.at_p(Punct::RBrace) && !self.at_eof() {
-            if !(self.at_kw("never") && matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "uses")) {
+            if !(self.at_kw("never") && matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "uses"))
+            {
                 return self.unexpected("`never uses ATOM;`");
             }
             self.bump();
@@ -1047,7 +1050,10 @@ impl Parser<'_> {
         };
         let mut attrs = self.exception_scope()?;
         let keys = self.key_vals()?;
-        if let Some(k) = keys.iter().find(|k| matches!(k.key.text.as_str(), "atom" | "at")) {
+        if let Some(k) = keys
+            .iter()
+            .find(|k| matches!(k.key.text.as_str(), "atom" | "at"))
+        {
             return fail(
                 k.key.span,
                 format!(
@@ -1334,7 +1340,10 @@ impl Parser<'_> {
                 self.bump();
                 let next = self.peek().clone();
                 if matches!(&next.tok, Tok::Ident(n) if n == "from" || n == "to") {
-                    return fail(next.span, crate::keywords::flow_verb_message(w).unwrap_or_default());
+                    return fail(
+                        next.span,
+                        crate::keywords::flow_verb_message(w).unwrap_or_default(),
+                    );
                 }
                 return Ok(verb);
             }
@@ -1470,8 +1479,7 @@ impl Parser<'_> {
             "versioning" => ClauseKind::Versioning(Versioning {
                 attrs: self.versioning_keys()?,
             }),
-            "never"
-                if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows" || n == "depends") =>
+            "never" if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows" || n == "depends") =>
             {
                 let a = self.ref_path("a node name")?;
                 let depends = self.at_kw("depends");

@@ -111,7 +111,11 @@ fn unpinned_allows_a_fixed_advisory() {
 
 #[test]
 fn unpinned_blocks_an_unfixed_advisory() {
-    let bad = vet_command("cargo add deadcrate", &allowing(&["deadcrate"]), &snapshot());
+    let bad = vet_command(
+        "cargo add deadcrate",
+        &allowing(&["deadcrate"]),
+        &snapshot(),
+    );
     assert_eq!(bad.errors(), 1);
 }
 

@@ -79,7 +79,8 @@ fn a_derived_core_to_adc_pair_with_only_the_reverse_flow_fires_once() {
         fired[0].message
     );
     assert!(
-        fired[0].message.contains("from core to adc") && fired[0].message.contains("data-against-verb"),
+        fired[0].message.contains("from core to adc")
+            && fired[0].message.contains("data-against-verb"),
         "{}",
         fired[0].message
     );

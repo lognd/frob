@@ -49,8 +49,14 @@ fn an_arrow_in_a_flow_head_is_refused_with_a_fix_line() {
 fn the_old_flow_and_claim_spellings_are_refused_with_a_fix_line() {
     for (body, needle) in [
         ("flow f : a writes b { label Public; }", "sends"),
-        ("flow f : a writes b { sends Public; producer \"x\"; }", "derived"),
-        ("flow f : a writes b { sends Public; consumer \"x\"; }", "derived"),
+        (
+            "flow f : a writes b { sends Public; producer \"x\"; }",
+            "derived",
+        ),
+        (
+            "flow f : a writes b { sends Public; consumer \"x\"; }",
+            "derived",
+        ),
         ("claim c { noflow a -> b; }", "never a flows to b"),
         ("claim c { reach a -> b; }", "flows to"),
         ("flow f : a depends b { sends Public; }", "calls"),

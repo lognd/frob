@@ -336,7 +336,11 @@ impl Baseline {
     /// # Errors
     /// [`BaselineError::UnknownRule`] for the first such table.
     // frob:ticket 01MA27TGQY908Q8T0XX4RM54J3
-    pub fn check_known(&self, tool: &str, known: impl Fn(&str) -> bool) -> Result<(), BaselineError> {
+    pub fn check_known(
+        &self,
+        tool: &str,
+        known: impl Fn(&str) -> bool,
+    ) -> Result<(), BaselineError> {
         match self
             .rules
             .iter()

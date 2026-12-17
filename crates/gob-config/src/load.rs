@@ -255,10 +255,7 @@ fn build<T: ConfigTable>(
 /// (config-consolidation.md 4.1). Every product's sub-table is checked for shape, so a typo in
 /// another product's override is an error for everyone; only `product`'s is applied.
 // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
-fn apply_check_product(
-    merged: &mut toml::Table,
-    product: Option<&str>,
-) -> Result<(), ConfigError> {
+fn apply_check_product(merged: &mut toml::Table, product: Option<&str>) -> Result<(), ConfigError> {
     let invalid = |message: String| ConfigError::Invalid {
         table: "check".to_owned(),
         message,

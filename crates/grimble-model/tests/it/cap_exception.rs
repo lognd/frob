@@ -110,9 +110,8 @@ fn an_accept_with_neither_exit_is_a_permanent_acceptance_and_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn a_malformed_ticket_exit_is_an_error() {
-    let got = exception_findings(
-        "accept CAP001 for clock owner=lognd ticket=\"T-12\" because=\"x\";",
-    );
+    let got =
+        exception_findings("accept CAP001 for clock owner=lognd ticket=\"T-12\" because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("ticket"), "{got:?}");
 }

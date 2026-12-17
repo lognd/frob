@@ -468,12 +468,10 @@ fn javascript_dynamic_forms_are_reported_and_decoys_are_clean() {
     );
     all_clean(
         "src/x.js",
-        &[
-            (
-                "local object with exec",
-                "const o = { exec(x) { return x; } };\nfunction go(x) { o.exec(x); }\n",
-            ),
-        ],
+        &[(
+            "local object with exec",
+            "const o = { exec(x) { return x; } };\nfunction go(x) { o.exec(x); }\n",
+        )],
     );
     all_opaque_call(
         "src/x.js",
