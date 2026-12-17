@@ -169,14 +169,20 @@ fn an_actor_goal_is_no_plan005_subject_and_a_map_entry_is_a_plan006_subject() {
 
 // frob:tests crates/grimble-bind/src/plan.rs::covering_evidence
 #[test]
-fn impl_evidence_no_longer_covers_a_scenario_arm() {
+fn impl_arm_evidence_moves_the_arm_obligation_to_the_impl() {
     let spec = Spec {
         imp: DECLINED,
         ..Spec::default()
     };
     let f = spec.findings();
+    // Language v3: the arm is the impl's obligation once an impl writes arm evidence; the
+    // scenario no longer owes it, and the impl still owes the outcome it does not cover.
     assert!(
-        has(&f, "PLAN006", "scenario/s.sc", "pays.declined"),
+        !has(&f, "PLAN006", "scenario/s.sc", "pays.declined"),
+        "{f:?}"
+    );
+    assert!(
+        has(&f, "PLAN006", "impl/s.sc.system.pays", "pays.ok"),
         "{f:?}"
     );
 }

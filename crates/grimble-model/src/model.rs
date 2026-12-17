@@ -145,6 +145,9 @@ pub struct ModelFiles {
     /// `[grimble] reach = "component"`: a cited test must reach the impl it is cited for (VMOD018).
     // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
     pub component_reach: bool,
+    /// `[grimble] composition`: a failing leaf with no evidence of its own is covered when every arm on it has unit evidence (language-v3-exploration.md 9). Off makes every leaf of a scenario that writes terminal evidence owe its own (PLAN062).
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    pub composition_off: bool,
 }
 
 impl ModelFiles {
@@ -210,6 +213,14 @@ impl ModelFiles {
     #[must_use]
     pub fn with_component_reach(mut self, on: bool) -> Self {
         self.component_reach = on;
+        self
+    }
+
+    /// Sets `[grimble] composition`; `false` makes every leaf owe evidence (PLAN062).
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    #[must_use]
+    pub fn with_composition(mut self, on: bool) -> Self {
+        self.composition_off = !on;
         self
     }
 

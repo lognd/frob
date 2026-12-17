@@ -447,6 +447,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         graph: &graph,
         writes: graph_built.then_some(&out.writes),
         component: input.model.component_reach,
+        composition: !input.model.composition_off,
     };
     for (anchor, items) in plan::evidence_items(&model, &rel, reach) {
         if let Some(fields) = plan.fields.get_mut(&anchor) {

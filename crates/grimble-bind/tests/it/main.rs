@@ -44,6 +44,7 @@ mod evidence_counts;
 mod grant_ack;
 mod grants;
 mod identical_files_owned;
+mod lang_v3_rules;
 mod ledger_guard;
 mod noflow_item;
 mod outcome;

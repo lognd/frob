@@ -254,6 +254,7 @@ pub const DEFAULT_MODEL_ROOT: &str = "design/model.grmb";
 
 /// The `[grimble]` table: model roots and binding policy (grmb-spec 3, binding.md 6).
 #[derive(Debug, Clone, PartialEq, Eq, ConfigTable)]
+#[allow(clippy::struct_excessive_bools)] // one bool per config switch; the table is a flat key list
 #[config(table = "grimble", materialize)]
 pub struct GrimbleTable {
     /// Root `.grmb` files, one independent model each; only files reachable from them through
@@ -309,6 +310,10 @@ pub struct GrimbleTable {
     // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
     #[config(default = "off".to_owned())]
     pub reach: String,
+    /// Composition of path evidence (language-v3-exploration.md 9): when true (default) a failing leaf of a scenario that writes evidence on its terminals needs none of its own while every arm on it has unit evidence, except under `critical`; false makes every leaf owe its own (PLAN072).
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    #[config(default = true)]
+    pub composition: bool,
 }
 
 /// The environment variable that turns the `DUP005` scan on without editing `grimble.toml`.

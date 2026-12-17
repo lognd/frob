@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use grimble_model::plan_index::{ClauseFor, PlanClause, PlanEdge, PlanNode, PlanWaypoint};
 use serde_json::{Map, Value, json};
 
+mod v3;
+
 use crate::evidence::{CallIndex, Component, Reach, Repeat, Writes};
 use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
@@ -165,9 +167,10 @@ impl<'a> Cx<'a> {
             .collect()
     }
 
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
     fn own_verified(&self, n: &PlanNode, hi: bool) -> bool {
         let ev = Self::evidence(n);
-        !ev.is_empty() && ev.iter().all(|a| self.ok_evidence(a, hi))
+        counts_own_evidence(n) && ev.iter().all(|a| self.ok_evidence(a, hi))
     }
 
     fn bound(&self, n: &PlanNode, hi: bool) -> bool {
@@ -608,6 +611,23 @@ impl Ob {
     }
 }
 
+// frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+/// Whether `n` writes a `verified_by` that counts as its own evidence: for a scenario, evidence on an
+/// `end err` terminal is the evidence of that path alone and does not (language-v3-exploration.md 9).
+fn counts_own_evidence(n: &PlanNode) -> bool {
+    n.clauses
+        .iter()
+        .any(|c| c.realization_kind.is_none() && !v3::on_err_leaf(n, c))
+}
+
+// frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+/// Whether a clause of the scenario `n` is written in its body, not on a terminal.
+fn scenario_level_evidence(n: &PlanNode) -> bool {
+    n.clauses
+        .iter()
+        .any(|c| c.realization_kind.is_none() && c.leaf.is_none())
+}
+
 /// PLAN005 for `n` when it has no own evidence at `lo`; undecided when `hi` would have some.
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
@@ -619,12 +639,17 @@ fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
     if cx.own_verified(n, false) {
         return None;
     }
+    let hint = if n.kind == "scenario" && !Cx::evidence(n).is_empty() && !counts_own_evidence(n) {
+        "; evidence on an end err terminal is that path's alone, put one on the end ok terminal"
+    } else {
+        ""
+    };
     let mut ob = Ob::new(
         "PLAN005",
         "unverified",
         n,
         format!(
-            "{} has no resolving verified_by{}",
+            "{} has no resolving verified_by{hint}{}",
             n.name,
             why_not_counting(cx, &Cx::evidence(n))
         ),
@@ -661,6 +686,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
                     ));
                 }
                 out.extend(goal_unverified(cx, n));
+                out.extend(v3::survives_obs(n));
             }
             "scenario" => {
                 for step in &n.uses {
@@ -676,10 +702,13 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
                 out.extend(unverified(cx, n));
                 out.extend(uncovered_pair_obs(cx, n));
                 out.extend(unbound_pair_obs(cx, n));
+                out.extend(v3::leaf_obs(cx, n));
             }
+            "actor" => out.extend(v3::never_uses_obs(cx, n)),
             "impl" | "page" => {
                 if n.kind == "impl" {
                     out.extend(unbound_pair_obs(cx, n));
+                    out.extend(v3::impl_arm_obs(cx, n));
                 }
                 let real: Vec<&str> = Cx::realizations(n).collect();
                 if n.whole_sorry {
@@ -1538,6 +1567,10 @@ fn waypoint_not_evidence(cx: &Cx<'_>, w: &PlanWaypoint) -> Vec<Ob> {
 fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
     for c in &n.collected {
+        // an impl that writes per-arm evidence owns the arms of its step: the obligation moved there
+        if v3::arms_owned_by_impl(cx, &c.step) {
+            continue;
+        }
         let ev = covering_evidence(&n.clauses, &c.step, &c.variant);
         if ev.iter().any(|a| cx.ok_evidence(a, false)) {
             continue;
@@ -1815,12 +1848,24 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
         match n.kind {
             "goal" if n.leaf => {
                 *out.subjects.entry("PLAN001").or_default() += 1;
+                if !n.survives.is_empty() || !n.survives_unresolved.is_empty() {
+                    *out.subjects.entry("PLAN073").or_default() +=
+                        n.survives.len() + n.survives_unresolved.len();
+                }
                 if owes_own_evidence(n) || evidence > 0 {
                     *out.subjects.entry("PLAN005").or_default() += 1;
                 }
             }
+            "actor" if !n.never_uses.is_empty() || !n.never_uses_unresolved.is_empty() => {
+                *out.subjects.entry("PLAN071").or_default() += n.never_uses.len();
+                *out.subjects.entry("PLAN073").or_default() +=
+                    n.never_uses.len() + n.never_uses_unresolved.len();
+            }
             "scenario" => {
                 *out.subjects.entry("PLAN003").or_default() += n.uses.len();
+                if n.leaves.iter().any(|l| !l.evidence.is_empty()) {
+                    *out.subjects.entry("PLAN072").or_default() += n.leaves.len();
+                }
                 *out.subjects.entry("PLAN006").or_default() += n.collected.len();
                 *out.subjects.entry("PLAN005").or_default() += 1;
                 *out.subjects.entry("PLAN002").or_default() += 1;

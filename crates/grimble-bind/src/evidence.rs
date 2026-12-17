@@ -225,6 +225,9 @@ pub struct Reach<'a> {
     /// `[grimble] reach = "component"`: a cited test must reach the impl it is cited for (VMOD018).
     // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
     pub component: bool,
+    /// `[grimble] composition`: a failing leaf with no evidence of its own is covered when its arms have unit evidence (PLAN072).
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    pub composition: bool,
 }
 
 /// Whether the reach of an impl may change state (evidence-strength.md 5, the derived `critical` of `idempotent`).
@@ -841,6 +844,7 @@ mod tests {
             graph: &graph,
             writes: None,
             component: false,
+            composition: true,
         };
         assert_eq!(
             reach.repeats("t.py::test_a", "m.py::charge"),

@@ -30,6 +30,23 @@ pub struct PlanClause {
     pub pair: Option<ClauseFor>,
     /// The whole clause span.
     pub span: Span,
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    /// Scenario: the index into [`PlanNode::leaves`] of the terminal this clause is written on (`end ok verified_by ...`); `None` for a clause of the scenario body.
+    pub leaf: Option<usize>,
+}
+
+/// One terminal of a scenario: a leaf of the arm tree, which is one path (language-v3-exploration.md 9).
+// frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlanLeaf {
+    /// `ok` or `err(variant)`.
+    pub terminal: String,
+    /// The terminal is `end ok`.
+    pub ok: bool,
+    /// The span of the chain that ends here.
+    pub span: Span,
+    /// Anchors of the `verified_by` clauses written on this terminal (planned rows excluded).
+    pub evidence: Vec<String>,
 }
 
 /// What the `for` of a `verified_by` names (evidence-strength.md 3).
@@ -137,6 +154,19 @@ pub struct PlanNode {
     pub collected: Vec<CollectedPair>,
     /// Scenario: steps used directly, in order of first use.
     pub uses: Vec<String>,
+    // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+    /// Scenario: a chain of it ends in `sorry`, so its paths are not all known.
+    pub chain_sorry: bool,
+    /// Scenario: its terminals in written order, each with the evidence written on it.
+    pub leaves: Vec<PlanLeaf>,
+    /// Actor: anchors of the steps `never uses` forbids.
+    pub never_uses: Vec<String>,
+    /// Actor: `never uses` references that name no step, as written.
+    pub never_uses_unresolved: Vec<String>,
+    /// Goal leaf: anchors of the outage units `survives` names (an actor or a node).
+    pub survives: Vec<String>,
+    /// Goal leaf: `survives` references that name no actor or node, as written.
+    pub survives_unresolved: Vec<String>,
     /// Scenario: the patterns of its match and handle arms, in written order.
     pub arms: Vec<String>,
     /// Scenario: scenarios included.
@@ -350,6 +380,7 @@ fn plan_clauses(
                     sel: r.sel.clone(),
                     pair: None,
                     span: c.span,
+                    leaf: None,
                 });
                 real += 1;
             }
@@ -370,6 +401,7 @@ fn plan_clauses(
                         .map(|p| ClauseFor::Pair(p.written()))
                         .or_else(|| v.idempotent.map(|_| ClauseFor::Idempotent)),
                     span: c.span,
+                    leaf: None,
                 });
                 ver += 1;
             }
@@ -390,6 +422,8 @@ struct Walk<'t> {
     seen_includes: BTreeSet<String>,
     edges: BTreeSet<PlanEdge>,
     scenario: String,
+    /// A chain ends in `sorry`.
+    sorry: bool,
 }
 
 impl Walk<'_> {
@@ -464,7 +498,8 @@ impl Walk<'_> {
                     self.chain(o, prev);
                 }
             }
-            Tail::EndOk(_) | Tail::EndErr(_) | Tail::Sorry(_) => {}
+            Tail::Sorry(_) => self.sorry = true,
+            Tail::EndOk(_) | Tail::EndErr(_) => {}
         }
     }
 }
@@ -550,6 +585,17 @@ impl Build<'_, '_> {
         {
             self.edge("refines", &anchor, p);
         }
+        // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+        for c in &v.clauses {
+            if let PClauseKind::Survives(ps) = &c.kind {
+                for p in ps {
+                    match lookup(&self.t.actors, bctx, p).or_else(|| self.node_ref(bctx, p)) {
+                        Some(a) => n.survives.push(a),
+                        None => n.survives_unresolved.push(p.dotted()),
+                    }
+                }
+            }
+        }
         n.set_clauses(&v.clauses);
         self.nodes.push(n);
     }
@@ -576,6 +622,7 @@ impl Build<'_, '_> {
             seen_includes: BTreeSet::new(),
             edges: BTreeSet::new(),
             scenario: anchor.clone(),
+            sorry: false,
         };
         for m in &s.members {
             match m {
@@ -597,6 +644,7 @@ impl Build<'_, '_> {
         n.whole_sorry = s.members.iter().any(
             |m| matches!(m, ScMember::Chain(_, c) if c.links.is_empty() && matches!(c.tail, Tail::Sorry(_))),
         );
+        n.chain_sorry = w.sorry;
         n.uses = w.uses;
         n.arms = w.arms;
         n.includes = w.includes;
@@ -609,20 +657,37 @@ impl Build<'_, '_> {
                 _ => None,
             })
             .collect();
-        // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
-        // terminal evidence (`end ok verified_by ...`) is scenario evidence
+        // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+        // terminal evidence (`end ok verified_by ...`) is scenario evidence, remembered per leaf
+        let body_verified = clauses
+            .iter()
+            .filter(|c| matches!(c.kind, PClauseKind::Verified(_)))
+            .count();
         let mut clauses = clauses;
+        let mut leaves: Vec<PlanLeaf> = Vec::new();
+        let mut leaf_of: Vec<usize> = Vec::new();
         for m in &s.members {
             match m {
-                ScMember::Chain(_, c) => collect_end_evidence(c, &mut clauses),
-                ScMember::Handle(h) => h
-                    .arms
-                    .iter()
-                    .for_each(|a| collect_end_evidence(&a.chain, &mut clauses)),
+                ScMember::Chain(_, c) => {
+                    collect_leaves(c, &mut clauses, &mut leaves, &mut leaf_of);
+                }
+                ScMember::Handle(h) => h.arms.iter().for_each(|a| {
+                    collect_leaves(&a.chain, &mut clauses, &mut leaves, &mut leaf_of);
+                }),
                 ScMember::Clause(_) => {}
             }
         }
         n.set_clauses(&clauses);
+        for (j, leaf) in leaf_of.iter().enumerate() {
+            let anchor = format!("{}/verified_by[{}]", n.anchor, body_verified + j);
+            if let Some(c) = n.clauses.iter_mut().find(|c| c.anchor == anchor) {
+                c.leaf = Some(*leaf);
+                leaves[*leaf].evidence.push(anchor);
+            } else if let Some(c) = n.planned_rows.iter_mut().find(|c| c.anchor == anchor) {
+                c.leaf = Some(*leaf);
+            }
+        }
+        n.leaves = leaves;
         self.nodes.push(n);
     }
 
@@ -717,11 +782,23 @@ impl Build<'_, '_> {
                 let mut n = node(&self.t, r, anchor.clone(), "actor", &a.name.text, a.span);
                 n.actor_kind = Some(a.kind.text.clone());
                 for c in &a.clauses {
-                    if let PClauseKind::Node(p) | PClauseKind::InNode(p) = &c.kind {
-                        n.node = self.node_ref(&r.ctx, p);
-                        if let Some(x) = n.node.clone() {
-                            self.edge("in_node", &anchor, &x);
+                    match &c.kind {
+                        PClauseKind::Node(p) | PClauseKind::InNode(p) => {
+                            n.node = self.node_ref(&r.ctx, p);
+                            if let Some(x) = n.node.clone() {
+                                self.edge("in_node", &anchor, &x);
+                            }
                         }
+                        // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+                        PClauseKind::NeverUses(ps) => {
+                            for p in ps {
+                                match lookup(&self.t.steps, &r.ctx, p) {
+                                    Some(a) => n.never_uses.push(a),
+                                    None => n.never_uses_unresolved.push(p.dotted()),
+                                }
+                            }
+                        }
+                        _ => {}
                     }
                 }
                 n.set_clauses(&a.clauses);
@@ -834,17 +911,38 @@ impl PlanModel {
     }
 }
 
-// frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
-/// Gathers the terminal evidence of a chain and of every chain nested in its arms and `retry` else.
-fn collect_end_evidence(c: &crate::plan::Chain, out: &mut Vec<crate::plan::PClause>) {
-    out.extend(c.end_evidence.iter().cloned());
+// frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
+/// Gathers the terminals of a chain and of every chain nested in its arms and `retry` else, and the
+/// evidence written on each: `leaf_of[j]` is the leaf of the j-th evidence clause pushed onto `out`.
+fn collect_leaves(
+    c: &crate::plan::Chain,
+    out: &mut Vec<crate::plan::PClause>,
+    leaves: &mut Vec<PlanLeaf>,
+    leaf_of: &mut Vec<usize>,
+) {
     match &c.tail {
+        Tail::EndOk(_) | Tail::EndErr(_) => {
+            let (terminal, ok) = match &c.tail {
+                Tail::EndErr(v) => (format!("err({})", v.text), false),
+                _ => ("ok".to_owned(), true),
+            };
+            for e in &c.end_evidence {
+                out.push(e.clone());
+                leaf_of.push(leaves.len());
+            }
+            leaves.push(PlanLeaf {
+                terminal,
+                ok,
+                span: c.span,
+                evidence: Vec::new(),
+            });
+        }
         Tail::Match { arms, .. } => arms
             .iter()
-            .for_each(|a| collect_end_evidence(&a.chain, out)),
+            .for_each(|a| collect_leaves(&a.chain, out, leaves, leaf_of)),
         Tail::Retry {
             otherwise: Some(o), ..
-        } => collect_end_evidence(o, out),
+        } => collect_leaves(o, out, leaves, leaf_of),
         _ => {}
     }
 }

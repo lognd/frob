@@ -7,6 +7,8 @@ A goal leaf, scenario, impl or page has no own evidence.
 
 Fires per goal leaf, scenario, impl or page with no resolving `verified_by` of its own (or only `planned` clauses). A goal directly under an actor is a `requirements`-level owner and owes no evidence of its own: its state is that of the scenarios that realize it, so it is silent with no `verified_by`. A `verified_by` written on it is optional extra evidence and is still judged: one that does not count fires. A cited test counts only when it asserts (in its body or a same-file helper) and, for a property test, when a generated value reaches a call; the message names each cited test that does not count and why. Unresolved when only a May selector could supply it, or when a cited test's assertions cannot be read (a helper out of sight).
 
+Evidence written on a scenario terminal counts as the scenario's own only on an `end ok` terminal (or on the scenario itself); evidence only on `end err` terminals does not satisfy this rule, and the finding says so. Per-terminal evidence that a critical scenario or `composition = false` still owes is PLAN072.
+
 ## Why it matters
 
 Planned work with no evidence of its own is unverified, however well the parts around it are tested.
