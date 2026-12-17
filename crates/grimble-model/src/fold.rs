@@ -692,6 +692,7 @@ impl Folder<'_> {
                 from,
                 to,
                 via,
+                ..
             } => {
                 let mut kids = vec![
                     reference(&flow.written(), flow.span),
@@ -927,6 +928,10 @@ impl Folder<'_> {
                 Place::Body,
             ),
             ClauseKind::Critical => (attr("critical", sp, vec![]), Place::Body),
+            ClauseKind::Unbuilt(u) => (
+                attr(u.word, sp, vec![lit("text", &u.text, sp)]),
+                Place::Body,
+            ),
             ClauseKind::Hole(_) => (
                 T::new(Operator::hole("parse-error"), sp, vec![]),
                 Place::Body,

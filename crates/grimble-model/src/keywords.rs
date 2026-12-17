@@ -36,12 +36,12 @@ pub const KEYWORDS: &[&str] = &[
     "node",
     "never",
     "of",
+    "offers",
     "on",
     "owns",
     "pack",
     "part",
     "policy",
-    "provides",
     "rate",
     "ref",
     "renamed_from",
@@ -95,7 +95,6 @@ pub const PLANNING_BODY_WORDS: &[&str] = &[
     "open",
     "page",
     "propagate",
-    "realizes",
     "requires",
     "restart",
     "retry",
@@ -175,6 +174,41 @@ pub fn renamed_message(word: &str) -> Option<String> {
             "`noflow` was removed; write `never A flows to B;` (language-v2.md 3.7)".to_owned(),
         ),
         "reach" => Some("`reach` was removed; write `A flows to B;` (language-v2.md 3.7)".to_owned()),
+        // language-v2.md 3.7 (slice L3): the remaining respellings.
+        "forbid" | "forbids" => Some(format!(
+            "`{word}` was removed; write `never uses ATOM [except via SELECTOR];` (language-v2.md 3.7)"
+        )),
+        "provides" => Some(
+            "`provides` was renamed to `offers`; write `offers ATOM via SELECTOR;` (language-v2.md 3.7)"
+                .to_owned(),
+        ),
+        "realizes" => Some(
+            "`realizes` was renamed to `satisfies`; write `scenario NAME satisfies GOAL` (language-v2.md 3.7)"
+                .to_owned(),
+        ),
+        "exports" | "exposes" | "public" => Some(format!(
+            "`{word}` is not a clause; write `surface SELECTOR;` for what the node shows the world (language-v2.md 3.7)"
+        )),
+        "works" | "tolerates" | "degrades" | "optional" => Some(format!(
+            "`{word}` is not a clause; write `GOAL survives NODE;` (language-v2.md 3.7)"
+        )),
+        "deletes" | "forgets" | "purges" => Some(format!(
+            "`{word}` is not a clause; write `erases LABEL everywhere within QUANTITY;` on a scenario (language-v2.md 3.7)"
+        )),
+        "retention" => Some(
+            "`retention` is not a clause; write `offers retention = QUANTITY;` (language-v2.md 3.7)"
+                .to_owned(),
+        ),
+        "deploys" | "deployed" | "colocated" | "same" => Some(format!(
+            "`{word}` is not a clause; write `ships with NODE;` (language-v2.md 3.7)"
+        )),
+        "waive" => Some(
+            "`waive` is not a clause; write `exempt ATOM at SELECTOR because=\"WHY\";` (language-v2.md 3.7)"
+                .to_owned(),
+        ),
+        "must" => Some(
+            "`must not use` is not a clause; write `never uses ATOM;` (language-v2.md 3.7)".to_owned(),
+        ),
         // debt-forms.md 5: the two ticket words are an `accept` with the owner and date they lacked.
         "defer" | "hotfix" => Some(format!(
             "`{word}` was removed; write `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"`"
@@ -207,7 +241,7 @@ pub fn renamed_message(word: &str) -> Option<String> {
                 .to_owned(),
         ),
         "excuses" => Some(
-            "`excuses` was removed; write `exempt ATOM for SELECTOR because=\"WHY\"`, or a `may` grant"
+            "`excuses` was removed; write `exempt ATOM at SELECTOR because=\"WHY\"`, or a `may` grant"
                 .to_owned(),
         ),
         // unknown-callee.md 2 and 5: the capability stand-in names why the effect is unbounded.
@@ -217,3 +251,28 @@ pub fn renamed_message(word: &str) -> Option<String> {
             .map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`")),
     }
 }
+
+/// The MDL000 text for a `bound` metric that was renamed (language-v2.md 3.7).
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+pub fn bound_metric_message(metric: &str) -> Option<String> {
+    match metric {
+        "width" | "touches" | "targets" => Some(format!(
+            "`bound {metric}` was renamed; write `bound units_used N;` or `bound fan_out` (language-v2.md 3.7)"
+        )),
+        _ => None,
+    }
+}
+
+/// The MDL000 text of a production that parses but no rule reads yet (language-v2.md 8, L3).
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+pub fn not_built_message(what: &str, slice: &str) -> String {
+    let who = if slice == "DS" {
+        "no slice builds it yet (distributed-stacks.md, language-v2.md 9)".to_owned()
+    } else {
+        format!("slice {slice} reads it")
+    };
+    format!("{what} is not built: {who}. Delete it until that lands (language-v2.md 8) [not-built]")
+}
+
+/// The metrics a `bound` claim may name that no checker reads yet (language-v2.md 3.2, slice L11).
+pub const UNBUILT_BOUND_METRICS: [&str; 4] = ["fan_out", "fan_in", "units_used", "writers"];

@@ -18,12 +18,14 @@ use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
     ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept, GrantSlot, Header, Ident,
     Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile,
-    Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value,
-    VersionHeader, Versioning,
+    Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException,
+    Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
 use crate::span::{Diagnostic, Span};
+
+mod unbuilt;
 
 // test_ok grmb_version_and_module
 // grimble = "2";
@@ -163,6 +165,8 @@ struct Parser<'a> {
     /// True while a selector is sliced that a depth-0 `at` ends (`forbid ... except via SEL at SEL`).
     stop_at_at: bool,
     stop_at_comma: bool,
+    /// Clauses a list form (`never uses A, B;`) expands into after the first.
+    extra: Vec<ClauseKind>,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -249,6 +253,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         reserved_seen: Vec::new(),
         stop_at_at: false,
         stop_at_comma: false,
+        extra: Vec::new(),
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -964,20 +969,34 @@ impl Parser<'_> {
         })
     }
 
-    /// Parses `ceiling LEVEL forbids ATOM, ATOM;` (grmb-spec 2.8).
+    /// Parses `ceiling LEVEL { never uses ATOM, ATOM; }` (grmb-spec 2.8, language-v2.md 3).
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
     fn ceiling(&mut self) -> PResult<crate::ast::Ceiling> {
         let start = self.bump().span;
         let level = self.any_ident("a trust level")?;
-        if !self.eat_kw("forbids") {
-            return fail(self.peek().span, "expected `forbids` after the trust level");
+        if self.at_kw("forbids") {
+            return fail(
+                self.peek().span,
+                "`ceiling LEVEL forbids ...` was replaced; write `ceiling LEVEL { never uses ATOM, ATOM; }` (language-v2.md 3.7)",
+            );
         }
-        let mut forbids = vec![self.atom()?];
-        while self.eat_p(Punct::Comma) {
+        self.expect_p(Punct::LBrace)?;
+        let mut forbids = Vec::new();
+        while !self.at_p(Punct::RBrace) && !self.at_eof() {
+            if !(self.at_kw("never") && matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "uses")) {
+                return self.unexpected("`never uses ATOM;`");
+            }
+            self.bump();
+            self.bump();
             forbids.push(self.atom()?);
+            while self.eat_p(Punct::Comma) {
+                forbids.push(self.atom()?);
+            }
+            self.expect_p(Punct::Semi)?;
         }
-        let semi = self.expect_p(Punct::Semi)?;
+        let close = self.expect_p(Punct::RBrace)?;
         let id = self.id();
-        let span = start.to(semi.span);
+        let span = start.to(close.span);
         self.register(id, span.start, span.end, span.end, None);
         Ok(crate::ast::Ceiling {
             id,
@@ -1026,13 +1045,73 @@ impl Parser<'_> {
         } else {
             None
         };
-        let attrs = self.key_vals()?;
+        let mut attrs = self.exception_scope()?;
+        let keys = self.key_vals()?;
+        if let Some(k) = keys.iter().find(|k| matches!(k.key.text.as_str(), "atom" | "at")) {
+            return fail(
+                k.key.span,
+                format!(
+                    "the `{}=` key was removed; write `accept RULE on ITEM for ATOM at \"SELECTOR\" ...` (language-v2.md 3.7)",
+                    k.key.text
+                ),
+            );
+        }
+        attrs.extend(keys);
         Ok(Exception {
             kind,
             rule,
             on,
             attrs,
         })
+    }
+
+    /// `[for ATOM | for PART] [at "SEL"]` of an exception, folded into the `atom`, `part` and `at`
+    /// attributes the checkers read (language-v2.md 3.6).
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn exception_scope(&mut self) -> PResult<Vec<KeyVal>> {
+        let mut attrs = Vec::new();
+        if self.eat_kw("for") {
+            let t = self.peek().clone();
+            let (key, value) = match &t.tok {
+                Tok::Ident(w) if matches!(w.as_str(), "sends" | "returns" | "outage") => {
+                    self.bump();
+                    ("part", Value::Ident(w.clone()))
+                }
+                Tok::Str(_) => ("atom", Value::Str(self.string("an atom")?.value)),
+                Tok::P(Punct::Star) => {
+                    self.bump();
+                    ("atom", Value::Str("*".to_owned()))
+                }
+                _ => ("atom", Value::Str(self.atom()?.written())),
+            };
+            attrs.push(KeyVal {
+                key: Ident {
+                    text: key.to_owned(),
+                    raw: false,
+                    span: t.span,
+                },
+                value: Spanned {
+                    value,
+                    span: t.span.to(self.toks[self.pos.saturating_sub(1)].span),
+                },
+            });
+        }
+        if self.at_kw("at") {
+            let at = self.bump().span;
+            let site = self.string("a quoted selector after `at`")?;
+            attrs.push(KeyVal {
+                key: Ident {
+                    text: "at".to_owned(),
+                    raw: false,
+                    span: at,
+                },
+                value: Spanned {
+                    value: Value::Str(site.value),
+                    span: site.span,
+                },
+            });
+        }
+        Ok(attrs)
     }
 
     // ----- entities -----
@@ -1118,6 +1197,15 @@ impl Parser<'_> {
                     return self.unexpected("`endorse` or `declassify`");
                 };
                 let flow = self.ref_path("a flow name")?;
+                let part = if self.eat_kw("for") {
+                    let p = self.any_ident("`sends` or `returns`")?;
+                    if !matches!(p.text.as_str(), "sends" | "returns") {
+                        return fail(p.span, "a boundary part is `sends` or `returns`");
+                    }
+                    Some(p)
+                } else {
+                    None
+                };
                 self.expect_p(Punct::Colon)?;
                 let from = self.any_ident("a lattice element")?;
                 self.expect_p(Punct::Arrow)?;
@@ -1143,6 +1231,7 @@ impl Parser<'_> {
                 Ok(Header::Boundary {
                     direction,
                     flow,
+                    part,
                     from,
                     to,
                     via,
@@ -1201,7 +1290,15 @@ impl Parser<'_> {
             let start_pos = self.pos;
             let start = self.peek().span;
             match self.clause() {
-                Ok(c) => out.push(c),
+                Ok(c) => {
+                    let (span, extra) = (c.span, std::mem::take(&mut self.extra));
+                    out.push(c);
+                    for kind in extra {
+                        let id = self.id();
+                        self.register(id, span.start, span.end, span.end, None);
+                        out.push(Clause { id, kind, span });
+                    }
+                }
                 Err(e) => {
                     self.hole_diag(&e);
                     if self.pos == start_pos && self.at_p(Punct::Semi) {
@@ -1296,6 +1393,10 @@ impl Parser<'_> {
                 because,
             }));
         }
+        let from = self.pos;
+        if let Some(kind) = self.relation_clause(word, from)? {
+            return Ok(kind);
+        }
         if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows") {
             let a = self.ref_path("a node name")?;
             self.expect_kw("flows")?;
@@ -1329,13 +1430,19 @@ impl Parser<'_> {
             "clearance" => ClauseKind::Clearance(self.any_ident("a label")?),
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
-            "may" => ClauseKind::May(self.may()?),
-            "forbid" => ClauseKind::Forbid(Box::new(self.forbid()?)),
+            "may" => self.may(from)?,
             "use" => ClauseKind::Use(self.name("a policy name")?),
-            "provides" => ClauseKind::Provides(self.provides()?),
+            "offers" => self.offers(from)?,
+            "key" | "ships" | "only" | "needs" => self.node_unbuilt(word, from)?,
             "exempt" => {
                 let atom = self.atom()?;
-                let selector = if self.eat_kw("for") {
+                if self.at_kw("for") {
+                    return fail(
+                        self.peek().span,
+                        "`exempt ATOM at SELECTOR` was respelled; write `exempt ATOM at SELECTOR because=\"WHY\"` (language-v2.md 3.7)",
+                    );
+                }
+                let selector = if self.eat_kw("at") {
                     Some(self.selector_to(true)?)
                 } else {
                     None
@@ -1361,7 +1468,7 @@ impl Parser<'_> {
             }
             "shape" => ClauseKind::Shape(self.selector()?),
             "versioning" => ClauseKind::Versioning(Versioning {
-                attrs: self.key_vals()?,
+                attrs: self.versioning_keys()?,
             }),
             "never"
                 if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows" || n == "depends") =>
@@ -1376,17 +1483,30 @@ impl Parser<'_> {
                     self.expect_kw("to")?;
                 }
                 let b = self.ref_path("a node name")?;
+                if depends && self.at_kw("except") {
+                    return fail(
+                        self.peek().span,
+                        "`never A depends on B except via C` was respelled; write `A depends on B only via C;` (language-v2.md 3.7)",
+                    );
+                }
                 ClauseKind::What(if depends {
                     ClaimWhat::Depends(a, b)
                 } else {
                     ClaimWhat::Noflow(a, b)
                 })
             }
+            "never" if self.at_kw("uses") => {
+                self.bump();
+                self.never_uses()?
+            }
             "never" => {
                 let subject = self.ref_path("a node name")?;
                 self.expect_kw("uses")?;
                 let atom = self.atom()?;
                 let GrantArgs { args, slots } = self.grant_args()?;
+                if self.at_kw("except") {
+                    return self.never_except(from);
+                }
                 ClauseKind::What(ClaimWhat::Never {
                     subject,
                     atom,
@@ -1396,6 +1516,9 @@ impl Parser<'_> {
             }
             "bound" => {
                 let metric = self.any_ident("a metric")?;
+                if let Some(msg) = crate::keywords::bound_metric_message(&metric.text) {
+                    return fail(metric.span, msg);
+                }
                 let target = self.ref_path("a node or flow name")?;
                 self.expect_p(Punct::Le)?;
                 let limit = self.quantity()?;
@@ -1439,7 +1562,11 @@ impl Parser<'_> {
                 if self.at_kw("manual") {
                     return fail(start, crate::keywords::removed_manual_message());
                 }
-                ClauseKind::Evidence(Evidence::VerifiedBy(self.selector()?))
+                let sel = self.selector_for()?;
+                if self.at_kw("for") {
+                    return self.verified_part(from);
+                }
+                ClauseKind::Evidence(Evidence::VerifiedBy(sel))
             }
             "ref" => ClauseKind::Ref(self.string("a symref string")?),
             "version" => ClauseKind::Version(self.string("a version string")?),
@@ -1574,8 +1701,17 @@ impl Parser<'_> {
         Ok(args)
     }
 
-    /// `provides ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3).
-    fn provides(&mut self) -> PResult<Provides> {
+    /// `offers ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3); `offers DIM = V` is the
+    /// distributed-stacks offer, parsed and refused as not built.
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn offers(&mut self, from: usize) -> PResult<ClauseKind> {
+        let eq = |n: usize| self.peek_n(n).tok == Tok::P(Punct::Eq);
+        let named_dim = self.peek_n(1).tok == Tok::P(Punct::LParen)
+            && self.peek_n(3).tok == Tok::P(Punct::RParen)
+            && eq(4);
+        if eq(1) || named_dim {
+            return self.node_unbuilt("offers", from);
+        }
         let atom = self.atom()?;
         let GrantArgs { args, slots } = self.grant_args()?;
         if !self.eat_kw("via") {
@@ -1583,19 +1719,39 @@ impl Parser<'_> {
         }
         let via = self.selector_to(true)?;
         let attrs = self.key_vals()?;
-        Ok(Provides {
+        Ok(ClauseKind::Provides(Provides {
             atom,
             args,
             slots,
             via,
             attrs,
-        })
+        }))
     }
 
-    /// `forbid ATOM [except via SEL | except ATOM[(ARGS)]] [at SEL] [because=..]` (capabilities.md 8.1).
+    /// `never uses ATOM[, ATOM] [except via SEL | except ATOM[(ARGS)]] [at SEL] [because=..]`
+    /// after `never uses` (capabilities.md 8.1, language-v2.md 3); a list expands into one
+    /// clause per atom and takes no tail.
     // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
-    fn forbid(&mut self) -> PResult<Forbid> {
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn never_uses(&mut self) -> PResult<ClauseKind> {
         let atom = self.atom()?;
+        if self.at_p(Punct::Comma) {
+            while self.eat_p(Punct::Comma) {
+                let more = self.atom()?;
+                self.extra.push(ClauseKind::Forbid(Box::new(Forbid {
+                    atom: more,
+                    except: None,
+                    at: None,
+                    attrs: Vec::new(),
+                })));
+            }
+            return Ok(ClauseKind::Forbid(Box::new(Forbid {
+                atom,
+                except: None,
+                at: None,
+                attrs: Vec::new(),
+            })));
+        }
         let except = if self.eat_kw("except") {
             if self.eat_kw("via") {
                 self.stop_at_at = true;
@@ -1616,16 +1772,18 @@ impl Parser<'_> {
             None
         };
         let attrs = self.key_vals()?;
-        Ok(Forbid {
+        Ok(ClauseKind::Forbid(Box::new(Forbid {
             atom,
             except,
             at,
             attrs,
-        })
+        })))
     }
 
+    /// `may ATOM[(ARGS)] [at SEL] [because=..]`; `via SEL` is parsed and refused as not built (L10).
     // frob:ticket 01M9NKGBG2X21KP398BXMK56X3
-    fn may(&mut self) -> PResult<May> {
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn may(&mut self, from: usize) -> PResult<ClauseKind> {
         let atom = self.atom()?;
         let GrantArgs { args, slots } = self.grant_args()?;
         let at = if self.eat_kw("at") {
@@ -1634,21 +1792,19 @@ impl Parser<'_> {
             None
         };
         if self.at_kw("via") {
-            return fail(
-                self.peek().span,
-                "`may ... via` is in the capabilities grammar but not implemented yet: a grant takes \
-                 `at` (the calling symbol) only; declare the boundary with `provides ... via` on the \
-                 provider's node and restrict callers with `at` or a `claim never ... except via`",
-            );
+            self.bump();
+            self.selector_to(true)?;
+            self.key_vals()?;
+            return Ok(self.unbuilt(from, "may via", "L10"));
         }
         let attrs = self.key_vals()?;
-        Ok(May {
+        Ok(ClauseKind::May(May {
             atom,
             args,
             slots,
             at,
             attrs,
-        })
+        }))
     }
 }
 

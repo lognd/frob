@@ -70,7 +70,7 @@ struct Printer<'a> {
 /// The canonical one-line text of a ceiling item.
 fn ceiling_text(c: &crate::ast::Ceiling) -> String {
     let atoms: Vec<String> = c.forbids.iter().map(crate::ast::Atom::written).collect();
-    format!("ceiling {} forbids {};", c.level.text, atoms.join(", "))
+    format!("ceiling {} {{ never uses {}; }}", c.level.text, atoms.join(", "))
 }
 
 fn item_rank(i: &Item) -> (u8, u8, String, bool, String) {
@@ -347,7 +347,10 @@ impl Printer<'_> {
             }
             Item::Ceiling(c) => {
                 self.comments(self.f.attachments.of(c.id), indent);
-                self.line(indent, &ceiling_text(c));
+                let atoms: Vec<String> = c.forbids.iter().map(crate::ast::Atom::written).collect();
+                self.line(indent, &format!("ceiling {} {{", c.level.text));
+                self.line(indent + 2, &format!("never uses {};", atoms.join(", ")));
+                self.line(indent, "}");
             }
             Item::Plan(p) => self.plan_item(p, indent),
             Item::Hole { .. } => unreachable!("a file with a hole is never printed"),
@@ -379,14 +382,18 @@ impl Printer<'_> {
                 Header::Boundary {
                     direction,
                     flow,
+                    part,
                     from,
                     to,
                     via,
                 },
                 _,
             ) => {
+                let part = part
+                    .as_ref()
+                    .map_or_else(String::new, |p| format!(" for {}", p.written()));
                 let mut t = format!(
-                    "boundary {} {} {} : {} -> {}",
+                    "boundary {} {} {}{part} : {} -> {}",
                     e.name.written(),
                     direction.keyword(),
                     flow.written(),

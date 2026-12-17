@@ -278,14 +278,14 @@ impl May {
     }
 }
 
-/// An `exempt ATOM for SEL because="..."` clause of a template (grmb-spec 4.7).
+/// An `exempt ATOM at SEL because="..."` clause of a template (grmb-spec 4.7).
 ///
 /// `selector` and `because` are optional in the tree so a missing one is MDL008, not a syntax error.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TemplateExcuse {
     /// The excused atom.
     pub atom: Atom,
-    /// The `for` selector of the units the excuse covers, when written.
+    /// The `at` selector of the units the excuse covers, when written.
     pub selector: Option<Sel>,
     /// The `because` pairs (`because` is required).
     pub attrs: Vec<KeyVal>,
@@ -465,13 +465,13 @@ pub enum ClauseKind {
     Surface(Sel),
     /// `may ...;`
     May(May),
-    /// `forbid ATOM [except ...] [at SEL];`
+    /// `never uses ATOM [except ...] [at SEL];`: the enclosing item never uses the atom.
     Forbid(Box<Forbid>),
     /// `use POLICY;` applies a named `policy` block's grants to the enclosing entity.
     Use(Ident),
-    /// `provides ... via SEL;`
+    /// `offers ATOM via SEL;`
     Provides(Provides),
-    /// `exempt ATOM for SEL because="...";` (template only).
+    /// `exempt ATOM at SEL because="...";` (template only).
     Excuse(TemplateExcuse),
     /// `sends LABEL [contract NAME];`: the label of the payload that moves from a flow's subject to its object.
     Sends(FlowLabel),
@@ -501,8 +501,24 @@ pub enum ClauseKind {
     Digest(Spanned<String>),
     /// `critical;` on an artifact, claim, flow or contract: the obligation needs two kinds (evidence-strength.md 5).
     Critical,
+    /// A production the grammar parses and prints but no rule reads yet: check.rs refuses it as
+    /// MDL000 `not-built` naming the slice that builds it (language-v2.md 8, L3).
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    Unbuilt(Unbuilt),
     /// A syntax error that resynchronized at `;` or `}`.
     Hole(String),
+}
+
+/// A parsed production no rule reads yet (language-v2.md 8, slice L3).
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Unbuilt {
+    /// The word the production starts with.
+    pub word: &'static str,
+    /// The slice of language-v2.md section 8 that builds it (`L5`), or a design page when no slice does.
+    pub slice: &'static str,
+    /// The canonical one-line text, no `;`: the tokens joined by the printer's single rule.
+    pub text: String,
 }
 
 /// A clause with its identity for comment attachment.
@@ -668,6 +684,9 @@ pub enum Header {
         direction: Direction,
         /// The flow acted on.
         flow: RefPath,
+        /// `for sends` / `for returns`: the data direction of the flow the boundary acts on
+        /// (language-v2.md 3, D2); parsed, refused as not built (slice L5).
+        part: Option<Ident>,
         /// From element.
         from: Ident,
         /// To element.
@@ -767,7 +786,7 @@ pub struct TopException {
     pub span: Span,
 }
 
-/// A trust-level capability ceiling (`ceiling foreign forbids process.spawn, fs.write;`).
+/// A trust-level capability ceiling (`ceiling foreign { never uses process.spawn, fs.write; }`).
 // frob:ticket 01M5XNNJMSCGPFS84V3PZQKTNC
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ceiling {
@@ -775,7 +794,7 @@ pub struct Ceiling {
     pub id: usize,
     /// The trust level the ceiling is declared for (nodes at or below it are bound).
     pub level: Ident,
-    /// The forbidden capability atoms.
+    /// The forbidden capability atoms (every `never uses` in the block).
     pub forbids: Vec<Atom>,
     /// Whole item span.
     pub span: Span,

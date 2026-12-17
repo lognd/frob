@@ -1525,6 +1525,17 @@ fn plan_rules(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>, degr
 /// PLAN012 and PLAN015 for one scenario: `end ok` arms with no effect, and `sorry` holes.
 fn scenario_holes(t: &Tables<'_>, key: &str, sr: &ScRec<'_>, out: &mut Vec<AmbFinding>) {
     visit_scenario(sr.sc, &mut |chain, arm| {
+        // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+        // A hop `via FLOW` parses and prints; slice L7 reads it, so check refuses it until then.
+        for (_, via) in &chain.vias {
+            let what = format!("`via {}`", via.written());
+            out.push((
+                "MDL000",
+                sr.rec.clone(),
+                via.span,
+                crate::keywords::not_built_message(&what, "L7"),
+            ));
+        }
         if let Some(a) = arm
             && let Pattern::Path(p) = &a.pattern
             && p.segments.last().is_some_and(|s| s != "ok")

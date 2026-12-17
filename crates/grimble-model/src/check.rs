@@ -229,6 +229,21 @@ pub const GUARD_RULES: [(&str, &str); 7] = [
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
+/// The slice that builds a clause the grammar admits but this entity kind does not read yet
+/// (`satisfies` on a flow or boundary, `may` on a flow).
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+fn unbuilt_placement(kind: EntityKind, c: &ClauseKind) -> Option<&'static str> {
+    match (kind, c) {
+        (EntityKind::Flow | EntityKind::Boundary, ClauseKind::Link(l))
+            if l.kind == crate::ast::LinkKind::Satisfies =>
+        {
+            Some("L8")
+        }
+        (EntityKind::Flow, ClauseKind::May(_)) => Some("L10"),
+        _ => None,
+    }
+}
+
 /// The hard ceiling of `[grimble] accept_max_days`, in days (ten years): a larger setting is clamped to it, so no config makes an `accept` effectively permanent.
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
 pub const MAX_ACCEPT_MAX_DAYS: u32 = 3650;
@@ -1352,10 +1367,14 @@ impl<'a> Checker<'a> {
             Header::Boundary {
                 direction,
                 flow,
+                part,
                 from,
                 to,
                 via,
             } => {
+                if let Some(p) = part {
+                    self.not_built(rec.file, p.span, &format!("`for {}`", p.text), "L5", anchor);
+                }
                 self.resolve_kind((rec.file, &rec.ctx), flow, &[EntityKind::Flow], "MDL006", anchor);
                 let (set, what): (&[&str], &str) = match direction {
                     Direction::Endorse => (&TRUST_LEVELS, "an element of the trust lattice"),
@@ -1800,9 +1819,18 @@ impl<'a> Checker<'a> {
             if matches!(c.kind, ClauseKind::Hole(_)) {
                 continue;
             }
-            // `exempt ATOM for SEL` belongs to a template; `exempt RULE` to every other entity.
+            if let ClauseKind::Unbuilt(u) = &c.kind {
+                self.not_built(rec.file, c.span, &format!("`{}`", u.text), u.slice, anchor);
+                continue;
+            }
+            // `exempt ATOM at SEL` belongs to a template; `exempt RULE` to every other entity.
             let exempt_misplaced = key == "exempt"
                 && matches!(c.kind, ClauseKind::Excuse(_)) != (e.kind == EntityKind::Template);
+            if let Some(slice) = unbuilt_placement(e.kind, &c.kind) {
+                let what = format!("`{}` on a {}", clause_written_key(&c.kind), e.kind.keyword());
+                self.not_built(rec.file, c.span, &what, slice, anchor);
+                continue;
+            }
             if exempt_misplaced || !allowed(e.kind, key) {
                 self.raise(
                     "MDL000",
@@ -2232,6 +2260,16 @@ impl<'a> Checker<'a> {
                     "MDL006",
                     anchor,
                 );
+                if crate::keywords::UNBUILT_BOUND_METRICS.contains(&metric.text.as_str()) {
+                    self.not_built(
+                        rec.file,
+                        metric.span,
+                        &format!("`bound {}`", metric.text),
+                        "L11",
+                        anchor,
+                    );
+                    return;
+                }
                 let want = match metric.text.as_str() {
                     "age" | "latency" => Some(Dim::Time),
                     "rate" => Some(Dim::Rate),
@@ -2258,6 +2296,20 @@ impl<'a> Checker<'a> {
                 self.claim_verdict(rec, metric.span, &v, anchor);
             }
         }
+    }
+
+    /// MDL000 `not-built`: the production parses and prints, but no rule reads it yet, so it is
+    /// refused naming the slice that will (language-v2.md 8, L3).
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn not_built(&mut self, file: usize, span: Span, what: &str, slice: &str, anchor: &str) {
+        self.raise(
+            "MDL000",
+            None,
+            file,
+            span,
+            crate::keywords::not_built_message(what, slice),
+            anchor,
+        );
     }
 
     /// Turn a claim verdict into its finding: CLAIM001 when refuted, CLAIM003 when unresolved.
@@ -2384,7 +2436,11 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     span,
-                    format!("`{}` requires `{r}=`", x.kind.keyword()),
+                    if *r == "atom" {
+                        format!("`{}` requires `for ATOM`", x.kind.keyword())
+                    } else {
+                        format!("`{}` requires `{r}=`", x.kind.keyword())
+                    },
                     anchor,
                 );
             }
@@ -2416,7 +2472,7 @@ impl<'a> Checker<'a> {
                 None,
                 file,
                 span,
-                "`reason=` needs `at=`: an unknown is vouched for one site, never for the whole atom"
+                "`reason=` needs `at \"SELECTOR\"`: an unknown is vouched for one site, never for the whole atom"
                     .to_owned(),
                 anchor,
             );
@@ -2439,7 +2495,7 @@ impl<'a> Checker<'a> {
                 file,
                 span,
                 format!(
-                    "an atom-wide `accept` of `{atom}` is a grant with a date on it; name the site with `at=`, or write a reviewed `may {atom}` grant"
+                    "an atom-wide `accept` of `{atom}` is a grant with a date on it; name the site with `at \"SELECTOR\"`, or write a reviewed `may {atom}` grant"
                 ),
                 anchor,
             );

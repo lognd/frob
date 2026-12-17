@@ -444,6 +444,9 @@ pub struct Chain {
     pub links: Vec<(Elem, Hop)>,
     /// The tail.
     pub tail: Tail,
+    /// `via FLOW` written after the element at that index (0-based, tail element last);
+    /// parsed and refused as not built (slice L7).
+    pub vias: Vec<(usize, RefPath)>,
     /// Whole chain span.
     pub span: Span,
 }

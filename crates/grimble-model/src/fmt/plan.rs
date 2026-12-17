@@ -85,13 +85,13 @@ pub fn pclause_text(c: &PClause) -> String {
     }
 }
 
-/// `KIND [NAME] = SELECTOR`, shared by realization clauses and chain waypoints.
+/// `KIND [NAME] SELECTOR`, shared by realization clauses and chain waypoints.
 fn realization_text(r: &Realization) -> String {
     let mut t = r.kind.text.clone();
     if let Some(n) = &r.name {
         write!(t, " {}", n.text).ok();
     }
-    write!(t, " = {}", selector_text(&r.sel)).ok();
+    write!(t, " {}", selector_text(&r.sel)).ok();
     t
 }
 
@@ -165,9 +165,12 @@ fn elem_text(e: &Elem) -> String {
 type Lead<'a> = &'a dyn Fn(usize, usize) -> String;
 
 /// The lines of a chain's inline tail (`end ...` or `retry ...`) as one string.
-fn terminal_text(t: &Tail, out: &mut String, indent: usize, lead: Lead<'_>) {
+fn terminal_text(t: &Tail, out: &mut String, indent: usize, lead: Lead<'_>, via: &str) {
     match t {
-        Tail::Open(e) => out.push_str(&elem_text(e)),
+        Tail::Open(e) => {
+            out.push_str(&elem_text(e));
+            out.push_str(via);
+        }
         Tail::Sorry(d) => out.push_str(&debt_text(d)),
         Tail::EndOk(_) => out.push_str("end ok"),
         Tail::EndErr(v) => {
@@ -197,12 +200,20 @@ fn terminal_text(t: &Tail, out: &mut String, indent: usize, lead: Lead<'_>) {
             }
         }
         Tail::Match { elem, arms } => {
-            writeln!(out, "{} => {{", elem_text(elem)).ok();
+            writeln!(out, "{}{via} => {{", elem_text(elem)).ok();
             arms_text(arms, out, indent + 2, lead);
             out.push_str(&" ".repeat(indent));
             out.push('}');
         }
     }
+}
+
+/// ` via FLOW` after the element at `index`, or nothing.
+fn via_text(c: &Chain, index: usize) -> String {
+    c.vias
+        .iter()
+        .find(|(i, _)| *i == index)
+        .map_or_else(String::new, |(_, r)| format!(" via {}", r.written()))
 }
 
 /// A chain as text: links one per line with the link token leading, continuation two spaces in.
@@ -214,17 +225,18 @@ fn chain_text(c: &Chain, out: &mut String, indent: usize, lead: Lead<'_>) {
     };
     let pad = " ".repeat(base);
     let mut pending: Option<&str> = None;
-    for (e, hop) in &c.links {
+    for (j, (e, hop)) in c.links.iter().enumerate() {
         if let Some(h) = pending {
             push_hop(out, &pad, h);
         }
         out.push_str(&elem_text(e));
+        out.push_str(&via_text(c, j));
         pending = Some(hop.text());
     }
     if let Some(h) = pending {
         push_hop(out, &pad, h);
     }
-    terminal_text(&c.tail, out, base, lead);
+    terminal_text(&c.tail, out, base, lead, &via_text(c, c.links.len()));
 }
 
 /// Starts a new chain line: the padding, then the link token.
@@ -402,7 +414,7 @@ impl Printer<'_> {
                 .iter()
                 .map(crate::ast::RefPath::written)
                 .collect();
-            write!(head, " realizes {}", rs.join(", ")).ok();
+            write!(head, " satisfies {}", rs.join(", ")).ok();
         }
         if let Some(f) = &s.fails {
             let names: Vec<String> = f.iter().map(crate::ast::Ident::written).collect();

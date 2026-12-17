@@ -31,7 +31,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { card; cash; } }
 
-  scenario t realizes u.start.card {
+  scenario t satisfies u.start.card {
     u.pick => {
       ok => end ok;
       cash => end err(cash);
@@ -54,7 +54,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { card; cash; } }
 
-  scenario t realizes u.start.card {
+  scenario t satisfies u.start.card {
     u.pick => {
       ok => end ok;
       declined => end err(declined);

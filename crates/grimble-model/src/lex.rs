@@ -35,6 +35,8 @@ pub enum Punct {
     Arrow,
     /// `<=`
     Le,
+    /// `>=`
+    Ge,
     /// `&`
     Amp,
     /// `|`
@@ -85,6 +87,7 @@ impl Punct {
             Self::Eq => "=",
             Self::Arrow => "->",
             Self::Le => "<=",
+            Self::Ge => ">=",
             Self::Amp => "&",
             Self::Pipe => "|",
             Self::Bang => "!",
@@ -234,7 +237,7 @@ fn is_ident_cont(b: u8) -> bool {
 }
 
 /// Keywords that open one authority clause (a grant, a provider, a ceiling, an accept).
-const AUTHORITY_WORDS: [&str; 5] = ["may", "provides", "forbid", "ceiling", "accept"];
+const AUTHORITY_WORDS: [&str; 4] = ["may", "offers", "ceiling", "accept"];
 
 /// True for characters that change how text reads without being visible: bidirectional controls,
 /// zero-width characters, the byte-order mark (audit 16 F7, "Trojan Source"), the soft hyphen,
@@ -279,18 +282,20 @@ impl Lexer<'_> {
     }
 
     // frob:ticket 01M97F8ZSMR9HB2CQFPZF1JF2P
-    /// MDL000 when an authority keyword (`may`, `provides`, `forbid`, `ceiling`, `accept`) is not
+    /// MDL000 when an authority keyword (`may`, `offers`, `never uses`, `ceiling`, `accept`) is not
     /// the first token on its line, so one line is one authority clause and a grant cannot hide
     /// behind another statement.
     fn one_authority_per_line(&mut self) {
         let mut prev_end = 0usize;
         let mut first = true;
         let mut found = Vec::new();
-        for t in &self.out.tokens {
+        for (i, t) in self.out.tokens.iter().enumerate() {
             if let Tok::Ident(w) = &t.tok {
                 let gap = self.src.get(prev_end..t.span.start).unwrap_or("");
                 let line_start = first || gap.contains('\n');
-                if AUTHORITY_WORDS.contains(&w.as_str()) && !line_start {
+                let never_uses = w == "never"
+                    && matches!(self.out.tokens.get(i + 1), Some(n) if matches!(&n.tok, Tok::Ident(u) if u == "uses"));
+                if (AUTHORITY_WORDS.contains(&w.as_str()) || never_uses) && !line_start {
                     found.push((t.span, w.clone()));
                 }
             }
@@ -302,7 +307,7 @@ impl Lexer<'_> {
                 "MDL000",
                 span,
                 format!(
-                    "`{word}` is a reserved word: it starts an authority clause and so starts its own line (one `may`, `provides`, `forbid`, `ceiling` or `accept` per line); to use it as a name here write `r#{word}`"
+                    "`{word}` is a reserved word: it starts an authority clause and so starts its own line (one `may`, `offers`, `never uses`, `ceiling` or `accept` per line); to use it as a name here write `r#{word}`"
                 ),
             ));
         }
@@ -622,6 +627,7 @@ impl Lexer<'_> {
             (b':', Some(b':')) => (Punct::ColonColon, 2),
             (b'-', Some(b'>')) => (Punct::Arrow, 2),
             (b'<', Some(b'=')) => (Punct::Le, 2),
+            (b'>', Some(b'=')) => (Punct::Ge, 2),
             (b'!', Some(b'=')) => (Punct::Ne, 2),
             (b'{', _) => (Punct::LBrace, 1),
             (b'}', _) => (Punct::RBrace, 1),

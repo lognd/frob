@@ -1,0 +1,221 @@
+//! Productions the grammar parses and prints but no rule reads yet (language-v2.md 8, slice L3).
+//!
+//! Each one is checked for shape with the real helpers (`ref_path`, `selector`, `atom`, `value`),
+//! then kept as [`ClauseKind::Unbuilt`] with one canonical line, so fmt round-trips it and check
+//! refuses it as MDL000 `not-built` naming the slice that reads it.
+
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+
+use super::{PResult, Parser, fail};
+use crate::ast::{ClauseKind, KeyVal, Unbuilt};
+use crate::lex::{Punct, Tok};
+
+impl Parser<'_> {
+    /// The canonical one-line text of the tokens from `from` to the cursor: single spaces, none
+    /// before `, ; )` or around `. :: =`, none after `(`, and one before `(` only after `only`.
+    pub(super) fn canon_text(&self, from: usize) -> String {
+        let mut out = String::new();
+        let mut prev: Option<&Tok> = None;
+        for t in &self.toks[from..self.pos] {
+            let glued = !matches!((prev, &t.tok), (Some(Tok::Ident(w)), Tok::P(Punct::LParen)) if w == "only")
+                && matches!(
+                    (prev, &t.tok),
+                    (None, _)
+                        | (
+                            _,
+                            Tok::P(
+                                Punct::Comma
+                                    | Punct::Semi
+                                    | Punct::RParen
+                                    | Punct::Dot
+                                    | Punct::ColonColon
+                                    | Punct::Eq
+                                    | Punct::LParen
+                            )
+                        )
+                        | (Some(Tok::P(Punct::LParen | Punct::Dot | Punct::ColonColon | Punct::Eq)), _)
+                );
+            if !glued {
+                out.push(' ');
+            }
+            out.push_str(t.span.slice(self.src));
+            prev = Some(&t.tok);
+        }
+        out
+    }
+
+    /// The clause for the tokens from `from` to the cursor, refused later by check.
+    pub(super) fn unbuilt(&self, from: usize, word: &'static str, slice: &'static str) -> ClauseKind {
+        ClauseKind::Unbuilt(Unbuilt {
+            word,
+            slice,
+            text: self.canon_text(from),
+        })
+    }
+
+    /// A comma list of names: `ref, ref`.
+    fn ref_list(&mut self, what: &str) -> PResult<()> {
+        self.ref_path(what)?;
+        while self.eat_p(Punct::Comma) {
+            self.ref_path(what)?;
+        }
+        Ok(())
+    }
+
+    /// `DIM [(name)]` of a distributed-stacks offer or need.
+    fn dimension_ref(&mut self) -> PResult<()> {
+        self.any_ident("a dimension")?;
+        if self.eat_p(Punct::LParen) {
+            self.any_ident("an operation name")?;
+            self.expect_p(Punct::RParen)?;
+        }
+        Ok(())
+    }
+
+    /// The node and flow clauses `key`, `ships with`, `only`, `needs` and `offers DIM = V`
+    /// (cursor after the head word).
+    pub(super) fn node_unbuilt(&mut self, word: &str, from: usize) -> PResult<ClauseKind> {
+        let slice = match word {
+            "key" => {
+                self.string("a key string")?;
+                ("key", "L10")
+            }
+            "ships" => {
+                self.expect_kw("with")?;
+                self.ref_list("a node name")?;
+                ("ships with", "L13")
+            }
+            "only" => {
+                self.only_parts()?;
+                ("only", "L5")
+            }
+            "needs" => {
+                self.dimension_ref()?;
+                if !(self.eat_p(Punct::Ge) || self.eat_p(Punct::Eq) || self.eat_p(Punct::Le)) {
+                    return self.unexpected("`>=`, `=` or `<=`");
+                }
+                self.value()?;
+                ("needs", "DS")
+            }
+            _ => {
+                self.dimension_ref()?;
+                self.expect_p(Punct::Eq)?;
+                self.value()?;
+                ("offers", "DS")
+            }
+        };
+        Ok(self.unbuilt(from, slice.0, slice.1))
+    }
+
+    /// `part {, part}` of an `only` clause: a selector or `(slot=value, ...)`.
+    fn only_parts(&mut self) -> PResult<()> {
+        loop {
+            if self.eat_p(Punct::LParen) {
+                loop {
+                    self.any_ident("a slot name")?;
+                    self.expect_p(Punct::Eq)?;
+                    self.value()?;
+                    if !self.eat_p(Punct::Comma) {
+                        break;
+                    }
+                }
+                self.expect_p(Punct::RParen)?;
+            } else {
+                self.stop_at_comma = true;
+                let sel = self.selector();
+                self.stop_at_comma = false;
+                sel?;
+            }
+            if !self.eat_p(Punct::Comma) {
+                return Ok(());
+            }
+        }
+    }
+
+    /// The sentence clauses that start with a name: `A depends on B only via C`, `G survives ...`,
+    /// and the removed `A reaches B` and `N uses A only via U` (cursor on the first name).
+    pub(super) fn relation_clause(&mut self, word: &str, from: usize) -> PResult<Option<ClauseKind>> {
+        let Tok::Ident(second) = self.peek_n(1).tok.clone() else {
+            return Ok(None);
+        };
+        if word == "never" {
+            return Ok(None);
+        }
+        let at = self.peek_n(1).span;
+        match second.as_str() {
+            "reaches" => fail(
+                at,
+                "`A reaches B` was removed; write `A flows to B;` (language-v2.md 3.7)",
+            ),
+            "uses" => fail(
+                at,
+                "`N uses A only via U` was respelled; write `never N uses A except via U;` (language-v2.md 3.7)",
+            ),
+            "depends" => {
+                self.ref_path("a node name")?;
+                self.expect_kw("depends")?;
+                self.expect_kw("on")?;
+                self.ref_path("a node name")?;
+                if !self.eat_kw("only") {
+                    return self.unexpected("`only via`");
+                }
+                self.expect_kw("via")?;
+                self.ref_list("a mediator node")?;
+                Ok(Some(self.unbuilt(from, "depends only via", "L6")))
+            }
+            "survives" => {
+                self.ref_path("a goal name")?;
+                self.expect_kw("survives")?;
+                if self.at_kw("all") && matches!(&self.peek_n(1).tok, Tok::Ident(b) if b == "but") {
+                    self.bump();
+                    self.bump();
+                }
+                self.ref_list("an outage unit")?;
+                Ok(Some(self.unbuilt(from, "survives", "L12")))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// `except via SEL` after `never N uses A` (cursor on `except`).
+    pub(super) fn never_except(&mut self, from: usize) -> PResult<ClauseKind> {
+        self.bump();
+        self.expect_kw("via")?;
+        self.selector_to(true)?;
+        Ok(self.unbuilt(from, "never uses except via", "L6"))
+    }
+
+    /// `for outage|sends|returns [keys]` after a `verified_by` selector (cursor on `for`).
+    pub(super) fn verified_part(&mut self, from: usize) -> PResult<ClauseKind> {
+        self.bump();
+        let part = self.any_ident("`outage`, `sends` or `returns`")?;
+        if !matches!(part.text.as_str(), "outage" | "sends" | "returns") {
+            return fail(part.span, "a verified part is `outage`, `sends` or `returns`");
+        }
+        self.key_vals()?;
+        Ok(self.unbuilt(from, "verified_by for", "L18"))
+    }
+
+    /// `(key=value, ...)` after `versioning` (language-v2.md 3.7: `name=value` lives in parentheses).
+    pub(super) fn versioning_keys(&mut self) -> PResult<Vec<KeyVal>> {
+        if !self.at_p(Punct::LParen) {
+            return fail(
+                self.peek().span,
+                "`versioning scheme=...` was respelled; write `versioning(scheme=semver, current=\"1.0.0\", compat=backward);` (language-v2.md 3.7)",
+            );
+        }
+        self.bump();
+        let mut out = Vec::new();
+        while !self.at_p(Punct::RParen) {
+            let key = self.any_ident("an attribute key")?;
+            self.expect_p(Punct::Eq)?;
+            let value = self.value()?;
+            out.push(KeyVal { key, value });
+            if !self.eat_p(Punct::Comma) {
+                break;
+            }
+        }
+        self.expect_p(Punct::RParen)?;
+        Ok(out)
+    }
+}

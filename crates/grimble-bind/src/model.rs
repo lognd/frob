@@ -171,7 +171,7 @@ fn forbid_of(f: &grimble_model::ast::Forbid, file: &str, span: Span) -> Forbid {
     }
 }
 
-/// A template `exempt ATOM for SEL because="..."` clause with its selector parsed (grmb-spec 4.7).
+/// A template `exempt ATOM at SEL because="..."` clause with its selector parsed (grmb-spec 4.7).
 #[derive(Clone, Debug)]
 pub struct TemplateExcuse {
     /// The excused atom name without its pack prefix.

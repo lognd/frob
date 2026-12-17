@@ -411,7 +411,13 @@ impl Parser<'_> {
         let start = self.bump().span;
         let name = self.name("a scenario name")?;
         let mut realizes = Vec::new();
-        if self.eat_kw("realizes") {
+        if self.at_kw("realizes") {
+            return fail(
+                self.peek().span,
+                crate::keywords::renamed_message("realizes").unwrap_or_default(),
+            );
+        }
+        if self.eat_kw("satisfies") {
             loop {
                 realizes.push(self.ref_path("a goal")?);
                 if !self.eat_p(Punct::Comma) {
@@ -480,7 +486,18 @@ impl Parser<'_> {
             Tok::Ident(w) => w.clone(),
             _ => String::new(),
         };
-        if word == "handle" && self.peek_n(1).tok == Tok::P(Punct::LBrace) {
+        if matches!(word.as_str(), "erases" | "deletes" | "forgets" | "purges") {
+            let start_pos = self.pos;
+            let start = self.peek().span;
+            match self.erases_clause() {
+                Ok(c) => out.push(ScMember::Clause(PClause {
+                    id: c.id,
+                    span: c.span,
+                    kind: PClauseKind::Common(c),
+                })),
+                Err(e) => self.member_hole(start_pos, start, &e),
+            }
+        } else if word == "handle" && self.peek_n(1).tok == Tok::P(Punct::LBrace) {
             let start_pos = self.pos;
             let start = self.peek().span;
             match self.handle() {
@@ -505,6 +522,35 @@ impl Parser<'_> {
                 Err(e) => self.member_hole(start_pos, start, &e),
             }
         }
+    }
+
+    /// `erases LABEL everywhere within QUANTITY;`, parsed and refused as not built (slice L15).
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    fn erases_clause(&mut self) -> PResult<crate::ast::Clause> {
+        let from = self.pos;
+        let head = self.any_ident("`erases`")?;
+        if head.text != "erases" {
+            return fail(
+                head.span,
+                crate::keywords::renamed_message(&head.text).unwrap_or_default(),
+            );
+        }
+        self.any_ident("a label")?;
+        if self.at_kw("within") {
+            return fail(
+                self.peek().span,
+                "`erases L within Q` was respelled; write `erases L everywhere within Q;` (language-v2.md 3.7)",
+            );
+        }
+        self.expect_kw("everywhere")?;
+        self.expect_kw("within")?;
+        self.quantity()?;
+        let kind = self.unbuilt(from, "erases", "L15");
+        let semi = self.expect_p(Punct::Semi)?;
+        let id = self.id();
+        let span = self.toks[from].span.to(semi.span);
+        self.register(id, span.start, span.end, span.end, None);
+        Ok(crate::ast::Clause { id, kind, span })
     }
 
     /// Reports a broken scenario member and resynchronises inside the scenario block.
@@ -617,23 +663,28 @@ impl Parser<'_> {
         Ok((id, c))
     }
 
+    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
     fn chain(&mut self) -> PResult<Chain> {
         let start = self.peek().span;
         let mut links = Vec::new();
+        let mut vias = Vec::new();
         loop {
             if self.at_kw("end") {
                 let tail = self.end_tail()?;
-                return Ok(self.chain_of(start, links, tail));
+                return Ok(self.chain_of(start, links, vias, tail));
             }
             if self.at_kw("retry") {
                 let tail = self.retry_tail()?;
-                return Ok(self.chain_of(start, links, tail));
+                return Ok(self.chain_of(start, links, vias, tail));
             }
             if self.at_kw("sorry") {
                 let tail = Tail::Sorry(self.debt()?);
-                return Ok(self.chain_of(start, links, tail));
+                return Ok(self.chain_of(start, links, vias, tail));
             }
             let elem = self.elem()?;
+            if self.eat_kw("via") {
+                vias.push((links.len(), self.ref_path("a flow name")?));
+            }
             if self.eat_p(Punct::Arrow) {
                 links.push((elem, Hop::Seq));
             } else if self.eat_p(Punct::TryArrow) {
@@ -643,16 +694,23 @@ impl Parser<'_> {
                     Elem::Step(p) | Elem::Include(p) => p.clone(),
                 };
                 let (arms, _) = self.arms(Some(&matched))?;
-                return Ok(self.chain_of(start, links, Tail::Match { elem, arms }));
+                return Ok(self.chain_of(start, links, vias, Tail::Match { elem, arms }));
             } else {
-                return Ok(self.chain_of(start, links, Tail::Open(elem)));
+                return Ok(self.chain_of(start, links, vias, Tail::Open(elem)));
             }
         }
     }
 
-    fn chain_of(&self, start: Span, links: Vec<(Elem, Hop)>, tail: Tail) -> Chain {
+    fn chain_of(
+        &self,
+        start: Span,
+        links: Vec<(Elem, Hop)>,
+        vias: Vec<(usize, RefPath)>,
+        tail: Tail,
+    ) -> Chain {
         Chain {
             links,
+            vias,
             tail,
             span: start.to(Span::new(
                 self.prev_end().saturating_sub(1),
@@ -853,12 +911,18 @@ impl Parser<'_> {
     /// `KIND [NAME] = SELECTOR` (no terminator).
     fn realization(&mut self) -> PResult<Realization> {
         let kind = self.any_ident("a realization kind")?;
-        let name = if self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Eq) {
+        let named = self.peek().tok.is_word() && matches!(self.peek_n(1).tok, Tok::Str(_));
+        let name = if named {
             Some(self.name("a realization name")?)
         } else {
             None
         };
-        self.expect_p(Punct::Eq)?;
+        if self.at_p(Punct::Eq) || (!named && self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Eq)) {
+            return fail(
+                self.peek().span,
+                "a realization takes no `=`; write `handler \"path\";` or `cli check \"path\";` (language-v2.md 3.7)",
+            );
+        }
         let sel = self.selector()?;
         Ok(Realization { kind, name, sel })
     }

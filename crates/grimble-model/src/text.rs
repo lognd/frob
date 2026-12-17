@@ -143,10 +143,38 @@ pub fn exception_text(e: &Exception) -> String {
     if let Some(on) = &e.on {
         write!(out, " on {}", on.written()).ok();
     }
-    if !e.attrs.is_empty() {
-        write!(out, " {}", key_vals_text(&e.attrs)).ok();
+    let scope = |k: &str| e.attrs.iter().find(|kv| kv.key.text == k);
+    if let Some(kv) = scope("part") {
+        write!(out, " for {}", value_text(&kv.value.value)).ok();
+    } else if let Some(kv) = scope("atom") {
+        match &kv.value.value {
+            Value::Str(a) if is_bare_atom(a) => write!(out, " for {a}").ok(),
+            other => write!(out, " for {}", value_text(other)).ok(),
+        };
+    }
+    if let Some(kv) = scope("at") {
+        write!(out, " at {}", value_text(&kv.value.value)).ok();
+    }
+    let rest: Vec<KeyVal> = e
+        .attrs
+        .iter()
+        .filter(|kv| !matches!(kv.key.text.as_str(), "atom" | "at" | "part"))
+        .cloned()
+        .collect();
+    if !rest.is_empty() {
+        write!(out, " {}", key_vals_text(&rest)).ok();
     }
     out
+}
+
+/// True when an `accept ... for` atom prints without quotes: a written atom or the `*` wildcard.
+fn is_bare_atom(a: &str) -> bool {
+    a == "*"
+        || (!a.is_empty()
+            && a.split('.').all(|seg| {
+                seg.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                    && seg.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            }))
 }
 
 /// The clause keyword used for anchors and ordering.
@@ -186,6 +214,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Version(_) => "version",
         ClauseKind::Digest(_) => "digest",
         ClauseKind::Critical => "critical",
+        ClauseKind::Unbuilt(u) => u.word,
         ClauseKind::Hole(_) => "hole",
     }
 }
@@ -194,6 +223,8 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
 pub fn clause_written_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Evidence(Evidence::VerifiedBy(_)) => "verified_by",
+        ClauseKind::Forbid(_) => "never uses",
+        ClauseKind::Provides(_) => "offers",
         other => clause_key(other),
     }
 }
@@ -231,6 +262,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Exception(_) => 28,
         ClauseKind::Alias(_) => 29,
         ClauseKind::RenamedFrom(_) => 30,
+        ClauseKind::Unbuilt(_) => 18,
         ClauseKind::Hole(_) => 31,
     }
 }
@@ -248,7 +280,7 @@ fn flow_label_text(key: &str, l: &crate::ast::FlowLabel) -> String {
 
 fn forbid_text(f: &crate::ast::Forbid) -> String {
     use crate::ast::ForbidExcept;
-    let mut out = format!("forbid {}", f.atom.written());
+    let mut out = format!("never uses {}", f.atom.written());
     match &f.except {
         Some(ForbidExcept::Via(s)) => {
             write!(out, " except via {}", selector_text(s)).ok();
@@ -308,7 +340,7 @@ fn grant_args_text(
 }
 
 fn provides_text(p: &crate::ast::Provides) -> String {
-    let mut out = format!("provides {}", p.atom.written());
+    let mut out = format!("offers {}", p.atom.written());
     out.push_str(&grant_args_text(&p.args, &p.slots));
     write!(out, " via {}", selector_text(&p.via)).ok();
     let attrs = key_vals_text(&p.attrs);
@@ -353,7 +385,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Excuse(e) => {
             let mut out = format!("exempt {}", e.atom.written());
             if let Some(sel) = &e.selector {
-                write!(out, " for {}", selector_text(sel)).ok();
+                write!(out, " at {}", selector_text(sel)).ok();
             }
             let attrs = key_vals_text(&e.attrs);
             if !attrs.is_empty() {
@@ -369,7 +401,15 @@ pub fn clause_text(k: &ClauseKind) -> String {
             format!("transport {}", parts.join(", "))
         }
         ClauseKind::Shape(s) => format!("shape {}", selector_text(s)),
-        ClauseKind::Versioning(v) => format!("versioning {}", key_vals_text(&v.attrs)),
+        ClauseKind::Versioning(v) => {
+            let kvs: Vec<String> = v
+                .attrs
+                .iter()
+                .map(|kv| format!("{}={}", kv.key.written(), value_text(&kv.value.value)))
+                .collect();
+            format!("versioning({})", kvs.join(", "))
+        }
+        ClauseKind::Unbuilt(u) => u.text.clone(),
         ClauseKind::What(ClaimWhat::Noflow(a, b)) => {
             format!("never {} flows to {}", a.written(), b.written())
         }

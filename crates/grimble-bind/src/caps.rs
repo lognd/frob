@@ -3509,7 +3509,7 @@ fn forbidding(
 /// The canonical one-line text of a `forbid`, for messages.
 fn forbid_text(f: &crate::model::Forbid) -> String {
     use crate::model::ForbidCarve;
-    let mut out = format!("forbid {}", f.written);
+    let mut out = format!("never uses {}", f.written);
     match &f.except {
         Some(ForbidCarve::Via(_)) => out.push_str(" except via ..."),
         Some(ForbidCarve::Atom { atom, .. }) => {
@@ -3956,7 +3956,7 @@ fn pass_hint(reason: Reason, atom: &str) -> String {
             gob_rules::unbounded::finding_note(c)
         ),
         cause => format!(
-            "{}; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 atom=... owner=... until=... because=... reason=\"{}\"`",
+            "{}; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 for ... owner=... until=... because=... reason=\"{}\"`",
             cause
                 .map(gob_rules::unbounded::finding_note)
                 .unwrap_or_default(),
@@ -5217,7 +5217,7 @@ fn cap_unparsed(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
                 "CAP001",
                 Reason::UnseenRemainder,
                 &format!(
-                    "`{}` owns `{path}`, which did not parse cleanly (unseen-remainder); the capability uses in the unread part are unknown, not clean; fix the syntax, or `accept CAP001 atom=\"*\" owner=... until=... because=... reason=\"unseen-remainder\"`",
+                    "`{}` owns `{path}`, which did not parse cleanly (unseen-remainder); the capability uses in the unread part are unknown, not clean; fix the syntax, or `accept CAP001 for * owner=... until=... because=... reason=\"unseen-remainder\"`",
                     e.anchor
                 ),
                 &format!("cap/{}/unparsed/{path}", e.anchor),
@@ -5485,11 +5485,11 @@ fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
             tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
             let message = match x.refusal() {
                 Some(why) => format!(
-                    "`accept {} atom=\"{}\"` on `{}` silences nothing: {why}",
+                    "`accept {} for {}` on `{}` silences nothing: {why}",
                     x.rule, x.written, e.anchor
                 ),
                 None => format!(
-                    "`accept {} atom=\"{}\"` on `{}` silenced nothing; remove it, or fix its `atom=` or `at=` so it names what it excuses",
+                    "`accept {} for {}` on `{}` silenced nothing; remove it, or fix its `for` or `at` so it names what it excuses",
                     x.rule, x.written, e.anchor
                 ),
             };
@@ -5526,7 +5526,7 @@ fn cap007(cx: &Cx<'_>, day: gob_time::Day, out: &mut Output) {
                 "CAP007",
                 Severity::Error,
                 format!(
-                    "`accept {} atom=\"{}\"` on `{}` {why}",
+                    "`accept {} for {}` on `{}` {why}",
                     x.rule, x.written, e.anchor
                 ),
                 &format!("cap/{}/expired-accept/{}/{}", e.anchor, x.rule, x.atom),
@@ -6144,7 +6144,7 @@ def go():
     /// An `at=` exception silences the atom in the selected file only.
     #[test]
     fn cap_exception_at_silences_the_selected_file() {
-        let exc = "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 for process.spawn at \"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,
@@ -6158,7 +6158,7 @@ def go():
     /// An `at=` exception leaves the same atom firing in files outside the selector.
     #[test]
     fn cap_exception_at_still_fires_in_other_files() {
-        let exc = "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 for process.spawn at \"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,
@@ -6172,7 +6172,7 @@ def go():
     /// An exception for another atom does not silence this one, even in the selected file.
     #[test]
     fn cap_exception_at_is_per_atom() {
-        let exc = "accept CAP001 atom=\"fs.write\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 for fs.write at \"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(&[("src/a.py", SPAWN_SRC)], exc, &[]);
         assert!(cap001_hit(&out, "src/a.py"), "{:?}", out.findings);
     }
@@ -6723,13 +6723,13 @@ def safe():
         let out = cap001_on(
             "trusted",
             &[("src/a.py", FORBID_SRC)],
-            "may process.spawn because=\"x\";\n  forbid process.spawn;",
+            "may process.spawn because=\"x\";\n  never uses process.spawn;",
             &[],
             None,
         );
         let got = cap001_messages(&out);
         assert!(
-            got.iter().any(|m| m.contains("forbid process.spawn")),
+            got.iter().any(|m| m.contains("never uses process.spawn")),
             "{got:?}"
         );
     }
@@ -6742,13 +6742,13 @@ def safe():
         let out = cap001_on(
             "trusted",
             &[("src/a.py", FORBID_SRC)],
-            "may process.spawn because=\"x\";\n  forbid process.spawn at \"src/a.py::safe\";",
+            "may process.spawn because=\"x\";\n  never uses process.spawn at \"src/a.py::safe\";",
             &[],
             None,
         );
         let got = cap001_messages(&out);
         assert_eq!(got.len(), 1, "{got:?}");
-        assert!(got[0].contains("forbid process.spawn at"), "{got:?}");
+        assert!(got[0].contains("never uses process.spawn at"), "{got:?}");
         assert!(
             got[0].contains("src/a.py:7"),
             "only `safe` is in scope: {got:?}"
@@ -6763,7 +6763,7 @@ def safe():
         let out = cap001_on(
             "trusted",
             &[("src/a.py", FORBID_SRC)],
-            "may process.spawn because=\"x\";\n  forbid process.spawn except via \"src/a.py::safe\";",
+            "may process.spawn because=\"x\";\n  never uses process.spawn except via \"src/a.py::safe\";",
             &[],
             None,
         );
@@ -6791,9 +6791,9 @@ def safe():
                 None,
             ))
         };
-        let bare = run("forbid process.spawn;");
+        let bare = run("never uses process.spawn;");
         assert!(!bare.is_empty());
-        let named = run("forbid process.spawn except process.spawn(tmp=\"**\");");
+        let named = run("never uses process.spawn except process.spawn(tmp=\"**\");");
         assert_eq!(named.len(), bare.len(), "{named:?}");
     }
 
@@ -6805,7 +6805,7 @@ def safe():
         let out = cap001_on(
             "trusted",
             &[("src/a.py", FORBID_SRC)],
-            "may process.spawn because=\"x\";\n  forbid net;",
+            "may process.spawn because=\"x\";\n  never uses net;",
             &[],
             None,
         );
