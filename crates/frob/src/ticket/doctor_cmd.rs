@@ -198,7 +198,7 @@ impl Command for TicketDoctor {
         if gated {
             findings.clear();
         }
-        let ok = report.issues.is_empty() && findings.is_empty() && pm.is_clean();
+        let ok = gated || (report.issues.is_empty() && findings.is_empty() && pm.is_clean());
         let data = DoctorData {
             tickets: report.tickets,
             events: report.events,
