@@ -2,7 +2,8 @@
 id = "01MA1314Z8KXX4PBHG5NJSE7JV"
 title = "SQL resolution: table/engine grant slots and db drivers for Go, Node, Java, Ruby"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
