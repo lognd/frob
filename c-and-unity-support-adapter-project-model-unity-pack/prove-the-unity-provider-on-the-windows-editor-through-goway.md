@@ -8,13 +8,9 @@ points = 2
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:04Z"
-updated = "2026-10-05T02:37:04Z"
+updated = "2026-12-17T19:06:32Z"
 idempotency_key = "d94-goway"
 scope = ["docs/guides/unity.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M44YR0AAJ0X0BGXX7F17DMKH"
 
 [[acceptance]]
 text = "Given a Windows host with the Unity editor, when the unity provider runs an EditMode and a PlayMode fixture test through goway, then a measured record with both results is attached to this ticket"
