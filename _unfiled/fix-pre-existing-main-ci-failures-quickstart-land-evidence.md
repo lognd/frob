@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T19:04:18Z"
-updated = "2026-12-12T19:04:18Z"
+updated = "2026-12-17T18:59:28Z"
+labels = ["no-criteria"]
 +++
 
 Quickstart step 6 used command-provider evidence that land now refuses; the symbolic audit probe predated parameter shadowing; refuse_holder_criteria_edit did two jobs.
