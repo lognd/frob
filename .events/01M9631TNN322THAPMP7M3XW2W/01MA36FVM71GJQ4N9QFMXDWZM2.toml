@@ -1,0 +1,7 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+at = "2026-12-17T23:48:07Z"
+actor = "lognd"
+rev = 1
