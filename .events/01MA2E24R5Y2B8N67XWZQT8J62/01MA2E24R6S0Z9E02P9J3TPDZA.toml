@@ -1,0 +1,9 @@
+kind = "create"
+title = "perf: profile and speed up the repo-wide grimble check (caps observe, post-bind stages)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-17T16:41:12Z"
+actor = "lognd"
+rev = 1
