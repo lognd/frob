@@ -1,0 +1,10 @@
+kind = "create"
+title = "Best-practices survey: close the ten highest-value enforcement gaps and the docs-claim-more-than-checks gaps"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["Each of the ten ranked gaps in survey section 6 is implemented with a rule and a test, or dropped with a recorded reason", "Section 5 and 8 claims-versus-checks mismatches are fixed in docs or code"]
+body = "Survey docs/design/grimble/best-practices-survey.md (branch design/best-practices-survey, commit ded1a48be5)."
+at = "2026-12-17T21:33:28Z"
+actor = "lognd"
+rev = 1
