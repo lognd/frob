@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 5ae6dca807, e203e25dd8, 047e3d3120, e3175a19a5 (refactor(packs): embedded GRL packs share build, verify and lock code; crunk pack rules sh). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:34Z"
+actor = "lognd"
+rev = 1
