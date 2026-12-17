@@ -5,10 +5,9 @@ type = "epic"
 category = "done"
 outcome = "done"
 priority = "medium"
-points = 8
 reporter = "lognd"
 created = "2026-10-04T11:30:45Z"
-updated = "2026-12-16T17:14:41Z"
+updated = "2026-12-17T23:54:48Z"
 idempotency_key = "crunk-plan-gepic"
 labels = ["area:grimble"]
 +++
