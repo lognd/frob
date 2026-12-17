@@ -2,7 +2,8 @@
 id = "01M9YFQA9MGZV0RG0WNE2564PG"
 title = "Move the crunk-ingest Tailwind v3 config walk into gob-symbols and drop crunk-ingest's tree-sitter dependency"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
