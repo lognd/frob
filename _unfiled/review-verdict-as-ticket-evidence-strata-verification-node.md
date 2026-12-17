@@ -7,14 +7,10 @@ priority = "low"
 points = 3
 reporter = "human"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-10-28T12:55:54Z"
+updated = "2026-12-17T19:07:50Z"
 aliases = ["T-5768"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/tickets/_evidence.py", "tests/system/test_cli_evidence_enforcement.py", "docs/design/grmb-spec.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M38BCNM7VWPGK41BXPGC5XVM"
 +++
 
 Review verdict as ticket evidence (existing --evidence-cmd wiring only, no new machinery) plus a strata verification node at customer-test level in docs/strata/vmodel.md.
