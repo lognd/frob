@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: f35530726c, 08aeb3480a, 7e1344c6bd (feat(gob-symbols): test-scope classifier: each Rust file and item is test or prod from car). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:04:32Z"
+actor = "lognd"
+rev = 1
