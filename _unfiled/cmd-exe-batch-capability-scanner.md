@@ -2,7 +2,8 @@
 id = "01MA1338J7JJFF79BJ63K9ATQF"
 title = "cmd.exe/batch capability scanner"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
