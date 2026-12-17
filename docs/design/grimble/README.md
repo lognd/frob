@@ -99,7 +99,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Link staleness, second opinion | [link-staleness-opinion.md](link-staleness-opinion.md) | superseded by links.md | - |
 | Independent approval | [independent-approval.md](independent-approval.md) | open (its section 11 items 1, 4, 5, 6) | planned |
 | Work truth: plan, audits, tickets as items; built-ness derived | [work-truth.md](work-truth.md) | decided 2026-12-17 (14 of 14 adopted) | planned |
-| Authoring surface: where audits, surveys, reports and owner questions enter the corpus | [authoring-surface.md](authoring-surface.md) | open (section 10, 8 items) | planned |
+| Authoring surface: where audits, surveys, reports and owner questions enter the corpus | [authoring-surface.md](authoring-surface.md) | open (sections 12 and 13.7, 14 items) | planned |
 | Unbounded effects (`unbounded-effect/<cause>`, formerly unknown callees): bypass analysis, site-pinned vouches, taint | [unknown-callee.md](unknown-callee.md) | open (its section 9) | planned |
 | Step properties: `idempotent`, `atomic`, `compensate`, `within` | [step-properties.md](step-properties.md) | open (its section 10) | planned |
 | Code proofs and keywords with teeth | [code-proofs.md](code-proofs.md) | open (its section 13, remaining); its boundary parts are superseded by boundaries.md | planned |

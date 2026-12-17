@@ -1,6 +1,6 @@
 # Authoring surface: where audits, surveys, reports and owner questions enter the corpus
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** section 10 (open, for the owner) | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 12 and 13.7 (open, for the owner) | **Audience:** contributor | **Implementation:** planned
 
 The owner named it a design blind spot: grimble models the product (needs, requirements, rules, code) and now, by [work-truth.md](work-truth.md), the plan; it does not model the **work products that produce the plan** (audits, surveys, designer prose, agent reports, questions to the owner). They are written, read once, and their recommendations survive only if someone re-reads them. This page asks what we can do structurally, under the lean rule: fewest new heads, reuse `artifact`, `decision`, `page`, `audit`, `finding` from work-truth section 8, and leave prose free where nothing downstream consumes it.
 
@@ -15,7 +15,7 @@ Measured 2026-12-17 on dev-next and the working directories of the agents.
 | survey (backlog survey, root-cause report, accept-review, sql research) | `C:/t/*.md`, outside the repo | the coordinator, one session | read once in chat; the numbers (1440 open, 220 landed-but-open, 93 stale blockers) are true on the day and unqueryable; lost with the scratch dir |
 | research note | `C:/t/`, or a design page appendix | a designer | folded into a page by hand or lost |
 | postmortem or retro | commit messages, chat | nobody in particular | the "rule that would have prevented it" is a sentence; a few become tickets |
-| Lithos friction mail | `claude-mailbox/frob-lithos/to_frob` (about 20 files) and `to_lithos` (114) | the coordinator, by a 30 s poll | each bullet is hand-copied to a ticket (`_unfiled`, 1054 unparented leaves); `seen.txt` is the only "handled" mark, per file not per bullet |
+| Lithos friction mail | `claude-mailbox/frob-lithos/to_frob` (about 20 files) and `to_lithos` (114), plus `seen.txt` and `ping_pending.txt` | the coordinator, by a 30 s poll | hacky: a shared directory on one machine, no schema, no ids, no dedupe; each bullet is hand-copied to a ticket (`_unfiled`, 1054 unparented leaves); `seen.txt` is a per-file mark, not per bullet; no status ever flows back. Replaced by section 13 |
 | runbook | `docs/contributing/*.md`, `docs/guides/*.md`, skills | agents, humans | prose; drift against the verbs is caught only by DOC rules on names |
 | release notes | `changelog` fragments, generated docs | users | already structured; not a gap |
 | review or approval | a `[[approval]]` row (frob approve), chat for agent reviews | `frob land` | the row is structured; the reasoning is chat |
@@ -33,7 +33,7 @@ Rule of thumb: a thing becomes an item only if a tool will later ask "is it reso
 | design page | `page` row (work-truth 5.1); slices as `artifact`; open questions as `decision` | none | already decided in work-truth |
 | audit, survey, root-cause report, postmortem | `audit` plus `finding`s (one head family) | none | they are the same shape: claims with recommendations. `kind` on the page says which (`audit`, `survey`, `postmortem`) |
 | research note | `page` of kind `research`, no findings required | none (a kind value) | consumed by reading; only its orphan and link state is checked |
-| Lithos friction mail | `audit` (source = the mail file, one per message) plus `finding` per bullet | none | a bullet is a finding that `recommends ticket`; handled-ness becomes `resolved_by` per bullet |
+| cross-project feedback (was Lithos mail) | a `feedback` record that is a `finding` source (section 13) | none | a record is a finding with `origin feedback`; handled-ness is `resolved_by` per record, status flows back |
 | owner question and answer | `decision` (section 4) | none | the only product with an addressee and a clock |
 | agent report | a record attached to the ticket (section 5), digested, not a head | none | it is evidence, and `frob evidence` already exists |
 | review or approval | stays `[[approval]]` plus the report record | none | already structured |
@@ -68,7 +68,7 @@ finding bs_landed_open in survey_backlog_2026_12_17 {
 
 Prose longer than a paragraph goes in a `body` string (markdown) on the audit or finding; the generated page interleaves body and the generated findings table. Templates (`frob audit new --kind survey|audit|postmortem|friction`) emit the skeleton with the required clauses empty, so the author fills fields, not an essay: `scope`, `tree`, `date`, `summary`, then findings with `text`, `severity`, `recommends`. An audit with a `summary` but zero findings is flagged (an essay with no claims is `research`, say so).
 
-Friction mail uses the same path with `frob intake --mail FILE`: one audit per file, one finding per bullet, `origin mail`, and the file name recorded in `source` so `seen.txt` becomes derived (every finding terminal means the mail is handled).
+Cross-project friction does not use this path; it has its own transport and records, section 13.
 
 ## 4. Owner questions as first-class `decision` items
 
@@ -169,7 +169,7 @@ Not checked: style, length, tone, or "is this recommendation good". That is revi
 - **Scratch directories** (`C:/t/*`): reports, clones and worktrees outside the repo are the real working set and are invisible to every check. Intake (section 3) is the exit; a `frob scratch` listing of unintaken reports would make them a query.
 - **Coordinator state**: the milestone goals, the two tracks (release and speculative dev), the builder fleet, and the memory notes live in agent memory, not the corpus. A `plan` view over `artifact` items with `owner` and a lane covers the goals; the rest is operational and stays out.
 - **Standing owner rulings** (rename freedom pre-v1, fail-closed unknowns, delete approval): they live in memory files as sentences. They are `decision`s with `applied` state and should be imported as such, because checks need to cite them.
-- **Mailbox as an interface**: the Lithos channel is an inbound API with no schema and no acknowledgement per item; section 3's mail path fixes the inbound side, and replies in `to_lithos` should cite the finding id.
+- **Mailbox as an interface**: the Lithos channel is an inbound API with no schema, no ids and no acknowledgement per item; section 13 replaces it.
 - **Time**: nothing models "this was accepted for the 0.538 milestone". Milestone is a ledger field and an item clause (`target`), never a page paragraph.
 - **Agent skill files** (dispatch, release, land): runbooks in `.claude/skills`, unchecked against the verbs they cite; treat as `guide` pages for DOC link rules.
 
@@ -183,7 +183,7 @@ Read-only and cheap first. Points follow the ledger scale. Depends on work-truth
 | A2 | `decision` clauses `asks`, `option`, `asked`, `chose`, `answered`, `quote`, derived state; generated Owner-decisions block; import the 207 toml rows as `legacy` | 5 | W9 |
 | A3 | `frob audit new --kind` templates and the `page kind` values | 2 | W11 |
 | A4 | `frob intake REPORT` (path A): recommendation extraction, `guess` flags, WORK031 | 5 | W11 |
-| A5 | `frob intake --mail`; derived `seen` for the mailbox; per-bullet `resolved_by` | 3 | A4 |
+| A5 | superseded by F1 to F7 (section 13.6) | 0 | none |
 | A6 | `frob report TICKET` record, digest, `frob report show`, land warning on unrecorded findings and asks | 5 | W7 |
 | A7 | `gen:` blocks over ledger queries (open, landed-open, stale blocker counts); survey pages reprint | 3 | W5 |
 | A8 | section 8 rules with baselines; `frob doctor` summary lines | 3 | A2, A4 |
@@ -203,3 +203,91 @@ Total 31 points. The cut A1, A3, A9 manually (7 points) already gives the owner 
 | 6 | Does `frob land` warn (then error) when a report's findings or asks are not items? | warn first; error one release later |
 | 7 | Do survey counts become `gen:` blocks over ledger queries? | yes |
 | 8 | Import the 207 `decisions.toml` rows and the standing owner rulings as `legacy`/`applied` decisions? | yes, rulings first (section 10) |
+
+## 13. Cross-project feedback: replacing the mailbox
+
+The owner called the Lithos mailbox "super hacky", and it is: a directory shared by two sessions on one machine, files named by time, handled-ness in `seen.txt`, liveness in `ping_pending.txt`, no ids, no dedupe, no status back. A consumer project (Lithos today, any frob user tomorrow) needs to file friction and learn the outcome without sharing a filesystem with the maintainer.
+
+### 13.1 The record
+
+A feedback record is a `finding` whose `origin` is `feedback` (work-truth 8.1), with the extra clauses of a report from outside. It is a file, so it works offline.
+
+```
+feedback fb_7K2QX9 {
+    source "lithos";  frob_version "0.533.14";  platform "windows-arm64";
+    kind friction;            // friction | bug | request | question | ping
+    severity medium;  text "land of a docs-only ticket fails DUP004 examined zero subjects";
+    repro "frob land T --json   (repo with no crates)";   // shown, never run
+    dedupe "E-LAND-CHECK-RED:DUP004";                      // rule or error id plus subject
+    status filed;  filed 2026-12-12;
+    ticket none;  fixed_in none;
+}
+```
+
+`id` is `fb_` plus 6 base32 characters of a hash of source, text and date, so two consumers cannot collide and a re-send is idempotent. `dedupe` is filled by `frob feedback new` from the last command's error code and rule id when it is run as `frob feedback new --last` (the common case: the thing just failed).
+
+States, authored by the system, never by hand: `filed` (consumer wrote it) -> `sent` (reached the channel) -> `received` (frob pulled it) -> `triaged` (linked to a ticket or marked `duplicate_of`/`wontfix because`) -> `fixed fixed_in=0.533.N` (derived: the linked ticket landed in a release; changelog fragments carry a `feedback:` field) -> `confirmed` (consumer ran `frob feedback status` on a version at or above and did not reopen), or `reopened`.
+
+### 13.2 Transport: one auditable, offline-capable channel
+
+Order of preference, all carrying the same file:
+
+1. **Outbox then GitHub issue (default).** `frob feedback new` writes `.frob/feedback/outbox/ID.toml` (git-ignored, offline). `frob feedback send` posts each as a GitHub issue on the frob repository with label `feedback` and the record as a fenced block, through `gh` or the API token the consumer already has; the issue number is stored back as `channel_ref`. This is auditable (public timeline, edits logged), needs no shared directory and no frob-ledger write access.
+2. **Bundle file (fallback).** `frob feedback export` writes one `ID.feedback.toml` to hand over by any means (email, the old mailbox path, an air-gapped copy); `frob feedback pull --from FILE` takes it. Same schema, same validation.
+3. **Ledger orphan branch (maintainer side only).** `frob feedback pull` (run by the coordinator or CI) reads new issues, validates each, and commits records into the ledger's `feedback/` area on the existing orphan branch. Consumers never push to the ledger.
+
+A shared mailbox directory is not a channel; it is one possible bundle path.
+
+### 13.3 Automatic triage, and status flowing back
+
+`frob feedback triage` (the feedback case of `frob triage`, section 6): for each `received` record it (a) matches `dedupe` and then a text similarity above 0.9 against open tickets, other records and the changelog; a hit sets `duplicate_of` and adds the consumer as a watcher; (b) otherwise creates a ticket with `frob ticket new --from-item`, acceptance copied by reference to the record's `repro`, and sets `ticket`; (c) leaves anything with `kind question` or `severity high` for a person. Judgement (wontfix) is a `decision`; the author of the report is never the triager.
+
+Status back, with no connection assumed: the maintainer's release publishes `feedback-status.json` as a release asset (id to state, ticket, `fixed_in`), and mirrors state to the issue (label, closing comment). The consumer:
+
+- `frob feedback status` shows `fb_7K2QX9  triaged  T-D0M6GG  fixed in 0.533.17`, read from the cached asset or the issue.
+- `frob update` prints, after the version it installs, "fixes 2 of your reports: fb_7K2QX9, fb_9ABC12", read from that same asset. This is the round trip the owner asked for.
+
+### 13.4 Ping replaces `seen.txt` and `ping_pending.txt`
+
+- `seen.txt` disappears: handled-ness is the record state, per record.
+- `frob feedback ping` creates a `kind ping` record with a nonce and sends it. `pull` marks it `received` and sets `acked`. `frob feedback status` reports the channel as healthy when the last ping is acked within `[feedback] ping_days` (default 7; the channel is asynchronous, so minutes would be wrong). Unanswered past that is finding **FB001 ping-unanswered** (Warn, in `doctor`). A ping is never triaged and expires after 30 days.
+
+### 13.5 Security and privacy
+
+| Concern | Rule |
+|---|---|
+| personal data | `new` scrubs home paths, user names, emails, hostnames and tokens to placeholders before writing, and shows the final text for confirmation; no environment dump, no file attachments, text only |
+| size | record 16 KB, `repro` 4 KB, 20 records per source per day; larger is rejected on send and on pull |
+| who may write | whoever may open an issue (or hand over a bundle); a record asserts no identity beyond `source`, which is a claim, not a credential |
+| untrusted input | on pull, records are parsed as data against the schema, strings are never evaluated, `repro` is displayed and never run, URLs are not fetched, markdown is rendered as text in `frob next`; unparsable input is quarantined as `rejected` with the reason |
+| triage authority | a record cannot change a ticket's priority, approvals, or any item; it only creates or links tickets and findings |
+| prompt-injection | record text reaching an agent triager is wrapped as quoted data, and an agent triage that proposes anything beyond link/create ticket is held for a person |
+
+### 13.6 Migration of the existing mail
+
+One-time `frob feedback import-mail DIR` (the only code that ever reads the mailbox): each `to_frob` file is split by bullet; each bullet becomes a record with `source` from the file's header, `filed` from the timestamp, `origin mail`, `legacy true`. Bullets in files named in `seen.txt` import as `triaged` with `ticket unknown`; a short manual pass links the ones that already have tickets (the import proposes by dedupe). The 114 `to_lithos` replies import as notes on the record they cite, or are archived in one file `docs/audits/lithos-mailbox-archive.md` when they cite none. After the import the directory is read-only, `seen.txt` and `ping_pending.txt` are deleted, and the first `frob feedback ping` to Lithos proves the new channel.
+
+Fit with work-truth: a feedback record is the `finding` of section 8.1 with the extra clauses, so WORK030 (unconsolidated finding) already covers an untriaged record, WORK032 its dangling ticket, `frob next` lists it, and the consolidation loop of section 6 is unchanged. No head is added; `feedback` is the `finding` head with a record form for out-of-repo authors, if the owner prefers a distinct spelling it is a rename.
+
+### 13.7 Slices and owner decisions
+
+| Slice | Content | Points | Needs |
+|---|---|---|---|
+| F1 | record schema, `frob feedback new [--last]` with scrubber and size limits, outbox, `status` (local) | 3 | none |
+| F2 | `send` via GitHub issue, `export`, `pull` with validation and quarantine | 5 | F1 |
+| F3 | `triage`: dedupe, ticket create/link, watchers | 5 | F2, work-truth W8 |
+| F4 | `feedback-status.json` release asset, changelog `feedback:` field, `status` and `frob update` fixed-in lines | 3 | F3 |
+| F5 | `ping`, acked state, FB001 | 2 | F2 |
+| F6 | `import-mail` and the Lithos cutover; delete `seen.txt` and `ping_pending.txt` | 3 | F2 |
+| F7 | `frob next` and `doctor` lines; confirmed/reopened | 2 | F4 |
+
+Total 23 points; F1 to F2 (8 points) already replace the hand-copy. Slices A1 to A9 above are 31 more.
+
+| # | Question | Recommended |
+|---|---|---|
+| 9 | Default transport | GitHub issue with the bundle file as fallback; no shared directory, no consumer write access to the ledger |
+| 10 | Is `feedback` the `finding` head with `origin feedback`, not a new head? | yes |
+| 11 | Ping staleness window | 7 days, FB001 Warn |
+| 12 | Scrub-by-default with confirmation, text only, 16 KB | yes |
+| 13 | Status back through a release asset plus the issue, shown by `frob update` | yes |
+| 14 | Import the old mail as `legacy` records and retire the directory | yes, then delete `seen.txt` and `ping_pending.txt` |
