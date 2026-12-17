@@ -8,14 +8,10 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:32Z"
+updated = "2026-12-17T19:07:23Z"
 aliases = ["T-6421"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store121-relational-recursive-cte-loop/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD97HRBA035Y3FNX3ACG"
 +++
 
 Rule id: STORE121.
