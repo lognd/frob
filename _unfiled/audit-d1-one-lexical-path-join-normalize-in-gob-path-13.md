@@ -2,7 +2,8 @@
 id = "01M9XB27J18XT5Z2DZDFD0M6GG"
 title = "audit D1: one lexical path join/normalize in gob-path (13 copies)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
