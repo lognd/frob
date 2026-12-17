@@ -33,9 +33,10 @@ fn every_page_passes_the_checker_and_nothing_is_skipped() {
 #[test]
 fn the_topic_directory_matches_the_embedded_table() {
     let dir = root().join("docs/tutorial/crunk");
-    let on_disk: BTreeSet<std::ffi::OsString> = std::fs::read_dir(dir)
+    let on_disk: BTreeSet<std::ffi::OsString> = gob_fs::dir_entries(&dir)
         .expect("dir")
-        .map(|e| e.expect("entry").file_name())
+        .iter()
+        .map(std::fs::DirEntry::file_name)
         .collect();
     let table: BTreeSet<std::ffi::OsString> = TOPICS
         .iter()

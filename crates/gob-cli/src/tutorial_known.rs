@@ -35,9 +35,9 @@ pub fn known_from_repo(
     words: BTreeSet<String>,
 ) -> Result<Known, String> {
     let dir = root.join("docs/reference/rules");
-    let rules = std::fs::read_dir(&dir)
+    let rules = gob_fs::dir_entries(&dir)
         .map_err(|e| format!("{}: {e}", gob_path::Shown::of(&dir)))?
-        .filter_map(Result::ok)
+        .into_iter()
         .filter_map(|e| {
             let name = e.file_name();
             gob_path::exact_text(&name)?

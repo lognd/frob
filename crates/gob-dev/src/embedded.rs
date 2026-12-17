@@ -120,7 +120,7 @@ fn topic_files(paths: Vec<PathBuf>) -> Vec<(String, PathBuf)> {
 /// `docs/tutorial/MANIFEST.toml`: the sha256, token count and status of every topic file plus the set digests (lock c of docs/design/shared/tutorial.md section 4a). None when there is no `docs/tutorial`.
 fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
     let dir = root.join("docs/tutorial");
-    let Ok(products) = std::fs::read_dir(&dir) else {
+    let Ok(products) = gob_fs::dir_entries(&dir) else {
         return Ok(None);
     };
     let io = |krate: &str, path: &Path, source| EmbeddedError::Source {
@@ -129,14 +129,14 @@ fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
         source,
     };
     let mut sets = Vec::new();
-    for entry in products.flatten().filter(|e| e.path().is_dir()) {
+    for entry in products.into_iter().filter(|e| e.path().is_dir()) {
         let Some(product) = gob_path::exact_text(&entry.file_name()).map(str::to_owned) else {
             continue;
         };
         let mut topics = Vec::new();
         let listing =
-            std::fs::read_dir(entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
-        let paths: Vec<PathBuf> = listing.flatten().map(|f| f.path()).collect();
+            gob_fs::dir_entries(&entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
+        let paths: Vec<PathBuf> = listing.iter().map(std::fs::DirEntry::path).collect();
         for (id, file) in topic_files(paths) {
             let text = std::fs::read_to_string(&file).map_err(|e| io(&product, &file, e))?;
             topics.push((id, text));

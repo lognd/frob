@@ -14,6 +14,19 @@ pub fn is_real_dir(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 
+/// The readable entries of directory `dir`, in the order the host lists them; an entry that cannot
+/// be read is skipped.
+///
+/// The one place the workspace lists a directory outside `gob-walk`, so a caller never spells
+/// `std::fs::read_dir` itself.
+///
+/// # Errors
+/// The I/O error of opening `dir`, such as a missing or denied directory.
+// frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
+pub fn dir_entries(dir: &Path) -> std::io::Result<Vec<std::fs::DirEntry>> {
+    Ok(std::fs::read_dir(dir)?.flatten().collect())
+}
+
 /// The metadata of `path` itself, never of a link's target; `None` when nothing is there (a
 /// missing entry, or a parent that is not a directory).
 ///
@@ -37,7 +50,21 @@ pub fn entry_metadata(path: &Path) -> std::io::Result<Option<std::fs::Metadata>>
 
 #[cfg(test)]
 mod tests {
-    use super::{entry_metadata, is_real_dir};
+    use super::{dir_entries, entry_metadata, is_real_dir};
+
+    // frob:tests crates/gob-fs/src/realdir.rs::dir_entries
+    #[test]
+    fn dir_entries_lists_a_directory_and_refuses_a_missing_one() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("a"), "x").expect("write");
+        let names: Vec<_> = dir_entries(dir.path())
+            .expect("list")
+            .iter()
+            .map(std::fs::DirEntry::file_name)
+            .collect();
+        assert_eq!(names, [std::ffi::OsString::from("a")]);
+        assert!(dir_entries(&dir.path().join("missing")).is_err());
+    }
 
     // frob:tests crates/gob-fs/src/realdir.rs::entry_metadata
     #[test]
