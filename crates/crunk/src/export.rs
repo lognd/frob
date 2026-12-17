@@ -25,20 +25,14 @@ struct ExportArgs {
 
 /// Resolve `--out` against `cwd` and refuse anything that leaves the project `root`: a `..`
 /// component, an absolute path outside the root, or a path through (or ending at) a symbolic link.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 pub(crate) fn confined_out(
     root: &Path,
     cwd: &Path,
     out: &Path,
 ) -> Result<PathBuf, gob_cli::Refusal> {
-    let escape = |why: &str| {
-        refusal(
-            "E-OUT-ESCAPE",
-            &format!("--out {why}; it must stay inside the project root"),
-        )
-        .with_remedy("choose an --out path inside the project")
-    };
     if out.components().any(|c| matches!(c, Component::ParentDir)) {
-        return Err(escape("climbs with `..`"));
+        return Err(out_escape("climbs with `..`"));
     }
     let path = if out.is_absolute() {
         out.to_path_buf()
@@ -47,10 +41,20 @@ pub(crate) fn confined_out(
     };
     let rel = path
         .strip_prefix(root)
-        .map_err(|_| escape("points outside the project"))?;
+        .map_err(|_| out_escape("points outside the project"))?;
     crate::render::confine_rel(root, "--out", &gob_path::forward_slashes(rel))
-        .map_err(|_| escape("passes through a symbolic link or leaves the project"))?;
+        .map_err(|_| out_escape("passes through a symbolic link or leaves the project"))?;
     Ok(path)
+}
+
+/// The `E-OUT-ESCAPE` refusal for an `--out` path that `why` says leaves the project root.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn out_escape(why: &str) -> gob_cli::Refusal {
+    refusal(
+        "E-OUT-ESCAPE",
+        &format!("--out {why}; it must stay inside the project root"),
+    )
+    .with_remedy("choose an --out path inside the project")
 }
 
 /// Render `target` from the project spec; print it, or write it to `out`.

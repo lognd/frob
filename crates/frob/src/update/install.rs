@@ -122,37 +122,60 @@ impl Managed {
 ///
 /// `exists` answers whether a path exists (injected so a test needs no real virtualenv).
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 #[must_use]
 pub fn managed_by(exe: &Path, exists: impl Fn(&Path) -> bool) -> Option<Managed> {
+    managed_by_layout(exe).or_else(|| in_venv_bin(exe, &exists).then_some(Managed::Pip))
+}
+
+/// The package manager the directory layout of `exe` names: `site-packages`, `nix/store`, a
+/// Homebrew cellar or prefix, or `.cargo/bin`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn managed_by_layout(exe: &Path) -> Option<Managed> {
     let parts: Vec<&std::ffi::OsStr> = exe
         .components()
         .map(std::path::Component::as_os_str)
         .collect();
-    let named = |c: &std::ffi::OsStr, n: &str| c.eq_ignore_ascii_case(n);
-    let pair = |a: &str, b: &str| parts.windows(2).any(|w| named(w[0], a) && named(w[1], b));
-    if parts.iter().any(|c| named(c, "site-packages")) {
-        return Some(Managed::Pip);
+    if parts.iter().any(|c| component_is(c, "site-packages")) {
+        Some(Managed::Pip)
+    } else if has_pair(&parts, "nix", "store") {
+        Some(Managed::Nix)
+    } else if parts.iter().any(|c| {
+        component_is(c, "Cellar") || component_is(c, "homebrew") || component_is(c, "linuxbrew")
+    }) {
+        Some(Managed::Brew)
+    } else if has_pair(&parts, ".cargo", "bin") {
+        Some(Managed::Cargo)
+    } else {
+        None
     }
-    if pair("nix", "store") {
-        return Some(Managed::Nix);
-    }
-    if parts
-        .iter()
-        .any(|c| named(c, "Cellar") || named(c, "homebrew") || named(c, "linuxbrew"))
-    {
-        return Some(Managed::Brew);
-    }
-    if pair(".cargo", "bin") {
-        return Some(Managed::Cargo);
-    }
-    let dir = exe.parent()?;
-    let in_venv_bin = dir
+}
+
+/// True when `exe` sits in the `bin` (or `Scripts`) directory of a virtualenv: a `pyvenv.cfg`
+/// in the directory above it, as `exists` reports it.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn in_venv_bin(exe: &Path, exists: &impl Fn(&Path) -> bool) -> bool {
+    let Some(dir) = exe.parent() else {
+        return false;
+    };
+    let bin = dir
         .file_name()
-        .is_some_and(|n| named(n, "bin") || named(n, "Scripts"));
-    if in_venv_bin && dir.parent().is_some_and(|v| exists(&v.join("pyvenv.cfg"))) {
-        return Some(Managed::Pip);
-    }
-    None
+        .is_some_and(|n| component_is(n, "bin") || component_is(n, "Scripts"));
+    bin && dir.parent().is_some_and(|v| exists(&v.join("pyvenv.cfg")))
+}
+
+/// True when two adjacent path components are `a` then `b`, ignoring ASCII case.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn has_pair(parts: &[&std::ffi::OsStr], a: &str, b: &str) -> bool {
+    parts
+        .windows(2)
+        .any(|w| component_is(w[0], a) && component_is(w[1], b))
+}
+
+/// True when the path component `c` is `name`, ignoring ASCII case.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn component_is(c: &std::ffi::OsStr, name: &str) -> bool {
+    c.eq_ignore_ascii_case(name)
 }
 
 /// The facts of a verified download.

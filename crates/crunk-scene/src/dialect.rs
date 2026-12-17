@@ -179,9 +179,16 @@ pub fn background_is_colour_only(value: &str) -> bool {
 }
 
 /// The supported property to use instead of `property`, or what to do when there is none.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 pub fn property_alternative(property: &str) -> String {
     let lower = property.to_ascii_lowercase();
-    let note = match lower.as_str() {
+    known_alternative(&lower).unwrap_or_else(|| family_alternative(&lower))
+}
+
+/// The written advice for a lowercase property the scene names an alternative for.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn known_alternative(lower: &str) -> Option<String> {
+    match lower {
         "background" => Some(
             "use `background-color` (a `background` of one plain colour is accepted; images and gradients are not)"
                 .to_owned(),
@@ -199,11 +206,14 @@ pub fn property_alternative(property: &str) -> String {
         "grid-gap" => Some("use `gap`".to_owned()),
         "float" | "clear" => Some("use `display:flex` or `display:grid`".to_owned()),
         _ => None,
-    };
-    if let Some(note) = note {
-        return note;
     }
-    let family = lower.split('-').next().unwrap_or(&lower);
+}
+
+/// The supported properties sharing the lowercase property's first `-` segment, or the
+/// supported set when none does.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn family_alternative(lower: &str) -> String {
+    let family = lower.split('-').next().unwrap_or(lower);
     let near: Vec<&str> = SUPPORTED_PROPERTIES
         .iter()
         .copied()

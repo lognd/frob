@@ -96,6 +96,7 @@ pub fn called_names(body: &str) -> BTreeSet<String> {
 }
 
 // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 /// Every function that transitively calls (by unique name) one of `seeds`.
 pub fn name_callers(
     graph: &SymbolGraph,
@@ -106,28 +107,8 @@ pub fn name_callers(
         .records()
         .filter(|r| matches!(r.kind, SymbolKind::Function | SymbolKind::Method))
         .collect();
-    let mut count: HashMap<&str, usize> = HashMap::new();
-    for r in &funcs {
-        if let Some(n) = r.symref.name() {
-            *count.entry(n).or_default() += 1;
-        }
-    }
-    let mut callers: HashMap<String, Vec<Symref>> = HashMap::new();
-    for r in &funcs {
-        let Some(text) = sources.get(r.symref.path()) else {
-            continue;
-        };
-        let range = usize::try_from(u32::from(r.span.start())).unwrap_or(usize::MAX)
-            ..usize::try_from(u32::from(r.span.end())).unwrap_or(usize::MAX);
-        let Some(body) = text.get(range) else {
-            continue;
-        };
-        for name in called_names(body) {
-            if r.symref.name() != Some(name.as_str()) {
-                callers.entry(name).or_default().push(r.symref.clone());
-            }
-        }
-    }
+    let count = name_counts(&funcs);
+    let callers = callers_by_name(&funcs, sources);
     let found: BTreeSet<Symref> = gob_ir::reach::reachable(seeds.iter().cloned(), |s, out| {
         if let Some(name) = s.name()
             && count.get(name).copied() == Some(1)
@@ -143,6 +124,41 @@ pub fn name_callers(
         "name-based reach computed"
     );
     found
+}
+
+/// How many of `funcs` carry each name.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn name_counts<'g>(funcs: &[&'g SymbolRecord]) -> HashMap<&'g str, usize> {
+    let mut count: HashMap<&str, usize> = HashMap::new();
+    for &r in funcs {
+        if let Some(n) = r.symref.name() {
+            *count.entry(n).or_default() += 1;
+        }
+    }
+    count
+}
+
+/// For each name called in the body of one of `funcs`, the functions whose bodies call it
+/// (a function calling its own name is not listed).
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn callers_by_name(funcs: &[&SymbolRecord], sources: &mut Sources) -> HashMap<String, Vec<Symref>> {
+    let mut callers: HashMap<String, Vec<Symref>> = HashMap::new();
+    for r in funcs {
+        let Some(text) = sources.get(r.symref.path()) else {
+            continue;
+        };
+        let range = usize::try_from(u32::from(r.span.start())).unwrap_or(usize::MAX)
+            ..usize::try_from(u32::from(r.span.end())).unwrap_or(usize::MAX);
+        let Some(body) = text.get(range) else {
+            continue;
+        };
+        for name in called_names(body) {
+            if r.symref.name() != Some(name.as_str()) {
+                callers.entry(name).or_default().push(r.symref.clone());
+            }
+        }
+    }
+    callers
 }
 
 /// The base type names in a type header (`class A<T> : B, I where T : C`), last `.` segment, no generics.

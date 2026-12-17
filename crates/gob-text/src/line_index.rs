@@ -322,16 +322,18 @@ mod tests {
         assert_eq!(LineIndex::default().line_at(40), 1);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-text/src/line_index.rs::LineCache.line_in
     #[test]
-    fn a_cache_loads_each_key_once_and_fails_closed_to_zero() {
+    fn a_cache_loads_each_key_once() {
         let mut cache = LineCache::new();
         let mut loads = 0;
         let text = "a\nbb\n\nccc\n";
         for offset in 0..=text.len() + 2 {
+            // A second load would read a one-line text, so each line below proves one load.
             let got = cache.line_in("f", offset, || {
                 loads += 1;
-                LineIndex::new(text).ok()
+                LineIndex::new(if loads == 1 { text } else { "" }).ok()
             });
             assert_eq!(
                 got,
@@ -339,9 +341,14 @@ mod tests {
                 "{offset}"
             );
         }
-        assert_eq!(loads, 1);
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-text/src/line_index.rs::LineCache.line_in
+    #[test]
+    fn a_key_that_failed_to_load_fails_closed_to_zero_and_is_not_retried() {
+        let mut cache = LineCache::new();
         assert_eq!(cache.line_in("gone", 2, || None), 0);
-        // A key that failed to load is not retried.
         assert_eq!(cache.line_in("gone", 2, || LineIndex::new("x\ny").ok()), 0);
     }
 

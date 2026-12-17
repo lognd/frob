@@ -41,29 +41,41 @@ thread_local! {
 ///
 /// Read from the parse tree, so an attribute split over lines or wrapped in `cfg_attr` counts, and
 /// `#[test]` inside a string or a comment does not. The last file is cached: `is_test_fn` runs per symbol.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn test_item_starts(text: &str) -> Arc<HashSet<usize>> {
     let mut hasher = DefaultHasher::new();
     text.hash(&mut hasher);
     let key = hasher.finish();
-    if let Some(hit) = TEST_STARTS.with(|c| {
+    if let Some(hit) = cached_test_starts(key) {
+        return hit;
+    }
+    let starts = Arc::new(parse_test_starts(text));
+    TEST_STARTS.with(|c| *c.borrow_mut() = Some((key, Arc::clone(&starts))));
+    starts
+}
+
+/// The cached test starts of the last file, when its text hashed to `key`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn cached_test_starts(key: u64) -> Option<Arc<HashSet<usize>>> {
+    TEST_STARTS.with(|c| {
         c.borrow()
             .as_ref()
             .filter(|(k, _)| *k == key)
             .map(|(_, v)| Arc::clone(v))
-    }) {
-        return hit;
-    }
-    let starts: HashSet<usize> = match parse(Language::Rust, text, &ParseLimits::default()) {
+    })
+}
+
+/// The start offsets of the test-attributed items of Rust `text`; empty when it does not parse.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn parse_test_starts(text: &str) -> HashSet<usize> {
+    match parse(Language::Rust, text, &ParseLimits::default()) {
         ParseResult::Parsed(tree) => rust_attributes(&tree)
             .into_iter()
             .filter(is_rust_test_attr)
             .filter_map(|a| a.item_start)
             .collect(),
         ParseResult::Unresolved(_) => HashSet::new(),
-    };
-    let starts = Arc::new(starts);
-    TEST_STARTS.with(|c| *c.borrow_mut() = Some((key, Arc::clone(&starts))));
-    starts
+    }
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB

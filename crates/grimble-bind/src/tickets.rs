@@ -232,20 +232,31 @@ fn walk(dir: &Path, rows: &mut BTreeMap<String, Standing>) {
 }
 
 /// The `id` and standing of a ticket file's `+++` front matter.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn parse_front_matter(text: &str) -> Option<(String, Standing)> {
     let body = text.strip_prefix("+++")?;
     let (head, _) = body.split_once("\n+++")?;
     let t: toml::Table = head.parse().ok()?;
-    let get = |k: &str| t.get(k).and_then(toml::Value::as_str);
-    let id = get("id")?.to_owned();
-    let standing = match (get("category"), get("outcome")) {
-        (Some("done"), o) => Standing::Closed(o.unwrap_or("done").to_owned()),
-        (_, Some(o)) => Standing::Closed(o.to_owned()),
-        (Some(_), None) => Standing::Open,
+    let id = front_str(&t, "id")?.to_owned();
+    Some((id, front_standing(&t)?))
+}
+
+/// The standing the front matter's `category` and `outcome` give; `None` with neither.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn front_standing(t: &toml::Table) -> Option<Standing> {
+    match (front_str(t, "category"), front_str(t, "outcome")) {
+        (Some("done"), o) => Some(Standing::Closed(o.unwrap_or("done").to_owned())),
+        (_, Some(o)) => Some(Standing::Closed(o.to_owned())),
+        (Some(_), None) => Some(Standing::Open),
         // No category: the standing is unreadable, never open.
-        (None, None) => return None,
-    };
-    Some((id, standing))
+        (None, None) => None,
+    }
+}
+
+/// The string value of front-matter key `k`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn front_str<'t>(t: &'t toml::Table, k: &str) -> Option<&'t str> {
+    t.get(k).and_then(toml::Value::as_str)
 }
 
 #[cfg(test)]

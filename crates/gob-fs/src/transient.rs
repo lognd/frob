@@ -133,6 +133,7 @@ mod tests {
 
     // frob:tests crates/gob-fs/src/transient.rs::retry_with
     // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
     fn a_non_transient_error_is_returned_at_once() {
         let mut calls = 0;
@@ -142,11 +143,12 @@ mod tests {
             |_| Duration::ZERO,
             || {
                 calls += 1;
-                Err(io::Error::from(K::NotFound))
+                Err(io::Error::new(K::NotFound, format!("attempt {calls}")))
             },
         );
-        assert_eq!(r.unwrap_err().kind(), K::NotFound);
-        assert_eq!(calls, 1);
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), K::NotFound);
+        assert_eq!(e.to_string(), "attempt 1");
     }
 
     // frob:tests crates/gob-fs/src/transient.rs::retry_with
@@ -172,6 +174,7 @@ mod tests {
 
     // frob:tests crates/gob-fs/src/transient.rs::retry_with
     // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
     fn a_persistent_access_denied_gives_up_after_the_attempt_budget() {
         let mut calls = 0;
@@ -181,11 +184,15 @@ mod tests {
             |_| Duration::ZERO,
             || {
                 calls += 1;
-                Err(io::Error::from(K::PermissionDenied))
+                Err(io::Error::new(
+                    K::PermissionDenied,
+                    format!("attempt {calls}"),
+                ))
             },
         );
-        assert_eq!(r.unwrap_err().kind(), K::PermissionDenied);
-        assert_eq!(calls, 4);
+        let e = r.unwrap_err();
+        assert_eq!(e.kind(), K::PermissionDenied);
+        assert_eq!(e.to_string(), "attempt 4");
     }
 
     // frob:tests crates/gob-fs/src/transient.rs::backoff

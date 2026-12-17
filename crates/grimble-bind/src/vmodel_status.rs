@@ -261,6 +261,7 @@ fn kind_of_level(level: &str) -> Option<Kind> {
 
 /// The `// planned:` marker on the clause's line or the line before, parsed.
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
     let trailing = text
         .get(end.min(text.len())..)
@@ -269,7 +270,7 @@ pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
     let before = text.get(..start.min(text.len()))?;
     // The clause's own line start, then the line above it.
     let line_start = before.rfind('\n').map_or(0, |i| i + 1);
-    let head = &before[..line_start];
+    let (head, own) = before.split_at(line_start);
     let prev = head
         .strip_suffix('\n')
         .unwrap_or(head)
@@ -277,15 +278,21 @@ pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
         .next()
         .unwrap_or("")
         .trim_start();
-    let body = trailing
-        .split_once("// planned:")
-        .map(|(_, r)| r)
-        .or_else(|| prev.strip_prefix("// planned:"))
-        .or_else(|| {
-            before[line_start..]
-                .split_once("// planned:")
-                .map(|(_, r)| r)
-        })?;
+    let body = after_planned(trailing)
+        .or(prev.strip_prefix("// planned:"))
+        .or(after_planned(own))?;
+    Some(marker_of(body))
+}
+
+/// The text after the first `// planned:` in `line`, if it has one.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn after_planned(line: &str) -> Option<&str> {
+    line.split_once("// planned:").map(|(_, r)| r)
+}
+
+/// A marker body read as its reason words and its `ticket=` value.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn marker_of(body: &str) -> Marker {
     let mut ticket = None;
     let mut words = Vec::new();
     for w in body.split_whitespace() {
@@ -295,10 +302,10 @@ pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
             words.push(w);
         }
     }
-    Some(Marker {
+    Marker {
         reason: words.join(" "),
         ticket,
-    })
+    }
 }
 
 /// The `expect.toml` a matched path belongs to: the file itself, or the one beside it.
@@ -889,19 +896,24 @@ mod tests {
     // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/grimble-bind/src/vmodel_status.rs::planned_marker
     #[test]
-    fn a_planned_marker_is_read_after_the_clause_or_on_the_line_above() {
+    fn a_trailing_planned_marker_is_read_with_its_ticket() {
         let trailing = "evidence tests \"a\" // planned: later ticket=01ABC.\n";
         let at = trailing.find("tests").expect("clause");
         let end = trailing.find(" //").expect("comment");
         let m = planned_marker(trailing, at, end).expect("marker");
         assert_eq!(m.reason, "later");
         assert_eq!(m.ticket.as_deref(), Some("01ABC"));
+        assert_eq!(planned_marker("evidence tests \"c\"\n", 0, 18), None);
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::planned_marker
+    #[test]
+    fn a_planned_marker_on_the_line_above_is_read() {
         let above = "  // planned: needs a rig\n  evidence tests \"b\"\n";
         let at = above.find("evidence").expect("clause");
         let m = planned_marker(above, at, above.len() - 1).expect("marker");
         assert_eq!(m.reason, "needs a rig");
         assert_eq!(m.ticket, None);
-        let none = "evidence tests \"c\"\n";
-        assert_eq!(planned_marker(none, 0, none.len() - 1), None);
     }
 }

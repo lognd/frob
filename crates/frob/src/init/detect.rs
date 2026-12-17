@@ -155,15 +155,15 @@ fn other_ci(root: &Path) -> Vec<CiConfig> {
 }
 
 // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 /// The root `Cargo.toml` `[workspace]`, its `members` minus `exclude`.
 fn cargo_workspace(root: &Path) -> Option<WorkspaceInfo> {
     let table: toml::Table = read_manifest(&root.join("Cargo.toml"), gob_fs::MAX_CONFIG_BYTES)?
         .parse()
         .ok()?;
     let ws = table.get("workspace")?.as_table()?;
-    let strings = |key: &str| toml_strings(ws.get(key));
-    let excluded = strings("exclude");
-    let members = expand_members(root, &strings("members"), "Cargo.toml")
+    let excluded = toml_strings(ws.get("exclude"));
+    let members = expand_members(root, &toml_strings(ws.get("members")), "Cargo.toml")
         .into_iter()
         .filter(|m| !excluded.contains(m))
         .collect();

@@ -92,20 +92,27 @@ fn status_word(status: &Result<DocStatus, gob_symbols::StatusProblem>) -> String
 }
 
 /// Every file under `dir`, recursively and sorted, as paths below it.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), DocsIndexError> {
-    let io = |source| DocsIndexError::Io {
-        path: dir.to_path_buf(),
-        source,
-    };
-    std::fs::metadata(dir).map_err(io)?;
+    std::fs::metadata(dir).map_err(|e| io_at(dir, e))?;
     let config = gob_walk::WalkConfig {
         size_cap: u64::MAX,
         ignore_files: false,
         ..gob_walk::WalkConfig::default()
     };
-    let found = gob_walk::walk_paths(dir, &config).map_err(|e| io(std::io::Error::other(e)))?;
+    let found =
+        gob_walk::walk_paths(dir, &config).map_err(|e| io_at(dir, std::io::Error::other(e)))?;
     out.extend(found.files.iter().map(|f| dir.join(&f.path)));
     Ok(())
+}
+
+/// The I/O error of reading `dir`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn io_at(dir: &Path, source: std::io::Error) -> DocsIndexError {
+    DocsIndexError::Io {
+        path: dir.to_path_buf(),
+        source,
+    }
 }
 
 /// `path` below `base` as a forward-slash string on every platform (the committed index form).

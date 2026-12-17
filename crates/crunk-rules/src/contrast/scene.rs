@@ -135,8 +135,15 @@ fn resolved(tokens: &TokenMap, raw: &str) -> Option<String> {
 }
 
 /// A CSS font size in px, given the parent's size for relative units.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn font_px(value: &str, parent: f64) -> Option<f64> {
     let value = value.trim().to_ascii_lowercase();
+    named_font_px(&value).or_else(|| unit_font_px(&value, parent))
+}
+
+/// The px size of an absolute-size keyword (`small`, `x-large`), lowercase.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn named_font_px(value: &str) -> Option<f64> {
     let named = [
         ("xx-small", 9.0),
         ("x-small", 10.0),
@@ -146,9 +153,16 @@ fn font_px(value: &str, parent: f64) -> Option<f64> {
         ("x-large", 24.0),
         ("xx-large", 32.0),
     ];
-    if let Some((_, px)) = named.iter().find(|(name, _)| *name == value) {
-        return Some(*px);
-    }
+    named
+        .iter()
+        .find(|(name, _)| *name == value)
+        .map(|(_, px)| *px)
+}
+
+/// The px size of a number with a unit (`px`, `rem`, `em`, `pt`, `%`), lowercase; `em` and `%`
+/// scale `parent`. A non-positive or non-finite size is `None`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn unit_font_px(value: &str, parent: f64) -> Option<f64> {
     let units = [
         ("px", 1.0),
         ("rem", DEFAULT_PX),

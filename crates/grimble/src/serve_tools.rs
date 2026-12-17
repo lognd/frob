@@ -54,17 +54,11 @@ fn no_arguments() -> Value {
 /// The `explore` payload: the entity anchored at `id`, its binding rows and its neighbours.
 ///
 /// Neighbours are the entities joined to `id` by a planning edge in either direction.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
     let entities = entities_json(run);
-    // First entity per anchor, so every lookup below is one map probe.
-    let mut by_anchor: HashMap<&str, &Value> = HashMap::new();
-    for e in &entities {
-        if let Some(a) = e["anchor"].as_str() {
-            by_anchor.entry(a).or_insert(e);
-        }
-    }
-    let find = |anchor: &str| by_anchor.get(anchor).map(|e| (*e).clone());
-    let Some(node) = find(id) else {
+    let by_anchor = anchor_index(&entities);
+    let Some(node) = by_anchor.get(id).map(|e| (*e).clone()) else {
         tracing::warn!(id, "explore: unknown node");
         return Err(format!("unknown node `{id}`"));
     };
@@ -74,21 +68,7 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
         .iter()
         .filter(|e| e["from"] == id || e["to"] == id)
         .collect();
-    let mut neighbours: Vec<Value> = Vec::new();
-    let mut seen: HashSet<&str> = HashSet::new();
-    for edge in &edges {
-        let other = if edge["from"] == id {
-            &edge["to"]
-        } else {
-            &edge["from"]
-        };
-        if let Some(anchor) = other.as_str()
-            && seen.insert(anchor)
-            && let Some(n) = find(anchor)
-        {
-            neighbours.push(n);
-        }
-    }
+    let neighbours = neighbours_of(id, &edges, &by_anchor);
     let bindings: Vec<&Value> = run.bindings.iter().filter(|b| b["entity"] == id).collect();
     tracing::debug!(id, neighbours = neighbours.len(), "explore");
     Ok(json!({
@@ -97,6 +77,39 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
         "edges": edges,
         "bindings": bindings,
     }))
+}
+
+/// The first entity per anchor, so every lookup is one map probe.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn anchor_index(entities: &[Value]) -> HashMap<&str, &Value> {
+    let mut by_anchor: HashMap<&str, &Value> = HashMap::new();
+    for e in entities {
+        if let Some(a) = e["anchor"].as_str() {
+            by_anchor.entry(a).or_insert(e);
+        }
+    }
+    by_anchor
+}
+
+/// The entities at the other end of `edges` from `id`, once each, in edge order.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn neighbours_of(id: &str, edges: &[&Value], by_anchor: &HashMap<&str, &Value>) -> Vec<Value> {
+    let mut neighbours: Vec<Value> = Vec::new();
+    let mut seen: HashSet<&str> = HashSet::new();
+    for edge in edges {
+        let other = if edge["from"] == id {
+            &edge["to"]
+        } else {
+            &edge["from"]
+        };
+        if let Some(anchor) = other.as_str()
+            && seen.insert(anchor)
+            && let Some(n) = by_anchor.get(anchor)
+        {
+            neighbours.push((*n).clone());
+        }
+    }
+    neighbours
 }
 
 /// The `id` argument `explore` needs (`None` for the other tools), checked before any model run.

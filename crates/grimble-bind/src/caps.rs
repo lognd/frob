@@ -6542,6 +6542,7 @@ mod relevance_tests {
 mod memo_tests {
     use super::*;
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/grimble-bind/src/caps.rs::StarSets.all_with
     /// A module's `__all__` is loaded once however many names are asked of it.
     #[test]
@@ -6549,30 +6550,32 @@ mod memo_tests {
         let mut stars = StarSets::default();
         let mut loads = 0usize;
         for _ in 0..5 {
+            // Each load names its own count, so load1 on every pass proves no second load.
             let all = stars.all_with("m.py", || {
                 loads += 1;
-                Some(BTreeSet::from(["a".to_owned()]))
+                Some(BTreeSet::from([format!("load{loads}")]))
             });
-            assert!(all.is_some_and(|a| a.contains("a")));
+            assert!(all.is_some_and(|a| a.contains("load1")));
         }
-        assert_eq!(loads, 1);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     /// A module without a readable `__all__` is remembered as such, not re-read.
     #[test]
     fn star_all_remembers_an_absent_list() {
         let mut stars = StarSets::default();
         let mut loads = 0usize;
         for _ in 0..3 {
+            // A re-read would find a list, so None on every pass proves the absence was remembered.
             let all = stars.all_with("m.py", || {
                 loads += 1;
-                None
+                (loads > 1).then(|| BTreeSet::from(["late".to_owned()]))
             });
             assert!(all.is_none());
         }
-        assert_eq!(loads, 1);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/grimble-bind/src/caps.rs::IncludeMemo.get_or
     /// An include target is built once per (target, depth) and shared afterwards.
     #[test]
@@ -6580,18 +6583,19 @@ mod memo_tests {
         let memo = IncludeMemo::default();
         let mut builds = 0usize;
         for _ in 0..4 {
+            // Only the first build yields uses, so Some on every pass proves one build.
             let got = memo.get_or(("gen.rs".to_owned(), 0), || {
                 builds += 1;
-                Some(Vec::new())
+                (builds == 1).then(Vec::new)
             });
             assert!(got.is_some_and(|v| v.is_empty()));
         }
+        // Another depth is its own entry: built now, as the second build.
         let other = memo.get_or(("gen.rs".to_owned(), 1), || {
             builds += 1;
-            None
+            (builds != 2).then(Vec::new)
         });
         assert!(other.is_none());
-        assert_eq!(builds, 2);
     }
 }
 
