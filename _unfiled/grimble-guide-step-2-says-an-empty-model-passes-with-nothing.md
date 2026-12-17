@@ -2,7 +2,8 @@
 id = "01M9G9WYRF3KFKT4ATXFM6DHXC"
 title = "grimble guide step 2 says an empty model passes with nothing to report, but check lists four Unresolved no-detector lines"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
