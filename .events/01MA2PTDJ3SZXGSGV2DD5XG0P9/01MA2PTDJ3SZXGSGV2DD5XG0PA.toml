@@ -1,0 +1,10 @@
+kind = "create"
+title = "Grimble capabilities and net hardening"
+type = "epic"
+category = "todo"
+priority = "medium"
+idempotency_key = "e0-epic-E9"
+body = "Epic E9 of the 2026-12-17 backlog survey (C:/t/backlog-survey-2026-12-17.md section 3)."
+at = "2026-12-17T19:14:16Z"
+actor = "lognd"
+rev = 1
