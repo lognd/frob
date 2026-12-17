@@ -4,11 +4,10 @@ title = "STORE3xx declared-vs-observed via strata"
 type = "task"
 category = "todo"
 priority = "low"
-points = 5
 parent = "01M38BCP8YSPMT8SG9Y3VM7F8C"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:12:59Z"
+updated = "2026-12-17T23:54:44Z"
 aliases = ["T-6508"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted"]
 +++
