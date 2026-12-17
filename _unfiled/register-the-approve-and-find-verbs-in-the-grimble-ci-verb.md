@@ -2,7 +2,8 @@
 id = "01M9YTW8451ARWN7ARN74ARNPH"
 title = "Register the approve and find verbs in the grimble-ci verb table so the verb drift tests pass"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
