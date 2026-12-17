@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 89dee7c04c (docs(grimble): say exempt, not excuse, for the current template clause (ticket 01M9YCZW2MY). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:58:40Z"
+actor = "lognd"
+rev = 1
