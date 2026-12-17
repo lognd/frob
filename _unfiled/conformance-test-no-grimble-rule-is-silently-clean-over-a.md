@@ -2,7 +2,8 @@
 id = "01M9A601VTKV35W11EAN66SKR6"
 title = "Conformance test: no grimble rule is silently clean over a project language it does not judge"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
