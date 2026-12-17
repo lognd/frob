@@ -8,16 +8,12 @@ points = 8
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-17T19:06:24Z"
+updated = "2026-12-17T19:06:25Z"
 persona = "a hullbreach maintainer"
 capability = "migrate the game project from frob v1 to v2"
 outcome_text = "the game repo is governed by the current frob"
 idempotency_key = "d94-miggame"
 scope = ["docs/migration/**", "notes/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M44YQZ1A507E2J3JETAWMMAV"
 
 [[links]]
 kind = "blocked-by"
