@@ -7,7 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-15T17:12:38Z"
-updated = "2026-12-15T17:12:38Z"
+updated = "2026-12-17T18:55:50Z"
+labels = ["no-criteria"]
 +++
 
 Merge target: gob-symbols. frob-tests, PROC002 and coverage providers call it; drop is_python_test_fn, is_csharp_test_fn, is_typescript_test_fn copies outside gob-symbols. Source: docs/design/library-reuse-audit.md rank 4.
