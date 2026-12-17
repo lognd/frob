@@ -8,14 +8,10 @@ points = 5
 parent = "01M3ZX76ZV963F3AXRKJ8F744N"
 reporter = "lognd"
 created = "2026-10-03T03:34:41Z"
-updated = "2026-12-17T19:06:44Z"
+updated = "2026-12-17T19:06:45Z"
 idempotency_key = "m2-diag-fix-interactive"
 labels = ["milestone:2", "area:diagnostics", "no-story"]
 scope = ["crates/frob/src/fix_cmd.rs", "crates/gob-cli/src/interactive.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX81T4DCMKXZXNSR5QDX7H"
 
 [[acceptance]]
 text = "Given a non-TTY stdin, when `frob fix --interactive` runs, then it exits 2 and names the JSON fix list"
