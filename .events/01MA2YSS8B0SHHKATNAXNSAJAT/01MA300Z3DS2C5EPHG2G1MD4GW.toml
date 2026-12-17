@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Unblocked: the owner settled all 16 rows of the v3 decision table on 2026-12-17 at the documented defaults (decision ticket 01MA2YSG03XEBF6DVMTN1K6439 closed). Settled: arm-first 'ok verified_by' evidence; step body is the impl (in scenario override; fmt rewrites old 'impl S for X' for one release); impl owns per-arm evidence (PLAN006 moves); scenario evidence on terminals; composition on (composition = false profile switch); actor 'never uses'; actor 'channel' adopted (follow-up ticket, after the parser slice); 'assumed' only; goal statement line Warn; goal 'survives' only now ('bound' comes with units, 'approval' after independent-approval slices); declarations rejected as confirmed; 'for' keeps one meaning; realization has no '='; 'satisfies' is the scenario header word. REJECTED, must NOT be built: 'assuming' and goal outcome types. Pre-v1: old spellings may be removed with MDL000 hints. NOT in this slice: goal bound, goal approval, actor channel (separate tickets)."
+at = "2026-12-17T21:55:08Z"
+actor = "lognd"
+rev = 1
