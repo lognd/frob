@@ -1,0 +1,12 @@
+kind = "create"
+title = "feedback sinks F3: frob triage --feedback ingests from all sinks, dedupes, creates or links tickets, watchers"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
+acceptance = ["frob triage --feedback turns sink records into tickets with dedupe, with tests"]
+body = "authoring-surface slice F3; needs F1 and work-truth W8."
+at = "2026-12-17T21:38:33Z"
+actor = "lognd"
+rev = 1
