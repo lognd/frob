@@ -1,0 +1,10 @@
+kind = "create"
+title = "Adoption AD1+, drift lock DL4-DL7 and tutorial T3-T12"
+type = "epic"
+category = "todo"
+priority = "medium"
+idempotency_key = "e0-epic-E3b"
+body = "Epic E3b of the 2026-12-17 backlog survey (C:/t/backlog-survey-2026-12-17.md section 3)."
+at = "2026-12-17T19:14:10Z"
+actor = "lognd"
+rev = 1
