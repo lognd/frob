@@ -2,7 +2,8 @@
 id = "01M9XB2DCMCBM0CXVBFZGE8T60"
 title = "prevention: new owner-clone DUP rule (DUP006) with its own ~30-token floor"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
