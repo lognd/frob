@@ -353,7 +353,7 @@ impl Parser<'_> {
         let mut items = if self.at_p(Punct::LBrace) && target.segments.len() == 1 {
             self.step_group(&target)?
         } else {
-            self.step_rest(start, target)?
+            self.step_rest(start, &target)?
         };
         let first = items.remove(0);
         self.extra_items
@@ -377,7 +377,7 @@ impl Parser<'_> {
                 let mut target = owner.clone();
                 target.segments.push(name.text.clone());
                 target.span = owner.span.to(name.span);
-                self.step_rest(start, target)
+                self.step_rest(start, &target)
             });
             match parsed {
                 Ok(items) => out.extend(items),
@@ -406,7 +406,7 @@ impl Parser<'_> {
 
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// The rest of one step after its target: outcome set, facts, then `;` or the body.
-    fn step_rest(&mut self, start: Span, target: RefPath) -> PResult<Vec<PlanItem>> {
+    fn step_rest(&mut self, start: Span, target: &RefPath) -> PResult<Vec<PlanItem>> {
         let mut open = false;
         let outcome = if self.eat_p(Punct::Colon) {
             // cycle 1: `step S : [closed|open] { .. }` (grmb-spec 11.5)
@@ -448,7 +448,7 @@ impl Parser<'_> {
             (false, semi.span, semi.span.end, None, StepBody::default())
         } else {
             let open_tok = self.expect_p(Punct::LBrace)?;
-            let body = self.step_body(&target);
+            let body = self.step_body(target);
             let close = self.expect_p(Punct::RBrace)?;
             (
                 true,

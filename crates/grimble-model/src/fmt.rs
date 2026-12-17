@@ -549,7 +549,7 @@ mod tests {
     #[test]
     fn declarations_follow_the_v_from_needs_to_acceptance() {
         let src = format!(
-            "{HEAD}\nartifact t : customer_test {{ ref \"a\"; }}\nimpl s.a for * {{ in node n; }}\nceiling Internal forbids net.connect;\nnode n : trusted {{ kind component; }}\nflow f : n calls n {{ }}\nartifact d : component_design {{ ref \"a\"; }}\nscenario sc realizes g {{ s.a -> end ok; }}\ngoal g {{ v; }}\nactor u : human;\nartifact r : requirement_spec {{ ref \"a\"; }}\nartifact need : requirements {{ ref \"a\"; }}\nuse \"x.grmb\";\n"
+            "{HEAD}\nartifact t : customer_test {{ ref \"a\"; }}\nimpl s.a for * {{ in node n; }}\nceiling Internal {{\nnever uses net.connect;\n}}\nnode n : trusted {{ kind component; }}\nflow f : n calls n {{ }}\nartifact d : component_design {{ ref \"a\"; }}\nscenario sc satisfies g {{ s.a -> end ok; }}\ngoal g {{ v; }}\nactor u : human;\nartifact r : requirement_spec {{ ref \"a\"; }}\nartifact need : requirements {{ ref \"a\"; }}\nuse \"x.grmb\";\n"
         );
         let once = fmt(&src);
         assert_eq!(
