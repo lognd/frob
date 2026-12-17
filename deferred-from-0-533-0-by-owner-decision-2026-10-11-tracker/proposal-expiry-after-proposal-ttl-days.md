@@ -8,14 +8,10 @@ points = 2
 parent = "01M3ZX77302X3HQF4Z4P7WC0WS"
 reporter = "lognd"
 created = "2026-10-03T05:51:37Z"
-updated = "2026-12-17T19:06:46Z"
+updated = "2026-12-17T19:06:47Z"
 idempotency_key = "m2-mirror2-proposal-expire"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob-mirror/src/expire.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M4052T420AX728KKZ2RDYSTX"
 
 [[acceptance]]
 text = "Given a pending proposal older than proposal_ttl_days, when a run ends, then a proposal-expired event closes it"
