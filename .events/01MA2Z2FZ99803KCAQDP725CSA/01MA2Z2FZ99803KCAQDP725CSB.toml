@@ -1,0 +1,12 @@
+kind = "create"
+title = "authoring surface A3: frob audit new --kind templates and page kind values"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
+acceptance = ["frob audit new --kind produces a page from a template and the kind values are validated"]
+body = "authoring-surface slice A3; needs work-truth W11."
+at = "2026-12-17T21:38:29Z"
+actor = "lognd"
+rev = 1
