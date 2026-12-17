@@ -2,7 +2,8 @@
 id = "01M9KRR82APT8K0G75WDT3NTE2"
 title = "crunk ingest misses class selectors inside :is()/:not()/:where()/:has()"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
