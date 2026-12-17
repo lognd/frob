@@ -14,9 +14,50 @@ pub fn is_real_dir(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 
+/// The metadata of `path` itself, never of a link's target; `None` when nothing is there (a
+/// missing entry, or a parent that is not a directory).
+///
+/// # Errors
+/// Any other I/O error, such as a denied stat.
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+pub fn entry_metadata(path: &Path) -> std::io::Result<Option<std::fs::Metadata>> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) => Ok(Some(m)),
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(e) => Err(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_real_dir;
+    use super::{entry_metadata, is_real_dir};
+
+    // frob:tests crates/gob-fs/src/realdir.rs::entry_metadata
+    #[test]
+    fn entry_metadata_is_none_when_missing_or_under_a_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("f");
+        std::fs::write(&file, "x").expect("write");
+        assert!(
+            entry_metadata(&file)
+                .expect("stat")
+                .expect("present")
+                .is_file()
+        );
+        assert!(
+            entry_metadata(&dir.path().join("missing"))
+                .expect("stat")
+                .is_none()
+        );
+        assert!(entry_metadata(&file.join("under")).expect("stat").is_none());
+    }
 
     // frob:tests crates/gob-fs/src/realdir.rs::is_real_dir
     #[test]

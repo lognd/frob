@@ -27,7 +27,7 @@ pub use path::{
     Style, canonical, has_dot_component, path_has_dot_component, path_strictly_inside,
     simplify_verbatim, strictly_inside,
 };
-pub use realdir::is_real_dir;
+pub use realdir::{entry_metadata, is_real_dir};
 pub use transient::{
     ATTEMPTS, backoff, is_transient, is_transient_code, retry_transient, retry_with,
 };

@@ -101,21 +101,14 @@ enum Kind {
 /// The kind of `path`; a missing parent is absent, a symbolic link or a stat error is odd.
 // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
 fn kind_of(path: &Path) -> Kind {
-    match std::fs::symlink_metadata(path) {
-        Ok(m) if m.file_type().is_symlink() => {
+    match gob_fs::entry_metadata(path) {
+        Ok(None) => Kind::Absent,
+        Ok(Some(m)) if m.file_type().is_symlink() => {
             Kind::Odd("a symbolic link, not followed".to_owned())
         }
-        Ok(m) if m.is_file() => Kind::File,
-        Ok(m) if m.is_dir() => Kind::Dir,
-        Ok(_) => Kind::Odd("neither a regular file nor a directory".to_owned()),
-        Err(e)
-            if matches!(
-                e.kind(),
-                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-            ) =>
-        {
-            Kind::Absent
-        }
+        Ok(Some(m)) if m.is_file() => Kind::File,
+        Ok(Some(m)) if m.is_dir() => Kind::Dir,
+        Ok(Some(_)) => Kind::Odd("neither a regular file nor a directory".to_owned()),
         Err(e) => Kind::Odd(format!("cannot stat: {e}")),
     }
 }
@@ -195,14 +188,13 @@ pub fn detect(root: &Path) -> Layout {
         root,
         layout: Layout::default(),
     };
-    let host = host_of(&mut scan);
-    scan.layout.host = host;
-    if let Some(host) = host {
-        host_files(&mut scan, host);
-    }
+    scan.layout.host = host_of(&mut scan);
+    other_products(&mut scan);
+    own_versions(&mut scan);
+    frob_moves(&mut scan);
     shared_files(&mut scan);
     tracing::info!(
-        host = host.map(Host::name),
+        host = scan.layout.host.map(Host::name),
         old = scan.layout.old.len(),
         unreadable = scan.layout.unreadable.len(),
         "layout detected"
@@ -226,9 +218,12 @@ fn host_of(scan: &mut Scan<'_>) -> Option<Host> {
     None
 }
 
-/// The files whose oldness depends on the host: the other products' configs, locks and baselines, the host's own at an old version, and the frob-only moves.
+/// The other products' locks and baselines, which fold into the host's; nothing without a host.
 // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
-fn host_files(scan: &mut Scan<'_>, host: Host) {
+fn other_products(scan: &mut Scan<'_>) {
+    let Some(host) = scan.layout.host else {
+        return;
+    };
     let lock = format!("{}.lock", host.name());
     let baseline = format!("{}-baseline.toml", host.name());
     for other in HOSTS.into_iter().filter(|h| *h != host) {
@@ -242,6 +237,16 @@ fn host_files(scan: &mut Scan<'_>, host: Host) {
             &format!("[{name}.<RULE>] tables of {baseline}"),
         );
     }
+}
+
+/// The host's own lock and baseline when at an old format version; nothing without a host.
+// frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+fn own_versions(scan: &mut Scan<'_>) {
+    let Some(host) = scan.layout.host else {
+        return;
+    };
+    let lock = format!("{}.lock", host.name());
+    let baseline = format!("{}-baseline.toml", host.name());
     versioned(
         scan,
         &lock,
@@ -254,14 +259,14 @@ fn host_files(scan: &mut Scan<'_>, host: Host) {
         BASELINE_VERSION,
         &format!("{baseline} version {BASELINE_VERSION}"),
     );
-    if host == Host::Frob {
-        frob_moves(scan);
-    }
 }
 
 /// The moves only a frob host makes: `grimble.toml` beside `frob.toml`, nested `grimble.toml` under a member, and the sibling state directories.
 // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
 fn frob_moves(scan: &mut Scan<'_>) {
+    if scan.layout.host != Some(Host::Frob) {
+        return;
+    }
     scan.old_file("grimble.toml", "tables in frob.toml");
     nested_grimble(scan);
     scan.old_dir(".grimble/", ".frob/grimble/");
@@ -386,7 +391,8 @@ mod tests {
         assert_eq!(old_paths(&layout), ["grimble.toml"]);
     }
 
-    // frob:tests crates/gob-config/src/layout.rs::host_files
+    // frob:tests crates/gob-config/src/layout.rs::other_products
+    // frob:tests crates/gob-config/src/layout.rs::own_versions
     #[test]
     fn layout_standalone_grimble_is_host() {
         let dir = tree(&[
@@ -470,6 +476,11 @@ mod tests {
         let layout = detect(dir.path());
         assert_eq!(layout.host, Some(Host::Frob));
         assert!(layout.is_clean(), "{layout:?}");
+    }
+
+    // frob:tests crates/gob-config/src/layout.rs::detect
+    #[test]
+    fn layout_of_an_empty_root_has_no_host_and_nothing_old() {
         let empty = tempfile::tempdir().unwrap();
         assert_eq!(detect(empty.path()), Layout::default());
     }

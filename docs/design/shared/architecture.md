@@ -136,7 +136,7 @@ crate measures the fresh-process case.
 | ticket events (comments are events) | `.events/<ulid>/<ulid>.toml` on the `frob-tickets` branch | yes |
 | non-ticket events (budget raises, audits, reviews of exceptions) | `events/<ulid>.toml` at the repo root | yes |
 | acks | `frob.lock`, `grimble.lock` (one lock file per product, `gob-lock`) | yes |
-| baseline (known findings that only shrink) | `frob-baseline.toml` (one per repository, read by every product; written by `baseline adopt` and `baseline prune`; docs/design/shared/rules.md section 6.1.2) | yes |
+| baseline (known findings that only shrink) | `frob-baseline.toml` (one per repository, read by every product; written by `baseline adopt` and `baseline prune`; docs/design/shared/rules.md section 6.1) | yes |
 | design model | `design/model.grmb` and the files it `use`s, such as `design/caps/*.grmb` (grimble) | yes |
 | invariants, decisions | `invariants/INV-*.md`, `docs/decisions/*.md` | yes |
 | config | `frob.toml`, `grimble.toml`, `crunk.toml` (one per product) | yes |
