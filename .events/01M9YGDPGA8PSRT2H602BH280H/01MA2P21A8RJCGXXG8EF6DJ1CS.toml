@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 67ba99407f (feat(grimble): explain links lists the http ports with a count per outcome (K0)). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:57Z"
+actor = "lognd"
+rev = 1
