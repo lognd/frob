@@ -1,0 +1,10 @@
+kind = "create"
+title = "Language v2 L4-L20, vmodel v2 slices 6-10, verb cohesion V2-V5, code proofs and debt forms"
+type = "epic"
+category = "todo"
+priority = "medium"
+idempotency_key = "e0-epic-E3"
+body = "Epic E3 of the 2026-12-17 backlog survey (C:/t/backlog-survey-2026-12-17.md section 3)."
+at = "2026-12-17T19:14:09Z"
+actor = "lognd"
+rev = 1
