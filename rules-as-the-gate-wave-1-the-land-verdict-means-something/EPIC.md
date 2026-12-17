@@ -4,9 +4,10 @@ title = "Rules as the gate, wave 1: the land verdict means something"
 type = "epic"
 category = "todo"
 priority = "medium"
+parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-12T15:41:26Z"
-updated = "2026-12-12T15:41:26Z"
+updated = "2026-12-17T19:16:11Z"
 idempotency_key = "rules-gate-w1-epic"
 +++
 
