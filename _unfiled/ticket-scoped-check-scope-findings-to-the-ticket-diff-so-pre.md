@@ -2,7 +2,8 @@
 id = "01MA0KCFXTTSDNAESG8MKM2DQR"
 title = "Ticket-scoped check: scope findings to the ticket diff so pre-existing repo-wide findings do not block a land"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
