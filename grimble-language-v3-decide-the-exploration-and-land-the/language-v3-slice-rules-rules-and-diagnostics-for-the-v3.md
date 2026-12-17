@@ -8,11 +8,7 @@ points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:33:42Z"
-updated = "2026-12-17T21:55:25Z"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA2YSG03XEBF6DVMTN1K6439"
+updated = "2026-12-17T23:48:12Z"
 
 [[acceptance]]
 text = "The slice is implemented per the decided spellings, tested, and lands on dev-next with frob check clean for its crates"
