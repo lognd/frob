@@ -4645,7 +4645,7 @@ fn grant_cells_with(cx: &Cx<'_>, uses: &Uses, out: &mut Output) -> Vec<GrantCell
 }
 
 /// The files of every unit the node `anchor` surely owns, and whether any unit is only possibly its.
-fn owned_files<'a>(cx: &'a Cx<'_>, anchor: &str) -> (BTreeSet<&'a str>, bool) {
+pub(crate) fn owned_files<'a>(cx: &'a Cx<'_>, anchor: &str) -> (BTreeSet<&'a str>, bool) {
     let mut files: BTreeSet<&str> = BTreeSet::new();
     let mut may_owned = false;
     for uo in cx.owners.units.values() {
@@ -4936,7 +4936,7 @@ pub(crate) fn is_data_ext(path: &str) -> bool {
 
 /// True when `f` is a readable opaque file with a data extension, which holds nothing executable.
 // frob:ticket 01M9ME7M3DWVZN562GYQM0E10R
-fn is_data_file(f: &crate::code::CodeFile) -> bool {
+pub(crate) fn is_data_file(f: &crate::code::CodeFile) -> bool {
     f.is_opaque() && !f.unreadable && unmeasured_tag(f).is_none()
 }
 

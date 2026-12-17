@@ -92,6 +92,9 @@ pub struct Output {
     /// the derived `critical` of an `idempotent` obligation walks the impl's calls into this set.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub writes: std::collections::BTreeSet<String>,
+    /// The automatic `static` item of each `noflow` claim, by claim anchor.
+    // frob:ticket 01MA229YD4EH1BSHMWT61SKQEM
+    pub noflow_items: BTreeMap<String, crate::noflow::NoflowItem>,
 }
 
 impl Output {
@@ -1236,6 +1239,7 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     sys011(cx, &mut out);
     crate::edges::sys013(cx, &mut out);
     crate::edges::sys014(cx, &mut out);
+    crate::noflow::evaluate(cx, &mut out);
     crate::caps::evaluate(cx, &mut out);
     crate::grant_ack::evaluate(cx, &mut out);
     tracing::info!(findings = out.findings.len(), "binding rules evaluated");

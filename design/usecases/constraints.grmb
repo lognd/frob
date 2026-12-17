@@ -1,13 +1,13 @@
 grimble = "2";
 part of frob_repo;
 
-/// The products must stay usable alone, so no use case of grimble or crunk may rest on frob. The code agrees: no frob crate is a direct or transitive dependency of a grimble crate.
+/// The products must stay usable alone, so no use case of grimble or crunk may rest on frob. The claim is over declared flows; the boundary test it cites carries the dependency half: no frob crate is a direct or transitive dependency of a grimble crate.
 claim grimble_does_not_need_frob {
   noflow frob -> grimble;
   verified_by "crates/grimble/tests/it/boundary.rs::no_frob_crate_is_a_direct_or_transitive_dependency_of_a_grimble_crate";
 }
 
-/// See grimble_does_not_need_frob; the same holds for crunk.
+/// See grimble_does_not_need_frob; the same holds for crunk (a claim over declared flows, with the boundary test carrying the dependency half).
 claim crunk_does_not_need_frob {
   noflow frob -> crunk;
   verified_by "crates/crunk/tests/it/boundary.rs::no_frob_crate_is_a_direct_or_transitive_dependency_of_a_crunk_crate";

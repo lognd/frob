@@ -50,12 +50,12 @@ pub fn sys013_inapplicable(model: &Model, graph: &SymbolGraph) -> Option<&'stati
         .then_some("the snapshot has no import or call edge to check")
 }
 
-fn is_subject(e: &StatusEdge) -> bool {
+pub(crate) fn is_subject(e: &StatusEdge) -> bool {
     matches!(e.kind, EdgeKind::Imports | EdgeKind::Calls)
 }
 
 /// What the owner function says about one end of an edge.
-enum End {
+pub(crate) enum End {
     /// Exactly this node owns it.
     Node(String),
     /// Some node may own it, or its file hides what owns it.
@@ -64,7 +64,7 @@ enum End {
     Foreign,
 }
 
-fn end_of(cx: &Cx<'_>, symref: &str) -> End {
+pub(crate) fn end_of(cx: &Cx<'_>, symref: &str) -> End {
     if let Some(uo) = cx.owners.units.get(symref) {
         return match &uo.merged.owner {
             Owner::Must(n) => End::Node(n.as_str().to_owned()),
@@ -112,7 +112,7 @@ fn first_call_of_caller(t: &mut Tally, edge: &StatusEdge) -> bool {
     edge.kind != EdgeKind::Calls || t.callers.insert(edge.from.to_string())
 }
 
-fn spell(edge: &StatusEdge) -> String {
+pub(crate) fn spell(edge: &StatusEdge) -> String {
     let to = edge
         .to
         .as_ref()

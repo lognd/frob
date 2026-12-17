@@ -46,6 +46,7 @@ pub mod grants;
 pub(crate) mod judge; // slice-6 seam: unwired, see its module doc
 pub mod live;
 pub mod model;
+pub mod noflow;
 pub mod outcome;
 pub mod owner;
 pub mod plan;
@@ -70,6 +71,7 @@ use gob_walk::{FileEntry, Selector};
 use grimble_model::ModelFiles;
 use serde_json::Value;
 
+pub use noflow::NoflowItem;
 pub use types::{BindFinding, Reason, Role, Row, Source, Status};
 
 /// The product name: the lock is `grimble.lock`.
@@ -127,6 +129,8 @@ pub struct Binding {
     /// CLAIM004 certificates of unrefuted `never` claims, by node; read through
     /// [`Binding::never_certificate_reasons`].
     never_certs: Vec<(String, grimble_model::proof::Certificate)>,
+    /// The automatic `static` item of each `noflow` claim, by claim anchor (evidence-strength.md 4).
+    pub noflow_items: BTreeMap<String, noflow::NoflowItem>,
 }
 
 impl Binding {
@@ -379,6 +383,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         }
     }
     let graph_built = edges::needs_graph(&model)
+        || noflow::has_claims(&model)
         || evidence::needs_reach(&model)
         || caps::caps_inapplicable(&model).is_none();
     let graph = if graph_built {
@@ -473,6 +478,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         owns_sites: shrink::owns_sites(&model),
         cells: out.cells,
         never_certs: out.never_certs,
+        noflow_items: out.noflow_items,
         matrix: out.matrix,
         rows: rel.rows,
         findings: out.findings,

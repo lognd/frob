@@ -493,6 +493,9 @@ pub struct Entity {
     /// For a claim `never NODE uses ATOM`: the subject node anchor and the canonical atom.
     // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
     pub never: Option<NeverClaim>,
+    /// For a claim `noflow A -> B`: the anchors of the nodes `A` and `B`, when both resolve.
+    // frob:ticket 01MA229YD4EH1BSHMWT61SKQEM
+    pub noflow: Option<(String, String)>,
     /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
     // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
     pub surface: Vec<Selector>,
@@ -897,6 +900,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 contract: None,
                 compat: None,
                 never: None,
+                noflow: None,
                 surface: Vec::new(),
                 critical: false,
             });
@@ -923,6 +927,11 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                     written: atom.name.clone(),
                     args: args.iter().map(|a| a.value.clone()).collect(),
                 });
+            }
+            if let ClauseKind::What(grimble_model::ast::ClaimWhat::Noflow(a, b)) = &c.kind
+                && let (Some(a), Some(b)) = (node_anchor(&rec.ctx, a), node_anchor(&rec.ctx, b))
+            {
+                ent.noflow = Some((a, b));
             }
             if let ClauseKind::Contract(p) = &c.kind
                 && let Some(r) = idx.resolve(&rec.ctx, p)

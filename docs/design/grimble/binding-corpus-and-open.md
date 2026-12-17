@@ -90,7 +90,10 @@ The sibling call. frob invokes the grimble binary and reads
 holds `may exec at "crates/frob-check/src/sibling/mod.rs::*"`, a capability), the
 RESULT is data. The data flow runs from grimble to frob, so the existing claim
 `noflow frob -> grimble` (D28: products do not depend on each other) remains
-true, which is why the flow is declared in that direction:
+true over declared flows, which is why the flow is declared in that direction.
+The claim holds over declared flows only; the automatic code `static` item is
+not issued for this pair (the declared flow `grimble -> frob` withdraws it), and
+the boundary test the claim cites carries the dependency half:
 
 ```
 flow f_sibling : grimble -> frob {

@@ -1,0 +1,1 @@
+grimble binding now decides the automatic static evidence item of a noflow claim: issued when no import or call edge joins the two nodes in either direction, withdrawn when a declared flow joins them, and never issued while the call graph is undecided.

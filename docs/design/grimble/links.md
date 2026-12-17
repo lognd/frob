@@ -236,7 +236,7 @@ A link is an entry in the hop table (`call_hops` in `caps.rs`), so `propagate_cr
 | the gap site | stays a gap (rule 3): CAP008 at the site is not discharged by the link | decided by its atom's slots as today |
 | ends in two nodes | SYS015 unless a flow joins them, as for any cross-node hop (chains 14.2) | the same; and the flow's `transport`, when written, must agree with the mechanism |
 | labels | none of its own: the label is the carrying flow's (never restated) | the same. FLOW001 and FLOW002 run on that flow, so a `Pii` payload across a queue is the flow's `label Pii`, derived critical (ES 5), and a trust change needs its `boundary` |
-| `noflow A -> B` | a derived link from A's units to B's refutes the automatic `static` item (ES 4); a declared one withdraws it, naming the link | the same |
+| `noflow A -> B` | a derived link between A's units and B's, in either direction, defeats the automatic `static` item (ES 4); a declared one withdraws it, naming the link | the same |
 | `never X uses C` | can only refute or leave Unresolved: it adds a path, and the site stays open | unaffected (uses are not carried) |
 | taint | the call-connected relation of CAP 9.3 follows the link; a sanitizer on the chain still cleans | follows the link from `from` to `to`; a sync mechanism also back (the response) |
 
