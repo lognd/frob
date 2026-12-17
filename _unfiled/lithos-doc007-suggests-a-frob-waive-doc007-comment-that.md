@@ -2,7 +2,8 @@
 id = "01M9PY6S8AYPRXE3W5V9GJR6ST"
 title = "lithos: DOC007 suggests a frob:waive DOC007 comment that DSL001 rejects as unknown directive"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
