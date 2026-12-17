@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "2026-12-17: the docs_drift test quoted_config_keys_exist fails on CI because [evidence] reviewer_agents is undeclared; this ticket fixes it (needs cargo dev gen)."
+at = "2026-12-17T21:39:22Z"
+actor = "lognd"
+rev = 1
