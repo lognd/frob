@@ -8,14 +8,10 @@ points = 3
 parent = "01M3ZX76ZV963F3AXRKJ8F744N"
 reporter = "lognd"
 created = "2026-10-03T03:34:41Z"
-updated = "2026-10-28T12:56:01Z"
+updated = "2026-12-17T19:06:49Z"
 idempotency_key = "m2-diag-moments-state"
 labels = ["milestone:2", "area:diagnostics", "no-story"]
 scope = ["crates/frob/src/init.rs", "crates/frob-ledger/src/error.rs", "crates/gob-diagnostics/src/reason_words.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX8141MTBF6G2E6BAD33TS"
 
 [[acceptance]]
 text = "Given a clone without the ticket branch, when a ticket verb runs, then the note and the single fetch command are printed"
