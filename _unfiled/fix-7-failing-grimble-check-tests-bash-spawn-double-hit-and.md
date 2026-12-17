@@ -2,7 +2,8 @@
 id = "01MA26G0FG08GEHSXSEVXFKSAR"
 title = "Fix 7 failing grimble-check tests: bash spawn double-hit and stale opaque-value decoys"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
