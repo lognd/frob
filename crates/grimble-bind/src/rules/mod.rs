@@ -69,6 +69,8 @@ pub mod sys013;
 pub mod sys014;
 /// Rule `VMOD014`.
 pub mod vmod014;
+/// Rule `VMOD018`.
+pub mod vmod018;
 /// Rule `VMOD021`.
 pub mod vmod021;
 
@@ -107,6 +109,7 @@ gob_rules::rule_set! {
     sys013 Sys013 Repo,
     sys014 Sys014 Repo,
     vmod014 Vmod014 Repo,
+    vmod018 Vmod018 Repo,
     vmod021 Vmod021 Repo,
 }
 

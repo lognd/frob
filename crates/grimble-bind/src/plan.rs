@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use grimble_model::plan_index::{ClauseFor, PlanClause, PlanEdge, PlanNode, PlanWaypoint};
 use serde_json::{Map, Value, json};
 
-use crate::evidence::{Reach, Repeat, Writes};
+use crate::evidence::{CallIndex, Component, Reach, Repeat, Writes};
 use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
 use crate::owner::Owners;
@@ -67,6 +67,9 @@ pub(crate) struct Cx<'a> {
     base_memo: RefCell<BTreeMap<(String, bool), St>>,
     /// The code and call graph a repeated-call check reads; `None` when the caller has neither.
     reach: Option<Reach<'a>>,
+    /// The call edges of `reach`'s graph by caller, built on the first component-reach question.
+    // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+    calls: std::cell::OnceCell<CallIndex>,
     /// Every critical planning owner with why: written or inherited (evidence-strength.md 5).
     critical: BTreeMap<String, String>,
 }
@@ -127,6 +130,7 @@ impl<'a> Cx<'a> {
             covering_of,
             base_memo: RefCell::new(BTreeMap::new()),
             reach: None,
+            calls: std::cell::OnceCell::new(),
             critical,
         }
     }
@@ -704,6 +708,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
         out.extend(not_evidence_obs(cx, n));
         if n.kind == "impl" {
             out.extend(idempotent_obs(cx, n));
+            out.extend(component_obs(cx, n));
             out.extend(waypoint_obs(cx, n));
         }
         out.extend(critical_obs(cx, n));
@@ -1061,6 +1066,64 @@ fn must_targets<'a>(cx: &Cx<'a>, n: &PlanNode) -> BTreeSet<&'a str> {
         .filter(|(h, _)| h.status == crate::types::Status::Must)
         .map(|(h, _)| h.symref.as_str())
         .collect()
+}
+
+/// VMOD018 for each test cited as evidence of impl `n` that does not reach a unit `n` binds (reach-rules.md 2, row `component`).
+///
+/// Decided no is an Error; a gap that could hide a path, an unreadable test or a spent budget is Unresolved, once
+/// per test. Only with `[grimble] reach = "component"`; a clause `for idempotent` is judged by its own rule.
+// frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+fn component_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let Some(reach) = cx.reach.filter(|r| r.component) else {
+        return Vec::new();
+    };
+    let targets = must_targets(cx, n);
+    if n.whole_sorry || targets.is_empty() {
+        return Vec::new();
+    }
+    let index = cx.calls.get_or_init(|| CallIndex::build(reach.graph));
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut out = Vec::new();
+    for c in n
+        .clauses
+        .iter()
+        .filter(|c| c.realization_kind.is_none() && c.pair.is_none())
+    {
+        let Some(r) = cx.results.get(c.anchor.as_str()) else {
+            continue;
+        };
+        for t in r.test_hits().filter(|t| seen.insert(t.symref.as_str())) {
+            out.extend(component_ob(
+                n,
+                &c.anchor,
+                &t.symref,
+                reach.component(index, &t.symref, &targets),
+            ));
+        }
+    }
+    out
+}
+
+/// The VMOD018 obligation for one cited test and its walk verdict; `None` when the test reaches the unit.
+fn component_ob(n: &PlanNode, clause: &str, test: &str, verdict: Component) -> Option<Ob> {
+    let (why, undecided) = match verdict {
+        Component::Yes => return None,
+        Component::No(w) => (w, false),
+        Component::Unknown(w) => (w, true),
+    };
+    let mut ob = Ob::new(
+        "VMOD018",
+        "reach",
+        n,
+        format!(
+            "verified_by {clause} of {} cites {test}, which {} reach a unit {} binds: {why}",
+            n.name,
+            if undecided { "may not" } else { "does not" },
+            n.name
+        ),
+    );
+    ob.undecided = undecided;
+    Some(ob)
 }
 
 /// The resolved `verified_by ... for idempotent` clauses of `n`.
@@ -1849,7 +1912,12 @@ fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanF
             .or_else(|| boundary_site(model, &ob.anchor));
         tracing::debug!(rule = ob.rule, anchor = %ob.anchor, undecided = ob.undecided, "plan obligation lifted");
         out.findings.push(if ob.undecided {
-            BindFinding::unresolved(ob.rule, Reason::MayOnlyOwner, &ob.detail, &ob.anchor, at)
+            let why = if ob.rule == "VMOD018" {
+                Reason::UnresolvedEdge
+            } else {
+                Reason::MayOnlyOwner
+            };
+            BindFinding::unresolved(ob.rule, why, &ob.detail, &ob.anchor, at)
         } else {
             BindFinding {
                 rule: ob.rule,

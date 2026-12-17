@@ -142,6 +142,9 @@ pub struct ModelFiles {
     /// `[grimble] unknowns`: how an undecidable capability use is judged.
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     pub unknowns: Unknowns,
+    /// `[grimble] reach = "component"`: a cited test must reach the impl it is cited for (VMOD018).
+    // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+    pub component_reach: bool,
 }
 
 impl ModelFiles {
@@ -199,6 +202,14 @@ impl ModelFiles {
     #[must_use]
     pub fn with_unknowns(mut self, unknowns: Unknowns) -> Self {
         self.unknowns = unknowns;
+        self
+    }
+
+    /// Turns on static component reach (`[grimble] reach = "component"`, VMOD018).
+    // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+    #[must_use]
+    pub fn with_component_reach(mut self, on: bool) -> Self {
+        self.component_reach = on;
         self
     }
 

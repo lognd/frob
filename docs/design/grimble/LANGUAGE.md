@@ -362,7 +362,8 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | CAP003 | [CAP 13](capabilities.md) | retired |
 | VMOD001, VMOD002 | [V2 2.4](vmodel-v2.md) | adopted |
 | VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted |
-| VMOD004 to VMOD013, VMOD018 | [V2 2.4](vmodel-v2.md) (VMOD018 restated in ES 7) | planned |
+| VMOD004 to VMOD013 | [V2 2.4](vmodel-v2.md) | planned |
+| VMOD018 `evidence-does-not-reach` | [RR 2](reach-rules.md) | adopted (slice 6a: component reach only, behind `[grimble] reach = "component"`) |
 | VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
 | VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | adopted (slice 4b: planning owners and boundaries; claims, artifacts, flows and contracts not read yet) |
 | VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | planned |

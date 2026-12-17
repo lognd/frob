@@ -1,0 +1,46 @@
+<!-- mdtest: rule=VMOD018 -->
+# VMOD018 evidence-does-not-reach
+
+A test cited as evidence of an impl makes no call that reaches the unit the impl binds.
+
+## What it does
+
+Only with `[grimble] reach = "component"` (default `off`). Fires once per test unit a `verified_by` clause of an `impl` cites when that test does not reach a unit the impl binds. The walk starts at the cited test and follows resolved, symbolic call edges through test code (at most 8 test-code hops) and product code; the test reaches the impl when a bound unit, a member of it or, for a file binding, any unit of the file is called on the way. Nothing runs. Decided no is an Error: no path exists and no call on the walk could hide one. Unresolved when a dynamic call, a call through a local function value, an unproven (May or name-only) call, or an unresolved call spelled like the bound unit could hide a path, when the test unit cannot be read, or when the walk spends its 20,000 edge expansions; the message names the first such gap. An unresolved call to a logger or a library is ignored. A clause `for idempotent` is judged by PLAN006, an impl that binds nothing by PLAN004. A skipped test, a mocked path and a literal-driven (route, command) reach are not judged yet, so a test that only drives the unit through a process, an HTTP client or a command line is decided no.
+
+## Why it matters
+
+A test that never calls the unit it is cited for says nothing about it, whatever it asserts.
+
+## Remedy
+
+Cite a test that calls the unit, directly or through a helper or fixture in test code. Where the call is real but invisible to the walk, restructure the test so the call is a plain call.
+
+## Examples
+
+### Fires case 1
+
+```grmb expect=fire file=design/m.grmb config="reach"
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler = "work.py::run"; verified_by "tests/test_w.py::test_other"; }
+```
+
+### Clean case 2
+
+```grmb expect=clean file=design/m.grmb config="reach"
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler = "work.py::run"; verified_by "tests/test_w.py::test_run"; }
+```

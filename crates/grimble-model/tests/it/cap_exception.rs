@@ -374,5 +374,8 @@ fn an_unbounded_effect_atom_names_a_known_cause() {
     let bad = exception_findings(&format!(
         "accept CAP001 atom=\"unbounded-effect/elsewhere\" {at} {FULL};"
     ));
-    assert!(bad.len() == 1 && bad[0].contains("names no cause"), "{bad:?}");
+    assert!(
+        bad.len() == 1 && bad[0].contains("names no cause"),
+        "{bad:?}"
+    );
 }

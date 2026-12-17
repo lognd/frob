@@ -1,0 +1,1 @@
+grimble: with `[grimble] reach = "component"` (default `off`), VMOD018 reports a test cited as evidence of an impl that makes no call reaching the unit the impl binds; the walk follows resolved calls through test and product code, and a call it cannot place is Unresolved, never a pass (vmodel v2 / evidence-strength slice 6a).

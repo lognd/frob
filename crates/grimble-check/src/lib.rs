@@ -364,6 +364,7 @@ pub fn read_models(
         )
         .with_profile(&table.profile)
         .with_unknowns(unknowns)
+        .with_component_reach(table.reach.trim() != "off")
 }
 
 /// Build the binding relation over `entries` with the `[grimble]` knobs in force.

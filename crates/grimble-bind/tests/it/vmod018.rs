@@ -1,0 +1,112 @@
+//! VMOD018: a test cited as evidence of an impl must reach the unit the impl binds (`[grimble] reach = "component"`).
+
+// frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+
+use grimble_bind::{BindInput, Binding};
+use grimble_model::ModelFiles;
+
+const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nscenario sc realizes customer.buy { customer.lands -> end ok; verified_by \"tests/test_w.py::test_run\"; }\nimpl customer.lands for sc { handler = \"work.py::run\"; verified_by \"tests/test_w.py::TEST\"; }\n";
+
+const WORK: (&str, &str) = (
+    "work.py",
+    "def run():\n    return 1\n\n\ndef other():\n    return 2\n",
+);
+
+/// The model citing `test`, bound over `files` with component reach `on`.
+fn bind(test: &str, tests: &str, on: bool, extra: &[(&str, &str)]) -> Binding {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut files = vec![WORK, ("tests/test_w.py", tests)];
+    files.extend_from_slice(extra);
+    for (rel, text) in files {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(p, text).expect("write");
+    }
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");
+    let model = ModelFiles::new()
+        .with_component_reach(on)
+        .with_file("model.grmb", MODEL.replace("TEST", test).into_bytes());
+    grimble_bind::bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+}
+
+/// `(severity is error, message)` of each VMOD018 finding.
+fn hits(b: &Binding) -> Vec<(bool, String)> {
+    b.findings
+        .iter()
+        .filter(|f| f.rule == "VMOD018")
+        .map(|f| (f.reason.is_none(), f.message.clone()))
+        .collect()
+}
+
+const CALLS: &str = "from work import run\n\n\ndef test_run():\n    assert run() == 1\n\n\ndef test_other():\n    assert 1 == 1\n";
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_test_that_calls_nothing_of_the_unit_is_a_decided_error() {
+    let h = hits(&bind("test_other", CALLS, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(h[0].0, "decided, not Unresolved: {h:?}");
+    assert!(h[0].1.contains("does not reach"), "{h:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_test_that_calls_the_unit_is_clean() {
+    assert!(hits(&bind("test_run", CALLS, true, &[])).is_empty());
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_call_through_a_helper_in_test_code_counts() {
+    let t = "from work import run\n\n\ndef go():\n    return run()\n\n\ndef test_run():\n    assert go() == 1\n";
+    let h = hits(&bind("test_run", t, true, &[]));
+    assert!(h.is_empty(), "{h:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_helper_import_the_graph_cannot_resolve_is_unresolved_not_a_miss() {
+    let t = "from helpers import go\n\n\ndef test_run():\n    assert go() == 1\n";
+    let helper = (
+        "tests/helpers.py",
+        "from work import run\n\n\ndef go():\n    return run()\n",
+    );
+    let h = hits(&bind("test_run", t, true, &[helper]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(!h[0].0, "Unresolved, not an Error: {h:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_call_through_product_code_counts() {
+    let t = "from svc import go\n\n\ndef test_run():\n    assert go() == 1\n";
+    let svc = (
+        "svc.py",
+        "from work import run\n\n\ndef go():\n    return run()\n",
+    );
+    assert!(hits(&bind("test_run", t, true, &[svc])).is_empty());
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_call_the_walk_cannot_place_is_unresolved_never_a_pass() {
+    let t =
+        "import work\n\n\ndef test_run():\n    f = getattr(work, \"run\")\n    assert f() == 1\n";
+    let h = hits(&bind("test_run", t, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(!h[0].0, "Unresolved, not an Error: {h:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn the_rule_is_off_unless_reach_is_component() {
+    assert!(hits(&bind("test_other", CALLS, false, &[])).is_empty());
+}

@@ -22,6 +22,10 @@ use crate::eval::path_of;
 use crate::relation::ClauseResult;
 use crate::types::Role;
 
+mod reach;
+pub(crate) use reach::CallIndex;
+pub use reach::Component;
+
 /// The symref texts of the units of `file` the universal model marks as tests.
 fn test_symrefs(file: &CodeFile) -> HashSet<String> {
     let Some(sym) = file.symbols() else {
@@ -218,6 +222,9 @@ pub struct Reach<'a> {
     /// graph, so whether an impl writes cannot be decided.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub writes: Option<&'a std::collections::BTreeSet<String>>,
+    /// `[grimble] reach = "component"`: a cited test must reach the impl it is cited for (VMOD018).
+    // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+    pub component: bool,
 }
 
 /// Whether the reach of an impl may change state (evidence-strength.md 5, the derived `critical` of `idempotent`).
@@ -826,6 +833,7 @@ mod tests {
             code: &code,
             graph: &graph,
             writes: None,
+            component: false,
         };
         assert_eq!(
             reach.repeats("t.py::test_a", "m.py::charge"),

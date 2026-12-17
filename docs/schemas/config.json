@@ -1315,6 +1315,11 @@
           "description": "The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty judges each use as `prod`, or as `test` when its owner node is declared `kind test`. Selecting a profile here is reported on every run as policy weakened outside the model.",
           "type": "string"
         },
+        "reach": {
+          "default": "off",
+          "description": "Static reach rules (reach-rules.md): `off` (default) or `component`, where VMOD018 asks that a test cited as evidence for an impl reaches the unit the impl binds over `Must` calls, with an undecidable walk Unresolved. Spellings other than these two read as `component` (fail closed).",
+          "type": "string"
+        },
         "rename_min_tokens": {
           "default": 12,
           "description": "A Body with fewer tokens than this cannot be paired as a rename (binding.md 5.4 item 3).",

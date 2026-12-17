@@ -401,6 +401,7 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | c | // /* |
 | shell | # |
 | powershell | # |
+| batch | :: REM |
 | typescript | // /* |
 | css | /* |
 | html | <!-- |

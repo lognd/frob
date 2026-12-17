@@ -385,6 +385,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     let graph_built = edges::needs_graph(&model)
         || noflow::has_claims(&model)
         || evidence::needs_reach(&model)
+        || input.model.component_reach
         || caps::caps_inapplicable(&model).is_none();
     let graph = if graph_built {
         edges::build_graph(input.root, &code)
@@ -444,6 +445,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         code: &code,
         graph: &graph,
         writes: graph_built.then_some(&out.writes),
+        component: input.model.component_reach,
     };
     for (anchor, items) in plan::evidence_items(&model, &rel, reach) {
         if let Some(fields) = plan.fields.get_mut(&anchor) {

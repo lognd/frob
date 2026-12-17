@@ -305,6 +305,10 @@ pub struct GrimbleTable {
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     #[config(default = "error".to_owned())]
     pub unknowns: String,
+    /// Static reach rules (reach-rules.md): `off` (default) or `component`, where VMOD018 asks that a test cited as evidence for an impl reaches the unit the impl binds over `Must` calls, with an undecidable walk Unresolved. Spellings other than these two read as `component` (fail closed).
+    // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+    #[config(default = "off".to_owned())]
+    pub reach: String,
 }
 
 /// The environment variable that turns the `DUP005` scan on without editing `grimble.toml`.

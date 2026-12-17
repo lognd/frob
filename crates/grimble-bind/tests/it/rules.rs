@@ -81,8 +81,14 @@ fn write(root: &Path, rel: &str, text: &str) {
 
 /// Bind the repository at `root`.
 fn bind(root: &Path, modeled: &[String]) -> Binding {
+    bind_with(root, modeled, false)
+}
+
+/// [`bind`] with `[grimble] reach = "component"` on or off.
+// frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+fn bind_with(root: &Path, modeled: &[String], reach: bool) -> Binding {
     let walked = gob_walk::walk(root, &gob_walk::WalkConfig::default()).expect("walk");
-    let mut model = ModelFiles::new();
+    let mut model = ModelFiles::new().with_component_reach(reach);
     let models = walked
         .files
         .iter()
@@ -150,6 +156,10 @@ const TAINT_FORGED_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"
 /// VMOD021 fixture: a hypothesis property test whose generated value reaches a call, a second kind beside `tests/t.rs`.
 const PROP_PY: &str = "from hypothesis import given, strategies as st\n\n\n@given(st.integers())\ndef test_prop(n):\n    r = abs(n)\n    assert r >= 0\n";
 
+// frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
+/// VMOD018 fixture: a unit, a test that calls it and a test that does not.
+const REACH_PY: &str = "from work import run\n\n\ndef test_run():\n    assert run() == 1\n\n\ndef test_other():\n    assert 1 == 1\n";
+
 /// Run one example and keep the findings of the page's rule.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
@@ -171,6 +181,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys012.rs::Sys012
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
+    // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
     // frob:tests crates/grimble-bind/src/rules/vmod021.rs::Vmod021
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
@@ -197,6 +208,10 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     }
     if has("py") {
         write(root, "src/x.py", PY);
+    }
+    if has("reach") {
+        write(root, "work.py", "def run():\n    return 1\n");
+        write(root, "tests/test_w.py", REACH_PY);
     }
     if has("prop") {
         write(root, "tests/test_p.py", PROP_PY);
@@ -239,7 +254,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     } else {
         Vec::new()
     };
-    findings_of(&bind(root, &modeled), &case.rule)
+    findings_of(&bind_with(root, &modeled, has("reach")), &case.rule)
 }
 
 gob_mdtest::mdtest!(dir = "src/rules", runner = runner);
