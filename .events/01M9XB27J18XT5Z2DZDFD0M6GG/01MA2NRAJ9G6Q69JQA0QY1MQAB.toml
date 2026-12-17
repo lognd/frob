@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: e15102844d, 2e3913e539, 1241b2cd75, 1cf12e3d04 (refactor(grimble): root_relative uses gob_path::fold_path (ticket 01M9XB27J18XT5Z2DZDFD0M6). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:39Z"
+actor = "lognd"
+rev = 1
