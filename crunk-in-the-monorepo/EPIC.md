@@ -5,9 +5,10 @@ type = "epic"
 category = "todo"
 priority = "medium"
 points = 13
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-10-04T11:27:07Z"
-updated = "2026-10-04T11:28:45Z"
+updated = "2026-12-17T19:23:16Z"
 labels = ["area:crunk"]
 +++
 
