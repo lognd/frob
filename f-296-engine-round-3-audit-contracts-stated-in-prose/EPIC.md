@@ -4,9 +4,10 @@ title = "F-296: engine round-3 audit -- contracts stated in prose, enforced on o
 type = "epic"
 category = "todo"
 priority = "low"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-04T22:22:22Z"
+updated = "2026-12-17T19:34:14Z"
 aliases = ["T-4089"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 +++
