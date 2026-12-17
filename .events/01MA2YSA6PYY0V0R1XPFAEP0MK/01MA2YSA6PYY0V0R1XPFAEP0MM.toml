@@ -1,0 +1,10 @@
+kind = "create"
+title = "Work truth and authoring surface: W1-W11, A1-A9 and feedback sinks F1-F7"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["W1-W3, A1, A3, A9, F1, F3, F6 are landed with tests; remaining slices are ticketed or dropped"]
+body = "Design pages docs/design/grimble/work-truth.md and authoring-surface.md, adopted at defaults 2026-12-17. Not built yet; W1-W3, A1/A3/A9 and F1/F3/F6 are the first slices."
+at = "2026-12-17T21:33:28Z"
+actor = "lognd"
+rev = 1
