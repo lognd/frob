@@ -2,7 +2,8 @@
 id = "01M8MRHEG92K7EPDTHQBQ3ZF2G"
 title = "crunk docs are stale: guide claims, contrast001.md corruption, stale doc strings"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
