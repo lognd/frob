@@ -1,16 +1,16 @@
-//! FLOW007: A flow's contract shape names no file or no type in it.
+//! FLOW007: The declared dependency graph has a cycle.
 
-// frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
 
 use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::BindHost;
 
-/// A flow's contract shape names no file or no type in it.
+/// The declared dependency graph has a cycle.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "FLOW007",
-    slug = "flow-shape-type",
+    slug = "flow-dependency-cycle",
     severity = Error,
     polarity = Pplus,
     must_measure = false,
@@ -19,7 +19,7 @@ use crate::host::BindHost;
     applies = project,
     host = BindHost,
     version = 1,
-    since = "0.533.7",
+    since = "0.533.8",
 )]
 pub struct Flow007;
 

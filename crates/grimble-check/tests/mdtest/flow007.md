@@ -1,78 +1,45 @@
 <!-- mdtest: rule=FLOW007 -->
-# FLOW007 flow-shape-type
+# FLOW007 flow-dependency-cycle
 
-## A shape naming a type its file lacks fires
-
-```text expect=fire file=design/model.grmb
-grimble = "2";
-module m;
-node a : trusted { owns "a/**"; }
-node b : trusted { owns "b/**"; }
-node d : trusted { owns "design/**"; }
-flow f : a writes b { sends Data contract doc;
-  
-}
-contract doc { shape "a/types.rs::Ghost"; }
-=== a/lib.rs
-pub fn send() {}
-=== a/types.rs
-pub struct Doc {}
-=== b/lib.rs
-pub fn recv() {}
-```
-
-## A shape naming a missing file fires
+## A flow added against the dependency direction closes a cycle
 
 ```text expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-node a : trusted { owns "a/**"; }
-node b : trusted { owns "b/**"; }
+node api : trusted { kind component; owns "api/**"; }
+node db : trusted { kind component; owns "db/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a writes b { sends Data contract doc;
-  
-}
-contract doc { shape "a/gone.rs::Doc"; }
-=== a/lib.rs
-pub fn send() {}
-=== b/lib.rs
-pub fn recv() {}
+flow f_api_db : api calls db { sends Public; }
+flow f_db_api : db reads api { sends Public; }
+=== api/__init__.py
+=== api/routes.py
+from db.session import open_session
+
+
+def route():
+    return open_session()
+=== db/__init__.py
+=== db/session.py
+from api.routes import route
+
+
+def open_session():
+    return route
 ```
 
-## A shape naming a function is not a type
-
-```text expect=fire file=design/model.grmb
-grimble = "2";
-module m;
-node a : trusted { owns "a/**"; }
-node b : trusted { owns "b/**"; }
-node d : trusted { owns "design/**"; }
-flow f : a writes b { sends Data contract doc;
-  
-}
-contract doc { shape "a/lib.rs::send"; }
-=== a/lib.rs
-pub fn send() {}
-=== b/lib.rs
-pub fn recv() {}
-```
-
-## A shape naming an existing struct is clean
+## An acyclic chain of flows is clean
 
 ```text expect=clean file=design/model.grmb
 grimble = "2";
 module m;
-node a : trusted { owns "a/**"; }
-node b : trusted { owns "b/**"; }
+node api : trusted { kind component; owns "api/**"; }
+node db : trusted { kind component; owns "db/**"; }
+node cache : trusted { kind component; owns "cache/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a writes b { sends Data contract doc;
-  
-}
-contract doc { shape "a/types.rs::Doc"; }
-=== a/lib.rs
-pub fn send() {}
-=== a/types.rs
-pub struct Doc {}
-=== b/lib.rs
-pub fn recv() {}
+flow f_api_db : api calls db { sends Public; }
+flow f_api_cache : api reads cache { sends Public; }
+flow f_db_cache : db reads cache { sends Public; }
+=== api/__init__.py
+=== db/__init__.py
+=== cache/__init__.py
 ```

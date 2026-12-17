@@ -36,6 +36,7 @@ mod caps_unbounded_effect;
 mod claim_never;
 mod corpus;
 mod crlf_spans;
+mod crossing;
 mod directive_enrol;
 mod drift;
 mod edges;

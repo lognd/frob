@@ -1,0 +1,407 @@
+//! The crossing table and the two rules that read the declared flow graph with it (language-v2.md 4, slice L4).
+//!
+//! The **crossing** of an owner pair `(A, B)` is the set of Must import or call edges from a unit
+//! owned at Must by `A` to a unit owned at Must by `B` (flows-v2.md 2: a flow's ends are derived, never
+//! written). One table is built from the symbol graph, in sorted order, so nothing a rule prints depends
+//! on the order the edges were found in.
+//!
+//! - FLOW006 `flow-unearned`: a flow between two nodes that own code whose crossing is empty. It is
+//!   Unresolved, never clean, when an edge or a file of the subject could be the crossing (a May edge,
+//!   a gap, a May-owned end, a file in a language the symbol index does not read).
+//! - FLOW007 `flow-dependency-cycle`: a strongly connected component of the declared dependency graph
+//!   (every flow, whatever its verb: the subject depends on the object). One finding per component,
+//!   naming the cycle and its cheapest cut. It reads declared flows only, so it is never Unresolved.
+
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use gob_rules::Severity;
+use gob_symbols::Status as EdgeStatus;
+use grimble_model::ast::EntityKind;
+
+use crate::edges::{End, end_of, is_external_gap, is_subject, needs_graph};
+use crate::eval::{Cx, Output};
+use crate::model::{Entity, Model};
+use crate::types::Reason;
+
+/// How many crossing sites one finding prints.
+const SITES: usize = 3;
+
+/// Source languages with no symbol adapter: a node owning one of these files has edges nobody can see.
+const BLIND_LANGUAGES: [&str; 14] = [
+    "go", "java", "kt", "kts", "c", "cc", "cpp", "h", "hpp", "rb", "php", "swift", "scala", "lua",
+];
+
+/// The crossing of every owner pair, and which owners may hide an edge.
+#[derive(Debug, Default)]
+pub(crate) struct CrossingTable {
+    /// Must edges per ordered owner pair, as sorted `path:line: from -> to` sites.
+    must: BTreeMap<(String, String), BTreeSet<String>>,
+    /// Owners with an edge that is May, a gap, or leaves into a May-owned end.
+    open: BTreeSet<String>,
+    /// True when an edge starts in code owned at May only: any subject could be it.
+    open_any: bool,
+}
+
+impl CrossingTable {
+    /// The Must edges from `a` to `b` as sorted sites; empty when the crossing is empty.
+    pub(crate) fn sites(&self, a: &str, b: &str) -> Vec<&str> {
+        self.must
+            .get(&(a.to_owned(), b.to_owned()))
+            .map(|s| s.iter().map(String::as_str).collect())
+            .unwrap_or_default()
+    }
+
+    /// How many Must edges cross from `a` to `b`.
+    pub(crate) fn count(&self, a: &str, b: &str) -> usize {
+        self.must
+            .get(&(a.to_owned(), b.to_owned()))
+            .map_or(0, BTreeSet::len)
+    }
+
+    /// True when an edge the model cannot place could start in `a`.
+    pub(crate) fn may_hide_from(&self, a: &str) -> bool {
+        self.open_any || self.open.contains(a)
+    }
+
+    fn open_from(&mut self, from: &End) {
+        match from {
+            End::Node(n) => {
+                self.open.insert(n.clone());
+            }
+            _ => self.open_any = true,
+        }
+    }
+}
+
+/// Build the crossing table of `cx`'s symbol graph.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
+    let mut t = CrossingTable::default();
+    let mut seen = BTreeSet::new();
+    for edge in cx
+        .graph
+        .edges_with_status()
+        .iter()
+        .filter(|e| is_subject(e))
+    {
+        if !seen.insert((
+            edge.from.to_string(),
+            edge.to.clone(),
+            edge.kind,
+            edge.name.clone(),
+        )) {
+            continue;
+        }
+        let from = end_of(cx, &edge.from.to_string());
+        if matches!(from, End::Foreign) {
+            continue;
+        }
+        let Some(to) = &edge.to else {
+            if !is_external_gap(edge) {
+                t.open_from(&from);
+            }
+            continue;
+        };
+        match (&from, end_of(cx, &to.to_string())) {
+            (_, End::Foreign) => {}
+            (End::Node(a), End::Node(b)) => {
+                if a == &b {
+                    continue;
+                }
+                if edge.status == EdgeStatus::Must {
+                    let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
+                    let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
+                    t.must.entry((a.clone(), b)).or_default().insert(site);
+                } else {
+                    t.open_from(&from);
+                }
+            }
+            _ => t.open_from(&from),
+        }
+    }
+    t
+}
+
+/// The resolved, distinct ends of `flow`, when both are nodes.
+fn ends_of(flow: &Entity) -> Option<(&str, &str)> {
+    match &flow.ends {
+        Some((Some(a), Some(b))) if a != b => Some((a.as_str(), b.as_str())),
+        _ => None,
+    }
+}
+
+fn flows(model: &Model) -> impl Iterator<Item = &Entity> {
+    model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Flow)
+}
+
+/// True when `anchor` is a node that owns code (not `kind external`, not `kind test`).
+fn owns_product_code(model: &Model, anchor: &str) -> bool {
+    model
+        .entities
+        .get(anchor)
+        .is_some_and(|n| n.kind == EntityKind::Node && !n.external && !n.test_node && n.owns_code())
+}
+
+/// True when a file owned by `node` is in a language no adapter reads: its edges are not known.
+fn has_blind_file(cx: &Cx<'_>, node: &str) -> bool {
+    use crate::types::Role;
+    let Some(n) = cx.model.entities.get(node) else {
+        return false;
+    };
+    let owned = n.clauses_of(Role::Owns).map(|c| c.anchor.as_str());
+    owned
+        .flat_map(|a| cx.rel.clauses.iter().filter(move |r| r.clause.anchor == a))
+        .flat_map(|r| r.paths.iter())
+        .filter_map(|p| cx.code.file(p))
+        .any(|f| f.unreadable || (f.is_opaque() && BLIND_LANGUAGES.contains(&f.hint.tag())))
+}
+
+/// Why FLOW006 has no subject, or `None` when a flow joins two nodes that own code.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+pub fn flow006_inapplicable(model: &Model) -> Option<&'static str> {
+    if !needs_graph(model) {
+        return Some("the model has fewer than two nodes that own code, so no flow has a crossing");
+    }
+    let any = flows(model)
+        .filter_map(ends_of)
+        .any(|(a, b)| owns_product_code(model, a) && owns_product_code(model, b));
+    (!any).then_some("no flow joins two nodes that own code")
+}
+
+/// Why FLOW007 has no subject, or `None` when two flows join distinct nodes.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+pub fn flow007_inapplicable(model: &Model) -> Option<&'static str> {
+    (flows(model).filter_map(ends_of).count() < 2).then_some(
+        "the model declares fewer than two flows between distinct nodes, so no cycle can exist",
+    )
+}
+
+/// Evaluate FLOW006 and FLOW007.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
+    let table = build(cx);
+    flow006(cx, &table, out);
+    flow007(cx, &table, out);
+}
+
+/// FLOW006 over every flow between two nodes that own code.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+fn flow006(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
+    if flow006_inapplicable(cx.model).is_some() {
+        return;
+    }
+    for f in flows(cx.model) {
+        let Some((a, b)) = ends_of(f) else { continue };
+        if !owns_product_code(cx.model, a) || !owns_product_code(cx.model, b) {
+            continue;
+        }
+        out.count("FLOW006", 1);
+        if table.count(a, b) > 0 {
+            continue;
+        }
+        let site = Some((f.file.as_str(), (f.span.start, f.span.end)));
+        if table.may_hide_from(a) || has_blind_file(cx, a) {
+            out.unresolved_required(
+                "FLOW006",
+                Reason::UnresolvedEdge,
+                &format!(
+                    "`{}` has no Must edge from `{a}` to `{b}`, but an edge or a file of `{a}` cannot be placed and could be the crossing, so the flow is not known to be unneeded",
+                    f.anchor
+                ),
+                &f.anchor,
+                site,
+            );
+        } else {
+            out.fire(
+                "FLOW006",
+                Severity::Error,
+                format!(
+                    "`{}` is unearned: no import or call edge runs from code of `{a}` to code of `{b}`; remove the flow",
+                    f.anchor
+                ),
+                &f.anchor,
+                site,
+            );
+        }
+    }
+}
+
+/// The declared dependency graph: node to the nodes it depends on, and the flows on each pair.
+struct Declared<'m> {
+    succ: BTreeMap<&'m str, BTreeSet<&'m str>>,
+    flows: BTreeMap<(&'m str, &'m str), Vec<&'m Entity>>,
+}
+
+fn declared(model: &Model) -> Declared<'_> {
+    let mut d = Declared {
+        succ: BTreeMap::new(),
+        flows: BTreeMap::new(),
+    };
+    for f in flows(model) {
+        let Some((a, b)) = ends_of(f) else { continue };
+        d.succ.entry(a).or_default().insert(b);
+        d.succ.entry(b).or_default();
+        d.flows.entry((a, b)).or_default().push(f);
+    }
+    d
+}
+
+/// Tarjan's strongly connected components of `succ`, each sorted, in sorted order.
+fn components<'m>(succ: &BTreeMap<&'m str, BTreeSet<&'m str>>) -> Vec<Vec<&'m str>> {
+    struct St<'a, 'm> {
+        succ: &'a BTreeMap<&'m str, BTreeSet<&'m str>>,
+        index: BTreeMap<&'m str, usize>,
+        low: BTreeMap<&'m str, usize>,
+        stack: Vec<&'m str>,
+        on: BTreeSet<&'m str>,
+        out: Vec<Vec<&'m str>>,
+    }
+    fn go<'m>(s: &mut St<'_, 'm>, v: &'m str) {
+        let i = s.index.len();
+        s.index.insert(v, i);
+        s.low.insert(v, i);
+        s.stack.push(v);
+        s.on.insert(v);
+        for &w in &s.succ[v] {
+            if !s.index.contains_key(w) {
+                go(s, w);
+                let lw = s.low[w];
+                let lv = s.low.get_mut(v).expect("visited");
+                *lv = (*lv).min(lw);
+            } else if s.on.contains(w) {
+                let iw = s.index[w];
+                let lv = s.low.get_mut(v).expect("visited");
+                *lv = (*lv).min(iw);
+            }
+        }
+        if s.low[v] == s.index[v] {
+            let mut comp = Vec::new();
+            while let Some(w) = s.stack.pop() {
+                s.on.remove(w);
+                comp.push(w);
+                if w == v {
+                    break;
+                }
+            }
+            comp.sort_unstable();
+            s.out.push(comp);
+        }
+    }
+    let mut s = St {
+        succ,
+        index: BTreeMap::new(),
+        low: BTreeMap::new(),
+        stack: Vec::new(),
+        on: BTreeSet::new(),
+        out: Vec::new(),
+    };
+    for &v in succ.keys() {
+        if !s.index.contains_key(v) {
+            go(&mut s, v);
+        }
+    }
+    s.out.sort();
+    s.out
+}
+
+/// The shortest path from `from` back to `to` inside `comp`, neighbours taken in sorted order.
+fn path_back<'m>(
+    succ: &BTreeMap<&'m str, BTreeSet<&'m str>>,
+    comp: &BTreeSet<&'m str>,
+    from: &'m str,
+    to: &'m str,
+) -> Vec<&'m str> {
+    let mut prev: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut queue = VecDeque::from([from]);
+    let mut seen = BTreeSet::from([from]);
+    while let Some(v) = queue.pop_front() {
+        if v == to {
+            break;
+        }
+        for &w in succ[v].iter().filter(|w| comp.contains(*w)) {
+            if seen.insert(w) {
+                prev.insert(w, v);
+                queue.push_back(w);
+            }
+        }
+    }
+    let mut path = vec![to];
+    let mut at = to;
+    while at != from {
+        let Some(&p) = prev.get(at) else { break };
+        path.push(p);
+        at = p;
+    }
+    path.reverse();
+    path
+}
+
+/// The short name of a node anchor: `node/x` is `x`.
+fn short(anchor: &str) -> &str {
+    anchor.strip_prefix("node/").unwrap_or(anchor)
+}
+
+/// FLOW007 over the strongly connected components of the declared graph.
+// frob:ticket 01MA2PM9096HBD96RX665J64MK
+fn flow007(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
+    if flow007_inapplicable(cx.model).is_some() {
+        return;
+    }
+    let d = declared(cx.model);
+    out.count("FLOW007", d.flows.values().map(Vec::len).sum());
+    for comp in components(&d.succ).into_iter().filter(|c| c.len() > 1) {
+        let set: BTreeSet<&str> = comp.iter().copied().collect();
+        // The cheapest cut: the pair inside the component with the fewest crossing edges; the names
+        // break ties, so the choice never depends on the order edges or flows were found in.
+        let cut = d
+            .flows
+            .keys()
+            .filter(|(a, b)| set.contains(a) && set.contains(b))
+            .min_by_key(|(a, b)| (table.count(a, b), *a, *b))
+            .copied()
+            .expect("a component of two nodes holds a flow");
+        let (a, b) = cut;
+        let mut names: Vec<&str> = d.flows[&cut].iter().map(|f| f.anchor.as_str()).collect();
+        names.sort_unstable();
+        let route = path_back(&d.succ, &set, b, a);
+        let cycle = std::iter::once(a)
+            .chain(route.iter().copied())
+            .map(short)
+            .collect::<Vec<_>>()
+            .join(" => ");
+        let n = table.count(a, b);
+        let sites = table.sites(a, b);
+        let shown = if sites.is_empty() {
+            "no crossing edge".to_owned()
+        } else {
+            let more = sites.len().saturating_sub(SITES);
+            let mut s = sites[..sites.len().min(SITES)].join("; ");
+            if more > 0 {
+                s.push_str(&format!("; and {more} more"));
+            }
+            format!("{n} crossing edge(s): {s}")
+        };
+        let first = d.flows[&cut]
+            .iter()
+            .min_by_key(|f| &f.anchor)
+            .expect("a pair holds a flow");
+        out.fire(
+            "FLOW007",
+            Severity::Error,
+            format!(
+                "the declared dependency graph has a cycle {cycle}; cheapest cut: remove `{}` ({shown}). Data cycles are legal, a dependency cycle is not",
+                names.join("`, `")
+            ),
+            &format!(
+                "cycle/{}",
+                comp.iter().map(|n| short(n)).collect::<Vec<_>>().join("+")
+            ),
+            Some((first.file.as_str(), (first.span.start, first.span.end))),
+        );
+    }
+}

@@ -58,6 +58,7 @@ mod tier;
 pub mod sql;
 pub mod tickets;
 
+pub mod crossing;
 pub mod eval;
 pub mod flow_ends;
 pub mod host;
@@ -178,7 +179,9 @@ fn inapplicable_verdicts(
         ("SYS012", caps::sys012_inapplicable(model)),
         ("SYS013", edges::sys013_inapplicable(model, graph)),
         ("SYS014", edges::sys014_inapplicable(model, graph)),
-        ("FLOW007", flow_ends::flow007_inapplicable(model)),
+        ("FLOW018", flow_ends::flow018_inapplicable(model)),
+        ("FLOW006", crossing::flow006_inapplicable(model)),
+        ("FLOW007", crossing::flow007_inapplicable(model)),
         ("CAP001", caps::caps_inapplicable(model)),
         ("CAP002", caps::caps_inapplicable(model)),
         ("CAP004", caps::cap004_inapplicable(model)),

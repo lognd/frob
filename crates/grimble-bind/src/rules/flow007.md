@@ -1,25 +1,25 @@
 <!-- mdtest: rule=FLOW007 -->
-# FLOW007 flow-shape-type
+# FLOW007 flow-dependency-cycle
 
-A flow's contract shape names no file, or no type in it.
+The declared dependency graph has a cycle.
 
 ## What it does
 
-Fires when the `shape "path::Type"` of a contract that a flow names selects no file of the repository, names no type (no `::Type`), or names a type its file does not declare or a symbol that is not a type (a function, a constant). The finding names the flows that use the contract and the shape. Unresolved when the repository file set is empty or unreadable, when the file's language is not read by the symbol index, or when the file hides units.
+Fires once per strongly connected component of the declared flows. A flow's subject depends on its object, whatever the verb, so `a => b` and `b => a` together are a cycle. The finding names the cycle and its cheapest cut: the owner pair with the fewest crossing edges, its flows and the sites of those edges; ties are broken by name, so the choice does not depend on the order the edges were found in. Data cycles stay legal (`calls` carries data both ways by itself). It reads declared flows only, so it is never Unresolved.
 
 ## Why it matters
 
-The contract is the agreed shape of what crosses the flow. A shape that names nothing leaves the flow with no contract.
+Components that depend on each other cannot be built, tested, replaced or reasoned about one at a time, and every claim that walks the graph holds only on a graph without cycles.
 
 ## Remedy
 
-Correct the path or the type name so `shape` names a struct, class, enum, trait, interface or alias that exists.
+Remove the cheapest cut named in the finding, or move the code that closes the cycle into a node both sides may depend on.
 
 ## Examples
 
 ### Fires case 1
 
-```grmb expect=fire file=design/m.grmb config="shape"
+```grmb expect=fire file=design/m.grmb
 grimble = "2";
 module m;
 
@@ -30,22 +30,19 @@ node b : trusted {
   owns "b/**";
 }
 node d : trusted {
-  owns "src/**";
-  owns "tests/**";
-  owns "docs/**";
   owns "design/**";
 }
-flow f : a writes b { sends Data contract doc;
-  
+flow f_ab : a writes b {
+  sends Public;
 }
-contract doc {
-  shape "a/types.rs::Ghost";
+flow f_ba : b writes a {
+  sends Public;
 }
 ```
 
 ### Clean case 2
 
-```grmb expect=clean file=design/m.grmb config="shape"
+```grmb expect=clean file=design/m.grmb
 grimble = "2";
 module m;
 
@@ -56,15 +53,12 @@ node b : trusted {
   owns "b/**";
 }
 node d : trusted {
-  owns "src/**";
-  owns "tests/**";
-  owns "docs/**";
   owns "design/**";
 }
-flow f : a writes b { sends Data contract doc;
-  
+flow f_ab : a writes b {
+  sends Public;
 }
-contract doc {
-  shape "a/types.rs::Doc";
+flow f_a_d : a writes d {
+  sends Public;
 }
 ```

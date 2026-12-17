@@ -181,7 +181,9 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
+    // frob:tests crates/grimble-bind/src/rules/flow006.rs::Flow006
     // frob:tests crates/grimble-bind/src/rules/flow007.rs::Flow007
+    // frob:tests crates/grimble-bind/src/rules/flow018.rs::Flow018
     // frob:tests crates/grimble-bind/src/rules/vmod021.rs::Vmod021
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();

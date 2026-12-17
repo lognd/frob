@@ -6,3 +6,5 @@ row contract/walk_result shape crates/gob-walk/src/lib.rs::WalkResult must 2
 row claim/no_frob_to_grimble evidence crates/frob/tests/wiring.rs::wired must 2
 owner crates/gob-walk/src/lib.rs::walk must:node/gob
 owner crates/frob-ledger/src/lib.rs must:node/frob
+finding FLOW006 error ~f_walk
+finding FLOW006 error ~f_sibling

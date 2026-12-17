@@ -1,10 +1,10 @@
-//! FLOW007: the shape a flow's contract names must exist.
+//! FLOW018: the shape a flow's contract names must exist.
 //!
-//! FLOW007 judges the `shape "path::Type"` clause of each contract a flow's `sends` or `returns`
+//! FLOW018 judges the `shape "path::Type"` clause of each contract a flow's `sends` or `returns`
 //! names: the file must exist and hold a type (struct, class, enum, trait, interface, alias) of
 //! that name. A shape that cannot be decided (an empty file set, a file of a language the symbol
-//! index does not read) is Unresolved, never clean. FLOW006, which judged the retired
-//! `producer`/`consumer` paths, is gone: the ends of a flow are derived from the code it crosses
+//! index does not read) is Unresolved, never clean. The rules that judge a flow against the code it
+//! crosses (FLOW006, FLOW007) live in `crossing.rs`; the ends of a flow are derived from that code
 //! (language-v2.md 3.1).
 
 // frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
@@ -52,9 +52,9 @@ fn flows(model: &Model) -> impl Iterator<Item = &Entity> {
         .filter(|e| e.kind == EntityKind::Flow)
 }
 
-/// Why FLOW007 has no subject, or `None` when a flow names a contract that writes a `shape`.
+/// Why FLOW018 has no subject, or `None` when a flow names a contract that writes a `shape`.
 // frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
-pub fn flow007_inapplicable(model: &Model) -> Option<&'static str> {
+pub fn flow018_inapplicable(model: &Model) -> Option<&'static str> {
     let has = flows(model).any(|f| shape_clauses(model, f).next().is_some());
     (!has).then_some("the model declares no flow whose contract writes a shape")
 }
@@ -73,13 +73,13 @@ fn walk_unreadable(cx: &Cx<'_>) -> bool {
     cx.code.walk.files.is_empty()
 }
 
-/// Evaluate FLOW007 over every flow of the model.
+/// Evaluate FLOW018 over every flow of the model.
 // frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     shapes(cx, out);
 }
 
-/// FLOW007 over the shape clause of every contract a flow names.
+/// FLOW018 over the shape clause of every contract a flow names.
 // frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
 fn shapes(cx: &Cx<'_>, out: &mut Output) {
     let mut users: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -101,16 +101,16 @@ fn shapes(cx: &Cx<'_>, out: &mut Output) {
     }
 }
 
-/// FLOW007 on one `shape` clause, used by the flows `used_by`.
+/// FLOW018 on one `shape` clause, used by the flows `used_by`.
 // frob:ticket 01MA22N6P47FXRH4Z6HTMW3TMX
 fn shape(cx: &Cx<'_>, c: &Clause, used_by: &str, out: &mut Output) {
     let Some(r) = result_of(cx, c) else { return };
-    out.count("FLOW007", 1);
+    out.count("FLOW018", 1);
     let text = c.selector_text.as_deref().unwrap_or("?");
     let what = format!("the shape `{text}` of the contract of {used_by}");
     let fire = |out: &mut Output, why: String| {
         out.fire(
-            "FLOW007",
+            "FLOW018",
             Severity::Error,
             format!("{what} {why}"),
             &c.anchor,
@@ -119,7 +119,7 @@ fn shape(cx: &Cx<'_>, c: &Clause, used_by: &str, out: &mut Output) {
     };
     if walk_unreadable(cx) {
         out.unresolved(
-            "FLOW007",
+            "FLOW018",
             Reason::UnseenRemainder,
             &format!("{what} cannot be checked: the repository file set is empty or unreadable"),
             &c.anchor,
@@ -134,7 +134,7 @@ fn shape(cx: &Cx<'_>, c: &Clause, used_by: &str, out: &mut Output) {
         fire(out, "names no type; write `\"path::Type\"`".to_owned());
     } else if r.paths.iter().any(|p| unreadable_language(cx, p)) {
         out.unresolved(
-            "FLOW007",
+            "FLOW018",
             Reason::Fidelity,
             &format!("{what} is in a file whose language the symbol index does not read, so its type cannot be confirmed"),
             &c.anchor,
@@ -142,7 +142,7 @@ fn shape(cx: &Cx<'_>, c: &Clause, used_by: &str, out: &mut Output) {
         );
     } else if !r.hidden.is_empty() {
         out.unresolved(
-            "FLOW007",
+            "FLOW018",
             Reason::UnseenRemainder,
             &format!("{what} may name a type its file hides"),
             &c.anchor,

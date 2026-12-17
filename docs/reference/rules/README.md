@@ -265,7 +265,9 @@
 | [FLOW001](FLOW001.md) | flow-label-closure | error | manual | P+ | false | A flow's label exceeds the destination node's clearance and no declassify boundary lowers it. |
 | [FLOW002](FLOW002.md) | flow-unendorsed | error | manual | P+ | false | A flow into a higher-trust node has no endorse boundary reaching that trust. |
 | [FLOW003](FLOW003.md) | flow-no-rate | error | manual | P+ | false | A flow from a foreign node declares no rate. |
-| [FLOW007](FLOW007.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
+| [FLOW006](FLOW006.md) | flow-unearned | error | manual | P- | false | A flow between two nodes that own code, with no import or call edge to carry. |
+| [FLOW007](FLOW007.md) | flow-dependency-cycle | error | manual | P+ | false | The declared dependency graph has a cycle. |
+| [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 
 ## GATE
 

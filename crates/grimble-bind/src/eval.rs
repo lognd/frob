@@ -933,7 +933,7 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
         "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
-        "FLOW007", "CAP001", "CAP002", "CAP004",
+        "FLOW006", "FLOW007", "FLOW018", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }
@@ -948,6 +948,7 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     crate::edges::sys014(cx, &mut out);
     crate::noflow::evaluate(cx, &mut out);
     crate::flow_ends::evaluate(cx, &mut out);
+    crate::crossing::evaluate(cx, &mut out);
     crate::caps::evaluate(cx, &mut out);
     crate::grant_ack::evaluate(cx, &mut out);
     tracing::info!(findings = out.findings.len(), "binding rules evaluated");
