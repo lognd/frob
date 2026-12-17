@@ -2,7 +2,8 @@
 id = "01M9Y10XNP3QW0H4ZSYPXT6X59"
 title = "cycle assign without points: error names ticket update --points"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
