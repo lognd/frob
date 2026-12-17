@@ -5,11 +5,10 @@ type = "task"
 category = "done"
 outcome = "done"
 priority = "medium"
-points = 1
 parent = "01M47QTS14TAZQ67NN2M9NHDJP"
 reporter = "lognd"
 created = "2026-10-06T07:03:15Z"
-updated = "2026-10-21T21:31:32Z"
+updated = "2026-12-17T23:54:50Z"
 scope = ["crates/*/tests/mdtest/**", "changelog.d/01M4YBK89X612WGJ1QEAVEK5C9.changed.md", "changelog.d/01M480C4GC6M96Y0BQ9QSK0WB1.changed.md"]
 
 [[acceptance]]
