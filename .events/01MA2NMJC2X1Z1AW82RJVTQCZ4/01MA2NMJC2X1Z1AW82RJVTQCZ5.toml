@@ -1,0 +1,10 @@
+kind = "create"
+title = "cycle close/new roll-over: --next-capacity or cycle edit, --dry-run, local-date cycle dates, no overlap refusal"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Lithos roll-over friction: cycle close cannot set next capacity (needs cycle edit); no --dry-run or undo for close/new; cycle dates follow UTC so a local evening is recorded as the next day; cycle new refuses dates overlapping the still-open cycle during a close-then-new sequence. Source: 20261215T093613Z (cycle roll-over section)."
+at = "2026-12-17T18:53:36Z"
+actor = "lognd"
+rev = 1
