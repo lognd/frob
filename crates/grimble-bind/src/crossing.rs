@@ -408,7 +408,7 @@ fn flow007(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             let more = sites.len().saturating_sub(SITES);
             let mut listed = sites[..sites.len().min(SITES)].join("; ");
             if more > 0 {
-                let _ = write!(listed, "; and {more} more");
+                write!(listed, "; and {more} more").ok();
             }
             format!("{count} crossing edge(s): {listed}")
         };

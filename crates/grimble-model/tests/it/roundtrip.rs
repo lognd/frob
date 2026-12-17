@@ -447,8 +447,8 @@ fn plan_text(specs: &[StepSpec], v3: bool) -> String {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(128))]
 
-    // frob:tests crates/grimble-model/src/fmt/plan.rs::Regroup.new
     #[test]
+    // frob:tests crates/grimble-model/src/fmt/plan.rs::Regroup.new
     fn fmt_rewrites_old_steps_to_v3_losslessly(specs in step_specs()) {
         let old = plan_text(&specs, false);
         let v3 = plan_text(&specs, true);

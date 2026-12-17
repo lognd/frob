@@ -252,17 +252,19 @@ fn sys014(cx: &Cx<'_>, table: &CrossingTable, missing: &BTreeSet<&str>, out: &mu
             let target = head.to.to_string();
             let graph = adj.entry(b.to_owned()).or_insert_with(|| adjacency(cx, b));
             if let Some((root, hops)) = route(graph, sels, &target) {
-                let _ = write!(
+                write!(
                     msg,
                     "\n  route   {root}  reaches {target} ({hops} hop(s)): call it instead"
-                );
+                )
+                .ok();
             }
-            let _ = write!(
+            write!(
                 msg,
                 "\n  or      move the logic behind the surface: add a function the surface selects\n  or      widen (needs review):  only {}, \"{}\";",
                 texts.join(", "),
                 target
-            );
+            )
+            .ok();
             out.fire(
                 "SYS014",
                 Severity::Error,

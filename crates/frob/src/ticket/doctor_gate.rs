@@ -132,7 +132,7 @@ pub fn write_baseline(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), 
         "# Ratchet for `frob ticket doctor --ratchet`: issues per code; counts may only fall.\n[{TABLE}]\n"
     );
     for (code, n) in now {
-        let _ = writeln!(text, "{code} = {n}");
+        writeln!(text, "{code} = {n}").ok();
     }
     std::fs::write(root.join(BASELINE_FILE), text).map_err(CliError::internal)
 }

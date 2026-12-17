@@ -132,6 +132,11 @@ fn an_unused_only_operand_is_slack_and_the_tight_form_is_printed() {
         "{}",
         f[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/seam.rs::flow008
+#[test]
+fn the_tight_form_has_no_slack_and_no_crossing() {
     let tight = model("", "only \"api/routes.py::*\"; ");
     let b = bind(&repo(&tight, WEB_ROUTE));
     assert!(of(&b, "FLOW008").is_empty());

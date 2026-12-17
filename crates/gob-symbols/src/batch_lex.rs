@@ -719,10 +719,15 @@ mod tests {
 
     // frob:tests crates/gob-symbols/src/batch_lex.rs::read
     #[test]
-    fn a_caret_continues_a_line_and_quotes_group_a_word() {
+    fn a_caret_continues_a_line() {
         let s = read("copy a ^\n b\n");
         let Cmd::Simple(s) = &s.cmds[0] else { panic!() };
         assert_eq!(s.words.len(), 3, "{s:?}");
+    }
+
+    // frob:tests crates/gob-symbols/src/batch_lex.rs::read
+    #[test]
+    fn quotes_group_a_word() {
         let s = read("copy \"a b\" c^&d\n");
         let Cmd::Simple(s) = &s.cmds[0] else { panic!() };
         assert_eq!(s.words[1].literal().as_deref(), Some("a b"));

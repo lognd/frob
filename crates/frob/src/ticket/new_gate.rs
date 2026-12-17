@@ -125,11 +125,16 @@ mod tests {
 
     // frob:tests crates/frob/src/ticket/new_gate.rs::check
     #[test]
-    fn exempt_types_and_the_waiver_label_need_no_criteria() {
+    fn exempt_types_need_no_criteria() {
         let mut chore = shape(TicketType::Chore, NONE);
         chore.has_parent = true;
         assert!(check(&chore).is_ok());
         assert!(check(&shape(TicketType::Epic, NONE)).is_ok(), "epic roots");
+    }
+
+    // frob:tests crates/frob/src/ticket/new_gate.rs::check
+    #[test]
+    fn the_waiver_label_needs_no_criteria() {
         let labels = vec!["no-criteria".to_owned()];
         let mut task = shape(TicketType::Task, NONE);
         task.labels = &labels;

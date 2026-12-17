@@ -387,7 +387,7 @@ fn a_baseline_host_exposes_both_sides_and_ticket_liveness() {
     assert_eq!(host.ticket_closed("~UNKNOWN"), None);
 }
 
-// frob:tests crates/gob-rules/src/rules/mod.rs::bind
+// frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_bound_rule_per_declared_rule() {
     assert_eq!(gob_rules::rules::bind::<Host>().len(), 2);
@@ -473,11 +473,17 @@ fn subject_text_is_ignored_when_matching() {
     // frob:tests crates/gob-rules/src/baseline.rs::Baseline
     let b = Baseline::parse(&two_tools()).unwrap();
     assert!(b.covers_key("CRN001", KEY_B));
+    assert_eq!(b.rules["CRN001"].subjects[KEY_B], "other spacing");
+}
+
+#[test]
+fn a_subject_edit_is_not_growth() {
+    // frob:tests crates/gob-rules/src/baseline.rs::Baseline
+    let b = Baseline::parse(&two_tools()).unwrap();
     let edited = two_tools().replace("other   spacing", "totally different words");
     let c = Baseline::parse(&edited).unwrap();
     assert!(c.covers_key("CRN001", KEY_B));
     assert!(growth(&b, &c).is_empty(), "a subject edit is not growth");
-    assert_eq!(b.rules["CRN001"].subjects[KEY_B], "other spacing");
 }
 
 #[test]

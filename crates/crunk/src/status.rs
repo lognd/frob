@@ -14,7 +14,7 @@ use std::path::Path;
 
 use crunk_rules::component_files::TokenLookup;
 use crunk_rules::handoff::{Facts, Standing, judge, standing};
-use crunk_rules::screen_files::{ScreenFacts, content_hash};
+use crunk_rules::screen_files::{ScreenFacts, ScreenFile, content_hash};
 use crunk_rules::token_files::TokenFacts;
 use crunk_spec::table::ScreenStatus;
 use gob_cli::clap::ArgMatches;
@@ -228,6 +228,36 @@ impl Command for HandoffReady {
     }
 }
 
+/// Record the handoff: the lock entry first, then the screen file's hash and status.
+// frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+fn record_ready(
+    lock: &mut gob_lock::LockFile,
+    lock_path: &Path,
+    subject: &str,
+    hash: &str,
+    ctx: &Context,
+    file: &ScreenFile,
+    screen_path: &Path,
+) -> Result<(), StatusError> {
+    lock.ready.insert(
+        subject.to_owned(),
+        gob_lock::ReadyEntry {
+            hash: hash.to_owned(),
+            at: ctx.clock.now().to_string(),
+        },
+    );
+    lock.save(lock_path)
+        .map_err(|e| StatusError::Write(lock_path.display().to_string(), e.to_string()))?;
+    let mut text = set_content_hash(&file.text, hash).map_err(StatusError::Load)?;
+    if file.screen.status != Some(ScreenStatus::Completed) {
+        text = set_status(&text, "ready").map_err(StatusError::Load)?;
+    }
+    if text != file.text {
+        write(screen_path, &file.path, &text)?;
+    }
+    Ok(())
+}
+
 /// Report a screen's standing, or with `ready` run the handoff gate and record it.
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 #[allow(clippy::too_many_lines)] // one linear gather, judge, record flow
@@ -321,22 +351,15 @@ fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
         let already = recorded.as_deref() == Some(hash.as_str())
             && file.screen.status == Some(ScreenStatus::Ready);
         if !ctx.dry_run && !already {
-            lock.ready.insert(
-                subject,
-                gob_lock::ReadyEntry {
-                    hash: hash.clone(),
-                    at: ctx.clock.now().to_string(),
-                },
-            );
-            lock.save(&lock_path)
-                .map_err(|e| StatusError::Write(lock_path.display().to_string(), e.to_string()))?;
-            let mut text = set_content_hash(&file.text, &hash).map_err(StatusError::Load)?;
-            if file.screen.status != Some(ScreenStatus::Completed) {
-                text = set_status(&text, "ready").map_err(StatusError::Load)?;
-            }
-            if text != file.text {
-                write(&screen_path, &file.path, &text)?;
-            }
+            record_ready(
+                &mut lock,
+                &lock_path,
+                &subject,
+                &hash,
+                ctx,
+                file,
+                &screen_path,
+            )?;
             tracing::info!(screen = %id, %hash, "status: handed off");
         }
         let data = StatusData {

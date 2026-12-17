@@ -287,7 +287,12 @@ fn chain_text(c: &Chain, out: &mut String, indent: usize, lead: Lead<'_>) {
         push_hop(out, &pad, h);
     }
     terminal_text(&c.tail, out, base, lead, &via_text(c, c.links.len()));
-    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    end_evidence_text(c, out);
+}
+
+/// The ` verified_by ...` clause a chain's end carries, when it has evidence.
+// frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+fn end_evidence_text(c: &Chain, out: &mut String) {
     let rows: Vec<String> = c
         .end_evidence
         .iter()

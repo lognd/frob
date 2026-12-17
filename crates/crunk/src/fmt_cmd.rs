@@ -83,10 +83,9 @@ pub(crate) fn canonical(bytes: &[u8]) -> Result<String, String> {
 // frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
 /// Every `*.json` under `dir`, depth first, skipping dot directories and symlinks.
 fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(mut entries) = gob_fs::dir_entries(dir) else {
         return;
     };
-    let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {
         let Ok(kind) = entry.file_type() else {
@@ -128,11 +127,7 @@ impl Command for Fmt {
             skipped: Vec::new(),
         };
         for path in &paths {
-            let shown = path
-                .strip_prefix(&root)
-                .unwrap_or(path)
-                .to_string_lossy()
-                .replace('\\', "/");
+            let shown = gob_path::forward_slashes(path.strip_prefix(&root).unwrap_or(path));
             let bytes = std::fs::read(path)
                 .map_err(|e| CliError::internal(format!("cannot read {shown}: {e}")))?;
             match canonical(&bytes) {
