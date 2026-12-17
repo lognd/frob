@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "landed in 58ff34887e (commit message: RW4 done, RW5 noted, RW6 docs), ancestor of origin/experimental; ledger hygiene 2026-12-17"
+at = "2026-12-17T21:41:18Z"
+actor = "lognd"
+rev = 1
