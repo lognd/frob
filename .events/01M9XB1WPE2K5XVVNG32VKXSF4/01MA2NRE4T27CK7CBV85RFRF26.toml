@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: f24b7c7e15, b04431770e, c68c4a12f1, c7ee4e73d8 (refactor(grimble-ci): CODEOWNERS patterns go through gob_walk Pattern (PathSegments, uncha). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:42Z"
+actor = "lognd"
+rev = 1
