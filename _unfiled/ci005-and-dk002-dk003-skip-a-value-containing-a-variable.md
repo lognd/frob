@@ -2,7 +2,8 @@
 id = "01M99N5QVZZDYNTRSTDR8KF97M"
 title = "CI005 and DK002/DK003 skip a value containing a variable without saying so"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
