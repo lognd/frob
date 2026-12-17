@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble evidence: slice 8 architecture promises (flows, contracts, boundaries) owe evidence"
+new = "vmodel v2 slice 8: architecture promises (flows, contracts, boundaries) owe evidence"
+at = "2026-12-17T19:11:35Z"
+actor = "lognd"
+rev = 1
