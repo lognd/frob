@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 7f939aa451 (fix(security): refuse symlinks in managed token exports and agent sync sources; audit 2026). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:57:52Z"
+actor = "lognd"
+rev = 1
