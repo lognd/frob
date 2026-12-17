@@ -2,7 +2,8 @@
 id = "01M4CXV5B9VGBKA67GJT0WRFJ0"
 title = "Optional: Lean 4 model of the honesty theorem (eval_sound over lo/hi structures with stratified negation)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "low"
 points = 5
 parent = "01M4CXTT0JWKFTX1HBB703QA80"
