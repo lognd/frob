@@ -2,7 +2,8 @@
 id = "01MA0G52SXZA93PVGKR2A5H86C"
 title = "BASE001 allows a ticket swap on a baseline entry when the old ticket is closed (BASE001/BASE002 deadlock)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
