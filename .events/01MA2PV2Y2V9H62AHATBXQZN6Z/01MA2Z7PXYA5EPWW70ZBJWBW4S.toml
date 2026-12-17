@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Hygiene 2026-12-17: seams, only, SYS014, FLOW008, FLOW009 landed in 64aeae7b13; the wire-or-linked acceptance (unused operand, call edge replaced by a gap never linked) is not verified in the tree, so left open."
+at = "2026-12-17T21:41:20Z"
+actor = "lognd"
+rev = 1
