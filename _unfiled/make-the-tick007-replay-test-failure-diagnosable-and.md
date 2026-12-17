@@ -2,7 +2,8 @@
 id = "01M9Z97DGQEF045CP1RVRRQE64"
 title = "Make the TICK007 replay test failure diagnosable and investigate its full-run flake"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
