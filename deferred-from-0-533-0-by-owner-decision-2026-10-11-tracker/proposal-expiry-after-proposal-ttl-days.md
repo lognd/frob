@@ -8,14 +8,10 @@ points = 2
 parent = "01M3ZX77302X3HQF4Z4P7WC0WS"
 reporter = "lognd"
 created = "2026-10-03T05:51:37Z"
-updated = "2026-10-28T12:55:39Z"
+updated = "2026-12-17T19:06:46Z"
 idempotency_key = "m2-mirror2-proposal-expire"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob-mirror/src/expire.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M4052SZYWSD45GEYNTTTJMDB"
 
 [[links]]
 kind = "blocked-by"
