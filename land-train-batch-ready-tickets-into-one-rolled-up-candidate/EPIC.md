@@ -4,10 +4,9 @@ title = "Land train: batch ready tickets into one rolled-up candidate, check onc
 type = "epic"
 category = "todo"
 priority = "high"
-points = 8
 reporter = "lognd"
 created = "2026-10-15T05:47:28Z"
-updated = "2026-10-15T05:47:28Z"
+updated = "2026-12-17T23:54:56Z"
 idempotency_key = "land-train-batch"
 labels = ["area:land"]
 
