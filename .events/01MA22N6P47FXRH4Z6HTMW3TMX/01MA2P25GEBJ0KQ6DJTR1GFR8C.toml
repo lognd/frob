@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: c4714afcea (feat(grimble): FLOW006 flow end paths must exist and be owned by their end; FLOW007 contra). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:01Z"
+actor = "lognd"
+rev = 1
