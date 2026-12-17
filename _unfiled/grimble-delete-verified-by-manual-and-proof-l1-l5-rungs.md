@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-15T14:06:42Z"
-updated = "2026-12-15T14:06:42Z"
+updated = "2026-12-17T19:08:41Z"
+labels = ["no-criteria"]
 +++
 
 Removal described in docs/design/grimble/evidence-strength.md (section 10); pre-v1 free rename applies.
