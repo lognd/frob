@@ -8,16 +8,12 @@ points = 5
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-17T19:06:31Z"
+updated = "2026-12-17T19:06:32Z"
 persona = "a hullbreach maintainer"
 capability = "migrate the platform project from frob v1 to v2"
 outcome_text = "the platform repo is governed by the current frob"
 idempotency_key = "d94-migplat"
 scope = ["docs/migration/**", "notes/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M44YYPF4YCDQQ5HJHN3Z20Z4"
 
 [[acceptance]]
 text = "Given a scratch clone of platform, when frob migrate runs with --dry-run, then the counts per ticket disposition, unmapped config keys and waiver ids are listed with no file written"
