@@ -2,7 +2,8 @@
 id = "01M99N5PVZ226DBD09KT3WJ7Q8"
 title = "DOC007 reports clean when the markdown fails to parse"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
