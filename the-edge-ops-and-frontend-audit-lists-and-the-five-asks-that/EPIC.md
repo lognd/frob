@@ -4,9 +4,10 @@ title = "the edge/ops and frontend audit lists, and the five asks that four inde
 type = "epic"
 category = "todo"
 priority = "low"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-05T00:00:00Z"
-updated = "2026-10-04T22:22:21Z"
+updated = "2026-12-17T19:31:24Z"
 aliases = ["T-3928"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 +++
