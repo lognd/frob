@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Duplicate of ~Q753BS (audit D8: one hashing owner (Digest newtype, tagged(), parse_tagged())), which is the survivor (the same deliverable, the wider scope). Merged in the E0 hygiene pass."
+at = "2026-12-17T19:12:18Z"
+actor = "lognd"
+rev = 1
