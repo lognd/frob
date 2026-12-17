@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "agent"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-10-04T22:22:24Z"
+updated = "2026-12-17T19:13:00Z"
 aliases = ["T-6430"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
