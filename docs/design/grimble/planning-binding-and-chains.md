@@ -112,10 +112,10 @@ against the code graph; it is never a second copy of the code.
 ```
 impl customer.pays for checkout {
   chain {
-    ui    pay_button = "src/Pay.tsx::PayButton";
-    call  post_pay   = "src/api.ts::postPay";
-    route pay_route  = "POST /orders/{id}/pay";
-    call  charge     = "payments/client.py::charge" {
+    ui    pay_button "src/Pay.tsx::PayButton";
+    call  post_pay "src/api.ts::postPay";
+    route pay_route "POST /orders/{id}/pay";
+    call  charge "payments/client.py::charge" {
       PaymentDeclined, 402 => declined;
       TimeoutError => timeout;
       verified_by "tests/api/test_pay.py::test_declined" for customer.pays.declined;

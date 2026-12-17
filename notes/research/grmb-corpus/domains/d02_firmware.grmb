@@ -39,7 +39,7 @@ goal tick { regulate; }
 step tick.fires;
 step system.reads_temp : { ok, bus_error } idempotent;
 step system.drives_heater : { ok, stuck };
-scenario regulate_loop realizes tick.regulate {
+scenario regulate_loop satisfies tick.regulate {
   tick.fires -> system.reads_temp => {
     ok => system.drives_heater -!> end ok;
     bus_error => retry max 3;
@@ -50,7 +50,7 @@ scenario regulate_loop realizes tick.regulate {
 impl system.reads_temp for regulate_loop {
   in node mcu;
   chain {
-    isr tim_isr = "src/timer.c::TIM2_IRQHandler";
-    driver i2c = "src/i2c.c::i2c_read" { I2C_NACK, I2C_TIMEOUT => bus_error; }
+    isr tim_isr "src/timer.c::TIM2_IRQHandler";
+    driver i2c "src/i2c.c::i2c_read" { I2C_NACK, I2C_TIMEOUT => bus_error; }
   }
 }

@@ -153,7 +153,7 @@ fn a_poisoned_spawn_is_parked_by_no_accept_but_a_code_eval_grant_covers_it() {
     let src = "bash -c \"$1\"\n";
     let accepted = bind(
         src,
-        "accept CAP001 atom=\"code.eval\" at=\"src/a.sh\" owner=lognd until=2999-01-01 because=\"x\";",
+        "accept CAP001 for code.eval at \"src/a.sh\" owner=lognd until=2999-01-01 because=\"x\";",
     );
     assert!(!cap001(&accepted).is_empty(), "{:?}", accepted.findings);
     let granted = bind(src, "may code.eval because=\"reviewed\";");

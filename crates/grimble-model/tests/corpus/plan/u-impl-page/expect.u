@@ -1,13 +1,13 @@
 === model.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..584 symref=model.grmb
+decl:unit kind=module role=declaration @0..577 symref=model.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..584
-    decl:unit kind=system role=declaration name=s @26..583 anchor=system/s symref=model.grmb::s
-      exp:group unordered @26..583
+  exp:group unordered @0..577
+    decl:unit kind=system role=declaration name=s @26..576 anchor=system/s symref=model.grmb::s
+      exp:group unordered @26..576
         decl:unit kind=actor role=declaration name=customer @39..62 anchor=actor/s.customer symref=model.grmb::s.customer
           decl:attr name=kind @56..61 facet=sig
             use:ref "human" @56..61
@@ -16,63 +16,63 @@ decl:unit kind=module role=declaration @0..584 symref=model.grmb
             decl:unit kind=goal role=declaration name=buy @106..110 anchor=goal/s.customer.buy symref=model.grmb::s.customer.buy
           decl:attr name=attr:dimension @98..104
             exp:lit kind=ident "action" @98..104
-        decl:unit kind=impl role=declaration name=_.customer.pays @383..474 anchor=impl/s._.customer.pays symref=model.grmb::s._.customer.pays
-          exp:apply kind=realize @383..474 facet=sig
-            use:ref "customer.pays" @388..401
-            exp:lit kind=any "*" @406..407
-          exp:group unordered @383..474
-            decl:attr name=on_page @414..428 anchor=impl/s._.customer.pays/on_page[0]
-              use:ref "order" @422..427
-            decl:attr name=realization @433..470 anchor=impl/s._.customer.pays/realization[0]
-              exp:group unordered @433..470
-                exp:apply kind=select @445..469
-                  exp:lit kind=glob "src/Button.tsx::Button" @445..469
-                exp:lit kind=ident "button" @436..442
-                use:ref "ui" @433..435
-        decl:unit kind=impl role=declaration name=checkout.system.total @246..380 anchor=impl/s.checkout.system.total symref=model.grmb::s.checkout.system.total
-          exp:apply kind=realize @246..380 facet=sig
-            use:ref "system.total" @251..263
-            use:ref "checkout" @268..276
-          exp:group unordered @246..380
-            decl:attr name=in_node @321..337 anchor=impl/s.checkout.system.total/in_node[0]
-              use:ref "backend" @329..336
-            decl:attr name=realization @283..316 anchor=impl/s.checkout.system.total/realization[0]
-              exp:group unordered @283..316
-                exp:apply kind=select @293..315
-                  exp:lit kind=glob "api/orders.py::total" @293..315
-                use:ref "handler" @283..290
-            decl:attr name=verified_by @342..376 anchor=impl/s.checkout.system.total/verified_by[0]
-              exp:apply kind=select @354..375
-                exp:lit kind=glob "tests/test_total.py" @354..375
-        decl:unit kind=page role=declaration name=home @477..524 anchor=page/s.home symref=model.grmb::s.home
-          exp:group unordered @477..524
-            decl:attr name=entry @489..495 anchor=page/s.home/entry[0]
-            decl:attr name=realization @496..522 anchor=page/s.home/realization[0]
-              exp:group unordered @496..522
-                exp:apply kind=select @501..521
-                  exp:lit kind=glob "src/Home.tsx::Home" @501..521
-                use:ref "ui" @496..498
-        decl:unit kind=page role=declaration name=order @527..581 anchor=page/s.order symref=model.grmb::s.order
-          exp:group unordered @527..581
-            exp:apply kind=from @545..549 anchor=page/s.order/from[0]
-              use:ref "home" @545..549
-            decl:attr name=realization @551..579 anchor=page/s.order/realization[0]
-              exp:group unordered @551..579
-                exp:apply kind=select @556..578
-                  exp:lit kind=glob "src/Order.tsx::Order" @556..578
-                use:ref "ui" @551..553
-        decl:unit kind=scenario role=declaration name=checkout @158..242 anchor=scenario/s.checkout symref=model.grmb::s.checkout
-          exp:apply kind=realizes @158..242 facet=sig
-            use:ref "customer.buy" @185..197
-          exp:group unordered @158..242
-            decl:attr name=chain @200..239 anchor=scenario/s.checkout/chain
-              exp:group sequence @200..239
-                exp:apply kind=seq @200..239
-                  use:ref "customer.pays" @200..213
-                  exp:apply kind=seq @200..239
-                    use:ref "system.total" @217..229
-                    exp:apply kind=end @233..239
-                      exp:lit kind=ident "ok" @233..239
+        decl:unit kind=impl role=declaration name=_.customer.pays @382..471 anchor=impl/s._.customer.pays symref=model.grmb::s._.customer.pays
+          exp:apply kind=realize @382..471 facet=sig
+            use:ref "customer.pays" @387..400
+            exp:lit kind=any "*" @405..406
+          exp:group unordered @382..471
+            decl:attr name=on_page @413..427 anchor=impl/s._.customer.pays/on_page[0]
+              use:ref "order" @421..426
+            decl:attr name=realization @432..467 anchor=impl/s._.customer.pays/realization[0]
+              exp:group unordered @432..467
+                exp:apply kind=select @442..466
+                  exp:lit kind=glob "src/Button.tsx::Button" @442..466
+                exp:lit kind=ident "button" @435..441
+                use:ref "ui" @432..434
+        decl:unit kind=impl role=declaration name=checkout.system.total @247..379 anchor=impl/s.checkout.system.total symref=model.grmb::s.checkout.system.total
+          exp:apply kind=realize @247..379 facet=sig
+            use:ref "system.total" @252..264
+            use:ref "checkout" @269..277
+          exp:group unordered @247..379
+            decl:attr name=in_node @320..336 anchor=impl/s.checkout.system.total/in_node[0]
+              use:ref "backend" @328..335
+            decl:attr name=realization @284..315 anchor=impl/s.checkout.system.total/realization[0]
+              exp:group unordered @284..315
+                exp:apply kind=select @292..314
+                  exp:lit kind=glob "api/orders.py::total" @292..314
+                use:ref "handler" @284..291
+            decl:attr name=verified_by @341..375 anchor=impl/s.checkout.system.total/verified_by[0]
+              exp:apply kind=select @353..374
+                exp:lit kind=glob "tests/test_total.py" @353..374
+        decl:unit kind=page role=declaration name=home @474..519 anchor=page/s.home symref=model.grmb::s.home
+          exp:group unordered @474..519
+            decl:attr name=entry @486..492 anchor=page/s.home/entry[0]
+            decl:attr name=realization @493..517 anchor=page/s.home/realization[0]
+              exp:group unordered @493..517
+                exp:apply kind=select @496..516
+                  exp:lit kind=glob "src/Home.tsx::Home" @496..516
+                use:ref "ui" @493..495
+        decl:unit kind=page role=declaration name=order @522..574 anchor=page/s.order symref=model.grmb::s.order
+          exp:group unordered @522..574
+            exp:apply kind=from @540..544 anchor=page/s.order/from[0]
+              use:ref "home" @540..544
+            decl:attr name=realization @546..572 anchor=page/s.order/realization[0]
+              exp:group unordered @546..572
+                exp:apply kind=select @549..571
+                  exp:lit kind=glob "src/Order.tsx::Order" @549..571
+                use:ref "ui" @546..548
+        decl:unit kind=scenario role=declaration name=checkout @158..243 anchor=scenario/s.checkout symref=model.grmb::s.checkout
+          exp:apply kind=realizes @158..243 facet=sig
+            use:ref "customer.buy" @186..198
+          exp:group unordered @158..243
+            decl:attr name=chain @201..240 anchor=scenario/s.checkout/chain
+              exp:group sequence @201..240
+                exp:apply kind=seq @201..240
+                  use:ref "customer.pays" @201..214
+                  exp:apply kind=seq @201..240
+                    use:ref "system.total" @218..230
+                    exp:apply kind=end @234..240
+                      exp:lit kind=ident "ok" @234..240
         decl:unit kind=step role=declaration name=customer.pays @115..134 anchor=step/s.customer.pays symref=model.grmb::s.customer.pays
           decl:attr name=owner @120..133 facet=sig
             use:ref "customer" @120..133
@@ -81,19 +81,19 @@ decl:unit kind=module role=declaration @0..584 symref=model.grmb
             exp:lit kind=ident "system" @142..154
 --- refs
 ref "human" @56 -> Unknown
-ref "customer.pays" @388 -> Must customer.pays
-ref "order" @422 -> Must order
-ref "ui" @433 -> Unknown
-ref "system.total" @251 -> Must system.total
-ref "checkout" @268 -> Must checkout
-ref "backend" @329 -> Unknown
-ref "handler" @283 -> Unknown
-ref "ui" @496 -> Unknown
-ref "home" @545 -> Must home
-ref "ui" @551 -> Unknown
-ref "customer.buy" @185 -> Unknown
-ref "customer.pays" @200 -> Must customer.pays
-ref "system.total" @217 -> Must system.total
+ref "customer.pays" @387 -> Must customer.pays
+ref "order" @421 -> Must order
+ref "ui" @432 -> Unknown
+ref "system.total" @252 -> Must system.total
+ref "checkout" @269 -> Must checkout
+ref "backend" @328 -> Unknown
+ref "handler" @284 -> Unknown
+ref "ui" @493 -> Unknown
+ref "home" @540 -> Must home
+ref "ui" @546 -> Unknown
+ref "customer.buy" @186 -> Unknown
+ref "customer.pays" @201 -> Must customer.pays
+ref "system.total" @218 -> Must system.total
 ref "customer" @120 -> Must customer
 --- directives
 

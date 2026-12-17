@@ -32,7 +32,7 @@ actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
 step system.flaky : { ok, bad };
-scenario sc realizes customer.buy fails with { bad } { customer.lands -> system.flaky -!> end ok; }
+scenario sc satisfies customer.buy fails with { bad } { customer.lands -> system.flaky -!> end ok; }
 ```
 
 ### Clean case 2
@@ -45,5 +45,5 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```

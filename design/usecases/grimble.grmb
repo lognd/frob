@@ -60,7 +60,7 @@ step system.records_grant_ack;
 
 step ci.runs_check : { ok, finding };
 
-scenario check_a_model realizes developer.check_model {
+scenario check_a_model satisfies developer.check_model {
   developer.runs_check => {
     ok => end ok;
     model_error => end err(model_invalid);
@@ -71,7 +71,7 @@ scenario check_a_model realizes developer.check_model {
   verified_by "crates/grimble/tests/it/verbs.rs::a_bad_grimble_toml_is_a_refusal" for developer.runs_check.bad_config;
 }
 
-scenario format_a_model realizes developer.format_model {
+scenario format_a_model satisfies developer.format_model {
   developer.runs_fmt_check => {
     ok => end ok;
     unformatted => system.rewrites_canonical -> end ok;
@@ -80,7 +80,7 @@ scenario format_a_model realizes developer.format_model {
   verified_by "crates/grimble/tests/it/fmt_eol.rs::a_formatted_crlf_file_passes_check_and_is_left_alone" for developer.runs_fmt_check.ok;
 }
 
-scenario ack_a_contract_change realizes developer.acknowledge_contract_change {
+scenario ack_a_contract_change satisfies developer.acknowledge_contract_change {
   developer.acks_contract => {
     ok => system.records_lock -> end ok;
     already => system.keeps_lock_as_is -> end ok;
@@ -91,7 +91,7 @@ scenario ack_a_contract_change realizes developer.acknowledge_contract_change {
   verified_by "crates/grimble/tests/it/ack.rs::ack_without_a_reason_is_a_usage_error_with_the_remedy" for developer.acks_contract.no_reason;
 }
 
-scenario author_a_rule realizes rule_author.author_rule {
+scenario author_a_rule satisfies rule_author.author_rule {
   rule_author.scaffolds_rule => {
     ok => rule_author.runs_rule_test => {
       ok => end ok;
@@ -105,7 +105,7 @@ scenario author_a_rule realizes rule_author.author_rule {
   verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_test_prints_a_line_per_example_and_exits_one_on_a_failure" for rule_author.runs_rule_test.ok;
 }
 
-scenario approve_widened_grants realizes reviewer.approve_grant_growth {
+scenario approve_widened_grants satisfies reviewer.approve_grant_growth {
   reviewer.acks_grants => {
     ok => system.records_grant_ack -> end ok;
     not_attester => end err(refused);
@@ -117,7 +117,7 @@ scenario approve_widened_grants realizes reviewer.approve_grant_growth {
   verified_by "crates/grimble/tests/it/ack_grants.rs::the_cli_refuses_ack_grants_without_a_terminal" for reviewer.acks_grants.not_human;
 }
 
-scenario gate_a_model_in_ci realizes ci.gate_model {
+scenario gate_a_model_in_ci satisfies ci.gate_model {
   ci.runs_check => {
     ok => end ok;
     finding => end err(gate_failed);
@@ -128,56 +128,56 @@ scenario gate_a_model_in_ci realizes ci.gate_model {
 
 impl developer.runs_check for * {
   in node grimble;
-  cli check = "crates/grimble/src/lib.rs";
+  cli check "crates/grimble/src/lib.rs";
   verified_by "crates/grimble/tests/it/verbs.rs::a_model_error_exits_one_and_the_finding_is_in_the_document";
 }
 impl developer.runs_fmt_check for * {
   in node grimble;
-  cli fmt = "crates/grimble/src/fmt_cmd.rs";
+  cli fmt "crates/grimble/src/fmt_cmd.rs";
   verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
 }
 impl system.rewrites_canonical for * {
   in node grimble;
-  handler = "crates/grimble/src/fmt_cmd.rs";
+  handler "crates/grimble/src/fmt_cmd.rs";
   verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
 }
 impl developer.acks_contract for * {
   in node grimble;
-  cli ack = "crates/grimble/src/ack.rs";
+  cli ack "crates/grimble/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_without_a_reason_is_a_usage_error_with_the_remedy";
 }
 impl system.records_lock for * {
   in node grimble;
-  handler = "crates/grimble/src/ack.rs";
+  handler "crates/grimble/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 impl system.keeps_lock_as_is for * {
   in node grimble;
-  handler = "crates/grimble/src/ack.rs";
+  handler "crates/grimble/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 impl rule_author.scaffolds_rule for * {
   in node grimble;
-  cli rule_new = "crates/grimble/src/rule_cmd.rs";
+  cli rule_new "crates/grimble/src/rule_cmd.rs";
   verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_new_writes_a_scaffold_whose_only_check_error_is_the_missing_clean_example";
 }
 impl rule_author.runs_rule_test for * {
   in node grimble;
-  cli rule_test = "crates/grimble/src/rule_cmd.rs";
+  cli rule_test "crates/grimble/src/rule_cmd.rs";
   verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_test_prints_a_line_per_example_and_exits_one_on_a_failure";
 }
 impl reviewer.acks_grants for * {
   in node grimble;
-  cli ack_grants = "crates/grimble/src/ack.rs";
+  cli ack_grants "crates/grimble/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack_grants.rs::a_stranger_may_not_approve_grants";
 }
 impl system.records_grant_ack for * {
   in node grimble;
-  handler = "crates/grimble-bind/src/grant_ack.rs";
+  handler "crates/grimble-bind/src/grant_ack.rs";
   verified_by "crates/grimble/tests/it/ack_grants.rs::check_names_a_widened_grant_until_an_attester_acks_it";
 }
 impl ci.runs_check for * {
   in node grimble;
-  handler = "crates/grimble/src/lib.rs";
+  handler "crates/grimble/src/lib.rs";
   verified_by "crates/grimble/tests/it/determinism.rs::a_warm_check_reports_exactly_what_a_cold_one_did";
 }

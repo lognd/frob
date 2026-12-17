@@ -944,7 +944,7 @@ fn unrelated_local_shadowed_or_unresolved_receivers_are_not_net_connect() {
 #[test]
 fn a_cap001_exception_silences_only_its_atom_and_resolves_aliases() {
     let py = "import subprocess\n\ndef go():\n    subprocess.run([\"ls\"])\n    open(\"/etc/hosts\").read()\n";
-    let excepted = "  accept CAP001 atom=\"exec\" owner=lognd until=2999-01-01 because=\"x\";\n";
+    let excepted = "  accept CAP001 for exec owner=lognd until=2999-01-01 because=\"x\";\n";
     let b = bind_py(py, excepted);
     let anchors: Vec<_> = of(&b, "CAP001").iter().map(|f| f.anchor.clone()).collect();
     assert_eq!(
@@ -953,7 +953,7 @@ fn a_cap001_exception_silences_only_its_atom_and_resolves_aliases() {
         "only process.spawn is silenced"
     );
 
-    let expired = "  accept CAP001 atom=\"exec\" owner=lognd until=2000-01-01 because=\"x\";\n";
+    let expired = "  accept CAP001 for exec owner=lognd until=2000-01-01 because=\"x\";\n";
     let b = bind_py(py, expired);
     assert_eq!(
         of(&b, "CAP001").len(),
@@ -1564,7 +1564,7 @@ fn rename_destination_non_literal_is_unresolved_never_clean() {
 /// A model with a template excusing `atom` for `sel` beside node `a` granting the usual atoms.
 fn excused(sel: &str, atom: &str) -> String {
     format!(
-        "}}\ntemplate gen {{\n  exempt {atom} for {sel} because=\"generated\";\n}}\nnode z : trusted {{\n  owns \"design/**\";\n"
+        "}}\ntemplate gen {{\n  exempt {atom} at {sel} because=\"generated\";\n}}\nnode z : trusted {{\n  owns \"design/**\";\n"
     )
 }
 

@@ -56,7 +56,7 @@ system s {
 
   impl u.go for t {
     chain {
-      call c = "a.py::c" {
+      call c "a.py::c" {
         PaymentDeclined => bad;
         Timeout => nope;
         verified_by "tests/a.py";
@@ -86,7 +86,7 @@ system s {
 
   impl u.go for t {
     chain {
-      call c = "a.py::c" {
+      call c "a.py::c" {
         PaymentDeclined => bad;
         verified_by "tests/a.py";
       }
@@ -117,7 +117,7 @@ system s {
 
   impl u.go for t {
     chain {
-      call c = "a.py::c" {
+      call c "a.py::c" {
         PaymentDeclined => bad;
         Timeout => nope;
         verified_by "tests/a.py";
@@ -147,7 +147,7 @@ system s {
 
   impl u.go for t {
     chain {
-      call c = "a.py::c" {
+      call c "a.py::c" {
         PaymentDeclined => bad;
         verified_by "tests/a.py";
       }

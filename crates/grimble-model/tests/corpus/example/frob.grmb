@@ -43,12 +43,12 @@ flow f_symref : gob writes grimble {
 
 contract walk_result {
   shape "crates/gob-walk/src/lib.rs::WalkResult";
-  versioning scheme=semver current="0.1.0" compat=backward;
+  versioning(scheme=semver, current="0.1.0", compat=backward);
 }
 
 contract symref {
   shape "crates/gob-symbols/src/symref.rs::Symref";
-  versioning scheme=none;
+  versioning(scheme=none);
 }
 
 claim no_frob_to_grimble {

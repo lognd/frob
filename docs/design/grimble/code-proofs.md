@@ -348,7 +348,7 @@ PLAN064, PLAN065, PLAN069 and PLAN070 were checked unused in the code and in the
 ```
 $ grimble explain critical system.moves_funds idempotent
 critical  impl system.moves_funds for * / idempotent     needs 2 kinds of evidence, has 2 (test, property)
-  because  scenario transfer is critical     bank.grmb:158  goal customer { transfer { critical; } }   (written; passed to the scenario that realizes it)
+  because  scenario transfer is critical     bank.grmb:158  goal customer { transfer { critical; } }   (written; passed to the scenario that satisfies it)
   need     PLAN016 fires without the keyword bank.grmb:120  on_fault restart max 3 ...   repeats system.moves_funds, which writes ledger
   stops    system.shows_result (no keyword needed) | api/audit.py::write (a callee owns no obligation) | scenario deposit (not critical)
 ```

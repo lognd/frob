@@ -8,7 +8,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { by_hand; } }
 
-  scenario t realizes u.start.by_hand {
+  scenario t satisfies u.start.by_hand {
     u.go -> end ok;
   }
 }

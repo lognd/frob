@@ -1,0 +1,126 @@
+//! Language v2 slice L3 (language-v2.md 8): every production parses and prints, the unbuilt ones
+//! are refused by check as MDL000 `not-built` naming the slice, and the old spellings of 3.7 are
+//! refused with a fix line.
+
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+
+use grimble_model::fmt::format_file;
+use grimble_model::parse::parse_file;
+use grimble_model::{ModelFiles, check_model};
+
+const HEAD: &str = "grimble = \"2\";\nmodule m;\n";
+
+fn node(body: &str) -> String {
+    format!("{HEAD}node a : trusted {{\n  owns \"src/**\";\n  {body}\n}}\nnode b : trusted {{\n  owns \"lib/**\";\n}}\n")
+}
+
+fn refusals(src: &str) -> String {
+    let model = ModelFiles::new()
+        .with_file("design/model.grmb", src.as_bytes())
+        .with_root("design/model.grmb");
+    check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL000")
+        .map(|f| f.message)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+// frob:tests crates/grimble-model/src/fmt.rs::format_file
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
+    let cases = [
+        ("key \"k1\";", "L10"),
+        ("ships with b;", "L13"),
+        ("only a.x, (slot=\"v\");", "L5"),
+        ("offers latency = 5;", "DS"),
+        ("needs latency <= 5;", "DS"),
+        ("needs latency >= 5;", "DS"),
+        ("may fs.write via \"src/a.rs::f\";", "L10"),
+        ("a depends on b only via c, d;", "L6"),
+        ("never a uses fs.write except via \"src/a.rs::f\";", "L6"),
+        ("g survives all but b;", "L12"),
+        ("g survives b, a;", "L12"),
+    ];
+    for (body, slice) in cases {
+        let src = node(body);
+        let parsed = parse_file("design/model.grmb", src.as_bytes());
+        assert!(!parsed.is_damaged(), "{body}: {:?}", parsed.diags);
+        let once = format_file(&parsed).expect("formats");
+        let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
+        assert_eq!(once, twice, "{body} is not a fmt fixed point");
+        let msg = refusals(&src);
+        assert!(
+            msg.contains("not-built")
+                && msg.contains(if slice == "DS" { "distributed-stacks" } else { slice }),
+            "{body}: expected a not-built refusal naming {slice}: {msg}"
+        );
+    }
+}
+
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+#[test]
+fn every_old_spelling_is_refused_with_a_fix_line() {
+    let cases = [
+        ("forbid fs.write;", "never uses"),
+        ("provides fs.write via \"src/a.rs::f\";", "offers"),
+        ("exports a;", "exports"),
+        ("retention 5;", "retention"),
+        ("a reaches b;", "flows to"),
+        ("accept CAP001 atom=\"clock\" owner=lognd until=2999-01-01 because=\"x\";", "for ATOM"),
+        ("bound width 3 <= 5;", "width"),
+        ("versioning scheme=semver;", "versioning("),
+        ("deletes x;", "erases"),
+        ("waive CAP001;", "exempt"),
+    ];
+    for (body, fix) in cases {
+        let parsed = parse_file("design/model.grmb", node(body).as_bytes());
+        assert!(parsed.is_damaged(), "{body} must be refused");
+        let msg = format!("{:?}", parsed.diags);
+        assert!(msg.contains(fix), "{body}: fix line should mention {fix}: {msg}");
+    }
+}
+
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+#[test]
+fn plan_respellings_and_unbuilt_plan_forms() {
+    let ok = format!(
+        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  step system.pay;\n  scenario sc satisfies u.buy {{\n    erases pii everywhere within 30d;\n    u.go -> system.pay via f -> end ok;\n  }}\n  impl system.pay for sc {{ handler \"src/p.rs::pay\"; cli check \"src/c.rs::run\"; }}\n}}\n"
+    );
+    let parsed = parse_file("design/model.grmb", ok.as_bytes());
+    assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
+    let once = format_file(&parsed).expect("formats");
+    assert!(once.contains("satisfies u.buy") && once.contains("handler \"src/p.rs::pay\""), "{once}");
+    let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
+    assert_eq!(once, twice);
+    for (bad, fix) in [
+        ("scenario sc realizes u.buy { u.go -> end ok; }", "satisfies"),
+        ("impl system.pay for sc { handler = \"x.rs::f\"; }", "no `=`"),
+    ] {
+        let src = format!(
+            "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  step system.pay;\n  scenario sc satisfies u.buy {{ u.go -> end ok; }}\n  {bad}\n}}\n"
+        );
+        let msg = format!("{:?}", parse_file("design/model.grmb", src.as_bytes()).diags);
+        assert!(msg.contains(fix), "{bad}: {msg}");
+    }
+}
+
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn bound_fan_out_is_refused_as_not_built() {
+    let src = format!("{HEAD}node b : trusted {{\n  owns \"lib/**\";\n}}\nclaim k {{\n  bound fan_out b <= 5;\n}}\n");
+    let msg = refusals(&src);
+    assert!(msg.contains("not-built") && msg.contains("L11"), "{msg}");
+}
+
+// frob:tests crates/grimble-model/src/plan_check.rs::scenario_holes
+#[test]
+fn hop_via_is_refused_as_not_built() {
+    let src = format!(
+        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  step system.pay;\n  scenario sc satisfies u.buy {{ u.go -> system.pay via f -> end ok; }}\n}}\n"
+    );
+    let msg = refusals(&src);
+    assert!(msg.contains("not-built") && msg.contains("L7"), "{msg}");
+}

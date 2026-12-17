@@ -46,7 +46,7 @@ step customer.pays : { ok, declined, timeout };
 step system.confirms_order;
 
 /// Guest or account checkout.
-scenario checkout realizes customer.place_order {
+scenario checkout satisfies customer.place_order {
   customer.submits_cart
     -> customer.pays => {
       ok => system.confirms_order -> end ok;
@@ -57,7 +57,7 @@ scenario checkout realizes customer.place_order {
 }
 
 impl system.confirms_order for checkout {
-  handler = "api/orders.py::confirm";
+  handler "api/orders.py::confirm";
   verified_by "tests/api/test_orders.py::test_confirm";
 }
 

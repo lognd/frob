@@ -29,7 +29,7 @@ goal nurse.start_infusion { one_of { manual_rate; library_drug; } }
 step nurse.confirms_rate;
 step system.checks_limits : { ok, over_limit };
 step system.starts_motor : { ok, stall };
-scenario infuse realizes nurse.start_infusion.library_drug {
+scenario infuse satisfies nurse.start_infusion.library_drug {
   nurse.confirms_rate -> system.checks_limits => {
     ok => system.starts_motor => { ok => end ok; stall => sorry because="alarm path pending"; }
     over_limit => end err(over_limit);

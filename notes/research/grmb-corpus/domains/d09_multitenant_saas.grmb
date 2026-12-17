@@ -33,7 +33,7 @@ goal member { view_report; }
 step tenant_admin.invites;
 step system.checks_role : { ok, forbidden };
 step system.sends_invite : { ok, quota };
-scenario invite_user realizes tenant_admin.invite {
+scenario invite_user satisfies tenant_admin.invite {
   tenant_admin.invites -> system.checks_role => {
     ok => system.sends_invite => { ok => end ok; quota => end err(quota); }
     forbidden => end err(forbidden);

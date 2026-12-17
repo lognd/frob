@@ -24,7 +24,7 @@ T = expressible today. A = small addition (section 3). P = pack data only, no gr
 | 8 | Timeouts, circuit breakers, bulkheads, hedged requests | T/SP | timeout: `within` (SP) or `retry max 2 within 800 ms`; breaker: variant `open` on the calling step plus an arm; bulkhead: `thread(count:)` slot; hedge: `retry max 1 within 50 ms`, so PLAN016 already asks for `idempotent` |
 | 9 | Caching, invalidation, stale-ok TTL | T/A | `flow cache_to_home : home_cache -> homepage { age 5 min; }` today; `needs age <= 0 s;` on a step that must not read stale (GUAR001); slot `ttl` of `store.write` against the declared `age` (GUAR002); invalidation: `always STEP uses store.write(CACHE, op="delete")` (CLAIM006) |
 | 10 | CDN and edge: purge, origin shield, signed URLs, cache keys | T/A/O | shield: `claim { noflow cdn_edge -> origin; }` and `reach cdn_edge -> origin_shield`; signed URL: `boundary b endorse f_play : foreign -> authenticated when "signed_url_valid";` with its evidence (evidence-strength, critical); purge: `always ingest.publishes_title uses cdn.purge`. Cache-key correctness (a missing `Vary`) is O: a property of responses, not of the model |
-| 11 | Schema and API evolution | T | `contract c { shape "..."; versioning scheme=semver current="2.1.0" compat=backward; }`, SYS006 digest skew. Member-level classification and schema files as shape units are ticket ~6ZD3259 (planned) |
+| 11 | Schema and API evolution | T | `contract c { shape "..."; versioning(scheme=semver, current="2.1.0", compat=backward); }`, SYS006 digest skew. Member-level classification and schema files as shape units are ticket ~6ZD3259 (planned) |
 | 12 | SLO and latency budget across a call chain | SP | `step ... within 300 ms` and `claim { bound latency play.playback_start <= 2 s; }`; PLAN062 (SP) compares the bound with the sum of `within` on the main chain. One request to SP: count every path, and multiply by the repeats of arm retries and of `on_fault retry` (open decision 9) |
 | 13 | Feature flags, kill switch, canary | T/P | a flag is a step with a closed outcome: `step system.picks_recommender : closed { on, off };`. Both arms are PLAN006 subjects, so the flag-off path is a tested arm by construction; the kill switch is the `off` arm. Pack atom `flag.read(name)`: deny by default makes an unmodelled flag CAP001, and `until=` on the grant makes a stale flag CAP007. Rollout percentages are runtime data: O |
 | 14 | Multi-tenancy isolation | T/A | silo (a store per tenant): `noflow` today. Pooled: `dimension tenant { carried; }`; honest limit in section 5 |
@@ -154,7 +154,7 @@ flow f_psp      : billing -> psp_api        { label Pii; rate 50 req/s; }
 boundary b_signed   endorse f_play : foreign -> trusted when "signed_url_valid" { verified_by "tests/edge/test_signed_url.py::test_expired_url_refused"; }
 boundary b_segments declassify f_edge : Internal -> Public when "drm_encrypted";
 boundary b_usage    declassify f_consume : Pii -> Internal when "account_id_only";
-contract play_event { shape "schemas/play_event.avsc::PlayEvent"; versioning scheme=integer current="7" compat=backward; }
+contract play_event { shape "schemas/play_event.avsc::PlayEvent"; versioning(scheme=integer, current="7", compat=backward); }
 
 claim shield_only    { noflow cdn_edge -> origin; }
 claim start_budget   { bound latency play.playback_start <= 2 s; }
@@ -179,7 +179,7 @@ system play {
   step system.meters_usage       : { ok } idempotent { needs ordering >= per_key; }
   step system.charges            : closed { ok, declined } idempotent { needs age <= 0 s; }
 
-  scenario playback_start realizes viewer.start_playback fails with { denied, timeout } {
+  scenario playback_start satisfies viewer.start_playback fails with { denied, timeout } {
     viewer.presses_play -> system.checks_entitlement -!> system.signs_manifest -!> system.records_view => {
       ok          => system.emits_play_event -!> end ok;
       unavailable => system.emits_play_event -!> end ok;          // degrade: play anyway, history catches up from the bus
@@ -187,7 +187,7 @@ system play {
     }
     verified_by "tests/e2e/test_play.py::test_plays_with_history_down" for system.records_view.unavailable;
   }
-  scenario home realizes viewer.browse_home {
+  scenario home satisfies viewer.browse_home {
     viewer.opens_home -> system.picks_recommender => {
       on  => system.ranks_v2 => { ok => end ok; timeout => system.ranks_v1 => { ok => end ok; stale => end ok; } }
       off => system.ranks_v1 => { ok => end ok; stale => end ok; }
@@ -197,10 +197,10 @@ system play {
     bus.delivers_play_event -> system.meters_usage -> system.charges => { ok => end ok; declined => end err(declined); }
   }
   impl system.records_view for playback_start { chain {
-    handler record = "svc/playback/history.py::record_view" { Unavailable => unavailable; WriteTimeout => timeout; }
+    handler record "svc/playback/history.py::record_view" { Unavailable => unavailable; WriteTimeout => timeout; }
     store   views  = "svc/playback/dao.py::ViewDao.insert";
   } }
-  impl system.meters_usage for usage_billing { topic play_events = "play-events"; handler = "svc/billing/usage.py::on_play";
+  impl system.meters_usage for usage_billing { topic play_events "play-events"; handler "svc/billing/usage.py::on_play";
     verified_by "tests/billing/test_usage.py::test_same_event_twice_meters_once" for idempotent;
     verified_by "tests/billing/test_usage_prop.py::test_redelivery_prop" for idempotent; }
 }

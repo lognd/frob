@@ -26,7 +26,7 @@ goal dev { gate_ticket; }
 step dev.runs_check;
 step system.loads_ticket : { ok, not_found };
 step system.runs_gates : { ok, scope_violation, drift };
-scenario check_ticket realizes dev.gate_ticket {
+scenario check_ticket satisfies dev.gate_ticket {
   dev.runs_check -> system.loads_ticket => {
     ok => system.runs_gates => {
       ok => end ok;
@@ -37,4 +37,4 @@ scenario check_ticket realizes dev.gate_ticket {
   }
   verified_by "tests/cli/check_ticket.rs";
 }
-impl dev.runs_check for check_ticket { cli = "crates/frob-cli/src/check.rs::run"; }
+impl dev.runs_check for check_ticket { cli "crates/frob-cli/src/check.rs::run"; }

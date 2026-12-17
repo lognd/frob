@@ -46,8 +46,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; in node b; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; in node b; }
 node a : trusted { owns "src/**"; }
 node b : trusted { owns "b/**"; }
 ```
@@ -62,8 +62,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; in node a; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; in node a; }
 node a : trusted { owns "src/**"; }
 node b : trusted { owns "b/**"; }
 ```
@@ -80,8 +80,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; in node b; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; in node b; }
 node a : trusted { owns "src/**"; }
 node b : trusted { owns "b/**"; }
 ```
@@ -96,8 +96,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; in node a; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; in node a; }
 node a : trusted { owns "src/**"; }
 node b : trusted { owns "b/**"; }
 ```

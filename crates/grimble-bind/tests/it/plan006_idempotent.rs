@@ -10,7 +10,7 @@ const PAY: (&str, &str) = (
     "def charge(order):\n    return order\n\ndef refund(order):\n    return order\n",
 );
 
-const HEAD: &str = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  step system.charge idempotent;\n  scenario sc realizes customer.buy {\n    customer.lands -> system.charge -> end ok;\n    verified_by \"test_pay.py::test_a\";\n  }\n";
+const HEAD: &str = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  step system.charge idempotent;\n  scenario sc satisfies customer.buy {\n    customer.lands -> system.charge -> end ok;\n    verified_by \"test_pay.py::test_a\";\n  }\n";
 
 /// The model with `impls` after the fixed head, bound over `files`.
 fn bind(impls: &str, files: &[(&str, &str)]) -> Binding {
@@ -40,7 +40,7 @@ fn one_impl(ev: Option<&str>) -> String {
         format!("    verified_by \"{t}\" for idempotent;\n")
     });
     format!(
-        "  impl system.charge for * {{\n    handler = \"pay.py::charge\";\n    verified_by \"test_pay.py::test_a\";\n{clause}  }}\n"
+        "  impl system.charge for * {{\n    handler \"pay.py::charge\";\n    verified_by \"test_pay.py::test_a\";\n{clause}  }}\n"
     )
 }
 
@@ -245,7 +245,7 @@ fn with_two_impls_the_unevidenced_one_fires() {
         "def test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n    refund(\"o\")\n",
     );
     let pay_test = ("test_pay.py", t.1.as_str());
-    let second = "  impl system.charge for sc {\n    handler = \"pay.py::refund\";\n    verified_by \"test_pay.py::test_a\";\n  }\n";
+    let second = "  impl system.charge for sc {\n    handler \"pay.py::refund\";\n    verified_by \"test_pay.py::test_a\";\n  }\n";
     let impls = format!("{}{second}", one_impl(Some("test_pay.py::test_a")));
     let b = bind(&impls, &[PAY, pay_test]);
     let hits = fired(&b);

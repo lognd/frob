@@ -81,7 +81,7 @@ An item that is Unresolved does not count (evidence-strength 4) and is reported 
 | `literal-in-unknown-call` | "add the callee to `[evidence] drivers`" |
 | `patch-opaque`, `assertion-flow-opaque`, `budget` | "run `grimble explain reach TEST` for the first break" |
 
-If neither restructuring nor a link fits, the exits are the ones every evidence page uses (EF decision 10): an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4): `accept VMOD018 reason=dynamic-call at="TEST" on ENTITY owner=ID until=DATE because="..."`, listed in the release report as every `accept` is. An `accept` with no `reason=` code never parks an Unresolved finding (EXC016), and an accept never makes the item count: the obligation still needs a counting item or a sorry.
+If neither restructuring nor a link fits, the exits are the ones every evidence page uses (EF decision 10): an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4): `accept VMOD018 at "TEST" reason=dynamic-call on ENTITY owner=ID until=DATE because="..."`, listed in the release report as every `accept` is. An `accept` with no `reason=` code never parks an Unresolved finding (EXC016), and an accept never makes the item count: the obligation still needs a counting item or a sorry.
 
 ### 4.2 `reach explicit`: superseded by the `link` model item
 

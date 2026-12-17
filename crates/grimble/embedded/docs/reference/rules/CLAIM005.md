@@ -46,7 +46,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -63,7 +63,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -80,7 +80,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -97,7 +97,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -116,7 +116,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -133,7 +133,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -150,7 +150,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";
@@ -167,7 +167,7 @@ module m;
 
 node a : trusted {
   owns "src/x.py";
-  provides secret.declassify via "src/x.py::redact" because="the redactor";
+  offers secret.declassify via "src/x.py::redact" because="the redactor";
 }
 node d : trusted {
   owns "design/**";

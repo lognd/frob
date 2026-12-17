@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `provides`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -108,7 +108,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `may` | capability grant | adopted | B pass; R `allow` | [CAP 2](capabilities.md) |
 | `at` | where the granted call is written | adopted | pass | [CAP 5.1](capabilities.md) |
 | `via` | the provider a use must go through; on a boundary (planned), the enforcer | adopted on grants; boundary position planned | B fail on a grant (read as a location); CP: B pass, R weak | [CAP 5.3](capabilities.md), [BD 4](boundaries.md) |
-| `provides` | names the sanctioned wrapper for an effect | adopted | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
+| `offers` | names the sanctioned wrapper for an effect (and, in a distributed stack, a dimension value) | adopted; was `provides` | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
 | `policy`, `use` | a named bundle of grants; include it (also the file include) | adopted | B pass | [grmb-lexical 3.2](grmb-lexical.md) |
 | `surface` | intended public API | adopted; read by SYS014 `public-outside-surface` | B pass; R `api` | [LA 5.1](language-audit.md) |
 | `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
@@ -135,6 +135,25 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `excuse` | template: the atom does not apply | not a keyword: renamed to `exempt` pre-v1, no alias; refused with MDL000 naming `exempt` | R gave `exempt` | [KR 2](keyword-renames.md) |
 | `exempt` | this rule or atom does not apply here, permanently | atom form adopted; rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
 | `excuses` | node-level form removed by D75 | not a keyword: removed by D75; refused with MDL000 naming `exempt` | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
+| `forbid` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `never uses` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `forbids` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `never uses` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `exports` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word: reachability is derived)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `exposes` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `public` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `works` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `tolerates` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `degrades` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `optional` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `deletes` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `forgets` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `purges` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `retention` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `deploys` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `deployed` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `colocated` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `same` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `waive` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `accept` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `must` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
 | `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
@@ -145,7 +164,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | Word | Meaning | Status | Litmus | Rationale |
 |---|---|---|---|---|
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning item heads | adopted | - | [grmb-planning-grammar 11](grmb-planning-grammar.md) |
-| `realizes` | a scenario implements a goal | adopted; kept beside `satisfies` (KR 3) | B pass; R `implements` | [KR 3](keyword-renames.md) |
+| `realizes` | a scenario implements a goal | not a keyword: removed pre-v1; refused with MDL000 naming `satisfies` (language-v2.md 3.7) | B pass; R `implements` | [KR 3](keyword-renames.md) |
 | `requires` | goal precedence | adopted | B pass | [grmb-planning-grammar 11.4](grmb-planning-grammar.md) |
 | `one_of`, `exclusive` (group) | alternatives; at most one | adopted | B pass | [planning-ambient-faults 15.5](planning-ambient-faults.md) |
 | `non_goal` | out of scope | adopted | pass | [grmb-planning-grammar 11.2](grmb-planning-grammar.md) |
@@ -266,7 +285,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `never N uses A` | negative guarantee (CLAIM004) | adopted | [CAP 8.2](capabilities.md) |
 | `ceiling L forbids ATOM` | nodes at or below L may not be granted the atom | adopted | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `policy NAME`, `use NAME` | a named bundle of grants | adopted | [CAP 7](capabilities.md) |
-| `exempt ATOM for SEL` (formerly `excuse`) | the atom does not apply to the selected units | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `exempt ATOM at SEL` (formerly `excuse`) | the atom does not apply to the selected units | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
 | `accept CAP001 atom= [at=]` | capability exception | adopted | [CAP 10](capabilities.md) |
 | `taint { source; sink; }`, secret classification | taint | open (partial detectors; item not parsed) | [CAP 9](capabilities.md) |
 | profiles (`profile=`, the `test` node kind) | environment profiles | adopted (partial) | [CAP 11](capabilities.md) |
@@ -280,7 +299,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 
 Ticket 01M9ZXK665XDC0PHKZ00X4CCPM. Owner decision 2026-12-16: **a name is bound to its value with `=`, everywhere, and the value is quoted.** One rule, no second spelling and no alias:
 
-- **`KEY="value"` on a clause** (after the head, outside parentheses) is a metadata key: `because=`, `ticket=`, `owner=`, `until=`, `reason=`, `profile=`, and the keys of an accept (`accept CAP001 atom=net.connect at="src/x.rs" reason="..."`).
+- **`KEY="value"` on a clause** (after the head, outside parentheses) is a metadata key: `because=`, `ticket=`, `owner=`, `until=`, `reason=`, `profile=`, and the keys of an accept (`accept CAP001 for net.connect at "src/x.rs" reason="..."`).
 - **`NAME="value"` inside an atom's parentheses** is an argument slot: `may net.connect(host="api.example.com", port=443)`, `may process.spawn(program="git")`, `may env.read(name="HOME")`, `forbid fs.write except fs.write(tmp="**")`, `never billing uses clock(kind="wall")`. A value is a quoted string, a port number, or the quoted wildcard `"*"`.
 - **Inside a selector predicate `=` compares**: `attr(vis = "pub")`.
 - A positional string stays valid for an atom's first slot (`may net.connect("api.example.com")` is `host="api.example.com"`). One argument list is all positional or all named, never mixed.
@@ -305,7 +324,7 @@ Survey of every place the language names a value (before this change, and now):
 | `forbid ... except ATOM(tmp="**")` | was `tmp:"**"` | `NAME="value"` (changed; the colon is removed) |
 | `because=`, `ticket=`, `owner=`, `until=`, `profile=` | `KEY="value"` | key, unchanged |
 | `accept RULE atom= at= reason= owner= until= ticket=` | `KEY=VALUE` | key, unchanged |
-| `may ... at SEL`, `forbid ... at SEL`, `exempt ... for SEL` | `at SEL` is a keyword, while `accept ... at=` is a key | inconsistent, follow-up 01M9ZY0Y7WWNGPVM6HQFPERYX5 |
+| `may ... at SEL`, `forbid ... at SEL`, `exempt ... at SEL` | `at SEL` is a keyword, while `accept ... at=` is a key | inconsistent, follow-up 01M9ZY0Y7WWNGPVM6HQFPERYX5 |
 | `versioning scheme= current= compat=`, `attr k = v` | `KEY=VALUE` on a clause | key, unchanged |
 | selector predicates `attr(vis = "pub")`, `kind(function)` | `=` compares, a bare word names a kind | selector, unchanged |
 | TOML config, CLI flags (`--atom X`) | the host syntax (TOML, POSIX) | outside the language |
@@ -388,7 +407,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 |---|---|---|---|
 | `ambient POLICY` | `on_fault POLICY` | adopted | [KR 2](keyword-renames.md) |
 | `escalate` | `propagate` | adopted; re-poll done, 4 of 5 for `propagate` (LA 10 F) | [KR 2](keyword-renames.md) |
-| `excuse ATOM for SEL` | `exempt ATOM for SEL` | adopted | [KR 2](keyword-renames.md) |
+| `excuse ATOM for SEL` | `exempt ATOM at SEL` | adopted | [KR 2](keyword-renames.md) |
 | `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
 | `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | planned | [DF 5](debt-forms.md) |
 | `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | open (DF 8 item 2) | [DF 5](debt-forms.md) |

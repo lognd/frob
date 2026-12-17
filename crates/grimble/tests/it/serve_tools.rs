@@ -128,7 +128,7 @@ system s {
   goal customer { attr dimension = action; buy; }
   step customer.lands;
   step system.pay : { ok, declined, timeout };
-  scenario sc realizes customer.buy fails with { declined, timeout } {
+  scenario sc satisfies customer.buy fails with { declined, timeout } {
     customer.lands -> system.pay -!> end ok;
     verified_by "tests/pay.rs::ok_path" for system.pay.ok;
   }

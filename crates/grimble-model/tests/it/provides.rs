@@ -6,7 +6,7 @@ use grimble_model::ast::{ClauseKind, Item};
 use grimble_model::fmt::format_file;
 use grimble_model::parse::parse_file;
 
-const SRC: &str = "grimble = \"2\";\nmodule m;\n\nnode store : trusted {\n  owns \"src/store/**\";\n  provides fs.write(\"data/**\") via \"src/store/fs.rs::Store.put\" because=\"the one writer\";\n}\n";
+const SRC: &str = "grimble = \"2\";\nmodule m;\n\nnode store : trusted {\n  owns \"src/store/**\";\n  offers fs.write(\"data/**\") via \"src/store/fs.rs::Store.put\" because=\"the one writer\";\n}\n";
 
 /// The `provides` clauses found in the first node of `text`, as (atom, args, via text).
 fn provides_of(text: &str) -> Vec<(String, Vec<String>, String)> {
@@ -58,23 +58,21 @@ fn provides_via_round_trips_through_the_formatter() {
 fn provides_without_via_is_a_parse_error() {
     let parsed = parse_file(
         "design/m.grmb",
-        b"grimble = \"2\";\nmodule m;\nnode a : trusted {\n  provides fs.write;\n}\n",
+        b"grimble = \"2\";\nmodule m;\nnode a : trusted {\n  offers fs.write;\n}\n",
     );
     assert!(parsed.is_damaged());
 }
 
-// frob:ticket 01M9NKGBG2X21KP398BXMK56X3
-// frob:tests crates/grimble-model/src/parse.rs::may
+// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+// frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn may_via_says_it_is_not_implemented_and_points_at_the_alternatives() {
-    let parsed = parse_file(
-        "design/m.grmb",
-        b"grimble = \"2\";\nmodule m;\nnode a : trusted {\n  may fs.write(\"d/**\") via \"src/a.rs::f\";\n}\n",
-    );
-    assert!(parsed.is_damaged());
-    let msg = format!("{:?}", parsed.diags);
-    assert!(
-        msg.contains("not implemented") && msg.contains("provides"),
-        "{msg}"
-    );
+fn may_via_parses_and_is_refused_as_not_built() {
+    let src = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/**\";\n  may fs.write(\"d/**\") via \"src/a.rs::f\";\n}\n";
+    let parsed = parse_file("design/m.grmb", src.as_bytes());
+    assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
+    let model = grimble_model::ModelFiles::new()
+        .with_file("design/model.grmb", src.as_bytes())
+        .with_root("design/model.grmb");
+    let msg = format!("{:?}", grimble_model::check_model(&model));
+    assert!(msg.contains("not-built") && msg.contains("L10"), "{msg}");
 }

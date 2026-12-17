@@ -1,4 +1,4 @@
-//! `forbid ATOM [except ...] [at SEL];` (capabilities.md 8.1): it parses, formats and round-trips.
+//! `never uses ATOM [except ...] [at SEL];` (capabilities.md 8.1): it parses, formats and round-trips.
 
 // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
 
@@ -29,7 +29,7 @@ fn forbids(body: &str) -> Vec<grimble_model::ast::Forbid> {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn bare_forbid_parses() {
-    let got = forbids("forbid process.spawn;");
+    let got = forbids("never uses process.spawn;");
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].atom.written(), "process.spawn");
     assert!(got[0].except.is_none() && got[0].at.is_none());
@@ -38,7 +38,7 @@ fn bare_forbid_parses() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn except_via_parses_and_stops_at_at() {
-    let got = forbids("forbid ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";");
+    let got = forbids("never uses ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";");
     assert_eq!(got.len(), 1);
     let Some(ForbidExcept::Via(via)) = &got[0].except else {
         panic!("{:?}", got[0].except);
@@ -53,7 +53,7 @@ fn except_via_parses_and_stops_at_at() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn except_narrower_atom_parses() {
-    let got = forbids("forbid fs.write except fs.write(\"tmp/**\");");
+    let got = forbids("never uses fs.write except fs.write(\"tmp/**\");");
     let Some(ForbidExcept::Atom { atom, args }) = &got[0].except else {
         panic!("{:?}", got[0].except);
     };
@@ -67,7 +67,7 @@ fn except_narrower_atom_parses() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn except_named_arg_parses() {
-    let got = forbids("forbid fs.write except fs.write(tmp=\"**\", \"a\");");
+    let got = forbids("never uses fs.write except fs.write(tmp=\"**\", \"a\");");
     let Some(ForbidExcept::Atom { args, .. }) = &got[0].except else {
         panic!("{:?}", got[0].except);
     };
@@ -80,7 +80,7 @@ fn except_named_arg_parses() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn at_and_reason_parse() {
-    let got = forbids("forbid net at \"src/core/**\" because=\"pure core\";");
+    let got = forbids("never uses net at \"src/core/**\" because=\"pure core\";");
     assert!(got[0].at.is_some());
     assert_eq!(got[0].attrs.len(), 1);
 }
@@ -88,7 +88,7 @@ fn at_and_reason_parse() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn missing_atom_is_a_syntax_error() {
-    let text = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  forbid ;\n}\n";
+    let text = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  never uses ;\n}\n";
     assert!(parse_file("design/m.grmb", text.as_bytes()).is_damaged());
 }
 
@@ -96,12 +96,12 @@ fn missing_atom_is_a_syntax_error() {
 #[test]
 fn forbid_round_trips_through_the_formatter() {
     for body in [
-        "forbid eval;",
-        "forbid ffi except via \"src/parse.rs::bounded_parse\";",
-        "forbid ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";",
-        "forbid fs.write except fs.write(\"tmp/**\") because=\"scratch only\";",
-        "forbid fs.write except fs.write(tmp=\"**\", \"a\");",
-        "forbid net at \"src/core/**\";",
+        "never uses eval;",
+        "never uses ffi except via \"src/parse.rs::bounded_parse\";",
+        "never uses ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";",
+        "never uses fs.write except fs.write(\"tmp/**\") because=\"scratch only\";",
+        "never uses fs.write except fs.write(tmp=\"**\", \"a\");",
+        "never uses net at \"src/core/**\";",
     ] {
         let text = format!(
             "grimble = \"2\";\nmodule m;\n\nnode grader : trusted {{\n  owns \"src/**\";\n  {body}\n}}\n"

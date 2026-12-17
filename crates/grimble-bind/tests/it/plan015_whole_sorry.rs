@@ -32,7 +32,7 @@ system s {
   actor customer : human;
   goal customer { attr dimension = action; buy; }
   step customer.lands;
-  scenario sc realizes customer.buy { customer.lands -> end ok; }
+  scenario sc satisfies customer.buy { customer.lands -> end ok; }
   impl a.held for sc sorry because="later";
   impl a.open for sc {
     chain { }
@@ -47,8 +47,8 @@ system s {
   actor customer : human;
   goal customer { attr dimension = action; buy; }
   step customer.lands;
-  scenario held realizes customer.buy sorry because="later";
-  scenario open realizes customer.buy { customer.lands -> end ok; }
+  scenario held satisfies customer.buy sorry because="later";
+  scenario open satisfies customer.buy { customer.lands -> end ok; }
 }
 "#;
 

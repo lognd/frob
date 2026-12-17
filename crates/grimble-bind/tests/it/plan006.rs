@@ -15,11 +15,11 @@ system s {
   step system.confirm;
   step system.other : { ok, worse };
 
-  scenario sc realizes customer.buy fails with { bad, worse } {
+  scenario sc satisfies customer.buy fails with { bad, worse } {
     customer.lands -> system.flaky -!> system.other -!> end ok;
   }
 
-  scenario handled realizes customer.buy fails with { bad } {
+  scenario handled satisfies customer.buy fails with { bad } {
     customer.lands -> system.flaky -!> system.confirm -> end ok;
     handle {
       bad -> end err(bad);
@@ -89,13 +89,13 @@ system s {
   step customer.lands;
   step system.flaky : { ok, bad };
 
-  scenario sc realizes customer.buy fails with { bad } {
+  scenario sc satisfies customer.buy fails with { bad } {
     customer.lands -> system.flaky -!> end ok;
     verified_by "tests/t.rs::bad_arm" for system.flaky.bad;
   }
 
   impl system.flaky for sc {
-    handler = "src/lib.rs::flaky";
+    handler "src/lib.rs::flaky";
     verified_by "tests/t.rs::bad_arm" for system.flaky.bad;
   }
 }

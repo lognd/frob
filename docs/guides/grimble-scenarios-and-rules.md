@@ -68,17 +68,17 @@ goal customer {
 step customer.pays;
 /// The shop charges the card.
 step system.charge;
-scenario checkout realizes customer.buy {
+scenario checkout satisfies customer.buy {
   customer.pays -> system.charge -> end ok;
   verified_by "src/lib.rs::pays" for system.charge.ok;
 }
 impl customer.pays for checkout {
-  cli = "pay";
+  cli "pay";
   in node app;
   verified_by "src/lib.rs::pays";
 }
 impl system.charge for checkout {
-  handler = "src/lib.rs::pay";
+  handler "src/lib.rs::pay";
   in node app;
   verified_by "src/lib.rs::pays";
 }

@@ -4,7 +4,7 @@ module m;
 claim c { never a flows to b; }
 artifact v : requirements { ref "d.md#r"; }
 flow f : a writes b { rate 5 req/s; sends Public contract k;  }
-contract k { versioning scheme=none; shape "x.rs::S"; }
+contract k { versioning(scheme=none); shape "x.rs::S"; }
 node b : trusted { surface "s/**";
   may fs.read at "b/**"; owns "b/**"; clearance Internal; kind store; attr z = 1; attr a = 2; alias al; }
 node a : trusted { clearance Secret; owns "a/**" & lang(rust) | "q/**"; }

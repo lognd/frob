@@ -298,7 +298,7 @@ exemptions no longer exist (grmb-spec 4.8, MDL018), so the rule now checks a
 matrix-build TEMPLATE exemption (grmb-spec 4.7, packs-and-plugins.md 6.7) against the
 grants of the model.
 
-- Subject: a template exemption `exempt A for S` (from a `template` entity or
+- Subject: a template exemption `exempt A at S` (from a `template` entity or
   an enabled pack) and a grant `may A' at G` of some node n in the model.
 - Predicate: A' overlaps A in the atom hierarchy (`A` equals A', is an
   ancestor of A' as `fs` of `fs.read`, or a descendant) AND the exemption

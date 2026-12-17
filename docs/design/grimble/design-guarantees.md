@@ -30,7 +30,7 @@ The page adds **three words** (`survives`, `erases`, `ships with`), **seven rule
 | 6 | Ordering and delivery | DS `ordering`, `delivery`, GUAR001/002 | - | - | - | covered; an order assumption nobody wrote stays CC limit 9 |
 | 7 | Data ownership: one writer per datum | grants are deny by default (`may store.write(ledger) at ...`), approved as class `grant` | a cap: `bound writers db <= 1;` | FV verbs give the writer set (`writes`, `calls`); slack is FLOW008 | a possible edge is CLAIM003 | one metric on FV 5.4, no design (section 4) |
 | 8 | Data lifetime, retention, deletion propagation | nothing; DS 3.6 turned a `retention` clause into a pack dimension nobody reads | which scenario erases a label, and by when: `erases Pii within 30 d;` | every node the label rests in is deleted from, expires, or is held by name | an external node needs `assumed`; a legal hold needs `exempt` | **G2** |
-| 9 | Schema evolution and compat windows | `contract ... versioning compat=`, SYS006 digests; `compat` changes nothing (binding-rules 6.6) | `compat` (exists); the window, as a dated `accept` | the member-level change against `compat`, per reader | an unclassified change is Unresolved | **G3** |
+| 9 | Schema evolution and compat windows | `contract ... versioning(compat=`,, SYS006, digests); `compat` changes nothing (binding-rules 6.6) | `compat` (exists); the window, as a dated `accept` | the member-level change against `compat`, per reader | an unclassified change is Unresolved | **G3** |
 | 10 | Who may change a flow | FV 5.1: a new or widened flow needs approval class `flow` | - | - | - | covered. A per-node owner list is CODEOWNERS: accounting |
 | 11 | Secret and credential provenance | `label Secret`, `secret` atom, grant `until=`, CLAIM005, DS row 16 | the secret store as a node; the flow that reads it | G4: who may read it in committed policy; two nodes on one identity | infra outside the repository is a printed limit | folded into G4 |
 | 12 | Observability: every flow traced or metered | DS `always STEP uses audit.emit` (CLAIM006, open) | `always f_web_api uses trace.inject;` | every crossing site of the flow reaches the atom | incomplete summary is Unresolved | pack rows plus one subject widening of `always`; no design |
@@ -123,7 +123,7 @@ claim transfer_core { customer.transfer survives all but api, db; }      // the 
 3. A scenario **survives B** when every path consistent with those variants reaches `end ok`. A `retry` of the same step fails again, so its `else` is taken. `propagate` and `end err` do not survive.
 4. **Beyond the chain it is node level.** When a scenario does not survive X, it also needs every outage unit X leans on: the objects of X's sync wire flows, transitively. An async `writes` leans on the queue and not on its consumers. This over-approximates, as the label closure does.
 5. **Start-up.** A crossing edge in a unit bound to no step (module init, `main`, a lifespan hook) is ridden by every scenario with a step in that node, reason `at-start`.
-6. A goal survives B when every scenario that realizes it does. The **need set** of a goal is every outage unit it does not survive.
+6. A goal survives B when every scenario that satisfies it does. The **need set** of a goal is every outage unit it does not survive.
 
 Need follows dependency, and FV's FLOW007 keeps dependency acyclic, so there is no need cycle to define.
 
@@ -156,7 +156,7 @@ CLAIM001 Error  claim transfer_core: customer.transfer does not survive fxrates
 ```
 scenario_cl += "erases" LABEL "within" quantity ";"
 
-scenario close_account realizes customer.close {
+scenario close_account satisfies customer.close {
   erases Pii within 30 d;
   customer.requests_close -> system.deletes_profile -> end ok;
 }
@@ -292,7 +292,7 @@ So a contract change (G3) stales every double of that flow, and a test that "pro
 
 Invariants, for property tests: (1) adding a wire flow, an allow row or a resting node never removes a CLAIM001, FLOW013 or GUAR005 finding; (2) replacing a decided fact by an unknown never turns a finding or an Unresolved into a pass; (3) deleting a `survives` claim, an `erases` clause or a `ships with` clause never lowers the finding count except by findings that word alone caused, and deleting `erases` or a critical goal's claim raises it (`no-erasure`, FLOW012); (4) deleting every `double` changes no verdict except the items that used them.
 
-Additions to the bank (FV 8, with `paynet`, `jobs` and the boundaries of BD 12): the three claims and the scenario of 6.1 and 7.1, and `contract transfer_request { ...; versioning scheme=semver current="1.2.0" compat=backward; }`.
+Additions to the bank (FV 8, with `paynet`, `jobs` and the boundaries of BD 12): the three claims and the scenario of 6.1 and 7.1, and `contract transfer_request { ...; versioning(scheme=semver, current="1.2.0", compat=backward); }`.
 
 | # | An agent, to finish a task quickly, | Finding |
 |---|---|---|

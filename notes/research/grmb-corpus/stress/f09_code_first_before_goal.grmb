@@ -9,4 +9,4 @@
 //   `grimble suggest` may propose a goal; never auto-created
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
-impl system.shows_total for * { handler = "api/orders.py::compute_total"; }
+impl system.shows_total for * { handler "api/orders.py::compute_total"; }

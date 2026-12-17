@@ -9,7 +9,7 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 //   no way to split a scenario by named sub-chain other than include
 
-scenario big realizes u.goal {
+scenario big satisfies u.goal {
   u.s01 -> u.s02 -> /* ... 18 more steps ... */ u.s20 => {
     v01 => end err(v01); v02 => end err(v02); /* ... v03..v11 ... */ v12 => end err(v12);
   }

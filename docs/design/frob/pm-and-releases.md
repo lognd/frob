@@ -88,7 +88,7 @@ second structured form, not an exemption from the first. A story has
 ```toml
 [objective]
 attribute = "performance"            # closed list, declared in [pm.attributes]
-driver    = "finding:PERF-check-median"   # a resolvable reference (section below)
+driver "finding:PERF-check-median"   # a resolvable reference (section below)
 metric    = "check_warm_full_ms"     # name registered in [pm.metrics] with a measurer
 baseline  = { value = 220000, measured_at = "2026-09-23", by = "evidence:check_warm_full" }
 target    = { op = "<=", value = 2000 }

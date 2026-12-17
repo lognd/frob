@@ -134,7 +134,7 @@ fn an_unreadable_nested_script_is_arbitrary_execution_no_accept_parks() {
         );
         let accepted = bind(
             src,
-            "may process.spawn because=\"x\";\n  accept CAP001 atom=\"code.eval\" at=\"src/a.bat\" owner=reviewer until=2999-01-01 because=\"x\";",
+            "may process.spawn because=\"x\";\n  accept CAP001 for code.eval at \"src/a.bat\" owner=reviewer until=2999-01-01 because=\"x\";",
         );
         assert!(
             cap001(&accepted)

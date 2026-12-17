@@ -174,7 +174,7 @@ fn a_template_parses_and_its_excuses_are_listed_with_their_source() {
         dir.path(),
         "design/model.grmb",
         "grimble = \"2\";\nmodule m;\n\
-         template gen_proto {\n  exempt net.listen\n    for kind(function) & lang(rust)\n    because=\"stubs never bind\";\n}\n",
+         template gen_proto {\n  exempt net.listen\n    at kind(function) & lang(rust)\n    because=\"stubs never bind\";\n}\n",
     );
     let doc = sibling_document(&run(dir.path(), &CheckOptions::default()).unwrap());
     assert!(
@@ -204,7 +204,7 @@ fn a_template_excuse_without_because_is_mdl008() {
     write(
         dir.path(),
         "design/model.grmb",
-        "grimble = \"2\";\nmodule m;\ntemplate t {\n  exempt net.listen for lang(rust);\n}\n",
+        "grimble = \"2\";\nmodule m;\ntemplate t {\n  exempt net.listen at lang(rust);\n}\n",
     );
     let doc = sibling_document(&run(dir.path(), &CheckOptions::default()).unwrap());
     assert!(rules_of(&doc).contains(&"MDL008".to_owned()));

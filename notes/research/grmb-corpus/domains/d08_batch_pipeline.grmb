@@ -29,7 +29,7 @@ step scheduler.fires;
 step system.extracts : { ok, source_down } idempotent;
 step system.transforms : { ok, bad_schema };
 step system.loads : { ok, target_full };
-scenario nightly_refresh realizes scheduler.refresh {
+scenario nightly_refresh satisfies scheduler.refresh {
   scheduler.fires -> system.extracts => {
     ok => system.transforms => {
       ok => system.loads -!> end ok;

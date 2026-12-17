@@ -46,7 +46,7 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```
 
 ### Clean case 2
@@ -59,8 +59,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/lands.rs"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/lands.rs"; }
 ```
 
 ## Examples
@@ -75,7 +75,7 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```
 
 ### PLAN003 plan-unimplemented-step / Examples / Clean case 2 #2 (line 35) (clean)
@@ -88,6 +88,6 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/lands.rs"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/lands.rs"; }
 ```

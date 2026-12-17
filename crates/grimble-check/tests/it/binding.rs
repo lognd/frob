@@ -384,7 +384,7 @@ fn cap_rules_are_listed_fire_and_are_writable_in_accept() {
 #[test]
 fn cap_rules_are_listed_fire_and_are_writable_in_accept_part_2() {
     let doc = cap_run(
-        "  may fs.write;\n  accept CAP001 atom=\"process.spawn\" at=\"src/x.py\" owner=lognd until=2035-01-01 because=\"audited\";\n  accept CAP002 atom=\"fs.write\" owner=lognd until=2035-01-01 because=\"reserved\";\n",
+        "  may fs.write;\n  accept CAP001 for process.spawn at \"src/x.py\" owner=lognd until=2035-01-01 because=\"audited\";\n  accept CAP002 for fs.write owner=lognd until=2035-01-01 because=\"reserved\";\n",
     );
     let findings = rule_ids(&doc, "findings");
     assert!(!findings.contains(&"MDL013".to_owned()), "{findings:?}");

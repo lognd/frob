@@ -25,7 +25,7 @@ goal user { edit_offline; }
 step user.edits;
 step system.uploads : { ok, offline, conflict } idempotent;
 step system.resolves_conflict;
-scenario sync realizes user.edit_offline {
+scenario sync satisfies user.edit_offline {
   user.edits -> system.uploads => {
     ok => end ok;
     offline => retry max 5;

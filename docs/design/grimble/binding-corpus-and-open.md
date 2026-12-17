@@ -104,7 +104,7 @@ flow f_sibling : grimble -> frob {
 }
 contract sibling_doc {
   shape "crates/grimble-check/src/sibling.rs::SiblingDoc";
-  versioning scheme=integer current="1" compat=backward;
+  versioning(scheme=integer, current="1", compat=backward);
 }
 ```
 

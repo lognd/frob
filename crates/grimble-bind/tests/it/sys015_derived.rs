@@ -18,14 +18,14 @@ system thermostat {
   step temp_sensor.signals_sample;
   step system.computes_duty;
 
-  scenario control_loop realizes tick.control_loop {
+  scenario control_loop satisfies tick.control_loop {
     tick.fires -> temp_sensor.signals_sample -> system.computes_duty -> end ok;
   }
 
-  impl tick.fires for * { isr = "fw/src/timer.rs::tim2_irq"; }
-  impl temp_sensor.signals_sample for * { isr = "fw/src/adc.rs::adc_irq"; }
+  impl tick.fires for * { isr "fw/src/timer.rs::tim2_irq"; }
+  impl temp_sensor.signals_sample for * { isr "fw/src/adc.rs::adc_irq"; }
   impl system.computes_duty for control_loop {
-    handler = "fw/src/control.rs::compute_duty";
+    handler "fw/src/control.rs::compute_duty";
     in node core;
   }
 }

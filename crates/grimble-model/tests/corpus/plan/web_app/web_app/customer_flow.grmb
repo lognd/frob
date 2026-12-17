@@ -12,7 +12,7 @@ step system.queries_products : { ok, no_item_found };
 step system.reserves_stock : { ok, out_of_stock };
 step system.suggests_alternatives;
 
-scenario browse realizes customer.browse_items {
+scenario browse satisfies customer.browse_items {
   customer.lands
     -> customer.navigates_to_products
     -> system.queries_products
@@ -26,7 +26,7 @@ scenario browse realizes customer.browse_items {
   verified_by "tests/e2e/browse.spec.ts::out_of_stock*" for system.reserves_stock.out_of_stock;
 }
 
-scenario checkout realizes customer.place_order.guest, customer.place_order.account {
+scenario checkout satisfies customer.place_order.guest, customer.place_order.account {
   customer.submits_cart
     -> system.shows_total
     -> customer.enters_payment => {
@@ -39,14 +39,14 @@ scenario checkout realizes customer.place_order.guest, customer.place_order.acco
 
 impl customer.submits_cart for * {
   on page order_page;
-  ui order_button = "src/frontend/components/order/OrderButton.tsx::OrderButton";
+  ui order_button "src/frontend/components/order/OrderButton.tsx::OrderButton";
 }
 impl system.shows_total for checkout {
-  handler = "api/orders.py::compute_total";
+  handler "api/orders.py::compute_total";
   in node backend;
   verified_by "tests/api/test_orders.py::test_total*";
 }
 
-page home { entry; ui = "src/frontend/pages/Home.tsx::Home"; }
-page catalogue { from home; ui = "src/frontend/pages/Catalogue.tsx::Catalogue"; }
-page order_page { from catalogue; ui = "src/frontend/pages/Order.tsx::OrderPage"; }
+page home { entry; ui "src/frontend/pages/Home.tsx::Home"; }
+page catalogue { from home; ui "src/frontend/pages/Catalogue.tsx::Catalogue"; }
+page order_page { from catalogue; ui "src/frontend/pages/Order.tsx::OrderPage"; }

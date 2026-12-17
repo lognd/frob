@@ -5,7 +5,7 @@
 use grimble_model::fmt::format_file;
 use grimble_model::parse::parse_file;
 
-const SRC: &str = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  step system.charge idempotent;\n  impl system.charge for * {\n    handler = \"pay.py::charge\";\n    verified_by \"test_pay.py::test_a\" for idempotent;\n  }\n}\n";
+const SRC: &str = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  step system.charge idempotent;\n  impl system.charge for * {\n    handler \"pay.py::charge\";\n    verified_by \"test_pay.py::test_a\" for idempotent;\n  }\n}\n";
 
 // frob:tests crates/grimble-model/src/parse/plan.rs::Parser.step
 #[test]

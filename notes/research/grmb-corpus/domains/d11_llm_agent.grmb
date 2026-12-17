@@ -33,7 +33,7 @@ goal user { get_answer; }
 step user.asks;
 step system.calls_tool : open { ok, rate_limited, refused } idempotent;
 step system.formats_answer;
-scenario answer realizes user.get_answer {
+scenario answer satisfies user.get_answer {
   user.asks -> system.calls_tool => {
     ok => system.formats_answer -> end ok;
     rate_limited => retry max 3;

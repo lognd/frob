@@ -128,7 +128,7 @@ fn retry_bound_before_else_is_a_number_not_a_quantity() {
 // frob:tests crates/grimble-model/src/fold.rs::fold_file
 fn fold_uses_the_d186_names() {
     let src = format!(
-        "{H}\nsystem s {{\n  actor gw : external {{ node payments; }}\n  goal g as action {{\n    one {{ title \"One\"; }}\n  }}\n  scenario sc realizes g.one {{}}\n}}\n"
+        "{H}\nsystem s {{\n  actor gw : external {{ node payments; }}\n  goal g as action {{\n    one {{ title \"One\"; }}\n  }}\n  scenario sc satisfies g.one {{}}\n}}\n"
     );
     let f = parse(&src);
     let folded = fold_file(&f, "").expect("fold");
@@ -160,7 +160,7 @@ fn top_level_scenario_collects_its_uncovered_pair_like_a_nested_one() {
     // Items sit after `system s {}` at file top level, so the file's adopting system (D157)
     // owns them; the plan index must anchor them as `scenario/s.sc` to meet the error index.
     let src = format!(
-        "{H}system s {{\n}}\nactor customer : human;\ngoal customer {{ attr dimension = action; buy; }}\nstep customer.lands;\nstep system.flaky : {{ ok, bad }};\nscenario sc realizes customer.buy fails with {{ bad }} {{\n  customer.lands -> system.flaky -!> end ok;\n}}\n"
+        "{H}system s {{\n}}\nactor customer : human;\ngoal customer {{ attr dimension = action; buy; }}\nstep customer.lands;\nstep system.flaky : {{ ok, bad }};\nscenario sc satisfies customer.buy fails with {{ bad }} {{\n  customer.lands -> system.flaky -!> end ok;\n}}\n"
     );
     let mf = ModelFiles::new().with_file("m.grmb", src);
     let root = load_roots(&mf).remove(0);

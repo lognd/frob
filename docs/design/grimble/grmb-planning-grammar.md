@@ -264,7 +264,7 @@ exists to propagate.
 ### 11.6 scenario
 
 ```
-scenario checkout realizes customer.place_order {
+scenario checkout satisfies customer.place_order {
   customer.submits_cart
     -> system.shows_total
     -> customer.enters_payment => {
@@ -278,7 +278,7 @@ scenario checkout realizes customer.place_order {
 | Field | Clause | Required | Meaning |
 |---|---|---|---|
 | name | `scenario NAME` | yes | full name `S.NAME` |
-| realizes | `realizes G, ...` | no | goals this scenario realizes (UML realization of a use case); a scenario that realizes nothing and that no scenario includes is PLAN010 |
+| realizes | `realizes G, ...` | no | goals this scenario realizes (UML realization of a use case); a scenario that satisfies nothing and that no scenario includes is PLAN010 |
 | fails with | `fails with { v, ... }` | no | the declared error set; collected variants listed here propagate to an including scenario instead of being handled (12.4) |
 | main chain | one `chain` statement | yes, exactly one (or the whole-body `sorry`, 15.3) | the main success scenario with its alternates; zero or several are MDL026 and MDL031 |
 | handle | `handle { arms }` | no, at most one | end-of-scenario exhaustive match over the collected set |
@@ -296,13 +296,13 @@ dropped.
 
 ```
 impl system.shows_total for checkout {
-  handler = "api/orders.py::compute_total";
+  handler "api/orders.py::compute_total";
   in node backend;
   verified_by "tests/api/test_orders.py::test_total*";
 }
 impl customer.submits_cart for * {
   on page order_page;
-  ui order_button = "src/frontend/components/order/OrderButton.tsx::OrderButton";
+  ui order_button "src/frontend/components/order/OrderButton.tsx::OrderButton";
 }
 ```
 
@@ -326,9 +326,9 @@ ahead of its design, legal by law 2 of 12.9; D174).
 ### 11.8 page: the navigation graph
 
 ```
-page home { entry; ui = "src/frontend/pages/Home.tsx::Home"; }
-page catalogue { from home; ui = "src/frontend/pages/Catalogue.tsx::Catalogue"; }
-page order_page { from catalogue; ui = "src/frontend/pages/Order.tsx::OrderPage"; }
+page home { entry; ui "src/frontend/pages/Home.tsx::Home"; }
+page catalogue { from home; ui "src/frontend/pages/Catalogue.tsx::Catalogue"; }
+page order_page { from catalogue; ui "src/frontend/pages/Order.tsx::OrderPage"; }
 ```
 
 Pages are entities so that the mockup's "transitively requires home page,

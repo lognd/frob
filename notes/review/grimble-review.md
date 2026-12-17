@@ -422,7 +422,7 @@ Short answers to the nine questions (details in the findings):
   - Need annotations: B3 -> `grimble:node/channel/boundary` attestations;
     `binds` with `via="manual"`; B2 `may ... of` argument constraints need
     `const_value` at the effect site's argument (Q24) which no adapter
-    provides, so `of` is Unresolved everywhere at milestone 2.
+    offers, so `of` is Unresolved everywhere at milestone 2.
   - Undecidable or not derivable, must be opaque/Unknown and Unresolved:
     FFI/IPC/HTTP edges (declared flows only), dynamic dispatch and
     function-pointer effects, eval/reflection, macro-generated symbols

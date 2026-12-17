@@ -62,7 +62,7 @@ step ci.runs_check : { ok, finding, bad_config };
 /// `crunk tokens --check`: exit 1 when the generated token sheet differs from the one on disk.
 step ci.runs_tokens_check : { ok, drifted };
 
-scenario scaffold_a_web_project realizes web_author.start_project {
+scenario scaffold_a_web_project satisfies web_author.start_project {
   web_author.runs_init => {
     ok => end ok;
     exists => web_author.runs_init_force -> end ok;
@@ -71,7 +71,7 @@ scenario scaffold_a_web_project realizes web_author.start_project {
   verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds" for web_author.runs_init.exists;
 }
 
-scenario check_the_contrast_of_a_palette realizes web_author.check_contrast {
+scenario check_the_contrast_of_a_palette satisfies web_author.check_contrast {
   web_author.checks_contrast => {
     ok => end ok;
     low_contrast => end err(low_contrast);
@@ -81,7 +81,7 @@ scenario check_the_contrast_of_a_palette realizes web_author.check_contrast {
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_failing_pair_exits_1" for web_author.checks_contrast.low_contrast;
 }
 
-scenario fix_style_findings realizes web_author.fix_styles {
+scenario fix_style_findings satisfies web_author.fix_styles {
   web_author.runs_fix => {
     ok => end ok;
     unfixable_left => system.reports_unfixed -> end ok;
@@ -89,7 +89,7 @@ scenario fix_style_findings realizes web_author.fix_styles {
   verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone" for web_author.runs_fix.unfixable_left;
 }
 
-scenario waive_one_finding realizes web_author.waive_finding {
+scenario waive_one_finding satisfies web_author.waive_finding {
   web_author.checks_with_waiver => {
     ok => end ok;
     no_reason => end err(waive_refused);
@@ -98,7 +98,7 @@ scenario waive_one_finding realizes web_author.waive_finding {
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001" for web_author.checks_with_waiver.no_reason;
 }
 
-scenario hand_off_a_screen realizes reviewer.hand_off_screen {
+scenario hand_off_a_screen satisfies reviewer.hand_off_screen {
   reviewer.requests_ready => {
     ok => system.records_ready_hash -> end ok;
     blocking_comment => end err(refused);
@@ -111,7 +111,7 @@ scenario hand_off_a_screen realizes reviewer.hand_off_screen {
   verified_by "crates/crunk/tests/it/status_ready.rs::a_missing_code_mapping_refuses" for reviewer.requests_ready.no_code_mapping;
 }
 
-scenario sign_off_for_release realizes reviewer.sign_off_for_release {
+scenario sign_off_for_release satisfies reviewer.sign_off_for_release {
   reviewer.runs_release_gate => {
     ok => end ok;
     missing_review => reviewer.acks_review => {
@@ -125,7 +125,7 @@ scenario sign_off_for_release realizes reviewer.sign_off_for_release {
   verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current" for reviewer.runs_release_gate.ok;
 }
 
-scenario gate_a_web_change realizes ci.gate_web_change {
+scenario gate_a_web_change satisfies ci.gate_web_change {
   ci.runs_check => {
     ok => ci.runs_tokens_check => {
       ok => end ok;
@@ -143,61 +143,61 @@ scenario gate_a_web_change realizes ci.gate_web_change {
 
 impl web_author.runs_init for * {
   in node crunk;
-  cli init = "crates/crunk/src/init/mod.rs";
+  cli init "crates/crunk/src/init/mod.rs";
   verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
 }
 impl web_author.runs_init_force for * {
   in node crunk;
-  cli init = "crates/crunk/src/init/mod.rs";
+  cli init "crates/crunk/src/init/mod.rs";
   verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
 }
 impl web_author.checks_contrast for * {
   in node crunk;
-  cli check = "crates/crunk-check/src/report.rs";
+  cli check "crates/crunk-check/src/report.rs";
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
 }
 impl web_author.runs_fix for * {
   in node crunk;
-  cli fix = "crates/crunk/src/fix.rs";
+  cli fix "crates/crunk/src/fix.rs";
   verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
 }
 impl system.reports_unfixed for * {
   in node crunk;
-  handler = "crates/crunk/src/fix.rs";
+  handler "crates/crunk/src/fix.rs";
   verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
 }
 impl web_author.checks_with_waiver for * {
   in node crunk;
-  cli check = "crates/crunk-ingest/src/waive.rs";
+  cli check "crates/crunk-ingest/src/waive.rs";
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
 }
 impl reviewer.requests_ready for * {
   in node crunk;
-  cli status = "crates/crunk/src/status.rs";
+  cli status "crates/crunk/src/status.rs";
   verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
 }
 impl system.records_ready_hash for * {
   in node crunk;
-  handler = "crates/crunk/src/status.rs";
+  handler "crates/crunk/src/status.rs";
   verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
 }
 impl reviewer.runs_release_gate for * {
   in node crunk;
-  cli review = "crates/crunk/src/review.rs";
+  cli review "crates/crunk/src/review.rs";
   verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
 }
 impl reviewer.acks_review for * {
   in node crunk;
-  cli ack = "crates/crunk/src/review.rs";
+  cli ack "crates/crunk/src/review.rs";
   verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
 }
 impl ci.runs_check for * {
   in node crunk;
-  handler = "crates/crunk-check/src/lib.rs";
+  handler "crates/crunk-check/src/lib.rs";
   verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
 }
 impl ci.runs_tokens_check for * {
   in node crunk;
-  handler = "crates/crunk/src/tokens.rs";
+  handler "crates/crunk/src/tokens.rs";
   verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
 }

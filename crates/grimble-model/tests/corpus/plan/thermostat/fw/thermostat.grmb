@@ -17,7 +17,7 @@ system thermostat {
   step system.trips_safety;
   step system.holds_last_duty;
 
-  scenario control_loop realizes tick.control_loop fails with { overcurrent } {
+  scenario control_loop satisfies tick.control_loop fails with { overcurrent } {
     tick.fires
       -> temp_sensor.signals_sample
       -!> system.computes_duty
@@ -33,15 +33,15 @@ system thermostat {
     verified_by "fw/tests/control.rs::overcurrent_trips" for system.drives_heater.overcurrent;
   }
 
-  impl tick.fires for * { isr = "fw/src/timer.c::TIM2_IRQHandler"; in node core; }
-  impl temp_sensor.signals_sample for * { isr = "fw/src/adc.c::ADC_IRQHandler"; }
+  impl tick.fires for * { isr "fw/src/timer.c::TIM2_IRQHandler"; in node core; }
+  impl temp_sensor.signals_sample for * { isr "fw/src/adc.c::ADC_IRQHandler"; }
   impl system.computes_duty for control_loop {
-    handler = "fw/src/control.rs::compute_duty";
+    handler "fw/src/control.rs::compute_duty";
     in node core;
     verified_by "fw/tests/control.rs::duty_*";
   }
   impl system.drives_heater for control_loop {
-    driver = "fw/src/heater.rs::Heater.set_duty";
+    driver "fw/src/heater.rs::Heater.set_duty";
     in node hal;
   }
 }

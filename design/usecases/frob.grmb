@@ -124,7 +124,7 @@ step system.cuts;
 /// `frob check` in CI: exit 0 clean, 1 on a finding at or above fail_on.
 step ci.runs_check : { ok, finding };
 
-scenario init_a_repository realizes adopter.start_using_frob {
+scenario init_a_repository satisfies adopter.start_using_frob {
   adopter.checks_before_init => {
     ok => end ok;
     no_config => adopter.runs_init => {
@@ -141,7 +141,7 @@ scenario init_a_repository realizes adopter.start_using_frob {
   verified_by "crates/frob/tests/it/cli.rs::init_outside_a_repo_is_a_refusal" for adopter.runs_init.outside_repo;
 }
 
-scenario land_with_a_fresh_view realizes developer.land_ticket.online {
+scenario land_with_a_fresh_view satisfies developer.land_ticket.online {
   developer.requests_land => {
     ok => system.merges_and_closes -> end ok;
     dirty_worktree => end err(refused);
@@ -152,7 +152,7 @@ scenario land_with_a_fresh_view realizes developer.land_ticket.online {
   verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_when_offline_and_the_view_is_ancient" for developer.requests_land.stale_view;
 }
 
-scenario land_offline_with_a_reason realizes developer.land_ticket.offline {
+scenario land_offline_with_a_reason satisfies developer.land_ticket.offline {
   developer.requests_land_offline => {
     ok => system.merges_and_closes -> end ok;
     stale_view => end err(refused);
@@ -163,7 +163,7 @@ scenario land_offline_with_a_reason realizes developer.land_ticket.offline {
   verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main" for developer.requests_land_offline.ok;
 }
 
-scenario close_a_ticket_done realizes developer.close_ticket {
+scenario close_a_ticket_done satisfies developer.close_ticket {
   developer.requests_close => {
     ok => system.closes_ticket -> end ok;
     criteria_unbound => end err(refused);
@@ -176,7 +176,7 @@ scenario close_a_ticket_done realizes developer.close_ticket {
   verified_by "crates/frob/tests/it/close_guards.rs::a_done_close_with_an_unmerged_ticket_branch_is_refused_naming_commits_and_remedy" for developer.requests_close.unmerged_branch;
 }
 
-scenario detect_and_clear_drift realizes developer.keep_docs_in_sync {
+scenario detect_and_clear_drift satisfies developer.keep_docs_in_sync {
   developer.acks_binding
     -> system.checks_drift => {
          ok => end ok;
@@ -188,7 +188,7 @@ scenario detect_and_clear_drift realizes developer.keep_docs_in_sync {
   verified_by "crates/frob-ack/tests/it/ack.rs::code_and_doc_changes_under_an_acked_binding_fire_drift001_naming_the_facet";
 }
 
-scenario work_a_leased_ticket realizes agent.work_a_ticket {
+scenario work_a_leased_ticket satisfies agent.work_a_ticket {
   agent.requests_work => {
     ok => system.leases_scope -> end ok;
     stale_view => end err(refused);
@@ -199,7 +199,7 @@ scenario work_a_leased_ticket realizes agent.work_a_ticket {
   verified_by "crates/frob/tests/it/sync_policy.rs::work_offline_without_a_reason_is_a_usage_error" for agent.requests_work.offline_without_reason;
 }
 
-scenario accept_a_proposal realizes coordinator.triage_proposal.approve {
+scenario accept_a_proposal satisfies coordinator.triage_proposal.approve {
   coordinator.accepts => {
     ok => system.moves_proposal -> end ok;
     not_in_triage => end err(refused);
@@ -208,7 +208,7 @@ scenario accept_a_proposal realizes coordinator.triage_proposal.approve {
   verified_by "crates/frob/tests/it/triage.rs::accept_refuses_a_ticket_not_in_triage_with_a_remedy_and_writes_nothing" for coordinator.accepts.not_in_triage;
 }
 
-scenario decline_a_proposal realizes coordinator.triage_proposal.decline {
+scenario decline_a_proposal satisfies coordinator.triage_proposal.decline {
   coordinator.declines => {
     ok => system.moves_proposal -> end ok;
     no_reason => end err(refused);
@@ -217,7 +217,7 @@ scenario decline_a_proposal realizes coordinator.triage_proposal.decline {
   verified_by "crates/frob/tests/it/triage.rs::snooze_needs_a_future_date_and_decline_a_reason" for coordinator.declines.no_reason;
 }
 
-scenario plan_tickets_from_the_design realizes coordinator.plan_from_design {
+scenario plan_tickets_from_the_design satisfies coordinator.plan_from_design {
   coordinator.plans_from_design
     -> system.proposes_tickets => {
          ok => end ok;
@@ -227,7 +227,7 @@ scenario plan_tickets_from_the_design realizes coordinator.plan_from_design {
   verified_by "crates/frob/tests/it/plan_design.rs::requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped" for system.proposes_tickets.unmapped;
 }
 
-scenario read_release_status realizes release_manager.check_readiness {
+scenario read_release_status satisfies release_manager.check_readiness {
   release_manager.reads_status
     -> system.reports_readiness
     -> end ok;
@@ -236,7 +236,7 @@ scenario read_release_status realizes release_manager.check_readiness {
   verified_by "crates/frob/tests/it/release_status.rs::no_milestone_at_all_is_a_helpful_message_and_exit_zero";
 }
 
-scenario cut_a_ready_milestone realizes release_manager.cut_release {
+scenario cut_a_ready_milestone satisfies release_manager.cut_release {
   release_manager.requests_cut => {
     ok => system.cuts -> end ok;
     not_ready => release_manager.overrides_with_reason => {
@@ -254,7 +254,7 @@ scenario cut_a_ready_milestone realizes release_manager.cut_release {
   verified_by "crates/frob/tests/it/release_cut.rs::an_existing_tag_is_refused" for release_manager.requests_cut.tag_exists;
 }
 
-scenario gate_a_change_in_ci realizes ci.gate_change {
+scenario gate_a_change_in_ci satisfies ci.gate_change {
   ci.runs_check => {
     ok => end ok;
     finding => end err(gate_failed);
@@ -264,127 +264,127 @@ scenario gate_a_change_in_ci realizes ci.gate_change {
 
 impl adopter.checks_before_init for * {
   in node frob;
-  cli check = "crates/frob/src/first_run.rs";
+  cli check "crates/frob/src/first_run.rs";
   verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_before_init_says_to_run_init";
 }
 impl adopter.runs_init for * {
   in node frob;
-  cli init = "crates/frob/src/init.rs";
+  cli init "crates/frob/src/init.rs";
   verified_by "crates/frob/tests/it/cli.rs::init_twice_second_is_already_and_changes_nothing";
 }
 impl system.leaves_repo_unchanged for * {
   in node frob;
-  handler = "crates/frob/src/init.rs";
+  handler "crates/frob/src/init.rs";
   verified_by "crates/frob/tests/it/cli.rs::init_twice_second_is_already_and_changes_nothing";
 }
 impl developer.requests_land for * {
   in node frob;
-  cli land = "crates/frob-land/src/verb.rs";
+  cli land "crates/frob-land/src/verb.rs";
   verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main";
 }
 impl developer.requests_land_offline for * {
   in node frob;
-  cli land = "crates/frob-land/src/verb.rs";
+  cli land "crates/frob-land/src/verb.rs";
   verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_unless_offline_with_a_reason";
 }
 impl system.merges_and_closes for * {
   in node frob;
-  handler = "crates/frob-land/src/land.rs";
+  handler "crates/frob-land/src/land.rs";
   verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main";
 }
 impl developer.requests_close for * {
   in node frob;
-  cli close = "crates/frob/src/ticket/mod.rs";
+  cli close "crates/frob/src/ticket/mod.rs";
   verified_by "crates/frob/tests/it/close_guards.rs::a_done_close_with_an_unmerged_ticket_branch_is_refused_naming_commits_and_remedy";
 }
 impl system.closes_ticket for * {
   in node frob;
-  handler = "crates/frob/src/ticket/mod.rs";
+  handler "crates/frob/src/ticket/mod.rs";
   verified_by "crates/frob/tests/it/close_guards.rs::all_criteria_bound_closes_and_a_ticket_without_criteria_warns";
 }
 impl developer.acks_binding for * {
   in node frob;
-  cli ack = "crates/frob-ack/src/cmd.rs";
+  cli ack "crates/frob-ack/src/cmd.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 impl system.checks_drift for * {
   in node frob;
-  handler = "crates/frob-ack/src/eval.rs";
+  handler "crates/frob-ack/src/eval.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::code_and_doc_changes_under_an_acked_binding_fire_drift001_naming_the_facet";
 }
 impl developer.reacks for * {
   in node frob;
-  cli ack = "crates/frob-ack/src/cmd.rs";
+  cli ack "crates/frob-ack/src/cmd.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 impl agent.requests_work for * {
   in node frob;
-  handler = "crates/frob-worktree/src/verbs.rs";
+  handler "crates/frob-worktree/src/verbs.rs";
   verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming";
 }
 impl system.leases_scope for * {
   in node frob;
-  handler = "crates/frob-worktree/src/verbs.rs";
+  handler "crates/frob-worktree/src/verbs.rs";
   verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming";
 }
 impl coordinator.accepts for * {
   in node frob;
-  cli ticket_accept = "crates/frob/src/ticket/triage_cmd.rs";
+  cli ticket_accept "crates/frob/src/ticket/triage_cmd.rs";
   verified_by "crates/frob/tests/it/triage.rs::accept_refuses_a_ticket_not_in_triage_with_a_remedy_and_writes_nothing";
 }
 impl coordinator.declines for * {
   in node frob;
-  cli ticket_decline = "crates/frob/src/ticket/triage_cmd.rs";
+  cli ticket_decline "crates/frob/src/ticket/triage_cmd.rs";
   verified_by "crates/frob/tests/it/triage.rs::snooze_needs_a_future_date_and_decline_a_reason";
 }
 impl system.moves_proposal for * {
   in node frob;
-  handler = "crates/frob/src/ticket/triage_cmd.rs";
+  handler "crates/frob/src/ticket/triage_cmd.rs";
   verified_by "crates/frob/tests/it/triage.rs::decline_closes_wont_fix_and_duplicate_closes_with_a_link";
 }
 impl coordinator.plans_from_design for * {
   in node frob;
-  cli plan = "crates/frob/src/plan_cmd.rs";
+  cli plan "crates/frob/src/plan_cmd.rs";
   verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor";
 }
 impl system.proposes_tickets for * {
   in node frob;
-  handler = "crates/frob/src/plan_cmd.rs";
+  handler "crates/frob/src/plan_cmd.rs";
   verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor";
 }
 impl system.lists_unmapped for * {
   in node frob;
-  handler = "crates/frob/src/plan_cmd.rs";
+  handler "crates/frob/src/plan_cmd.rs";
   verified_by "crates/frob/tests/it/plan_design.rs::requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped";
 }
 impl release_manager.reads_status for * {
   in node frob;
-  cli release_status = "crates/frob/src/release_cmd.rs";
+  cli release_status "crates/frob/src/release_cmd.rs";
   verified_by "crates/frob/tests/it/release_status.rs::an_unevidenced_criterion_is_listed_and_the_exit_is_zero";
 }
 impl system.reports_readiness for * {
   in node frob;
-  handler = "crates/frob/src/release_cmd.rs";
+  handler "crates/frob/src/release_cmd.rs";
   verified_by "crates/frob/tests/it/release_status.rs::everything_ready_prints_ready_and_the_changelog_preview";
 }
 impl release_manager.requests_cut for * {
   in node frob;
-  cli release_cut = "crates/frob/src/release_cmd.rs";
+  cli release_cut "crates/frob/src/release_cmd.rs";
   verified_by "crates/frob/tests/it/release_cut.rs::not_ready_without_override_exits_3_with_the_remedy";
 }
 impl release_manager.overrides_with_reason for * {
   in node frob;
-  cli release_cut = "crates/frob/src/release_cmd.rs";
+  cli release_cut "crates/frob/src/release_cmd.rs";
   verified_by "crates/frob/tests/it/release_cut.rs::override_records_the_reason_on_the_milestone";
 }
 impl system.cuts for * {
   in node frob;
-  handler = "crates/frob-release/src/cut.rs";
+  handler "crates/frob-release/src/cut.rs";
   verified_by "crates/frob/tests/it/release_cut.rs::a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record";
 }
 impl ci.runs_check for * {
   in node frob;
-  handler = "crates/frob/src/check_view.rs";
+  handler "crates/frob/src/check_view.rs";
   verified_by "crates/frob/tests/it/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
 }
 
@@ -413,7 +413,7 @@ step system.binds_attestation;
 step developer.runs_doctor_fix;
 step system.scrubs_ledger;
 
-scenario widen_a_held_lease realizes agent.widen_a_lease {
+scenario widen_a_held_lease satisfies agent.widen_a_lease {
   agent.widens_scope => {
     ok => system.rewrites_lease -> end ok;
     overlap_held => end err(refused);
@@ -422,7 +422,7 @@ scenario widen_a_held_lease realizes agent.widen_a_lease {
   verified_by "crates/frob/tests/it/lease_widen.rs::widening_into_another_live_lease_is_refused_and_the_ticket_is_unchanged" for agent.widens_scope.overlap_held;
 }
 
-scenario release_a_held_lease realizes agent.release_a_lease {
+scenario release_a_held_lease satisfies agent.release_a_lease {
   agent.releases_lease => {
     ok => system.frees_scope -> end ok;
     not_holder => end err(refused);
@@ -431,7 +431,7 @@ scenario release_a_held_lease realizes agent.release_a_lease {
   verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only" for agent.releases_lease.not_holder;
 }
 
-scenario close_a_cycle realizes coordinator.run_a_cycle {
+scenario close_a_cycle satisfies coordinator.run_a_cycle {
   coordinator.opens_cycle => {
     ok => coordinator.closes_cycle => {
       ok => system.carries_members -> end ok;
@@ -447,7 +447,7 @@ scenario close_a_cycle realizes coordinator.run_a_cycle {
   verified_by "crates/frob/tests/it/cycle.rs::close_without_a_next_cycle_is_refused_unless_carry_to_names_one" for coordinator.closes_cycle.no_next_cycle;
 }
 
-scenario create_a_milestone realizes release_manager.define_a_milestone {
+scenario create_a_milestone satisfies release_manager.define_a_milestone {
   release_manager.creates_milestone => {
     ok => system.records_milestone -> end ok;
     not_semver => end err(refused);
@@ -456,7 +456,7 @@ scenario create_a_milestone realizes release_manager.define_a_milestone {
   verified_by "crates/frob/tests/it/milestone.rs::non_semver_version_is_refused_with_a_remedy" for release_manager.creates_milestone.not_semver;
 }
 
-scenario attest_at_a_terminal realizes attester.attest_a_criterion {
+scenario attest_at_a_terminal satisfies attester.attest_a_criterion {
   attester.binds_evidence => {
     ok => system.binds_attestation -> end ok;
     no_terminal => end err(refused);
@@ -467,73 +467,73 @@ scenario attest_at_a_terminal realizes attester.attest_a_criterion {
   verified_by "crates/frob/tests/it/attestation.rs::a_non_attester_an_empty_statement_and_a_missing_fact_refuse_through_the_milestone_path" for attester.binds_evidence.not_attester;
 }
 
-scenario heal_the_ledger realizes developer.repair_the_ledger {
+scenario heal_the_ledger satisfies developer.repair_the_ledger {
   developer.runs_doctor_fix -> system.scrubs_ledger -> end ok;
   verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
 }
 
 impl agent.widens_scope for * {
   in node frob;
-  handler = "crates/frob-lease/src/widen.rs";
+  handler "crates/frob-lease/src/widen.rs";
   verified_by "crates/frob/tests/it/lease_widen.rs::widening_into_another_live_lease_is_refused_and_the_ticket_is_unchanged";
 }
 impl system.rewrites_lease for * {
   in node frob;
-  handler = "crates/frob-lease/src/widen.rs";
+  handler "crates/frob-lease/src/widen.rs";
   verified_by "crates/frob/tests/it/lease_widen.rs::update_by_the_holder_widens_and_narrows_the_lease";
 }
 impl agent.releases_lease for * {
   in node frob;
-  handler = "crates/frob-lease/src/verbs.rs";
+  handler "crates/frob-lease/src/verbs.rs";
   verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only";
 }
 impl system.frees_scope for * {
   in node frob;
-  handler = "crates/frob-lease/src/verbs.rs";
+  handler "crates/frob-lease/src/verbs.rs";
   verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only";
 }
 impl coordinator.opens_cycle for * {
   in node frob;
-  cli cycle_new = "crates/frob/src/cycle_cmd.rs";
+  cli cycle_new "crates/frob/src/cycle_cmd.rs";
   verified_by "crates/frob/tests/it/cycle.rs::overlapping_an_open_cycle_is_refused_with_a_remedy";
 }
 impl coordinator.closes_cycle for * {
   in node frob;
-  cli cycle_close = "crates/frob/src/cycle_cmd.rs";
+  cli cycle_close "crates/frob/src/cycle_cmd.rs";
   verified_by "crates/frob/tests/it/cycle.rs::close_is_refused_while_a_member_is_in_progress_with_a_live_lease";
 }
 impl system.carries_members for * {
   in node frob;
-  handler = "crates/frob/src/cycle_cmd.rs";
+  handler "crates/frob/src/cycle_cmd.rs";
   verified_by "crates/frob/tests/it/cycle.rs::close_carries_incomplete_members_and_records_the_ratio_and_retro";
 }
 impl release_manager.creates_milestone for * {
   in node frob;
-  cli milestone_new = "crates/frob/src/milestone_cmd.rs";
+  cli milestone_new "crates/frob/src/milestone_cmd.rs";
   verified_by "crates/frob/tests/it/milestone.rs::non_semver_version_is_refused_with_a_remedy";
 }
 impl system.records_milestone for * {
   in node frob;
-  handler = "crates/frob/src/milestone_cmd.rs";
+  handler "crates/frob/src/milestone_cmd.rs";
   verified_by "crates/frob/tests/it/milestone.rs::new_creates_the_milestone_with_unbound_criteria";
 }
 impl attester.binds_evidence for * {
   in node frob;
-  cli milestone_attest = "crates/frob/src/milestone_evidence_cmd.rs";
+  cli milestone_attest "crates/frob/src/milestone_evidence_cmd.rs";
   verified_by "crates/frob/tests/it/attestation.rs::the_binary_refuses_without_a_terminal_and_with_an_agent_marker_writing_nothing";
 }
 impl system.binds_attestation for * {
   in node frob;
-  handler = "crates/frob/src/milestone_evidence_cmd.rs";
+  handler "crates/frob/src/milestone_evidence_cmd.rs";
   verified_by "crates/frob/tests/it/attestation.rs::an_attester_at_a_terminal_binds_a_milestone_criterion_and_show_marks_it";
 }
 impl developer.runs_doctor_fix for * {
   in node frob;
-  cli doctor_fix = "crates/frob/src/ticket/doctor_cmd.rs";
+  cli doctor_fix "crates/frob/src/ticket/doctor_cmd.rs";
   verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
 }
 impl system.scrubs_ledger for * {
   in node frob;
-  handler = "crates/frob/src/ticket/doctor_cmd.rs";
+  handler "crates/frob/src/ticket/doctor_cmd.rs";
   verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
 }

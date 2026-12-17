@@ -132,14 +132,14 @@ Which store a call touches comes from the grant the use is judged under (`may st
 User decision. A capability use the checker cannot decide (an unresolvable dynamic call, a language with no detector, an argument past the fold budget, an owner that is not certain) is an **Error by default for every atom and every trust level**: **CAP008 `cap-undecided`**. Today it is a non-gating CAP001 note for `trusted` nodes (capabilities.md 4.4), and the "Warn by default" finding planned there is superseded. It passes only by:
 
 - a **grant that covers it** with the undecided slot left open (`may process.spawn at "tools/run.py::dispatch" because="..."`): the author takes the whole slot on purpose; or
-- an **`accept CAP008 reason=CODE atom=... at=... owner=ID until=DATE because="..."`**: `reason=` names the Unresolved reason it parks, and without it the accept parks nothing (EXC016). It needs a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4); `owner` is who carries the debt, not who approves it. An unapproved or widened one is CAP005, an expired one CAP007.
+- an **`accept CAP008 for ... reason=CODE at=... owner=ID until=DATE because="..."`**: `reason=` names the Unresolved reason it parks, and without it the accept parks nothing (EXC016). It needs a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4); `owner` is who carries the debt, not who approves it. An unapproved or widened one is CAP005, an expired one CAP007.
 
 The same rule governs the properties: an undecided verdict never passes by default. It is the "undecided" verdict of section 1, discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier (`accept PLAN006 reason=CODE ...`). An `accept` with no `reason=` code never parks an Unresolved finding (EXC016), and under a critical obligation no `accept` discharges an undecided verdict (CP 8).
 
 ## 5. Acceptance and end-to-end are different, and statically distinguishable
 
 - An **end-to-end (system) test** enters the scenario through an **internal** entry: it calls the unit bound by the first step's impl, or names an internal route, and reaches the later impl.
-- An **acceptance test** drives the **actor's real affordance**: the page route of a `page` reachable from an `entry`, the public route of an `api` realization, or the command of a `cli` realization, for the first step of a scenario that realizes the goal, and it calls **no** impl unit directly.
+- An **acceptance test** drives the **actor's real affordance**: the page route of a `page` reachable from an `entry`, the public route of an `api` realization, or the command of a `cli` realization, for the first step of a scenario that satisfies the goal, and it calls **no** impl unit directly.
 
 The static check distinguishes them by what matched the entry: a direct call or internal name is `system`; an affordance literal with no direct call into the system is `acceptance`. So there are four reach levels, `component < subsystem < system < acceptance`, and `acceptance` is the reach level of `customer_test_plan`: a goal under a goal and a `requirement_spec` artifact are owed an acceptance-level item; a `requirements`-level owner (a goal under an actor) still takes the state of what is under it. As with all literal matching, this part is a declared convention, not derived.
 
@@ -218,14 +218,14 @@ step system.sends_payout      : { ok, rejected, timeout } idempotent within 5 s;
 step system.records_settlement idempotent atomic;
 step system.posts_interest    idempotent atomic;
 step system.shows_result;
-scenario statement realizes customer.view_statement {
+scenario statement satisfies customer.view_statement {
   customer.opens_statement -> system.reads_statement => { ok => system.shows_result -> end ok;  no_account => end err(no_account); }
   verified_by "tests/acceptance/statement.spec.ts::[shows the last ten entries]";
 }
-scenario deposit realizes teller.deposit {
+scenario deposit satisfies teller.deposit {
   teller.enters_deposit -> system.posts_deposit => { ok => system.shows_result -> end ok;  no_account => end err(no_account); }
 }
-scenario transfer realizes customer.transfer {
+scenario transfer satisfies customer.transfer {
   customer.requests_transfer -> system.moves_funds => {
     ok => system.shows_result -> end ok;
     insufficient => end err(insufficient);
@@ -236,7 +236,7 @@ scenario transfer realizes customer.transfer {
   verified_by "tests/e2e/test_transfer.py::test_overdraft_is_refused" for system.moves_funds.insufficient;
   verified_by "tests/e2e/test_transfer_prop.py::test_never_negative" for system.moves_funds.insufficient;
 }
-scenario withdraw realizes customer.withdraw {
+scenario withdraw satisfies customer.withdraw {
   on_fault propagate;
   customer.requests_withdrawal -> system.debits => {
     ok => system.sends_payout => {
@@ -247,37 +247,37 @@ scenario withdraw realizes customer.withdraw {
     insufficient => end err(insufficient);                                           // the overdraft refusal
   }
 }
-scenario settlement realizes payment_network.settle { payment_network.notifies -> system.records_settlement -> end ok; }
-scenario nightly_interest realizes nightly.post_interest {
+scenario settlement satisfies payment_network.settle { payment_network.notifies -> system.records_settlement -> end ok; }
+scenario nightly_interest satisfies nightly.post_interest {
   on_fault retry max 2 else propagate;
   nightly.fires -> system.posts_interest -> end ok;
 }
-page login         { entry;  ui = "web/src/pages/Login.tsx::Login"; }
-page accounts      { from login;  ui = "web/src/pages/Accounts.tsx::Accounts"; }
-page transfer_form { from accounts;  ui = "web/src/pages/Transfer.tsx::TransferForm"; }
-impl customer.requests_transfer for transfer { on page transfer_form;  ui submit = "web/src/pages/Transfer.tsx::submit"; }
+page login         { entry;  ui "web/src/pages/Login.tsx::Login"; }
+page accounts      { from login;  ui "web/src/pages/Accounts.tsx::Accounts"; }
+page transfer_form { from accounts;  ui "web/src/pages/Transfer.tsx::TransferForm"; }
+impl customer.requests_transfer for transfer { on page transfer_form;  ui submit "web/src/pages/Transfer.tsx::submit"; }
 impl system.moves_funds for * {
-  handler = "api/ledger/transfer.py::move_funds";  in node api;
+  handler "api/ledger/transfer.py::move_funds";  in node api;
   verified_by "tests/unit/test_transfer.py::test_moves";
   verified_by "tests/unit/test_transfer.py::test_same_transfer_id_twice" for idempotent;
   verified_by "tests/unit/test_transfer_prop.py::test_replay_any_transfer" for idempotent;
 }
 impl system.debits for withdraw {
-  handler = "api/ledger/withdraw.py::debit";  in node api;
+  handler "api/ledger/withdraw.py::debit";  in node api;
   verified_by "tests/unit/test_withdraw.py::test_debit";
   verified_by "tests/unit/test_withdraw.py::test_debit_then_refund_restores_balance" for compensate;
 }
-impl system.refunds for withdraw { handler = "api/ledger/withdraw.py::refund";  in node api;  verified_by "tests/unit/test_withdraw.py::test_refund"; }
+impl system.refunds for withdraw { handler "api/ledger/withdraw.py::refund";  in node api;  verified_by "tests/unit/test_withdraw.py::test_refund"; }
 impl system.sends_payout for withdraw {
-  handler = "api/payout.py::send";  in node api;
+  handler "api/payout.py::send";  in node api;
   verified_by "tests/unit/test_payout.py::test_send";
   verified_by "tests/unit/test_payout.py::test_slow_network_yields_timeout" for within;
   verified_by "tests/unit/test_payout.py::test_same_payout_key_twice" for idempotent;
   verified_by "tests/unit/test_payout_prop.py::test_replay_any_payout" for idempotent;
 }
-impl nightly.fires for nightly_interest { handler = "jobs/schedule.py::nightly"; }
+impl nightly.fires for nightly_interest { handler "jobs/schedule.py::nightly"; }
 impl system.posts_interest for nightly_interest {
-  handler = "jobs/interest.py::post_interest";  in node jobs;
+  handler "jobs/interest.py::post_interest";  in node jobs;
   verified_by "tests/unit/test_interest.py::test_posts_once_per_day";
   verified_by "tests/unit/test_interest.py::test_crash_mid_batch_posts_nothing" for atomic;
 }

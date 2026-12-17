@@ -47,7 +47,7 @@ each failed condition names its rule (section 16).
   satisfied (it rolls up with the join, 12.8), so its unrealized
   alternatives carry no obligation (neither PLAN001 nor PLAN005); a group
   with none realized is PLAN018 (D173).
-- A scenario that realizes a goal with children covers the whole subtree
+- A scenario that satisfies a goal with children covers the whole subtree
   like a binding `PlaceOrder(_)`; it hides a refinement added later, so it
   is PLAN002 (Warn), for the same reason as the `_` arm (MDL028).
 

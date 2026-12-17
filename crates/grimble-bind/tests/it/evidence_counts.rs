@@ -10,7 +10,7 @@ use grimble_model::ModelFiles;
 /// A scenario that cites `cited` as its evidence, over `files` written under a temp root.
 fn bind(cited: &str, files: &[(&str, &str)]) -> Binding {
     let src = format!(
-        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  scenario sc realizes customer.buy {{\n    customer.lands -> end ok;\n    verified_by \"{cited}\";\n  }}\n}}\n"
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> end ok;\n    verified_by \"{cited}\";\n  }}\n}}\n"
     );
     bind_src(src, files)
 }

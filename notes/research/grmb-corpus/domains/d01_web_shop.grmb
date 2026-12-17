@@ -32,7 +32,7 @@ goal customer.place_order { guest; account; }
 step customer.submits_cart;
 step customer.pays : { ok, declined, timeout };
 step system.confirms_order;
-scenario checkout realizes customer.place_order.guest, customer.place_order.account {
+scenario checkout satisfies customer.place_order.guest, customer.place_order.account {
   customer.submits_cart -> customer.pays => {
     ok => system.confirms_order -> end ok;
     declined => retry max 3;
@@ -42,9 +42,9 @@ scenario checkout realizes customer.place_order.guest, customer.place_order.acco
 }
 impl customer.pays for checkout {
   chain {
-    ui pay_button = "src/Pay.tsx::PayButton";
-    route pay_route = "POST /orders/{id}/pay";
-    call charge = "payments/client.py::charge" {
+    ui pay_button "src/Pay.tsx::PayButton";
+    route pay_route "POST /orders/{id}/pay";
+    call charge "payments/client.py::charge" {
       PaymentDeclined, 402 => declined;
       TimeoutError => timeout;
     }

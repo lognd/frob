@@ -126,7 +126,7 @@ fn critical_repo() -> tempfile::TempDir {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  scenario sc realizes customer.buy {\n    customer.lands -> end ok;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n  impl customer.lands for sc {\n    ui = \"app.py::run\";\n    critical;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n}\n",
+        "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  scenario sc satisfies customer.buy {\n    customer.lands -> end ok;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n  impl customer.lands for sc {\n    ui \"app.py::run\";\n    critical;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n}\n",
     );
     write(dir.path(), "app.py", "def run(n):\n    return n\n");
     write(

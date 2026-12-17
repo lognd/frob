@@ -18,11 +18,11 @@ system s {
   step system.confirm;
   step system.flaky : { ok, bad };
 
-  scenario inner realizes customer.buy {
+  scenario inner satisfies customer.buy {
     customer.lands -> end ok;
   }
 
-  scenario checkout realizes customer.buy fails with { out_of_stock, timeout } {
+  scenario checkout satisfies customer.buy fails with { out_of_stock, timeout } {
     include inner
       -> system.reserve
       -!> customer.pays => {

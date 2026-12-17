@@ -85,7 +85,7 @@ hole (D180). It checks with PLAN015 (Warn; Error under a release
 profile) and TAINTS every dependent entity. `grimble status --sorry` lists
 the entities that transitively rest on a sorry, like Lean `#print axioms`.
 
-A WHOLE-BODY `sorry` (`scenario s realizes g sorry;`, `impl x for s
+A WHOLE-BODY `sorry` (`scenario s satisfies g sorry;`, `impl x for s
 sorry;`) stands for the body (D189): it satisfies the body's
 required-clause rules (MDL026, MDL029 and MDL031 do not fire on it; it
 has no trigger, so PLAN007 has no subject); the entity's design status is

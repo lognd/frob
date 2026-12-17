@@ -86,7 +86,7 @@ fn invoke_expression_is_certain_arbitrary_execution_no_accept_parks() {
         );
         let accepted = bind(
             src,
-            "accept CAP001 atom=\"code.eval\" at=\"src/a.ps1\" owner=reviewer until=2999-01-01 because=\"x\";",
+            "accept CAP001 for code.eval at \"src/a.ps1\" owner=reviewer until=2999-01-01 because=\"x\";",
         );
         assert!(
             !cap001(&accepted).is_empty(),

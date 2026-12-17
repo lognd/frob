@@ -47,7 +47,7 @@ system s {
   step u.go;
   non_goal cross_tenant;
 
-  scenario t realizes cross_tenant {
+  scenario t satisfies cross_tenant {
     u.go -> end ok;
   }
 }
@@ -83,7 +83,7 @@ system s {
   step u.go;
   non_goal cross_tenant;
 
-  scenario t realizes cross_tenant {
+  scenario t satisfies cross_tenant {
     u.go -> end ok;
   }
 }

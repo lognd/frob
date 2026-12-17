@@ -20,7 +20,7 @@ const FILE: &str = "crates/a/src/w.rs";
 
 fn at_model(at: &str, reason: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"crates/a/**\";\n  accept CAP001 atom=\"rng\" at=\"{at}\" {reason} owner=lognd until=2999-01-01 because=\"x\";\n}}\nnode b : trusted {{\n  owns \"crates/b/**\";\n  may rng because=\"x\";\n}}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"crates/a/**\";\n  accept CAP001 for rng at \"{at}\" {reason} owner=lognd until=2999-01-01 because=\"x\";\n}}\nnode b : trusted {{\n owns \"crates/b/**\";\n may rng because=\"x\";\n}}\n"
     )
 }
 

@@ -8,7 +8,7 @@ use grimble_model::parse::parse_file;
 
 const H: &str = "grimble = \"2\";\nmodule m;\n";
 
-const ARMS: &str = "system s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays : { ok, declined };\n  step system.confirm;\n  scenario chain_flow realizes customer.buy {\n    customer.pays => {\n      // frob:doc docs/x.md#arm\n      ok => system.confirm -> end ok;\n      declined => end ok;\n    }\n  }\n}\n";
+const ARMS: &str = "system s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays : { ok, declined };\n  step system.confirm;\n  scenario chain_flow satisfies customer.buy {\n    customer.pays => {\n      // frob:doc docs/x.md#arm\n      ok => system.confirm -> end ok;\n      declined => end ok;\n    }\n  }\n}\n";
 
 fn printed(body: &str) -> String {
     let src = format!("{H}{body}");

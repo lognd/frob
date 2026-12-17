@@ -9,7 +9,7 @@ use grimble_model::ModelFiles;
 
 const BASE: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/a/**\";\n}\nnode b : trusted {\n  owns \"src/b/**\";\n  may fs.write;\n";
 const PROVIDES: &str =
-    "  provides fs.write via \"src/b/store.rs::put\" because=\"the one writer\";\n";
+    "  offers fs.write via \"src/b/store.rs::put\" because=\"the one writer\";\n";
 
 fn bind_with(model_text: &str, files: &[(&str, &str)]) -> Binding {
     let dir = tempfile::tempdir().unwrap();

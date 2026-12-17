@@ -46,8 +46,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; }
 ```
 
 ### Clean case 2
@@ -60,8 +60,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
 
 ### Fires case 3
@@ -120,8 +120,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
 
 ## Examples
@@ -136,8 +136,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; }
 ```
 
 ### PLAN005 plan-unverified / Examples / Clean case 2 #2 (line 36) (clean)
@@ -150,8 +150,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
 
 ### PLAN005 plan-unverified / Examples / Fires case 3 #3 (line 52) (fire)
@@ -206,6 +206,6 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works"; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::asserts_nothing"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```

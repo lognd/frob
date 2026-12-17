@@ -1,4 +1,4 @@
-//! `ceiling LEVEL forbids ATOM, ...;` parses, formats to a fixed point and rejects malformed forms.
+//! `ceiling LEVEL { never uses ATOM, ...; }` parses, formats to a fixed point and rejects malformed forms.
 
 // frob:ticket 01M5XNNJMSCGPFS84V3PZQKTNC
 
@@ -6,7 +6,7 @@ use grimble_model::ast::{Atom, FileStatus, Item};
 use grimble_model::fmt::format_file;
 use grimble_model::parse::parse_file;
 
-const SRC: &str = "grimble = \"2\";\nmodule m;\n\nceiling  foreign forbids process.spawn,fs.write;\n\nnode a : foreign {\n  owns \"src/**\";\n}\n";
+const SRC: &str = "grimble = \"2\";\nmodule m;\n\nceiling  foreign { never uses process.spawn,fs.write; }\n\nnode a : foreign {\n  owns \"src/**\";\n}\n";
 
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
@@ -31,7 +31,7 @@ fn ceiling_item_parses_level_and_atoms() {
 fn ceiling_item_formats_to_a_fixed_point() {
     let once = format_file(&parse_file("m.grmb", SRC.as_bytes())).expect("formats");
     assert!(
-        once.contains("ceiling foreign forbids process.spawn, fs.write;"),
+        once.contains("ceiling foreign {\n  never uses process.spawn, fs.write;\n}"),
         "{once}"
     );
     let twice = format_file(&parse_file("m.grmb", once.as_bytes())).expect("formats");
@@ -41,7 +41,7 @@ fn ceiling_item_formats_to_a_fixed_point() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn ceiling_without_forbids_is_a_hole() {
-    let src = "grimble = \"2\";\nmodule m;\nceiling foreign fs.write;\n";
+    let src = "grimble = \"2\";\nmodule m;\nceiling foreign never uses fs.write;\n";
     let f = parse_file("m.grmb", src.as_bytes());
     assert!(f.is_damaged(), "{:?}", f.status);
 }

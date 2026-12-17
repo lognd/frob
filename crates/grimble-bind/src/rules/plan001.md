@@ -38,6 +38,6 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/lands.rs"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/e2e/sc.spec.ts"; }
+impl customer.lands for sc { handler "src/lib.rs::run"; verified_by "tests/lands.rs"; }
 ```

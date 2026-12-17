@@ -9,7 +9,7 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 //   prose-to-grmb authoring (open question G6)
 
-scenario checkout realizes customer.place_order {
+scenario checkout satisfies customer.place_order {
   customer.submits_cart -> customer.pays => {
     ok => system.confirms_order -> end ok;
     declined => retry max 3;

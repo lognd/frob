@@ -6,7 +6,7 @@
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
-const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/a/**\";\n  provides secret.declassify via \"src/a/redact.py::redact\" because=\"the redactor\";\n}\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/a/**\";\n  offers secret.declassify via \"src/a/redact.py::redact\" because=\"the redactor\";\n}\n";
 
 fn bind(files: &[(&str, &str)]) -> Binding {
     let dir = tempfile::tempdir().unwrap();

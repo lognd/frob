@@ -7,7 +7,7 @@ node b : trusted { clearance Secret;
 
 contract shared {
   shape "crates/gob-walk/src/lib.rs::WalkResult";
-  versioning scheme=semver current="0.1.0" compat=backward;
+  versioning(scheme=semver, current="0.1.0", compat=backward);
 }
 flow f1 : a writes b {
   sends Public contract shared;

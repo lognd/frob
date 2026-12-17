@@ -136,11 +136,11 @@ policy test_default {
 | Use in a test unit | Form | IA class and tier |
 |---|---|---|
 | spawn a known program: `git`, the crate's own binary (`env!("CARGO_BIN_EXE_frob")` resolves to the slot value `target:frob`) | `may process.spawn(program="git") profile=test because="...";`, `may process.spawn(program="target:frob") profile=test because="...";` | `grant-high` (IA 4), so an independent approver at the `human` tier, which IA decision 3 lets an independent reviewer principal satisfy |
-| spawn a program whose name is computed | `accept CAP001 atom="process.spawn" at="FILE::SYMBOL" reason=... ` with independent approval | `accept`, `review`; the packet shows the call site |
+| spawn a program whose name is computed | `accept CAP001 for process.spawn at "FILE::SYMBOL" reason=... ` with independent approval | `accept`, `review`; the packet shows the call site |
 | write or read outside temp (checked-in fixtures, a corpus) | `may fs.read(path="crates/grimble-bind/tests/corpus/**") profile=test because="...";` | `grant`, `dual` |
 | non-loopback network | `may net.connect(host="api.example.com") profile=test because="...";` | `grant-high` (an open host is never allowed in a test) |
 | a secret `env.read` | `may env.read(name="X_TOKEN") profile=test because="...";` | `grant-high` |
-| `unbounded-effect` | a site-pinned UC vouch (`accept CAP001 atom="unbounded-effect" at=... reason=...`) | `accept`, `review`; UC 6 rules apply unchanged |
+| `unbounded-effect` | a site-pinned UC vouch (`accept CAP001 for "unbounded-effect" at=... reason=...`) | `accept`, `review`; UC 6 rules apply unchanged |
 | arbitrary execution (CAP012) | none: no grant or accept is loaded (MDL038) | - |
 
 **CLI integration tests that spawn need vouches.** frob, grimble and crunk test their CLIs by running the built binary and `git` against a fixture repository. That is legitimate and stays. Each node that does it carries `process.spawn(program="target:NAME")` and `process.spawn(program="git")` grants with `profile=test`, approved once by an independent principal. Each grant is site-free (scope comes from the class, not from `at`), and it is reapproved when its fingerprint changes. A test that composes its argv from fixtures is fine. A test that hands a computed string to a shell is CAP012.

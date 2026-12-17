@@ -51,7 +51,7 @@ fn one_unowned_provider_among_many_provides_is_one_mdl008() {
     let lines: Vec<String> = (0..2000)
         .map(|i| {
             let via = if i == 1234 { "lib/x.rs" } else { "src/p1/x.rs" };
-            format!("  provides fs.write(\"d{i}/**\") via \"{via}\" because=\"w\";\n")
+            format!("  offers fs.write(\"d{i}/**\") via \"{via}\" because=\"w\";\n")
         })
         .collect();
     let body = format!("  owns \"src/p1/**\";\n{}", lines.concat());

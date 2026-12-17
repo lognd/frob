@@ -174,7 +174,7 @@ synthesized.
 
 ```
 node cli : trusted {
-  accept CAP001 atom="process.spawn" owner=lognd until=2027-01-31 because="docs/decisions/2026-10-02-bootstrap-path.md";
+  accept CAP001 for process.spawn owner=lognd until=2027-01-31 because="docs/decisions/2026-10-02-bootstrap-path.md";
   defer SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" because="producer lands next cycle" until=2026-12-01;
   hotfix SYS002 ticket="01J9QMA7R2K5W8Y1H3F6G9P4S0" because="split the tie before release";
 }

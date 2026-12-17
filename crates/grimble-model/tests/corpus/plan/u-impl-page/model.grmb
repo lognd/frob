@@ -6,17 +6,17 @@ system s {
   goal customer { attr dimension = action; buy; }
   step customer.pays;
   step system.total;
-  scenario checkout realizes customer.buy { customer.pays -> system.total -> end ok; }
+  scenario checkout satisfies customer.buy { customer.pays -> system.total -> end ok; }
 
   impl system.total for checkout {
-    handler = "api/orders.py::total";
+    handler "api/orders.py::total";
     in node backend;
     verified_by "tests/test_total.py";
   }
   impl customer.pays for * {
     on page order;
-    ui button = "src/Button.tsx::Button";
+    ui button "src/Button.tsx::Button";
   }
-  page home { entry; ui = "src/Home.tsx::Home"; }
-  page order { from home; ui = "src/Order.tsx::Order"; }
+  page home { entry; ui "src/Home.tsx::Home"; }
+  page order { from home; ui "src/Order.tsx::Order"; }
 }

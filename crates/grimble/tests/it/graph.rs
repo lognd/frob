@@ -141,7 +141,7 @@ fn an_impl_matching_nothing_is_one_sys004_and_an_unbound_impl_obligation() {
     write(
         dir.path(),
         "m.grmb",
-        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout realizes customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler = \"src/lib.rs::pay\"; }\n}\n",
+        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout satisfies customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler \"src/lib.rs::pay\"; }\n}\n",
     );
     write(dir.path(), "src/lib.rs", "pub fn other() {}\n");
     let (_, env, err) = grimble(dir.path(), &["check", "--json"]);
@@ -218,7 +218,7 @@ fn an_impl_matching_nothing_is_not_also_a_plan004_finding() {
     write(
         dir.path(),
         "m.grmb",
-        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout realizes customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler = \"src/lib.rs::pay\"; }\n}\n",
+        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout satisfies customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler \"src/lib.rs::pay\"; }\n}\n",
     );
     write(dir.path(), "src/lib.rs", "pub fn other() {}\n");
     let ids = check_rule_ids(dir.path());
@@ -274,24 +274,24 @@ fn each_new_plan_rule_fires_on_its_documented_example() {
         (
             "PLAN002",
             format!(
-                "{PLAN_BASE}goal customer.buy {{ attr dimension = path; card; cash; }}\nscenario sc realizes customer.buy {{ customer.lands -> end ok; }}\n"
+                "{PLAN_BASE}goal customer.buy {{ attr dimension = path; card; cash; }}\nscenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\n"
             ),
         ),
         (
             "PLAN007",
             format!(
-                "{PLAN_BASE}scenario sc realizes customer.buy {{ customer.lands -> end ok; }}\nimpl customer.lands for sc {{ handler = \"src/lib.rs::run\"; }}\n"
+                "{PLAN_BASE}scenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\nimpl customer.lands for sc {{ handler \"src/lib.rs::run\"; }}\n"
             ),
         ),
         (
             "PLAN008",
-            "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\npage home { ui = \"src/lib.rs::run\"; }\n"
+            "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\npage home { ui \"src/lib.rs::run\"; }\n"
                 .to_owned(),
         ),
         (
             "PLAN009",
             format!(
-                "{PLAN_BASE}scenario sc realizes customer.buy {{ customer.lands -> end ok; }}\nimpl customer.lands for sc {{ handler = \"src/lib.rs::run\"; in node b; }}\nnode a : trusted {{ owns \"src/**\"; }}\nnode b : trusted {{ owns \"b/**\"; }}\n"
+                "{PLAN_BASE}scenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\nimpl customer.lands for sc {{ handler \"src/lib.rs::run\"; in node b; }}\nnode a : trusted {{ owns \"src/**\"; }}\nnode b : trusted {{ owns \"b/**\"; }}\n"
             ),
         ),
         (
@@ -309,9 +309,9 @@ fn each_new_plan_rule_fires_on_its_documented_example() {
 // frob:tests crates/grimble-bind/src/plan.rs::findings
 #[test]
 fn a_timer_started_system_step_may_use_an_isr_but_a_human_started_one_may_not() {
-    let timed = "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\nactor tick : timer;\ngoal tick { attr dimension = action; sample; }\nstep tick.fires;\nstep system.read;\nscenario sc realizes tick.sample { tick.fires -> system.read -> end ok; }\nimpl system.read for sc { isr = \"src/lib.rs::run\"; }\n";
+    let timed = "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\nactor tick : timer;\ngoal tick { attr dimension = action; sample; }\nstep tick.fires;\nstep system.read;\nscenario sc satisfies tick.sample { tick.fires -> system.read -> end ok; }\nimpl system.read for sc { isr \"src/lib.rs::run\"; }\n";
     assert!(ids_of_model(timed).iter().all(|r| r != "PLAN007"));
-    let human = "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nstep system.read;\nscenario sc realizes customer.buy { customer.lands -> system.read -> end ok; }\nimpl system.read for sc { isr = \"src/lib.rs::run\"; }\n";
+    let human = "grimble = \"2\";\nmodule m;\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nstep system.read;\nscenario sc satisfies customer.buy { customer.lands -> system.read -> end ok; }\nimpl system.read for sc { isr \"src/lib.rs::run\"; }\n";
     assert!(ids_of_model(human).iter().any(|r| r == "PLAN007"));
 }
 
@@ -329,7 +329,7 @@ fn a_realization_binding_row_carries_its_kind_and_validates_against_the_schema()
     write(
         dir.path(),
         "m.grmb",
-        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout realizes customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler = \"src/lib.rs::pay\"; }\n}\n",
+        "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.pays;\n  scenario checkout satisfies customer.buy { customer.pays -> end ok; }\n  impl customer.pays for checkout { handler \"src/lib.rs::pay\"; }\n}\n",
     );
     write(dir.path(), "src/lib.rs", "pub fn pay() {}\n");
     let (_, env, err) = grimble(dir.path(), &["check", "--json"]);
@@ -361,7 +361,7 @@ fn plan006_fires_for_an_uncovered_pair_and_is_silenced_by_a_covering_verified_by
         // Declared inside the system block: the scenario error index keys top-level items by the
         // file's adopting system, so a top-level scenario never receives its collected pairs.
         let text = format!(
-            "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.flaky : {{ ok, bad }};\n  scenario sc realizes customer.buy fails with {{ bad }} {{\n    {ev}customer.lands -> system.flaky -!> end ok;\n  }}\n}}\n"
+            "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.flaky : {{ ok, bad }};\n  scenario sc satisfies customer.buy fails with {{ bad }} {{\n    {ev}customer.lands -> system.flaky -!> end ok;\n  }}\n}}\n"
         );
         write(dir.path(), "m.grmb", &text);
         write(
@@ -510,7 +510,7 @@ fn graph_statuses(evidence: &str) -> (Value, Value) {
         "[grimble]\nmodels = [\"m.grmb\"]\n",
     );
     let text = format!(
-        "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.pays;\n  scenario checkout realizes customer.buy {{ customer.pays -> end ok; {evidence} }}\n  impl customer.pays for checkout {{ handler = \"src/lib.rs::pay\"; {evidence} }}\n}}\n"
+        "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.pays;\n  scenario checkout satisfies customer.buy {{ customer.pays -> end ok; {evidence} }}\n  impl customer.pays for checkout {{ handler \"src/lib.rs::pay\"; {evidence} }}\n}}\n"
     );
     write(dir.path(), "m.grmb", &text);
     write(

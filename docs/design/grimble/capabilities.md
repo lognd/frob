@@ -257,7 +257,7 @@ may net.connect(host="api.stripe.com", port=443, scheme="https") at "src/payment
 node store : trusted {
   owns "src/store/**";
   may fs(read, write, create)("data/**") at "src/store/fs.rs::Store.*";
-  provides fs.write("data/**") via "src/store/fs.rs::Store.put";
+  offers fs.write("data/**") via "src/store/fs.rs::Store.put";
 }
 node api : authenticated {
   owns "src/api/**";
@@ -395,7 +395,7 @@ A taint is Clean only on complete evidence. A flow-insensitive Violation is repo
 ## 10. Exceptions with expiry
 
 ```
-accept CAP001 on api atom="fs.read" at "src/api/legacy.rs::load_cfg"
+accept CAP001 on api for fs.read at "src/api/legacy.rs::load_cfg"
        owner=lognd until=2026-12-31 because="moves to config service in ~XXXX";
 ```
 

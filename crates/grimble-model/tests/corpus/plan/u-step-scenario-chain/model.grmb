@@ -10,11 +10,11 @@ system s {
   step system.reserve : { ok, out_of_stock };
   step system.confirm;
 
-  scenario inner realizes customer.buy {
+  scenario inner satisfies customer.buy {
     customer.lands -> end ok;
   }
 
-  scenario checkout realizes customer.buy fails with { out_of_stock, timeout } {
+  scenario checkout satisfies customer.buy fails with { out_of_stock, timeout } {
     include inner
       -> system.reserve
       -!> customer.pays => {

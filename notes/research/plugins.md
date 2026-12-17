@@ -548,7 +548,7 @@ function: a deliberately MINIMAL protocol: the module exports plain functions
 taking and returning byte buffers (integers for lengths, host-provided
 `wasm_minimal_protocol_send_result_to_host` and `write_args_to_buffer`
 imports) so any language can implement it; the `wasm-minimal-protocol` crate
-provides the Rust macro [verify]. Interpreted with `wasmi`, an interpreter, not
+offers the Rust macro [verify]. Interpreted with `wasmi`, an interpreter, not
 a JIT (Typst chose a pure-Rust interpreter for portability, WebAssembly-in-wasm
 build, and small attack surface) [verify]. Sandbox: no WASI imports at all;
 pure computation. Lessons: (1) an absurdly small ABI (bytes in, bytes out)

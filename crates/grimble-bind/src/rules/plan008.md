@@ -24,7 +24,7 @@ grimble = "2";
 module m;
 
 system s { title "S"; }
-page home { ui = "src/lib.rs::run"; }
+page home { ui "src/lib.rs::run"; }
 ```
 
 ### Clean case 2
@@ -34,6 +34,6 @@ grimble = "2";
 module m;
 
 system s { title "S"; }
-page home { entry; ui = "src/lib.rs::run"; }
-page cart { from home; ui = "src/lib.rs::run"; }
+page home { entry; ui "src/lib.rs::run"; }
+page cart { from home; ui "src/lib.rs::run"; }
 ```

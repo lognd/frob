@@ -40,5 +40,5 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```

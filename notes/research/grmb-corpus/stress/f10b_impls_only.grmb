@@ -8,5 +8,5 @@
 //   verified_by); no MDL error; check passes (law 2, grmb-spec 12.9)
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
-impl system.x for * { handler = "src/x.py::x"; }
-impl system.y for * { handler = "src/y.py::y"; }
+impl system.x for * { handler "src/x.py::x"; }
+impl system.y for * { handler "src/y.py::y"; }

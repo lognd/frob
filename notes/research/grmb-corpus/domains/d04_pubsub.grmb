@@ -31,7 +31,7 @@ actor clerk : human;
 goal clerk { ship; }
 step clerk.ships;
 step system.publish : open { ok, broker_down };
-scenario ship_order realizes clerk.ship {
+scenario ship_order satisfies clerk.ship {
   clerk.ships -> system.publish => {
     ok => end ok;
     broker_down => retry max 3;
@@ -41,8 +41,8 @@ scenario ship_order realizes clerk.ship {
 }
 impl system.publish for ship_order {
   chain {
-    call pub = "producer/pub.py::publish";
-    topic t = "orders.shipped";
-    handler h = "consumer/handlers.py::on_shipped";
+    call pub "producer/pub.py::publish";
+    topic t "orders.shipped";
+    handler h "consumer/handlers.py::on_shipped";
   }
 }

@@ -47,7 +47,7 @@ actor customer : human;
 goal customer { attr dimension = action; buy; }
 goal customer.buy { attr dimension = path; card; cash; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```
 
 ### Clean case 2
@@ -61,7 +61,7 @@ actor customer : human;
 goal customer { attr dimension = action; buy; }
 goal customer.buy { attr dimension = path; card; cash; }
 step customer.lands;
-scenario sc realizes customer.buy.card, customer.buy.cash { customer.lands -> end ok; }
+scenario sc satisfies customer.buy.card, customer.buy.cash { customer.lands -> end ok; }
 ```
 
 ## Examples
@@ -77,7 +77,7 @@ actor customer : human;
 goal customer { attr dimension = action; buy; }
 goal customer.buy { attr dimension = path; card; cash; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
 ```
 
 ### PLAN002 plan-coarse-realization / Examples / Clean case 2 #2 (line 36) (clean)
@@ -91,5 +91,5 @@ actor customer : human;
 goal customer { attr dimension = action; buy; }
 goal customer.buy { attr dimension = path; card; cash; }
 step customer.lands;
-scenario sc realizes customer.buy.card, customer.buy.cash { customer.lands -> end ok; }
+scenario sc satisfies customer.buy.card, customer.buy.cash { customer.lands -> end ok; }
 ```

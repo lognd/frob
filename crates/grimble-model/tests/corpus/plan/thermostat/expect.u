@@ -1,61 +1,61 @@
 === fw/thermostat.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..1944 symref=fw/thermostat.grmb
+decl:unit kind=module role=declaration @0..1937 symref=fw/thermostat.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..26
     exp:lit kind=ident "fw" @23..25
-  exp:group unordered @0..1944
-    decl:unit kind=flow role=declaration name=f_adc_core @1782..1835 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
-      exp:apply kind=writes @1800..1815 facet=sig
-        use:ref "adc" @1800..1803
-        use:ref "core" @1811..1815
-      decl:attr name=sends @1818..1833 anchor=flow/f_adc_core/sends[0] facet=sig
-        use:ref "Internal" @1824..1832
-    decl:unit kind=flow role=declaration name=f_core_adc @1836..1889 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
-      exp:apply kind=writes @1854..1869 facet=sig
-        use:ref "core" @1854..1858
-        use:ref "adc" @1866..1869
-      decl:attr name=sends @1872..1887 anchor=flow/f_core_adc/sends[0] facet=sig
-        use:ref "Internal" @1878..1886
-    decl:unit kind=flow role=declaration name=f_core_hal @1890..1943 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
-      exp:apply kind=writes @1908..1923 facet=sig
-        use:ref "core" @1908..1912
-        use:ref "hal" @1920..1923
-      decl:attr name=sends @1926..1941 anchor=flow/f_core_hal/sends[0] facet=sig
-        use:ref "Internal" @1932..1940
-    decl:unit kind=node role=declaration name=adc @1561..1623 anchor=node/adc symref=fw/thermostat.grmb::adc
-      decl:attr name=trust @1573..1580 facet=sig
-        use:ref "trusted" @1573..1580
-      exp:group unordered @1561..1623
-        decl:attr name=clearance @1583..1600 anchor=node/adc/clearance[0]
-          use:ref "Secret" @1593..1599
-        decl:attr name=owns @1601..1621 anchor=node/adc/owns[0]
-          exp:apply kind=select @1606..1620
-            exp:lit kind=glob "fw/src/adc.c" @1606..1620
-    decl:unit kind=node role=declaration name=core @1624..1714 anchor=node/core symref=fw/thermostat.grmb::core
-      decl:attr name=trust @1636..1643 facet=sig
-        use:ref "trusted" @1636..1643
-      exp:group unordered @1624..1714
-        decl:attr name=clearance @1646..1663 anchor=node/core/clearance[0]
-          use:ref "Secret" @1656..1662
-        decl:attr name=owns @1664..1689 anchor=node/core/owns[0]
-          exp:apply kind=select @1669..1688
-            exp:lit kind=glob "fw/src/control.rs" @1669..1688
-        decl:attr name=owns @1690..1712 anchor=node/core/owns[1]
-          exp:apply kind=select @1695..1711
-            exp:lit kind=glob "fw/src/timer.c" @1695..1711
-    decl:unit kind=node role=declaration name=hal @1715..1781 anchor=node/hal symref=fw/thermostat.grmb::hal
-      decl:attr name=trust @1727..1734 facet=sig
-        use:ref "trusted" @1727..1734
-      exp:group unordered @1715..1781
-        decl:attr name=clearance @1737..1754 anchor=node/hal/clearance[0]
-          use:ref "Secret" @1747..1753
-        decl:attr name=owns @1755..1779 anchor=node/hal/owns[0]
-          exp:apply kind=select @1760..1778
-            exp:lit kind=glob "fw/src/heater.rs" @1760..1778
-    decl:unit kind=system role=declaration name=thermostat @50..1559 anchor=system/thermostat symref=fw/thermostat.grmb::thermostat
-      exp:group unordered @50..1559
+  exp:group unordered @0..1937
+    decl:unit kind=flow role=declaration name=f_adc_core @1775..1828 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
+      exp:apply kind=writes @1793..1808 facet=sig
+        use:ref "adc" @1793..1796
+        use:ref "core" @1804..1808
+      decl:attr name=sends @1811..1826 anchor=flow/f_adc_core/sends[0] facet=sig
+        use:ref "Internal" @1817..1825
+    decl:unit kind=flow role=declaration name=f_core_adc @1829..1882 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
+      exp:apply kind=writes @1847..1862 facet=sig
+        use:ref "core" @1847..1851
+        use:ref "adc" @1859..1862
+      decl:attr name=sends @1865..1880 anchor=flow/f_core_adc/sends[0] facet=sig
+        use:ref "Internal" @1871..1879
+    decl:unit kind=flow role=declaration name=f_core_hal @1883..1936 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
+      exp:apply kind=writes @1901..1916 facet=sig
+        use:ref "core" @1901..1905
+        use:ref "hal" @1913..1916
+      decl:attr name=sends @1919..1934 anchor=flow/f_core_hal/sends[0] facet=sig
+        use:ref "Internal" @1925..1933
+    decl:unit kind=node role=declaration name=adc @1554..1616 anchor=node/adc symref=fw/thermostat.grmb::adc
+      decl:attr name=trust @1566..1573 facet=sig
+        use:ref "trusted" @1566..1573
+      exp:group unordered @1554..1616
+        decl:attr name=clearance @1576..1593 anchor=node/adc/clearance[0]
+          use:ref "Secret" @1586..1592
+        decl:attr name=owns @1594..1614 anchor=node/adc/owns[0]
+          exp:apply kind=select @1599..1613
+            exp:lit kind=glob "fw/src/adc.c" @1599..1613
+    decl:unit kind=node role=declaration name=core @1617..1707 anchor=node/core symref=fw/thermostat.grmb::core
+      decl:attr name=trust @1629..1636 facet=sig
+        use:ref "trusted" @1629..1636
+      exp:group unordered @1617..1707
+        decl:attr name=clearance @1639..1656 anchor=node/core/clearance[0]
+          use:ref "Secret" @1649..1655
+        decl:attr name=owns @1657..1682 anchor=node/core/owns[0]
+          exp:apply kind=select @1662..1681
+            exp:lit kind=glob "fw/src/control.rs" @1662..1681
+        decl:attr name=owns @1683..1705 anchor=node/core/owns[1]
+          exp:apply kind=select @1688..1704
+            exp:lit kind=glob "fw/src/timer.c" @1688..1704
+    decl:unit kind=node role=declaration name=hal @1708..1774 anchor=node/hal symref=fw/thermostat.grmb::hal
+      decl:attr name=trust @1720..1727 facet=sig
+        use:ref "trusted" @1720..1727
+      exp:group unordered @1708..1774
+        decl:attr name=clearance @1730..1747 anchor=node/hal/clearance[0]
+          use:ref "Secret" @1740..1746
+        decl:attr name=owns @1748..1772 anchor=node/hal/owns[0]
+          exp:apply kind=select @1753..1771
+            exp:lit kind=glob "fw/src/heater.rs" @1753..1771
+    decl:unit kind=system role=declaration name=thermostat @50..1552 anchor=system/thermostat symref=fw/thermostat.grmb::thermostat
+      exp:group unordered @50..1552
         decl:unit kind=actor role=declaration name=temp_sensor @94..137 anchor=actor/thermostat.temp_sensor symref=fw/thermostat.grmb::thermostat.temp_sensor
           decl:attr name=kind @114..120 facet=sig
             use:ref "device" @114..120
@@ -79,110 +79,110 @@ decl:unit kind=module role=declaration @0..1944 symref=fw/thermostat.grmb
             decl:unit kind=goal role=declaration name=set_target @263..274 anchor=goal/thermostat.user.set_target symref=fw/thermostat.grmb::thermostat.user.set_target
           decl:attr name=attr:dimension @255..261
             exp:lit kind=ident "action" @255..261
-        decl:unit kind=impl role=declaration name=_.temp_sensor.signals_sample @1195..1274 anchor=impl/thermostat._.temp_sensor.signals_sample symref=fw/thermostat.grmb::thermostat._.temp_sensor.signals_sample
-          exp:apply kind=realize @1195..1274 facet=sig
-            use:ref "temp_sensor.signals_sample" @1200..1226
-            exp:lit kind=any "*" @1231..1232
-          exp:group unordered @1195..1274
-            decl:attr name=realization @1235..1272 anchor=impl/thermostat._.temp_sensor.signals_sample/realization[0]
-              exp:group unordered @1235..1272
-                exp:apply kind=select @1241..1271
-                  exp:lit kind=glob "fw/src/adc.c::ADC_IRQHandler" @1241..1271
-                use:ref "isr" @1235..1238
-        decl:unit kind=impl role=declaration name=_.tick.fires @1112..1192 anchor=impl/thermostat._.tick.fires symref=fw/thermostat.grmb::thermostat._.tick.fires
-          exp:apply kind=realize @1112..1192 facet=sig
-            use:ref "tick.fires" @1117..1127
-            exp:lit kind=any "*" @1132..1133
-          exp:group unordered @1112..1192
-            decl:attr name=in_node @1177..1190 anchor=impl/thermostat._.tick.fires/in_node[0]
-              use:ref "core" @1185..1189
-            decl:attr name=realization @1136..1176 anchor=impl/thermostat._.tick.fires/realization[0]
-              exp:group unordered @1136..1176
-                exp:apply kind=select @1142..1175
-                  exp:lit kind=glob "fw/src/timer.c::TIM2_IRQHandler" @1142..1175
-                use:ref "isr" @1136..1139
-        decl:unit kind=impl role=declaration name=control_loop.system.computes_duty @1277..1439 anchor=impl/thermostat.control_loop.system.computes_duty symref=fw/thermostat.grmb::thermostat.control_loop.system.computes_duty
-          exp:apply kind=realize @1277..1439 facet=sig
-            use:ref "system.computes_duty" @1282..1302
-            use:ref "control_loop" @1307..1319
-          exp:group unordered @1277..1439
-            decl:attr name=in_node @1375..1388 anchor=impl/thermostat.control_loop.system.computes_duty/in_node[0]
-              use:ref "core" @1383..1387
-            decl:attr name=realization @1326..1370 anchor=impl/thermostat.control_loop.system.computes_duty/realization[0]
-              exp:group unordered @1326..1370
-                exp:apply kind=select @1336..1369
-                  exp:lit kind=glob "fw/src/control.rs::compute_duty" @1336..1369
-                use:ref "handler" @1326..1333
-            decl:attr name=verified_by @1393..1435 anchor=impl/thermostat.control_loop.system.computes_duty/verified_by[0]
-              exp:apply kind=select @1405..1434
-                exp:lit kind=glob "fw/tests/control.rs::duty_*" @1405..1434
-        decl:unit kind=impl role=declaration name=control_loop.system.drives_heater @1442..1557 anchor=impl/thermostat.control_loop.system.drives_heater symref=fw/thermostat.grmb::thermostat.control_loop.system.drives_heater
-          exp:apply kind=realize @1442..1557 facet=sig
-            use:ref "system.drives_heater" @1447..1467
-            use:ref "control_loop" @1472..1484
-          exp:group unordered @1442..1557
-            decl:attr name=in_node @1541..1553 anchor=impl/thermostat.control_loop.system.drives_heater/in_node[0]
-              use:ref "hal" @1549..1552
-            decl:attr name=realization @1491..1536 anchor=impl/thermostat.control_loop.system.drives_heater/realization[0]
-              exp:group unordered @1491..1536
-                exp:apply kind=select @1500..1535
-                  exp:lit kind=glob "fw/src/heater.rs::Heater.set_duty" @1500..1535
-                use:ref "driver" @1491..1497
-        decl:unit kind=scenario role=declaration name=control_loop @503..1108 anchor=scenario/thermostat.control_loop symref=fw/thermostat.grmb::thermostat.control_loop
-          exp:apply kind=realizes @503..1108 facet=sig
-            use:ref "tick.control_loop" @534..551
-          decl:attr name=fails @503..1108 facet=sig
-            exp:group unordered @503..1108
-              exp:lit kind=ident "overcurrent" @565..576
-          exp:group unordered @503..1108
-            decl:attr name=chain @585..795 anchor=scenario/thermostat.control_loop/chain
-              exp:group sequence @585..795
-                exp:apply kind=seq @585..795
-                  use:ref "tick.fires" @585..595
-                  exp:apply kind=try @585..795
-                    use:ref "temp_sensor.signals_sample" @605..631
-                    exp:apply kind=seq @585..795
-                      use:ref "system.computes_duty" @642..662
-                      exp:apply kind=match @672..692
-                        use:ref "system.drives_heater" @672..692
-                        exp:group unordered @672..692
-                          exp:apply kind=arm @706..718
-                            exp:lit kind=ident "ok" @706..708
-                            exp:apply kind=end @712..718
-                              exp:lit kind=ident "ok" @712..718
-                          exp:apply kind=arm @728..786
-                            exp:lit kind=ident "overcurrent" @728..739
-                            exp:apply kind=seq @743..786
-                              use:ref "system.trips_safety" @743..762
-                              exp:apply kind=end @774..785
-                                exp:apply kind=err @774..785
-                                  exp:lit kind=ident "overcurrent" @774..785
-            decl:attr name=handle @800..962 anchor=scenario/thermostat.control_loop/handle
-              exp:group unordered @800..962
-                exp:apply kind=arm @815..904
-                  exp:lit kind=ident "crc_error" @815..824
-                  exp:apply kind=retry @828..904
-                    use:ref "temp_sensor.signals_sample" @834..860
-                    exp:lit kind=number "2" @865..866
-                    exp:apply kind=seq @872..904
-                      use:ref "system.holds_last_duty" @872..894
-                      exp:apply kind=end @898..904
-                        exp:lit kind=ident "ok" @898..904
-                exp:apply kind=arm @912..955
-                  exp:lit kind=ident "timeout" @912..919
-                  exp:apply kind=seq @923..955
-                    use:ref "system.holds_last_duty" @923..945
-                    exp:apply kind=end @949..955
-                      exp:lit kind=ident "ok" @949..955
-            decl:attr name=verified_by @967..1009 anchor=scenario/thermostat.control_loop/verified_by[0]
-              exp:apply kind=select @979..1008
-                exp:lit kind=glob "fw/tests/control.rs::loop_*" @979..1008
-            decl:attr name=verified_by @1014..1104 anchor=scenario/thermostat.control_loop/verified_by[1]
-              exp:apply kind=select @1026..1066
-                exp:lit kind=glob "fw/tests/control.rs::overcurrent_trips" @1026..1066
-              exp:apply kind=arm_ref @1071..1103
-                use:ref "system.drives_heater" @1071..1103
-                exp:lit kind=ident "overcurrent" @1071..1103
+        decl:unit kind=impl role=declaration name=_.temp_sensor.signals_sample @1194..1271 anchor=impl/thermostat._.temp_sensor.signals_sample symref=fw/thermostat.grmb::thermostat._.temp_sensor.signals_sample
+          exp:apply kind=realize @1194..1271 facet=sig
+            use:ref "temp_sensor.signals_sample" @1199..1225
+            exp:lit kind=any "*" @1230..1231
+          exp:group unordered @1194..1271
+            decl:attr name=realization @1234..1269 anchor=impl/thermostat._.temp_sensor.signals_sample/realization[0]
+              exp:group unordered @1234..1269
+                exp:apply kind=select @1238..1268
+                  exp:lit kind=glob "fw/src/adc.c::ADC_IRQHandler" @1238..1268
+                use:ref "isr" @1234..1237
+        decl:unit kind=impl role=declaration name=_.tick.fires @1113..1191 anchor=impl/thermostat._.tick.fires symref=fw/thermostat.grmb::thermostat._.tick.fires
+          exp:apply kind=realize @1113..1191 facet=sig
+            use:ref "tick.fires" @1118..1128
+            exp:lit kind=any "*" @1133..1134
+          exp:group unordered @1113..1191
+            decl:attr name=in_node @1176..1189 anchor=impl/thermostat._.tick.fires/in_node[0]
+              use:ref "core" @1184..1188
+            decl:attr name=realization @1137..1175 anchor=impl/thermostat._.tick.fires/realization[0]
+              exp:group unordered @1137..1175
+                exp:apply kind=select @1141..1174
+                  exp:lit kind=glob "fw/src/timer.c::TIM2_IRQHandler" @1141..1174
+                use:ref "isr" @1137..1140
+        decl:unit kind=impl role=declaration name=control_loop.system.computes_duty @1274..1434 anchor=impl/thermostat.control_loop.system.computes_duty symref=fw/thermostat.grmb::thermostat.control_loop.system.computes_duty
+          exp:apply kind=realize @1274..1434 facet=sig
+            use:ref "system.computes_duty" @1279..1299
+            use:ref "control_loop" @1304..1316
+          exp:group unordered @1274..1434
+            decl:attr name=in_node @1370..1383 anchor=impl/thermostat.control_loop.system.computes_duty/in_node[0]
+              use:ref "core" @1378..1382
+            decl:attr name=realization @1323..1365 anchor=impl/thermostat.control_loop.system.computes_duty/realization[0]
+              exp:group unordered @1323..1365
+                exp:apply kind=select @1331..1364
+                  exp:lit kind=glob "fw/src/control.rs::compute_duty" @1331..1364
+                use:ref "handler" @1323..1330
+            decl:attr name=verified_by @1388..1430 anchor=impl/thermostat.control_loop.system.computes_duty/verified_by[0]
+              exp:apply kind=select @1400..1429
+                exp:lit kind=glob "fw/tests/control.rs::duty_*" @1400..1429
+        decl:unit kind=impl role=declaration name=control_loop.system.drives_heater @1437..1550 anchor=impl/thermostat.control_loop.system.drives_heater symref=fw/thermostat.grmb::thermostat.control_loop.system.drives_heater
+          exp:apply kind=realize @1437..1550 facet=sig
+            use:ref "system.drives_heater" @1442..1462
+            use:ref "control_loop" @1467..1479
+          exp:group unordered @1437..1550
+            decl:attr name=in_node @1534..1546 anchor=impl/thermostat.control_loop.system.drives_heater/in_node[0]
+              use:ref "hal" @1542..1545
+            decl:attr name=realization @1486..1529 anchor=impl/thermostat.control_loop.system.drives_heater/realization[0]
+              exp:group unordered @1486..1529
+                exp:apply kind=select @1493..1528
+                  exp:lit kind=glob "fw/src/heater.rs::Heater.set_duty" @1493..1528
+                use:ref "driver" @1486..1492
+        decl:unit kind=scenario role=declaration name=control_loop @503..1109 anchor=scenario/thermostat.control_loop symref=fw/thermostat.grmb::thermostat.control_loop
+          exp:apply kind=realizes @503..1109 facet=sig
+            use:ref "tick.control_loop" @535..552
+          decl:attr name=fails @503..1109 facet=sig
+            exp:group unordered @503..1109
+              exp:lit kind=ident "overcurrent" @566..577
+          exp:group unordered @503..1109
+            decl:attr name=chain @586..796 anchor=scenario/thermostat.control_loop/chain
+              exp:group sequence @586..796
+                exp:apply kind=seq @586..796
+                  use:ref "tick.fires" @586..596
+                  exp:apply kind=try @586..796
+                    use:ref "temp_sensor.signals_sample" @606..632
+                    exp:apply kind=seq @586..796
+                      use:ref "system.computes_duty" @643..663
+                      exp:apply kind=match @673..693
+                        use:ref "system.drives_heater" @673..693
+                        exp:group unordered @673..693
+                          exp:apply kind=arm @707..719
+                            exp:lit kind=ident "ok" @707..709
+                            exp:apply kind=end @713..719
+                              exp:lit kind=ident "ok" @713..719
+                          exp:apply kind=arm @729..787
+                            exp:lit kind=ident "overcurrent" @729..740
+                            exp:apply kind=seq @744..787
+                              use:ref "system.trips_safety" @744..763
+                              exp:apply kind=end @775..786
+                                exp:apply kind=err @775..786
+                                  exp:lit kind=ident "overcurrent" @775..786
+            decl:attr name=handle @801..963 anchor=scenario/thermostat.control_loop/handle
+              exp:group unordered @801..963
+                exp:apply kind=arm @816..905
+                  exp:lit kind=ident "crc_error" @816..825
+                  exp:apply kind=retry @829..905
+                    use:ref "temp_sensor.signals_sample" @835..861
+                    exp:lit kind=number "2" @866..867
+                    exp:apply kind=seq @873..905
+                      use:ref "system.holds_last_duty" @873..895
+                      exp:apply kind=end @899..905
+                        exp:lit kind=ident "ok" @899..905
+                exp:apply kind=arm @913..956
+                  exp:lit kind=ident "timeout" @913..920
+                  exp:apply kind=seq @924..956
+                    use:ref "system.holds_last_duty" @924..946
+                    exp:apply kind=end @950..956
+                      exp:lit kind=ident "ok" @950..956
+            decl:attr name=verified_by @968..1010 anchor=scenario/thermostat.control_loop/verified_by[0]
+              exp:apply kind=select @980..1009
+                exp:lit kind=glob "fw/tests/control.rs::loop_*" @980..1009
+            decl:attr name=verified_by @1015..1105 anchor=scenario/thermostat.control_loop/verified_by[1]
+              exp:apply kind=select @1027..1067
+                exp:lit kind=glob "fw/tests/control.rs::overcurrent_trips" @1027..1067
+              exp:apply kind=arm_ref @1072..1104
+                use:ref "system.drives_heater" @1072..1104
+                exp:lit kind=ident "overcurrent" @1072..1104
         decl:unit kind=step role=declaration name=system.computes_duty @363..389 anchor=step/thermostat.system.computes_duty symref=fw/thermostat.grmb::thermostat.system.computes_duty
           decl:attr name=owner @368..388 facet=sig
             exp:lit kind=ident "system" @368..388
@@ -218,48 +218,48 @@ decl:unit kind=module role=declaration @0..1944 symref=fw/thermostat.grmb
       decl:attr name=doc @28..49
         exp:lit kind=prose "Heater controller" @28..49
 --- refs
-ref "adc" @1800 -> Must adc
-ref "core" @1811 -> Must core
-ref "Internal" @1824 -> Must Internal
-ref "core" @1854 -> Must core
-ref "adc" @1866 -> Must adc
-ref "Internal" @1878 -> Must Internal
-ref "core" @1908 -> Must core
-ref "hal" @1920 -> Must hal
-ref "Internal" @1932 -> Must Internal
-ref "trusted" @1573 -> Must trusted
-ref "Secret" @1593 -> Must Secret
-ref "trusted" @1636 -> Must trusted
-ref "Secret" @1656 -> Must Secret
-ref "trusted" @1727 -> Must trusted
-ref "Secret" @1747 -> Must Secret
+ref "adc" @1793 -> Must adc
+ref "core" @1804 -> Must core
+ref "Internal" @1817 -> Must Internal
+ref "core" @1847 -> Must core
+ref "adc" @1859 -> Must adc
+ref "Internal" @1871 -> Must Internal
+ref "core" @1901 -> Must core
+ref "hal" @1913 -> Must hal
+ref "Internal" @1925 -> Must Internal
+ref "trusted" @1566 -> Must trusted
+ref "Secret" @1586 -> Must Secret
+ref "trusted" @1629 -> Must trusted
+ref "Secret" @1649 -> Must Secret
+ref "trusted" @1720 -> Must trusted
+ref "Secret" @1740 -> Must Secret
 ref "device" @114 -> Unknown
 ref "adc" @131 -> Must adc
 ref "timer" @85 -> Unknown
 ref "human" @153 -> Unknown
-ref "temp_sensor.signals_sample" @1200 -> Must temp_sensor.signals_sample
-ref "isr" @1235 -> Unknown
-ref "tick.fires" @1117 -> Must tick.fires
-ref "core" @1185 -> Must core
-ref "isr" @1136 -> Unknown
-ref "system.computes_duty" @1282 -> Must system.computes_duty
-ref "control_loop" @1307 -> Must control_loop
-ref "core" @1383 -> Must core
-ref "handler" @1326 -> Unknown
-ref "system.drives_heater" @1447 -> Must system.drives_heater
-ref "control_loop" @1472 -> Must control_loop
-ref "hal" @1549 -> Must hal
-ref "driver" @1491 -> Unknown
-ref "tick.control_loop" @534 -> Unknown
-ref "tick.fires" @585 -> Must tick.fires
-ref "temp_sensor.signals_sample" @605 -> Must temp_sensor.signals_sample
-ref "system.computes_duty" @642 -> Must system.computes_duty
-ref "system.drives_heater" @672 -> Must system.drives_heater
-ref "system.trips_safety" @743 -> Must system.trips_safety
-ref "temp_sensor.signals_sample" @834 -> Must temp_sensor.signals_sample
-ref "system.holds_last_duty" @872 -> Must system.holds_last_duty
-ref "system.holds_last_duty" @923 -> Must system.holds_last_duty
-ref "system.drives_heater" @1071 -> Must system.drives_heater
+ref "temp_sensor.signals_sample" @1199 -> Must temp_sensor.signals_sample
+ref "isr" @1234 -> Unknown
+ref "tick.fires" @1118 -> Must tick.fires
+ref "core" @1184 -> Must core
+ref "isr" @1137 -> Unknown
+ref "system.computes_duty" @1279 -> Must system.computes_duty
+ref "control_loop" @1304 -> Must control_loop
+ref "core" @1378 -> Must core
+ref "handler" @1323 -> Unknown
+ref "system.drives_heater" @1442 -> Must system.drives_heater
+ref "control_loop" @1467 -> Must control_loop
+ref "hal" @1542 -> Must hal
+ref "driver" @1486 -> Unknown
+ref "tick.control_loop" @535 -> Unknown
+ref "tick.fires" @586 -> Must tick.fires
+ref "temp_sensor.signals_sample" @606 -> Must temp_sensor.signals_sample
+ref "system.computes_duty" @643 -> Must system.computes_duty
+ref "system.drives_heater" @673 -> Must system.drives_heater
+ref "system.trips_safety" @744 -> Must system.trips_safety
+ref "temp_sensor.signals_sample" @835 -> Must temp_sensor.signals_sample
+ref "system.holds_last_duty" @873 -> Must system.holds_last_duty
+ref "system.holds_last_duty" @924 -> Must system.holds_last_duty
+ref "system.drives_heater" @1072 -> Must system.drives_heater
 ref "temp_sensor" @304 -> Must temp_sensor
 ref "tick" @285 -> Must tick
 --- directives

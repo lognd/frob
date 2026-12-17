@@ -82,7 +82,7 @@ fn a_rule_form_exempt_needs_an_owner_and_a_reason() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn the_atom_form_of_exempt_is_not_valid_in_a_node() {
-    let got = findings("exempt net.listen for \"src/**\" because=\"x\";");
+    let got = findings("exempt net.listen at \"src/**\" because=\"x\";");
     assert!(got.iter().any(|(r, _)| r == "MDL000"), "{got:?}");
 }
 

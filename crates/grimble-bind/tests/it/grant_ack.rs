@@ -218,7 +218,7 @@ fn the_ledger_round_trips() {
 
 fn exc_model(until: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\";\naccept CAP001 atom=\"exec\" owner=lognd until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\";\naccept CAP001 for exec owner=lognd until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
     )
 }
 
@@ -357,13 +357,13 @@ fn a_wider_exception_at_needs_a_new_ack() {
     let root = dir.path();
     let exc = |at: &str| {
         with(&format!(
-            "accept CAP001 atom=\"exec\" owner=lognd until=2030-01-01 because=\"x\"{at};"
+            "accept CAP001 for exec{at} owner=lognd until=2030-01-01 because=\"x\";"
         ))
     };
-    write(root, "design/m.grmb", &exc(" at=\"src/lib.rs\""));
+    write(root, "design/m.grmb", &exc(" at \"src/lib.rs\""));
     ack(root, ME);
     assert!(cap005(&bind(root)).is_empty());
-    write(root, "design/m.grmb", &exc(" at=\"src/**\""));
+    write(root, "design/m.grmb", &exc(" at \"src/**\""));
     assert_eq!(cap005(&bind(root)).len(), 1, "{:?}", cap005(&bind(root)));
     write(root, "design/m.grmb", &exc(""));
     assert_eq!(cap005(&bind(root)).len(), 1, "unrestricted is wider");

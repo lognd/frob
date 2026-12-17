@@ -2,12 +2,12 @@ grimble = "2";
 module m;
 node a : trusted { clearance Secret;
   owns "src/a/**";
-  provides fs.write via "src/a/store.rs::put" because="the one writer";
-  provides fs.write via "src/b/store.rs::put" because="owned by b";
+  offers fs.write via "src/a/store.rs::put" because="the one writer";
+  offers fs.write via "src/b/store.rs::put" because="owned by b";
 }
 node b : trusted { clearance Secret;
   owns "src/b/**";
 }
 node c : trusted { clearance Secret;
-  provides fs.write via "src/c/store.rs::put" because="c owns nothing";
+  offers fs.write via "src/c/store.rs::put" because="c owns nothing";
 }

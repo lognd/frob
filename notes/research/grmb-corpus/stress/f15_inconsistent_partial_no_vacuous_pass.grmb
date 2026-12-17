@@ -8,4 +8,4 @@
 //   Rule: empty domain is not vacuous truth; MDL006 + design_status "declared", check exit non-zero
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
-scenario broken realizes no_such_goal { no_such_actor.no_such_step -> end ok; }
+scenario broken satisfies no_such_goal { no_such_actor.no_such_step -> end ok; }

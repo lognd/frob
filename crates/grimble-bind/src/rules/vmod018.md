@@ -27,8 +27,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
-impl customer.lands for sc { handler = "work.py::run"; verified_by "tests/test_w.py::test_other"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_other"; }
 ```
 
 ### Clean case 2
@@ -41,6 +41,6 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
-impl customer.lands for sc { handler = "work.py::run"; verified_by "tests/test_w.py::test_run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_run"; }
 ```

@@ -67,168 +67,168 @@ step ci.runs_dev_gate_on_grimble;
 /// grimble serves the gate the runner drives.
 step system.grimble_serves_the_gate;
 
-scenario web_checks_ride_the_pipeline realizes ci.check_across_nodes {
+scenario web_checks_ride_the_pipeline satisfies ci.check_across_nodes {
   ci.runs_pipeline -> system.runs_check_pipeline -> system.checks_web_project -> end ok;
   verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
 }
 
-scenario acks_are_planned_by_the_lock_layer realizes ci.check_across_nodes {
+scenario acks_are_planned_by_the_lock_layer satisfies ci.check_across_nodes {
   ci.requests_ack_plan -> system.plans_a_lock -> system.records_an_ack -> end ok;
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 
-scenario contract_locks_are_written_by_the_lock_layer realizes ci.check_across_nodes {
+scenario contract_locks_are_written_by_the_lock_layer satisfies ci.check_across_nodes {
   ci.requests_lock_write -> system.writes_a_lock_file -> system.records_a_contract_lock -> end ok;
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 
-scenario frob_hosts_the_crunk_document realizes ci.check_across_nodes {
+scenario frob_hosts_the_crunk_document satisfies ci.check_across_nodes {
   ci.requests_crunk_document -> system.emits_crunk_document -> system.merges_sibling_documents -> end ok;
   verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
 }
 
-scenario frob_hosts_the_grimble_document realizes ci.check_across_nodes {
+scenario frob_hosts_the_grimble_document satisfies ci.check_across_nodes {
   ci.requests_grimble_document -> system.emits_grimble_document -> system.merges_sibling_documents -> end ok;
   verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
 }
 
-scenario std_rules_meet_their_plans realizes ci.check_across_nodes {
+scenario std_rules_meet_their_plans satisfies ci.check_across_nodes {
   ci.runs_std_rules_check -> system.runs_std_rules -> system.conforms_plans -> end ok;
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
 
-scenario dev_runner_renders_the_docs realizes ci.check_across_nodes {
+scenario dev_runner_renders_the_docs satisfies ci.check_across_nodes {
   ci.runs_docgen -> system.dev_runner_renders_docs -> system.substrate_lists_rules -> end ok;
   verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
 }
 
-scenario dev_runner_gates_crunk realizes ci.check_across_nodes {
+scenario dev_runner_gates_crunk satisfies ci.check_across_nodes {
   ci.runs_dev_gate_on_crunk -> system.crunk_serves_the_gate -> end ok;
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 
-scenario dev_runner_gates_grimble realizes ci.check_across_nodes {
+scenario dev_runner_gates_grimble satisfies ci.check_across_nodes {
   ci.runs_dev_gate_on_grimble -> system.grimble_serves_the_gate -> end ok;
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 
 impl system.runs_check_pipeline for * {
   in node gob;
-  handler = "crates/gob-check/src/pipeline.rs";
+  handler "crates/gob-check/src/pipeline.rs";
   verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
 }
 impl system.checks_web_project for * {
   in node crunk;
-  handler = "crates/crunk-check/src/lib.rs";
+  handler "crates/crunk-check/src/lib.rs";
   verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
 }
 impl system.plans_a_lock for * {
   in node gob;
-  handler = "crates/gob-lock/src/plan.rs";
+  handler "crates/gob-lock/src/plan.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 impl system.records_an_ack for * {
   in node frob;
-  handler = "crates/frob-ack/src/ack.rs";
+  handler "crates/frob-ack/src/ack.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 impl system.writes_a_lock_file for * {
   in node gob;
-  handler = "crates/gob-lock/src/file.rs";
+  handler "crates/gob-lock/src/file.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 impl system.records_a_contract_lock for * {
   in node grimble;
-  handler = "crates/grimble-bind/src/ack.rs";
+  handler "crates/grimble-bind/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 impl system.emits_crunk_document for * {
   in node crunk;
-  handler = "crates/crunk/src/lib.rs";
+  handler "crates/crunk/src/lib.rs";
   verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
 }
 impl system.emits_grimble_document for * {
   in node grimble;
-  handler = "crates/grimble/src/lib.rs";
+  handler "crates/grimble/src/lib.rs";
   verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
 }
 impl system.merges_sibling_documents for * {
   in node frob;
-  handler = "crates/frob-check/src/sibling/spawn.rs";
+  handler "crates/frob-check/src/sibling/spawn.rs";
   verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
 }
 impl system.runs_std_rules for * {
   in node std_rules;
-  handler = "packs/std/generated/todo001.rs";
+  handler "packs/std/generated/todo001.rs";
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
 impl system.conforms_plans for * {
   in node gob_tests;
-  handler = "crates/gob-plan/tests/conformance/main.rs";
+  handler "crates/gob-plan/tests/conformance/main.rs";
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
 impl ci.runs_pipeline for * {
   in node gob;
-  handler = "crates/gob-check/src/pipeline.rs";
+  handler "crates/gob-check/src/pipeline.rs";
   verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
 }
 impl ci.requests_ack_plan for * {
   in node gob;
-  handler = "crates/gob-lock/src/plan.rs";
+  handler "crates/gob-lock/src/plan.rs";
   verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
 }
 impl ci.requests_lock_write for * {
   in node gob;
-  handler = "crates/gob-lock/src/file.rs";
+  handler "crates/gob-lock/src/file.rs";
   verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
 }
 impl ci.requests_crunk_document for * {
   in node crunk;
-  handler = "crates/crunk/src/lib.rs";
+  handler "crates/crunk/src/lib.rs";
   verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
 }
 impl ci.requests_grimble_document for * {
   in node grimble;
-  handler = "crates/grimble/src/lib.rs";
+  handler "crates/grimble/src/lib.rs";
   verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
 }
 impl ci.runs_std_rules_check for * {
   in node std_rules;
-  handler = "packs/std/generated/todo001.rs";
+  handler "packs/std/generated/todo001.rs";
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
 impl ci.runs_docgen for * {
   in node frob;
-  handler = "crates/frob-docgen/src/main.rs";
+  handler "crates/frob-docgen/src/main.rs";
   verified_by "crates/frob-docgen/tests/it/generate.rs::output_is_deterministic_and_check_passes";
 }
 impl system.dev_runner_renders_docs for * {
   in node gob_tools;
-  handler = "crates/gob-dev/src/main.rs";
+  handler "crates/gob-dev/src/main.rs";
   verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
 }
 impl system.substrate_lists_rules for * {
   in node gob;
-  handler = "crates/gob-check/src/pipeline.rs";
+  handler "crates/gob-check/src/pipeline.rs";
   verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
 }
 impl ci.runs_dev_gate_on_crunk for * {
   in node gob_tools;
-  handler = "crates/gob-dev/src/ci.rs";
+  handler "crates/gob-dev/src/ci.rs";
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 impl system.crunk_serves_the_gate for * {
   in node crunk;
-  handler = "crates/crunk/src/lib.rs";
+  handler "crates/crunk/src/lib.rs";
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 impl ci.runs_dev_gate_on_grimble for * {
   in node gob_tools;
-  handler = "crates/gob-dev/src/ci.rs";
+  handler "crates/gob-dev/src/ci.rs";
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 impl system.grimble_serves_the_gate for * {
   in node grimble;
-  handler = "crates/grimble/src/lib.rs";
+  handler "crates/grimble/src/lib.rs";
   verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }

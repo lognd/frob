@@ -19,9 +19,9 @@
 //   Unknown (the sorry element widens its inferred error set)
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
-scenario pay realizes buyer.pay {
+scenario pay satisfies buyer.pay {
   buyer.pays => { ok => end ok; declined => sorry because="policy TBD" ticket="T-0042"; }
 }
 impl buyer.pays for pay sorry;
-scenario refund realizes buyer.refund sorry;
-scenario ship realizes buyer.ship { buyer.ships -> sorry -> end ok; }
+scenario refund satisfies buyer.refund sorry;
+scenario ship satisfies buyer.ship { buyer.ships -> sorry -> end ok; }

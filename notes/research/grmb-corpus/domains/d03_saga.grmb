@@ -35,7 +35,7 @@ step system.reserve : { ok, out_of_stock } idempotent;
 step system.charge : { ok, declined };
 step system.release_stock;
 step system.refund;
-scenario place_order realizes buyer.place {
+scenario place_order satisfies buyer.place {
   buyer.places -> system.reserve => {
     ok => system.charge => {
       ok => end ok;

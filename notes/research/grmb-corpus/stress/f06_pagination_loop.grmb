@@ -10,7 +10,7 @@
 //   loop over a success outcome with a data-dependent exit -- open question G2
 
 step system.fetch_page : { ok, last_page };
-scenario list realizes u.list_items {
+scenario list satisfies u.list_items {
   u.opens_list -> system.fetch_page => { ok => end ok; last_page => end ok; }
   // ok must repeat until last_page; retry is wrong (not a failure), no loop construct exists
 }

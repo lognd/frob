@@ -262,7 +262,7 @@ fix). Every finding fixed in place; no new ticket.
 
 1. AMB004's "product" is reported per pair of layers; a three-layer stack
    (ambient over include over arm) is not specified.
-2. A whole-body `sorry` scenario that realizes a goal: does that goal count
+2. A whole-body `sorry` scenario that satisfies a goal: does that goal count
    as covered for PLAN001? 15.3 says the scenario is `declared`; coverage
    (12.2) reads `realizes` and would count it.
 

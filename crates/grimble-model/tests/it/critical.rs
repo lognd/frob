@@ -11,7 +11,7 @@ use grimble_model::plan_index::PlanModel;
 
 const HEAD: &str = "grimble = \"2\";\nmodule m;\n";
 
-const PLANNING: &str = "system s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy { critical; } }\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc realizes customer.buy {\n    critical;\n    customer.lands -> system.pay -> end ok;\n  }\n  impl customer.lands for sc {\n    ui = \"app.py::run\";\n    critical;\n  }\n  page home {\n    entry;\n    critical;\n  }\n}\n";
+const PLANNING: &str = "system s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy { critical; } }\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc satisfies customer.buy {\n    critical;\n    customer.lands -> system.pay -> end ok;\n  }\n  impl customer.lands for sc {\n    ui \"app.py::run\";\n    critical;\n  }\n  page home {\n    entry;\n    critical;\n  }\n}\n";
 
 /// Rule ids and messages of every MDL finding for `body` after the module header.
 fn mdl(body: &str) -> Vec<(String, String)> {
@@ -97,7 +97,7 @@ fn the_planning_index_marks_each_written_owner_and_no_other() {
 #[test]
 fn a_restart_alone_marks_nothing() {
     let src = format!(
-        "{HEAD}system s {{\n  on_fault restart max 2 else propagate;\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc realizes customer.buy {{\n    customer.lands -> system.pay -> end ok;\n  }}\n}}\n"
+        "{HEAD}system s {{\n  on_fault restart max 2 else propagate;\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> system.pay -> end ok;\n  }}\n}}\n"
     );
     let mf = ModelFiles::new().with_file("design/m.grmb", src);
     let root = load_roots(&mf).remove(0);
@@ -110,7 +110,7 @@ fn a_restart_alone_marks_nothing() {
 #[test]
 fn a_retry_marks_the_steps_it_repeats() {
     let src = format!(
-        "{HEAD}system s {{\n  on_fault retry max 2 else propagate;\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc realizes customer.buy {{\n    customer.lands -> system.pay -> end ok;\n  }}\n}}\n"
+        "{HEAD}system s {{\n  on_fault retry max 2 else propagate;\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.pay idempotent;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> system.pay -> end ok;\n  }}\n}}\n"
     );
     let mf = ModelFiles::new().with_file("design/m.grmb", src);
     let root = load_roots(&mf).remove(0);

@@ -12,16 +12,16 @@ use grimble_model::ModelFiles;
 fn chain_src(n: usize) -> String {
     let mut parts = vec![
         "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\n".to_owned(),
-        "page p0 { entry; ui = \"src/lib.rs::run\"; }\n".to_owned(),
+        "page p0 { entry; ui \"src/lib.rs::run\"; }\n".to_owned(),
     ];
     for i in 1..n {
         let prev = i - 1;
         parts.push(format!(
-            "page p{i} {{ from p{prev}; ui = \"src/lib.rs::run\"; }}\n"
+            "page p{i} {{ from p{prev}; ui \"src/lib.rs::run\"; }}\n"
         ));
     }
-    parts.push("page ca { from cb; ui = \"src/lib.rs::run\"; }\n".to_owned());
-    parts.push("page cb { from ca; ui = \"src/lib.rs::run\"; }\n".to_owned());
+    parts.push("page ca { from cb; ui \"src/lib.rs::run\"; }\n".to_owned());
+    parts.push("page cb { from ca; ui \"src/lib.rs::run\"; }\n".to_owned());
     parts.concat()
 }
 

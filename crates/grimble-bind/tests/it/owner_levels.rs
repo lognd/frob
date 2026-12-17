@@ -46,20 +46,20 @@ system s {{
   goal customer.browse {{ attr dimension = action; fast; }}
   step customer.lands;
   step system.pays : {{ ok, declined }};
-  scenario sc realizes customer.buy fails with {{ declined }} {{
+  scenario sc satisfies customer.buy fails with {{ declined }} {{
     customer.lands -> system.pays -!> end ok;
     verified_by \"test_pay.py::test_a\";
     {sc}
   }}
-  scenario look realizes customer.browse.fast {{
+  scenario look satisfies customer.browse.fast {{
     customer.lands -> end ok;
     verified_by \"test_pay.py::test_a\";
   }}
-  impl customer.lands for * {{ handler = \"pay.py::lands\"; verified_by \"test_pay.py::test_a\"; }}
+  impl customer.lands for * {{ handler \"pay.py::lands\"; verified_by \"test_pay.py::test_a\"; }}
   impl system.pays for sc {{
-    handler = \"pay.py::charge\";
+    handler \"pay.py::charge\";
     chain {{
-      call c = \"pay.py::charge\" {{ CardDeclined => declined; {wp} }}
+      call c \"pay.py::charge\" {{ CardDeclined => declined; {wp} }}
     }}
     verified_by \"test_pay.py::test_a\";
     {imp}

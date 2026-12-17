@@ -185,7 +185,7 @@ after it; a blank answer removes it, and non-terminal runs never prompt).
 |---|---|---|
 | `owns SELECTOR` | node, store | set of symbols (docs/design/shared/code-model.md section 2 addresses) |
 | `may ATOM[(ARGS)] [at SELECTOR] [via SELECTOR]` | node | capability grant with typed arguments scoped to symbols (capabilities.md; `of CONSTRAINT` is the v1 spelling) |
-| `exempt ATOM for SELECTOR because` | matrix-build template (pack or `template` entity), never a node | matrix cell `excused`; a use in covered code is CAP004 |
+| `exempt ATOM at SELECTOR because` | matrix-build template (pack or `template` entity), never a node | matrix cell `excused`; a use in covered code is CAP004 |
 | `surface SELECTOR` | node | intended public symbols |
 | `flow` `producer`/`consumer`/`contract` | flow | three symbols, any languages |
 | `vmodel ... ref`, `verified_by` | vmodel (and every verifiable entity) | doc anchor or test symbol |

@@ -10,7 +10,7 @@
 //   fork/join (parallel composition) -- recorded for R2, open question G1
 //   fire-and-forget (no outcome awaited) -- open question G1
 
-scenario place realizes buyer.place {
+scenario place satisfies buyer.place {
   buyer.places -> system.saves -> system.sends_email -> system.writes_audit -> end ok;
   // sends_email and writes_audit are really concurrent / detached; grammar cannot say so
 }

@@ -27,7 +27,7 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "src/lib.rs::run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "src/lib.rs::run"; }
 ```
 
 ### Clean case 2
@@ -40,5 +40,5 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
 ```

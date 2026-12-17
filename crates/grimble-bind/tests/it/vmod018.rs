@@ -5,7 +5,7 @@
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
-const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nscenario sc realizes customer.buy { customer.lands -> end ok; verified_by \"tests/test_w.py::test_run\"; }\nimpl customer.lands for sc { handler = \"work.py::run\"; verified_by \"tests/test_w.py::TEST\"; }\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nscenario sc satisfies customer.buy { customer.lands -> end ok; verified_by \"tests/test_w.py::test_run\"; }\nimpl customer.lands for sc { handler \"work.py::run\"; verified_by \"tests/test_w.py::TEST\"; }\n";
 
 const WORK: (&str, &str) = (
     "work.py",

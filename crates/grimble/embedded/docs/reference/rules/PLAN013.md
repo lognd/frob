@@ -51,7 +51,7 @@ system s {
     u.go -> end ok;
   }
 
-  impl system.work for * { handler = "src/work.rs::work"; }
+  impl system.work for * { handler "src/work.rs::work"; }
 }
 ```
 
@@ -70,7 +70,7 @@ system s {
     u.go -> system.work -> end ok;
   }
 
-  impl system.work for * { handler = "src/work.rs::work"; }
+  impl system.work for * { handler "src/work.rs::work"; }
 }
 ```
 
@@ -91,7 +91,7 @@ system s {
     u.go -> end ok;
   }
 
-  impl system.work for * { handler = "src/work.rs::work"; }
+  impl system.work for * { handler "src/work.rs::work"; }
 }
 ```
 
@@ -110,6 +110,6 @@ system s {
     u.go -> system.work -> end ok;
   }
 
-  impl system.work for * { handler = "src/work.rs::work"; }
+  impl system.work for * { handler "src/work.rs::work"; }
 }
 ```

@@ -124,7 +124,7 @@ link payout_queue : queue {
 **What it taints.** Only evidence items whose counting path crosses the link, and only with `assumed(payout_queue)`. Every other check on those items runs unchanged on both sides of the link (liveness, mocks, assertion, skip), every other item of the same obligation is untouched, and no finding on the owner is suppressed. For a normal obligation the item counts and the obligation reads `met on assumptions: payout_queue`. For a critical obligation an item crossing a link is VMOD022 `assumed-under-critical` (the generalisation of ES 7's "`assumed` on a critical claim is an Error"), and the only exit is narrow:
 
 ```
-accept VMOD022 at="tests/e2e/test_withdraw.py::test_payout_sent" on withdraw owner=lognd until=2027-01-31 because="queue hop reviewed, PR 412";
+accept VMOD022  on withdraw at "tests/e2e/test_withdraw.py::test_payout_sent" owner=lognd until=2027-01-31 because="queue hop reviewed, PR 412";
 ```
 
 **Findings and `explain`.** Without a link the item is undecided, does not count, and is reported once, with the declaration to paste; the checker carries on with every other item and obligation:

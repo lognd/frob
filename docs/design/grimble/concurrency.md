@@ -265,7 +265,7 @@ step system.debits         : { ok, insufficient, conflict } idempotent atomic ex
 step system.moves_funds    : { ok, insufficient, no_account } idempotent atomic exclusive;
 step system.posts_interest : { ok, conflict } idempotent atomic exclusive;
 // in scenario withdraw:        conflict => retry max 2 else end err(conflict);
-impl system.debits for withdraw { handler = "api/ledger/withdraw.py::debit";  in node api;
+impl system.debits for withdraw { handler "api/ledger/withdraw.py::debit";  in node api;
   verified_by "tests/unit/test_withdraw_race.py::test_two_debits_one_balance" for exclusive; }
 ```
 

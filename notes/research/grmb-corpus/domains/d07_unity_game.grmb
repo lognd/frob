@@ -30,12 +30,12 @@ goal player { dodge; }
 step player.presses_jump;
 step system.applies_force : { ok, blocked };
 step frame.ticks;
-scenario jump realizes player.dodge {
+scenario jump satisfies player.dodge {
   player.presses_jump -> system.applies_force => {
     ok => end ok;
     blocked => end ok;
   }
   verified_by "Assets/Tests/PlayMode/JumpTests.cs";
 }
-impl system.applies_force for jump { in node client; handler = "Assets/Scripts/Player.cs::ApplyJump"; }
-page main_menu { entry; ui = "Assets/Scenes/Menu.unity"; }
+impl system.applies_force for jump { in node client; handler "Assets/Scripts/Player.cs::ApplyJump"; }
+page main_menu { entry; ui "Assets/Scenes/Menu.unity"; }

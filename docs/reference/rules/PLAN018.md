@@ -32,7 +32,7 @@ A `one_of` says one alternative must hold; with none realized the goal is not me
 
 ## Remedy
 
-Write a scenario that realizes one of the alternatives.
+Write a scenario that satisfies one of the alternatives.
 
 ## Examples
 
@@ -68,7 +68,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { by_hand; library; } }
 
-  scenario t realizes u.start.library {
+  scenario t satisfies u.start.library {
     u.go -> end ok;
   }
 }
@@ -108,7 +108,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { by_hand; library; } }
 
-  scenario t realizes u.start.library {
+  scenario t satisfies u.start.library {
     u.go -> end ok;
   }
 }

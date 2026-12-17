@@ -84,7 +84,7 @@ fn node_clause() -> impl Strategy<Value = String> {
             "may exec;".to_owned()
         }),
         Just("may net.connect(\"a.com\", \"b.com\");".to_owned()),
-        selector().prop_map(|s| format!("provides fs.write(\"data/**\") via {s};")),
+        selector().prop_map(|s| format!("offers fs.write(\"data/**\") via {s};")),
         Just("attr timeout = 30 s;".to_owned()),
         Just("attr marker;".to_owned()),
         Just("attr tags = [\"a\", \"b\"];".to_owned()),
@@ -122,7 +122,7 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         1 => clause_block(
             prop_oneof![
                 selector().prop_map(|s| format!("shape {s};")),
-                Just("versioning scheme=semver current=\"1.0.0\" compat=full;".to_owned()),
+                Just("versioning(scheme=semver, current=\"1.0.0\", compat=full);".to_owned()),
             ]
             .boxed(),
         )

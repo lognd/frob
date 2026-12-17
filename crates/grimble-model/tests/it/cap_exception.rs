@@ -58,13 +58,13 @@ const FULL: &str = "owner=lognd until=2999-01-01 because=\"x\"";
 fn accept_cap001_without_an_atom_is_an_error() {
     let got = exception_findings(&format!("accept CAP001 {FULL};"));
     assert_eq!(got.len(), 1, "{got:?}");
-    assert!(got[0].contains("atom="), "{got:?}");
+    assert!(got[0].contains("for ATOM"), "{got:?}");
 }
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_cap001_without_an_expiry_is_an_error() {
-    let got = exception_findings("accept CAP001 atom=\"clock\" owner=lognd because=\"x\";");
+    let got = exception_findings("accept CAP001 for clock owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");
 }
@@ -82,7 +82,7 @@ fn accept_sys005_without_an_expiry_is_an_error() {
 #[test]
 fn an_accept_with_only_a_ticket_is_well_formed() {
     let got = exception_findings(
-        "accept CAP001 atom=\"clock\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
+        "accept CAP001 for clock owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
     );
     assert!(got.is_empty(), "{got:?}");
 }
@@ -92,7 +92,7 @@ fn an_accept_with_only_a_ticket_is_well_formed() {
 #[test]
 fn an_accept_with_both_exits_is_well_formed() {
     let got = exception_findings(
-        "accept CAP001 atom=\"clock\" owner=lognd until=2999-01-01 ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
+        "accept CAP001 for clock owner=lognd until=2999-01-01 ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
     );
     assert!(got.is_empty(), "{got:?}");
 }
@@ -101,7 +101,7 @@ fn an_accept_with_both_exits_is_well_formed() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_accept_with_neither_exit_is_a_permanent_acceptance_and_an_error() {
-    let got = exception_findings("accept CAP001 atom=\"clock\" owner=lognd because=\"x\";");
+    let got = exception_findings("accept CAP001 for clock owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("exit"), "{got:?}");
 }
@@ -111,7 +111,7 @@ fn an_accept_with_neither_exit_is_a_permanent_acceptance_and_an_error() {
 #[test]
 fn a_malformed_ticket_exit_is_an_error() {
     let got = exception_findings(
-        "accept CAP001 atom=\"clock\" owner=lognd ticket=\"T-12\" because=\"x\";",
+        "accept CAP001 for clock owner=lognd ticket=\"T-12\" because=\"x\";",
     );
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("ticket"), "{got:?}");
@@ -120,7 +120,7 @@ fn a_malformed_ticket_exit_is_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_without_an_owner_is_an_error() {
-    let got = exception_findings("accept CAP001 atom=\"clock\" until=2999-01-01 because=\"x\";");
+    let got = exception_findings("accept CAP001 for clock until=2999-01-01 because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("owner="), "{got:?}");
 }
@@ -129,7 +129,7 @@ fn accept_without_an_owner_is_an_error() {
 #[test]
 fn a_blank_because_is_an_error() {
     let got = exception_findings(
-        "accept CAP001 atom=\"net.connect\" owner=lognd until=2999-01-01 because=\" \";",
+        "accept CAP001 for net.connect owner=lognd until=2999-01-01 because=\" \";",
     );
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("because"), "{got:?}");
@@ -145,13 +145,13 @@ fn an_owner_is_an_identifier_or_an_email() {
         "\"a.b@example.com\"",
     ] {
         let got = exception_findings(&format!(
-            "accept CAP001 atom=\"clock\" owner={ok} until=2999-01-01 because=\"x\";"
+            "accept CAP001 for clock owner={ok} until=2999-01-01 because=\"x\";"
         ));
         assert!(got.is_empty(), "{ok}: {got:?}");
     }
     for bad in ["\"\"", "\"two words\"", "\"@x.com\"", "\"a@b\"", "\"7up\""] {
         let got = exception_findings(&format!(
-            "accept CAP001 atom=\"clock\" owner={bad} until=2999-01-01 because=\"x\";"
+            "accept CAP001 for clock owner={bad} until=2999-01-01 because=\"x\";"
         ));
         assert_eq!(got.len(), 1, "{bad}: {got:?}");
     }
@@ -160,7 +160,7 @@ fn an_owner_is_an_identifier_or_an_email() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_cap001_with_the_full_shape_is_clean() {
-    let got = exception_findings(&format!("accept CAP001 atom=\"clock\" {FULL};"));
+    let got = exception_findings(&format!("accept CAP001 for clock {FULL};"));
     assert!(got.is_empty(), "{got:?}");
 }
 
@@ -172,7 +172,7 @@ fn accept_cap001_needs_the_atom_and_an_owner_too() {
         "accept CAP001 ticket=\"{ticket}\" until=2999-01-01 because=\"x\";"
     ));
     assert_eq!(got.len(), 2, "{got:?}");
-    assert!(got.iter().any(|m| m.contains("atom=")), "{got:?}");
+    assert!(got.iter().any(|m| m.contains("for ATOM")), "{got:?}");
     assert!(got.iter().any(|m| m.contains("owner=")), "{got:?}");
 }
 
@@ -192,7 +192,7 @@ fn accept_with_a_ticket_of_a_cap_rule_obeys_owner_and_horizon() {
     {
         let kw = "accept";
         let ok = format!(
-            "{kw} CAP001 atom=\"clock\" ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
+            "{kw} CAP001 for clock ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
         );
         assert!(horizon_findings(&ok, "2026-11-29", 90).is_empty(), "{kw}");
         let far = ok.replace("2027-02-26", "2027-03-01");
@@ -210,7 +210,7 @@ fn accept_with_a_ticket_of_a_cap_rule_obeys_owner_and_horizon() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn a_repeated_key_in_an_exception_clause_is_an_error() {
-    let body = "accept CAP001 atom=\"clock\" atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"x\";";
+    let body = "accept CAP001 for clock owner=lognd owner=other until=2999-01-01 because=\"x\";";
     let got = exception_findings(body);
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("twice"), "{got:?}");
@@ -294,7 +294,7 @@ fn other_rules_take_the_same_shape() {
 #[test]
 fn a_capability_accept_inside_a_policy_is_an_error() {
     let text = format!(
-        "grimble = \"2\";\nmodule m;\npolicy p {{\n  accept CAP001 atom=\"fs.write\" {FULL};\n}}\nnode a : trusted {{\n  owns \"src/**\";\n  use p;\n}}\n"
+        "grimble = \"2\";\nmodule m;\npolicy p {{\n  accept CAP001 for fs.write {FULL};\n}}\nnode a : trusted {{\n owns \"src/**\";\n use p;\n}}\n"
     );
     let got = findings_of(&with_rules(
         ModelFiles::new()
@@ -344,7 +344,7 @@ fn an_accept_past_the_horizon_is_an_error() {
 #[test]
 fn the_old_unknown_callee_atom_is_refused_with_its_new_name() {
     let got = exception_findings(&format!(
-        "accept CAP001 atom=\"unknown-callee\" at=\"src/a.sh\" reason=\"unresolved-edge\" {FULL};"
+        "accept CAP001 for \"unknown-callee\" at \"src/a.sh\" reason=\"unresolved-edge\" {FULL};"
     ));
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(
@@ -357,22 +357,22 @@ fn the_old_unknown_callee_atom_is_refused_with_its_new_name() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_unbounded_effect_atom_names_a_known_cause() {
-    let at = "at=\"src/a.sh\" reason=\"unresolved-edge\"";
+    let at = "at \"src/a.sh\" reason=\"unresolved-edge\"";
     for cause in ["bounded-candidates", "opaque-value", "unvouched-dependency"] {
         let got = exception_findings(&format!(
-            "accept CAP001 atom=\"unbounded-effect/{cause}\" {at} {FULL};"
+            "accept CAP001 for \"unbounded-effect/{cause}\" {at} {FULL};"
         ));
         assert!(got.is_empty(), "{cause}: {got:?}");
     }
     let bare = exception_findings(&format!(
-        "accept CAP001 atom=\"unbounded-effect\" {at} {FULL};"
+        "accept CAP001 for \"unbounded-effect\" {at} {FULL};"
     ));
     assert!(
         bare.len() == 1 && bare[0].contains("needs its cause"),
         "{bare:?}"
     );
     let bad = exception_findings(&format!(
-        "accept CAP001 atom=\"unbounded-effect/elsewhere\" {at} {FULL};"
+        "accept CAP001 for \"unbounded-effect/elsewhere\" {at} {FULL};"
     ));
     assert!(
         bad.len() == 1 && bad[0].contains("names no cause"),

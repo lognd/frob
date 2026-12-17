@@ -18,7 +18,7 @@ goal customer.start { one_of { by_hand; library; } one_of exclusive { fast; slow
 step customer.pays : { ok, declined, stall };
 step system.confirms;
 
-scenario checkout realizes customer.start {
+scenario checkout satisfies customer.start {
   on_fault propagate;
   customer.pays => {
     ok => system.confirms -> end ok;
@@ -30,8 +30,8 @@ scenario checkout realizes customer.start {
 impl customer.pays for checkout {
   in node b;
   chain {
-    ui pay_button = "src/Pay.tsx::PayButton";
-    call charge = "payments/client.py::charge" {
+    ui pay_button "src/Pay.tsx::PayButton";
+    call charge "payments/client.py::charge" {
       PaymentDeclined, 402 => declined;
       _ => stall;
       verified_by "tests/charge.py";

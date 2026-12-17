@@ -66,7 +66,7 @@ system s {
   goal u { start; }
   goal u.start { only; }
 
-  scenario t realizes u.start.only {
+  scenario t satisfies u.start.only {
     u.go -> end ok;
   }
 }
@@ -85,7 +85,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { by_hand; } }
 
-  scenario t realizes u.start.by_hand {
+  scenario t satisfies u.start.by_hand {
     u.go -> end ok;
   }
 }
@@ -140,7 +140,7 @@ system s {
   goal u { start; }
   goal u.start { only; }
 
-  scenario t realizes u.start.only {
+  scenario t satisfies u.start.only {
     u.go -> end ok;
   }
 }
@@ -159,7 +159,7 @@ system s {
   goal u { start; }
   goal u.start { one_of { by_hand; } }
 
-  scenario t realizes u.start.by_hand {
+  scenario t satisfies u.start.by_hand {
     u.go -> end ok;
   }
 }

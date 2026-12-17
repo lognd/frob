@@ -18,15 +18,15 @@ system s {
   actor customer : human;
   goal customer { attr dimension = action; buy; }
   step customer.lands;
-  scenario sc realizes customer.buy {
+  scenario sc satisfies customer.buy {
     customer.lands -> end ok;
   }
 }
 
 impl sc.lands for s {
   chain {
-    call bare = "svc.ts::f";
-    call mapped = "svc.ts::g" { E, 402 => ok; }
+    call bare "svc.ts::f";
+    call mapped "svc.ts::g" { E, 402 => ok; }
   }
 }
 "#;

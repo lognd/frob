@@ -186,9 +186,9 @@ Pre-v1: no alias, no shim. Each old word is MDL000 and the message names the new
 | `attests "S" on N;` + `assumed because= until= owner=;` | `assumed "S" on N because= owner= until=;` |
 | `assumed ...;` beside `noflow` / `reach` / `never` / `bound` | unchanged |
 | `assumed` inside `link` / `double` | unchanged (LK 4.2: `until` optional, the pin ends it) |
-| `excuse ATOM for SEL because=` | `exempt ATOM for SEL because=` (KR 2) |
+| `excuse ATOM for SEL because=` | `exempt ATOM at SEL because=` (KR 2) |
 | `excuses ATOM because=` (node) | deleted: a template `exempt`, or a `may` grant |
-| `accept CAP001 atom=A reason=CODE` with no `at=` | `may A ... because=` with the slot open, or add `at=` |
+| `accept CAP001 for A reason=CODE` with no `at=` | `may A ... because=` with the slot open, or add `at=` |
 | `sorry` | unchanged |
 | `review=DATE` (major-2 spelling of `until=`) | deleted at v1 with the other bridges |
 | AST `ExcKind::{Accept, Defer, Hotfix}`; U `attr(name=accept\|defer\|hotfix)` | `ExcKind::{Accept, Exempt}`; `attr(name=accept\|exempt)` |
@@ -252,7 +252,7 @@ Loud means three things. The status line splits the counter: `accepted 18 (18 at
 Commit `30e2290c5a` on dev-next made capability unknowns fail closed and, in the same commit, added 18 `accept CAP001` clauses to five nodes of the repository's own model (per the brief, agent-written). Sixteen read, word for word:
 
 ```
-accept CAP001 atom="ffi" owner=lognd until=2027-03-10
+accept CAP001 for ffi owner=lognd until=2027-03-10
   because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
 ```
 
@@ -274,7 +274,7 @@ node gob : trusted {
   may stdio.write because="CLI output";
 }
 node grimble : trusted {
-  accept CAP001 atom="process.spawn" at="PATH::SYMBOL" reason="unresolved-edge"
+  accept CAP001 for process.spawn at "PATH::SYMBOL" reason="unresolved-edge"
          ticket="RESOLVER_TICKET" owner=lognd until=2027-01-31
          because="WHY THIS CALL IS SAFE: fixed argv, no shell";   // one site, one reason, ends with the ticket
 }

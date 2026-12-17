@@ -22,10 +22,10 @@ which is how a repository qualifies atoms for its own generated code. A
 ```
 template gen_proto {
   exempt net.listen
-    for kind(function) & lang(rust) & attr(generated_by = "protoc")
+    at kind(function) & lang(rust) & attr(generated_by = "protoc")
     because="generated stubs declare a server trait but never bind a socket";
   exempt fs.write
-    for "crates/*/src/gen/**" & lang(rust)
+    at "crates/*/src/gen/**" & lang(rust)
     because="build-time generated code only writes under OUT_DIR, which build.script already covers";
 }
 ```
@@ -48,7 +48,7 @@ attribute comes from the adapter or from a `grimble:` directive).
 | Field | Clause | Type | Required | Meaning |
 |---|---|---|---|---|
 | name | `template NAME` | name | yes | entity name (section 5); the reference the check output, the lock and exceptions use |
-| exempt | `exempt ATOM for SELECTOR because="..."` | exempt | list, at least one | the atom does not apply to the selected units; ATOM resolves against the registry (unknown is MDL016); an atom whose registry entry lists no detector for a selected language is still excusable |
+| exempt | `exempt ATOM at SELECTOR because="..."` | exempt | list, at least one | the atom does not apply to the selected units; ATOM resolves against the registry (unknown is MDL016); an atom whose registry entry lists no detector for a selected language is still excusable |
 
 Rules.
 
@@ -171,8 +171,8 @@ reaches capability evaluation: a foreign node could be granted
 declares atoms that nodes at or below a trust level may not be granted.
 
 ```
-ceiling foreign forbids process.spawn, fs.write;
-ceiling authenticated forbids process.spawn;
+ceiling foreign { never uses process.spawn, fs.write; }
+ceiling authenticated { never uses process.spawn; }
 ```
 
 - `ceiling LEVEL forbids ATOM {, ATOM};` is a top-level item (also valid
@@ -197,10 +197,10 @@ ceiling authenticated forbids process.spawn;
   everywhere else.
 
 ```
-ceiling foreign forbids process.spawn, fs.write;
+ceiling foreign { never uses process.spawn, fs.write; }
 node a : foreign {
   owns "src/**";
-  may process.spawn at "src/**";   // CAP006: exceeds `ceiling foreign forbids process.spawn`
+  may process.spawn at "src/**";   // CAP006: exceeds `ceiling foreign { never uses process.spawn; }`
   may fs.read at "src/**";         // fine
 }
 node b : trusted {

@@ -53,7 +53,7 @@ fn accept(atom: &str, at: &str, reason: Option<&str>) -> String {
         .map(|r| format!(" reason=\"{r}\""))
         .unwrap_or_default();
     format!(
-        "accept CAP001 atom=\"{atom}\" at=\"{at}\" owner=lognd until=2999-01-01 because=\"x\"{reason};"
+        "accept CAP001 for \"{atom}\" at \"{at}\" owner=lognd until=2999-01-01 because=\"x\"{reason};"
     )
 }
 

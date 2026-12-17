@@ -118,7 +118,7 @@ hub edge) is `attr utility;` and its meaning is the kernel's.
 ```
 contract walk_result {
   shape "crates/gob-walk/src/lib.rs::WalkResult";
-  versioning scheme=semver current="0.1.0" compat=backward;
+  versioning(scheme=semver, current="0.1.0", compat=backward);
 }
 ```
 
@@ -126,7 +126,7 @@ contract walk_result {
 |---|---|---|---|---|
 | name | `contract NAME` | name | yes | |
 | shape | `shape SELECTOR;` | selector | yes | the language-neutral shape: ONE unit whose Contract facet (shared/universal-model.md 7.1) is the shape. A selector that does not resolve to exactly one identity is SYS003 kind `ambiguous-singleton` (binding.md 2.5 item 4, G02); here only the grammar is fixed |
-| versioning | `versioning scheme=S current="V" compat=C;` | attrs | no | `scheme` one of `semver`, `date`, `integer`, `none`; `current` a string in that scheme; `compat` one of `backward`, `forward`, `full`, `none`. Informational for SYS006: skew is detected from digests, versioning says what skew is allowed to be |
+| versioning | `versioning(scheme=S, current="V", compat=C);` | attrs | no | `scheme` one of `semver`, `date`, `integer`, `none`; `current` a string in that scheme; `compat` one of `backward`, `forward`, `full`, `none`. Informational for SYS006: skew is detected from digests, versioning says what skew is allowed to be |
 
 Contracts exist as entities (not as an inline selector in the flow)
 because a contract is shared by flows, versioned, and is the subject of

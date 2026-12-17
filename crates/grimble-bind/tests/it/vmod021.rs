@@ -65,7 +65,7 @@ fn verified(sels: &[&str]) -> String {
 /// A model where the goal `buy` carries `goal_extra`, the scenario `sc_extra` and the impl `impl_extra`.
 fn planning(goal_extra: &str, sc_extra: &str, impl_extra: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy {{ {goal_extra} }} }}\n  step customer.lands;\n  scenario sc realizes customer.buy {{\n    customer.lands -> end ok;\n{sc_extra}  }}\n  impl customer.lands for sc {{\n    ui = \"app.py::run\";\n{impl_extra}  }}\n}}\n"
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy {{ {goal_extra} }} }}\n  step customer.lands;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> end ok;\n{sc_extra}  }}\n  impl customer.lands for sc {{\n    ui \"app.py::run\";\n{impl_extra}  }}\n}}\n"
     )
 }
 
@@ -139,7 +139,7 @@ fn a_critical_goal_under_an_actor_passes_it_to_the_scenario_that_realizes_it_not
 // frob:tests crates/grimble-bind/src/tier.rs::critical_owners
 #[test]
 fn a_critical_spec_goal_passes_to_its_nested_goal_but_not_to_a_scenario() {
-    let src = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  goal customer.buy { attr dimension = how; fast { critical; } }\n  goal customer.buy.fast { attr dimension = way; card { verified_by \"tests/test_a.py::test_a\"; } }\n  step customer.lands;\n  scenario sc realizes customer.buy.fast.card {\n    customer.lands -> end ok;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n  impl customer.lands for sc {\n    ui = \"app.py::run\";\n    verified_by \"tests/test_a.py::test_a\";\n  }\n}\n";
+    let src = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  goal customer.buy { attr dimension = how; fast { critical; } }\n  goal customer.buy.fast { attr dimension = way; card { verified_by \"tests/test_a.py::test_a\"; } }\n  step customer.lands;\n  scenario sc satisfies customer.buy.fast.card {\n    customer.lands -> end ok;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n  impl customer.lands for sc {\n    ui \"app.py::run\";\n    verified_by \"tests/test_a.py::test_a\";\n  }\n}\n";
     let b = bind_src(src, &[APP, TESTS]);
     let nested = vmod021(&b, "goal/s.customer.buy.fast.card");
     assert_eq!(nested.len(), 1, "{:?}", b.findings);
@@ -159,7 +159,7 @@ fn a_critical_spec_goal_passes_to_its_nested_goal_but_not_to_a_scenario() {
 fn arms(goal_extra: &str, cover: &[&str]) -> String {
     let covers = clauses(cover, " for system.pay.declined");
     format!(
-        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy {{ {goal_extra} }} }}\n  step customer.lands;\n  step system.pay : {{ ok, declined }};\n  scenario sc realizes customer.buy fails with {{ declined }} {{\n    customer.lands -> system.pay -!> end ok;\n    verified_by \"{EX}\";\n    verified_by \"{PROP}\";\n{covers}  }}\n  impl customer.lands for sc {{\n    ui = \"app.py::run\";\n    verified_by \"{EX}\";\n  }}\n  impl system.pay for sc {{\n    handler = \"app.py::run\";\n    verified_by \"{EX}\";\n  }}\n}}\n"
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy {{ {goal_extra} }} }}\n  step customer.lands;\n  step system.pay : {{ ok, declined }};\n  scenario sc satisfies customer.buy fails with {{ declined }} {{\n    customer.lands -> system.pay -!> end ok;\n    verified_by \"{EX}\";\n    verified_by \"{PROP}\";\n{covers}  }}\n  impl customer.lands for sc {{\n    ui \"app.py::run\";\n    verified_by \"{EX}\";\n  }}\n  impl system.pay for sc {{\n    handler \"app.py::run\";\n    verified_by \"{EX}\";\n  }}\n}}\n"
     )
 }
 
@@ -186,7 +186,7 @@ fn a_critical_scenario_passes_it_to_its_arms() {
 fn idempotent(policy: &str, ev: &[&str], handler: &str) -> String {
     let covers = clauses(ev, " for idempotent");
     format!(
-        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  {policy}\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.charge idempotent;\n  scenario sc realizes customer.buy {{\n    customer.lands -> system.charge -> end ok;\n    verified_by \"tests/test_pay.py::test_a\";\n  }}\n  impl customer.lands for * {{\n    ui = \"peek.py::peek\";\n    verified_by \"tests/test_pay.py::test_peek\";\n  }}\n  impl system.charge for * {{\n    handler = \"{handler}\";\n    verified_by \"tests/test_pay.py::test_a\";\n{covers}  }}\n}}\n"
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  {policy}\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.charge idempotent;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> system.charge -> end ok;\n    verified_by \"tests/test_pay.py::test_a\";\n  }}\n  impl customer.lands for * {{\n    ui \"peek.py::peek\";\n    verified_by \"tests/test_pay.py::test_peek\";\n  }}\n  impl system.charge for * {{\n    handler \"{handler}\";\n    verified_by \"tests/test_pay.py::test_a\";\n{covers}  }}\n}}\n"
     )
 }
 

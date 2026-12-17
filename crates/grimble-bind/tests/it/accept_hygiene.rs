@@ -78,7 +78,7 @@ fn count(b: &Binding, rule: &str) -> usize {
 #[test]
 fn an_accept_that_silences_a_use_is_clean() {
     let b = bind_with(
-        &model("accept CAP001 atom=\"fs.write\" owner=lognd until=2999-01-01 because=\"legacy\";"),
+        &model("accept CAP001 for fs.write owner=lognd until=2999-01-01 because=\"legacy\";"),
         &[("src/w.rs", WRITE)],
     );
     assert_eq!(count(&b, "CAP009"), 0, "{:?}", b.findings);
@@ -90,7 +90,7 @@ fn an_accept_that_silences_a_use_is_clean() {
 fn an_accept_that_silences_nothing_is_cap009() {
     let b = bind_with(
         &model(
-            "accept CAP001 atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"legacy\";",
+            "accept CAP001 for net.connect owner=lognd until=2999-01-01 because=\"legacy\";",
         ),
         &[("src/w.rs", WRITE)],
     );
@@ -103,7 +103,7 @@ fn an_accept_that_silences_nothing_is_cap009() {
 fn an_accept_for_a_use_a_grant_already_covers_is_still_cap009() {
     let b = bind_with(
         &model(
-            "may fs.write;\n  accept CAP001 atom=\"fs.write\" owner=lognd until=2999-01-01 because=\"legacy\";",
+            "may fs.write;\n  accept CAP001 for fs.write owner=lognd until=2999-01-01 because=\"legacy\";",
         ),
         &[("src/w.rs", WRITE)],
     );
@@ -115,7 +115,7 @@ const TWO: &str = "pub fn go(p: &str) {\n    let _ = std::fs::write(p, \"x\");\n
 
 fn at_model(at: &str) -> String {
     model(&format!(
-        "accept CAP001 atom=\"fs.write\" at=\"{at}\" owner=lognd until=2999-01-01 because=\"legacy\";"
+        "accept CAP001 for fs.write at \"{at}\" owner=lognd until=2999-01-01 because=\"legacy\";"
     ))
 }
 
@@ -186,7 +186,7 @@ const TK: &str = "01M9ZS7Y3X3FTAXK25GNHG4F3T";
 
 fn ticket_accept(extra: &str) -> String {
     model(&format!(
-        "accept CAP001 atom=\"fs.write\" owner=lognd {extra} because=\"legacy\";"
+        "accept CAP001 for fs.write owner=lognd {extra} because=\"legacy\";"
     ))
 }
 
@@ -298,7 +298,7 @@ fn with_both_exits_the_earlier_one_wins() {
 #[test]
 fn an_expired_accept_is_cap007_and_the_use_is_enforced_again() {
     let b = bind_with(
-        &model("accept CAP001 atom=\"fs.write\" owner=lognd until=2020-01-01 because=\"legacy\";"),
+        &model("accept CAP001 for fs.write owner=lognd until=2020-01-01 because=\"legacy\";"),
         &[("src/w.rs", WRITE)],
     );
     assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);

@@ -14,7 +14,7 @@ Symbols stay exactly as they are (`->`, `-!>`, `=>` and all base punctuation). A
 |---|---|---|
 | `ambient POLICY` | `on_fault POLICY` | "ambient" says nothing; `on_fault restart max 3 within 60 s else propagate` reads as what it does |
 | `escalate` | `propagate` | readers took it for raising severity or paging a person. It hands the fault to the enclosing policy; 12.4 already uses "propagate" for `fails with` |
-| `excuse ATOM for SEL because=` | `exempt ATOM for SEL because=` | "excuse" reads as an apology for a finding; the clause says the atom does not apply. `waive` is avoided: v1's `waive` meant what `accept` means now |
+| `excuse ATOM for SEL because=` | `exempt ATOM at SEL because=` | "excuse" reads as an apology for a finding; the clause says the atom does not apply. `waive` is avoided: v1's `waive` meant what `accept` means now |
 
 Atom spellings renamed the same way (owner decision 2026-12-16, done): `atom="unknown-callee"` is `atom="unbounded-effect/<cause>"` with cause `bounded-candidates`, `opaque-value`, `unvouched-dependency` or `arbitrary-execution`. It is a string value, not a word, so the refusal is MDL013 on the `atom=` value with the `keywords::renamed_message` text ([unknown-callee.md](unknown-callee.md) section 0).
 

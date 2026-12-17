@@ -27,8 +27,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { handler = "src/lib.rs::run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { handler "src/lib.rs::run"; }
 ```
 
 ### Clean case 2
@@ -41,8 +41,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; }
-impl customer.lands for sc { ui = "src/lib.rs::run"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; }
+impl customer.lands for sc { ui "src/lib.rs::run"; }
 ```
 
 ### Clean case 3
@@ -56,6 +56,6 @@ actor tick : timer;
 goal tick { attr dimension = action; sample; }
 step tick.fires;
 step system.read;
-scenario sc realizes tick.sample { tick.fires -> system.read -> end ok; }
-impl system.read for sc { isr = "src/lib.rs::run"; }
+scenario sc satisfies tick.sample { tick.fires -> system.read -> end ok; }
+impl system.read for sc { isr "src/lib.rs::run"; }
 ```

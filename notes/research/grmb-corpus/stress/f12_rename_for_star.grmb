@@ -9,4 +9,4 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
 step customer.confirms_payment { renamed_from pays; }
-impl customer.confirms_payment for * { ui = "src/Pay.tsx::PayButton"; }
+impl customer.confirms_payment for * { ui "src/Pay.tsx::PayButton"; }

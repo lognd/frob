@@ -150,9 +150,9 @@ flow f_poll      : verdict_store -> api     { label Internal; }
 flow f_login     : api -> auth              { label Secret; }
 flow f_users     : auth -> user_store       { label Pii; }
 
-contract submission_envelope { shape "api/schema.py::Submission"; versioning scheme=integer current="1" compat=backward; }
-contract practice_progress   { shape "api/schema.py::Progress";   versioning scheme=integer current="1" compat=backward; }
-contract verdict_row         { shape "grader/src/verdict.rs::Verdict"; versioning scheme=integer current="1" compat=backward; }
+contract submission_envelope { shape "api/schema.py::Submission"; versioning(scheme=integer, current="1", compat=backward); }
+contract practice_progress   { shape "api/schema.py::Progress";   versioning(scheme=integer, current="1", compat=backward); }
+contract verdict_row         { shape "grader/src/verdict.rs::Verdict"; versioning(scheme=integer, current="1", compat=backward); }
 ```
 
 ### 2.2 The untrusted-code flow as a boundary chain
@@ -233,7 +233,7 @@ system code_illion {
   step system.records_verdict   : closed { ok } idempotent exclusive;                              // SPEC: `exclusive` is CC's; the write is insert-if-absent
   step system.counts_solve      : closed { ok, conflict } idempotent exclusive { needs ordering >= per_key; }   // SPEC: DS `needs` in a step body
 
-  scenario submit realizes learner.gets_graded fails with { too_large, unsupported, unauthenticated } {
+  scenario submit satisfies learner.gets_graded fails with { too_large, unsupported, unauthenticated } {
     learner.submits -> system.admits_submission => {
       ok => system.enqueues => {
         ok => end ok;
@@ -246,7 +246,7 @@ system code_illion {
     verified_by "api/tests/e2e/test_submit.py::test_unavailable_queue_is_reported" for system.enqueues.unavailable;
   }
 
-  scenario grade realizes learner.gets_graded {
+  scenario grade satisfies learner.gets_graded {
     bus.delivers_submission -> system.parses_submission => {
       ok => system.grades => {
         correct => system.records_verdict -> end ok;
@@ -260,18 +260,18 @@ system code_illion {
     }
   }
 
-  scenario count realizes learner.climbs_board {
+  scenario count satisfies learner.climbs_board {
     bus.delivers_submission -> system.counts_solve => { ok => end ok; conflict => end err(conflict); }
   }
 
   impl system.grades for grade {
-    handler = "grader/src/worker.rs::grade";
+    handler "grader/src/worker.rs::grade";
     verified_by "grader/tests/idem.rs::test_same_message_twice_one_verdict" for idempotent;
     verified_by "grader/tests/idem_prop.rs::test_redelivery_prop" for idempotent;
   }
   impl system.counts_solve for count {
-    topic verdicts = "verdict-events";
-    handler = "leaderboard/src/count.rs::on_verdict";
+    topic verdicts "verdict-events";
+    handler "leaderboard/src/count.rs::on_verdict";
     verified_by "leaderboard/tests/race.rs::test_two_solves_same_user_both_counted" for exclusive;   // SPEC
   }
 }
@@ -567,7 +567,7 @@ What the current language says well, awkwardly, and cannot say, for this product
 | "this node is a pure function" | `never grader uses clock, rng, env.read, net, fs.write, ...` one claim per atom | ten claims for one idea; no symbol-level subject (only a node), so the pure `grade` function inside a node that also does I/O cannot be stated |
 | "the grader has no authority, with one named exception" | `forbid ATOM except via SEL` | `forbid` is spec-only (not in `keywords.rs`); the `except via` form has no counterpart on `claim never`, so the claim and the forbid disagree about the one parser |
 | code that ships from our repo and runs on the user's machine | `may eval` on the `web` node plus a `foreign` `browser` node and `noflow` | no "runs in" relation: the owned runner is `trusted` by ownership, hostile by location |
-| the browser may `eval`, and `ceiling foreign forbids eval` would say it must not | omit the ceiling for this atom; or an `accept` with a reason | the ceiling is the right default and the wrong tool for a sandbox the browser provides |
+| the browser may `eval`, and `ceiling foreign { never uses eval; }` would say it must not | omit the ceiling for this atom; or an `accept` with a reason | the ceiling is the right default and the wrong tool for a sandbox the browser provides |
 | a ranked and an unranked result on one flow | two flows (`f_submit`, `f_progress`) and a `noflow` to the score store | node-granular, so it works only because the structure was shaped to it; data-granular integrity ("a ranked score derives only from grader verdicts") is not stateable |
 | "per-user work is serial" | `needs ordering >= per_key` plus a per-key queue | CC 3.2 narrows a topic with one consumer, not "one consumer per key" (G5) |
 | "a second build of the same function agrees with the first" | the `double` item | specified for owned *stores*, not a second implementation (G10) |

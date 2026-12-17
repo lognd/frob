@@ -96,136 +96,136 @@ ref "Secret" @329 -> Must Secret
 
 === web_app/customer_flow.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..1730 symref=web_app/customer_flow.grmb
+decl:unit kind=module role=declaration @0..1722 symref=web_app/customer_flow.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..28
     exp:lit kind=ident "shop" @23..27
-  exp:group unordered @0..1730
-    decl:unit kind=impl role=declaration name=_.customer.submits_cart @1200..1340 anchor=impl/_.customer.submits_cart symref=web_app/customer_flow.grmb::_.customer.submits_cart
-      exp:apply kind=realize @1200..1340 facet=sig
-        use:ref "customer.submits_cart" @1205..1226
-        exp:lit kind=any "*" @1231..1232
-      exp:group unordered @1200..1340
-        decl:attr name=on_page @1237..1256 anchor=impl/_.customer.submits_cart/on_page[0]
-          use:ref "order_page" @1245..1255
-        decl:attr name=realization @1259..1338 anchor=impl/_.customer.submits_cart/realization[0]
-          exp:group unordered @1259..1338
+  exp:group unordered @0..1722
+    decl:unit kind=impl role=declaration name=_.customer.submits_cart @1202..1340 anchor=impl/_.customer.submits_cart symref=web_app/customer_flow.grmb::_.customer.submits_cart
+      exp:apply kind=realize @1202..1340 facet=sig
+        use:ref "customer.submits_cart" @1207..1228
+        exp:lit kind=any "*" @1233..1234
+      exp:group unordered @1202..1340
+        decl:attr name=on_page @1239..1258 anchor=impl/_.customer.submits_cart/on_page[0]
+          use:ref "order_page" @1247..1257
+        decl:attr name=realization @1261..1338 anchor=impl/_.customer.submits_cart/realization[0]
+          exp:group unordered @1261..1338
             exp:apply kind=select @1277..1337
               exp:lit kind=glob "src/frontend/components/order/OrderButton.tsx::OrderButton" @1277..1337
-            exp:lit kind=ident "order_button" @1262..1274
-            use:ref "ui" @1259..1261
-    decl:unit kind=impl role=declaration name=checkout.system.shows_total @1341..1499 anchor=impl/checkout.system.shows_total symref=web_app/customer_flow.grmb::checkout.system.shows_total
-      exp:apply kind=realize @1341..1499 facet=sig
+            exp:lit kind=ident "order_button" @1264..1276
+            use:ref "ui" @1261..1263
+    decl:unit kind=impl role=declaration name=checkout.system.shows_total @1341..1497 anchor=impl/checkout.system.shows_total symref=web_app/customer_flow.grmb::checkout.system.shows_total
+      exp:apply kind=realize @1341..1497 facet=sig
         use:ref "system.shows_total" @1346..1364
         use:ref "checkout" @1369..1377
-      exp:group unordered @1341..1499
-        decl:attr name=in_node @1426..1442 anchor=impl/checkout.system.shows_total/in_node[0]
-          use:ref "backend" @1434..1441
-        decl:attr name=realization @1382..1423 anchor=impl/checkout.system.shows_total/realization[0]
-          exp:group unordered @1382..1423
-            exp:apply kind=select @1392..1422
-              exp:lit kind=glob "api/orders.py::compute_total" @1392..1422
+      exp:group unordered @1341..1497
+        decl:attr name=in_node @1424..1440 anchor=impl/checkout.system.shows_total/in_node[0]
+          use:ref "backend" @1432..1439
+        decl:attr name=realization @1382..1421 anchor=impl/checkout.system.shows_total/realization[0]
+          exp:group unordered @1382..1421
+            exp:apply kind=select @1390..1420
+              exp:lit kind=glob "api/orders.py::compute_total" @1390..1420
             use:ref "handler" @1382..1389
-        decl:attr name=verified_by @1445..1497 anchor=impl/checkout.system.shows_total/verified_by[0]
-          exp:apply kind=select @1457..1496
-            exp:lit kind=glob "tests/api/test_orders.py::test_total*" @1457..1496
-    decl:unit kind=page role=declaration name=catalogue @1564..1645 anchor=page/catalogue symref=web_app/customer_flow.grmb::catalogue
-      exp:group unordered @1564..1645
-        exp:apply kind=from @1586..1590 anchor=page/catalogue/from[0]
-          use:ref "home" @1586..1590
-        decl:attr name=realization @1592..1643 anchor=page/catalogue/realization[0]
-          exp:group unordered @1592..1643
-            exp:apply kind=select @1597..1642
-              exp:lit kind=glob "src/frontend/pages/Catalogue.tsx::Catalogue" @1597..1642
-            use:ref "ui" @1592..1594
-    decl:unit kind=page role=declaration name=home @1501..1563 anchor=page/home symref=web_app/customer_flow.grmb::home
-      exp:group unordered @1501..1563
-        decl:attr name=entry @1513..1519 anchor=page/home/entry[0]
-        decl:attr name=realization @1520..1561 anchor=page/home/realization[0]
-          exp:group unordered @1520..1561
-            exp:apply kind=select @1525..1560
-              exp:lit kind=glob "src/frontend/pages/Home.tsx::Home" @1525..1560
-            use:ref "ui" @1520..1522
-    decl:unit kind=page role=declaration name=order_page @1646..1729 anchor=page/order_page symref=web_app/customer_flow.grmb::order_page
-      exp:group unordered @1646..1729
-        exp:apply kind=from @1669..1678 anchor=page/order_page/from[0]
-          use:ref "catalogue" @1669..1678
-        decl:attr name=realization @1680..1727 anchor=page/order_page/realization[0]
-          exp:group unordered @1680..1727
-            exp:apply kind=select @1685..1726
-              exp:lit kind=glob "src/frontend/pages/Order.tsx::OrderPage" @1685..1726
-            use:ref "ui" @1680..1682
-    decl:unit kind=scenario role=declaration name=browse @412..838 anchor=scenario/browse symref=web_app/customer_flow.grmb::browse
-      exp:apply kind=realizes @412..838 facet=sig
-        use:ref "customer.browse_items" @437..458
-      exp:group unordered @412..838
-        decl:attr name=chain @463..620 anchor=scenario/browse/chain
-          exp:group sequence @463..620
-            exp:apply kind=seq @463..620
-              use:ref "customer.lands" @463..477
-              exp:apply kind=seq @463..620
-                use:ref "customer.navigates_to_products" @485..515
-                exp:apply kind=try @463..620
-                  use:ref "system.queries_products" @523..546
-                  exp:apply kind=seq @463..620
-                    use:ref "customer.adds_to_cart" @555..576
-                    exp:apply kind=try @463..620
-                      use:ref "system.reserves_stock" @584..605
-                      exp:apply kind=end @614..620
-                        exp:lit kind=ident "ok" @614..620
-        decl:attr name=handle @624..740 anchor=scenario/browse/handle
-          exp:group unordered @624..740
-            exp:apply kind=arm @637..692
-              exp:lit kind=ident "no_item_found" @637..650
-              exp:apply kind=seq @654..692
-                use:ref "system.suggests_alternatives" @654..682
-                exp:apply kind=end @686..692
-                  exp:lit kind=ident "ok" @686..692
-            exp:apply kind=arm @698..735
-              exp:lit kind=ident "out_of_stock" @698..710
-              exp:apply kind=end @722..734
-                exp:apply kind=err @722..734
-                  exp:lit kind=ident "out_of_stock" @722..734
-        decl:attr name=verified_by @743..836 anchor=scenario/browse/verified_by[0]
-          exp:apply kind=select @755..796
-            exp:lit kind=glob "tests/e2e/browse.spec.ts::out_of_stock*" @755..796
-          exp:apply kind=arm_ref @801..835
-            use:ref "system.reserves_stock" @801..835
-            exp:lit kind=ident "out_of_stock" @801..835
-    decl:unit kind=scenario role=declaration name=checkout @840..1198 anchor=scenario/checkout symref=web_app/customer_flow.grmb::checkout
-      exp:apply kind=realizes @840..1198 facet=sig
-        use:ref "customer.place_order.guest" @867..893
-        use:ref "customer.place_order.account" @895..923
-      exp:group unordered @840..1198
-        decl:attr name=chain @928..1152 anchor=scenario/checkout/chain
-          exp:group sequence @928..1152
-            exp:apply kind=seq @928..1152
-              use:ref "customer.submits_cart" @928..949
-              exp:apply kind=seq @928..1152
-                use:ref "system.shows_total" @957..975
-                exp:apply kind=match @983..1006
-                  use:ref "customer.enters_payment" @983..1006
-                  exp:group unordered @983..1006
-                    exp:apply kind=arm @1018..1065
-                      exp:lit kind=ident "declined" @1018..1026
-                      exp:apply kind=retry @1030..1065
-                        use:ref "customer.enters_payment" @1036..1059
-                        exp:lit kind=number "3" @1064..1065
-                    exp:apply kind=arm @1073..1110
-                      exp:lit kind=ident "ok" @1073..1075
-                      exp:apply kind=seq @1079..1110
-                        use:ref "system.confirms_order" @1079..1100
-                        exp:apply kind=end @1104..1110
-                          exp:lit kind=ident "ok" @1104..1110
-                    exp:apply kind=arm @1118..1145
-                      exp:lit kind=ident "timeout" @1118..1125
-                      exp:apply kind=end @1137..1144
-                        exp:apply kind=err @1137..1144
-                          exp:lit kind=ident "timeout" @1137..1144
-        decl:attr name=verified_by @1155..1196 anchor=scenario/checkout/verified_by[0]
-          exp:apply kind=select @1167..1195
-            exp:lit kind=glob "tests/e2e/checkout.spec.ts" @1167..1195
+        decl:attr name=verified_by @1443..1495 anchor=impl/checkout.system.shows_total/verified_by[0]
+          exp:apply kind=select @1455..1494
+            exp:lit kind=glob "tests/api/test_orders.py::test_total*" @1455..1494
+    decl:unit kind=page role=declaration name=catalogue @1560..1639 anchor=page/catalogue symref=web_app/customer_flow.grmb::catalogue
+      exp:group unordered @1560..1639
+        exp:apply kind=from @1582..1586 anchor=page/catalogue/from[0]
+          use:ref "home" @1582..1586
+        decl:attr name=realization @1588..1637 anchor=page/catalogue/realization[0]
+          exp:group unordered @1588..1637
+            exp:apply kind=select @1591..1636
+              exp:lit kind=glob "src/frontend/pages/Catalogue.tsx::Catalogue" @1591..1636
+            use:ref "ui" @1588..1590
+    decl:unit kind=page role=declaration name=home @1499..1559 anchor=page/home symref=web_app/customer_flow.grmb::home
+      exp:group unordered @1499..1559
+        decl:attr name=entry @1511..1517 anchor=page/home/entry[0]
+        decl:attr name=realization @1518..1557 anchor=page/home/realization[0]
+          exp:group unordered @1518..1557
+            exp:apply kind=select @1521..1556
+              exp:lit kind=glob "src/frontend/pages/Home.tsx::Home" @1521..1556
+            use:ref "ui" @1518..1520
+    decl:unit kind=page role=declaration name=order_page @1640..1721 anchor=page/order_page symref=web_app/customer_flow.grmb::order_page
+      exp:group unordered @1640..1721
+        exp:apply kind=from @1663..1672 anchor=page/order_page/from[0]
+          use:ref "catalogue" @1663..1672
+        decl:attr name=realization @1674..1719 anchor=page/order_page/realization[0]
+          exp:group unordered @1674..1719
+            exp:apply kind=select @1677..1718
+              exp:lit kind=glob "src/frontend/pages/Order.tsx::OrderPage" @1677..1718
+            use:ref "ui" @1674..1676
+    decl:unit kind=scenario role=declaration name=browse @412..839 anchor=scenario/browse symref=web_app/customer_flow.grmb::browse
+      exp:apply kind=realizes @412..839 facet=sig
+        use:ref "customer.browse_items" @438..459
+      exp:group unordered @412..839
+        decl:attr name=chain @464..621 anchor=scenario/browse/chain
+          exp:group sequence @464..621
+            exp:apply kind=seq @464..621
+              use:ref "customer.lands" @464..478
+              exp:apply kind=seq @464..621
+                use:ref "customer.navigates_to_products" @486..516
+                exp:apply kind=try @464..621
+                  use:ref "system.queries_products" @524..547
+                  exp:apply kind=seq @464..621
+                    use:ref "customer.adds_to_cart" @556..577
+                    exp:apply kind=try @464..621
+                      use:ref "system.reserves_stock" @585..606
+                      exp:apply kind=end @615..621
+                        exp:lit kind=ident "ok" @615..621
+        decl:attr name=handle @625..741 anchor=scenario/browse/handle
+          exp:group unordered @625..741
+            exp:apply kind=arm @638..693
+              exp:lit kind=ident "no_item_found" @638..651
+              exp:apply kind=seq @655..693
+                use:ref "system.suggests_alternatives" @655..683
+                exp:apply kind=end @687..693
+                  exp:lit kind=ident "ok" @687..693
+            exp:apply kind=arm @699..736
+              exp:lit kind=ident "out_of_stock" @699..711
+              exp:apply kind=end @723..735
+                exp:apply kind=err @723..735
+                  exp:lit kind=ident "out_of_stock" @723..735
+        decl:attr name=verified_by @744..837 anchor=scenario/browse/verified_by[0]
+          exp:apply kind=select @756..797
+            exp:lit kind=glob "tests/e2e/browse.spec.ts::out_of_stock*" @756..797
+          exp:apply kind=arm_ref @802..836
+            use:ref "system.reserves_stock" @802..836
+            exp:lit kind=ident "out_of_stock" @802..836
+    decl:unit kind=scenario role=declaration name=checkout @841..1200 anchor=scenario/checkout symref=web_app/customer_flow.grmb::checkout
+      exp:apply kind=realizes @841..1200 facet=sig
+        use:ref "customer.place_order.guest" @869..895
+        use:ref "customer.place_order.account" @897..925
+      exp:group unordered @841..1200
+        decl:attr name=chain @930..1154 anchor=scenario/checkout/chain
+          exp:group sequence @930..1154
+            exp:apply kind=seq @930..1154
+              use:ref "customer.submits_cart" @930..951
+              exp:apply kind=seq @930..1154
+                use:ref "system.shows_total" @959..977
+                exp:apply kind=match @985..1008
+                  use:ref "customer.enters_payment" @985..1008
+                  exp:group unordered @985..1008
+                    exp:apply kind=arm @1020..1067
+                      exp:lit kind=ident "declined" @1020..1028
+                      exp:apply kind=retry @1032..1067
+                        use:ref "customer.enters_payment" @1038..1061
+                        exp:lit kind=number "3" @1066..1067
+                    exp:apply kind=arm @1075..1112
+                      exp:lit kind=ident "ok" @1075..1077
+                      exp:apply kind=seq @1081..1112
+                        use:ref "system.confirms_order" @1081..1102
+                        exp:apply kind=end @1106..1112
+                          exp:lit kind=ident "ok" @1106..1112
+                    exp:apply kind=arm @1120..1147
+                      exp:lit kind=ident "timeout" @1120..1127
+                      exp:apply kind=end @1139..1146
+                        exp:apply kind=err @1139..1146
+                          exp:lit kind=ident "timeout" @1139..1146
+        decl:attr name=verified_by @1157..1198 anchor=scenario/checkout/verified_by[0]
+          exp:apply kind=select @1169..1197
+            exp:lit kind=glob "tests/e2e/checkout.spec.ts" @1169..1197
     decl:unit kind=step role=declaration name=customer.adds_to_cart @88..115 anchor=step/customer.adds_to_cart symref=web_app/customer_flow.grmb::customer.adds_to_cart
       decl:attr name=owner @93..114 facet=sig
         use:ref "customer" @93..114
@@ -278,33 +278,33 @@ decl:unit kind=module role=declaration @0..1730 symref=web_app/customer_flow.grm
       decl:attr name=owner @381..409 facet=sig
         exp:lit kind=ident "system" @381..409
 --- refs
-ref "customer.submits_cart" @1205 -> Must customer.submits_cart
-ref "order_page" @1245 -> Must order_page
-ref "ui" @1259 -> Unknown
+ref "customer.submits_cart" @1207 -> Must customer.submits_cart
+ref "order_page" @1247 -> Must order_page
+ref "ui" @1261 -> Unknown
 ref "system.shows_total" @1346 -> Must system.shows_total
 ref "checkout" @1369 -> Must checkout
-ref "backend" @1434 -> Unknown
+ref "backend" @1432 -> Unknown
 ref "handler" @1382 -> Unknown
-ref "home" @1586 -> Must home
-ref "ui" @1592 -> Unknown
-ref "ui" @1520 -> Unknown
-ref "catalogue" @1669 -> Must catalogue
-ref "ui" @1680 -> Unknown
-ref "customer.browse_items" @437 -> Unknown
-ref "customer.lands" @463 -> Must customer.lands
-ref "customer.navigates_to_products" @485 -> Must customer.navigates_to_products
-ref "system.queries_products" @523 -> Must system.queries_products
-ref "customer.adds_to_cart" @555 -> Must customer.adds_to_cart
-ref "system.reserves_stock" @584 -> Must system.reserves_stock
-ref "system.suggests_alternatives" @654 -> Must system.suggests_alternatives
-ref "system.reserves_stock" @801 -> Must system.reserves_stock
-ref "customer.place_order.guest" @867 -> Unknown
-ref "customer.place_order.account" @895 -> Unknown
-ref "customer.submits_cart" @928 -> Must customer.submits_cart
-ref "system.shows_total" @957 -> Must system.shows_total
-ref "customer.enters_payment" @983 -> Must customer.enters_payment
-ref "customer.enters_payment" @1036 -> Must customer.enters_payment
-ref "system.confirms_order" @1079 -> Must system.confirms_order
+ref "home" @1582 -> Must home
+ref "ui" @1588 -> Unknown
+ref "ui" @1518 -> Unknown
+ref "catalogue" @1663 -> Must catalogue
+ref "ui" @1674 -> Unknown
+ref "customer.browse_items" @438 -> Unknown
+ref "customer.lands" @464 -> Must customer.lands
+ref "customer.navigates_to_products" @486 -> Must customer.navigates_to_products
+ref "system.queries_products" @524 -> Must system.queries_products
+ref "customer.adds_to_cart" @556 -> Must customer.adds_to_cart
+ref "system.reserves_stock" @585 -> Must system.reserves_stock
+ref "system.suggests_alternatives" @655 -> Must system.suggests_alternatives
+ref "system.reserves_stock" @802 -> Must system.reserves_stock
+ref "customer.place_order.guest" @869 -> Unknown
+ref "customer.place_order.account" @897 -> Unknown
+ref "customer.submits_cart" @930 -> Must customer.submits_cart
+ref "system.shows_total" @959 -> Must system.shows_total
+ref "customer.enters_payment" @985 -> Must customer.enters_payment
+ref "customer.enters_payment" @1038 -> Must customer.enters_payment
+ref "system.confirms_order" @1081 -> Must system.confirms_order
 ref "customer" @93 -> Unknown
 ref "customer" @149 -> Unknown
 ref "decline_reason" @190 -> Unknown

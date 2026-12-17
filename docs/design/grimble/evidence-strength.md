@@ -42,7 +42,7 @@ A and B need no evidence clause: the verdict is recomputed on every check. `nofl
 | Owner | V-model level | Paired test level | Reach level and target (4.1) |
 |---|---|---|---|
 | goal under an actor; `requirements` row | `requirements` | `customer_test` | owes nothing of its own: its state is that of the scenarios and rows under it. PLAN005 and VMOD004 do not apply. A `verified_by` written here is optional extra evidence, judged at `system` level like any other and joined by weakest-of |
-| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `acceptance` (4.1): through the actor's real affordance, for a scenario that realizes it. **An artifact: at least one unit of every design that satisfies it**, through nesting |
+| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `acceptance` (4.1): through the actor's real affordance, for a scenario that satisfies it. **An artifact: at least one unit of every design that satisfies it**, through nesting |
 | scenario, fault policy; `system_spec` row | `system_spec` | `system_integration_test_plan` | `system`: the scenario's entry realization and a unit of the impl of the step concerned (the arm's step; else the last step of the main chain); a row: as above |
 | flow, contract, page, boundary; `system_design` row | `system_design` | `subsystem_integration_test_plan` | `subsystem`: both ends (producer and consumer units; units of two component children) |
 | impl, waypoint; `component_design` row | `component_design` | `component_unit_test` | `component`: a unit bound by the owner (a row: its `frob:satisfies` units) |
@@ -226,14 +226,14 @@ Edits to other pages (slice 10):
 ```
 system web_app { on_fault retry max 2 else propagate; }
 step system.charges : { ok, declined } idempotent;
-scenario checkout realizes customer.place_order {
+scenario checkout satisfies customer.place_order {
   customer.submits_cart -> system.charges => {
     ok => system.confirms_order -> end ok;
     declined => end err(declined);
   }
 }
 impl system.charges for checkout {
-  handler = "api/pay.py::charge";                      // reaches net.connect: a state-changing atom
+  handler "api/pay.py::charge";                      // reaches net.connect: a state-changing atom
   verified_by "tests/api/test_pay.py::test_charge_twice_charges_once" for idempotent;
   verified_by "tests/api/test_pay.py::test_charge_idempotent_prop" for idempotent;   // hypothesis
 }

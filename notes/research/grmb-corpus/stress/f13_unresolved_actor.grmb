@@ -10,4 +10,4 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
 step ghost.acts;
-scenario s realizes goal_x { ghost.acts -> end ok; }
+scenario s satisfies goal_x { ghost.acts -> end ok; }

@@ -52,8 +52,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { ui = "src/lib.rs::run"; critical; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { ui "src/lib.rs::run"; critical; verified_by "tests/t.rs::it_works"; }
 ```
 
 ### Clean case 2
@@ -66,9 +66,9 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
 impl customer.lands for sc {
-  ui = "src/lib.rs::run";
+  ui "src/lib.rs::run";
   critical;
   verified_by "tests/t.rs::it_works";
   verified_by "tests/test_p.py::test_prop";
@@ -77,7 +77,7 @@ impl customer.lands for sc {
 
 ### Fires case 3
 
-A scenario that realizes a goal marked `critical;` inherits it.
+A scenario that satisfies a goal marked `critical;` inherits it.
 
 ```grmb expect=fire file=design/m.grmb
 grimble = "2";
@@ -87,8 +87,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { critical; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { ui = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { ui "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
 
 ## Examples
@@ -103,8 +103,8 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { ui = "src/lib.rs::run"; critical; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { ui "src/lib.rs::run"; critical; verified_by "tests/t.rs::it_works"; }
 ```
 
 ### VMOD021 insufficient-evidence / Examples / Clean case 2 #2 (line 42) (clean)
@@ -119,9 +119,9 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy; }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
 impl customer.lands for sc {
-  ui = "src/lib.rs::run";
+  ui "src/lib.rs::run";
   critical;
   verified_by "tests/t.rs::it_works";
   verified_by "tests/test_p.py::test_prop";
@@ -138,6 +138,6 @@ system s { title "S"; }
 actor customer : human;
 goal customer { attr dimension = action; buy { critical; } }
 step customer.lands;
-scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
-impl customer.lands for sc { ui = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
+impl customer.lands for sc { ui "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```

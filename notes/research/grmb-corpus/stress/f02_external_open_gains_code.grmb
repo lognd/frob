@@ -11,7 +11,7 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 
 step system.charge : open { ok, declined, expired };
-scenario pay realizes buyer.pay {
+scenario pay satisfies buyer.pay {
   buyer.pays -> system.charge => { ok => end ok; declined => end err(declined); expired => end err(expired); unknown => end err(declined); }
 }
 // then add `stolen_card` upstream: PLAN011 (detail: the unknown arm)

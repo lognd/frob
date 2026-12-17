@@ -13,7 +13,7 @@ step dev.one;
 step system.two;
 step system.three;
 step system.four;
-scenario sc realizes dev.work {
+scenario sc satisfies dev.work {
   dev.one -> system.two -> system.three -> system.four -> end ok;
 }
 ";

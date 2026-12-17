@@ -26,7 +26,7 @@ A system is named `NAME_product` because the model has a single namespace and `f
 5. Evidence is `verified_by "path/to/test.rs::test_fn" for step.outcome;`, one test per arm. An arm with no test is PLAN006, so a refusal nobody tests shows up as a finding.
 
 ```
-scenario decline_a_proposal realizes coordinator.triage_proposal.decline {
+scenario decline_a_proposal satisfies coordinator.triage_proposal.decline {
   coordinator.declines => {
     ok => system.moves_proposal -> end ok;
     no_reason => end err(refused);
