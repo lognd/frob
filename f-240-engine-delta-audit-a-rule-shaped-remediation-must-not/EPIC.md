@@ -4,9 +4,10 @@ title = "F-240+: engine delta audit -- a rule-shaped remediation must not be clo
 type = "epic"
 category = "todo"
 priority = "medium"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-04T22:22:22Z"
+updated = "2026-12-17T19:33:04Z"
 aliases = ["T-4036"]
 labels = ["v1-cluster:G1", "triage:accepted"]
 +++
