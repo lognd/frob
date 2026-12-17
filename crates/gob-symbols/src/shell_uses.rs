@@ -14,6 +14,11 @@
 //! - an expansion in command position (`$c`, `$c"m"`, `$(f)`) is emitted computed: the command is
 //!   not known without running the script, so the consumer reports it Unresolved;
 //! - `eval` is the command `sh.eval`, computed when its argument holds an expansion;
+//! - a spawned shell carries the effects of its script (ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ): the
+//!   literal script of `bash -c '...'` is scanned in turn (up to [`MAX_SPAWN_DEPTH`] layers) and its
+//!   uses are emitted at the spawn word; a script the scan cannot read (built at run time, too deep,
+//!   unparsable, PowerShell, `cmd /c`, another shell) is emitted as an `unbounded-effect/<cause>`
+//!   use whose spelling names the reason ([`crate::shell_spawn`]), never dropped;
 //! - strings, heredocs and comments are never command nodes, so text inside them names nothing.
 //!
 //! Not modelled: variables holding a command name (`c=rm; $c` is computed, never followed),
@@ -26,8 +31,11 @@ use std::collections::BTreeMap;
 
 use tree_sitter::Node;
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
+
 use crate::canon::PathUse;
 use crate::lexscope::{Span, Table};
+use crate::shell_spawn::{MAX_SPAWN_DEPTH, Poison, Spawned, classify};
 
 /// Deepest alias chain followed (`alias a=b; alias b=rm`).
 const MAX_ALIAS_DEPTH: usize = 6;
@@ -46,8 +54,29 @@ const BIN_DIRS: &[&str] = &[
     "/usr/sbin/",
 ];
 
-/// Shells whose `-c` argument is a script run by name.
-const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh"];
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The text of double-quoted content with the escapes the quote allows (`\"`, `\\`, `\$`, a
+/// backquote, a line continuation) resolved, so a nested script reads as the shell passes it.
+fn unescape_double_quoted(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut it = raw.chars();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match it.next() {
+            Some(e @ ('"' | '\\' | '$' | '`')) => out.push(e),
+            Some('\n') => {}
+            Some(e) => {
+                out.push('\\');
+                out.push(e);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
+}
 
 /// Whether a function the file defines stands in for a command at one use.
 enum Shadow {
@@ -77,21 +106,89 @@ struct Cx<'s> {
     /// Defined functions, each visible from its definition in the scope that defines it.
     funcs: Table<()>,
     aliases: BTreeMap<String, String>,
+    /// How many spawned shell layers enclose this script (0 for the file itself).
+    depth: usize,
     out: Vec<PathUse>,
 }
 
 /// Scans a parsed shell script for command uses, in document order.
 pub(crate) fn scan(src: &str, root: Node<'_>) -> Vec<PathUse> {
+    scan_at(src, root, 0)
+}
+
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// [`scan`] of a script run `depth` spawned shells deep.
+fn scan_at(src: &str, root: Node<'_>, depth: usize) -> Vec<PathUse> {
     let mut cx = Cx {
         src,
         funcs: Table::default(),
         aliases: BTreeMap::new(),
+        depth,
         out: Vec::new(),
     };
     cx.collect(root);
-    tracing::debug!(aliases = cx.aliases.len(), "shell: definitions bound");
+    tracing::debug!(
+        aliases = cx.aliases.len(),
+        depth,
+        "shell: definitions bound"
+    );
     cx.visit(root);
     cx.out
+}
+
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The uses of a POSIX shell script a spawn runs `depth` layers deep, `None` when it does not parse.
+#[must_use]
+pub fn script_uses(script: &str, depth: usize) -> Option<Vec<PathUse>> {
+    let ParseResult::Parsed(tree) = parse(Language::Shell, script, &ParseLimits::default()) else {
+        return None;
+    };
+    if tree.root().has_error() {
+        return None;
+    }
+    Some(scan_at(&tree.text, tree.root(), depth))
+}
+
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The uses a spawn of `program` with `args` runs from a string, `depth` layers deep, each with
+/// the offset and line of the script it came from (the caller re-anchors them at the spawn).
+#[must_use]
+pub fn spawn_uses(program: &str, args: &[Option<String>], depth: usize) -> Vec<PathUse> {
+    let poison = |p: Poison, reason: String| vec![poison_use(p, reason)];
+    match classify(program, args) {
+        Spawned::Plain => Vec::new(),
+        Spawned::Poison(p, reason) => poison(p, reason),
+        Spawned::Script(_) if depth >= MAX_SPAWN_DEPTH => poison(
+            Poison::Arbitrary,
+            format!("a shell -c script nested deeper than {MAX_SPAWN_DEPTH} layers"),
+        ),
+        Spawned::Script(script) => script_uses(&script, depth + 1).unwrap_or_else(|| {
+            poison(
+                Poison::Arbitrary,
+                format!(
+                    "a {} -c script that does not parse",
+                    crate::shell_spawn::base_name(program)
+                ),
+            )
+        }),
+    }
+}
+
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The use standing for a script the analysis cannot read: its spelling is the reason.
+fn poison_use(p: Poison, reason: String) -> PathUse {
+    PathUse {
+        offset: 0,
+        line: 0,
+        spelled: reason,
+        path: p.path().to_owned(),
+        call: true,
+        dynamic: p == Poison::Opaque,
+        external_root: false,
+        computed: p == Poison::Opaque,
+        wildcards: Vec::new(),
+        maybe: false,
+    }
 }
 
 impl Cx<'_> {
@@ -134,7 +231,7 @@ impl Cx<'_> {
                     }
                     out.push_str(self.text(c));
                 }
-                Some(out)
+                Some(unescape_double_quoted(&out))
             }
             "concatenation" => {
                 let mut cur = n.walk();
@@ -287,9 +384,9 @@ impl Cx<'_> {
         };
         let args = &words[1..];
         let any_dynamic = args.iter().any(|a| self.literal(*a).is_none());
-        let computed = (cmd == "eval" && any_dynamic)
-            || (SHELLS.contains(&cmd.as_str()) && self.dynamic_script(args));
+        let computed = cmd == "eval" && any_dynamic;
         self.emit(head, format!("sh.{cmd}"), computed, maybe);
+        self.spawned(head, &cmd, args, maybe);
         if WRAPPERS.contains(&cmd.as_str()) {
             let next = args.iter().position(|a| {
                 self.literal(*a)
@@ -301,19 +398,37 @@ impl Cx<'_> {
         }
     }
 
-    /// True when the argument after `-c` is not a plain literal.
-    fn dynamic_script(&self, args: &[Node<'_>]) -> bool {
-        let flag = args
-            .iter()
-            .position(|a| self.literal(*a).as_deref() == Some("-c"));
-        flag.and_then(|i| args.get(i + 1))
-            .is_some_and(|a| self.literal(*a).is_none())
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    /// The uses of the script a spawned shell runs, re-anchored at the spawn word `head`: the
+    /// spawn carries every effect of its script, and a script it cannot read is a poison use.
+    fn spawned(&mut self, head: Node<'_>, cmd: &str, args: &[Node<'_>], maybe: bool) {
+        let words: Vec<Option<String>> = args.iter().map(|a| self.literal(*a)).collect();
+        let inner = spawn_uses(cmd, &words, self.depth);
+        if !inner.is_empty() {
+            tracing::debug!(
+                cmd,
+                uses = inner.len(),
+                depth = self.depth,
+                "shell: spawned script effects"
+            );
+        }
+        let line = u32::try_from(head.start_position().row + 1).unwrap_or(u32::MAX);
+        for u in inner {
+            self.out.push(PathUse {
+                offset: head.start_byte(),
+                line,
+                spelled: format!("{cmd} -c: {}", u.spelled),
+                maybe: u.maybe || maybe,
+                ..u
+            });
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::canon::{PathUse, path_uses};
+    use crate::shell_spawn::{POISON_ARBITRARY, POISON_OPAQUE};
 
     fn uses(src: &str) -> Vec<PathUse> {
         path_uses("shell", src)
@@ -401,7 +516,11 @@ mod tests {
             assert!(p.contains(&want.to_owned()), "{want} in {p:?}");
         }
         let u = uses("bash -c \"$x\"\n");
-        assert!(u.iter().any(|u| u.path == "sh.bash" && u.computed), "{u:?}");
+        assert!(
+            u.iter().any(|u| u.path == "sh.bash" && !u.computed),
+            "{u:?}"
+        );
+        assert!(u.iter().any(|u| u.path == POISON_ARBITRARY), "{u:?}");
     }
 
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses
@@ -410,5 +529,101 @@ mod tests {
         let p = paths("echo \"rm -rf /\"\n# curl x\n");
         assert!(!p.contains(&"sh.rm".to_owned()), "{p:?}");
         assert!(!p.contains(&"sh.curl".to_owned()), "{p:?}");
+    }
+
+    fn spawn_paths(src: &str) -> Vec<(String, String)> {
+        uses(src).into_iter().map(|u| (u.path, u.spelled)).collect()
+    }
+
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn a_literal_dash_c_script_carries_its_effects_onto_the_spawn() {
+        let u = uses("bash -c 'curl http://x; rm -rf y'\n");
+        let spawn = u.iter().find(|u| u.path == "sh.bash").unwrap();
+        for want in ["sh.curl", "sh.rm"] {
+            let inner = u
+                .iter()
+                .find(|u| u.path == want)
+                .unwrap_or_else(|| panic!("{want}: {u:?}"));
+            assert_eq!(
+                (inner.offset, inner.line),
+                (spawn.offset, spawn.line),
+                "{u:?}"
+            );
+            assert!(!inner.computed && !inner.maybe, "{u:?}");
+        }
+        let p = spawn_paths("sudo sh -ec \"bash -c 'wget u'\"\n");
+        assert!(
+            p.iter().any(|(p, s)| p == "sh.wget" && s.contains("-c")),
+            "{p:?}"
+        );
+    }
+
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn each_unreadable_spawned_script_is_a_named_poison() {
+        let cases = [
+            ("bash -c \"$x\"\n", POISON_ARBITRARY, "built at run time"),
+            ("bash -c 'if then'\n", POISON_ARBITRARY, "does not parse"),
+            ("\"$o\" -c 'ls'\n", "", ""),
+            ("sh $o -c 'ls'\n", POISON_OPAQUE, "option built at run time"),
+            (
+                "pwsh -Command 'Get-Item x'\n",
+                POISON_ARBITRARY,
+                "no capability scanner maps",
+            ),
+            (
+                "pwsh -Command 'iex $s'\n",
+                POISON_ARBITRARY,
+                "Invoke-Expression",
+            ),
+            (
+                "powershell -EncodedCommand SQBFAFgA\n",
+                POISON_ARBITRARY,
+                "-EncodedCommand",
+            ),
+            (
+                "cmd /c 'del x'\n",
+                POISON_ARBITRARY,
+                "no capability scanner reads",
+            ),
+            ("fish -c 'ls'\n", POISON_ARBITRARY, "does not read"),
+        ];
+        for (src, path, why) in cases {
+            let p = spawn_paths(src);
+            if path.is_empty() {
+                // a computed command word is the opaque stand-in already
+                assert!(
+                    uses(src).iter().any(|u| u.computed && u.path.is_empty()),
+                    "{src}: {p:?}"
+                );
+                continue;
+            }
+            assert!(
+                p.iter().any(|(p, s)| p == path && s.contains(why)),
+                "{src}: {p:?}"
+            );
+        }
+    }
+
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn nesting_past_the_depth_limit_fails_closed() {
+        // four layers are followed: the fourth script's curl is seen
+        let four = r#"bash -c 'sh -c "bash -c \"sh -c curl\""'"#;
+        let p = spawn_paths(four);
+        assert!(p.iter().any(|(p, _)| p == "sh.curl"), "{p:?}");
+        assert!(!p.iter().any(|(p, _)| p == POISON_ARBITRARY), "{p:?}");
+        let deep = crate::shell_uses::spawn_uses(
+            "bash",
+            &[Some("-c".to_owned()), Some("curl x".to_owned())],
+            super::MAX_SPAWN_DEPTH,
+        );
+        assert_eq!(deep.len(), 1, "{deep:?}");
+        assert_eq!(deep[0].path, POISON_ARBITRARY);
+        assert!(deep[0].spelled.contains("deeper than 4 layers"), "{deep:?}");
     }
 }

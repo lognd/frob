@@ -862,6 +862,7 @@ fn file_is_relevant(language: &str, src: &str, _vocab: &[(&str, BTreeSet<&str>)]
 /// The atoms whose vocabulary the use `callee` names: a wildcard's hits, a computed use's reachable
 /// atoms, or the atoms naming the callee exactly.
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 fn vocab_hits<'a>(
     language: &str,
     vocab: &[(&'a str, BTreeSet<&'a str>)],
@@ -871,6 +872,9 @@ fn vocab_hits<'a>(
 ) -> Vec<&'a str> {
     if let Some(star) = star {
         return star.hits.clone();
+    }
+    if let Some(atom) = spawn_poison_atom(pu) {
+        return vec![atom];
     }
     // frob:ticket 01M78RWCD8SY69H44WENCV14W4
     if pu.computed && callee.is_empty() {
@@ -896,6 +900,28 @@ fn vocab_hits<'a>(
         .collect()
 }
 
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The atom of a spawned shell script the analysis cannot read (`gob_symbols::shell_spawn`):
+/// arbitrary execution is a use of `code.eval`, an option built at run time the opaque stand-in.
+/// `None` for every other use.
+fn spawn_poison_atom(pu: &gob_symbols::PathUse) -> Option<&'static str> {
+    match pu.path.as_str() {
+        gob_symbols::shell_spawn::POISON_ARBITRARY => Some(CODE_EVAL),
+        gob_symbols::shell_spawn::POISON_OPAQUE => Some(UNBOUNDED_OPAQUE),
+        _ => None,
+    }
+}
+
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+/// The callee a use is reported under: the reason, for a spawned script the analysis cannot read.
+fn shown_callee(pu: &gob_symbols::PathUse, callee: &str) -> String {
+    if spawn_poison_atom(pu).is_some() {
+        pu.spelled.clone()
+    } else {
+        callee.to_owned()
+    }
+}
+
 /// Whether a `code.eval` use resolved from an import is certain.
 ///
 /// A Python `exec` / `eval` / `compile` builtin reaches here only when its source is not a
@@ -903,12 +929,18 @@ fn vocab_hits<'a>(
 /// `vm.run*` evaluates its argument whatever it is: the use is certain, with no receiver involved.
 /// Every other language keeps `base`, which is false for a spelled evaluator.
 // frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 fn builtin_eval_is_certain(
     language: &str,
     pu: &gob_symbols::PathUse,
     callee: &str,
     base: bool,
 ) -> bool {
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    // a spawned shell given a script it cannot read certainly runs it
+    if pu.path == gob_symbols::shell_spawn::POISON_ARBITRARY {
+        return base;
+    }
     match language {
         "python" => {
             base || (pu.dynamic
@@ -1009,6 +1041,7 @@ const SCANNED_LANGUAGES: [&str; 10] = [
 /// repository item hides from the call graph. Added to `uses` unless the call-graph pass already
 /// recorded the same atom on the same line of the same unit.
 // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 #[allow(clippy::too_many_lines)] // one pass per file: variants, hits and routing together
 fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let local = graph_resolved_calls(cx);
@@ -1126,7 +1159,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                             qual: qual.clone(),
                             line: Some(pu.line),
                             offset: Some(pu.offset),
-                            callee: callee.clone(),
+                            callee: shown_callee(&pu, &callee),
                             certain,
                             arg: None,
                         },
@@ -3829,7 +3862,9 @@ fn pass_hint(reason: Reason, atom: &str) -> String {
         ),
         cause => format!(
             "{}; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 atom=... owner=... until=... because=... reason=\"{}\"`",
-            cause.map(gob_rules::unbounded::finding_note).unwrap_or_default(),
+            cause
+                .map(gob_rules::unbounded::finding_note)
+                .unwrap_or_default(),
             reason.code()
         ),
     }

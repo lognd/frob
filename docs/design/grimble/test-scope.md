@@ -1,6 +1,6 @@
 # Test scope: which code is test code, what it may do by default, and the proof that it does not ship
 
-> **Status:** draft; core decision set by the owner on 2026-12-16 (tests and examples are analysed, small default grant, no arbitrary execution), the rest decided by the coordinator under owner delegation (section 9 lists the few questions left) | **Owner:** grimble | **Audience:** contributor | **Implementation:** planned (this page changes no code) | **Ticket:** 01MA0G55APP2PBADSJV1707WNY
+> **Status:** draft | **Owner:** grimble | **Decisions:** core decision set by the owner on 2026-12-16 (tests and examples are analysed, small default grant, no arbitrary execution), the rest decided by the coordinator under owner delegation (section 9 lists the few questions left) | **Audience:** contributor | **Implementation:** planned (this page changes no code) | **Ticket:** 01MA0G55APP2PBADSJV1707WNY
 
 One purpose: give test and example code a small, fixed default authority (loopback network, temp-dir files, random numbers, the clock), require an explicit, independently approved grant or accept for anything more, never accept arbitrary execution in a test, and decide what counts as test code from what the compiler builds, so that no directory, file name or node declaration can move product code into the test rules.
 

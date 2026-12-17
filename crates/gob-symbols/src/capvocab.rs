@@ -743,11 +743,14 @@ c_vocab!("process.env", ["stdlib.h.getenv", "stdlib.h.secure_getenv"]);
 c_vocab!("ffi", ["dlfcn.h.dlopen", "dlfcn.h.dlsym"]);
 
 // Shell command words (ticket 01M64VBRKZE3BBSQNX21PKHMPA); `shell_uses` spells them `sh.<cmd>`.
+// Every shell a script can spawn is `process.spawn` (ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ).
 // frob:ticket 01M64VBRKZE3BBSQNX21PKHMPA
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 inventory::submit! {
     VocabEntry { lang: "shell", kind: "process.spawn", names: &[
         "sh.bash", "sh.sh", "sh.zsh", "sh.dash", "sh.ksh", "sh.exec", "sh.xargs", "sh.sudo",
-        "sh.nohup",
+        "sh.nohup", "sh.ash", "sh.mksh", "sh.fish", "sh.csh", "sh.tcsh", "sh.pwsh",
+        "sh.powershell", "sh.cmd",
     ] }
 }
 inventory::submit! {

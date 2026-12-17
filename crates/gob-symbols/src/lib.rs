@@ -109,7 +109,10 @@ mod registry;
 mod rust;
 mod rust_scan;
 mod shell_script;
+// frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+pub mod shell_spawn;
 mod shell_uses;
+pub use shell_uses::spawn_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
 mod source_model;
