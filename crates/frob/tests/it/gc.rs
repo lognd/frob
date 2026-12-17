@@ -140,7 +140,10 @@ fn doctor_reports_the_last_pass_and_init_fix_runs_one_unthrottled() {
     let fixed = repo.ok(&["init", "--fix"]);
     assert_eq!(fixed["data"]["repair"]["gc"]["fixed"]["reclaimed_bytes"], 0);
     let again = repo.ok(&["init", "--fix"]);
-    assert!(again["data"]["repair"]["gc"]["fixed"].is_object(), "not throttled");
+    assert!(
+        again["data"]["repair"]["gc"]["fixed"].is_object(),
+        "not throttled"
+    );
     let after = repo.ok(&["doctor"])["data"]["gc"].clone();
     assert_eq!(after["passes"], 2);
     assert!(after["last_run_unix"].is_i64());
@@ -177,7 +180,9 @@ fn doctor_reports_a_corrupt_lease_and_init_fix_quarantines_it() {
 
     let v = repo.ok(&["init", "--fix"]);
     assert_eq!(
-        v["data"]["repair"]["leases"]["quarantined"].as_array().map(Vec::len),
+        v["data"]["repair"]["leases"]["quarantined"]
+            .as_array()
+            .map(Vec::len),
         Some(1),
         "{v}"
     );

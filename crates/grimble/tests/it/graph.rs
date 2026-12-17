@@ -453,7 +453,10 @@ fn show_prose_and_trace_render_the_checkout_scenario() {
     ] {
         write(dir.path(), rel, &corpus(rel));
     }
-    let (code, env, err) = grimble(dir.path(), &["scenario", "show", "--prose", "checkout", "--json"]);
+    let (code, env, err) = grimble(
+        dir.path(),
+        &["scenario", "show", "--prose", "checkout", "--json"],
+    );
     assert_eq!(code, 0, "{env} {err}");
     let prose = env["data"]["prose"].as_array().expect("prose lines");
     assert!(prose.iter().any(|l| {

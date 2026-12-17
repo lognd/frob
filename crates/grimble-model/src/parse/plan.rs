@@ -366,7 +366,10 @@ impl Parser<'_> {
     fn step_group(&mut self, owner: &RefPath) -> PResult<Vec<PlanItem>> {
         let open = self.expect_p(Punct::LBrace)?;
         if self.depth >= MAX_NESTING {
-            return fail(open.span, format!("step groups nest at most {MAX_NESTING} deep"));
+            return fail(
+                open.span,
+                format!("step groups nest at most {MAX_NESTING} deep"),
+            );
         }
         self.depth += 1;
         let mut out = Vec::new();
@@ -506,11 +509,12 @@ impl Parser<'_> {
         let mut body = StepBody::default();
         while !self.at_p(Punct::RBrace) && !self.at_eof() {
             let pos = self.pos;
-            if self.at_kw("in") && matches!(&self.peek_n(1).tok, Tok::Ident(w) if w == "scenario")
-            {
+            if self.at_kw("in") && matches!(&self.peek_n(1).tok, Tok::Ident(w) if w == "scenario") {
                 let start = self.peek().span;
                 match self.scenario_override(step) {
-                    Ok((scenario, clauses, end)) => body.overrides.push((scenario, clauses, start.to(end))),
+                    Ok((scenario, clauses, end)) => {
+                        body.overrides.push((scenario, clauses, start.to(end)))
+                    }
                     Err(e) => {
                         self.hole_diag(&e);
                         self.resync(true);
@@ -518,7 +522,9 @@ impl Parser<'_> {
                 }
             } else if self.at_kw("critical") {
                 // a step has no level, so no tier (cycle1 critical rules)
-                if let Err::<(), _>(e) = fail(self.peek().span, "`critical` does not apply to a step") {
+                if let Err::<(), _>(e) =
+                    fail(self.peek().span, "`critical` does not apply to a step")
+                {
                     self.hole_diag(&e);
                 }
                 self.resync(true);
@@ -1088,7 +1094,9 @@ impl Parser<'_> {
         }
         match &self.peek_n(1).tok {
             Tok::Ident(n) => n == "verified_by",
-            Tok::P(Punct::LBrace) => matches!(&self.peek_n(2).tok, Tok::Ident(n) if n == "verified_by"),
+            Tok::P(Punct::LBrace) => {
+                matches!(&self.peek_n(2).tok, Tok::Ident(n) if n == "verified_by")
+            }
             _ => false,
         }
     }
@@ -1206,7 +1214,10 @@ impl Parser<'_> {
         }
         let kw = self.bump().span;
         let rows = self.evidence_list()?;
-        let span = kw.to(Span::new(self.prev_end().saturating_sub(1), self.prev_end()));
+        let span = kw.to(Span::new(
+            self.prev_end().saturating_sub(1),
+            self.prev_end(),
+        ));
         let mut out = Vec::new();
         for (planned, sel) in rows {
             let id = self.id();

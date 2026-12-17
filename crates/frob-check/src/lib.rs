@@ -74,9 +74,7 @@ pub use product::Frob;
 pub use scope::TicketScope;
 pub use sibling::{ACCEPTED_SIBLING_MAJORS, Sib001};
 pub use snapshot::{FrobInputs, FrobShared};
-pub use verb::{
-    CHECK_SUMMARY, Check, CheckData, TimingView, register, sibling_explain_hint,
-};
+pub use verb::{CHECK_SUMMARY, Check, CheckData, TimingView, register, sibling_explain_hint};
 
 /// A check's context in frob's pipeline.
 pub type CheckCtx<'a> = gob_check::CheckCtx<'a, Frob>;

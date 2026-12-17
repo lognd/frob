@@ -89,7 +89,9 @@ fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {
-        let Ok(kind) = entry.file_type() else { continue };
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
         let path = entry.path();
         if kind.is_symlink() || entry.file_name().to_string_lossy().starts_with('.') {
             continue;
@@ -143,8 +145,9 @@ impl Command for Fmt {
                 }
                 Ok(text) => {
                     if !self.check {
-                        std::fs::write(path, text)
-                            .map_err(|e| CliError::internal(format!("cannot write {shown}: {e}")))?;
+                        std::fs::write(path, text).map_err(|e| {
+                            CliError::internal(format!("cannot write {shown}: {e}"))
+                        })?;
                         tracing::info!(path = %shown, "file formatted");
                     }
                     data.changed.push(shown);

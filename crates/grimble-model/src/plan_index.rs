@@ -615,7 +615,10 @@ impl Build<'_, '_> {
         for m in &s.members {
             match m {
                 ScMember::Chain(_, c) => collect_end_evidence(c, &mut clauses),
-                ScMember::Handle(h) => h.arms.iter().for_each(|a| collect_end_evidence(&a.chain, &mut clauses)),
+                ScMember::Handle(h) => h
+                    .arms
+                    .iter()
+                    .for_each(|a| collect_end_evidence(&a.chain, &mut clauses)),
                 ScMember::Clause(_) => {}
             }
         }
@@ -836,8 +839,12 @@ impl PlanModel {
 fn collect_end_evidence(c: &crate::plan::Chain, out: &mut Vec<crate::plan::PClause>) {
     out.extend(c.end_evidence.iter().cloned());
     match &c.tail {
-        Tail::Match { arms, .. } => arms.iter().for_each(|a| collect_end_evidence(&a.chain, out)),
-        Tail::Retry { otherwise: Some(o), .. } => collect_end_evidence(o, out),
+        Tail::Match { arms, .. } => arms
+            .iter()
+            .for_each(|a| collect_end_evidence(&a.chain, out)),
+        Tail::Retry {
+            otherwise: Some(o), ..
+        } => collect_end_evidence(o, out),
         _ => {}
     }
 }

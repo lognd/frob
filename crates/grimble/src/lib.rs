@@ -9,8 +9,8 @@
 
 // frob:ticket 01M47QSGHYD2EQ4552V1B4EEQZ
 pub mod ack;
-pub mod approve;
 pub mod agent_review;
+pub mod approve;
 pub mod baseline_cmd;
 pub mod config_diff;
 pub mod config_for;

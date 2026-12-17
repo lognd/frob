@@ -1128,7 +1128,10 @@ fn run_sibling_init(product: &str, root: &Path, dry_run: bool) -> WithStep {
         return step(true, format!("would run `{product} init`"));
     }
     let Ok(found) = gob_exec::find_sibling(product) else {
-        return step(false, format!("{product} is not installed next to frob or on PATH"));
+        return step(
+            false,
+            format!("{product} is not installed next to frob or on PATH"),
+        );
     };
     let spec = Spec {
         program: Program::Hook { path: found.path },

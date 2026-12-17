@@ -128,7 +128,8 @@ impl Command for Land {
         let a = gob_cli::parse::<LandArgs>(m)?;
         if a.ticket.len() > 1 && (a.train || a.enqueue_only || a.relaunch) {
             return Err(CliError::Usage(
-                "several tickets cannot be combined with --train, --enqueue-only or --relaunch".to_owned(),
+                "several tickets cannot be combined with --train, --enqueue-only or --relaunch"
+                    .to_owned(),
             ));
         }
         let outcome = match a.outcome.clone() {

@@ -10,8 +10,8 @@ use gob_cli::{CliError, Command, Context, Outcome, Payload};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use frob_ledger::refresh::RefreshState;
 use frob_land::LandLock;
+use frob_ledger::refresh::RefreshState;
 
 use crate::config::FrobConfig;
 use crate::pretty::PrettyExt;
@@ -82,7 +82,11 @@ impl Command for Status {
             land_lock: lock.summary,
             live_checks,
         };
-        tracing::info!(live = data.live_checks, held = data.land_lock_held, "status read");
+        tracing::info!(
+            live = data.live_checks,
+            held = data.land_lock_held,
+            "status read"
+        );
         let rows = vec![
             format!("branch: {}", data.branch.as_deref().unwrap_or("(detached)")),
             format!("base: {}", data.base),

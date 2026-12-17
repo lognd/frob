@@ -684,9 +684,7 @@ impl Doctor {
     /// Never today; the signature matches the verb contract.
     pub fn from_matches(matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<DoctorArgs>(matches)?;
-        Ok(Self {
-            gc_plan: a.gc_plan,
-        })
+        Ok(Self { gc_plan: a.gc_plan })
     }
 
     /// Survey the environment and return the report.

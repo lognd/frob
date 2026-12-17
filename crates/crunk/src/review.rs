@@ -188,7 +188,10 @@ struct ApproveArgs {
         help = "Also record every subject whose review is missing or stale"
     )]
     all_stale: bool,
-    #[arg(long, help = "Record a rejection instead of an approval; needs --reason")]
+    #[arg(
+        long,
+        help = "Record a rejection instead of an approval; needs --reason"
+    )]
     reject: bool,
     #[arg(long, value_name = "TEXT", help = "The reason, stored with the entry")]
     reason: Option<String>,

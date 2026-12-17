@@ -185,7 +185,13 @@ fn fix_outcome(want: &Body, code: i32, out: &str) -> Outcome {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .flat_map(|f| f["diff"].as_str().unwrap_or_default().lines().map(str::to_owned))
+                .flat_map(|f| {
+                    f["diff"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .lines()
+                        .map(str::to_owned)
+                })
                 .collect();
             if lines.is_empty() {
                 lines.push("no fixes to apply".to_owned());

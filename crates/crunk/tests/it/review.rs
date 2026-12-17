@@ -71,7 +71,12 @@ fn a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current
 
     let (code, out, err) = crunk(
         dir.path(),
-        &["approve", "screen/home/default", "--non-interactive", "--json"],
+        &[
+            "approve",
+            "screen/home/default",
+            "--non-interactive",
+            "--json",
+        ],
     );
     assert_eq!(code, 0, "{out} {err}");
     let lock = std::fs::read_to_string(dir.path().join("crunk.lock")).expect("lock written");

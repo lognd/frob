@@ -397,7 +397,13 @@ fn diag_text(env: &serde_json::Value) -> String {
         .as_array()
         .map(|d| {
             d.iter()
-                .map(|x| format!("{} {}", x["code"].as_str().unwrap_or(""), x["message"].as_str().unwrap_or("")))
+                .map(|x| {
+                    format!(
+                        "{} {}",
+                        x["code"].as_str().unwrap_or(""),
+                        x["message"].as_str().unwrap_or("")
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join("\n")
         })

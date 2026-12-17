@@ -43,7 +43,11 @@ fn corpus() -> tempfile::TempDir {
 }
 
 fn report(dir: &Path) -> Value {
-    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--view", "vmodel", "--json"], dir);
+    let (code, out, err) = run_for_test(
+        &grimble::cli(),
+        &["status", "--view", "vmodel", "--json"],
+        dir,
+    );
     assert_eq!(code, 0, "{out} {err}");
     let doc: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"));
     doc["data"]["vmodel"].clone()

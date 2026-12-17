@@ -12,8 +12,8 @@ use gob_cli::{CliError, Command, Context, Outcome, Payload};
 
 use crate::ack::{AckData, ack_grants};
 use crate::agent_review::AgentReview;
-use gob_cli::Presence;
 use crate::workspace::locate_root;
+use gob_cli::Presence;
 
 /// Approve the pending capability grants as an attester or a separate reviewer agent.
 #[derive(Debug, Clone, gob_cli::Command)]

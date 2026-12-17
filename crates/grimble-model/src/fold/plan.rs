@@ -74,7 +74,9 @@ fn chain_t(c: &Chain) -> T {
             .end_evidence
             .iter()
             .filter_map(|e| match &e.kind {
-                PClauseKind::Verified(v) => Some(attr("verified_by", e.span, vec![select_t(&v.sel)])),
+                PClauseKind::Verified(v) => {
+                    Some(attr("verified_by", e.span, vec![select_t(&v.sel)]))
+                }
                 _ => None,
             })
             .collect();

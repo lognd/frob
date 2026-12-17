@@ -87,7 +87,10 @@ fn preprocess(src: &str) -> String {
             out.push_str("grimble = \"2\";\n");
             continue;
         }
-        if t.starts_with("within ") || t.starts_with("atomic ") || t.starts_with("approval ") || t.starts_with("bound ")
+        if t.starts_with("within ")
+            || t.starts_with("atomic ")
+            || t.starts_with("approval ")
+            || t.starts_with("bound ")
             || t.starts_with("channel ")
         {
             continue;
@@ -97,7 +100,11 @@ fn preprocess(src: &str) -> String {
             let end = l[i..].find(';').map_or(l.len(), |j| i + j);
             l.replace_range(i..end, "verified_by \"tests/x.py::t\"");
         }
-        for pat in [" within 3 s", " within 5 s", " assuming spring_return_valve"] {
+        for pat in [
+            " within 3 s",
+            " within 5 s",
+            " assuming spring_return_valve",
+        ] {
             l = l.replace(pat, "");
         }
         out.push_str(&l);
@@ -110,10 +117,18 @@ fn preprocess(src: &str) -> String {
 #[test]
 fn v3_examples_parse_cleanly() {
     for f in ["crunk-v3.grmb", "irrigator-v3.grmb"] {
-        let path = format!("{}/../../docs/design/grimble/examples/{f}", env!("CARGO_MANIFEST_DIR"));
+        let path = format!(
+            "{}/../../docs/design/grimble/examples/{f}",
+            env!("CARGO_MANIFEST_DIR")
+        );
         let src = std::fs::read_to_string(&path).expect("example exists");
         let p = parse(&preprocess(&src));
-        let errs: Vec<_> = p.diags.iter().take(5).map(|d| format!("{}:{}", d.rule, d.message)).collect();
+        let errs: Vec<_> = p
+            .diags
+            .iter()
+            .take(5)
+            .map(|d| format!("{}:{}", d.rule, d.message))
+            .collect();
         assert!(p.diags.is_empty(), "{f}: {errs:?}");
     }
 }
