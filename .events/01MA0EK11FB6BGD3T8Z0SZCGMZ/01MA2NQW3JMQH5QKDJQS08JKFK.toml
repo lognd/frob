@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: 5fb03e2e2b (feat(caps): a spawned shell carries its script's effects; an unreadable script fails close). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:23Z"
+actor = "lognd"
+rev = 1
