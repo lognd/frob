@@ -2,7 +2,8 @@
 id = "01M9ZXQKQRX34RXGYDT5CR9R24"
 title = "docs(grimble): record links decision 5 as B with a guarded A escape hatch"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
