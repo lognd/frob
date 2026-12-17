@@ -2,7 +2,8 @@
 id = "01M9YER257T6GNWB7ZJ6ZTFTTJ"
 title = "gob-symbols workflow_uses_sites: move grimble-ci CI017 YAML walk off tree-sitter Node"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
