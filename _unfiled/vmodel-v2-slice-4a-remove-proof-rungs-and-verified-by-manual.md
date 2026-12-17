@@ -2,7 +2,8 @@
 id = "01MA0DKBJ3MGMA3NF5RFN7S63N"
 title = "vmodel v2 slice 4a: remove proof rungs and verified_by manual"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
