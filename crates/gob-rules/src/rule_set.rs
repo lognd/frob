@@ -89,3 +89,31 @@ macro_rules! rule_set {
         }
     };
 }
+
+/// Declare a crate's rule index and its `bind`: `INDEX`, the uniqueness check and the host binding.
+///
+/// The generated `rules/mod.rs` ends with one call, so the block exists once instead of in every
+/// rule crate. `renamed` and `retired` are the crate's renamed and retired id tables.
+// frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
+#[macro_export]
+macro_rules! rule_crate {
+    ($renamed:expr, $retired:expr) => {
+        /// This crate's rule index: the declarations plus renamed and retired ids.
+        pub const INDEX: $crate::RuleIndex = $crate::RuleIndex {
+            krate: env!("CARGO_PKG_NAME"),
+            metas: METAS,
+            renamed: $renamed,
+            retired: $retired,
+        };
+
+        const _: () = $crate::assert_unique("crate", &[&[&INDEX]]);
+
+        /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
+        pub fn bind<P: ?Sized + 'static>() -> Vec<$crate::BoundRule<P>>
+        where
+            Catalog: $crate::RuleSet<P>,
+        {
+            <Catalog as $crate::RuleSet<P>>::bound()
+        }
+    };
+}

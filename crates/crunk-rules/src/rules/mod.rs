@@ -347,24 +347,7 @@ gob_rules::rule_set! {
     waive001 Waive001 File,
 }
 
-/// This crate's rule index: the declarations plus renamed and retired ids.
-pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
-    krate: env!("CARGO_PKG_NAME"),
-    metas: METAS,
-    renamed: &[],
-    retired: &[],
-};
-
-const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
-
-// frob:accept DUP004 because="generated bind: identical across crates by construction"
-/// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
-where
-    Catalog: gob_rules::RuleSet<P>,
-{
-    <Catalog as gob_rules::RuleSet<P>>::bound()
-}
+gob_rules::rule_crate!(&[], &[]);
 
 #[cfg(test)]
 mod tests {

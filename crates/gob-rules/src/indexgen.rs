@@ -245,9 +245,6 @@ fn set_entries(rules: &[RuleSrc]) -> String {
     s
 }
 
-/// The generated `bind`: one `RuleSet` impl does the per-rule work.
-const BIND_FN: &str = "// frob:accept DUP004 because=\"generated bind: identical across crates by construction\"\n/// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.\npub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>\nwhere\n    Catalog: gob_rules::RuleSet<P>,\n{\n    <Catalog as gob_rules::RuleSet<P>>::bound()\n}\n";
-
 /// Render the generated `mod.rs` for `rules`; `has_retired` adds the hand-written `retired` module.
 pub fn render(rules: &[RuleSrc], has_retired: bool) -> String {
     // Laid out the way rustfmt leaves it (the comment keeps a one-rule list vertical), so
@@ -286,12 +283,7 @@ pub fn render(rules: &[RuleSrc], has_retired: bool) -> String {
     } else {
         ("&[]", "&[]")
     };
-    write!(
-        s,
-        "/// This crate's rule index: the declarations plus renamed and retired ids.\npub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {{\n    krate: env!(\"CARGO_PKG_NAME\"),\n    metas: METAS,\n    renamed: {renamed},\n    retired: {retired},\n}};\n\nconst _: () = gob_rules::assert_unique(\"crate\", &[&[&INDEX]]);\n\n"
-    )
-    .ok();
-    s.push_str(BIND_FN);
+    writeln!(s, "gob_rules::rule_crate!({renamed}, {retired});").ok();
     write!(
         s,
         "\n#[cfg(test)]\nmod tests {{\n    /// The committed index equals what the rule files imply.\n    #[test]\n    fn rules_index_is_fresh() {{\n        gob_rules::indexgen::assert_fresh(env!(\"CARGO_MANIFEST_DIR\")).expect(\"rules index\");\n    }}\n}}\n"
