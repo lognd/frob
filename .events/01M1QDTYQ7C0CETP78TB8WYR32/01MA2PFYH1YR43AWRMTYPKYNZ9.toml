@@ -1,0 +1,7 @@
+kind = "field"
+field = "labels"
+old = ["v1-cluster:B3d", "triage:accepted"]
+new = ["v1-cluster:B3d", "triage:accepted", "no-criteria"]
+at = "2026-12-17T19:08:33Z"
+actor = "lognd"
+rev = 1
