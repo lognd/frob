@@ -3978,12 +3978,6 @@ fn decided_hint(atom: &str) -> String {
     }
 }
 
-// frob:ticket 01MA0FCEBK7MC7STV32W98ZZSZ
-/// The hint a decided denial ends with: an `accept` parks it only without a `reason=`.
-fn decided_hint() -> &'static str {
-    "; a decided use is parked only by an `accept` with no `reason=` (a `reason=` accept parks an undecidable use), at a literal `PATH::SYMBOL`"
-}
-
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
 type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
