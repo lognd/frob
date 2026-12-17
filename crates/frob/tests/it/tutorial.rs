@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use gob_cli::{fences, parse_page, run_for_test};
 use frob_cli::tutorial_cmd::TOPICS;
+use gob_cli::{fences, parse_page, run_for_test};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -17,7 +17,8 @@ fn root() -> PathBuf {
 #[test]
 fn every_page_passes_the_checker_and_nothing_is_skipped() {
     let cli = frob_cli::cli();
-    let known = gob_cli::tutorial_known(&cli, "frob", &root(), BTreeSet::new()).expect("registries");
+    let known =
+        gob_cli::tutorial_known(&cli, "frob", &root(), BTreeSet::new()).expect("registries");
     let files: Vec<(&str, &str)> = TOPICS.to_vec();
     let report = gob_cli::check_tutorial(&files, &known);
     assert!(report.problems.is_empty(), "{}", report.render());
@@ -28,10 +29,22 @@ fn every_page_passes_the_checker_and_nothing_is_skipped() {
     );
 }
 
-// frob:tests crates/gob-cli/src/tutorial_known.rs::verify_digest
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+// frob:tests crates/frob-ack/src/pins.rs::collect_pins
 #[test]
-fn the_embedded_topics_hash_to_the_pinned_digest() {
-    gob_cli::verify_tutorial_digest(&root(), "frob", TOPICS).expect("pinned");
+fn every_topic_of_every_product_has_a_live_frob_lock_row() {
+    // Edit a topic and this fails until `frob ack docs/tutorial/<product>/<id>.md --reason ...`.
+    let pins = frob_ack::pins::collect_pins(&root()).expect("pins");
+    assert!(!pins.is_empty(), "the repository pins its tutorial topics");
+    let bad: Vec<String> = pins
+        .iter()
+        .filter(|p| p.state != frob_ack::pins::PinState::Live)
+        .map(|p| format!("{}: {:?}", p.path, p.state))
+        .collect();
+    assert!(
+        bad.is_empty(),
+        "unacked tutorial topics (read them, then `frob ack PATH --reason ...`): {bad:?}"
+    );
 }
 
 // frob:tests crates/frob/src/tutorial_cmd.rs::Tutorial

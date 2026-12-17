@@ -7,6 +7,8 @@
 | Verb | Idempotent | Dry run | Exits | Summary |
 |---|---|---|---|---|
 | `ack` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record a human review of screen states into crunk.lock; needs a terminal unless --non-interactive. |
+| `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
+| `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `cache ls` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the location, size and row counts of the repository's check cache. |
 | `cache prune` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Delete cache rows no run of this build can hit, or every row with `--all`. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
@@ -43,6 +45,7 @@
 | `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report a screen's handoff standing, or hand it off with `ready`. |
 | `tokens` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Write, preview (`--target`) or drift-check (`--check`) the generated token files. |
+| `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 
 ## Flags
 
@@ -63,11 +66,13 @@ Flags a verb declares itself:
 
 | Verb | Flag | Summary |
 |---|---|---|
-| `ack` | `--all-stale` | Also record every subject whose review is missing or stale |
+| `ack` | `--all` | Also record every subject whose review is missing or stale |
 | `ack` | `--dry-run` | Report what would change without changing it |
 | `ack` | `--non-interactive` | Record without a terminal; the entry says so |
-| `ack` | `--note <TEXT>` | A note stored with the entry |
-| `ack` | `--verdict <VERDICT>` | The verdict to record; a rejection needs --note |
+| `ack` | `--reason <TEXT>` | The reason, stored with the entry |
+| `ack` | `--verdict <VERDICT>` | The verdict to record; a rejection needs --reason |
+| `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
+| `baseline adopt` | `--ticket <TICKET>` | Ticket handle that owns paying it down |
 | `cache prune` | `--age <N>` | Delete rows stored more than N days ago |
 | `cache prune` | `--all` | Delete every row, not only those of other engines |
 | `cache prune` | `--dry-run` | Report what would change without changing it |
@@ -87,8 +92,8 @@ Flags a verb declares itself:
 | `export css` | `--dry-run` | Report what would change without changing it |
 | `export css` | `--out <PATH>` | Write here instead of printing |
 | `export dtcg` | `--dry-run` | Report what would change without changing it |
+| `export dtcg` | `--from <PATH>` | The stored document to read (default design/tokens.dtcg.json) |
 | `export dtcg` | `--out <PATH>` | Write here instead of printing |
-| `export dtcg` | `--store <PATH>` | The stored document (default design/tokens.dtcg.json) |
 | `export figma-variables` | `--dry-run` | Report what would change without changing it |
 | `export figma-variables` | `--out <PATH>` | Write here instead of printing |
 | `export tailwind` | `--dry-run` | Report what would change without changing it |
@@ -119,16 +124,15 @@ Flags a verb declares itself:
 | `gallery triage` | `--screen <ID>` | Only this screen |
 | `gallery triage` | `--state <ID>` | Only this state |
 | `import dtcg` | `--dry-run` | Report what would change without changing it |
-| `import dtcg` | `--store <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
+| `import dtcg` | `--out <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
 | `init` | `--css-root <DIR>` | Directory holding the stylesheets (default: an existing css/ style/ stylesheets/ dir, else styles) |
 | `init` | `--force` | Overwrite an existing crunk.toml and reset.css |
 | `init` | `--preset <PRESET>` | Starter design spec to write |
 | `new` | `--dry-run` | Report what would change without changing it |
 | `new` | `--from <FILE|TOKEN>` | Copy an existing design file of the same kind, renamed to NAME, instead of the skeleton; for a token, an existing token path (color.base) makes NAME an alias to it |
 | `outline` | `--node <ID>` | Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous) |
-| `query` | `--no-cache` | Accepted for parity; queries always ingest fresh |
+| `query` | `--only <RULE>` | violations: keep one rule id or family |
 | `query` | `--path <GLOB>` | violations: keep paths matching this glob |
-| `query` | `--rule <RULE>` | violations: keep one rule id or family |
 | `query` | `--threshold <SCORE>` | dupes: minimum shared-declaration score, 0 to 1 (default 0.6) |
 | `rename` | `--dry-run` | Report what would change without changing it |
 | `render` | `--engine <ENGINE>` | solve (the scene solver) or browser (needs the gallery feature) |
@@ -138,7 +142,6 @@ Flags a verb declares itself:
 | `render` | `--scenes <DIR>` | Scene directory, relative to the project root |
 | `render` | `--screen <SCREEN>` | Only this screen |
 | `render` | `--state <STATE>` | Only this state id |
-| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
 | `snapshot` | `--baselines <DIR>` | Baseline directory, relative to the project root |
 | `snapshot` | `--jobs <N>` | Worker threads (default: available cores); output order never depends on it |
 | `snapshot` | `--platform <PLATFORM>` | Only this platform |

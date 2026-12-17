@@ -31,11 +31,11 @@ pub fn caller(x: u32) -> u32 {
 const GUIDE: &str =
     "# Guide\n\n## Greeting\n\nGreets a person by name.\n\n## Farewell\n\nSays goodbye.\n";
 
-struct Fixture {
+pub(crate) struct Fixture {
     dir: tempfile::TempDir,
 }
 
-fn git(dir: &Path, args: &[&str]) -> String {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
     let spec = Spec {
         program: Program::Git,
         args: args.iter().map(|a| (*a).to_owned()).collect(),
@@ -56,7 +56,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 impl Fixture {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::with_autocrlf("false")
     }
 
@@ -78,11 +78,11 @@ impl Fixture {
         Self { dir }
     }
 
-    fn root(&self) -> &Path {
+    pub(crate) fn root(&self) -> &Path {
         self.dir.path()
     }
 
-    fn commit_all(&self, message: &str) {
+    pub(crate) fn commit_all(&self, message: &str) {
         git(self.root(), &["add", "-A"]);
         git(self.root(), &["commit", "-q", "-m", message]);
     }
@@ -96,14 +96,14 @@ impl Fixture {
         std::fs::write(path, text.replace('\n', "\r\n")).unwrap();
     }
 
-    fn edit(&self, file: &str, from: &str, to: &str) {
+    pub(crate) fn edit(&self, file: &str, from: &str, to: &str) {
         let path = self.root().join(file);
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains(from), "{from:?} not in {file}");
         std::fs::write(path, text.replace(from, to)).unwrap();
     }
 
-    fn ack(&self, targets: &[&str]) -> frob_ack::AckOutcome {
+    pub(crate) fn ack(&self, targets: &[&str]) -> frob_ack::AckOutcome {
         let t: Vec<String> = targets.iter().map(|s| (*s).to_owned()).collect();
         ack(
             self.root(),
@@ -115,13 +115,13 @@ impl Fixture {
         .expect("ack")
     }
 
-    fn findings(&self) -> Vec<Finding> {
+    pub(crate) fn findings(&self) -> Vec<Finding> {
         let inputs = Inputs::collect(self.root()).expect("collect");
         check(&inputs)
     }
 }
 
-fn ids(findings: &[Finding]) -> Vec<String> {
+pub(crate) fn ids(findings: &[Finding]) -> Vec<String> {
     findings.iter().map(|f| f.rule.to_string()).collect()
 }
 
@@ -379,7 +379,7 @@ fn cli() -> gob_cli::Cli {
     register(gob_cli::Cli::new("frob", "0.0.0"))
 }
 
-fn run(fx: &Fixture, args: &[&str]) -> (i32, Value) {
+pub(crate) fn run(fx: &Fixture, args: &[&str]) -> (i32, Value) {
     let mut full = vec!["--json"];
     full.extend_from_slice(args);
     let (code, out, err) = gob_cli::run_for_test(&cli(), &full, fx.root());

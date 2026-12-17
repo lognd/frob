@@ -10,12 +10,14 @@ use gob_symbols::{Status, SymbolKind, SymbolRecord, Symref, Target};
 use gob_text::{FileInterner, Span};
 
 use crate::inputs::{DocDirective, Inputs, section_digest};
+use crate::pins::{PinState, pins};
 use crate::repo_rule;
 use crate::rules::affect001::Affect001;
 use crate::rules::drift001::Drift001;
 use crate::rules::drift002::Drift002;
 use crate::rules::drift003::Drift003;
 use crate::rules::drift004::Drift004;
+use crate::rules::drift005::Drift005;
 
 /// How many dependent names an AFFECT001 message lists.
 const LISTED_DEPENDENTS: usize = 5;
@@ -61,18 +63,69 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 5] {
+fn rules() -> [(&'static RuleDef, RuleFn); 6] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
         (Drift003::DEF, drift003),
         (Drift004::DEF, drift004),
+        (Drift005::DEF, drift005),
         (Affect001::DEF, affect001),
     ]
 }
 
 fn hex(d: gob_symbols::FacetDigest) -> String {
     d.to_string()
+}
+
+/// The facets of `d`'s bound symbol and doc section that drifted from `entry`, each with what changed.
+pub(crate) fn drifted_facets(
+    inputs: &Inputs,
+    d: &DocDirective,
+    entry: &LockEntry,
+) -> Vec<(&'static str, &'static str)> {
+    let mut out = Vec::new();
+    if let Some(rec) = inputs.graph.get(&d.symbol) {
+        let cur = &rec.digests;
+        for (facet, now, was, what) in [
+            (
+                "sig",
+                hex(cur.sig),
+                &entry.sig,
+                "the signature changed under the doc",
+            ),
+            (
+                "body",
+                hex(cur.body),
+                &entry.body,
+                "the body changed under the doc",
+            ),
+            ("doc", hex(cur.doc), &entry.doc, "the doc comment changed"),
+            (
+                "attr",
+                hex(cur.attr),
+                &entry.attr,
+                "the attributes changed under the doc",
+            ),
+        ] {
+            if &now != was {
+                out.push((facet, what));
+            }
+        }
+    }
+    let target = d.target.to_string();
+    if let (Some(rec), Some(was)) = (inputs.graph.get(&d.target), entry.target_digest(&target))
+        && hex(section_digest(&rec.digests)) != was
+    {
+        out.push(("target", "the doc section changed under the code"));
+    }
+    out
+}
+
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+/// The command that clears a stale lock row for `key`: copy, read the diff first, then run.
+pub(crate) fn ack_command(key: &str) -> String {
+    format!("frob ack {key} --reason \"<why the new text is right>\"")
 }
 
 pub(crate) fn drift001(inputs: &Inputs) -> Vec<Raw> {
@@ -87,7 +140,7 @@ pub(crate) fn drift001(inputs: &Inputs) -> Vec<Raw> {
             continue;
         };
         let target = d.target.to_string();
-        let mut say = |facet: &str, what: String| {
+        for (facet, what) in drifted_facets(inputs, d, entry) {
             out.push(Raw::new(
                 meta,
                 Some(d.span),
@@ -96,32 +149,57 @@ pub(crate) fn drift001(inputs: &Inputs) -> Vec<Raw> {
                 ),
                 &d.symbol,
             ));
-        };
-        if let Some(rec) = inputs.graph.get(&d.symbol) {
-            let cur = &rec.digests;
-            if hex(cur.sig) != entry.sig {
-                say("sig", "the signature changed under the doc".to_owned());
-            }
-            if hex(cur.body) != entry.body {
-                say("body", "the body changed under the doc".to_owned());
-            }
-            if hex(cur.doc) != entry.doc {
-                say("doc", "the doc comment changed".to_owned());
-            }
-            if hex(cur.attr) != entry.attr {
-                say("attr", "the attributes changed under the doc".to_owned());
-            }
-        }
-        if let (Some(rec), Some(was)) = (inputs.graph.get(&d.target), entry.target_digest(&target))
-            && hex(section_digest(&rec.digests)) != was
-        {
-            say(
-                "target",
-                "the doc section changed under the code".to_owned(),
-            );
         }
     }
+    out.extend(stale_pins(inputs));
     out
+}
+
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+/// DRIFT001 for each tutorial topic that changed since its ack (class `tutorial`).
+fn stale_pins(inputs: &Inputs) -> Vec<Raw> {
+    if inputs.lock.is_stale() {
+        return Vec::new();
+    }
+    pins(&inputs.graph, &inputs.lock)
+        .into_iter()
+        .filter_map(|p| match p.state {
+            PinState::Stale { acked_by, acked_at } => Some(Raw::new(
+                Drift001::DEF,
+                None,
+                format!(
+                    "tutorial topic `{path}` changed since it was acked by {acked_by} at {acked_at}; read `frob stale --diff {path}`, then `{cmd}`",
+                    path = p.path,
+                    cmd = ack_command(&p.path)
+                ),
+                &Symref::file(&p.path),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+pub(crate) fn drift005(inputs: &Inputs) -> Vec<Raw> {
+    if inputs.lock.is_stale() {
+        return Vec::new();
+    }
+    pins(&inputs.graph, &inputs.lock)
+        .into_iter()
+        .filter(|p| p.state == PinState::Missing)
+        .map(|p| {
+            Raw::new(
+                Drift005::DEF,
+                None,
+                format!(
+                    "tutorial topic `{path}` has no row in frob.lock; read it, then `{cmd}`",
+                    path = p.path,
+                    cmd = ack_command(&p.path)
+                ),
+                &Symref::file(&p.path),
+            )
+        })
+        .collect()
 }
 
 /// The heading slugs of every markdown file, grouped by path.

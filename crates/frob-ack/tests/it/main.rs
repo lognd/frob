@@ -3,4 +3,5 @@
 mod ack;
 mod affect001_corpus;
 mod host;
+mod stale;
 mod workspace;

@@ -18,13 +18,14 @@ use crate::inputs::{Inputs, section_digest};
 
 /// Adds the frob-ack verbs to a product root.
 pub fn register(cli: Cli) -> Cli {
-    cli.register::<Ack>()
+    crate::stale::register(cli)
+        .register::<Ack>()
         .register::<GraphWhy>()
         .register::<GraphAffects>()
 }
 
 /// The work tree root containing `ctx.cwd`, else `ctx.cwd`.
-fn root_of(ctx: &Context) -> PathBuf {
+pub(crate) fn root_of(ctx: &Context) -> PathBuf {
     Repo::discover(&ctx.cwd)
         .ok()
         .and_then(|r| r.work_dir().map(std::path::Path::to_path_buf))

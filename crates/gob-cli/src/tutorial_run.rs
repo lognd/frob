@@ -56,16 +56,24 @@ fn expected_exit(line: &str) -> Result<(&str, i32), String> {
 pub fn run_commands(cli: &Cli, product: &str, source: &str, cwd: &Path) -> Result<usize, String> {
     let prefix = format!("{product} ");
     let mut ran = 0;
-    for line in source.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    for line in source
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         let (command, want) = expected_exit(line)?;
         let Some(rest) = command.strip_prefix(&prefix) else {
-            return Err(format!("`{line}`: an example line is a `{product}` command"));
+            return Err(format!(
+                "`{line}`: an example line is a `{product}` command"
+            ));
         };
         let args = split_args(rest);
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let (code, stdout, stderr) = run_for_test(cli, &refs, cwd);
         if code != want {
-            return Err(format!("`{line}` exited {code}, wanted {want}\n{stdout}{stderr}"));
+            return Err(format!(
+                "`{line}` exited {code}, wanted {want}\n{stdout}{stderr}"
+            ));
         }
         ran += 1;
     }

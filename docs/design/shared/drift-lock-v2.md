@@ -1,6 +1,6 @@
 # Drift lock v2: one lock model for every doc, code and generated link
 
-> **Status:** draft | **Owner:** gob | **Decisions:** none yet (section 8) | **Audience:** contributor | **Implementation:** planned (DL1 to DL7); nothing here is built
+> **Status:** draft | **Owner:** gob | **Decisions:** none yet (section 8) | **Audience:** contributor | **Implementation:** DL2 and DL3 built as the cheapest cut (`frob stale`, tutorial topic pins as `frob.lock` rows at tier `self`, DRIFT005); DL1 and DL4 to DL7 planned
 
 One purpose: audit every way this repository stops a page, a generated file or a digest from drifting away from what it describes, and replace the many mechanisms with one lock model that rides `frob ack`, the `[approvals]` ledger and independent approval. Written 2026-12-17 against `origin/dev-next` (`d8de2fee3a`), docs only; nothing was built or run for it. Vocabulary: IA = [grimble/independent-approval.md](../grimble/independent-approval.md), EF = [grimble/evidence-foundations.md](../grimble/evidence-foundations.md), CC = [config-consolidation.md](config-consolidation.md) 4.2, TUT = [tutorial.md](tutorial.md) 4a, DOCS = [documentation.md](documentation.md) 8 and 10.
 
@@ -147,14 +147,14 @@ TUT lock c and lock d collapse into DRIFT005 and DRIFT001 on class `tutorial`; T
 | Slice | Content | Points | Needs |
 |---|---|---|---|
 | DL1 | Anchor grammar and `[link]` section in the lock reader and writer (`gob-lock`); symbol-doc rows re-keyed as links; conversion joins the CC lock conversion | 5 | CC lock slice |
-| DL2 | `frob stale` (text, `--json`, `--diff`, fix commands) over existing DRIFT and GEN001 results; no model change | 3 | none (can run first) |
-| DL3 | Tutorial pins: split `MANIFEST.toml` into derived fields and link rows `doc:` / `set:` for topics; `tutorial` class; DRIFT005 for a topic with no row; manifest test still recomputes `tokens`/`status` | 3 | DL1 |
+| DL2 (built) | `frob stale` (text, `--json`, `--diff`, fix commands) over existing DRIFT and GEN001 results; no model change | 3 | none (can run first) |
+| DL3 (built, cut form) | Tutorial pins: split `MANIFEST.toml` into derived fields and link rows `doc:` / `set:` for topics; `tutorial` class; DRIFT005 for a topic with no row; manifest test still recomputes `tokens`/`status` | 3 | DL1 |
 | DL4 | Class tier and reviewer path for links: `[drift.<class>]`, `--reviewer-agent --reviewed-digest` on `frob ack`, DRIFT006; the packet digest | 5 | DL1, IA reviewer path |
 | DL5 | `name:` anchors for commands, flags, rules, keywords (registry digests); T12 lands as bindings, not as a rule | 5 | DL1, T3 `uses:` |
 | DL6 | Batch ack with `--reviewed-set`, `--ticket` and DRIFT007, `--revoke` | 3 | DL4 |
 | DL7 | Age and severity ladder (DRIFT008); `frob check` embeds the cheap GEN001 comparisons | 3 | DL2 |
 
-Total 27. **Cheapest cut: DL2 + DL3 (6 points).** DL2 is read-only and shows the stale set today. DL3 alone satisfies the owner requirement that the tutorial drift lock is the same mechanism as `frob ack`; for it the row can be the existing symbol-row shape keyed on the file anchor, with no reviewer logic (tier `self`). DL1 follows; DL4 turns on independence.
+Total 27. **Built 2026-12-17: DL2 + DL3 (6 points), cut form.** The cut form keeps the existing `[[symbol]]` row shape keyed on the topic file anchor (`docs/tutorial/<product>/<id>.md`) at tier `self`, not the new `[link]` section (DL1). `frob stale` lists stale symbol-doc rows and tutorial pins with the `frob ack` command and `--diff ID`; DRIFT005 fires for a topic with no row and DRIFT001 for an edited one. `MANIFEST.toml` now holds only derived fields (`tokens`, `status`), no digest. Deferred: the per-product set digest row (it stays derived in `tutorial --json`), `--since`, age from the commit rather than `acked_at`, GEN001-derived files in `frob stale`, DRIFT006 to DRIFT008, and flagging a row whose topic file was deleted. **Original cheapest cut: DL2 + DL3 (6 points).** DL2 is read-only and shows the stale set today. DL3 alone satisfies the owner requirement that the tutorial drift lock is the same mechanism as `frob ack`; for it the row can be the existing symbol-row shape keyed on the file anchor, with no reviewer logic (tier `self`). DL1 follows; DL4 turns on independence.
 
 ## 7. Drift-lock test bank (every implementer must pass)
 

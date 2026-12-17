@@ -183,7 +183,11 @@ fn status_text(page: &Page) -> String {
     }
 }
 
-fn menu_entries(product: &str, files: &[TopicFile], menu: &Page) -> Result<Vec<MenuEntry>, CliError> {
+fn menu_entries(
+    product: &str,
+    files: &[TopicFile],
+    menu: &Page,
+) -> Result<Vec<MenuEntry>, CliError> {
     menu.front
         .topics
         .iter()
@@ -242,11 +246,7 @@ fn next_of(product: &str, files: &[TopicFile], page: &Page) -> Result<Vec<NextDa
     Ok(next)
 }
 
-fn topic_outcome(
-    product: &str,
-    files: &[TopicFile],
-    id: &str,
-) -> Outcome<TutorialData> {
+fn topic_outcome(product: &str, files: &[TopicFile], id: &str) -> Outcome<TutorialData> {
     let page = load(files, id)?;
     let next = next_of(product, files, &page)?;
     let mut rows = vec![
@@ -324,12 +324,12 @@ macro_rules! tutorial_verb {
         /// Guided, offline walkthrough: pick a path, get the commands.
         #[derive(Debug, Clone, Default, $crate::Command)]
         #[command(
-            verb = "tutorial",
-            product = $product,
-            idempotent = true,
-            read_only,
-            exits(ok, usage, internal)
-        )]
+                    verb = "tutorial",
+                    product = $product,
+                    idempotent = true,
+                    read_only,
+                    exits(ok, usage, internal)
+                )]
         pub struct $name {
             topic: Option<String>,
         }
@@ -370,7 +370,10 @@ mod tests {
         };
         assert_eq!(menu.topics[0].command, "x tutorial first");
         let rows = out.rendered.expect("rows").join("\n");
-        assert!(rows.contains("first  First  [built]  ->  x tutorial first"), "{rows}");
+        assert!(
+            rows.contains("first  First  [built]  ->  x tutorial first"),
+            "{rows}"
+        );
     }
 
     // frob:tests crates/gob-cli/src/tutorial.rs::pick
@@ -384,7 +387,10 @@ mod tests {
         assert_eq!(t.examples.len(), 1);
         let rows = out.rendered.expect("rows").join("\n");
         assert!(rows.contains("status: built"), "{rows}");
-        assert!(rows.trim_end().ends_with("menu  Menu  ->  x tutorial"), "{rows}");
+        assert!(
+            rows.trim_end().ends_with("menu  Menu  ->  x tutorial"),
+            "{rows}"
+        );
     }
 
     // frob:tests crates/gob-cli/src/tutorial.rs::pick

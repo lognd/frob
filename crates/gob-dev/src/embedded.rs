@@ -117,10 +117,14 @@ fn tutorial_manifest(root: &Path) -> Result<Option<GenFile>, EmbeddedError> {
             continue;
         };
         let mut topics = Vec::new();
-        let listing = std::fs::read_dir(entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
+        let listing =
+            std::fs::read_dir(entry.path()).map_err(|e| io(&product, &entry.path(), e))?;
         for file in listing.flatten().map(|f| f.path()) {
             if file.extension().is_some_and(|e| e == "md")
-                && let Some(id) = file.file_stem().and_then(gob_path::exact_text).map(str::to_owned)
+                && let Some(id) = file
+                    .file_stem()
+                    .and_then(gob_path::exact_text)
+                    .map(str::to_owned)
             {
                 let text = std::fs::read_to_string(&file).map_err(|e| io(&product, &file, e))?;
                 topics.push((id, text));

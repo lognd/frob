@@ -11,6 +11,8 @@ pub mod drift002;
 pub mod drift003;
 /// Rule `DRIFT004`.
 pub mod drift004;
+/// Rule `DRIFT005`.
+pub mod drift005;
 
 gob_rules::rule_set! {
     affect001 Affect001 Relay,
@@ -18,6 +20,7 @@ gob_rules::rule_set! {
     drift002 Drift002 Relay,
     drift003 Drift003 Relay,
     drift004 Drift004 Relay,
+    drift005 Drift005 Relay,
 }
 
 /// This crate's rule index: the declarations plus renamed and retired ids.

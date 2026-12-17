@@ -209,6 +209,7 @@
 | [DRIFT002](DRIFT002.md) | dangling-doc-target | error | manual | P+ | false | A `frob:doc` directive names a markdown section that does not exist. |
 | [DRIFT003](DRIFT003.md) | stale-ack | error | manual | P+ | false | A symbol was acked, its signature changed, and no `frob:doc` directive covers it. |
 | [DRIFT004](DRIFT004.md) | reattest-required | error | manual | P0 | false | A lock entry was recorded under another file version or digest scheme and must be re-attested. |
+| [DRIFT005](DRIFT005.md) | missing-link-row | error | manual | P+ | false | A tutorial topic has no row in `frob.lock`: it was never acked. |
 
 ## DSL
 

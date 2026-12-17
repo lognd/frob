@@ -8,7 +8,7 @@
 //!   `frob:doc` directives from gob-directives, and `frob.lock`).
 //! - [`ack`]: resolve symrefs or paths, record their current digests in
 //!   `frob.lock` ([`gob_lock`]) and commit the file on the current branch.
-//! - Rules [`Drift001`], [`Drift002`], [`Drift003`], [`Drift004`], [`Affect001`], run by
+//! - Rules [`Drift001`], [`Drift002`], [`Drift003`], [`Drift004`], [`Drift005`], [`Affect001`], run by
 //!   [`evaluate`] (cached per repo in the gob-cache `repo_rule` table) or
 //!   [`check`] (uncached).
 //! - Verbs [`Ack`], [`GraphWhy`], [`GraphAffects`], added to a product root
@@ -28,8 +28,10 @@ mod error;
 mod eval;
 mod host;
 mod inputs;
+pub mod pins;
 mod repo_rule;
 pub mod rules;
+pub mod stale;
 
 pub use ack::{AckOutcome, ack, plan_ack};
 pub use cmd::{Ack, AckData, GraphAffects, GraphWhy, register};
@@ -41,5 +43,5 @@ pub use host::AckHost;
 pub use inputs::{DocDirective, Inputs, PRODUCT, doc_pair, section_digest};
 pub use rules::{
     affect001::Affect001, drift001::Drift001, drift002::Drift002, drift003::Drift003,
-    drift004::Drift004,
+    drift004::Drift004, drift005::Drift005,
 };

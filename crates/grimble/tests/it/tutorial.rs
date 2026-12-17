@@ -41,12 +41,6 @@ fn every_page_passes_the_checker_and_nothing_is_skipped() {
     );
 }
 
-// frob:tests crates/gob-cli/src/tutorial_known.rs::verify_digest
-#[test]
-fn the_embedded_topics_hash_to_the_pinned_digest() {
-    gob_cli::verify_tutorial_digest(&root(), "grimble", TOPICS).expect("pinned");
-}
-
 // frob:tests crates/grimble/src/tutorial_cmd.rs::Tutorial
 #[test]
 fn the_topic_directory_matches_the_embedded_table() {

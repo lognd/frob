@@ -132,6 +132,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/evidence-judge-notes.md](design/grimble/evidence-judge-notes.md) | Evidence judge: open questions | draft | grimble |
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/flows-v2.md](design/grimble/flows-v2.md) | Flows v2: a flow says who depends on whom and which way data moves, and the model's graph is the code's graph | draft | grimble |
+| [design/grimble/fmt-canonical.md](design/grimble/fmt-canonical.md) | The canonical order `grimble fmt` enforces | invalid | - |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
 | [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
@@ -169,6 +170,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/vmodel-v2.md](design/grimble/vmodel-v2.md) | vmodel v2: a type-checked specification | draft | grimble |
 | [design/library-reuse-audit.md](design/library-reuse-audit.md) | Library reuse audit: how the workspace uses its own crates | historical | - |
 | [design/mirror/model.md](design/mirror/model.md) | Formal model of the one-way ticket mirror | current | frob |
+| [design/shared/adoption.md](design/shared/adoption.md) | Adoption: the tools find the user | draft | gob |
 | [design/shared/architecture.md](design/shared/architecture.md) | Architecture: workspace, git, paths and time | current | gob |
 | [design/shared/build-test-ci.md](design/shared/build-test-ci.md) | Build, test, docs generation, CI | current | frob |
 | [design/shared/charter.md](design/shared/charter.md) | Charter: goals, products, monorepo and boundaries | current | gob |
@@ -176,6 +178,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/code-model.md](design/shared/code-model.md) | Code model, symbolic binding, and the directive DSL | current | gob |
 | [design/shared/config-consolidation.md](design/shared/config-consolidation.md) | Config consolidation: one authored file, one lock, one baseline | draft | gob |
 | [design/shared/documentation.md](design/shared/documentation.md) | Documentation: what is written, what is generated, and where rationale lives | current | gob |
+| [design/shared/drift-lock-v2.md](design/shared/drift-lock-v2.md) | Drift lock v2: one lock model for every doc, code and generated link | draft | gob |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
@@ -183,6 +186,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
 | [design/shared/tutorial.md](design/shared/tutorial.md) | Tutorial: one `tutorial` verb per product, a choose-your-own-adventure that cannot rot | draft | gob |
 | [design/shared/universal-model.md](design/shared/universal-model.md) | The universal structural model (gob-ir) | current | gob |
+| [design/shared/verb-cohesion.md](design/shared/verb-cohesion.md) | Verb cohesion: one grammar for frob, grimble and crunk | draft | gob |
 
 ## guides
 
@@ -231,7 +235,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (390 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (391 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

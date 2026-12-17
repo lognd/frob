@@ -9,6 +9,7 @@ use gob_symbols::{SymbolRecord, Symref};
 
 use crate::error::AckError;
 use crate::inputs::{DocDirective, Inputs, PRODUCT, section_digest};
+use crate::pins::is_topic_path;
 
 /// What [`ack`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,8 +24,23 @@ pub struct AckOutcome {
     pub lock_file: String,
 }
 
-/// Resolves `input` to records: a repo path means every symbol in the file.
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+/// Resolves `input` to records: a repo path means every symbol in the file, except that a
+/// tutorial topic (or `doc:PATH`) is the file alone, one row per page.
 fn resolve_target<'g>(inputs: &'g Inputs, input: &str) -> Result<Vec<&'g SymbolRecord>, AckError> {
+    let whole_file = input.strip_prefix("doc:").filter(|p| !p.contains('#'));
+    let input = whole_file.unwrap_or(input);
+    if whole_file.is_some() || is_topic_path(input) {
+        let file = Symref::file(input);
+        return inputs
+            .graph
+            .get(&file)
+            .map(|r| vec![r])
+            .ok_or_else(|| AckError::Resolve {
+                input: input.to_owned(),
+                source: gob_symbols::ResolveError::NotFound(input.to_owned()),
+            });
+    }
     if !input.contains("::")
         && !input.contains('#')
         && inputs.graph.get(&Symref::file(input)).is_some()

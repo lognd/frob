@@ -49,8 +49,8 @@
 //! metadata`), so grimble links it without pulling frob in.
 
 pub mod applicability;
-pub mod baseline_input;
 pub mod base_unknowns;
+pub mod baseline_input;
 pub mod build_id;
 mod cargo_json;
 mod config;

@@ -53,7 +53,11 @@ pub struct Problem {
 
 impl std::fmt::Display for Problem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}: {} {}", self.topic, self.line, self.code, self.message)
+        write!(
+            f,
+            "{}:{}: {} {}",
+            self.topic, self.line, self.code, self.message
+        )
     }
 }
 
@@ -171,7 +175,11 @@ impl Checker<'_> {
             } else if !first.is_empty() {
                 let path = words.iter().take(2).copied().collect::<Vec<_>>().join(" ");
                 let found = self.known.verbs.keys().any(|v| v == first);
-                self.note(format!("cmd:{first}"), if found { first } else { &path }, found);
+                self.note(
+                    format!("cmd:{first}"),
+                    if found { first } else { &path },
+                    found,
+                );
             }
             return;
         }
@@ -230,7 +238,11 @@ fn spans(line: &str) -> Vec<&str> {
 }
 
 /// Walk the body: spans outside fences, `sh` fence lines and every rule id; returns the problem lines.
-fn scan_names(page: &Page, all_fences: &[Fence], known: &Known) -> (Names, Vec<(usize, &'static str, String)>) {
+fn scan_names(
+    page: &Page,
+    all_fences: &[Fence],
+    known: &Known,
+) -> (Names, Vec<(usize, &'static str, String)>) {
     let mut ck = Checker {
         known,
         names: Names::default(),
@@ -271,7 +283,11 @@ fn check_fences(page: &Page, all: &[Fence], known: &Known, sink: &mut Sink<'_>) 
     let planned_page = page.front.status == Status::Planned;
     for f in all {
         if !LANGS.contains(&f.lang.as_str()) {
-            sink.add(f.line, "TUT010", format!("fence language `{}` is not one of grmb, sh, text", f.lang));
+            sink.add(
+                f.line,
+                "TUT010",
+                format!("fence language `{}` is not one of grmb, sh, text", f.lang),
+            );
         }
         if f.runnable() && (planned_page || f.in_planned_section()) {
             sink.add(f.line, "TUT013", "a planned page or `planned` section may not hold a runnable fence; show it as ```text");
@@ -281,7 +297,11 @@ fn check_fences(page: &Page, all: &[Fence], known: &Known, sink: &mut Sink<'_>) 
             "sh" if f.attr("no-run").is_some() => {
                 no_run += 1;
                 if !f.source.starts_with("# no-run:") {
-                    sink.add(f.line, "TUT012", "a `sh no-run` fence starts with a `# no-run: reason` line");
+                    sink.add(
+                        f.line,
+                        "TUT012",
+                        "a `sh no-run` fence starts with a `# no-run: reason` line",
+                    );
                 }
             }
             "text" if !planned_page && !f.in_planned_section() => text_fence(f, known, sink),
@@ -296,7 +316,11 @@ fn grmb_fence(f: &Fence, sink: &mut Sink<'_>) {
         Some("clean") => {}
         Some("fire") if f.attr("rule").is_some() => {}
         Some("fire") => sink.add(f.line, "TUT011", "`expect=fire` needs `rule=ID`"),
-        _ => sink.add(f.line, "TUT011", "a `grmb` fence says `expect=clean` or `expect=fire rule=ID`"),
+        _ => sink.add(
+            f.line,
+            "TUT011",
+            "a `grmb` fence says `expect=clean` or `expect=fire rule=ID`",
+        ),
     }
 }
 
@@ -319,17 +343,32 @@ fn check_budget(id: &str, page: &Page, sink: &mut Sink<'_>) {
     };
     let used = tokens(page);
     if used > limit {
-        sink.add(1, "TUT020", format!("{used} tokens is over the {limit} budget; cut text"));
+        sink.add(
+            1,
+            "TUT020",
+            format!("{used} tokens is over the {limit} budget; cut text"),
+        );
     }
     let count = page.body.lines().count();
     if count > lines {
-        sink.add(1, "TUT021", format!("{count} body lines is over the {lines} line limit"));
+        sink.add(
+            1,
+            "TUT021",
+            format!("{count} body lines is over the {lines} line limit"),
+        );
     }
 }
 
 fn check_front(id: &str, page: &Page, sink: &mut Sink<'_>) {
     if page.front.id != id {
-        sink.add(1, "TUT001", format!("frontmatter id `{}` must equal the file name `{id}`", page.front.id));
+        sink.add(
+            1,
+            "TUT001",
+            format!(
+                "frontmatter id `{}` must equal the file name `{id}`",
+                page.front.id
+            ),
+        );
     }
     if id != "menu" && page.front.status != Status::Built && page.front.slice.is_none() {
         sink.add(1, "TUT002", "a planned or partly page names its `slice:`");
@@ -345,35 +384,67 @@ fn computed_status(names: &Names, has_runnable: bool, declared: Status) -> Statu
     }
 }
 
-fn check_status(id: &str, page: &Page, names: &Names, all: &[Fence], sink: &mut Sink<'_>) -> (Status, Vec<String>) {
+fn check_status(
+    id: &str,
+    page: &Page,
+    names: &Names,
+    all: &[Fence],
+    sink: &mut Sink<'_>,
+) -> (Status, Vec<String>) {
     let has_runnable = all.iter().any(Fence::runnable);
     let computed = computed_status(names, has_runnable, page.front.status);
     let planned: Vec<String> = names.planned.iter().cloned().collect();
     if id != "menu" && page.front.status != computed {
         sink.add(1, "TUT050", format!("frontmatter says `{}` but the words it uses make it `{}`; the status is derived, fix the page or the planned list", page.front.status.word(), computed.word()));
     } else if id != "menu" && computed == Status::Partly && page.front.planned != planned {
-        sink.add(1, "TUT050", format!("`planned:` must list exactly: {}", planned.join(", ")));
+        sink.add(
+            1,
+            "TUT050",
+            format!("`planned:` must list exactly: {}", planned.join(", ")),
+        );
     }
     (computed, planned)
 }
 
 fn check_graph(pages: &BTreeMap<String, Page>, report: &mut Report) {
     let Some(menu) = pages.get("menu") else {
-        report.problems.push(Problem { topic: "menu".into(), line: 1, code: "TUT031", message: "the set has no `menu` page".into() });
+        report.problems.push(Problem {
+            topic: "menu".into(),
+            line: 1,
+            code: "TUT031",
+            message: "the set has no `menu` page".into(),
+        });
         return;
     };
     for id in &menu.front.topics {
         if !pages.contains_key(id) {
-            report.problems.push(Problem { topic: "menu".into(), line: 1, code: "TUT032", message: format!("menu lists `{id}` but no such topic file exists") });
+            report.problems.push(Problem {
+                topic: "menu".into(),
+                line: 1,
+                code: "TUT032",
+                message: format!("menu lists `{id}` but no such topic file exists"),
+            });
         }
     }
     for (id, page) in pages.iter().filter(|(id, _)| *id != "menu") {
         if !menu.front.topics.contains(id) {
-            report.problems.push(Problem { topic: id.clone(), line: 1, code: "TUT031", message: "not reachable: the menu does not list it".into() });
+            report.problems.push(Problem {
+                topic: id.clone(),
+                line: 1,
+                code: "TUT031",
+                message: "not reachable: the menu does not list it".into(),
+            });
         }
         for (next, _) in &page.front.next {
             if !pages.contains_key(next) || next == "menu" {
-                report.problems.push(Problem { topic: id.clone(), line: 1, code: "TUT030", message: format!("next `{next}` is not another topic (the menu is appended for you)") });
+                report.problems.push(Problem {
+                    topic: id.clone(),
+                    line: 1,
+                    code: "TUT030",
+                    message: format!(
+                        "next `{next}` is not another topic (the menu is appended for you)"
+                    ),
+                });
             }
         }
     }
@@ -385,7 +456,10 @@ fn built_now(entry: &str, known: &Known) -> bool {
         || known.rules.contains(entry)
         || known.verbs.contains_key(entry)
         || (entry.starts_with("--")
-            && known.verbs.values().any(|f| f.contains(entry.trim_start_matches("--"))))
+            && known
+                .verbs
+                .values()
+                .any(|f| f.contains(entry.trim_start_matches("--"))))
 }
 
 /// Check a whole topic set (`(id, markdown)` pairs) against `known`.
@@ -397,7 +471,12 @@ pub fn check(files: &[(&str, &str)], known: &Known) -> Report {
             Ok(page) => {
                 pages.insert((*id).to_owned(), page);
             }
-            Err(e) => report.problems.push(Problem { topic: (*id).to_owned(), line: 1, code: "TUT001", message: e }),
+            Err(e) => report.problems.push(Problem {
+                topic: (*id).to_owned(),
+                line: 1,
+                code: "TUT001",
+                message: e,
+            }),
         }
     }
     for (id, page) in &pages {
@@ -405,9 +484,18 @@ pub fn check(files: &[(&str, &str)], known: &Known) -> Report {
     }
     check_graph(&pages, &mut report);
     for entry in known.planned.iter().filter(|e| built_now(e, known)) {
-        report.problems.push(Problem { topic: "planned-words".into(), line: 1, code: "TUT051", message: format!("`{entry}` is built now; remove it from docs/tutorial/planned-words.txt") });
+        report.problems.push(Problem {
+            topic: "planned-words".into(),
+            line: 1,
+            code: "TUT051",
+            message: format!(
+                "`{entry}` is built now; remove it from docs/tutorial/planned-words.txt"
+            ),
+        });
     }
-    report.problems.sort_by(|a, b| (&a.topic, a.line, a.code).cmp(&(&b.topic, b.line, b.code)));
+    report
+        .problems
+        .sort_by(|a, b| (&a.topic, a.line, a.code).cmp(&(&b.topic, b.line, b.code)));
     report
 }
 
@@ -415,7 +503,10 @@ fn check_page(id: &str, page: &Page, known: &Known, report: &mut Report) {
     let all = fences(page);
     let (names, pending) = scan_names(page, &all, known);
     let mut problems = Vec::new();
-    let mut sink = Sink { topic: id, out: &mut problems };
+    let mut sink = Sink {
+        topic: id,
+        out: &mut problems,
+    };
     check_front(id, page, &mut sink);
     check_budget(id, page, &mut sink);
     report.no_run += check_fences(page, &all, known, &mut sink);
@@ -439,7 +530,10 @@ mod tests {
             product: "x".into(),
             ..Known::default()
         };
-        k.verbs.insert("check".into(), ["json".to_owned(), "text".to_owned()].into());
+        k.verbs.insert(
+            "check".into(),
+            ["json".to_owned(), "text".to_owned()].into(),
+        );
         k.rules.insert("CAP001".into());
         k.words.insert("node".into());
         k
@@ -490,11 +584,17 @@ mod tests {
     fn a_planned_word_forces_the_status_down() {
         let mut k = known();
         k.planned.insert("survives".into());
-        let r = run(&page("status: built\n", "A `survives` clause and `node`."), &k);
+        let r = run(
+            &page("status: built\n", "A `survives` clause and `node`."),
+            &k,
+        );
         assert_eq!(codes(&r), ["TUT050"], "{}", r.render());
         assert_eq!(r.status["first"].0, Status::Partly);
         let ok = run(
-            &page("status: partly\nslice: L12\nplanned: survives\n", "A `survives` clause and `node`."),
+            &page(
+                "status: partly\nslice: L12\nplanned: survives\n",
+                "A `survives` clause and `node`.",
+            ),
             &k,
         );
         assert!(ok.problems.is_empty(), "{}", ok.render());
@@ -516,14 +616,22 @@ mod tests {
         let r = run(&page("status: built\n", body), &known());
         let mut c = codes(&r);
         c.sort_unstable();
-        assert_eq!(c, ["TUT010", "TUT011", "TUT011", "TUT012", "TUT014"], "{}", r.render());
+        assert_eq!(
+            c,
+            ["TUT010", "TUT011", "TUT011", "TUT012", "TUT014"],
+            "{}",
+            r.render()
+        );
         assert_eq!(r.no_run, 1);
     }
 
     // frob:tests crates/gob-cli/src/tutorial_check.rs::check_fences
     #[test]
     fn a_planned_page_may_not_hold_a_runnable_fence() {
-        let r = run(&page("status: planned\nslice: L3\n", "```sh\nx check\n```"), &known());
+        let r = run(
+            &page("status: planned\nslice: L3\n", "```sh\nx check\n```"),
+            &known(),
+        );
         assert!(codes(&r).contains(&"TUT013"), "{}", r.render());
     }
 
@@ -538,9 +646,19 @@ mod tests {
     // frob:tests crates/gob-cli/src/tutorial_check.rs::check_graph
     #[test]
     fn graph_defects_fire() {
-        let r = run(&page("status: built\nnext: ghost | Ghost\n", "Plain."), &known());
+        let r = run(
+            &page("status: built\nnext: ghost | Ghost\n", "Plain."),
+            &known(),
+        );
         assert_eq!(codes(&r), ["TUT030"], "{}", r.render());
-        let lone = check(&[("menu", MENU), ("first", &page("status: built\n", "x")), ("other", "---\nid: other\ntitle: O\n---\n\nx\n")], &known());
+        let lone = check(
+            &[
+                ("menu", MENU),
+                ("first", &page("status: built\n", "x")),
+                ("other", "---\nid: other\ntitle: O\n---\n\nx\n"),
+            ],
+            &known(),
+        );
         assert!(codes(&lone).contains(&"TUT031"), "{}", lone.render());
     }
 }

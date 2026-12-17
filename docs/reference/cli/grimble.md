@@ -7,6 +7,8 @@
 | Verb | Idempotent | Dry run | Exits | Summary |
 |---|---|---|---|---|
 | `ack` | no | yes | 0 ok, 2 usage, 3 refused, 4 internal | Acknowledge flows and symbols: record their digests in grimble.lock and commit it on the current branch. |
+| `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
+| `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
 | `compile` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Check GRL rule files and print the compiler report; exits 1 when any file has an error. |
 | `config` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the packs and rules in effect for a file and the `grimble.toml` line that activated each pack. |
@@ -20,13 +22,14 @@
 | `rule catalog` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
-| `rule new` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--print` shows it without writing. |
+| `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
 | `rule why` | yes | no | 0 ok, 2 usage, 4 internal | Trace rule `ID` at `FILE:LINE`: the candidates there and the first clause that fails. |
 | `show` | yes | no | 0 ok, 2 usage, 4 internal | Render a planning scenario as prose for PMs and designers. |
 | `shrink` | yes | no | 0 ok, 2 usage, 4 internal | Propose (and with `--apply` perform) removal of unobserved grants and owns for unowned dirs. |
 | `status` | yes | no | 0 ok, 2 usage, 4 internal | Report grant count, breadth per node and the delta since the lock. |
 | `trace` | yes | no | 0 ok, 2 usage, 4 internal | Show a scenario's derived path from goals to steps with verification status. |
+| `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 | `vet` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata (.grimble/vet-meta.toml). |
 | `vet-refresh` | no | no | 0 ok, 1 negative, 2 usage, 4 internal | Refresh the advisory snapshot from an advisory-db checkout, or with --check report its staleness. |
 | `why` | yes | no | 0 ok, 2 usage, 4 internal | Explain why a call site (`file:line`) or symbol (`file::symbol`) is allowed or denied. |
@@ -55,6 +58,10 @@ Flags a verb declares itself:
 | `ack` | `--grants` | Approve every new or widened `may` grant in grimble.grants.toml (a person who is an [evidence] attester only) |
 | `ack` | `--reason <TEXT>` | Why the current state is acknowledged (required) |
 | `ack` | `--rename <OLD NEW>` | Carry the lock entry of a vanished identity to the one that holds its Body now |
+| `ack` | `--reviewed-digest <HEX>` | The digest `grimble ack --grants --dry-run` printed for the grants the reviewer agent read |
+| `ack` | `--reviewer-agent <NAME>` | Approve --grants as this reviewer agent: it must be listed under [evidence] reviewer_agents, must not be an author of the grants, and quotes --reviewed-digest |
+| `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
+| `baseline adopt` | `--ticket <TICKET>` | Ticket handle that owns paying it down |
 | `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |
 | `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity: error or none (default: [check] `fail_on`) |
 | `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
@@ -66,9 +73,8 @@ Flags a verb declares itself:
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `graph` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
+| `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
-| `rule new` | `--print` | Show the scaffold without writing rules/ID.grl |
-| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
 | `show` | `--prose` | Render the scenario as numbered English steps |
 | `shrink` | `--apply` | Write the removals to the model files (default: print the diff only) |
 | `status` | `--sorry` | List the sorries: each skipped or xfail test a plan cites is a derived sorry bound to the test, with its reason |

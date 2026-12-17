@@ -1,0 +1,1 @@
+frob stale lists every stale lock row and unacked tutorial topic with the exact frob ack command (--class, --diff ID, --json); tutorial topic digests leave MANIFEST.toml and the generator and become frob.lock rows that only frob ack writes (new rule DRIFT005 for a topic with no row, DRIFT001 for an edited one).

@@ -1261,6 +1261,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "similar",
  "strsim",
  "tempfile",
  "thiserror",

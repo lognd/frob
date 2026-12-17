@@ -42,7 +42,9 @@ pub struct OwnerRow {
 ///
 /// `Invalid` naming the row problem (unknown field, wrong type) so a typo fails closed.
 // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
-pub fn from_document(doc: &gob_config::ConfigDocument) -> Result<Vec<OwnerRow>, gob_config::ConfigError> {
+pub fn from_document(
+    doc: &gob_config::ConfigDocument,
+) -> Result<Vec<OwnerRow>, gob_config::ConfigError> {
     let Some(value) = doc.raw("owner") else {
         return Ok(Vec::new());
     };
@@ -58,8 +60,8 @@ pub fn from_document(doc: &gob_config::ConfigDocument) -> Result<Vec<OwnerRow>, 
 /// Every `[[owner]]` row of `<root>/frob.toml`; empty when the file is absent or the table malformed.
 // frob:ticket 01MA236CGVD6CCJDCZCAZ6FCW6
 pub fn load(root: &Path) -> Vec<OwnerRow> {
-    let rows = gob_config::ConfigDocument::read(root, crate::PRODUCT)
-        .and_then(|doc| from_document(&doc));
+    let rows =
+        gob_config::ConfigDocument::read(root, crate::PRODUCT).and_then(|doc| from_document(&doc));
     rows.unwrap_or_else(|e| {
         tracing::warn!(error = %e, "[[owner]] does not load");
         Vec::new()

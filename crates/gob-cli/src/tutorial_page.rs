@@ -5,8 +5,8 @@
 //! [`crate::tutorial_check`] verifies it.
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 
-use std::fmt::Write as _;
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 
 /// One embedded topic: the topic id (the file stem) and the full markdown.
 pub type TopicFile = (&'static str, &'static str);
@@ -143,9 +143,8 @@ fn set_key(front: &mut Front, key: &str, value: &str, line: usize) -> Result<(),
         "id" => value.clone_into(&mut front.id),
         "title" => value.clone_into(&mut front.title),
         "status" => {
-            front.status = Status::parse(value).ok_or_else(|| {
-                front_error(line, "status is built, planned or partly")
-            })?;
+            front.status = Status::parse(value)
+                .ok_or_else(|| front_error(line, "status is built, planned or partly"))?;
         }
         "slice" => front.slice = Some(value.to_owned()),
         "planned" => {
@@ -159,7 +158,9 @@ fn set_key(front: &mut Front, key: &str, value: &str, line: usize) -> Result<(),
             let (id, title) = value
                 .split_once('|')
                 .ok_or_else(|| front_error(line, "next is `id | title`"))?;
-            front.next.push((id.trim().to_owned(), title.trim().to_owned()));
+            front
+                .next
+                .push((id.trim().to_owned(), title.trim().to_owned()));
         }
         "topic" => front.topics.push(value.to_owned()),
         "tokens" | "uses" => {
@@ -168,7 +169,12 @@ fn set_key(front: &mut Front, key: &str, value: &str, line: usize) -> Result<(),
                 &format!("`{key}` is computed (see docs/tutorial/MANIFEST.toml), never written"),
             ));
         }
-        other => return Err(front_error(line, &format!("unknown frontmatter key `{other}`"))),
+        other => {
+            return Err(front_error(
+                line,
+                &format!("unknown frontmatter key `{other}`"),
+            ));
+        }
     }
     Ok(())
 }
@@ -288,42 +294,29 @@ pub fn product_digest(files: &[TopicFile]) -> String {
     sha256_hex(&lines.concat())
 }
 
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
 /// The generated text of `docs/tutorial/MANIFEST.toml` under the first-line `marker` for `sets`, each a product name and its topic files.
 ///
-/// Per topic: its sha256, token count and declared status; per product its digest; one digest of
-/// the whole set (lock c of docs/design/shared/tutorial.md section 4a).
+/// Only derived fields: per topic its token count and computed status. The digests of the prose
+/// are not here; they are `frob.lock` rows that only `frob ack` writes (docs/design/shared/drift-lock-v2.md
+/// section 3.2, tutorial.md lock c).
 pub fn manifest_toml(marker: &str, sets: &[(String, Vec<(String, String)>)]) -> String {
     let mut sorted: Vec<&(String, Vec<(String, String)>)> = sets.iter().collect();
     sorted.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut products = String::new();
     let mut topics = String::new();
-    let mut set_lines = Vec::new();
     for (product, files) in sorted {
         let mut sorted_files: Vec<&(String, String)> = files.iter().collect();
         sorted_files.sort_by(|a, b| a.0.cmp(&b.0));
-        let mut lines = Vec::new();
         for (id, text) in sorted_files {
-            let hash = sha256_hex(text);
-            lines.push(format!("{id}:{hash}\n"));
-            set_lines.push(format!("{product}/{id}:{hash}\n"));
-            let (status, count) = parse_page(text).map_or(("invalid", 0), |p| {
-                (p.front.status.word(), tokens(&p))
-            });
+            let (status, count) =
+                parse_page(text).map_or(("invalid", 0), |p| (p.front.status.word(), tokens(&p)));
             let _ = write!(
                 topics,
-                "\n[[topic]]\nproduct = \"{product}\"\nid = \"{id}\"\nsha256 = \"{hash}\"\ntokens = {count}\nstatus = \"{status}\"\n"
+                "\n[[topic]]\nproduct = \"{product}\"\nid = \"{id}\"\ntokens = {count}\nstatus = \"{status}\"\n"
             );
         }
-        lines.sort();
-        let _ = write!(
-            products,
-            "\n[products.{product}]\ndigest = \"{}\"\n",
-            sha256_hex(&lines.concat())
-        );
     }
-    set_lines.sort();
     format!(
-        "# {marker}\n# A topic edit changes a digest here, which is the review point (lock c, docs/design/shared/tutorial.md section 4a).\nset_digest = \"{}\"\n{products}{topics}",
-        sha256_hex(&set_lines.concat())
+        "# {marker}\n# Derived fields only. A topic's digest is a frob.lock row: edit a topic, then read it and run `frob ack docs/tutorial/<product>/<id>.md --reason ...` (lock c, docs/design/shared/drift-lock-v2.md section 3.2).\n{topics}"
     )
 }

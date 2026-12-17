@@ -332,7 +332,7 @@ fn tutorial_topic_includes_lists_each_topic_under_its_product() {
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 // frob:tests crates/gob-dev/src/embedded.rs::generate
 #[test]
-fn a_topic_edit_without_regenerating_fails_gen001_through_the_manifest() {
+fn a_topic_edit_moves_the_mirror_but_the_manifest_carries_no_digest() {
     let root = tempfile::tempdir().expect("tmp");
     let topic = "---\nid: first\ntitle: First\n---\n\nbody\n";
     write(root.path(), "docs/tutorial/grimble/first.md", topic);
@@ -361,5 +361,18 @@ fn a_topic_edit_without_regenerating_fails_gen001_through_the_manifest() {
     );
     let files = generate(root.path(), &[]).expect("generate");
     let stale = apply(root.path(), &files, Mode::Check).expect("check");
-    assert_eq!(stale.differing, 2, "mirror and manifest digest both move");
+    assert_eq!(
+        stale.differing, 1,
+        "only the mirror moves; digests are frob.lock rows"
+    );
+    let manifest = files
+        .iter()
+        .find(|f| f.path == "docs/tutorial/MANIFEST.toml")
+        .expect("manifest");
+    assert!(!manifest.content.contains("sha256"), "{}", manifest.content);
+    assert!(
+        !manifest.content.contains("digest ="),
+        "{}",
+        manifest.content
+    );
 }

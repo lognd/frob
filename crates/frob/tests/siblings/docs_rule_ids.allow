@@ -9,6 +9,9 @@ COV007|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-13
 DEAD002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:481; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 DOC008|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 DOC010|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+DRIFT006|planned|docs/design/shared/drift-lock-v2.md section 5 (tier approval); ticket 01MA2KWTFP8TX8MW1A2KF1AMFB
+DRIFT007|planned|docs/design/shared/drift-lock-v2.md section 5 (batch ack); ticket 01MA2KWTFP8TX8MW1A2KF1AMFB
+DRIFT008|planned|docs/design/shared/drift-lock-v2.md section 5 (age ladder); ticket 01MA2KWTFP8TX8MW1A2KF1AMFB
 ERR004|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:132; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 ERR005|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 ERR006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)

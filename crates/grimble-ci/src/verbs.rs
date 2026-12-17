@@ -86,6 +86,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
         ],
     ),
     ("stats", &[]),
+    ("stale", &[]),
     ("plan", &[]),
     ("refresh", &[]),
     ("mirror", &["render", "recreate", "alias", "run"]),

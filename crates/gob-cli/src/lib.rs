@@ -60,9 +60,9 @@ pub use tutorial_check::{
     CHEAT_TOKENS, Known, MENU_TOKENS, NO_RUN_CEILING, Problem, Report, TOPIC_LINES, TOPIC_TOKENS,
     check as check_tutorial,
 };
-pub use tutorial_known::{known_from_repo as tutorial_known, planned_words, verify_digest as verify_tutorial_digest};
-pub use tutorial_run::run_commands as run_tutorial_commands;
+pub use tutorial_known::{known_from_repo as tutorial_known, planned_words};
 pub use tutorial_page::{
     Fence, Front, Page as TutorialPage, Status as TutorialStatus, TopicFile, fences, manifest_toml,
     normalize as normalize_topic, parse_page, product_digest, sha256_hex, tokens as topic_tokens,
 };
+pub use tutorial_run::run_commands as run_tutorial_commands;

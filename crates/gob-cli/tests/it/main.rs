@@ -7,5 +7,5 @@ mod flags_declared_once;
 mod presenter;
 mod root;
 mod serve;
-mod usage_missing_args;
 mod tutorial_schema;
+mod usage_missing_args;

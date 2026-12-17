@@ -78,9 +78,10 @@
 | `rule catalog` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
-| `rule new` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--print` shows it without writing. |
+| `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
 | `rule why` | yes | no | 0 ok, 2 usage, 4 internal | Trace rule `ID` at `FILE:LINE`: the candidates there and the first clause that fails. |
+| `stale` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every stale link and unacked tutorial topic, with the `frob ack` command to copy. |
 | `stats` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Show velocity, capacity, points remaining, throughput, cycle and lead times and cost per point; a figure with too little history is Unresolved with its sample count. |
 | `teach` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
 | `test` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
@@ -119,6 +120,7 @@
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
+| `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 | `update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
 
@@ -141,8 +143,8 @@ Flags a verb declares itself:
 
 | Verb | Flag | Summary |
 |---|---|---|
-| `accept-review` | `--note <TEXT>` | Why the accept is approved |
 | `accept-review` | `--owner` | Review as an owner, who may review their own accept |
+| `accept-review` | `--reason <TEXT>` | Why the accept is approved |
 | `ack` | `--all` | Re-ack every acked symbol and every frob:doc binding |
 | `ack` | `--dry-run` | Report what would change without changing it |
 | `ack` | `--reason <TEXT>` | Why the current state is acknowledged |
@@ -274,9 +276,10 @@ Flags a verb declares itself:
 | `release notes` | `--version <X>` | Release version whose CHANGELOG section to print (for example 0.532.0) |
 | `requeue` | `--reason <TEXT>` | Why the ticket goes back to todo |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
+| `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
-| `rule new` | `--print` | Show the scaffold without writing rules/ID.grl |
-| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
+| `stale` | `--class <CLASS>` | Only this class: doc-code, code or tutorial |
+| `stale` | `--diff <ID>` | Print the diff of one listed anchor from the commit that acked it to the work tree |
 | `stats` | `--section <NAME>` | Sections to show: velocity, remaining, throughput, times, cost (default all) |
 | `test` | `--all` | Run every test of the workspace instead of the touched set |
 | `test` | `--base <REF>` | Ref to diff the work tree against (required unless --all) |
