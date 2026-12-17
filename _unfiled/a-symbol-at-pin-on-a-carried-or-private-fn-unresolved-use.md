@@ -2,7 +2,8 @@
 id = "01MA0FCEBK7MC7STV32W98ZZSZ"
 title = "A symbol at= pin on a carried or private-fn unresolved use silences nothing (CAP009)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
