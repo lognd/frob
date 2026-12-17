@@ -4,11 +4,10 @@ title = "crunk in the monorepo"
 type = "epic"
 category = "todo"
 priority = "medium"
-points = 13
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-10-04T11:27:07Z"
-updated = "2026-12-17T19:23:16Z"
+updated = "2026-12-17T23:54:48Z"
 labels = ["area:crunk"]
 +++
 
