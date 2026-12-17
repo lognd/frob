@@ -49,7 +49,7 @@ fn script(sql: &str) -> String {
     )
 }
 
-// frob:tests crates/grimble-bind/src/caps.rs::db_refined
+// frob:tests crates/grimble-bind/src/caps/db.rs::refined
 #[test]
 fn each_literal_operation_is_its_own_sub_atom() {
     for (sql, atom) in [
@@ -85,7 +85,7 @@ fn the_parent_grant_covers_every_child_and_a_child_grant_only_itself() {
     assert!(cap001(&bind(&attach, "may db.admin because=\"x\";")).is_empty());
 }
 
-// frob:tests crates/grimble-bind/src/caps.rs::sql_argument
+// frob:tests crates/grimble-bind/src/caps/db.rs::literal_sql
 #[test]
 fn sql_the_analysis_cannot_read_fails_closed_naming_why() {
     for (sql, why) in [

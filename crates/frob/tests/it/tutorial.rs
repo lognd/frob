@@ -47,7 +47,7 @@ fn every_topic_of_every_product_has_a_live_frob_lock_row() {
     );
 }
 
-// frob:tests crates/frob/src/tutorial_cmd.rs::Tutorial
+// frob:tests crates/frob/src/tutorial_cmd.rs::TOPICS
 #[test]
 fn the_topic_directory_matches_the_embedded_table() {
     let dir = root().join("docs/tutorial/frob");
@@ -89,7 +89,7 @@ fn a_drifted_example_command_fails_when_run() {
     assert!(outcome.is_err(), "{outcome:?}");
 }
 
-// frob:tests crates/frob/src/tutorial_cmd.rs::Tutorial
+// frob:tests crates/frob/src/tutorial_cmd.rs::TOPICS
 #[test]
 fn the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb() {
     let cli = frob_cli::cli();

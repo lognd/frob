@@ -17,7 +17,7 @@ fn design_page(name: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-// frob:tests crates/grimble-bind/src/eval.rs::end_owner
+// frob:tests crates/grimble-bind/src/rules/sys003.rs::Sys003
 #[test]
 fn binding_md_says_end_owner_reports_once_per_clause() {
     let flat = design_page("grimble/binding-sources.md");
