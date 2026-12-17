@@ -2,7 +2,8 @@
 id = "01MA11WZHFXF06BCZYZ96J0W3N"
 title = "vmodel v2 slice 5: owner levels (actor goals owe nothing, arms owned by the scenario, outcome-map entries owed by their waypoint, required level in status --vmodel)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
