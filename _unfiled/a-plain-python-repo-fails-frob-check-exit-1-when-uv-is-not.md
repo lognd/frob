@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-10T18:47:46Z"
-updated = "2026-12-10T23:36:23Z"
+updated = "2026-12-17T18:55:19Z"
+labels = ["no-criteria"]
 +++
 
 Pilot python. frob check on pyproject repo without uvx: TOOL001 'tool stage ruff could not run: program not found: uvx' [required], exit 1. Message lacks a remedy (install uv, or use an installed ruff via def/command, or disable the stage). Also doctor never mentions uvx.
