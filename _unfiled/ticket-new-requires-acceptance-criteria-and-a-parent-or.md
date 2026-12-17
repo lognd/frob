@@ -7,5 +7,9 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-17T19:01:49Z"
-updated = "2026-12-17T19:01:49Z"
+updated = "2026-12-17T21:40:45Z"
+
+[[acceptance]]
+text = "ticket new requires criteria and a parent or standalone with a reason (landed in f467ee083b)"
+bound = false
 +++
