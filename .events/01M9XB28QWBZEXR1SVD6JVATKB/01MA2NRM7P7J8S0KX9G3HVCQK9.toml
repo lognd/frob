@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: aacc410acf, f950a9bede, 724c009138, dc4f23f1ed (fix(walk): gob-dev collect_rs compares the extension via Path for clippy (ticket 01M9XB28Q). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:47Z"
+actor = "lognd"
+rev = 1

@@ -2,7 +2,8 @@
 id = "01M9XB28QWBZEXR1SVD6JVATKB"
 title = "audit D3+D4+L4: one directory walk and skip list (gob_walk::walk_paths with WalkConfig presets)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
