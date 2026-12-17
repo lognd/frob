@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 428d7e8f94 (fix(sibling): a required sibling that times out fails the gate as an Error, like an unpars). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:55:26Z"
+actor = "lognd"
+rev = 1
