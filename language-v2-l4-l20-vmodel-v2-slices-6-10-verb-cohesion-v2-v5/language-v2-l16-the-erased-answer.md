@@ -13,6 +13,10 @@ idempotency_key = "e0-slice-L16"
 
 [[links]]
 kind = "blocked-by"
+target = "01MA2PV7HWX4G684M83DCYPHRS"
+
+[[links]]
+kind = "blocked-by"
 target = "01MA2PVC2B4RC2CTT33347FDQ4"
 
 [[acceptance]]
