@@ -7,7 +7,7 @@ priority = "low"
 points = 3
 reporter = "human"
 created = "2026-09-05T00:00:00Z"
-updated = "2026-12-17T19:08:33Z"
+updated = "2026-12-17T19:08:34Z"
 aliases = ["T-3815"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-criteria"]
 +++

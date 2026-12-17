@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Superseded by the v2 design: docs/design/grimble/vmodel-v2.md section 4.2 (doc tables are an opt-in source) and the artifact/decision heads of evidence-strength.md replace the vmodel import authoring path. Closed in the E0 backlog hygiene pass."
+at = "2026-12-17T19:08:34Z"
+actor = "lognd"
+rev = 1
