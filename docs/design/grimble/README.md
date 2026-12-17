@@ -110,6 +110,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Cohesion: flows, use cases, the V-model and capabilities as one language | [cohesion.md](cohesion.md) | open (its section 12) | partial |
 | Flows v2: who depends on whom, which way data moves, FLOW rules | [flows-v2.md](flows-v2.md) | open (its section 11) | partial (L1 to L4 built) |
 | Language v2: one grammar and one build order for flows, cohesion and guarantees | [language-v2.md](language-v2.md) | open (its section 9) | partial |
+| Language v3 exploration: system, actor, goal, step, scenario, impl and where evidence lives | [language-v3-exploration.md](language-v3-exploration.md) | draft (its section 11 open) | planned |
 | Design guarantees: what a product may promise about flows, nodes and boundaries | [design-guarantees.md](design-guarantees.md) | open (its section 13) | planned |
 | Capability narrowing audit: which atoms narrow by a static argument | [capability-narrowing-audit.md](capability-narrowing-audit.md) | draft | review only |
 | Evidence judge: open questions | [evidence-judge-notes.md](evidence-judge-notes.md) | draft | planned |

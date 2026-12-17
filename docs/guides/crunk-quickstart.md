@@ -63,15 +63,16 @@ COLOR` looks at one family while you work.
 ## 3. Fix
 
 ```sh
-crunk check --fix --dry-run --text
-crunk check --fix --text
+crunk check --fix --dry-run --text || test $? -eq 1
+crunk check --fix --text || test $? -eq 1
 crunk check --text || test $? -eq 1
 ```
 
 `fix` applies only the machine-applicable fixes: a colour that is within
 `color_tolerance` of a palette colour and (checked against the palette) keeps its
 contrast becomes `var(--color-danger)`. `--dry-run` prints the diff and writes
-nothing. A length off the scale is only a suggestion: snapping `13px` to
+nothing. Both runs exit 1 here, because `check --fix` still reports what is left: the dry run
+fixes nothing, and the real run leaves the two findings below. A length off the scale is only a suggestion: snapping `13px` to
 `var(--space-12)` changes the rendered size, so `fix` leaves it, and the finding
 says "suggestion only"; edit it by hand. There is no verb that applies
 suggestions. So after `fix` the near-miss `#b52318` is replaced, `margin: 13px`

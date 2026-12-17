@@ -31,9 +31,9 @@ output_presenters = ["frob-present"]
 exclude_also = ["target/", ".frob/", "CHANGELOG.md", "CHANGELOG-v1.md", "notes/", "crates/*/tests/*/cases/**", "crates/*/src/**/tests/fixtures/**", "crates/*/src/**/tests/snapshots/**", "crates/*/tests/snapshots/**", "crates/gob-plan/src/examples/corpus/**"]
 
 [check.grimble]
-# Test inputs of the UI and attribute checks, the unparsed research corpus and the text-shaping
-# spike page: grimble stages never walk them.
-exclude_also = ["crates/*/tests/ui/**", "crates/*/tests/rule_attr/**", "notes/research/grmb-corpus/**", "notes/research/text-shaping-spike/chromium.html"]
+# Test inputs of the UI and attribute checks, the unparsed research corpus, the text-shaping
+# spike page and the language v3 design examples (illustrations, not models): grimble stages never walk them.
+exclude_also = ["crates/*/tests/ui/**", "crates/*/tests/rule_attr/**", "docs/design/grimble/examples/**", "notes/research/grmb-corpus/**", "notes/research/text-shaping-spike/chromium.html"]
 
 # External tool stages, run after the built-in rules.
 [[check.tool]]
