@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-10-30T04:03:10Z"
-updated = "2026-11-03T05:56:44Z"
+updated = "2026-12-17T22:17:22Z"
 labels = ["no-story"]
 scope = ["crates/grimble-check/src/log/**", "docs/design/output-atoms.md"]
 +++
