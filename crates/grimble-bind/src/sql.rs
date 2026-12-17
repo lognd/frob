@@ -13,6 +13,12 @@
 //! program access (`COPY ... PROGRAM`, `COPY ... TO 'file'`, `INTO OUTFILE`, `LOAD DATA`), attaching
 //! another database, extensions and the [`DENIED_FUNCTIONS`] (`pg_read_file`, `lo_import`,
 //! `dblink`, ...), which make a plain `SELECT` privileged.
+//!
+//! Tables split into the ones a query reads and the ones the statement itself targets, so a
+//! `table`-scoped grant (`may db.query(table="users")`) is checked per operation. A statement whose
+//! tables the text does not fix (a common table expression, a table function, a computed name, a
+//! prepared statement or procedure run by name) carries [`SqlFacts::opaque_tables`]: no
+//! table-scoped grant can clear it (ticket 01MA1314Z8KXX4PBHG5NJSE7JV).
 
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
 
@@ -55,6 +61,17 @@ impl Dialect {
             }
             "pymysql" | "mysqldb" | "mysql" | "mariadb" | "aiomysql" => Some(Dialect::MySql),
             _ => None,
+        }
+    }
+
+    /// The engine name a `db` grant's `engine` slot spells (`postgres`, `mysql`, `sqlite`).
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    #[must_use]
+    pub const fn engine(self) -> &'static str {
+        match self {
+            Dialect::Postgres => "postgres",
+            Dialect::MySql => "mysql",
+            Dialect::Sqlite => "sqlite",
         }
     }
 
@@ -104,8 +121,17 @@ pub struct SqlFacts {
     /// The operations the statement performs; empty when unresolved.
     pub ops: BTreeSet<SqlOp>,
     /// The tables it names, schema-qualified as written (`public.users`), unquoted parts lower-cased;
-    /// common table expression names are not tables.
+    /// common table expression names are not tables. The union of `reads` and `writes`.
     pub tables: BTreeSet<String>,
+    /// The tables named inside a query (`SELECT ... FROM b`, the source of `INSERT ... SELECT`).
+    pub reads: BTreeSet<String>,
+    /// The tables the statement itself names outside any query: the target it changes, creates,
+    /// drops, copies or grants on (`INSERT INTO a`, `UPDATE a ... FROM b` counts `b` too).
+    pub writes: BTreeSet<String>,
+    /// Why the set of tables is not known when it is not: a common table expression, a table
+    /// function, a computed name, a prepared statement or a procedure run by name. A
+    /// table-scoped grant cannot be checked against such a statement, so it fails closed.
+    pub opaque_tables: Option<String>,
     /// False when the text could not be classified: parse failure, not one statement, an unmapped
     /// statement kind. Unresolved fails closed.
     pub resolved: bool,
@@ -114,6 +140,17 @@ pub struct SqlFacts {
 }
 
 impl SqlFacts {
+    /// The tables a use of `op` touches: the reads for `db.query`, the targets for the others.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    #[must_use]
+    pub fn tables_of(&self, op: SqlOp) -> &BTreeSet<String> {
+        if op == SqlOp::Query {
+            &self.reads
+        } else {
+            &self.writes
+        }
+    }
+
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
     fn unresolved(reason: String) -> SqlFacts {
         SqlFacts {
@@ -222,6 +259,7 @@ pub fn classify(dialect: Dialect, sql: &str) -> SqlFacts {
 /// Classifies `sql` for an engine whose dialect is not known: every phase-1 dialect that parses it
 /// must agree on the operations and tables, and at least one must parse it; otherwise unresolved.
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
 pub fn classify_any(sql: &str) -> SqlFacts {
     let all: Vec<SqlFacts> = Dialect::ALL.iter().map(|d| classify(*d, sql)).collect();
@@ -230,14 +268,20 @@ pub fn classify_any(sql: &str) -> SqlFacts {
         let why = all.first().and_then(|f| f.reasons.first()).cloned();
         return SqlFacts::unresolved(why.unwrap_or_else(|| "no dialect parses the text".into()));
     };
-    if parsed
-        .iter()
-        .all(|f| f.ops == first.ops && f.tables == first.tables)
-    {
+    if parsed.iter().all(|f| same_facts(f, first)) {
         (*first).clone()
     } else {
         SqlFacts::unresolved("the engine is not known and the dialects disagree on the text".into())
     }
+}
+
+/// True when two dialects read the same operations and the same tables, read and written.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn same_facts(a: &SqlFacts, b: &SqlFacts) -> bool {
+    a.ops == b.ops
+        && a.reads == b.reads
+        && a.writes == b.writes
+        && a.opaque_tables.is_some() == b.opaque_tables.is_some()
 }
 
 /// The text with the Python DB-API `format` / `pyformat` placeholders (`%s`, `%(name)s`) rewritten
@@ -372,6 +416,7 @@ fn with_markers(why: String, markers: &[String]) -> String {
 /// The facts of one parsed statement: its own operation, every nested statement's, and what the
 /// visitor finds below it.
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 fn facts_of(statement: &Statement) -> SqlFacts {
     let mut walk = Walk::default();
     let _ = statement.visit(&mut walk);
@@ -382,15 +427,14 @@ fn facts_of(statement: &Statement) -> SqlFacts {
         // `VALUES (1)` reads nothing yet is a query
         walk.ops.insert(SqlOp::Query);
     }
-    let tables = walk
-        .relations
-        .iter()
-        .filter(|r| !walk.ctes.contains(*r) && !walk.table_functions.contains(*r))
-        .cloned()
-        .collect();
+    let reads = walk.tables(&walk.reads);
+    let writes = walk.tables(&walk.writes);
     SqlFacts {
         ops: walk.ops,
-        tables,
+        tables: reads.union(&writes).cloned().collect(),
+        reads,
+        writes,
+        opaque_tables: walk.opaque_tables,
         resolved: true,
         reasons: walk.reasons,
     }
@@ -400,14 +444,38 @@ fn facts_of(statement: &Statement) -> SqlFacts {
 #[derive(Default)]
 struct Walk {
     ops: BTreeSet<SqlOp>,
-    relations: BTreeSet<String>,
+    /// Relations named inside a query, and outside every query.
+    reads: BTreeSet<String>,
+    writes: BTreeSet<String>,
+    /// How many queries enclose the node being visited.
+    query_depth: usize,
     ctes: BTreeSet<String>,
     table_functions: BTreeSet<String>,
+    opaque_tables: Option<String>,
     reasons: Vec<String>,
     unmapped: Option<String>,
 }
 
 impl Walk {
+    /// The relations of `named` that are tables: common table expressions and table functions
+    /// are not.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    fn tables(&self, named: &BTreeSet<String>) -> BTreeSet<String> {
+        named
+            .iter()
+            .filter(|r| !self.ctes.contains(*r) && !self.table_functions.contains(*r))
+            .cloned()
+            .collect()
+    }
+
+    /// Records the first reason the statement's tables are not known.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    fn opaque(&mut self, why: &str) {
+        if self.opaque_tables.is_none() {
+            self.opaque_tables = Some(why.to_owned());
+        }
+    }
+
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
     fn deny_function(&mut self, name: &ObjectName) {
         let Some(last) = last_part(name) else { return };
@@ -424,6 +492,7 @@ impl Visitor for Walk {
     type Break = ();
 
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
         match statement_ops(statement) {
             Ok((ops, reason)) => {
@@ -435,16 +504,30 @@ impl Visitor for Walk {
         if let Statement::Call(f) = statement {
             self.deny_function(&f.name);
         }
+        if let Some(why) = opaque_statement(statement) {
+            self.opaque(why);
+        }
+        self.writes.extend(dropped_tables(statement));
         ControlFlow::Continue(())
     }
 
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.query_depth += 1;
         if let Some(with) = &query.with {
+            // a CTE name may hide a table of the same name in one scope and not another
+            self.opaque("a common table expression names a derived table");
             for cte in &with.cte_tables {
                 self.ctes.insert(ident_text(&cte.alias.name));
             }
         }
+        ControlFlow::Continue(())
+    }
+
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    fn post_visit_query(&mut self, _query: &Query) -> ControlFlow<()> {
+        self.query_depth = self.query_depth.saturating_sub(1);
         ControlFlow::Continue(())
     }
 
@@ -459,12 +542,26 @@ impl Visitor for Walk {
     }
 
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     fn pre_visit_relation(&mut self, relation: &ObjectName) -> ControlFlow<()> {
-        self.relations.insert(qualified(relation));
+        if relation
+            .0
+            .iter()
+            .any(|p| matches!(p, ObjectNamePart::Function(_)))
+        {
+            self.opaque("a table name is computed");
+        }
+        let name = qualified(relation);
+        if self.query_depth > 0 {
+            self.reads.insert(name);
+        } else {
+            self.writes.insert(name);
+        }
         ControlFlow::Continue(())
     }
 
     // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         match factor {
             TableFactor::Table {
@@ -475,6 +572,7 @@ impl Visitor for Walk {
             | TableFactor::Function { name, .. } => {
                 self.table_functions.insert(qualified(name));
                 self.deny_function(name);
+                self.opaque("a table function's rows come from code the text does not show");
             }
             _ => {}
         }
@@ -580,6 +678,31 @@ fn admin_reason(statement: &Statement) -> Option<&'static str> {
         _ => return None,
     };
     Some(why)
+}
+
+/// Why the tables `statement` touches are not in its text: it runs SQL stored elsewhere.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn opaque_statement(statement: &Statement) -> Option<&'static str> {
+    match statement {
+        Statement::Execute { .. } => Some("it runs a prepared statement whose SQL is elsewhere"),
+        Statement::Call(_) => Some("it calls a procedure whose tables are not in the text"),
+        _ => None,
+    }
+}
+
+/// The tables and views a `DROP` removes: the parser does not visit them as relations. Any other
+/// statement whose target the visitor does not reach names no table, which only a grant for every
+/// table clears.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn dropped_tables(statement: &Statement) -> Vec<String> {
+    match statement {
+        Statement::Drop {
+            object_type: ObjectType::Table | ObjectType::View | ObjectType::MaterializedView,
+            names,
+            ..
+        } => names.iter().map(qualified).collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// A `COPY` to or from a server file or program is privileged; `STDIN` / `STDOUT` is not.

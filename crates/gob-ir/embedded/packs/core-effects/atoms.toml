@@ -243,35 +243,46 @@ severity = { CAP001 = "error", CAP002 = "warn" }
 # Database access through a driver, split by what the literal SQL does (capabilities.md 3.5; ticket
 # 01MA0FFQ79GJC9FJAJ70WDE5MW). A grant of `db` covers every child; `db.query` does not cover `db.admin`.
 # SQL that is not a literal, does not parse or is not one statement is unbounded-effect/opaque-value.
+# The `table` and `engine` slots narrow a grant to the tables the statement reads (db.query) or
+# changes (db.exec, db.ddl, db.admin) and the SQL engine (ticket 01MA1314Z8KXX4PBHG5NJSE7JV).
 [[atom]]
 name = "db"
 doc = "any database access through a driver (grouping atom)"
+arg_kind = "table"
 
 [[atom]]
 name = "db.query"
 doc = "reads rows: SELECT, SHOW, COPY TO STDOUT"
+arg_kind = "table"
 parent = "db"
+args = "table,engine"
 cwe = ["CWE-89"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
 [[atom]]
 name = "db.exec"
 doc = "changes rows or session state: INSERT, UPDATE, DELETE, MERGE, transactions, SET"
+arg_kind = "table"
 parent = "db"
+args = "table,engine"
 cwe = ["CWE-89"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
 [[atom]]
 name = "db.ddl"
 doc = "changes schema: CREATE, ALTER, DROP of tables, indexes, views, functions"
+arg_kind = "table"
 parent = "db"
+args = "table,engine"
 cwe = ["CWE-89"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
 [[atom]]
 name = "db.admin"
 doc = "privileged work outside rows and schema: GRANT, REVOKE, roles and users, COPY PROGRAM or a server file, INTO OUTFILE, LOAD DATA, ATTACH, extensions, pg_read_file, lo_import, dblink"
+arg_kind = "table"
 parent = "db"
+args = "table,engine"
 cwe = ["CWE-250", "CWE-89"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
@@ -631,11 +642,19 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.wr
 lang = "python"
 kind = "callee"
 
-# The db sub-atoms are found in Python only, through the DB-API receiver families above; every other
-# language has no row, so a db grant there is a no-detector Unresolved (ticket 01MA0FFQ79GJC9FJAJ70WDE5MW).
+# The db sub-atoms are found in Python through the DB-API receiver families above (ticket
+# 01MA0FFQ79GJC9FJAJ70WDE5MW), and in Go (database/sql, pgx), TypeScript and JavaScript (pg,
+# better-sqlite3, sqlite3, knex raw) and Java (JDBC Statement and Connection.prepareStatement) through
+# the import-resolved driver calls grimble-bind reads (ticket 01MA1314Z8KXX4PBHG5NJSE7JV). Every other
+# language has no row, so a db grant there is a no-detector Unresolved.
 [[detector]]
 atoms = ["db.query", "db.exec", "db.ddl", "db.admin"]
 lang = "python"
+kind = "callee"
+
+[[detector]]
+atoms = ["db.query", "db.exec", "db.ddl", "db.admin"]
+langs = ["go", "typescript", "java"]
 kind = "callee"
 
 [[detector]]

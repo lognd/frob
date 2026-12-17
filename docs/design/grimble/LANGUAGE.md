@@ -271,7 +271,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `taint { source; sink; }`, secret classification | taint | open (partial detectors; item not parsed) | [CAP 9](capabilities.md) |
 | profiles (`profile=`, the `test` node kind) | environment profiles | adopted (partial) | [CAP 11](capabilities.md) |
 | atoms: `net`, `fs`, `process`, `env`, `clock`, `rng`, `thread`, `unsafe`, `ffi`, `eval`, `deserialize`, `reflect`, `db`, `ipc`, `log`, `secret`, `stdio` | the core vocabulary; slots per atom | adopted (pack data; slot coverage partial) | [CAP 3](capabilities.md), [output-atoms](output-atoms.md) |
-| `db.query`, `db.exec`, `db.ddl`, `db.admin` | the `db` sub-atoms, one per operation of a literal SQL statement; `may db` covers all four, `may db.query` does not cover `db.admin`; unreadable SQL is `unbounded-effect/opaque-value` | adopted (Python DB-API detectors; `table` and `engine` slots planned) | [CAP 3.5.1](capabilities.md) |
+| `db.query`, `db.exec`, `db.ddl`, `db.admin` | the `db` sub-atoms, one per operation of a literal SQL statement; `may db` covers all four, `may db.query` does not cover `db.admin`; unreadable SQL is `unbounded-effect/opaque-value` | adopted (Python DB-API, Go, TypeScript/JavaScript and Java JDBC detectors; `table` and `engine` slots, ticket 01MA1314Z8KXX4PBHG5NJSE7JV) | [CAP 3.5.1, 3.5.2](capabilities.md) |
 | `store.read`, `store.write` and a store vocabulary | read and write atoms the step keywords need | planned | [SP 2](step-properties.md) |
 | capability matrix cells | the view over the binding | adopted | [binding-capability-matrix](binding-capability-matrix.md) |
 | unknown fails closed | an undecided capability use gates (CAP008 `cap-undecided`) | planned in the design set; no rule emits CAP008 yet (DF 6.3) | [SP 4](step-properties.md) |
@@ -295,6 +295,7 @@ The slot names, one per slot:
 | `process.spawn` | `program` |
 | `env.read`, `env.write` | `name` |
 | `fs.read`, `fs.write` | `path` |
+| `db.query`, `db.exec`, `db.ddl`, `db.admin` | `table`, `engine` (ticket 01MA1314Z8KXX4PBHG5NJSE7JV; [CAP 3.5.2](capabilities.md)) |
 
 Survey of every place the language names a value (before this change, and now):
 

@@ -12,6 +12,7 @@ mod caps_accept_bypass;
 mod caps_batch;
 mod caps_cross_node;
 mod caps_db;
+mod caps_db_drivers;
 mod caps_fail_closed;
 mod caps_gaps;
 mod caps_grant_window;

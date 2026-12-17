@@ -237,3 +237,80 @@ fn the_dialect_comes_from_the_driver() {
     assert_eq!(Dialect::of_engine("odbc"), None);
     assert_eq!(SqlOp::Admin.atom(), "db.admin");
 }
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn set(v: &[&str]) -> std::collections::BTreeSet<String> {
+    v.iter().map(|s| (*s).to_owned()).collect()
+}
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+// frob:tests crates/grimble-bind/src/sql.rs::facts_of
+#[test]
+fn reads_are_inside_a_query_and_writes_are_the_statement_target() {
+    let cases: &[(Dialect, &str, &[&str], &[&str])] = &[
+        (
+            Postgres,
+            "SELECT * FROM a JOIN b ON a.id = b.id",
+            &["a", "b"],
+            &[],
+        ),
+        (Postgres, "INSERT INTO a SELECT * FROM b", &["b"], &["a"]),
+        (Sqlite, "INSERT INTO a (x) VALUES (?)", &[], &["a"]),
+        (Sqlite, "UPDATE users SET n = 1", &[], &["users"]),
+        (
+            Postgres,
+            "DELETE FROM users WHERE id IN (SELECT uid FROM banned)",
+            &["banned"],
+            &["users"],
+        ),
+        (
+            Postgres,
+            "CREATE TABLE t AS SELECT * FROM s",
+            &["s"],
+            &["t"],
+        ),
+        (MySql, "DROP TABLE t", &[], &["t"]),
+        (Postgres, "DROP VIEW public.v, w", &[], &["public.v", "w"]),
+        (Postgres, "ALTER TABLE t ADD COLUMN a INT", &[], &["t"]),
+        (Postgres, "TRUNCATE t", &[], &["t"]),
+        (Sqlite, "CREATE INDEX ix ON t (a)", &[], &["t"]),
+        (Postgres, "BEGIN", &[], &[]),
+    ];
+    for (d, sql, reads, writes) in cases {
+        let f = classify(*d, sql);
+        assert!(f.resolved, "{sql}: {:?}", f.reasons);
+        assert_eq!(f.reads, set(reads), "{sql} reads");
+        assert_eq!(f.writes, set(writes), "{sql} writes");
+        assert!(f.opaque_tables.is_none(), "{sql}: {:?}", f.opaque_tables);
+        assert_eq!(f.tables_of(Query), &f.reads);
+        assert_eq!(f.tables_of(Exec), &f.writes);
+    }
+}
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+// frob:tests crates/grimble-bind/src/sql.rs::opaque_statement
+#[test]
+fn tables_the_text_does_not_fix_are_opaque() {
+    for (d, sql, why) in [
+        (
+            Postgres,
+            "WITH r AS (SELECT * FROM src) SELECT * FROM r",
+            "common table expression",
+        ),
+        (
+            Postgres,
+            "SELECT * FROM generate_series(1, 3)",
+            "table function",
+        ),
+        (Postgres, "EXECUTE stmt", "prepared statement"),
+        (Postgres, "CALL refresh_all()", "procedure"),
+    ] {
+        let f = classify(d, sql);
+        assert!(f.resolved, "{sql}: {:?}", f.reasons);
+        let got = f.opaque_tables.unwrap_or_default();
+        assert!(got.contains(why), "{sql}: {got:?}");
+    }
+    assert_eq!(Postgres.engine(), "postgres");
+    assert_eq!(MySql.engine(), "mysql");
+    assert_eq!(Sqlite.engine(), "sqlite");
+}

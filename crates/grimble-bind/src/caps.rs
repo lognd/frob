@@ -160,6 +160,7 @@ use grimble_model::{PackDetectorKind, PackPin, pack_arg_kind};
 mod argdet;
 mod candidates;
 mod csopen;
+mod db;
 mod python_modules;
 mod rstype;
 mod rust_modules;
@@ -1875,8 +1876,10 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
 /// `socket` module is a May use (never passed silently); one built by another constructor, or in a
 /// file that never reaches `socket`, is not a socket call. Archive `extract` and `extractall` are
 /// typed the same way by `tarfile.open` / `zipfile.ZipFile` receivers (ticket
-/// 01M6422ZVVSTEKVMY0PR269X33). A DB-API `execute` is refined by its SQL (`db_refined`).
+/// 01M6422ZVVSTEKVMY0PR269X33). A DB-API `execute` is refined by its SQL (`db::refine_python`),
+/// one use per operation and table; two calls on one line are two uses.
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let mut added = 0usize;
@@ -1927,10 +1930,10 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                         certain,
                         arg: None,
                     };
-                    for u in db_refined(&mut db_calls, &src, family.module, base) {
-                        if !seen.insert((u.unit.clone(), u.line, u.atom.clone(), u.certain)) {
-                            continue;
-                        }
+                    if !seen.insert(db::seen_key(&base)) {
+                        continue;
+                    }
+                    for u in db::refine_python(&mut db_calls, &src, family.module, base) {
                         tracing::debug!(file = path, line = call.line, atom = %u.atom, recv = %call.recv, certain, "python receiver capability use");
                         added += 1;
                         route(uses, &owner, u);
@@ -1940,80 +1943,6 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
         }
     }
     tracing::info!(added, "python receiver capability uses added");
-}
-
-/// The grouping atom a database driver call is found under before its SQL is read.
-const DB_ATOM: &str = "db";
-
-/// Keyword names the DB-API drivers give the SQL argument of `execute`.
-const SQL_KWARGS: &[&str] = &["sql", "query", "operation"];
-
-// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
-/// The uses a driver call `base` of the `db` grouping atom stands for: one `db.query`, `db.exec`,
-/// `db.ddl` or `db.admin` use per operation its literal SQL performs, in the dialect of `module`.
-/// SQL that is not a literal, does not parse or is not one statement is one
-/// `unbounded-effect/opaque-value` use whose callee names why (fails closed). Any other use is
-/// returned unchanged.
-fn db_refined(
-    calls: &mut Option<Vec<gob_symbols::CallArgs>>,
-    src: &str,
-    module: &str,
-    base: Use,
-) -> Vec<Use> {
-    if base.atom != DB_ATOM {
-        return vec![base];
-    }
-    let calls = calls.get_or_insert_with(|| gob_symbols::call_args("python", src));
-    let facts = match sql_argument(calls, base.offset) {
-        Ok(sql) => match crate::sql::Dialect::of_engine(module) {
-            Some(d) => crate::sql::classify(d, &sql),
-            None => crate::sql::classify_any(&sql),
-        },
-        Err(why) => crate::sql::SqlFacts {
-            reasons: vec![why.to_owned()],
-            ..crate::sql::SqlFacts::default()
-        },
-    };
-    tracing::debug!(file = %base.file, line = ?base.line, module, ops = ?facts.ops, resolved = facts.resolved, "database call classified");
-    if !facts.resolved {
-        let why = facts.reasons.join("; ");
-        return vec![Use {
-            atom: UNBOUNDED_OPAQUE.to_owned(),
-            callee: format!("{} (SQL unresolved: {why})", base.callee),
-            ..base
-        }];
-    }
-    facts
-        .ops
-        .iter()
-        .map(|op| Use {
-            atom: op.atom().to_owned(),
-            ..base.clone()
-        })
-        .collect()
-}
-
-// frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
-/// The literal SQL text the call at `offset` passes (first positional argument, or the `sql` /
-/// `query` / `operation` keyword); `Err` says why there is none.
-fn sql_argument(
-    calls: &[gob_symbols::CallArgs],
-    offset: Option<usize>,
-) -> Result<String, &'static str> {
-    use gob_symbols::ArgValue;
-    let call = offset
-        .and_then(|o| calls.iter().find(|c| c.offset == o))
-        .ok_or("the call was not found to read its SQL")?;
-    let arg = call
-        .args
-        .first()
-        .or_else(|| SQL_KWARGS.iter().find_map(|k| call.kwargs.get(*k)));
-    match arg {
-        Some(Some(ArgValue::Str(s))) => Ok(s.clone()),
-        Some(Some(ArgValue::Prefix(_))) => Err("the SQL is built at run time"),
-        None if call.splat => Err("the SQL is passed through a splat"),
-        _ => Err("the SQL is not a literal string"),
-    }
 }
 
 /// Drops an edge-guess May use (no byte offset) when a certain resolved use of the same method sits
@@ -2086,6 +2015,7 @@ fn spelled_is_no_proof(
 // frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
 // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[allow(clippy::too_many_lines)]
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
@@ -2185,6 +2115,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
     silent::scan_function_values(cx, &mut uses);
     scan_typed_receivers(cx, &mut uses);
     scan_python_receivers(cx, &mut uses);
+    db::scan_drivers(cx, &mut uses);
     scan_structural(cx, &mut uses);
     scan_rust_unsafe(cx, &mut uses);
     refine_open_modes(cx, &mut uses);
@@ -2909,7 +2840,9 @@ fn calls_at_offset(
 }
 
 /// Parse each used file once and attach the folded argument of the one call matching each use.
+/// A `db` use carries the table its SQL names already (`db::scan_drivers`), so it is left alone.
 // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 fn attach_scoped_args(cx: &Cx<'_>, uses: &mut Uses) {
     let mut parsed: BTreeMap<String, BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>> =
         BTreeMap::new();
@@ -2920,6 +2853,9 @@ fn attach_scoped_args(cx: &Cx<'_>, uses: &mut Uses) {
             let Some(kind) = use_arg_kind(cx.packs, &u.atom) else {
                 continue;
             };
+            if kind == ArgKind::Table {
+                continue;
+            }
             let Some(line) = u.line else { continue };
             let ctor_call = ["Path(", "pathlib.Path("]
                 .iter()
@@ -4077,12 +4013,26 @@ fn certain_eval_units<'a>(
         .collect()
 }
 
+/// An observed argument as a finding shows it: a table use as its slots (`table="orders",
+/// engine="sqlite"`), anything else quoted as observed.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn shown_observed(kind: Option<ArgKind>, observed: &str) -> String {
+    match kind {
+        Some(ArgKind::Table) => format!(
+            "({})",
+            grimble_model::args::render_arg(ArgKind::Table, observed)
+        ),
+        _ => format!("{observed:?}"),
+    }
+}
+
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 // frob:ticket 01MA0FFPJREKS9053KN2Q3690V
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -4254,8 +4204,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             low,
                             Level::Error,
                             format!(
-                                "`{}` uses `{atom}` with argument {obs:?}, outside every granted argument ({allowed}) ({} use(s)): {}{}",
+                                "`{}` uses `{atom}` with argument {}, outside every granted argument ({allowed}) ({} use(s)): {}{}",
                                 e.anchor,
+                                shown_observed(kind, &obs),
                                 us.len(),
                                 sites_and_fixes(cx.packs, &us),
                                 advice(atom)
@@ -4273,8 +4224,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             "CAP001",
                             Reason::MayOnlyOwner,
                             &format!(
-                                "`{atom}` may be used by `{}` with argument {obs:?}, outside every granted argument ({allowed}); the use is not certain Must-owned code: {}",
+                                "`{atom}` may be used by `{}` with argument {}, outside every granted argument ({allowed}); the use is not certain Must-owned code: {}",
                                 e.anchor,
+                                shown_observed(kind, &obs),
                                 list(&us)
                             ),
                             &anchor,

@@ -151,7 +151,7 @@ pub use ambient::{AMBIENT_CLASSES, is_ambient_name};
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};
-pub use call_args::{ArgValue, CallArgs, call_args, subscript_args};
+pub use call_args::{ArgValue, CallArgs, call_args, sql_call_args, subscript_args};
 pub use canon::{
     PathUse, PythonBinding, PythonModule, RustBinding, RustInclude, RustModule, path_uses,
     python_all, python_module, rust_includes, rust_module,

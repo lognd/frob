@@ -38,6 +38,9 @@ pub enum ArgKind {
     Name,
     /// A pack-declared free string compared exactly (`args = "string"`).
     Text,
+    /// A database table pattern with an optional SQL engine (`db.query(table="users")`), lowered
+    /// to `table` or `engine:table` (see [`TABLE_SLOTS`]).
+    Table,
 }
 
 impl ArgKind {
@@ -51,6 +54,7 @@ impl ArgKind {
             ArgKind::Binary => "a binary name",
             ArgKind::Name => "a name",
             ArgKind::Text => "a string",
+            ArgKind::Table => "a table pattern",
         }
     }
 
@@ -76,6 +80,7 @@ impl ArgKind {
 /// The argument kind of a canonical, aliased or parent atom name, or `None` when the atom takes
 /// no arguments (a grant argument on it is a malformed grant). The kind is pack data: the
 /// `arg_kind` of the core-effects atom row.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
 pub fn arg_kind(atom: &str) -> Option<ArgKind> {
     // frob:ticket 01M5XNNHV9M8HCP76TD867GGVJ
@@ -85,6 +90,7 @@ pub fn arg_kind(atom: &str) -> Option<ArgKind> {
         "host" => Some(ArgKind::Host),
         "env_name" => Some(ArgKind::EnvName),
         "binary" => Some(ArgKind::Binary),
+        "table" => Some(ArgKind::Table),
         _ => None,
     };
     if parsed.is_none() {
@@ -95,10 +101,13 @@ pub fn arg_kind(atom: &str) -> Option<ArgKind> {
 
 /// The grant argument that would allow the statically observed `observed`, normalised so it
 /// parses back through [`validate`]: a host loses its scheme, user and path (an explicit non-TLS
-/// default port stays), anything else is kept as written. `None` when no valid argument exists.
+/// default port stays), a table drops an unknown engine and widens a statement naming no table to
+/// every table, anything else is kept as written. `None` when no valid argument exists.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
 pub fn suggest_arg(kind: ArgKind, observed: &str) -> Option<String> {
     let arg = match kind {
+        ArgKind::Table => suggest_table(observed),
         ArgKind::Host => {
             let o = observed_host(observed)?;
             match o.port {
@@ -130,6 +139,7 @@ pub enum Judgement {
 ///
 /// # Errors
 /// A message naming what is wrong with `arg` for `kind`.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 pub fn validate(kind: ArgKind, arg: &str) -> Result<(), String> {
     if arg.is_empty() {
         return Err("the argument is empty".into());
@@ -162,15 +172,18 @@ pub fn validate(kind: ArgKind, arg: &str) -> Result<(), String> {
             }
         }
         ArgKind::Text => Ok(()),
+        ArgKind::Table => validate_table(arg),
     }
 }
 
 /// Compares the observed argument `observed` with the grant argument `grant` of `kind`.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
 pub fn judge(kind: ArgKind, grant: &str, observed: &str) -> Judgement {
     let verdict = match kind {
         ArgKind::Path => judge_path(grant, observed),
         ArgKind::Host => judge_host(grant, observed),
+        ArgKind::Table => judge_table(grant, observed),
         ArgKind::EnvName | ArgKind::Binary | ArgKind::Name | ArgKind::Text => {
             if grant == observed {
                 Judgement::Match
@@ -695,7 +708,14 @@ pub const HOST_SLOTS: [&str; 2] = ["host", "port"];
 /// A message when a slot name is unknown, a value has the wrong type, `host="*"` is combined with a
 /// port, a host is not a plain ASCII name, IP or `*.` pattern, or a port is out of range.
 // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 pub fn lower_slots(slots: &[(String, SlotArg)]) -> Result<Vec<String>, String> {
+    if slots
+        .iter()
+        .any(|(name, _)| TABLE_SLOTS.contains(&name.as_str()))
+    {
+        return lower_table_slots(slots);
+    }
     // a one-slot atom (path, env name, program) names its single slot once, any number of times
     if let Some((first, _)) = slots.first()
         && let Some(_) = SINGLE_SLOTS.iter().find(|n| **n == first)
@@ -723,10 +743,12 @@ pub const SINGLE_SLOTS: [&str; 3] = ["path", "name", "program"];
 
 impl ArgKind {
     /// The slot names an atom of this kind accepts in a named grant (LANGUAGE.md 7.1).
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     #[must_use]
     pub fn slot_names(self) -> &'static [&'static str] {
         match self {
             ArgKind::Host => &HOST_SLOTS,
+            ArgKind::Table => &TABLE_SLOTS,
             ArgKind::Path => &["path"],
             ArgKind::EnvName | ArgKind::Name => &["name"],
             ArgKind::Binary => &["program"],
@@ -849,8 +871,12 @@ fn slot_host(h: &str) -> Result<String, String> {
 /// A grant argument as the language spells it in output: a host pattern as named slots
 /// (`host="api.example.com", port=8080`), anything else as the quoted string. Every message that
 /// prints a grant argument goes through here so one spelling is shown.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
 pub fn render_arg(kind: ArgKind, arg: &str) -> String {
+    if kind == ArgKind::Table {
+        return render_table(arg);
+    }
     if kind != ArgKind::Host {
         return format!("{arg:?}");
     }
@@ -877,9 +903,259 @@ pub fn render_arg(kind: ArgKind, arg: &str) -> String {
     }
 }
 
+// ---------------------------------------------------------------------------------- tables
+
+/// The slot names a `db` grant takes: the table pattern and the SQL engine
+/// (`may db.query(table="users", engine="postgres")`).
+pub const TABLE_SLOTS: [&str; 2] = ["table", "engine"];
+
+/// The engines a `db` grant may name; `*` is every engine.
+pub const TABLE_ENGINES: [&str; 4] = ["postgres", "mysql", "sqlite", "*"];
+
+/// The engine an observed `db` use carries when its driver does not fix one: only a grant for
+/// every engine decides it.
+pub const UNKNOWN_ENGINE: &str = "?";
+
+/// A table argument as `(engine, table)`: `users` is `("*", "users")`, `postgres:public.users` is
+/// `("postgres", "public.users")`. An observed use naming no table has an empty table.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn split_table(arg: &str) -> (&str, &str) {
+    arg.split_once(':').unwrap_or(("*", arg))
+}
+
+/// True when `name` is a table name a grant can state: dot-separated parts of letters, digits,
+/// `_` and `$`. A name outside this (a quoted name with spaces or punctuation) is unknown to a
+/// table-scoped grant.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+#[must_use]
+pub fn is_table_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.split('.').all(|part| {
+            !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+        })
+}
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn validate_table(arg: &str) -> Result<(), String> {
+    let (engine, table) = split_table(arg);
+    if !TABLE_ENGINES.contains(&engine) {
+        return Err(format!(
+            "`{}` is not an engine; the engines are `postgres`, `mysql`, `sqlite` and `\"*\"`",
+            sl("engine", &format!("{engine:?}"))
+        ));
+    }
+    if table == "*" || is_table_name(&table.replace('*', "x")) {
+        Ok(())
+    } else {
+        Err(
+            "a table pattern is `table` or `schema.table`: letters, digits, `_`, `$` and the wildcard `*` in each part"
+                .into(),
+        )
+    }
+}
+
+/// `observed` (always `engine:table`, the engine [`UNKNOWN_ENGINE`] when the driver does not fix
+/// it) against the grant `grant`. The engine must match unless the grant takes every engine; the
+/// table matches part by part (`public.*` matches `public.users`, never `users`), and a lone `*`
+/// matches every table and a statement naming none.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn judge_table(grant: &str, observed: &str) -> Judgement {
+    let ((ge, gt), (oe, ot)) = (split_table(grant), split_table(observed));
+    let engine = match (ge, oe) {
+        ("*", _) => Judgement::Match,
+        (_, UNKNOWN_ENGINE | "*") => Judgement::Unknown,
+        (g, o) if g == o => Judgement::Match,
+        _ => Judgement::NoMatch,
+    };
+    if engine == Judgement::NoMatch || !table_matches(gt, ot) {
+        return Judgement::NoMatch;
+    }
+    engine
+}
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn table_matches(grant: &str, observed: &str) -> bool {
+    if grant == "*" {
+        return true;
+    }
+    if !is_table_name(observed) {
+        return false;
+    }
+    let (g, o): (Vec<&str>, Vec<&str>) =
+        (grant.split('.').collect(), observed.split('.').collect());
+    g.len() == o.len()
+        && g.iter()
+            .zip(&o)
+            .all(|(g, o)| gob_walk::wildcard_match(g, o))
+}
+
+/// The grant that allows the observed table use: an unknown engine is dropped (every engine) and a
+/// statement naming no table needs every table.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn suggest_table(observed: &str) -> String {
+    let (engine, table) = split_table(observed);
+    let table = if table.is_empty() { "*" } else { table };
+    match engine {
+        "*" | UNKNOWN_ENGINE => table.to_owned(),
+        e => format!("{e}:{table}"),
+    }
+}
+
+/// Lowers `table="t"` and `engine="e"` slots to `t` or `e:t` patterns. Each slot may repeat (the
+/// values are alternatives and the two slots multiply); a missing slot is every table or engine.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn lower_table_slots(slots: &[(String, SlotArg)]) -> Result<Vec<String>, String> {
+    let mut tables: Vec<&str> = Vec::new();
+    let mut engines: Vec<&str> = Vec::new();
+    for (name, v) in slots {
+        let SlotArg::Str(value) = v else {
+            return Err(format!("`{name}` takes a quoted string"));
+        };
+        match name.as_str() {
+            "table" if value.contains(':') => {
+                return Err(format!(
+                    "`{}` names a table, not an engine: name the engine with `engine`",
+                    sl("table", &format!("{value:?}"))
+                ));
+            }
+            "table" => tables.push(value),
+            "engine" => engines.push(value),
+            other => {
+                return Err(format!(
+                    "`{other}` is not a slot of a db grant; the slots are `table` and `engine`"
+                ));
+            }
+        }
+    }
+    let tables = if tables.is_empty() { vec!["*"] } else { tables };
+    let engines = if engines.is_empty() {
+        vec!["*"]
+    } else {
+        engines
+    };
+    let mut out: Vec<String> = Vec::new();
+    for e in &engines {
+        for t in &tables {
+            let one = if *e == "*" {
+                (*t).to_owned()
+            } else {
+                format!("{e}:{t}")
+            };
+            if !out.contains(&one) {
+                out.push(one);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// A table pattern as named slots: `table="users"`, `table="users", engine="postgres"`.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn render_table(arg: &str) -> String {
+    let (engine, table) = split_table(arg);
+    let any_engine = matches!(engine, "*" | UNKNOWN_ENGINE);
+    let mut parts: Vec<String> = Vec::new();
+    if table.is_empty() {
+        parts.push("no table".to_owned());
+    } else if table != "*" || any_engine {
+        parts.push(sl("table", &format!("{table:?}")));
+    }
+    if !any_engine {
+        parts.push(sl("engine", &format!("{engine:?}")));
+    }
+    parts.join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    // frob:tests crates/grimble-model/src/args.rs::judge_table
+    /// A table grant matches part by part, an engine only itself, and an unknown engine only `*`.
+    #[test]
+    fn table_grants_match_by_part_and_engine() {
+        let j = |g: &str, o: &str| judge(ArgKind::Table, g, o);
+        assert_eq!(j("users", "sqlite:users"), Judgement::Match);
+        assert_eq!(j("users", "sqlite:orders"), Judgement::NoMatch);
+        assert_eq!(j("users", "postgres:public.users"), Judgement::NoMatch);
+        assert_eq!(j("public.*", "postgres:public.users"), Judgement::Match);
+        assert_eq!(j("public.*", "postgres:users"), Judgement::NoMatch);
+        assert_eq!(j("user_*", "mysql:user_roles"), Judgement::Match);
+        assert_eq!(j("*", "mysql:a.b.c"), Judgement::Match);
+        assert_eq!(j("*", "mysql:"), Judgement::Match);
+        assert_eq!(j("users", "mysql:"), Judgement::NoMatch);
+        assert_eq!(j("postgres:users", "postgres:users"), Judgement::Match);
+        assert_eq!(j("postgres:users", "sqlite:users"), Judgement::NoMatch);
+        assert_eq!(j("postgres:users", "?:users"), Judgement::Unknown);
+        assert_eq!(j("postgres:users", "?:orders"), Judgement::NoMatch);
+        assert_eq!(j("users", "?:users"), Judgement::Match);
+        assert_eq!(j("users", "?:Users"), Judgement::NoMatch);
+        assert_eq!(j("users", "?:we ird"), Judgement::NoMatch);
+    }
+
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    // frob:tests crates/grimble-model/src/args.rs::lower_table_slots
+    /// `table` and `engine` lower to patterns that validate, render back as slots and are suggested.
+    #[test]
+    fn table_slots_lower_validate_render_and_suggest() {
+        let s = |t: &str| SlotArg::Str(t.to_owned());
+        let lower = |v: Vec<(&str, SlotArg)>| {
+            lower_slots(
+                &v.into_iter()
+                    .map(|(n, a)| (n.to_owned(), a))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(lower(vec![("table", s("users"))]).unwrap(), ["users"]);
+        assert_eq!(
+            lower(vec![("table", s("users")), ("engine", s("postgres"))]).unwrap(),
+            ["postgres:users"]
+        );
+        assert_eq!(lower(vec![("engine", s("sqlite"))]).unwrap(), ["sqlite:*"]);
+        assert_eq!(
+            lower(vec![("table", s("a")), ("table", s("b"))]).unwrap(),
+            ["a", "b"]
+        );
+        for bad in [
+            vec![("table", s("a:b"))],
+            vec![("table", s("a")), ("host", s("x.com"))],
+            vec![("table", SlotArg::Port(80))],
+        ] {
+            assert!(lower(bad.clone()).is_err(), "{bad:?}");
+        }
+        for ok in [
+            "users",
+            "public.users",
+            "public.*",
+            "*",
+            "postgres:users",
+            "sqlite:*",
+        ] {
+            assert!(validate(ArgKind::Table, ok).is_ok(), "{ok}");
+        }
+        for bad in ["oracle:users", "a..b", "", "us ers", "users;", ".users"] {
+            assert!(validate(ArgKind::Table, bad).is_err(), "{bad}");
+        }
+        assert_eq!(render_arg(ArgKind::Table, "users"), "table=\"users\"");
+        assert_eq!(
+            render_arg(ArgKind::Table, "postgres:users"),
+            "table=\"users\", engine=\"postgres\""
+        );
+        assert_eq!(render_arg(ArgKind::Table, "sqlite:*"), "engine=\"sqlite\"");
+        assert_eq!(
+            suggest_arg(ArgKind::Table, "?:users").as_deref(),
+            Some("users")
+        );
+        assert_eq!(
+            suggest_arg(ArgKind::Table, "sqlite:").as_deref(),
+            Some("sqlite:*")
+        );
+        assert_eq!(ArgKind::Table.slot_names(), ["table", "engine"]);
+    }
 
     // frob:tests crates/grimble-model/src/args.rs::judge
     /// Many stars against a long near-miss name settle by one pass, not by exponential backtracking.

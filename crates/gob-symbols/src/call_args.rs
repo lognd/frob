@@ -1,4 +1,5 @@
-//! Statically known call arguments of Rust, Python, TypeScript and Go call sites.
+//! Statically known call arguments of Rust, Python, TypeScript and Go call sites (and Java, for
+//! the database driver calls [`sql_call_args`] reads).
 //!
 //! The capability rules (`grimble-bind` CAP001) judge a use against the `may` grant arguments
 //! of its atom, so they need the argument a call passes when the source states it. [`call_args`]
@@ -61,7 +62,16 @@ fn line(n: Node<'_>) -> u32 {
 /// adapter tag (`rust`, `python` or `typescript`); other languages and unparsable files give nothing.
 // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
 pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
-    scan(language, source, false)
+    scan(language, source, false, false)
+}
+
+/// [`call_args`] for the calls a database driver detector reads, which also covers Java: a Java
+/// call's callee is its receiver and method as written (`conn.createStatement().executeQuery`),
+/// and only string literals (and `+` of them) fold. Kept apart from [`call_args`] so
+/// argument-scoped grants on other Java atoms are judged as before.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+pub fn sql_call_args(language: &str, source: &str) -> Vec<CallArgs> {
+    scan(language, source, false, true)
 }
 
 /// Every Python subscript `base[index]` in `source` whose single index folds, as a [`CallArgs`]
@@ -70,7 +80,7 @@ pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
 // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
 pub fn subscript_args(language: &str, source: &str) -> Vec<CallArgs> {
     if language == "python" {
-        scan(language, source, true)
+        scan(language, source, true, false)
     } else {
         Vec::new()
     }
@@ -78,12 +88,14 @@ pub fn subscript_args(language: &str, source: &str) -> Vec<CallArgs> {
 
 // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
 // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
-fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn scan(language: &str, source: &str, subscripts: bool, with_java: bool) -> Vec<CallArgs> {
     let lang = match language {
         "rust" => Language::Rust,
         "python" => Language::Python,
         "typescript" => Language::TypeScript,
         "go" => Language::Go,
+        "java" if with_java => Language::Java,
         _ => return Vec::new(),
     };
     let ParseResult::Parsed(mut tree) = parse(lang, source, &ParseLimits::default()) else {
@@ -102,14 +114,9 @@ fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
     let python = lang == Language::Python;
     let ts = lang == Language::TypeScript;
     let go = lang == Language::Go;
+    let java = lang == Language::Java;
     let consts = collect_consts(src, tree.root(), python, ts, go);
-    let cx = Cx {
-        src,
-        consts,
-        python,
-        ts,
-        go,
-    };
+    let cx = Cx { src, consts, lang };
     let mut out = Vec::new();
     let mut stack = vec![tree.root()];
     while let Some(n) = stack.pop() {
@@ -132,6 +139,10 @@ fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
         } else {
             n.kind() == "call_expression"
         };
+        if java {
+            out.extend(cx.java_call(n));
+            continue;
+        }
         if !is_call {
             continue;
         }
@@ -157,9 +168,8 @@ struct Cx<'a> {
     src: &'a str,
     /// Foldable constants by name: `None` for a name bound more than once (ambiguous).
     consts: BTreeMap<String, Option<usize>>,
-    python: bool,
-    ts: bool,
-    go: bool,
+    /// The grammar the file was parsed with, which decides how an argument folds.
+    lang: Language,
 }
 
 /// Drop the leading arguments of a Go call that are not the host, path or program the capability
@@ -192,14 +202,13 @@ pub(crate) struct Folder<'a> {
 
 impl<'a> Folder<'a> {
     /// A folder over the Python file `root` parsed from `src`.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     pub(crate) fn python(src: &'a str, root: Node<'_>) -> Self {
         Self {
             cx: Cx {
                 src,
                 consts: collect_consts(src, root, true, false, false),
-                python: true,
-                ts: false,
-                go: false,
+                lang: Language::Python,
             },
         }
     }
@@ -524,19 +533,18 @@ impl Cx<'_> {
     }
 
     // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
     fn eval(&self, n: Node<'_>, depth: usize) -> Option<ArgValue> {
         if depth > MAX_DEPTH {
             return None;
         }
         let d = depth + 1;
-        if self.python {
-            self.eval_python(n, d)
-        } else if self.ts {
-            self.eval_ts(n, d)
-        } else if self.go {
-            self.eval_go(n, d)
-        } else {
-            self.eval_rust(n, d)
+        match self.lang {
+            Language::Python => self.eval_python(n, d),
+            Language::TypeScript => self.eval_ts(n, d),
+            Language::Go => self.eval_go(n, d),
+            Language::Java => self.eval_java(n, d),
+            _ => self.eval_rust(n, d),
         }
     }
 
@@ -646,6 +654,34 @@ impl Cx<'_> {
                     None
                 }
             }
+            _ => None,
+        }
+    }
+
+    /// A Java `method_invocation` as a call record whose callee is the receiver and method as
+    /// written; any other node is `None`.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    fn java_call(&self, n: Node<'_>) -> Option<CallArgs> {
+        if n.kind() != "method_invocation" {
+            return None;
+        }
+        let name = n.child_by_field_name("name")?;
+        let args = n.child_by_field_name("arguments")?;
+        let mut call = self.call(n, name, args);
+        self.src
+            .get(n.start_byte()..name.end_byte())?
+            .clone_into(&mut call.callee);
+        Some(call)
+    }
+
+    /// A Java string literal with no escape sequence, a `+` of such literals, or a parenthesised
+    /// one; a text block, a name or anything else does not fold.
+    // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+    fn eval_java(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
+        match n.kind() {
+            "string_literal" => java_string(self.src, n).map(ArgValue::Str),
+            "parenthesized_expression" => self.eval(n.named_child(0)?, d),
+            "binary_expression" => self.concat(n, d),
             _ => None,
         }
     }
@@ -868,6 +904,16 @@ fn rust_module_scope(n: Node<'_>) -> Option<Node<'_>> {
         cur = p.parent();
     }
     None
+}
+
+/// The text of a Java `"..."` literal, `None` when it holds an escape sequence or is a text block.
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+fn java_string(src: &str, n: Node<'_>) -> Option<String> {
+    let body = text(src, n).strip_prefix('"')?.strip_suffix('"')?;
+    if body.starts_with('"') || body.contains('\\') {
+        return None;
+    }
+    Some(body.to_owned())
 }
 
 fn root_of(n: Node<'_>) -> Node<'_> {

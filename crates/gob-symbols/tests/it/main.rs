@@ -28,6 +28,7 @@ mod powershell;
 mod python;
 mod python_types;
 mod scss;
+mod sql_call_args;
 mod symbolic_guard;
 mod symbols;
 mod test_scope;

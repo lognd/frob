@@ -137,6 +137,37 @@ fn a_slot_of_the_wrong_atom_kind_is_mdl008() {
     }
 }
 
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn db_grants_take_table_and_engine_slots() {
+    for body in [
+        "may db.query(table=\"users\") because=\"x\";",
+        "may db.exec(table=\"public.*\", engine=\"postgres\") because=\"x\";",
+        "may db.ddl(engine=\"sqlite\") because=\"x\";",
+        "may db.admin(table=\"a\", table=\"b\") because=\"x\";",
+    ] {
+        assert!(parse_errors(body).is_empty(), "{body}");
+        assert!(mdl008(body).is_empty(), "{body}: {:?}", mdl008(body));
+        let once = formatted(body);
+        assert!(once.contains(body.split(" because").next().unwrap().trim_start_matches("may ")), "{once}");
+    }
+    for body in [
+        "may db.query(engine=\"oracle\") because=\"x\";",
+        "may db.query(table=\"us ers\") because=\"x\";",
+        "may db.query(host=\"example.com\") because=\"x\";",
+        "may fs.read(table=\"users\") because=\"x\";",
+    ] {
+        assert_eq!(mdl008(body).len(), 1, "{body}: {:?}", mdl008(body));
+    }
+    for body in [
+        "may db.query(table=\"users\", port=80) because=\"x\";",
+        "may db.query(table=\"pg:users\") because=\"x\";",
+    ] {
+        assert!(!parse_errors(body).is_empty(), "{body} must be refused");
+    }
+}
+
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn the_open_host_needs_until_and_names_the_slot_spelling() {
