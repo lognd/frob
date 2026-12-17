@@ -4,9 +4,10 @@ title = "SYSDESIGN: system-design linting and strata architecture expressiveness
 type = "epic"
 category = "todo"
 priority = "medium"
+parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-16T03:10:06Z"
+updated = "2026-12-17T19:24:32Z"
 aliases = ["T-6476"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
