@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 83615cfb38 (feat(grimble): fmt orders declarations along the V with a derived within-kind order (ticke). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:04Z"
+actor = "lognd"
+rev = 1
