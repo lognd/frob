@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: b273fa6327 (feat(land): honour a baseline table adopted on the ticket branch, like frob check --ticket). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:50Z"
+actor = "lognd"
+rev = 1

@@ -2,7 +2,8 @@
 id = "01MA0G54B06MTF25BDSBQRPKYH"
 title = "frob land applies the baseline adopted on the ticket branch, like frob check --ticket, and says so"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
