@@ -27,7 +27,8 @@ fn snapshot() -> Snapshot {
     ])
 }
 
-fn allow(entries: &[&str]) -> Allowlist {
+// frob:ticket 01MA2BYCK3VSK9WM3CQ223JRPM
+fn allowing(entries: &[&str]) -> Allowlist {
     Allowlist {
         allow: entries.iter().map(|s| (*s).to_owned()).collect(),
     }
@@ -69,14 +70,14 @@ fn skips_path_installs() {
 
 #[test]
 fn blocks_an_unvetted_crate() {
-    let rep = vet_command("cargo add evil", &allow(&["serde"]), &snapshot());
+    let rep = vet_command("cargo add evil", &allowing(&["serde"]), &snapshot());
     assert_eq!(rep.errors(), 1);
     assert_eq!(rep.findings[0].rule, Rule::UnvettedDirect);
 }
 
 #[test]
 fn allows_a_vetted_crate() {
-    let rep = vet_command("cargo add serde", &allow(&["serde"]), &snapshot());
+    let rep = vet_command("cargo add serde", &allowing(&["serde"]), &snapshot());
     assert_eq!(rep.errors(), 0);
     assert_eq!(rep.examined, 1);
 }
@@ -85,7 +86,7 @@ fn allows_a_vetted_crate() {
 fn blocks_a_pinned_advisory_version() {
     let rep = vet_command(
         "cargo add badcrate@1.0.0",
-        &allow(&["badcrate"]),
+        &allowing(&["badcrate"]),
         &snapshot(),
     );
     assert_eq!(rep.findings.len(), 1);
@@ -96,7 +97,7 @@ fn blocks_a_pinned_advisory_version() {
 fn allows_a_pinned_patched_version() {
     let rep = vet_command(
         "cargo add badcrate@1.2.3",
-        &allow(&["badcrate"]),
+        &allowing(&["badcrate"]),
         &snapshot(),
     );
     assert_eq!(rep.errors(), 0);
@@ -104,13 +105,13 @@ fn allows_a_pinned_patched_version() {
 
 #[test]
 fn unpinned_allows_a_fixed_advisory() {
-    let ok = vet_command("cargo add badcrate", &allow(&["badcrate"]), &snapshot());
+    let ok = vet_command("cargo add badcrate", &allowing(&["badcrate"]), &snapshot());
     assert_eq!(ok.errors(), 0);
 }
 
 #[test]
 fn unpinned_blocks_an_unfixed_advisory() {
-    let bad = vet_command("cargo add deadcrate", &allow(&["deadcrate"]), &snapshot());
+    let bad = vet_command("cargo add deadcrate", &allowing(&["deadcrate"]), &snapshot());
     assert_eq!(bad.errors(), 1);
 }
 
@@ -154,7 +155,7 @@ fn an_exact_version_with_an_equals_sign_still_meets_its_advisory() {
     // frob:tests crates/grimble-vet/src/hook.rs::vet_command
     let rep = vet_command(
         "cargo add badcrate@=1.0.0",
-        &allow(&["badcrate"]),
+        &allowing(&["badcrate"]),
         &snapshot(),
     );
     assert_eq!(rep.findings.len(), 1);

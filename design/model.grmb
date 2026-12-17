@@ -204,6 +204,12 @@ flow frob_runs_gob_tools : frob calls gob_tools {
   returns Internal;
 }
 
+/// The gob-plan conformance test runs the compiled std rules and reads what they report.
+flow gob_tests_on_std_rules : gob_tests calls std_rules {
+  sends Internal;
+  returns Internal;
+}
+
 /// The developer runner calls the substrate it generates docs for.
 flow gob_tools_on_gob : gob_tools calls gob {
   sends Internal;

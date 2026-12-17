@@ -5311,6 +5311,7 @@ fn never_arg(packs: &BTreeMap<String, PackPin>, args: &[String], u: &Use) -> Jud
 /// Error; a May-owned or receiver-unresolved use is Unresolved, since absence is not shown.
 // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
 // frob:ticket 01M9YZXE032QP5Q57MCE3A5Y0N
+// frob:ticket 01MA2BYCK3VSK9WM3CQ223JRPM
 fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     let claims: Vec<&crate::model::Entity> = cx
         .model
@@ -5319,6 +5320,8 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
         .filter(|e| e.kind == EntityKind::Claim && e.never.is_some())
         .collect();
     out.count("CLAIM004", claims.len());
+    // The snapshot's completeness facts are the same for every claim: build them at most once.
+    let mut scope: Option<grimble_model::completeness::ScopeFacts> = None;
     for e in claims {
         let Some(nv) = &e.never else { continue };
         let mut hit_any = false;
@@ -5387,7 +5390,8 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             // code-proofs.md section 6: silence is not a proof. The certificate stays open until
             // the slices compute its premises, so the claim owes its evidence as class C.
             // frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
-            let cert = crate::proof_facts::never_certificate(cx, &nv.node);
+            let facts = scope.get_or_insert_with(|| crate::proof_facts::scope_facts(cx));
+            let cert = crate::proof_facts::never_certificate(cx, facts, &nv.node);
             debug_assert!(cert.proven().is_none(), "P4 and P6 have no fact kind yet");
             tracing::info!(claim = %e.anchor, node = %nv.node, "{}", cert.observation_note("use"));
             out.never_certs.push((nv.node.clone(), cert));

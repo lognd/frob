@@ -112,28 +112,15 @@ pub(crate) fn build(
     f
 }
 
-/// The certificate for `claim never NODE ...`: the scope is every unit `node` owns or may own,
-/// closed over `Must` edges.
-// frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
-pub(crate) fn never_certificate(cx: &Cx<'_>, node: &str) -> Certificate {
+/// The completeness facts of the whole snapshot. Built once per run: they do not depend on the
+/// claimed node, and rebuilding them per `never` claim walked every edge again each time.
+// frob:ticket 01MA2BYCK3VSK9WM3CQ223JRPM
+pub(crate) fn scope_facts(cx: &Cx<'_>) -> ScopeFacts {
     let not_must: Vec<String> = cx
         .owners
         .units
         .iter()
         .filter(|(_, uo)| !matches!(uo.merged.owner, gob_walk::Owner::Must(_)))
-        .map(|(k, _)| k.clone())
-        .collect();
-    let roots: Vec<String> = cx
-        .owners
-        .units
-        .iter()
-        .filter(|(_, uo)| match &uo.merged.owner {
-            gob_walk::Owner::Must(n) => n.as_str() == node,
-            gob_walk::Owner::May(set) | gob_walk::Owner::Unknown(set) => {
-                set.is_empty() || set.iter().any(|n| n.as_str() == node)
-            }
-            gob_walk::Owner::Foreign => false,
-        })
         .map(|(k, _)| k.clone())
         .collect();
     let infos: Vec<(String, ParseStatus, Vec<String>)> = cx
@@ -153,12 +140,32 @@ pub(crate) fn never_certificate(cx: &Cx<'_>, node: &str) -> Certificate {
         .iter()
         .map(|(path, parse, units)| FileFacts { path, parse, units })
         .collect();
-    let facts = build(
+    build(
         cx.graph.edges_with_status(),
         &|u| cx.owners.units.contains_key(u),
         &not_must,
         &files,
-    );
+    )
+}
+
+/// The certificate for `claim never NODE ...`: the scope is every unit `node` owns or may own,
+/// closed over `Must` edges. `facts` is [`scope_facts`] of the same snapshot.
+// frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
+// frob:ticket 01MA2BYCK3VSK9WM3CQ223JRPM
+pub(crate) fn never_certificate(cx: &Cx<'_>, facts: &ScopeFacts, node: &str) -> Certificate {
+    let roots: Vec<String> = cx
+        .owners
+        .units
+        .iter()
+        .filter(|(_, uo)| match &uo.merged.owner {
+            gob_walk::Owner::Must(n) => n.as_str() == node,
+            gob_walk::Owner::May(set) | gob_walk::Owner::Unknown(set) => {
+                set.is_empty() || set.iter().any(|n| n.as_str() == node)
+            }
+            gob_walk::Owner::Foreign => false,
+        })
+        .map(|(k, _)| k.clone())
+        .collect();
     let cert = facts.certificate_over("never", node, &roots);
     tracing::debug!(
         node,

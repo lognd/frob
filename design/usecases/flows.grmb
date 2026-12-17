@@ -52,6 +52,21 @@ step system.runs_std_rules;
 /// The gob-plan conformance test holds the compiled-in rules to their plans.
 step system.conforms_plans;
 
+/// The docgen binary in frob runs the developer runner.
+step ci.runs_docgen;
+/// The developer runner renders the rule pages and reference docs.
+step system.dev_runner_renders_docs;
+/// The substrate lists the rules the runner renders pages for.
+step system.substrate_lists_rules;
+/// The developer runner gates the crunk crates.
+step ci.runs_dev_gate_on_crunk;
+/// crunk serves the gate the runner drives.
+step system.crunk_serves_the_gate;
+/// The developer runner gates the grimble crates.
+step ci.runs_dev_gate_on_grimble;
+/// grimble serves the gate the runner drives.
+step system.grimble_serves_the_gate;
+
 scenario web_checks_ride_the_pipeline realizes ci.check_across_nodes {
   ci.runs_pipeline -> system.runs_check_pipeline -> system.checks_web_project -> end ok;
   verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
@@ -80,6 +95,21 @@ scenario frob_hosts_the_grimble_document realizes ci.check_across_nodes {
 scenario std_rules_meet_their_plans realizes ci.check_across_nodes {
   ci.runs_std_rules_check -> system.runs_std_rules -> system.conforms_plans -> end ok;
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}
+
+scenario dev_runner_renders_the_docs realizes ci.check_across_nodes {
+  ci.runs_docgen -> system.dev_runner_renders_docs -> system.substrate_lists_rules -> end ok;
+  verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
+}
+
+scenario dev_runner_gates_crunk realizes ci.check_across_nodes {
+  ci.runs_dev_gate_on_crunk -> system.crunk_serves_the_gate -> end ok;
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+}
+
+scenario dev_runner_gates_grimble realizes ci.check_across_nodes {
+  ci.runs_dev_gate_on_grimble -> system.grimble_serves_the_gate -> end ok;
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }
 
 impl system.runs_check_pipeline for * {
@@ -133,7 +163,7 @@ impl system.runs_std_rules for * {
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
 impl system.conforms_plans for * {
-  in node gob;
+  in node gob_tests;
   handler = "crates/gob-plan/tests/conformance/main.rs";
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
 }
@@ -166,4 +196,39 @@ impl ci.runs_std_rules_check for * {
   in node std_rules;
   handler = "packs/std/generated/todo001.rs";
   verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}
+impl ci.runs_docgen for * {
+  in node frob;
+  handler = "crates/frob-docgen/src/main.rs";
+  verified_by "crates/frob-docgen/tests/it/generate.rs::output_is_deterministic_and_check_passes";
+}
+impl system.dev_runner_renders_docs for * {
+  in node gob_tools;
+  handler = "crates/gob-dev/src/main.rs";
+  verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
+}
+impl system.substrate_lists_rules for * {
+  in node gob;
+  handler = "crates/gob-check/src/pipeline.rs";
+  verified_by "crates/gob-dev/tests/it/rule_pages.rs::every_grimble_and_crunk_rule_has_a_fresh_page";
+}
+impl ci.runs_dev_gate_on_crunk for * {
+  in node gob_tools;
+  handler = "crates/gob-dev/src/ci.rs";
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+}
+impl system.crunk_serves_the_gate for * {
+  in node crunk;
+  handler = "crates/crunk/src/lib.rs";
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+}
+impl ci.runs_dev_gate_on_grimble for * {
+  in node gob_tools;
+  handler = "crates/gob-dev/src/ci.rs";
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+}
+impl system.grimble_serves_the_gate for * {
+  in node grimble;
+  handler = "crates/grimble/src/lib.rs";
+  verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
 }

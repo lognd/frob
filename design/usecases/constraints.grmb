@@ -14,6 +14,6 @@ claim crunk_does_not_need_frob {
 }
 
 /// frob hosts grimble: the use cases in which frob check runs the design stage rest on a declared flow into frob.
-claim frob_hosts_grimble {
+claim frob_receives_the_grimble_document {
   grimble flows to frob;
 }
