@@ -1,0 +1,13 @@
+kind = "create"
+title = "adoption AD3: fixture bank and property tests (a) and (b), eleven fixtures"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
+idempotency_key = "e0-slice-AD3"
+acceptance = ["Eleven fixtures are in the fixture bank", "Property tests (a) and (b) pass over the bank"]
+body = "Slice AD3 of docs/design/shared/adoption.md. Needs: AD2."
+at = "2026-12-17T19:15:00Z"
+actor = "lognd"
+rev = 1
