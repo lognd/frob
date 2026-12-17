@@ -1,0 +1,9 @@
+kind = "create"
+title = "config slice 4: baseline version 2 (tool tables, subject text, grimble and crunk baseline verbs)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-17T14:52:11Z"
+actor = "lognd"
+rev = 1
