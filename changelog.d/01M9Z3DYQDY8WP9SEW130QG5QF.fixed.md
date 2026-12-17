@@ -1,1 +1,0 @@
-`frob approve` and `frob find` now have rows in the CLI verb table and profile entries, `frob find` and REL004 list files through the shared walker instead of raw `read_dir`, and the docgen marker test and the VMOD family-owner table match how the pages and rules are built.

@@ -1,1 +1,0 @@
-Independent approval, slice A0 (docs/design/grimble/independent-approval.md): gob-lock gains the `[[approval]]` row, `Tier`, `Principal`, `Policy`, the pure `live` and `standing` judges and `authors`; no approver is ever live for a subject it authored, and the single-member override is a marked, counted row.

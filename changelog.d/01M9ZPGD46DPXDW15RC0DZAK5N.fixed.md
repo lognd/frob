@@ -1,1 +1,0 @@
-A narrowed capability grant no longer passes when the argument is a path-qualified Rust constant such as `crate::other::K` that happens to share its name with a different local constant: a path argument now folds only when it provably names the same definition, and anything else is non-static, so the use fails closed.

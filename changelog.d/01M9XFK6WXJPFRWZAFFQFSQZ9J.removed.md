@@ -1,1 +1,0 @@
-Grimble no longer reserves `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates` or `blocked_by`: they mapped to no rule, and a model still writing them now gets the unknown-word error (MDL000, or MDL009 for the `bound` metric). The plan-index edge label `refines` is unchanged.

@@ -1,1 +1,0 @@
-Grimble design page `links.md`: decision 5 is recorded. A critical claim needs a derived edge (rule B); an explicit, warned `accept VMOD022` at the `dual` tier stays as an escape hatch for scenarios B cannot reach. Design only; no behaviour changes.

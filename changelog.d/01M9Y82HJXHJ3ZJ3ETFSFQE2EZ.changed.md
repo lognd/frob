@@ -1,1 +1,0 @@
-gob-check no longer depends on `tree-sitter`: PROC002 now takes its test-item exemption from `gob-symbols` Rust test spans (`rust_test_spans_and_macros`), and a file whose spans cannot be determined exempts nothing

@@ -1,1 +1,0 @@
-Pin the two unresolved-receiver CAP001 findings that kept `frob check` failing the required gate: `net.connect` for `node/frob` (ShardStore and probe `.get`/`.execute` calls in frob-mirror and frob-obligations tick_protect) and `rng` for `node/grimble` (two fixture helpers matched to gob-time jitter), each as a site-pinned `accept`.

@@ -1,2 +1,0 @@
-`gob-version::parse_semver` reads strict SemVer 2.0.0 only (no `v`, tag, partial or PEP 440 forms) and names the first rule broken; `frob-pm` `parse_version` now delegates to it (same reasons; a number above u64 is now refused as too large).
-`frob-check` sibling version probe now reads the `--version` literal with `gob-version::parse_semver`; a leading-zero number or a dangling `-` (never printed by a cargo-built binary) is now treated as an unrecognised line.

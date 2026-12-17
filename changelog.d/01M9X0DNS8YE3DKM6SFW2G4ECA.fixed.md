@@ -1,1 +1,0 @@
-An idempotent step's evidence now needs an assertion derived from the second call's result or a state read after it, the same unmodified arguments on both calls (a loop of 2 counts), and a non-constant property strategy (PLAN006); the plan graph lists each evidence item with its kind (test, property, static) and assertion sites.

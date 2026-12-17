@@ -1,2 +1,0 @@
-grimble: `defer`, `hotfix` and node `excuses` are removed (MDL000 names the replacement); `accept` takes an optional `ticket=` beside its required `until=`; rule-form `exempt RULE owner= because=` is permanent and refuses `until=`/`ticket=` (debt-forms.md D1/D2).
-grimble: an `accept` parks an Unresolved finding only with a known `reason=CODE` and a symbol site, else EXC016 (one shared definition in gob-rules); `attests` is removed in favor of statement-form `assumed "S" [on N] because= owner= until=;` (MDL000 names it).
