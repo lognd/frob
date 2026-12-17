@@ -867,7 +867,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
     fn quantity(
         &mut self,
         rec: &EntityRec<'_>,
@@ -876,23 +876,55 @@ impl<'a> Checker<'a> {
         what: &str,
         anchor: &str,
     ) {
-        let msg = if q.unit.is_empty() {
-            Some(format!("{what} needs a unit, found bare `{}`", q.number))
-        } else {
-            let table = crate::units::builtin();
-            match table.resolve(&q.unit) {
-                Err(_) => Some(format!("`{}` is not a unit in the closed table", q.unit)),
-                Ok(r) => {
-                    let d = table.class(&r.dim);
-                    (d != format!("{want:?}")).then(|| {
-                        format!("{what} needs a {want:?} quantity but `{}` is {d}", q.unit)
-                    })
+        let table = crate::units::builtin();
+        let (base, noun) = match want {
+            Want::Time => ("s", "duration"),
+            Want::Size => ("B", "size"),
+            Want::Rate => ("req/s", "rate"),
+        };
+        if q.unit.is_empty() {
+            let msg = format!(
+                "{what} needs a quantity, found bare `{n}`. Write {n} {base}",
+                n = q.number
+            );
+            self.raise("UNIT003", None, rec.file, q.span, msg, anchor);
+            return;
+        }
+        match table.resolve(&q.unit) {
+            Err(e) => self.unit_unknown(rec, q, &e, anchor),
+            Ok(r) => {
+                let d = table.class(&r.dim);
+                if d != format!("{want:?}") {
+                    let wd = table
+                        .resolve(base)
+                        .map_or_else(|_| String::new(), |w| table.describe(&w.dim));
+                    let msg = format!(
+                        "{what} needs a {want:?} quantity ({wd}) but `{}` is {d} ({}). Write a {noun} such as {} {base}",
+                        q.unit,
+                        table.describe(&r.dim),
+                        q.number
+                    );
+                    self.raise("UNIT002", None, rec.file, q.span, msg, anchor);
                 }
             }
-        };
-        if let Some(msg) = msg {
-            self.raise("MDL009", None, rec.file, q.span, msg, anchor);
         }
+    }
+
+    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
+    fn unit_unknown(
+        &mut self,
+        rec: &EntityRec<'_>,
+        q: &Quantity,
+        err: &crate::units::UnitError,
+        anchor: &str,
+    ) {
+        let sym = match err {
+            crate::units::UnitError::Unknown(s) => s.as_str(),
+            _ => q.unit.as_str(),
+        };
+        let near = crate::units::builtin().nearest(sym, 3).join(", ");
+        let msg = format!("`{sym}` is not a unit in the closed table. Nearest: {near}");
+        self.raise("UNIT001", None, rec.file, q.span, msg, anchor);
     }
 
     fn value_dates(&mut self, rec: &EntityRec<'_>, v: &Value, span: Span, anchor: &str) {
@@ -915,17 +947,12 @@ impl<'a> Checker<'a> {
         }
     }
 
-    // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
     fn quantity_any(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
-        if !q.unit.is_empty() && crate::units::builtin().resolve(&q.unit).is_err() {
-            self.raise(
-                "MDL009",
-                None,
-                rec.file,
-                q.span,
-                format!("`{}` is not a unit in the closed table", q.unit),
-                anchor,
-            );
+        if !q.unit.is_empty()
+            && let Err(e) = crate::units::builtin().resolve(&q.unit)
+        {
+            self.unit_unknown(rec, q, &e, anchor);
         }
     }
 

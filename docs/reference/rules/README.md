@@ -731,6 +731,14 @@
 |---|---|---|---|---|---|---|
 | [TYPING004](TYPING004.md) | unvalidated-boundary-cast | error | manual | P- | true | Network or file data cast to a declared type without validation. |
 
+## UNIT
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [UNIT001](UNIT001.md) | unit-unknown | error | manual | P+ | false | A unit that is not in the closed unit table. |
+| [UNIT002](UNIT002.md) | unit-dimension-mismatch | error | manual | P+ | false | A quantity whose dimension is not the one its clause or bound metric requires. |
+| [UNIT003](UNIT003.md) | unit-bare-number | error | manual | P+ | false | A bare number where a quantity with a unit is required. |
+
 ## UNITY
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

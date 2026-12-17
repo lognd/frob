@@ -1,0 +1,1 @@
+The unit errors that MDL009 reported are now UNIT001 (unknown unit, with the three nearest symbols), UNIT002 (dimension mismatch, with both exponent vectors and a rewrite) and UNIT003 (bare number, with the clause base unit), each with its own rule page so `accept UNIT002 on ITEM` parks one failure mode. MDL009 keeps paths, lattice pairs and dates.

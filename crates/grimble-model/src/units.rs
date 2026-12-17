@@ -474,11 +474,79 @@ impl UnitTable {
         }
     }
 
+    /// The dimension as exponents of the table's bases, `req^1 s^-1`; `1` when dimensionless.
+    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
+    pub fn describe(&self, dim: &Dimension) -> String {
+        let parts: Vec<String> = self
+            .bases
+            .iter()
+            .zip(dim.exponents())
+            .filter(|(_, e)| !e.is_zero())
+            .map(|(b, e)| {
+                if e.den() == 1 {
+                    format!("{b}^{}", e.num())
+                } else {
+                    format!("{b}^({}/{})", e.num(), e.den())
+                }
+            })
+            .collect();
+        if parts.is_empty() {
+            "1".to_string()
+        } else {
+            parts.join(" ")
+        }
+    }
+
+    /// Up to `n` known unit symbols nearest to `symbol` by edit distance, closest first.
+    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
+    pub fn nearest(&self, symbol: &str, n: usize) -> Vec<String> {
+        let mut all: Vec<String> = self.rows.keys().cloned().collect();
+        for (p, _) in &self.si {
+            all.extend(
+                self.rows
+                    .iter()
+                    .filter(|(_, r)| r.si)
+                    .map(|(k, _)| format!("{p}{k}")),
+            );
+        }
+        for (p, _) in &self.binary {
+            all.extend(
+                self.rows
+                    .iter()
+                    .filter(|(_, r)| r.binary)
+                    .map(|(k, _)| format!("{p}{k}")),
+            );
+        }
+        all.sort();
+        all.dedup();
+        let mut scored: Vec<(usize, String)> = all
+            .into_iter()
+            .map(|c| (edit_distance(symbol, &c), c))
+            .collect();
+        scored.sort();
+        scored.into_iter().take(n).map(|(_, c)| c).collect()
+    }
+
     /// The dimension of the named base alone, `None` for a non-base name.
     pub fn base_dim(&self, base: &str) -> Option<Dimension> {
         let at = self.bases.iter().position(|b| b == base)?;
         Some(Dimension::unit_base(self.bases.len(), at))
     }
+}
+
+/// Levenshtein distance between two symbols.
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, cb) in b.iter().enumerate() {
+            let sub = prev[j] + usize::from(ca != *cb);
+            cur.push(sub.min(prev[j + 1] + 1).min(cur[j] + 1));
+        }
+        prev = cur;
+    }
+    prev[b.len()]
 }
 
 /// The built-in table, parsed once.
