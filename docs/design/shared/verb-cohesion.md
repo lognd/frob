@@ -1,6 +1,6 @@
 # Verb cohesion: one grammar for frob, grimble and crunk
 
-> **Status:** draft | **Owner:** gob | **Decisions:** none; every open choice is in section 7 with a default | **Audience:** contributor
+> **Status:** draft | **Owner:** gob | **Decisions:** owner adopted every section 7 default on 2026-12-17 ("adopt the recommendations from cohesion audit"); slices V1 to V6 are queued | **Audience:** contributor
 
 One purpose: the three products grew their verbs one product at a time, so one job is spelled several ways and a user who learns `ack` in frob meets a different `ack` in crunk. This page inventories the verbs, lists the scatter, and proposes one grammar plus a rename and move table. Pre-v1: free renames, no compatibility aliases (owner ruling; [cli-contract.md](cli-contract.md) 1.4.1 keeps one hidden alias per minor release, which this page proposes to waive). Written 2026-12-17 against `origin/dev-next`, docs only: nothing was built or run. Sources: the generated registry pages [frob](../../reference/cli/frob.md), [grimble](../../reference/cli/grimble.md), [crunk](../../reference/cli/crunk.md) (generated from 0.533.7, so verbs added since, `tutorial` in all three and `grimble links`, are read from `crates/*/src`), [drift-lock-v2.md](drift-lock-v2.md), [independent-approval](../grimble/independent-approval.md) (IA), [config-consolidation.md](config-consolidation.md) (CC). The partner page is [adoption.md](adoption.md).
 
