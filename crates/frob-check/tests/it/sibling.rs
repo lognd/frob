@@ -486,6 +486,89 @@ fn the_ticket_scope_is_passed_through_to_the_sibling() {
     );
 }
 
+/// The sibling findings of `r` as (rule, namespaced fingerprint), sorted.
+fn sibling_marks(r: &CheckReport) -> Vec<(String, String)> {
+    let mut marks: Vec<(String, String)> = r
+        .findings
+        .iter()
+        .map(|f| (f.rule.to_string(), r.fingerprint_of(f)))
+        .filter(|(_, fp)| fp.starts_with("grimble:"))
+        .collect();
+    marks.sort();
+    marks
+}
+
+/// How many times the fake sibling ran, from its counter file.
+fn runs(counter: &Path) -> usize {
+    std::fs::read_to_string(counter)
+        .unwrap_or_default()
+        .lines()
+        .count()
+}
+
+// frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+// frob:tests crates/frob-check/src/product.rs::sibling_request
+#[test]
+fn a_land_ticket_run_asks_what_the_head_run_asks_so_the_head_run_reuses_the_document() {
+    let counts = tempfile::tempdir().expect("tempdir");
+    let counter = counts.path().join("runs");
+    let shown = counter.display().to_string().replace('\\', "/");
+    let (dir, open, _) = ledger_repo(|open, _| format!("valid {open} {shown}"));
+    let scoped = run(
+        dir.path(),
+        &CheckOptions {
+            ticket: Some(open),
+            sibling_unscoped: true,
+            ..opts()
+        },
+    )
+    .expect("ticket run");
+    let warn = of_rule(&scoped, "SYS006");
+    assert_eq!(warn.len(), 1);
+    assert!(
+        warn[0].message.contains("--base main") && !warn[0].message.contains("--ticket-scope"),
+        "asked as an unscoped run: {}",
+        warn[0].message
+    );
+    assert_eq!(runs(&counter), 1);
+    let head = run(dir.path(), &opts()).expect("head run");
+    assert_eq!(
+        runs(&counter),
+        1,
+        "the head run read the ticket run's document from the cache"
+    );
+    assert_eq!(
+        sibling_marks(&scoped),
+        sibling_marks(&head),
+        "the ticket run and the full run agree on the sibling findings"
+    );
+}
+
+// frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+// frob:tests crates/frob-check/src/product.rs::sibling_request
+#[test]
+fn a_plain_ticket_run_still_scopes_the_sibling_and_the_full_run_runs_it_again() {
+    let counts = tempfile::tempdir().expect("tempdir");
+    let counter = counts.path().join("runs");
+    let shown = counter.display().to_string().replace('\\', "/");
+    let (dir, open, _) = ledger_repo(|open, _| format!("valid {open} {shown}"));
+    let scoped = run(
+        dir.path(),
+        &CheckOptions {
+            ticket: Some(open),
+            ..opts()
+        },
+    )
+    .expect("ticket run");
+    let head = run(dir.path(), &opts()).expect("head run");
+    assert_eq!(
+        runs(&counter),
+        2,
+        "a different request is never served another's document"
+    );
+    assert_eq!(sibling_marks(&scoped), sibling_marks(&head));
+}
+
 // frob:ticket 01M4GTQHDX66EA94YZGJMHTP2N
 // frob:tests crates/frob-check/src/sibling/spawn.rs::probe
 #[cfg(unix)]

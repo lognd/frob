@@ -32,6 +32,22 @@ fn host<'a>(_: &'a Frob, snap: &'a Snapshot<Frob>) -> &'a (dyn FrobHost + 'stati
     &snap.inputs
 }
 
+/// The `--base` and ticket scope the siblings are asked with: the run's own, or under
+/// [`CheckOptions::sibling_unscoped`] what an unscoped run asks (`[check] base`, no scope).
+// frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+fn sibling_request<'a>(
+    opts: &CheckOptions,
+    table: &CheckTable,
+    scope_files: Option<&'a std::collections::BTreeSet<String>>,
+) -> (String, Option<&'a std::collections::BTreeSet<String>>) {
+    if opts.sibling_unscoped {
+        tracing::debug!("siblings asked as an unscoped run of this tree");
+        return (table.base.clone(), None);
+    }
+    let base = opts.base.clone().unwrap_or_else(|| table.base.clone());
+    (base, scope_files)
+}
+
 /// Rules that read the ticket ledger and stay on the legacy path: without one they examine nothing.
 const LEDGER_RULES: [&str; 2] = ["REF001", "TODO002"];
 
@@ -606,13 +622,14 @@ impl Product for Frob {
         apply_exceptions(&snap.inputs.obligations(), files, raw)
     }
 
+    // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
     fn start_external(
         &self,
         snap: &Snapshot<Self>,
         table: &CheckTable,
         scope_files: Option<&std::collections::BTreeSet<String>>,
     ) {
-        let base = self.opts.base.clone().unwrap_or_else(|| table.base.clone());
+        let (base, scope_files) = sibling_request(&self.opts, table, scope_files);
         self.siblings.start(
             &snap.core.root,
             table,

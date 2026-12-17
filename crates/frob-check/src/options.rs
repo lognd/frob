@@ -71,6 +71,11 @@ pub struct CheckOptions {
     pub quick: bool,
     /// Skip the `[[check.tool]]` stages (frob-land runs them itself).
     pub skip_tools: bool,
+    /// Ask the siblings exactly what an unscoped run of the same tree asks (`[check] base`, no
+    /// `--ticket-scope`, no scope skip), so a following unscoped run reuses the sibling document from
+    /// the content-addressed cache instead of re-running the whole-program pass. Land's ticket run
+    /// sets it; the sibling does not narrow on `--ticket-scope`, so only the echo differs.
+    pub sibling_unscoped: bool,
     /// Run this executable for a sibling product instead of resolving it next to frob or on `PATH`
     /// (`(product, path)` pairs; tests and embedders).
     pub sibling_programs: Vec<(String, PathBuf)>,

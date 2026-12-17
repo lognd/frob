@@ -2,7 +2,7 @@
 //!
 //! It ignores its argv except to echo it into a finding message, and reads its
 //! behaviour from `.fake-sibling` in the working directory (the repository root):
-//! `valid <ticket>`, `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `big [bytes]`, `badproduct`, `malformed`, `nomark`, `hang`,
+//! `valid <ticket> [counter]` (with a counter path, one line is appended to it per `check` run), `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `big [bytes]`, `badproduct`, `malformed`, `nomark`, `hang`,
 //! `exit3` or `failenv`.
 //!
 //! It answers as `crunk` when its executable is named `crunk` (a test copies it there),
@@ -98,6 +98,20 @@ fn run() -> i32 {
                 .next()
                 .filter(|t| *t != "-")
                 .map_or(Value::Null, Value::from);
+            // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+            // An optional third word names a file outside the repository that gets one line per
+            // `check` run (the `--version` probe is not counted).
+            if let Some(count) = words
+                .next()
+                .filter(|_| args.first().is_some_and(|a| a == "check"))
+            {
+                let mut f = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(count)
+                    .expect("open the run counter");
+                std::io::Write::write_all(&mut f, b"run\n").expect("count the run");
+            }
             println!("{}", envelope(&valid(&ticket, &args.join(" "))));
         }
         "incompatible" => {

@@ -1365,6 +1365,7 @@ fn tool_offload_requested() -> bool {
 /// base findings that are gone as resolved.
 // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
 // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+// frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
 fn verify_check(
     wt: &Repo,
     wt_path: &Path,
@@ -1389,6 +1390,10 @@ fn verify_check(
         tool_offload: tool_offload_requested(),
         changelog_exempt: opts.no_changelog_reason.is_some(),
         tool_trust: opts.tool_trust.clone(),
+        // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+        // The ticket run asks the siblings what the head run asks, so the head run reads the
+        // whole-program sibling document from the cache instead of running it a second time.
+        sibling_unscoped: true,
         ..CheckOptions::default()
     };
     // frob:ticket 01M4W7DAHAVC5HDWJJ5NPGXR8M
