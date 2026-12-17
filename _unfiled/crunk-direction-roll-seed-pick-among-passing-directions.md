@@ -8,9 +8,9 @@ points = 2
 parent = "01M7ETB68V756QR7EDQ8FBNYGR"
 reporter = "lognd"
 created = "2026-11-15T06:21:37Z"
-updated = "2026-11-15T06:21:37Z"
+updated = "2026-12-17T19:12:14Z"
 idempotency_key = "crunkplan-065bcad29363"
-labels = ["no-story"]
+labels = ["no-story", "no-criteria"]
 
 [[links]]
 kind = "blocked-by"
