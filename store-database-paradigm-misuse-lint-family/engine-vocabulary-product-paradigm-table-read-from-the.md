@@ -8,14 +8,10 @@ points = 3
 parent = "01M3AXSDBCZ0WN62JE8P0BQRA2"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:35Z"
+updated = "2026-12-17T19:07:01Z"
 aliases = ["T-6398"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/strata/_engine_vocab.py"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD926S7M96AQB9BTK4E2"
 +++
 
 OWNER-OWNED: this leaf gives the `engine` attr its first reader and
