@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble evidence: slice 4 critical; derived and written, needs two kinds"
+new = "vmodel v2 slice 4: critical; derived and written, needs two kinds"
+at = "2026-12-17T19:09:08Z"
+actor = "lognd"
+rev = 1
