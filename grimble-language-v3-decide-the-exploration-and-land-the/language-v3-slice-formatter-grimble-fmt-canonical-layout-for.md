@@ -8,8 +8,7 @@ points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:33:41Z"
-updated = "2026-12-17T21:55:00Z"
-labels = ["blocked-on-owner"]
+updated = "2026-12-17T21:55:25Z"
 
 [[links]]
 kind = "blocked-by"
