@@ -1,0 +1,9 @@
+kind = "create"
+title = "vmodel v2 slice 4b: critical marking, derived critical, inheritance to owner levels, kind slots and VMOD021"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-17T04:22:29Z"
+actor = "lognd"
+rev = 1
