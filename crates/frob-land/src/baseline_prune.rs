@@ -94,7 +94,7 @@ fn base_baseline_text(wt: &Repo, base_oid: &str) -> Result<Option<String>, LandE
 
 /// The baseline file at the base tip `base_oid`, parsed; `None` when the base has none.
 ///
-/// Only the base tip's table is ever honoured by land, so a branch cannot baseline away its own findings (docs/design/shared/rules.md section 6.1).
+/// Land applies these tables as the base lists them, so a branch cannot grow them (docs/design/shared/rules.md section 6.1); [`land_baseline`] adds the tables a branch adopted.
 ///
 /// # Errors
 ///
@@ -114,6 +114,119 @@ pub(crate) fn base_tip_baseline(
             "repair the baseline on the base branch, then frob land again",
         )
     })
+}
+
+/// The table `frob land` applies: the base tip's, plus every table the ticket branch adopted.
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LandBaseline {
+    /// The merged table the head findings are muted with.
+    pub table: gob_rules::Baseline,
+    /// Keys the base tip's file lists.
+    pub base_keys: usize,
+    /// Rules whose table exists on the branch and not at the base tip (the `adopt` event).
+    pub adopted: Vec<String>,
+    /// Keys those adopted tables list.
+    pub adopted_keys: usize,
+}
+
+impl LandBaseline {
+    /// What land reports about this table, with `muted` head findings and the base ref `from`.
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    pub(crate) fn usage(&self, from: &str, muted: usize) -> crate::ratchet::BaselineUse {
+        crate::ratchet::BaselineUse {
+            from: from.to_owned(),
+            keys: self.base_keys,
+            muted,
+            adopted: self.adopted.clone(),
+            adopted_keys: self.adopted_keys,
+        }
+    }
+}
+
+/// The base tip's baseline plus the tables the branch in `wt_path` adopted; `None` when neither has one.
+///
+/// A table the base already has is applied as the base lists it, so keys a branch adds to it (or a
+/// ticket it swaps) are never honoured here: BASE001 fails that growth. A table new on the branch is
+/// the `frob baseline adopt` event, honoured like `frob check --ticket` honours it.
+///
+/// # Errors
+///
+/// `E-LAND-BASELINE` when either file cannot be read or parsed (fail closed, never read as empty).
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+pub(crate) fn land_baseline(
+    wt: &Repo,
+    wt_path: &Path,
+    base_oid: &str,
+) -> Result<Option<LandBaseline>, LandError> {
+    let base = base_tip_baseline(wt, base_oid)?;
+    let head = branch_baseline(wt_path)?;
+    Ok(combine(base, head.as_ref()))
+}
+
+/// The baseline file in the ticket worktree, parsed; `None` when the branch has none.
+///
+/// # Errors
+///
+/// `E-LAND-BASELINE` when the file is a symlink, over the cap, not UTF-8 or not a valid baseline.
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+fn branch_baseline(wt_path: &Path) -> Result<Option<gob_rules::Baseline>, LandError> {
+    let refuse = |why: String| {
+        needs_action(
+            CODE_BASELINE,
+            format!("{BASELINE_FILE} on the ticket branch cannot be read: {why}"),
+            format!("fix {BASELINE_FILE} on the ticket branch, commit, then frob land again"),
+        )
+    };
+    let file = wt_path.join(BASELINE_FILE);
+    if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(refuse("it is a symlink".to_owned()));
+    }
+    match gob_fs::read_regular_capped(&file, MAX_BASELINE_BYTES) {
+        Ok(Some(text)) => gob_rules::Baseline::parse(&text)
+            .map(Some)
+            .map_err(|e| refuse(e.to_string())),
+        Ok(None) => Ok(None),
+        Err(e) => Err(refuse(e.to_string())),
+    }
+}
+
+/// Merge the base tip's `base` with the tables of `head` the base lacks.
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+pub(crate) fn combine(
+    base: Option<gob_rules::Baseline>,
+    head: Option<&gob_rules::Baseline>,
+) -> Option<LandBaseline> {
+    let had_base = base.is_some();
+    let mut table = base.unwrap_or_default();
+    let fresh = adopted_tables(&table, head);
+    if !had_base && fresh.is_empty() {
+        return None;
+    }
+    let base_keys = table.key_count();
+    let adopted: Vec<String> = fresh.iter().map(|(rule, _)| rule.clone()).collect();
+    let adopted_keys = fresh.iter().map(|(_, t)| t.findings.len()).sum();
+    table.rules.extend(fresh);
+    tracing::info!(base_keys, ?adopted, adopted_keys, "land baseline assembled");
+    Some(LandBaseline {
+        table,
+        base_keys,
+        adopted,
+        adopted_keys,
+    })
+}
+
+/// The tables of `head` that `base` lacks: the ones the branch adopted.
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+fn adopted_tables(
+    base: &gob_rules::Baseline,
+    head: Option<&gob_rules::Baseline>,
+) -> Vec<(String, gob_rules::RuleTable)> {
+    head.into_iter()
+        .flat_map(|h| &h.rules)
+        .filter(|(rule, _)| !base.rules.contains_key(*rule))
+        .map(|(rule, t)| (rule.clone(), t.clone()))
+        .collect()
 }
 
 /// Drop the findings of `report` the base tip's `baseline` covers; the count dropped.
@@ -243,6 +356,90 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = Repo::init(dir.path()).expect("init");
         let err = base_baseline_text(&repo, "refs/heads/nope").expect_err("refused");
+        assert!(err.to_string().contains(CODE_BASELINE), "{err}");
+    }
+
+    fn table(rule: &str, keys: &[char], ticket: &str) -> gob_rules::Baseline {
+        let mut b = gob_rules::Baseline::default();
+        b.rules.insert(
+            rule.to_owned(),
+            gob_rules::RuleTable {
+                reason: "burn down".to_owned(),
+                ticket: ticket.to_owned(),
+                findings: keys.iter().map(|c| c.to_string().repeat(64)).collect(),
+            },
+        );
+        b
+    }
+
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // frob:tests crates/frob-land/src/baseline_prune.rs::combine
+    // frob:tests crates/frob-land/src/baseline_prune.rs::adopted_tables
+    #[test]
+    fn land_honours_a_table_the_branch_adopted_but_never_growth_of_a_base_table() {
+        let base = table("DOC001", &['a'], "~T1");
+        let mut head = table("DOC001", &['a', 'b'], "~T9");
+        head.rules.extend(table("PM009", &['c', 'd'], "~T2").rules);
+        let lb = combine(Some(base), Some(&head)).expect("a table to apply");
+        assert_eq!(lb.adopted, vec!["PM009".to_owned()]);
+        assert_eq!((lb.base_keys, lb.adopted_keys), (1, 2));
+        assert!(
+            lb.table.covers_key("PM009", &"c".repeat(64)),
+            "adopted key honoured"
+        );
+        assert!(
+            !lb.table.covers_key("DOC001", &"b".repeat(64)),
+            "grown key ignored"
+        );
+        assert_eq!(
+            lb.table.rules["DOC001"].ticket, "~T1",
+            "the base table is kept as is"
+        );
+    }
+
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // frob:tests crates/frob-land/src/baseline_prune.rs::combine
+    #[test]
+    fn land_applies_a_branch_adopted_table_when_the_base_has_no_baseline() {
+        assert_eq!(combine(None, None), None);
+        let head = table("PM009", &['c'], "~T2");
+        let lb = combine(None, Some(&head)).expect("the adopted table");
+        assert_eq!((lb.base_keys, lb.adopted_keys), (0, 1));
+        let usage = lb.usage("main", 1);
+        assert_eq!(usage.adopted, vec!["PM009".to_owned()]);
+        assert!(
+            usage
+                .describe()
+                .contains("PM009 adopted on this ticket branch")
+        );
+        let empty_base = combine(Some(gob_rules::Baseline::default()), None).expect("kept");
+        assert!(empty_base.adopted.is_empty());
+    }
+
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // frob:tests crates/frob-land/src/baseline_prune.rs::branch_baseline
+    #[test]
+    fn a_branch_baseline_that_does_not_parse_refuses_land_never_reads_as_empty() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        assert_eq!(branch_baseline(dir.path()).expect("absent"), None);
+        std::fs::write(dir.path().join(BASELINE_FILE), "<<<<<<< ours\n").expect("write");
+        let err = branch_baseline(dir.path()).expect_err("refused");
+        assert!(err.to_string().contains(CODE_BASELINE), "{err}");
+        std::fs::write(
+            dir.path().join(BASELINE_FILE),
+            table("PM009", &['c'], "~T2").render(),
+        )
+        .expect("write");
+        assert!(branch_baseline(dir.path()).expect("read").is_some());
+    }
+
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // frob:tests crates/frob-land/src/baseline_prune.rs::land_baseline
+    #[test]
+    fn land_baseline_refuses_a_base_that_does_not_resolve() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        let err = land_baseline(&repo, dir.path(), "refs/heads/nope").expect_err("refused");
         assert!(err.to_string().contains(CODE_BASELINE), "{err}");
     }
 

@@ -203,6 +203,7 @@ impl Command for Land {
         })
     }
 
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
     fn run(&self, ctx: &Context) -> Outcome<LandReport> {
         let mut opts = self.opts.clone();
         opts.dry_run = ctx.dry_run;
@@ -239,12 +240,12 @@ impl Command for Land {
         ));
         warnings.extend(finding_warnings("resolved finding", &out.resolved));
         // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
-        warnings.extend(out.baseline.iter().map(|u| {
-            format!(
-                "baseline: applied the {} key(s) of frob-baseline.toml on {}, muting {} head finding(s)",
-                u.keys, u.from, u.muted
-            )
-        }));
+        // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+        warnings.extend(
+            out.baseline
+                .iter()
+                .map(|u| format!("baseline: {}", u.describe())),
+        );
         let timed = self.timing.then(|| timing_rows(&out));
         let report = LandReport::One(out);
         let rows = timed.unwrap_or_else(|| crate::land_view::land_rows(&report));

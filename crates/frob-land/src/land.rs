@@ -1364,6 +1364,7 @@ fn tool_offload_requested() -> bool {
 /// has. Blocking findings already on the base are returned as pre-existing,
 /// base findings that are gone as resolved.
 // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
 fn verify_check(
     wt: &Repo,
     wt_path: &Path,
@@ -1411,18 +1412,16 @@ fn verify_check(
     let base_oid = wt.rev_parse(&base_ref(base))?.to_string();
     let mut base_set = ratchet::base_findings(wt, wt_path, &base_oid, ledger.config())?;
     // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
-    // The BASE TIP's baseline mutes head findings the way `frob check` does; a table the branch
-    // adds or grows is never read, so a branch cannot baseline away its own findings.
-    let base_baseline = crate::baseline_prune::base_tip_baseline(wt, &base_oid)?;
-    let baseline_use = base_baseline.as_ref().map(|b| {
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // The base tip's baseline, plus each table the branch adopted, mutes head findings the way
+    // `frob check --ticket` does; keys a branch adds to a base table are never read (BASE001).
+    let land_baseline = crate::baseline_prune::land_baseline(wt, wt_path, &base_oid)?;
+    let baseline_use = land_baseline.as_ref().map(|lb| {
+        let b = &lb.table;
         let muted = crate::baseline_prune::mute_report(b, &mut head);
         crate::baseline_prune::mute_report(b, &mut scoped);
         crate::baseline_prune::mute_notes(b, &mut base_set);
-        ratchet::BaselineUse {
-            from: base.to_owned(),
-            keys: b.key_count(),
-            muted,
-        }
+        lb.usage(base, muted)
     });
     record(&mut stages, "base-findings", timer.elapsed());
     tracing::info!(?stages, "land check stage timings");
@@ -1455,8 +1454,8 @@ fn verify_check(
         // A tool stage failure may be flaky: rerun once and report a pass as retryable.
         tracing::info!("land check red on tool stages only; rerunning once to detect a flake");
         let mut rerun = frob_check::run_with_cone(wt_path, &options(Some(handle)))?.0;
-        if let Some(b) = &base_baseline {
-            crate::baseline_prune::mute_report(b, &mut rerun);
+        if let Some(lb) = &land_baseline {
+            crate::baseline_prune::mute_report(&lb.table, &mut rerun);
         }
         let again = ratchet::verdict(&rerun, &head, &base_set);
         if again.new.is_empty() {
@@ -1594,27 +1593,18 @@ fn record_recheck(
     *cone = r.cone;
 }
 
-/// What to add to a red refusal about baselines: the base tip's baseline land applied, and that a branch's own is not honoured.
+/// What to add to a red refusal about baselines: the keys land applied (base tip and branch-adopted tables), and what it never honours.
 // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
 fn baseline_hint(has_baseline: bool, used: Option<&ratchet::BaselineUse>, base: &str) -> String {
     let mut hint = String::new();
     if let Some(u) = used {
-        write!(
-            hint,
-            "; baseline: applied the {} key(s) of frob-baseline.toml on {} (muted {} finding(s))",
-            u.keys, u.from, u.muted
-        )
-        .ok();
+        write!(hint, "; baseline: {}", u.describe()).ok();
     }
     if has_baseline {
-        let scope = if used.is_some() {
-            "keys this branch adds to its own frob-baseline.toml are not honoured"
-        } else {
-            "the frob-baseline.toml on this branch is not honoured because the base has none"
-        };
         write!(
             hint,
-            "; note: land honours only the baseline on {base}, so {scope} (a branch cannot baseline its own findings away; frob check --ticket honours the branch file, land does not); adopt the baseline on {base} first, or fix the findings; `frob dismiss` does not unblock land"
+            "; note: land honours the baseline on {base} and each table this branch adopts with `frob baseline adopt`, but never keys this branch adds to a table {base} already has (BASE001); fix the findings or adopt a new table; `frob dismiss` does not unblock land"
         )
         .ok();
     }
@@ -2792,26 +2782,34 @@ mod tests {
     }
 
     // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
     // frob:tests crates/frob-land/src/land.rs::baseline_hint
+    // frob:tests crates/frob-land/src/ratchet.rs::BaselineUse.describe
     #[test]
-    fn a_branch_baseline_is_named_as_ignored_by_land_with_the_remedy() {
+    fn a_red_refusal_names_the_baseline_land_applied_and_what_it_never_honours() {
         assert_eq!(baseline_hint(false, None, "main"), "");
         let hint = baseline_hint(true, None, "main");
-        assert!(hint.contains("not honoured because the base has none"));
-        assert!(hint.contains("adopt the baseline on main first, or fix the findings"));
+        assert!(hint.contains("each table this branch adopts with `frob baseline adopt`"));
+        assert!(hint.contains("never keys this branch adds to a table main already has (BASE001)"));
         assert!(hint.contains("`frob dismiss` does not unblock land"));
-        let used = ratchet::BaselineUse {
+        let mut used = ratchet::BaselineUse {
             from: "main".to_owned(),
             keys: 20,
             muted: 3,
+            adopted: Vec::new(),
+            adopted_keys: 0,
         };
         let hint = baseline_hint(true, Some(&used), "main");
-        assert!(hint.contains("applied the 20 key(s) of frob-baseline.toml on main (muted 3"));
-        assert!(
-            hint.contains("keys this branch adds to its own frob-baseline.toml are not honoured")
-        );
+        assert!(hint.contains("applied the 20 key(s) of frob-baseline.toml on main, muting 3"));
         let only_base = baseline_hint(false, Some(&used), "main");
         assert!(only_base.contains("applied the 20 key(s)") && !only_base.contains("note:"));
+        used.adopted = vec!["DOC001".to_owned()];
+        used.adopted_keys = 2;
+        let hint = baseline_hint(true, Some(&used), "main");
+        assert!(
+            hint.contains("and the 2 key(s) of the table(s) DOC001 adopted on this ticket branch"),
+            "{hint}"
+        );
     }
 
     fn note(rule: &str, message: &str) -> ratchet::FindingNote {

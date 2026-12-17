@@ -1714,18 +1714,55 @@ fn a_baseline_on_the_base_tip_mutes_head_findings_and_the_output_says_so() {
     assert_eq!((used.from.as_str(), used.keys, used.muted), ("main", 1, 1));
 }
 
-// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
 // frob:tests crates/frob-land/src/land.rs::verify_check
 #[test]
-fn a_baseline_only_the_branch_adds_is_not_honoured() {
+fn a_table_the_branch_adopts_is_honoured_by_land_and_the_output_says_so() {
     if !git_available() {
         return;
     }
     let fx = Fixture::new();
-    let s = fx.start("Add a marked file and baseline it", &["src/**"]);
+    let s = fx.start(
+        "Add a marked file and baseline it",
+        &["src/**", "frob-baseline.toml"],
+    );
     Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
     let key = todo_key(&s.wt, "src/new.rs");
-    Fixture::commit_in(&s.wt, "frob-baseline.toml", &todo_baseline(&key));
+    let text = todo_baseline(&key).replace("~T1", &s.id.to_string());
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", &text);
+    Fixture::evidence(&s, "src/new.rs");
+
+    let out = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect("a table adopted on the ticket branch is honoured, like frob check --ticket");
+    assert!(out.closed);
+    let used = out.baseline.expect("the baseline used is reported");
+    assert_eq!(used.adopted, vec!["TODO001".to_owned()]);
+    assert_eq!((used.keys, used.adopted_keys, used.muted), (0, 1, 1));
+    assert!(used.describe().contains("adopted on this ticket branch"));
+}
+
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+// frob:tests crates/frob-land/src/land.rs::verify_check
+#[test]
+fn keys_a_branch_adds_to_a_base_table_are_not_honoured_by_land() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    commit_on_main(&fx, "src/old.rs", &marked(""));
+    let probe = fx.start("Read the base finding key", &["src/**"]);
+    let old = todo_key(&probe.wt, "src/old.rs");
+    commit_on_main(&fx, "frob-baseline.toml", &todo_baseline(&old));
+    let s = fx.start("Add a marked file", &["src/**", "frob-baseline.toml"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    let new = todo_key(&s.wt, "src/new.rs");
+    let grown =
+        todo_baseline(&old).replace(&format!("[\"{old}\"]"), &format!("[\"{new}\", \"{old}\"]"));
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", &grown);
     Fixture::evidence(&s, "src/new.rs");
     let before = fx.main_tip();
 
@@ -1734,11 +1771,13 @@ fn a_baseline_only_the_branch_adds_is_not_honoured() {
         &Fixture::opts(&s),
         &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
     )
-    .expect_err("a branch cannot baseline its own finding away");
+    .expect_err("a branch cannot grow a base table to hide its own finding");
     let msg = refusal(&err).message.clone();
     assert_eq!(refusal(&err).code, "E-LAND-CHECK-RED");
     assert!(msg.contains("TODO001 src/new.rs"), "{msg}");
-    assert!(msg.contains("the base has none"), "{msg}");
+    assert!(!msg.contains("SCOPE001"), "{msg}");
+    assert!(!msg.contains("adopted on this ticket branch"), "{msg}");
+    assert!(msg.contains("(BASE001)"), "{msg}");
     assert_eq!(fx.main_tip(), before, "base did not move");
 }
 

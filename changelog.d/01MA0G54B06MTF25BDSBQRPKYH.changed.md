@@ -1,0 +1,1 @@
+frob land now honours a frob-baseline.toml table adopted on the ticket branch (a table the base tip lacks), like frob check --ticket, and its output names the adopted tables and their keys; keys a branch adds to a table the base already has are still not honoured, and a branch baseline that cannot be read refuses the land with E-LAND-BASELINE.

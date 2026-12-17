@@ -870,8 +870,13 @@ same prune through `frob_check::baseline_prune::prune_file`, only on a full
 unscoped run (never with `--only` or `--ticket`). `frob land` prunes on the
 merge tree after the base is merged and the full head check has run
 (`frob_land::baseline_prune`), and commits the shrunken file; a baseline
-file that cannot be read fails the land with `E-LAND-BASELINE`. The
-`baselined` section of the check envelope and the `frob migrate` hook
+file that cannot be read fails the land with `E-LAND-BASELINE`. Before
+the ratchet, `frob land` mutes head findings with the base tip's file plus
+every table the ticket branch adopted (a table absent at the base tip, the
+`adopt` event), as `frob check --ticket` does (~BQRPKYH); a base table is
+applied as the base lists it, so keys or a ticket a branch adds to it are
+never honoured (BASE001 fails them). The land output names the adopted
+tables and their keys. The `baselined` section of the check envelope and the `frob migrate` hook
 (`migrate_cmd.rs`, ratchet lock to baseline) are in place too.
 
 **6.1.2b Product adoption (~BZF44PC).** `grimble check` and `crunk check`

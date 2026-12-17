@@ -40,16 +40,46 @@ pub struct FindingNote {
     pub message: String,
 }
 
-/// The base tip's baseline as land applied it to the head findings.
+/// The baseline land applied to the head findings: the base tip's, plus the tables the ticket branch adopted.
 // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct BaselineUse {
-    /// The ref the baseline was read from.
+    /// The ref the base tip's baseline was read from.
     pub from: String,
-    /// Keys the baseline lists, over every rule.
+    /// Keys the base tip's baseline lists, over every rule.
     pub keys: usize,
-    /// Head findings those keys muted.
+    /// Head findings the applied keys (base and adopted) muted.
     pub muted: usize,
+    /// Rules whose table the ticket branch adopted (absent at the base tip) and land honoured.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adopted: Vec<String>,
+    /// Keys those adopted tables list.
+    #[serde(default)]
+    pub adopted_keys: usize,
+}
+
+impl BaselineUse {
+    /// One sentence naming the keys applied, the branch-adopted tables among them and what they muted.
+    // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    pub fn describe(&self) -> String {
+        use std::fmt::Write as _;
+        let mut line = format!(
+            "applied the {} key(s) of frob-baseline.toml on {}",
+            self.keys, self.from
+        );
+        if !self.adopted.is_empty() {
+            write!(
+                line,
+                " and the {} key(s) of the table(s) {} adopted on this ticket branch",
+                self.adopted_keys,
+                self.adopted.join(", ")
+            )
+            .ok();
+        }
+        write!(line, ", muting {} head finding(s)", self.muted).ok();
+        line
+    }
 }
 
 /// The finding fingerprints of one commit, as cached.
