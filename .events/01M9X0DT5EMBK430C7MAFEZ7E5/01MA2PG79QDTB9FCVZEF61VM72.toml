@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Superseded by the v2 design: proof rungs and verified_by manual were removed by evidence-strength.md / vmodel-v2 slice 4a (ticket 01MA0DKBJ3MGMA3NF5RFN7S63N, commit 9a640eb); duplicate of that ticket. Closed in the E0 backlog hygiene pass."
+at = "2026-12-17T19:08:42Z"
+actor = "lognd"
+rev = 1
