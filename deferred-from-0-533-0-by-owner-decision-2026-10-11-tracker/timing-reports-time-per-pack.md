@@ -8,14 +8,10 @@ points = 2
 parent = "01M3ZX76SB6GRNSW6AVFRFVJVQ"
 reporter = "lognd"
 created = "2026-10-03T03:34:31Z"
-updated = "2026-12-17T19:06:50Z"
+updated = "2026-12-17T19:06:52Z"
 idempotency_key = "m2-packs-timing"
 labels = ["milestone:2", "area:packs", "no-story"]
 scope = ["crates/gob-log/src/**", "crates/gob-check/src/pipeline.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX7FKFSHB8KZM2N4CNF0P9"
 
 [[acceptance]]
 text = "Given a run with std and one plugin pack, when `--timing` is set, then the span tree has one entry per pack with its rule time"
