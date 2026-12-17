@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 33c72ded44 (docs(grimble): DUP004 is a required Unresolved when the repo has no function to examine (t). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:58:34Z"
+actor = "lognd"
+rev = 1
