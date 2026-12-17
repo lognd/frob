@@ -2,7 +2,8 @@
 id = "01M6607PNADTX05EN95DD646KD"
 title = "CAP: open modes for non-Python/Rust languages"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
