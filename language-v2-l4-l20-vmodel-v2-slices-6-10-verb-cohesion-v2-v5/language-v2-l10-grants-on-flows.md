@@ -15,6 +15,10 @@ idempotency_key = "e0-slice-L10"
 kind = "blocked-by"
 target = "01MA2PV2Y2V9H62AHATBXQZN6Z"
 
+[[links]]
+kind = "blocked-by"
+target = "01MA2PV6R9PV9M98M2T090RBRY"
+
 [[acceptance]]
 text = "CO 10 table rows 2, 6, 9"
 bound = false
