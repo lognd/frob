@@ -14,9 +14,10 @@
 use std::collections::BTreeMap;
 
 use frob_ledger::event::EventBody;
+use frob_ledger::guards::{CloseGuard, default_close_guards};
 use frob_ledger::index::ListFilter;
-use frob_ledger::model::{Category, Outcome};
-use frob_ledger::{Ledger, TicketId};
+use frob_ledger::model::{Category, CommentSubtype, Outcome};
+use frob_ledger::{Ledger, LedgerError, TicketId};
 
 use crate::error::LandError;
 use crate::events::{LandEvent, append_land};
@@ -189,16 +190,17 @@ fn parse_trailer_log(text: &str) -> BTreeMap<String, String> {
     found
 }
 
-/// Record a `land` event and close every in-progress ticket whose `Frob-Ticket` trailer (or, lacking one, whose branch's patch) appears on `base_ref`'s history; returns what was recorded.
+/// Record a `land` event and close every open ticket (triage, todo or in-progress) that a commit on `base_ref` names by `Frob-Ticket` trailer, `ticket <ULID>` in its message or an added `changelog.d` fragment, or (lacking those) whose branch's patch appears there; returns what was closed.
 ///
 /// `base` is the short base branch name (for the recorded `base_ref`); a
 /// `base_ref` that does not resolve yields nothing. Idempotent: a ticket
-/// already done is skipped.
+/// already done is skipped. The close runs the same guards as `ticket close`;
+/// a ticket they refuse stays open and gets one comment saying why.
 ///
 /// # Errors
 ///
 /// Ledger and git failures.
-// frob:ticket 01M5CW0609NX9MJ45G2R4CQE0R
+// frob:ticket 01MA2P3J5F357YRGMZ9638TWC6
 pub fn record_host_lands(
     ledger: &Ledger,
     base: &str,
@@ -209,14 +211,18 @@ pub fn record_host_lands(
         tracing::info!(base_ref, "no base ref to scan for host lands");
         return Ok(Vec::new());
     }
-    let pending = ledger.list(&ListFilter {
-        category: Some(Category::InProgress),
-        ..ListFilter::default()
-    })?;
+    let mut pending = Vec::new();
+    for category in [Category::InProgress, Category::Todo, Category::Triage] {
+        pending.extend(ledger.list(&ListFilter {
+            category: Some(category),
+            ..ListFilter::default()
+        })?);
+    }
     if pending.is_empty() {
         return Ok(Vec::new());
     }
-    let by_ulid = trailer_commits(repo, base_ref)?;
+    let mut by_ulid = crate::named::scan(repo, base_ref)?;
+    by_ulid.extend(trailer_commits(repo, base_ref)?);
     let mut recorded = Vec::new();
     for s in pending {
         if let Some(land) = record_one(ledger, base, base_ref, &by_ulid, &s)? {
@@ -226,7 +232,44 @@ pub fn record_host_lands(
     Ok(recorded)
 }
 
-/// Record one in-progress ticket as landed when a host merge commit matches it.
+/// The close guards `ticket close` applies, with the evidence and done guards built for ticket `id`.
+// frob:ticket 01MA2P3J5F357YRGMZ9638TWC6
+fn guarded_close(
+    ledger: &Ledger,
+    id: TicketId,
+    reason: String,
+) -> Result<frob_ledger::Applied, LandError> {
+    let clock: std::sync::Arc<dyn gob_time::Clock> = std::sync::Arc::new(gob_time::SystemClock);
+    let ws = frob_evidence::Workspace::open_repo(ledger.repo().clone(), clock)?;
+    let evidence = frob_evidence::EvidenceGuard::for_ticket(ledger, &ws.store, id)?;
+    let done = frob_evidence::DoneGuard::for_ticket(ledger, id, &ws.root)?;
+    let design = frob_ledger::design::DesignBoundGuard::new(&ws.root);
+    let defaults = default_close_guards();
+    let mut guards: Vec<&dyn CloseGuard> = defaults.iter().map(|g| &**g).collect();
+    guards.extend([&evidence as &dyn CloseGuard, &done, &design]);
+    Ok(ledger.close(id, Some(Outcome::Done), Some(reason), &guards)?)
+}
+
+/// Leave one comment on `id` saying why the landed ticket stayed open, unless the same landing was already explained.
+// frob:ticket 01MA2P3J5F357YRGMZ9638TWC6
+fn explain_refusal(
+    ledger: &Ledger,
+    id: TicketId,
+    commit: &str,
+    why: &str,
+) -> Result<(), LandError> {
+    let marker = format!("host-land: landed at {commit} but not closed");
+    let explained = ledger.events(id)?.iter().any(|e| match &e.body {
+        EventBody::Comment(c) => c.body.starts_with(&marker),
+        _ => false,
+    });
+    if !explained {
+        ledger.comment(id, CommentSubtype::Note, &format!("{marker}: {why}"))?;
+    }
+    Ok(())
+}
+
+/// Record one open ticket as landed when a host merge commit names it, then close it through the guards.
 fn record_one(
     ledger: &Ledger,
     base: &str,
@@ -262,12 +305,16 @@ fn record_one(
             },
         )?;
     }
-    ledger.close(
-        s.id,
-        Some(Outcome::Done),
-        Some(format!("merged on the host (squash or rebase) at {commit}")),
-        &[],
-    )?;
+    let reason = format!("landed on the base (named by a commit, trailer or fragment) at {commit}");
+    match guarded_close(ledger, s.id, reason) {
+        Ok(_) => {}
+        Err(LandError::Ledger(e @ LedgerError::GuardRefused { .. })) => {
+            tracing::info!(ticket = %s.id, error = %e, "landed ticket left open by a close guard");
+            explain_refusal(ledger, s.id, commit, &e.to_string())?;
+            return Ok(None);
+        }
+        Err(e) => return Err(e),
+    }
     tracing::info!(ticket = %s.id, handle = %handle, commit = %commit, "recorded a hosting-side land");
     Ok(Some(HostLand {
         id: s.id,

@@ -23,6 +23,7 @@ pub mod land;
 mod land_view;
 pub mod lock;
 mod lockfile;
+pub mod named;
 pub mod plan;
 mod ratchet;
 pub mod relaunch;

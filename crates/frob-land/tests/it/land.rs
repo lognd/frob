@@ -3610,6 +3610,7 @@ fn relaunch_refuses_an_unlanded_ticket_and_is_a_no_op_when_origin_has_the_land()
     assert!(out.already);
 }
 
+// frob:ticket 01MA2P3J5F357YRGMZ9638TWC6
 // frob:tests crates/frob-land/src/hostland.rs::record_host_lands
 #[test]
 fn a_hosting_side_squash_with_the_ticket_trailer_is_recorded_as_a_land_and_closes_the_ticket() {
@@ -3617,7 +3618,9 @@ fn a_hosting_side_squash_with_the_ticket_trailer_is_recorded_as_a_land_and_close
         return;
     }
     let fx = Fixture::new();
-    let s = fx.start("hosted", &["src/**"]);
+    let s = fx.start_typed("hosted", TicketType::Docs, &["src/**"], &[]);
+    Fixture::commit_in(&s.wt, "src/h.rs", "fn h() {}\n");
+    Fixture::evidence(&s, "src/h.rs");
     let ledger = fx.ledger();
     let none = frob_land::hostland::record_host_lands(&ledger, "main", MAIN).expect("scan");
     assert!(none.is_empty(), "no trailer yet: {none:?}");
@@ -3643,6 +3646,53 @@ fn a_hosting_side_squash_with_the_ticket_trailer_is_recorded_as_a_land_and_close
     assert!(again.is_empty(), "a done ticket is not recorded twice");
 }
 
+// frob:ticket 01MA2P3J5F357YRGMZ9638TWC6
+// frob:tests record_host_lands
+#[test]
+fn a_landed_todo_ticket_named_in_a_subject_is_closed_and_a_guarded_one_gets_one_comment() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let ledger = fx.ledger();
+    let todo = |title: &str, ty: TicketType| {
+        let mut req = NewTicket::new(title, ty);
+        req.acceptance = Vec::new();
+        ledger.new_ticket(req).expect("new").ticket.front.id
+    };
+    let closable = todo("never leased", TicketType::Docs);
+    let guarded = todo("needs criteria", TicketType::Task);
+    for id in [closable, guarded] {
+        git(
+            &fx.root,
+            &[
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                &format!("do the thing (ticket {id})"),
+            ],
+        );
+    }
+    let found = frob_land::hostland::record_host_lands(&ledger, "main", MAIN).expect("record");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].id, closable);
+    let cat = |id| ledger.show(id).expect("show").summary.category;
+    assert_eq!(cat(closable), Category::Done);
+    assert_eq!(cat(guarded), Category::Todo, "a guard refused the close");
+    let notes = |id| {
+        ledger
+            .events(id)
+            .expect("events")
+            .iter()
+            .filter(|e| matches!(e.body, frob_ledger::event::EventBody::Comment(_)))
+            .count()
+    };
+    assert_eq!(notes(guarded), 1);
+    frob_land::hostland::record_host_lands(&ledger, "main", MAIN).expect("again");
+    assert_eq!(notes(guarded), 1, "the refusal is explained once");
+}
+
 // frob:ticket 01M5DT8FKY9HJW3R9Q4CZB283M
 // frob:tests record_host_lands
 #[test]
@@ -3651,9 +3701,10 @@ fn a_hosting_side_squash_without_a_trailer_is_matched_by_patch_id() {
         return;
     }
     let fx = Fixture::new();
-    let s = fx.start("hosted by patch", &["src/**"]);
+    let s = fx.start_typed("hosted by patch", TicketType::Docs, &["src/**"], &[]);
     let ledger = fx.ledger();
     Fixture::commit_in(&s.wt, "src/a.txt", "one\n");
+    Fixture::evidence(&s, "src/a.txt");
     let none = frob_land::hostland::record_host_lands(&ledger, "main", MAIN).expect("scan");
     assert!(none.is_empty(), "branch not merged yet: {none:?}");
     // The host squashes the same change onto main with no trailer.
