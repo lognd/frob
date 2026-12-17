@@ -2,8 +2,12 @@
 // frob:ticket 01MA2TQ46M03BZSRYP9HGEKVVD
 
 use gob_check::CheckReport;
+use gob_check::{FidelityReport, Stats, Timing};
+use gob_diagnostics::UnresolvedPolicy;
 use gob_product::baseline_cmd::{adopt, adopt_text, prune};
 use gob_rules::{Finding, RuleId, Severity};
+use gob_text::FileInterner;
+use std::collections::{BTreeMap, HashMap};
 
 fn rule() -> RuleId {
     "PM009".parse().unwrap()
@@ -14,19 +18,19 @@ fn report_in(_root: &std::path::Path) -> CheckReport {
     CheckReport {
         findings: Vec::new(),
         suppressed: Vec::new(),
-        files: Default::default(),
-        digests: Default::default(),
-        timing: Default::default(),
-        stats: Default::default(),
+        files: FileInterner::default(),
+        digests: HashMap::default(),
+        timing: Timing::default(),
+        stats: Stats::default(),
         fix: None,
         warnings: Vec::new(),
         scope: None,
         fail_on: gob_check::FailOn::Error,
-        fail_on_unresolved: Default::default(),
-        subjects_examined: Default::default(),
-        fidelity: Default::default(),
-        fix_blocked: Default::default(),
-        namespaces: Default::default(),
+        fail_on_unresolved: UnresolvedPolicy::default(),
+        subjects_examined: BTreeMap::default(),
+        fidelity: FidelityReport::default(),
+        fix_blocked: BTreeMap::default(),
+        namespaces: HashMap::default(),
         siblings: Vec::new(),
         precision_history: None,
     }
