@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 2f2735c7ae (fix(grimble): SYS004 names the producer/consumer remedy, MDL019 says use not include, grim). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:29Z"
+actor = "lognd"
+rev = 1

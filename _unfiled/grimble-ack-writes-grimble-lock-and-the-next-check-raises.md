@@ -2,7 +2,8 @@
 id = "01M9ME7N01YXMFCE45H9C6GW9Z"
 title = "grimble ack writes grimble.lock and the next check raises SYS001 unowned file for it"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
