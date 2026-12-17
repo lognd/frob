@@ -2,7 +2,8 @@
 id = "01MA2YSG03XEBF6DVMTN1K6439"
 title = "Owner decision: grimble language v3 decision table (arm-first evidence spelling, step body = impl, terminal/path evidence, composition, never uses, goal clauses, on_fault, assumed, channel)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
