@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T20:39:46Z"
-updated = "2026-12-12T20:39:56Z"
+updated = "2026-12-17T18:58:42Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Docs headers render as one compact blockquote line; the parser reads both plain and blockquote forms; DOC003, docs index and author guidance updated"
