@@ -2,7 +2,8 @@
 id = "01MA2F1V97T4VZ1C1FVV57PKD3"
 title = "grimble fmt: canonical top-down order of declarations (V order, derived depth) and intra-block layout"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
