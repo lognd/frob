@@ -8,8 +8,12 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:07Z"
-updated = "2026-12-17T19:15:07Z"
+updated = "2026-12-17T19:15:35Z"
 idempotency_key = "e0-slice-T12"
+
+[[links]]
+kind = "blocked-by"
+target = "01MA2PVS45176FH79SPN64H6B6"
 
 [[acceptance]]
 text = "Fire and clean fixtures for the rule (mdtest)"
