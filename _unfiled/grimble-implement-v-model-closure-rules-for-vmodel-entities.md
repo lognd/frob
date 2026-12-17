@@ -7,8 +7,8 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-11-15T05:14:13Z"
-updated = "2026-11-15T05:15:11Z"
-labels = ["no-story"]
+updated = "2026-12-17T19:08:26Z"
+labels = ["no-story", "no-criteria"]
 +++
 
 Audit2 H4; untested requirement and ref to missing file are silent. See ~/projects/frob-audit2-grimble.md section H4 for evidence and remedy.
