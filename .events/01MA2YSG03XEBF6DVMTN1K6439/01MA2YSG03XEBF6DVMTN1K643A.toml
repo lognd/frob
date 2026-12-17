@@ -1,0 +1,13 @@
+kind = "create"
+title = "Owner decision: grimble language v3 decision table (arm-first evidence spelling, step body = impl, terminal/path evidence, composition, never uses, goal clauses, on_fault, assumed, channel)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
+labels = ["blocked-on-owner"]
+acceptance = ["A decision comment exists for each of: arm-first 'ok verified_by', step body = impl, terminal/path evidence, composition, never uses, goal clauses (bound, survives, critical, approval), on_fault rename, assumed, channel", "Slice tickets are unblocked, re-scoped or dropped to match"]
+body = "Record the owner's answer for each row of docs/design/grimble/language-v3-exploration.md section 11 as a decision comment on this ticket."
+at = "2026-12-17T21:33:34Z"
+actor = "lognd"
+rev = 1
