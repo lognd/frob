@@ -2,7 +2,8 @@
 id = "01M7ET17VE8N9DWM3GRD85X27N"
 title = "grimble: implement V-model closure rules for vmodel entities"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 reporter = "lognd"
