@@ -35,10 +35,8 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Ghost";
@@ -63,10 +61,8 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Doc";

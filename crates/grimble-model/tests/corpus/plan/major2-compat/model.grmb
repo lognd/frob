@@ -11,6 +11,6 @@ node system : trusted {
   owns "a/**";
 }
 
-flow step : system -> page {
-  label Internal;
+flow step : system writes page {
+  sends Internal;
 }

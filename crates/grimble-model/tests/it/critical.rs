@@ -43,7 +43,7 @@ fn critical_is_refused_on_a_step_and_an_actor() {
 // frob:tests crates/grimble-model/src/check.rs::allowed
 #[test]
 fn critical_is_an_entity_clause_of_artifact_claim_flow_and_contract_only() {
-    let ok = "node a : trusted {\n  owns \"src/**\";\n}\nnode b : trusted {\n  owns \"lib/**\";\n}\ncontract c {\n  critical;\n}\nflow f : a -> b {\n  label Pii;\n  contract c;\n  critical;\n}\nclaim k {\n  noflow b -> a;\n  critical;\n}\nartifact r : requirements {\n  ref \"docs/a.md#r\";\n  critical;\n}\n";
+    let ok = "node a : trusted {\n  owns \"src/**\";\n}\nnode b : trusted {\n  owns \"lib/**\";\n}\ncontract c {\n  critical;\n}\nflow f : a writes b {\n  sends Pii contract c;\n  \n  critical;\n}\nclaim k {\n  never b flows to a;\n  critical;\n}\nartifact r : requirements {\n  ref \"docs/a.md#r\";\n  critical;\n}\n";
     let found: Vec<_> = mdl(ok)
         .into_iter()
         .filter(|(_, m)| m.contains("critical"))
@@ -60,7 +60,7 @@ fn critical_is_an_entity_clause_of_artifact_claim_flow_and_contract_only() {
 // frob:tests crates/grimble-model/src/fmt/plan.rs::pclause_text
 #[test]
 fn critical_is_a_fixed_point_of_fmt() {
-    let src = format!("{HEAD}{PLANNING}claim k {{\n  noflow a -> b;\n  critical;\n}}\n");
+    let src = format!("{HEAD}{PLANNING}claim k {{\n  never a flows to b;\n  critical;\n}}\n");
     let once = format_file(&parse_file("m.grmb", src.as_bytes())).expect("formats");
     assert_eq!(once.matches("critical;").count(), 5, "{once}");
     assert_eq!(

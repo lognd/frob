@@ -20,7 +20,7 @@ fn flow_findings(body: &str) -> Vec<(String, String)> {
 fn secret_flow_into_public_node_is_a_label_closure_finding() {
     let got = flow_findings(
         "node a : trusted {\n}\nnode b : trusted {\n  clearance Public;\n}\n\
-         flow f2 : a -> b {\n  label Secret;\n  rate 1 req/s;\n}\n",
+         flow f2 : a writes b {\n  sends Secret;\n  rate 1 req/s;\n}\n",
     );
     assert!(
         got.iter().any(|(r, m)| r == "FLOW001" && m.contains("f2")),
@@ -32,7 +32,7 @@ fn secret_flow_into_public_node_is_a_label_closure_finding() {
 #[test]
 fn foreign_to_trusted_without_boundary_or_rate_is_flagged() {
     let got = flow_findings(
-        "node a : foreign {\n}\nnode b : trusted {\n}\nflow f1 : a -> b {\n  label Public;\n}\n",
+        "node a : foreign {\n}\nnode b : trusted {\n}\nflow f1 : a writes b {\n  sends Public;\n}\n",
     );
     assert!(
         got.iter().any(|(r, m)| r == "FLOW002" && m.contains("f1")),
@@ -49,7 +49,7 @@ fn foreign_to_trusted_without_boundary_or_rate_is_flagged() {
 fn boundary_and_rate_clear_the_findings() {
     let got = flow_findings(
         "node a : foreign {\n}\nnode b : trusted {\n  clearance Public;\n}\n\
-         flow f1 : a -> b {\n  label Public;\n  rate 10 req/s;\n}\n\
+         flow f1 : a writes b {\n  sends Public;\n  rate 10 req/s;\n}\n\
          /// checked\n\
          boundary b1 endorse f1 : foreign -> trusted;\n",
     );
@@ -93,7 +93,7 @@ fn a_node_with_clearance_is_not_an_mdl008_error() {
 fn a_flow_into_a_node_without_clearance_fails_closed_as_flow001() {
     let got = flow_findings(
         "node a : trusted {\n  clearance Secret;\n}\nnode b : trusted {\n}\n\
-         flow f3 : a -> b {\n  label Internal;\n}\n",
+         flow f3 : a writes b {\n  sends Internal;\n}\n",
     );
     assert!(
         got.iter().any(|(r, m)| r == "FLOW001" && m.contains("f3")),

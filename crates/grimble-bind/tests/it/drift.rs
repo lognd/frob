@@ -1,5 +1,5 @@
 //! Lock-backed drift (binding.md 5, 6.6 to 6.8, 10): the `ack/*` and `identity/*` cases and the
-//! SYS006 to SYS008 truth tables, run over two-crate fixtures that are bound, acked and edited
+//! SYS007 and SYS008 truth tables, run over two-crate fixtures that are bound, acked and edited
 //! in a temporary repository (the lock holds real digests, so the cases are built, not stored).
 
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
@@ -20,10 +20,7 @@ node p : trusted { owns "p/**"; }
 node c : trusted { owns "c/**"; }
 node d : trusted { owns "design/**"; }
 
-flow f : p -> c {
-  producer "p/lib.rs::emit";
-  consumer "c/lib.rs::take";
-}
+flow f : p writes c { sends Public; }
 "#;
 
 const BIG: &str = "{ let mut total = x; for i in 0..x { total = total + i * 2; } if total > 10 { total - 1 } else { total + 1 } }";
@@ -137,7 +134,7 @@ fn drift(b: &Binding) -> Vec<String> {
     let mut v: Vec<String> = b
         .findings
         .iter()
-        .filter(|f| matches!(f.rule, "SYS006" | "SYS007" | "SYS008"))
+        .filter(|f| matches!(f.rule, "SYS007" | "SYS008"))
         .map(|f| match f.severity {
             Severity::Unresolved => format!(
                 "{} unresolved:{}",
@@ -161,69 +158,25 @@ fn message_of<'a>(b: &'a Binding, rule: &str) -> &'a str {
 
 fn acked_repo() -> Repo {
     let r = Repo::new();
-    let acked = r.ack(&["flow/f"], false, Some("initial")).unwrap();
-    assert_eq!(acked.len(), 3, "the flow and its two ends: {acked:?}");
+    let acked = r
+        .ack(&["p/lib.rs::emit", "c/lib.rs::take"], false, Some("initial"))
+        .unwrap();
+    assert_eq!(acked.len(), 2, "the two units: {acked:?}");
     r
 }
 
 // frob:tests crates/grimble-bind/src/drift.rs::evaluate
 #[test]
-fn ack_flow_records_both_ends_and_a_second_ack_is_a_no_op_and_clean() {
+fn ack_records_both_units_and_a_second_ack_is_a_no_op_and_clean() {
     let r = acked_repo();
     let lock = r.lock();
-    assert!(lock.flows.contains_key("flow/f"));
     assert!(lock.entries.contains_key("p/lib.rs::emit"));
     assert!(lock.entries.contains_key("c/lib.rs::take"));
     let b = r.bind();
     assert_eq!(drift(&b), Vec::<String>::new(), "{:#?}", b.findings);
-    assert_eq!(b.subjects["SYS006"], 1);
+    assert!(!b.subjects.contains_key("SYS006"), "a flow binds no code, so SYS006 has no subject");
     assert_eq!(b.subjects["SYS007"], 2);
-    assert!(r.ack(&["flow/f"], false, Some("why")).unwrap().is_empty());
-}
-
-// frob:tests crates/grimble-bind/src/drift.rs::evaluate
-#[test]
-fn rules_sys006_producer_contract_changed_names_flow_and_both_ends() {
-    let r = acked_repo();
-    r.write("p/lib.rs", &emit("u64"));
-    let b = r.bind();
-    assert_eq!(drift(&b), ["SYS006 error", "SYS007 error"]);
-    let m = message_of(&b, "SYS006");
-    for needle in [
-        "flow/f",
-        "p/lib.rs::emit",
-        "c/lib.rs::take",
-        "consumer",
-        "behind",
-    ] {
-        assert!(m.contains(needle), "`{needle}` missing from {m}");
-    }
-}
-
-// frob:tests crates/grimble-bind/src/drift.rs::evaluate
-#[test]
-fn rules_sys006_matrix_both_equal_one_behind_both_behind_and_ends_differ() {
-    // Equal and acked: clean (covered above). Consumer behind after the producer moved:
-    let r = acked_repo();
-    r.write("c/lib.rs", &format!("pub fn take(x: u64) -> u64 {BIG}\n"));
-    let b = r.bind();
-    assert!(drift(&b).contains(&"SYS006 error".to_owned()));
-    assert!(
-        message_of(&b, "SYS006").contains("producer"),
-        "{}",
-        message_of(&b, "SYS006")
-    );
-    // Both moved together: each is ahead of its ack, the ends agree, still skew from the ack.
-    r.write("p/lib.rs", &emit("u64"));
-    let b = r.bind();
-    let m = message_of(&b, "SYS006");
-    assert!(
-        m.contains("producer") && m.contains("consumer") && !m.contains("ends differ"),
-        "{m}"
-    );
-    // Re-acked at the new pair: clean again.
-    r.ack(&["flow/f"], false, Some("both moved")).unwrap();
-    assert_eq!(drift(&r.bind()), Vec::<String>::new());
+    assert!(r.ack(&["p/lib.rs::emit"], false, Some("why")).unwrap().is_empty());
 }
 
 // frob:tests crates/grimble-bind/src/drift.rs::evaluate
@@ -273,7 +226,6 @@ fn identity_body_rename_is_sys008_then_ack_rename_carries_the_entry() {
     let lock = r.lock();
     assert!(!lock.entries.contains_key("c/lib.rs::take"));
     assert_eq!(lock.renamed["c/lib.rs::take"], "c/lib.rs::receive");
-    assert_eq!(lock.flows["flow/f"].consumer.identity, "c/lib.rs::receive");
 }
 
 // frob:tests crates/grimble-bind/src/drift.rs::evaluate
@@ -360,13 +312,13 @@ fn rules_sys007_scheme_change_is_one_finding_per_entry_and_forces_reattest() {
         &text.replace("digest_scheme = 2", "digest_scheme = 1"),
     );
     let b = r.bind();
-    assert_eq!(drift(&b), ["SYS007 error", "SYS007 error", "SYS007 error"]);
+    assert_eq!(drift(&b), ["SYS007 error", "SYS007 error"]);
     assert!(message_of(&b, "SYS007").contains("kind scheme"));
     let err = r.ack(&["p/lib.rs::emit"], false, Some("why")).unwrap_err();
     assert!(
         matches!(
             err,
-            AckError::Plan(PlanError::MigrationRequired { entries: 3, .. })
+            AckError::Plan(PlanError::MigrationRequired { entries: 2, .. })
         ),
         "{err}"
     );
@@ -375,23 +327,11 @@ fn rules_sys007_scheme_change_is_one_finding_per_entry_and_forces_reattest() {
     assert_eq!(drift(&r.bind()), Vec::<String>::new());
 }
 
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 // frob:tests crates/grimble-bind/src/drift.rs::evaluate
 #[test]
-fn rules_sys006_unresolved_when_an_end_is_hidden_or_the_lock_is_unreadable() {
+fn an_unreadable_lock_is_unresolved_not_clean() {
     let r = acked_repo();
-    // The consumer end now points into a file no adapter folds: the row is a placeholder.
-    r.write(
-        "design/m.grmb",
-        &MODEL.replace("c/lib.rs::take", "c/data.bin::take"),
-    );
-    r.write("c/data.bin", "\0\0\0");
-    let b = r.bind();
-    let d = drift(&b);
-    assert!(
-        d.contains(&"SYS006 unresolved:unseen-remainder".to_owned()),
-        "{d:?}"
-    );
-    // An unreadable lock is Unresolved, not clean.
     r.write("grimble.lock", "version = ");
     let b = r.bind();
     assert!(drift(&b).contains(&"SYS007 unresolved:lock-unreadable".to_owned()));
@@ -407,72 +347,13 @@ fn rules_without_a_lock_have_no_subjects_so_must_measure_is_not_vacuous() {
     assert_eq!(drift(&b), Vec::<String>::new());
 }
 
-fn contract_model(versioning: &str) -> String {
-    format!(
-        "grimble = \"2\";\nmodule m;\nnode p : trusted {{ owns \"p/**\"; }}\nnode c : trusted {{ owns \"c/**\"; }}\nnode s : trusted {{ owns \"s/**\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n\
-         contract k {{ shape \"s/lib.rs::msg\"; {versioning} }}\n\
-         flow f : p -> c {{ contract k; producer \"p/lib.rs::emit\"; consumer \"c/lib.rs::take\"; }}\n"
-    )
-}
-
-/// An acked repo whose consumer ack records a stale shape digest (the consumer is behind).
-fn consumer_behind_repo(versioning: &str) -> Repo {
-    let r = Repo::with_model(&contract_model(versioning));
-    r.ack(&["flow/f"], false, Some("initial")).unwrap();
-    let mut lock = r.lock();
-    let flow = lock.flows.get_mut("flow/f").unwrap();
-    assert!(flow.producer.shape_contract.is_some(), "{flow:?}");
-    assert_eq!(flow.producer.shape_contract, flow.consumer.shape_contract);
-    flow.consumer.shape_contract = Some("0".repeat(64));
-    lock.save(&r.root().join("grimble.lock")).unwrap();
-    r
-}
-
-// frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M
-// frob:tests crates/grimble-bind/src/drift.rs::evaluate
-#[test]
-fn rules_sys006_shape_contract_clean_when_all_three_agree() {
-    let r = Repo::with_model(&contract_model("versioning compat=backward;"));
-    r.ack(&["flow/f"], false, Some("initial")).unwrap();
-    assert_eq!(drift(&r.bind()), Vec::<String>::new());
-}
-
-// frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M
-// frob:tests crates/grimble-bind/src/drift.rs::evaluate
-#[test]
-fn rules_sys006_consumer_behind_is_warn_under_backward_and_error_otherwise() {
-    let r = consumer_behind_repo("versioning compat=backward;");
-    let b = r.bind();
-    assert_eq!(drift(&b), ["SYS006 error"], "{:#?}", b.findings);
-    assert!(message_of(&b, "SYS006").contains("consumer"));
-    for versioning in ["", "versioning compat=none;", "versioning compat=forward;"] {
-        let r = consumer_behind_repo(versioning);
-        assert_eq!(drift(&r.bind()), ["SYS006 error"], "{versioning}");
-    }
-}
-
-// frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M
-// frob:tests crates/grimble-bind/src/drift.rs::evaluate
-#[test]
-fn rules_sys006_shape_changed_under_both_acks_is_error_even_under_backward() {
-    let r = Repo::with_model(&contract_model("versioning compat=backward;"));
-    r.ack(&["flow/f"], false, Some("initial")).unwrap();
-    r.write(
-        "s/lib.rs",
-        "pub fn msg(id: u32, extra: u64) -> u32 { id + extra as u32 }\n",
-    );
-    let b = r.bind();
-    assert_eq!(drift(&b), ["SYS006 error"], "{:#?}", b.findings);
-    assert!(message_of(&b, "SYS006").contains("contract shape changed"));
-}
-
 // frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M
 // frob:tests crates/grimble-bind/src/ack.rs::plan_ack
 #[test]
 fn ack_without_a_reason_is_refused_and_a_rename_is_logged() {
     let r = Repo::new();
     for reason in [None, Some("  ")] {
-        let err = r.ack(&["flow/f"], false, reason).unwrap_err();
+        let err = r.ack(&["p/lib.rs::emit"], false, reason).unwrap_err();
         assert!(matches!(err, AckError::ReasonRequired), "{err}");
     }
     let r = acked_repo();

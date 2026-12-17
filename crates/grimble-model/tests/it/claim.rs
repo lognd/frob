@@ -6,7 +6,7 @@ use grimble_model::{ModelFiles, check_model};
 
 const NODES: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  clearance Secret;\n}\nnode b : trusted {\n  clearance Secret;\n}\nnode c : trusted {\n  clearance Secret;\n}\n";
 const FLOWS: &str =
-    "flow f1 : a -> b {\n  label Public;\n}\nflow f2 : b -> c {\n  label Public;\n}\n";
+    "flow f1 : a writes b {\n  sends Public;\n}\nflow f2 : b writes c {\n  sends Public;\n}\n";
 
 /// The (rule, severity-name, message) of every CLAIM finding of a model built from `claims`.
 fn claim_findings(flows: &str, claims: &str) -> Vec<(String, String, String)> {
@@ -22,7 +22,7 @@ fn claim_findings(flows: &str, claims: &str) -> Vec<(String, String, String)> {
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
 #[test]
 fn noflow_over_a_declared_path_is_refuted_with_the_path() {
-    let got = claim_findings(FLOWS, "claim k {\n  noflow a -> c;\n}\n");
+    let got = claim_findings(FLOWS, "claim k {\n  never a flows to c;\n}\n");
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "CLAIM001");
     assert_eq!(got[0].1, "Error");
@@ -32,19 +32,19 @@ fn noflow_over_a_declared_path_is_refuted_with_the_path() {
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
 #[test]
 fn noflow_without_a_path_is_satisfied() {
-    assert!(claim_findings(FLOWS, "claim k {\n  noflow c -> a;\n}\n").is_empty());
+    assert!(claim_findings(FLOWS, "claim k {\n  never c flows to a;\n}\n").is_empty());
 }
 
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
 #[test]
 fn reach_over_a_declared_path_is_satisfied() {
-    assert!(claim_findings(FLOWS, "claim k {\n  reach a -> c;\n}\n").is_empty());
+    assert!(claim_findings(FLOWS, "claim k {\n  a flows to c;\n}\n").is_empty());
 }
 
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
 #[test]
 fn reach_without_a_path_is_refuted() {
-    let got = claim_findings(FLOWS, "claim k {\n  reach c -> a;\n}\n");
+    let got = claim_findings(FLOWS, "claim k {\n  c flows to a;\n}\n");
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "CLAIM001");
 }
@@ -64,7 +64,7 @@ fn bound_on_an_uncomputable_quantity_is_unresolved_with_the_reason() {
 #[test]
 fn a_proof_clause_is_removed_and_the_error_says_to_delete_it() {
     for rung in ["L1", "L2", "L5"] {
-        let text = format!("{NODES}{FLOWS}claim k {{\n  noflow c -> a;\n  proof {rung};\n}}\n");
+        let text = format!("{NODES}{FLOWS}claim k {{\n  never c flows to a;\n  proof {rung};\n}}\n");
         let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
         let found: Vec<_> = check_model(&model)
             .into_iter()
@@ -83,7 +83,7 @@ fn a_proof_clause_is_removed_and_the_error_says_to_delete_it() {
 // frob:tests crates/grimble-model/src/check.rs::Checker.claim_evidence
 #[test]
 fn a_claim_with_a_checker_verdict_and_no_evidence_is_satisfied() {
-    assert!(claim_findings(FLOWS, "claim k {\n  noflow c -> a;\n}\n").is_empty());
+    assert!(claim_findings(FLOWS, "claim k {\n  never c flows to a;\n}\n").is_empty());
 }
 
 // frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
@@ -91,7 +91,7 @@ fn a_claim_with_a_checker_verdict_and_no_evidence_is_satisfied() {
 #[test]
 fn verified_by_manual_is_removed_and_the_error_names_the_replacement() {
     let text = format!(
-        "{NODES}{FLOWS}claim k {{\n  noflow c -> a;\n  verified_by manual because=\"by hand\";\n}}\n"
+        "{NODES}{FLOWS}claim k {{\n  never c flows to a;\n  verified_by manual because=\"by hand\";\n}}\n"
     );
     let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
     let found: Vec<_> = check_model(&model)
@@ -109,7 +109,7 @@ fn verified_by_manual_is_removed_and_the_error_names_the_replacement() {
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
 #[test]
 fn noflow_with_an_operand_that_is_no_node_is_unresolved() {
-    let got = claim_findings(FLOWS, "claim k {\n  noflow nowhere -> a;\n}\n");
+    let got = claim_findings(FLOWS, "claim k {\n  never nowhere flows to a;\n}\n");
     assert!(
         got.iter().any(|g| g.0 == "CLAIM003" && g.1 == "Unresolved"),
         "{got:?}"
@@ -259,7 +259,7 @@ fn attests_is_mdl000_naming_the_statement_form_of_assumed() {
 fn extend_may_not_set_a_statement_assumed() {
     let got = all_findings(
         "claim k {
-  noflow a -> b;
+  never a flows to b;
 }
 extend claim k {
   assumed \"s\" because=\"b\" until=2026-10-15 owner=logan;

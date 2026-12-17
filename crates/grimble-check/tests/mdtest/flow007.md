@@ -9,10 +9,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/types.rs::Ghost"; }
 === a/lib.rs
@@ -31,10 +29,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/gone.rs::Doc"; }
 === a/lib.rs
@@ -51,10 +47,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/lib.rs::send"; }
 === a/lib.rs
@@ -71,10 +65,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/types.rs::Doc"; }
 === a/lib.rs

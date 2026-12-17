@@ -24,7 +24,7 @@ A claim cannot be evaluated on this model, so it has no verdict.
 
 ## What it does
 
-A statement-form `assumed` claim with no evidence is Unresolved. A `bound METRIC TARGET <= Q` claim is Unresolved because the model declares no measured value to compare with. A `noflow` or `reach` claim is Unresolved when an operand resolves to no node, or when holes may hide a flow.
+A statement-form `assumed` claim with no evidence is Unresolved. A `bound METRIC TARGET <= Q` claim is Unresolved because the model declares no measured value to compare with. A `never A flows to B`, `A flows to B` or `never A depends on B` claim is Unresolved when an operand resolves to no node, or when holes may hide a flow.
 
 ## Why it matters
 
@@ -45,8 +45,8 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
   bound latency f <= 5ms; // unresolved: CLAIM003
@@ -62,11 +62,11 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
-  noflow b -> a;
+  never b flows to a;
 }
 ```
 
@@ -81,8 +81,8 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
   bound latency f <= 5ms; // unresolved: CLAIM003
@@ -98,10 +98,10 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
-  noflow b -> a;
+  never b flows to a;
 }
 ```

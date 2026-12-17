@@ -59,8 +59,8 @@ node a : foreign {
 node b : trusted {
   clearance Public;
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// only signed-in users reach the ledger
@@ -79,8 +79,8 @@ node a : foreign {
 node b : trusted {
   clearance Public;
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// only signed-in users reach the ledger

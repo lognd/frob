@@ -167,16 +167,15 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Use(_) => "use",
         ClauseKind::Provides(_) => "provides",
         ClauseKind::Excuse(_) => "exempt",
-        ClauseKind::Label(_) => "label",
+        ClauseKind::Sends(_) => "sends",
+        ClauseKind::Returns(_) => "returns",
         ClauseKind::Quantity(k, _) => k.keyword(),
         ClauseKind::Transport(_) => "transport",
-        ClauseKind::Producer(_) => "producer",
-        ClauseKind::Consumer(_) => "consumer",
-        ClauseKind::Contract(_) => "contract",
         ClauseKind::Shape(_) => "shape",
         ClauseKind::Versioning(_) => "versioning",
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
+        ClauseKind::What(ClaimWhat::Depends(..)) => "depends",
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
@@ -213,10 +212,8 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
         ClauseKind::Surface(_) => 5,
-        ClauseKind::Producer(_) => 6,
-        ClauseKind::Consumer(_) => 7,
-        ClauseKind::Contract(_) => 8,
-        ClauseKind::Label(_) => 9,
+        ClauseKind::Sends(_) => 6,
+        ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,
         ClauseKind::Transport(_) => 13,
         ClauseKind::Shape(_) => 15,
@@ -241,6 +238,14 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
 /// The canonical text of a `provides ATOM[(ARGS)] via SEL [attrs]` clause body.
 /// The canonical text of a `forbid` clause body.
 // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+fn flow_label_text(key: &str, l: &crate::ast::FlowLabel) -> String {
+    match &l.contract {
+        Some(c) => format!("{key} {} contract {}", l.label.written(), c.written()),
+        None => format!("{key} {}", l.label.written()),
+    }
+}
+
 fn forbid_text(f: &crate::ast::Forbid) -> String {
     use crate::ast::ForbidExcept;
     let mut out = format!("forbid {}", f.atom.written());
@@ -356,22 +361,23 @@ pub fn clause_text(k: &ClauseKind) -> String {
             }
             out
         }
-        ClauseKind::Label(i) => format!("label {}", i.written()),
+        ClauseKind::Sends(l) => flow_label_text("sends", l),
+        ClauseKind::Returns(l) => flow_label_text("returns", l),
         ClauseKind::Quantity(key, q) => format!("{} {}", key.keyword(), quantity_text(q)),
         ClauseKind::Transport(atoms) => {
             let parts: Vec<String> = atoms.iter().map(atom_text).collect();
             format!("transport {}", parts.join(", "))
         }
-        ClauseKind::Producer(s) => format!("producer {}", selector_text(s)),
-        ClauseKind::Consumer(s) => format!("consumer {}", selector_text(s)),
-        ClauseKind::Contract(r) => format!("contract {}", r.written()),
         ClauseKind::Shape(s) => format!("shape {}", selector_text(s)),
         ClauseKind::Versioning(v) => format!("versioning {}", key_vals_text(&v.attrs)),
         ClauseKind::What(ClaimWhat::Noflow(a, b)) => {
-            format!("noflow {} -> {}", a.written(), b.written())
+            format!("never {} flows to {}", a.written(), b.written())
         }
         ClauseKind::What(ClaimWhat::Reach(a, b)) => {
-            format!("reach {} -> {}", a.written(), b.written())
+            format!("{} flows to {}", a.written(), b.written())
+        }
+        ClauseKind::What(ClaimWhat::Depends(a, b)) => {
+            format!("never {} depends on {}", a.written(), b.written())
         }
         ClauseKind::What(ClaimWhat::Never {
             subject,

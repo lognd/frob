@@ -32,7 +32,7 @@ system thermostat {
 
 node adc  : trusted { owns "fw/src/adc.rs"; }
 node core : trusted { owns "fw/src/control.rs"; owns "fw/src/timer.rs"; }
-flow f_adc_core : adc -> core { label Internal; }
+flow f_adc_core : adc writes core { sends Internal; }
 "#;
 
 fn bind(extra: &str) -> Binding {
@@ -66,7 +66,7 @@ fn sys015(b: &Binding) -> Vec<&BindFinding> {
 
 // frob:tests crates/grimble-bind/src/behaviour.rs::lift
 #[test]
-fn a_derived_core_to_adc_pair_without_a_flow_fires_once() {
+fn a_derived_core_to_adc_pair_with_only_the_reverse_flow_fires_once() {
     let b = bind("");
     let fired: Vec<_> = sys015(&b)
         .into_iter()
@@ -79,7 +79,7 @@ fn a_derived_core_to_adc_pair_without_a_flow_fires_once() {
         fired[0].message
     );
     assert!(
-        fired[0].message.contains("node core"),
+        fired[0].message.contains("from core to adc") && fired[0].message.contains("data-against-verb"),
         "{}",
         fired[0].message
     );
@@ -88,7 +88,7 @@ fn a_derived_core_to_adc_pair_without_a_flow_fires_once() {
 // frob:tests crates/grimble-bind/src/behaviour.rs::lift
 #[test]
 fn declaring_the_core_to_adc_flow_clears_it() {
-    let b = bind("flow f_core_adc : core -> adc { label Internal; }\n");
+    let b = bind("flow f_core_adc : core writes adc { sends Internal; }\n");
     let fired: Vec<_> = sys015(&b)
         .into_iter()
         .filter(|f| f.reason.is_none())

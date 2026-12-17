@@ -124,7 +124,7 @@ fn a_summary_survives_its_encoding() {
         anchor: "a".to_owned(),
     });
     s.subjects.insert("SYS003", 7);
-    s.not_applicable.insert("SYS009", "no flow".to_owned());
+    s.not_applicable.insert("SYS010", "no claim".to_owned());
     assert_eq!(BindSummary::decode(&s.encode()), Some(s));
     assert_eq!(BindSummary::decode(b"{}"), None);
 }
@@ -147,7 +147,7 @@ fn rules_without_subjects_are_not_applicable_and_never_zero_subject_rows() {
     write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
     let doc = sibling_document(&r);
-    let na = ["SYS003", "SYS008", "SYS009", "SYS010", "SYS011"];
+    let na = ["SYS003", "SYS008", "SYS010", "SYS011"];
     let grmb = doc["fidelity"]
         .as_array()
         .unwrap()
@@ -191,24 +191,24 @@ fn an_applicable_rule_wired_to_no_subject_stays_a_zero_subject_row() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; owns \"docs/**\"; }\nflow f : a -> d { producer \"src/lib.rs::run\"; }\nclaim c { noflow a -> d; verified_by \"src/lib.rs::run\"; }\nartifact r : requirements { ref \"docs/s.md#intro\"; }\n",
+        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; owns \"docs/**\"; }\nflow f : a writes d { }\nclaim c { never a flows to d; verified_by \"src/lib.rs::run\"; }\nartifact r : requirements { ref \"docs/s.md#intro\"; }\n",
     );
     write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
     write(dir.path(), "docs/s.md", "# Intro\n");
     let mut r = run(dir.path(), &CheckOptions::default()).unwrap();
-    for rule in ["SYS003", "SYS009", "SYS010", "SYS011"] {
+    for rule in ["SYS003", "SYS010", "SYS011"] {
         assert!(!r.not_applicable.contains_key(rule), "{rule} applies here");
     }
     // Simulate the wiring bug: the rules receive no subject although their facts exist.
-    for rule in ["SYS003", "SYS009", "SYS010", "SYS011"] {
+    for rule in ["SYS003", "SYS010", "SYS011"] {
         r.report.subjects_examined.insert(rule.to_owned(), 0);
     }
     r.report
         .findings
-        .retain(|f| !["SYS003", "SYS009", "SYS010", "SYS011"].contains(&f.rule.as_str()));
+        .retain(|f| !["SYS003", "SYS010", "SYS011"].contains(&f.rule.as_str()));
     let doc = sibling_document(&r);
     let rows = doc["rules"].as_array().unwrap();
-    for rule in ["SYS003", "SYS009", "SYS010", "SYS011"] {
+    for rule in ["SYS003", "SYS010", "SYS011"] {
         let row = rows.iter().find(|x| x["rule"] == rule).unwrap_or_else(|| {
             panic!("{rule} must stay a rule row so frob warns of zero subjects")
         });
@@ -222,7 +222,7 @@ fn an_applicable_rule_wired_to_no_subject_stays_a_zero_subject_row() {
         .iter()
         .find(|f| f["language"] == "grmb")
         .unwrap();
-    assert!(!grmb["not_applicable_rules"].to_string().contains("SYS009"));
+    assert!(!grmb["not_applicable_rules"].to_string().contains("SYS010"));
 }
 
 // frob:ticket 01M405B09EW2M0NDNTXKHXV2X7

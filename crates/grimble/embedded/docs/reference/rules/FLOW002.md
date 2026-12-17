@@ -45,8 +45,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 ```
@@ -60,8 +60,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// the payload is accepted only when it is checked
@@ -79,8 +79,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// only the first step is checked
@@ -98,8 +98,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 ```
@@ -113,8 +113,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// the payload is accepted only when it is checked
@@ -130,8 +130,8 @@ node a : foreign {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// only the first step is checked

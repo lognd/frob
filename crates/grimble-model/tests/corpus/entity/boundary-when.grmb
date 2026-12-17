@@ -5,8 +5,8 @@ node a : foreign { clearance Public;
 node b : trusted { clearance Public;
 }
 
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// only signed requests reach the ledger

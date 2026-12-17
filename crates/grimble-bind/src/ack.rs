@@ -3,23 +3,20 @@
 //!
 //! Honesty rules (5.3 item 1): only a Must row with Exact facets can be acked. A May row, an
 //! unbound identity, an F0 or F1 language or a facet with a parse hole is refused with the list
-//! of rows, because the tool cannot see what a human would be attesting. Acking a flow covers
-//! both end identities; acking a contract covers its shape identity; a node is never acked
-//! wholesale.
+//! of rows, because the tool cannot see what a human would be attesting. A flow binds no code of
+//! its own (its ends are derived from the crossing), so it is never acked; acking a contract
+//! covers its shape identity; a node is never acked wholesale.
 
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use gob_lock::{
-    Current, CurrentFlow, CurrentSymbol, FlowEnd, LockError, LockFile, Plan, PlanError,
-    PlanOptions, file_name,
-};
+use gob_lock::{Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions, file_name};
 
 use crate::Binding;
 use crate::PRODUCT;
-use crate::drift::{End, RowIndex, Shape, live_end, live_shape};
+use crate::drift::RowIndex;
 use crate::live::LiveSymbol;
 use crate::types::{Role, Row, Source, Status};
 
@@ -160,81 +157,6 @@ fn acceptable<'a>(cx: &AckCx<'a>, symref: &str, target: &str) -> Result<&'a Live
     Ok(live)
 }
 
-fn end_of_flow(
-    cx: &AckCx<'_>,
-    flow: &str,
-    role: Role,
-    recorded: Option<&str>,
-    target: &str,
-) -> Result<(FlowEnd, LiveSymbol), AckError> {
-    match live_end(&cx.ix, &cx.b.live, flow, role, recorded) {
-        End::Exact { identity, contract } => {
-            let live = cx.b.live.symbols[&identity].clone();
-            Ok((
-                FlowEnd {
-                    identity,
-                    contract,
-                    shape_contract: None,
-                },
-                live,
-            ))
-        }
-        End::Absent => Err(AckError::Refused {
-            target: target.to_owned(),
-            lines: vec![format!("{flow} has no {} row", role.as_str())],
-        }),
-        End::Unresolved(reason, why) => Err(AckError::Refused {
-            target: target.to_owned(),
-            lines: vec![format!("{why} ({})", reason.code())],
-        }),
-    }
-}
-
-/// Adds `flow` and both end symbols to `cur`; the error says which end cannot be attested.
-fn add_flow(
-    cx: &AckCx<'_>,
-    flow: &str,
-    recorded: Option<&gob_lock::FlowEntry>,
-    target: &str,
-    cur: &mut Current,
-) -> Result<(), AckError> {
-    let (mut p, pl) = end_of_flow(
-        cx,
-        flow,
-        Role::Producer,
-        recorded.map(|r| r.producer.identity.as_str()),
-        target,
-    )?;
-    let (mut c, cl) = end_of_flow(
-        cx,
-        flow,
-        Role::Consumer,
-        recorded.map(|r| r.consumer.identity.as_str()),
-        target,
-    )?;
-    if let Some(k) = cx.b.flow_contracts.get(flow) {
-        match live_shape(&cx.ix, &cx.b.live, &k.anchor) {
-            Shape::Exact(d) => {
-                p.shape_contract = Some(d.clone());
-                c.shape_contract = Some(d);
-            }
-            Shape::Absent | Shape::Unresolved(..) => {
-                tracing::warn!(flow, contract = %k.anchor, "contract shape is not Exact; the ack records no shape digest");
-            }
-        }
-    }
-    cur.symbols.insert(p.identity.clone(), current_symbol(&pl));
-    cur.symbols.insert(c.identity.clone(), current_symbol(&cl));
-    cur.flows.insert(
-        flow.to_owned(),
-        CurrentFlow {
-            producer: p,
-            consumer: c,
-        },
-    );
-    Ok(())
-}
-
 fn entity_anchor(cx: &AckCx<'_>, t: &str) -> Option<String> {
     let has = |a: &str| !cx.ix.of_entity(a).is_empty();
     if has(t) {
@@ -250,13 +172,10 @@ fn entity_anchor(cx: &AckCx<'_>, t: &str) -> Option<String> {
 fn resolve(cx: &AckCx<'_>, t: &str, cur: &mut Current) -> Result<Vec<String>, AckError> {
     if let Some(anchor) = entity_anchor(cx, t) {
         if anchor.starts_with("flow/") {
-            add_flow(cx, &anchor, None, t, cur)?;
-            let f = &cur.flows[&anchor];
-            return Ok(vec![
-                anchor.clone(),
-                f.producer.identity.clone(),
-                f.consumer.identity.clone(),
-            ]);
+            return Err(AckError::Resolve {
+                input: t.to_owned(),
+                why: unbound_entity_hint(&anchor).unwrap_or_default(),
+            });
         }
         if anchor.starts_with("contract/") {
             let shapes: Vec<&Row> = cx
@@ -311,7 +230,7 @@ pub fn unbound_entity_hint(target: &str) -> Option<String> {
     }
     match kind {
         "flow" => Some(format!(
-            "`{target}` has no bound code, so there is nothing to attest; bind each end in the flow (`producer SEL;` and `consumer SEL;`) or above the code with `// grimble:binds design:flow/{name} role=producer` and `role=consumer`, then rerun (SYS004 and SYS009 flag a flow whose ends are empty)"
+            "`{target}` binds no code of its own, so there is nothing to attest; the ends of a flow are derived from the code it crosses (language-v2.md 3.1), so ack the contract it names or the symbols at its ends"
         )),
         "contract" => Some(format!(
             "`{target}` has no bound code, so there is nothing to attest; bind its shape with a `shape SEL;` clause or `// grimble:binds design:contract/{name}`, then rerun"
@@ -435,10 +354,8 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
                 tracing::warn!(symref = %k, "acked symbol is not Must and Exact now; --all leaves it alone");
             }
         }
-        for (k, fe) in &lock.flows {
-            if let Err(err) = add_flow(&cx, k, Some(fe), k, &mut cur) {
-                tracing::warn!(flow = %k, %err, "acked flow cannot be re-attested now; --all leaves it alone");
-            }
+        for k in lock.flows.keys() {
+            tracing::warn!(flow = %k, "a flow has no bound ends now; --all leaves its lock entry alone");
         }
     }
     let options = PlanOptions {
@@ -473,9 +390,9 @@ mod hint_tests {
     // frob:tests crates/grimble-bind/src/ack.rs::unbound_entity_hint
     // frob:ticket 01M9N1MGN20CJMNKNHJX5PW3D0
     #[test]
-    fn an_unbound_flow_names_how_to_bind_its_ends() {
+    fn a_flow_says_it_binds_no_code() {
         let why = unbound_entity_hint("flow/f_walk").expect("hint");
-        assert!(why.contains("producer SEL") && why.contains("grimble:binds design:flow/f_walk"));
+        assert!(why.contains("binds no code of its own") && why.contains("language-v2.md"));
         assert!(unbound_entity_hint("src/a.rs").is_none());
         assert!(unbound_entity_hint("flow/").is_none());
     }

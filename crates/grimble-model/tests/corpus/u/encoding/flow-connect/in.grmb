@@ -4,9 +4,9 @@ node a : trusted { clearance Secret;
 }
 node b : trusted { clearance Secret;
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
-flow g : b -> a {
-  label Public;
+flow g : b writes a {
+  sends Public;
 }

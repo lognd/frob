@@ -9,8 +9,8 @@ node a : trusted { clearance Secret;
   attr t5 = 15%;
   attr t6 = 1.5 h;
 }
-flow f : a -> a {
-  label Public;
+flow f : a writes a {
+  sends Public;
   rate 100 req/s;
   age 5 min;
   size 4 KiB;

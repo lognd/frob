@@ -4,8 +4,8 @@ module m;
 node a : trusted { clearance Secret;
   owns "a/**";
 }
-flow f : a -> hidden {
-  label Public;
+flow f : a writes hidden {
+  sends Public;
 }
 node broken : {
 }

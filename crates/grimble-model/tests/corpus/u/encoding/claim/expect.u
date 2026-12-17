@@ -1,16 +1,16 @@
 === in.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..132 symref=in.grmb
+decl:unit kind=module role=declaration @0..137 symref=in.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..132
-    decl:unit kind=claim role=declaration name=c @103..131 anchor=claim/c symref=in.grmb::c
-      exp:group unordered @103..131
-        exp:apply kind=noflow @115..129 anchor=claim/c/noflow[0]
-          use:ref "a" @122..123
-          use:ref "b" @127..128
+  exp:group unordered @0..137
+    decl:unit kind=claim role=declaration name=c @103..136 anchor=claim/c symref=in.grmb::c
+      exp:group unordered @103..136
+        exp:apply kind=noflow @115..134 anchor=claim/c/noflow[0]
+          use:ref "a" @121..122
+          use:ref "b" @132..133
     decl:unit kind=node role=declaration name=a @25..63 anchor=node/a symref=in.grmb::a
       decl:attr name=trust @34..41 facet=sig
         use:ref "trusted" @34..41
@@ -24,8 +24,8 @@ decl:unit kind=module role=declaration @0..132 symref=in.grmb
         decl:attr name=clearance @83..100 anchor=node/b/clearance[0]
           use:ref "Secret" @93..99
 --- refs
-ref "a" @122 -> Must a
-ref "b" @127 -> Must b
+ref "a" @121 -> Must a
+ref "b" @132 -> Must b
 ref "trusted" @34 -> Must trusted
 ref "Secret" @54 -> Must Secret
 ref "trusted" @73 -> Must trusted

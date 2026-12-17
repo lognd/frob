@@ -1,4 +1,4 @@
-//! `grimble ack` end to end: the lock is written, `grimble check --json` runs SYS006 to SYS008
+//! `grimble ack` end to end: the lock is written, `grimble check --json` runs SYS007 and SYS008
 //! against it, and a stale scheme forces re-attestation.
 
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
@@ -9,7 +9,7 @@ use std::path::Path;
 use gob_cli::run_for_test;
 use serde_json::Value;
 
-const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode p : trusted { owns \"p/**\"; }\nnode c : trusted { owns \"c/**\"; }\nnode d : trusted { owns \"design/**\"; }\nflow f : p -> c {\n  producer \"p/lib.rs::emit\";\n  consumer \"c/lib.rs::take\";\n}\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode p : trusted { owns \"p/**\"; }\nnode c : trusted { owns \"c/**\"; }\nnode d : trusted { owns \"design/**\"; }\nflow f : p writes c {\n  sends Public;\n}\n";
 const BIG: &str =
     "{ let mut t = x; for i in 0..x { t = t + i * 2; } if t > 10 { t - 1 } else { t + 1 } }";
 
@@ -30,7 +30,7 @@ fn rules(env: &Value) -> Vec<String> {
         .into_iter()
         .flatten()
         .filter_map(|f| f["rule"].as_str())
-        .filter(|r| matches!(*r, "SYS006" | "SYS007" | "SYS008"))
+        .filter(|r| matches!(*r, "SYS007" | "SYS008"))
         .map(str::to_owned)
         .collect()
 }
@@ -56,21 +56,21 @@ fn fixture(dir: &Path) {
 
 // frob:tests crates/grimble/src/ack.rs::Ack
 #[test]
-fn ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit() {
+fn ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit() {
     let dir = tempfile::tempdir().unwrap();
     fixture(dir.path());
     let (code, env, err) = grimble(
         dir.path(),
-        &["ack", "flow/f", "--reason", "initial", "--json"],
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
     );
     assert_eq!(code, 0, "{env} {err}");
-    assert_eq!(env["data"]["acked"].as_array().unwrap().len(), 3, "{env}");
+    assert_eq!(env["data"]["acked"].as_array().unwrap().len(), 2, "{env}");
     assert!(dir.path().join("grimble.lock").is_file());
     let (_, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(rules(&env), Vec::<String>::new(), "{env}");
     let (code, env, _) = grimble(
         dir.path(),
-        &["ack", "flow/f", "--reason", "again", "--json"],
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "again", "--json"],
     );
     assert_eq!(code, 0);
     assert_eq!(env["already"], true, "a second ack changes nothing: {env}");
@@ -83,14 +83,14 @@ fn ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit() {
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 1, "{env}");
     let r = rules(&env);
-    assert!(r.contains(&"SYS006".to_owned()), "{r:?}");
+    assert!(r.contains(&"SYS007".to_owned()), "{r:?}");
     let f = env["data"]["findings"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|f| f["rule"] == "SYS006")
+        .find(|f| f["rule"] == "SYS007")
         .unwrap();
-    assert!(f["message"].as_str().unwrap().contains("flow/f"));
+    assert!(f["message"].as_str().unwrap().contains("p/lib.rs::emit"));
 }
 
 // frob:tests crates/grimble/src/ack.rs::Ack
@@ -100,7 +100,7 @@ fn ack_refuses_a_stale_scheme_for_a_targeted_ack_and_all_with_reason_migrates() 
     fixture(dir.path());
     grimble(
         dir.path(),
-        &["ack", "flow/f", "--reason", "initial", "--json"],
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
     );
     let lock = std::fs::read_to_string(dir.path().join("grimble.lock")).unwrap();
     write(
@@ -117,7 +117,7 @@ fn ack_refuses_a_stale_scheme_for_a_targeted_ack_and_all_with_reason_migrates() 
     assert_eq!(code, 0, "{env}");
     assert_eq!(
         env["data"]["reattested"].as_array().unwrap().len(),
-        3,
+        2,
         "{env}"
     );
     let (_, env, _) = grimble(dir.path(), &["check", "--json"]);
@@ -131,7 +131,7 @@ fn ack_dry_run_writes_nothing_and_a_node_target_is_refused() {
     fixture(dir.path());
     let (code, env, _) = grimble(
         dir.path(),
-        &["ack", "flow/f", "--reason", "try", "--dry-run", "--json"],
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "try", "--dry-run", "--json"],
     );
     assert_eq!(code, 0, "{env}");
     assert!(!dir.path().join("grimble.lock").exists());
@@ -145,7 +145,7 @@ fn ack_dry_run_writes_nothing_and_a_node_target_is_refused() {
 fn ack_without_a_reason_is_a_usage_error_with_the_remedy() {
     let dir = tempfile::tempdir().unwrap();
     fixture(dir.path());
-    let (code, env, err) = grimble(dir.path(), &["ack", "flow/f", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"]);
     assert_eq!(code, 2, "{env} {err}");
     assert_eq!(env["error"]["code"], "E-USAGE", "{env}");
     assert!(env.to_string().contains("--reason"), "{env}");
@@ -163,14 +163,14 @@ fn ack_honours_the_grimble_table_like_check() {
         "grimble.toml",
         "[grimble]\nmodels = [\"nowhere.grmb\"]\n",
     );
-    let (code, env, _) = grimble(dir.path(), &["ack", "flow/f", "--reason", "x", "--json"]);
+    let (code, env, _) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "x", "--json"]);
     assert_ne!(code, 0, "no declared model root means nothing binds: {env}");
     write(
         dir.path(),
         "grimble.toml",
         "[grimble]\nmodels = [\"design/m.grmb\"]\n",
     );
-    let (code, env, err) = grimble(dir.path(), &["ack", "flow/f", "--reason", "x", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "x", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
 }
 
@@ -181,7 +181,7 @@ fn invalid_arguments_are_refused_before_the_repository_is_bound() {
     fixture(dir.path());
     // A config that cannot load: binding would fail first and replace the argument error.
     write(dir.path(), "grimble.toml", "[grimble\n");
-    let (code, env, err) = grimble(dir.path(), &["ack", "flow/f", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--json"]);
     assert_eq!(code, 2, "{env} {err}");
     assert!(
         env["error"]["message"]
@@ -236,7 +236,7 @@ fn ack_on_a_detached_head_names_git_switch_as_a_structured_command() {
     git(dir.path(), &["checkout", "-q", "--detach"]);
     let (code, env, err) = grimble(
         dir.path(),
-        &["ack", "flow/f", "--reason", "initial", "--json"],
+        &["ack", "p/lib.rs::emit", "c/lib.rs::take", "--reason", "initial", "--json"],
     );
     assert_eq!(code, 3, "{env} {err}");
     let e = &env["error"];

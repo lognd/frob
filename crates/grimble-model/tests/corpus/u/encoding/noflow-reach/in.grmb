@@ -5,8 +5,8 @@ node a : trusted { clearance Secret;
 node b : trusted { clearance Secret;
 }
 claim n {
-  noflow a -> b;
+  never a flows to b;
 }
 claim r {
-  reach a -> b;
+  a flows to b;
 }

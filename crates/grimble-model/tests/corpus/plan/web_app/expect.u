@@ -1,11 +1,11 @@
 === model.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..649 symref=model.grmb
+decl:unit kind=module role=declaration @0..663 symref=model.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..27
     exp:lit kind=ident "shop" @22..26
-  exp:group unordered @0..649
+  exp:group unordered @0..663
     exp:bind kind=mount mode=prefix binders=["web_app"] @65..109
       exp:group unordered @65..109
       exp:apply kind=include @65..109
@@ -14,34 +14,34 @@ decl:unit kind=module role=declaration @0..649 symref=model.grmb
       exp:group unordered @28..64
       exp:apply kind=include @28..64
         use:ref "web_app/goals.grmb" @32..52
-    decl:unit kind=contract role=declaration name=decline_reason @581..648 anchor=contract/decline_reason symref=model.grmb::decline_reason
-      decl:attr name=shape @607..646 anchor=contract/decline_reason/shape[0] facet=sig
-        exp:apply kind=select @613..645
-          exp:lit kind=glob "api/payments.py::DeclineReason" @613..645
-    decl:unit kind=flow role=declaration name=f_api_pay @466..521 anchor=flow/f_api_pay symref=model.grmb::f_api_pay
-      exp:apply kind=connect @483..503 facet=sig
-        use:ref "backend" @483..490
-        use:ref "payments" @495..503
-      decl:attr name=label @506..519 anchor=flow/f_api_pay/label[0] facet=sig
-        use:ref "Secret" @512..518
-    decl:unit kind=flow role=declaration name=f_api_ui @408..465 anchor=flow/f_api_ui symref=model.grmb::f_api_ui
-      exp:apply kind=connect @425..445 facet=sig
-        use:ref "backend" @425..432
-        use:ref "frontend" @437..445
-      decl:attr name=label @448..463 anchor=flow/f_api_ui/label[0] facet=sig
-        use:ref "Internal" @454..462
-    decl:unit kind=flow role=declaration name=f_pay_api @522..579 anchor=flow/f_pay_api symref=model.grmb::f_pay_api
-      exp:apply kind=connect @539..558 facet=sig
-        use:ref "payments" @539..547
-        use:ref "backend" @551..558
-      decl:attr name=label @562..577 anchor=flow/f_pay_api/label[0] facet=sig
-        use:ref "Internal" @568..576
-    decl:unit kind=flow role=declaration name=f_ui_api @355..407 anchor=flow/f_ui_api symref=model.grmb::f_ui_api
-      exp:apply kind=connect @372..391 facet=sig
+    decl:unit kind=contract role=declaration name=decline_reason @595..662 anchor=contract/decline_reason symref=model.grmb::decline_reason
+      decl:attr name=shape @621..660 anchor=contract/decline_reason/shape[0] facet=sig
+        exp:apply kind=select @627..659
+          exp:lit kind=glob "api/payments.py::DeclineReason" @627..659
+    decl:unit kind=flow role=declaration name=f_api_pay @473..531 anchor=flow/f_api_pay symref=model.grmb::f_api_pay
+      exp:apply kind=writes @490..513 facet=sig
+        use:ref "backend" @490..497
+        use:ref "payments" @505..513
+      decl:attr name=sends @516..529 anchor=flow/f_api_pay/sends[0] facet=sig
+        use:ref "Secret" @522..528
+    decl:unit kind=flow role=declaration name=f_api_ui @412..472 anchor=flow/f_api_ui symref=model.grmb::f_api_ui
+      exp:apply kind=writes @429..452 facet=sig
+        use:ref "backend" @429..436
+        use:ref "frontend" @444..452
+      decl:attr name=sends @455..470 anchor=flow/f_api_ui/sends[0] facet=sig
+        use:ref "Internal" @461..469
+    decl:unit kind=flow role=declaration name=f_pay_api @532..593 anchor=flow/f_pay_api symref=model.grmb::f_pay_api
+      exp:apply kind=writes @549..572 facet=sig
+        use:ref "payments" @549..557
+        use:ref "backend" @565..572
+      decl:attr name=sends @576..591 anchor=flow/f_pay_api/sends[0] facet=sig
+        use:ref "Internal" @582..590
+    decl:unit kind=flow role=declaration name=f_ui_api @355..411 anchor=flow/f_ui_api symref=model.grmb::f_ui_api
+      exp:apply kind=writes @372..395 facet=sig
         use:ref "frontend" @372..380
-        use:ref "backend" @384..391
-      decl:attr name=label @395..405 anchor=flow/f_ui_api/label[0] facet=sig
-        use:ref "Pii" @401..404
+        use:ref "backend" @388..395
+      decl:attr name=sends @399..409 anchor=flow/f_ui_api/sends[0] facet=sig
+        use:ref "Pii" @405..408
     decl:unit kind=node role=declaration name=backend @220..286 anchor=node/backend symref=model.grmb::backend
       decl:attr name=trust @236..243 facet=sig
         use:ref "trusted" @236..243
@@ -74,18 +74,18 @@ decl:unit kind=module role=declaration @0..649 symref=model.grmb
 --- refs
 ref "web_app/customer_flow.grmb" @69 -> Unknown
 ref "web_app/goals.grmb" @32 -> Unknown
-ref "backend" @483 -> Must backend
-ref "payments" @495 -> Must payments
-ref "Secret" @512 -> Must Secret
-ref "backend" @425 -> Must backend
-ref "frontend" @437 -> Must frontend
-ref "Internal" @454 -> Must Internal
-ref "payments" @539 -> Must payments
-ref "backend" @551 -> Must backend
-ref "Internal" @568 -> Must Internal
+ref "backend" @490 -> Must backend
+ref "payments" @505 -> Must payments
+ref "Secret" @522 -> Must Secret
+ref "backend" @429 -> Must backend
+ref "frontend" @444 -> Must frontend
+ref "Internal" @461 -> Must Internal
+ref "payments" @549 -> Must payments
+ref "backend" @565 -> Must backend
+ref "Internal" @582 -> Must Internal
 ref "frontend" @372 -> Must frontend
-ref "backend" @384 -> Must backend
-ref "Pii" @401 -> Must Pii
+ref "backend" @388 -> Must backend
+ref "Pii" @405 -> Must Pii
 ref "trusted" @236 -> Must trusted
 ref "Secret" @262 -> Must Secret
 ref "authenticated" @160 -> Must authenticated

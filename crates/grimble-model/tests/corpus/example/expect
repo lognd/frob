@@ -1,9 +1,9 @@
 # grmb-spec 13: zero errors, MDL005 once per distinct selector for the crates that do not exist yet
 # (crates/grimble-*/** is written in two clauses and reports once, listing both sites).
+# Flows bind no code (language-v2.md 3.1), so no producer or consumer selector reports.
 walk: crates/frob/src/lib.rs crates/frob-ledger/src/lib.rs crates/frob-check/src/snapshot.rs
 walk: crates/gob-walk/src/lib.rs crates/gob-exec/src/lib.rs crates/gob-git/src/lib.rs
 walk: crates/gob-symbols/src/symref.rs crates/frob/tests/wiring.rs crates/frob/tests/check_verb.rs
-error: MDL005
 error: MDL005
 bind: vmodel.grmb vmodel/req_gate_exit frob:doc
 error: MDL008

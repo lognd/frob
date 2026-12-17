@@ -333,10 +333,12 @@ pub struct Versioning {
 /// What a claim proposes.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ClaimWhat {
-    /// `noflow A -> B;`
+    /// `never A flows to B;`: no data path from A to B.
     Noflow(RefPath, RefPath),
-    /// `reach A -> B;`
+    /// `A flows to B;`: a data path from A to B.
     Reach(RefPath, RefPath),
+    /// `never A depends on B;`: no declared dependency path from A to B.
+    Depends(RefPath, RefPath),
     /// `never NODE uses ATOM;`: no code the node owns uses `ATOM`, directly or transitively.
     Never {
         /// The node the claim is about.
@@ -471,18 +473,14 @@ pub enum ClauseKind {
     Provides(Provides),
     /// `exempt ATOM for SEL because="...";` (template only).
     Excuse(TemplateExcuse),
-    /// `label L;`
-    Label(Ident),
+    /// `sends LABEL [contract NAME];`: the label of the payload that moves from a flow's subject to its object.
+    Sends(FlowLabel),
+    /// `returns LABEL [contract NAME];`: the label of the payload that moves from a flow's object to its subject.
+    Returns(FlowLabel),
     /// `rate|age|size Q;`
     Quantity(QuantKey, Quantity),
     /// `transport ATOM, ATOM;`
     Transport(Vec<Atom>),
-    /// `producer SEL;`
-    Producer(Sel),
-    /// `consumer SEL;`
-    Consumer(Sel),
-    /// `contract NAME;` inside a flow.
-    Contract(RefPath),
     /// `shape SEL;`
     Shape(Sel),
     /// `versioning k=v ...;`
@@ -580,6 +578,54 @@ impl EntityKind {
     }
 }
 
+/// The verb of a flow head (language-v2.md 3.1). The subject always depends on the object.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FlowVerb {
+    /// `A calls B`: data moves both ways; `sends` and `returns` are both written.
+    Calls,
+    /// `A reads B`: data moves from B to A; `returns` is written, `sends` is not.
+    Reads,
+    /// `A writes B`: data moves from A to B; `sends` is written, `returns` is not.
+    Writes,
+}
+
+impl FlowVerb {
+    /// The verb as written.
+    pub const fn keyword(self) -> &'static str {
+        match self {
+            Self::Calls => "calls",
+            Self::Reads => "reads",
+            Self::Writes => "writes",
+        }
+    }
+
+    /// The verb spelled by `word`.
+    pub fn from_keyword(word: &str) -> Option<Self> {
+        [Self::Calls, Self::Reads, Self::Writes]
+            .into_iter()
+            .find(|v| v.keyword() == word)
+    }
+
+    /// True when a payload moves from the subject to the object.
+    pub const fn sends(self) -> bool {
+        matches!(self, Self::Calls | Self::Writes)
+    }
+
+    /// True when a payload moves from the object to the subject.
+    pub const fn returns(self) -> bool {
+        matches!(self, Self::Calls | Self::Reads)
+    }
+}
+
+/// The label of one data direction of a flow, with the contract that shapes it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FlowLabel {
+    /// The label of the payload.
+    pub label: Ident,
+    /// The contract the payload follows, when written.
+    pub contract: Option<RefPath>,
+}
+
 /// The direction of a boundary.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Direction {
@@ -607,11 +653,13 @@ pub enum Header {
         /// The trust level.
         trust: Option<Ident>,
     },
-    /// `: A -> B` of a flow.
+    /// `: A VERB B` of a flow (language-v2.md 3.1): the subject depends on the object.
     Flow {
-        /// Source node reference.
+        /// How the subject uses the object.
+        verb: FlowVerb,
+        /// The subject node reference: the side whose code names the other.
         from: RefPath,
-        /// Target node reference.
+        /// The object node reference.
         to: RefPath,
     },
     /// `endorse|declassify FLOW : A -> B [via SEL {, SEL}]` of a boundary.

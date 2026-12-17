@@ -7,7 +7,6 @@ node b : trusted { clearance Secret;
 contract c {
   shape "x.rs::S";
 }
-flow f : a -> b {
-  label Public;
-  contract c;
+flow f : a writes b {
+  sends Public contract c;
 }

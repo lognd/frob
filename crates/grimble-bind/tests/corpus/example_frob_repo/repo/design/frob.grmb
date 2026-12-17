@@ -14,21 +14,16 @@ node gob : trusted {
 }
 node design : trusted { owns "design/**"; }
 
-flow f_walk : gob -> frob {
-  label Internal;
-  producer "crates/gob-walk/src/lib.rs::walk";
-  consumer "crates/frob-check/src/snapshot.rs";
-  contract walk_result;
+flow f_walk : gob writes frob {
+  sends Internal contract walk_result;
 }
-flow f_sibling : gob -> frob {
-  label Internal;
-  producer "crates/grimble-check/src/sibling.rs::emit";
-  consumer "crates/frob-check/src/sibling.rs::read";
+flow f_sibling : gob writes frob {
+  sends Internal;
 }
 contract walk_result {
   shape "crates/gob-walk/src/lib.rs::WalkResult";
 }
 claim no_frob_to_grimble {
-  noflow frob -> design;
+  never frob flows to design;
   verified_by "crates/frob/tests/wiring.rs";
 }

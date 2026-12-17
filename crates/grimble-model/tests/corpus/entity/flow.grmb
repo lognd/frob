@@ -8,17 +8,14 @@ node b : trusted { clearance Secret;
 contract c1 {
   shape "x.rs::S";
 }
-flow f1 : a -> b {
-  label Internal;
+flow f1 : a writes b {
+  sends Internal contract c1;
   rate 100 req/s;
   age 5 min;
   size 4 KiB;
   transport http, ipc;
-  producer "tools/gen.py::main";
-  consumer "y.rs::g";
-  contract c1;
   attr utility;
 }
-flow f2 : b -> a {
-  label Public;
+flow f2 : b writes a {
+  sends Public;
 }

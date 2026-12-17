@@ -304,11 +304,14 @@ fn flow_edges_of(idx: &Index<'_>) -> Vec<FlowEdge> {
         .iter()
         .filter(|r| r.entity.kind == EntityKind::Flow)
         .filter_map(|rec| {
-            let Header::Flow { from, to } = &rec.entity.header else {
+            let Header::Flow { from, to, .. } = &rec.entity.header else {
                 return None;
             };
             let contract = rec.entity.clauses.iter().find_map(|c| match &c.kind {
-                ClauseKind::Contract(p) => anchor_of(idx, &rec.ctx, p, EntityKind::Contract),
+                ClauseKind::Sends(l) | ClauseKind::Returns(l) => l
+                    .contract
+                    .as_ref()
+                    .and_then(|p| anchor_of(idx, &rec.ctx, p, EntityKind::Contract)),
                 _ => None,
             });
             Some(FlowEdge {

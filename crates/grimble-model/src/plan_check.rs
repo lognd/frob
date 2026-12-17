@@ -2188,7 +2188,7 @@ fn amb009(t: &Tables<'_>, idx: &Index<'_>, out: &mut Vec<AmbFinding>) {
     };
     let mut stored: BTreeSet<String> = BTreeSet::new();
     for e in &idx.entities {
-        if let Header::Flow { from, to } = &e.entity.header
+        if let Header::Flow { from, to, .. } = &e.entity.header
             && let Some((fk, _)) = find(&nodes, &e.ctx, from)
             && let Some((_, tn)) = find(&nodes, &e.ctx, to)
             && is_store(tn)
@@ -2341,8 +2341,10 @@ struct StepUse {
 /// A flow declared in the model, with its resolved endpoint nodes.
 struct DeclaredFlow {
     name: String,
-    from: String,
-    to: String,
+    /// The `(from, to)` node pairs the verb moves data along; the first is the subject's side.
+    data: Vec<(String, String)>,
+    /// The subject and object nodes: the dependency the flow declares.
+    ends: (String, String),
     rec: Rec,
     span: Span,
 }
@@ -2435,10 +2437,17 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
         .collect();
     let mut flows: Vec<DeclaredFlow> = Vec::new();
     for e in &idx.entities {
-        if let Header::Flow { from, to } = &e.entity.header
+        if let Header::Flow { verb, from, to } = &e.entity.header
             && let Some((fk, _)) = find(&nodes, &e.ctx, from)
             && let Some((tk, _)) = find(&nodes, &e.ctx, to)
         {
+            let mut data = Vec::new();
+            if verb.sends() {
+                data.push((fk.clone(), tk.clone()));
+            }
+            if verb.returns() {
+                data.push((tk.clone(), fk.clone()));
+            }
             let rec = Rec {
                 file: e.file,
                 ctx: e.ctx.clone(),
@@ -2446,8 +2455,8 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
             };
             flows.push(DeclaredFlow {
                 name: e.full.clone(),
-                from: fk.clone(),
-                to: tk.clone(),
+                data,
+                ends: (fk.clone(), tk.clone()),
                 rec,
                 span: e.entity.name.span,
             });
@@ -2488,8 +2497,24 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
         match (na, nb) {
             (Some(x), Some(y)) if x != y => {
                 exercised.insert((x.clone(), y.clone()));
-                if !flows.iter().any(|f| f.from == *x && f.to == *y) {
-                    if degraded {
+                if !flows
+                    .iter()
+                    .any(|f| f.data.iter().any(|(a, b)| a == x && b == y))
+                {
+                    // A flow between the two nodes whose verb moves the data the other way is
+                    // `data-against-verb` (language-v2.md 3.4).
+                    let against = flows.iter().find(|f| {
+                        f.ends == (x.clone(), y.clone()) || f.ends == (y.clone(), x.clone())
+                    });
+                    if let Some(f) = against.filter(|_| !degraded) {
+                        if seen.insert((rec.full.clone(), b.span)) {
+                            let msg = format!(
+                                "`{}` (in `{x}`) is followed by `{}` (in `{y}`), but flow `{}` moves no data from `{x}` to `{y}` (data-against-verb): change its verb so data moves that way",
+                                a.step, b.step, f.name
+                            );
+                            t.emit_as("SYS015", rec, b.span, msg, false);
+                        }
+                    } else if degraded {
                         let msg = format!(
                             "no flow `{x} -> {y}` for `{} -> {}`, but the model has holes that may declare one",
                             a.step, b.step
@@ -2523,18 +2548,20 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
     });
     for DeclaredFlow {
         name,
-        from: x,
-        to: y,
+        data,
         rec,
         span,
+        ..
     } in flows
     {
-        if exercised.contains(&(x.clone(), y.clone())) {
+        if data.iter().any(|p| exercised.contains(p)) {
             continue;
         }
         let could = hops_unknown
-            || pairs.iter().any(|UsePair { na, nb, .. }| {
-                na.as_ref().is_none_or(|n| *n == x) && nb.as_ref().is_none_or(|n| *n == y)
+            || data.iter().any(|(x, y)| {
+                pairs.iter().any(|UsePair { na, nb, .. }| {
+                    na.as_ref().is_none_or(|n| n == x) && nb.as_ref().is_none_or(|n| n == y)
+                })
             });
         if could || degraded {
             let msg = format!(

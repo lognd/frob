@@ -1,9 +1,9 @@
 grimble = "2";
 module m;
 
-claim c { noflow a -> b; }
+claim c { never a flows to b; }
 artifact v : requirements { ref "d.md#r"; }
-flow f : a -> b { rate 5 req/s; label Public; producer "x.py::f"; contract k; }
+flow f : a writes b { rate 5 req/s; sends Public contract k;  }
 contract k { versioning scheme=none; shape "x.rs::S"; }
 node b : trusted { surface "s/**";
   may fs.read at "b/**"; owns "b/**"; clearance Internal; kind store; attr z = 1; attr a = 2; alias al; }

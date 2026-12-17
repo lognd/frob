@@ -309,7 +309,7 @@ fn a_capability_accept_inside_a_policy_is_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn a_reserved_word_used_as_a_name_is_reported_once() {
-    let text = "grimble = \"2\";\nmodule m;\nnode flow : trusted {\n  owns \"src/**\";\n}\nnode b : trusted {\n  owns \"x/**\";\n}\nclaim c {\n  noflow flow -> b;\n  reach flow -> b;\n}\n";
+    let text = "grimble = \"2\";\nmodule m;\nnode flow : trusted {\n  owns \"src/**\";\n}\nnode b : trusted {\n  owns \"x/**\";\n}\nclaim c {\n  never flow flows to b;\n  flow flows to b;\n}\n";
     let all = check_model(
         &ModelFiles::new()
             .with_file("design/model.grmb", text.as_bytes())

@@ -1,23 +1,22 @@
 === in.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..187 symref=in.grmb
+decl:unit kind=module role=declaration @0..188 symref=in.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..187
+  exp:group unordered @0..188
     decl:unit kind=contract role=declaration name=c @103..136 anchor=contract/c symref=in.grmb::c
       decl:attr name=shape @118..134 anchor=contract/c/shape[0] facet=sig
         exp:apply kind=select @124..133
           exp:lit kind=glob "x.rs::S" @124..133
-    decl:unit kind=flow role=declaration name=f @137..186 anchor=flow/f symref=in.grmb::f
-      exp:apply kind=connect @146..152 facet=sig
+    decl:unit kind=flow role=declaration name=f @137..187 anchor=flow/f symref=in.grmb::f
+      exp:apply kind=writes @146..156 facet=sig
         use:ref "a" @146..147
-        use:ref "b" @151..152
-      decl:attr name=contract @173..184 anchor=flow/f/contract[0] facet=sig
-        use:ref "c" @182..183
-      decl:attr name=label @157..170 anchor=flow/f/label[0] facet=sig
-        use:ref "Public" @163..169
+        use:ref "b" @155..156
+      decl:attr name=sends @161..185 anchor=flow/f/sends[0] facet=sig
+        use:ref "Public" @167..173
+        use:ref "c" @183..184
     decl:unit kind=node role=declaration name=a @25..63 anchor=node/a symref=in.grmb::a
       decl:attr name=trust @34..41 facet=sig
         use:ref "trusted" @34..41
@@ -32,9 +31,9 @@ decl:unit kind=module role=declaration @0..187 symref=in.grmb
           use:ref "Secret" @93..99
 --- refs
 ref "a" @146 -> Must a
-ref "b" @151 -> Must b
-ref "c" @182 -> Must c
-ref "Public" @163 -> Must Public
+ref "b" @155 -> Must b
+ref "Public" @167 -> Must Public
+ref "c" @183 -> Must c
 ref "trusted" @34 -> Must trusted
 ref "Secret" @54 -> Must Secret
 ref "trusted" @73 -> Must trusted

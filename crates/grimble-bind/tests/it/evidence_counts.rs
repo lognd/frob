@@ -18,7 +18,7 @@ fn bind(cited: &str, files: &[(&str, &str)]) -> Binding {
 /// A boundary that cites `cited` as its evidence, over `files`.
 fn bind_boundary(cited: &str, files: &[(&str, &str)]) -> Binding {
     let src = format!(
-        "grimble = \"2\";\nmodule m;\n\nnode a : foreign {{\n  clearance Public;\n}}\nnode b : trusted {{\n  clearance Public;\n}}\nflow f : a -> b {{\n  label Public;\n  rate 1 req/s;\n}}\n/// only signed-in users reach the ledger\nboundary b1 endorse f : foreign -> trusted {{\n  verified_by \"{cited}\";\n}}\n"
+        "grimble = \"2\";\nmodule m;\n\nnode a : foreign {{\n  clearance Public;\n}}\nnode b : trusted {{\n  clearance Public;\n}}\nflow f : a writes b {{\n  sends Public;\n  rate 1 req/s;\n}}\n/// only signed-in users reach the ledger\nboundary b1 endorse f : foreign -> trusted {{\n  verified_by \"{cited}\";\n}}\n"
     );
     bind_src(src, files)
 }

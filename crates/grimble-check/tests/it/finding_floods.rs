@@ -1,4 +1,4 @@
-//! SYS003 end-owner findings fold once per clause and MDL005 once per selector (the flood fix).
+//! MDL005 folds once per selector (the flood fix) and the check document keeps every per-unit row.
 
 // frob:ticket 01M4FGYNKKP10PVPT90AKKMHBY
 
@@ -12,7 +12,7 @@ fn write(dir: &Path, rel: &str, text: &str) {
     std::fs::write(path, text).unwrap();
 }
 
-/// A repo whose consumer clause `pkg/**` is owned by `a` over `units` units, but the flow ends at `b`.
+/// A repo whose `pkg/**` clause is owned by `a` over `units` units.
 fn wrong_owner_repo(units: usize) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     write(
@@ -23,7 +23,7 @@ fn wrong_owner_repo(units: usize) -> tempfile::TempDir {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"pkg/**\"; owns \"a/**\"; }\nnode b : trusted { owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\n\nflow bad : a -> b {\n  producer \"a/lib.rs::send\";\n  consumer \"pkg/**\";\n}\n",
+        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"pkg/**\"; owns \"a/**\"; }\nnode b : trusted { owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\n\nflow bad : a writes b {\n  sends Public;\n}\n",
     );
     write(dir.path(), "a/lib.rs", "pub fn send() {}\n");
     write(dir.path(), "b/lib.rs", "pub fn recv() {}\n");
@@ -41,46 +41,6 @@ fn messages(doc: &serde_json::Value, rule: &str) -> Vec<String> {
         .filter(|f| f["rule"] == rule)
         .map(|f| f["message"].as_str().unwrap().to_owned())
         .collect()
-}
-
-// frob:tests crates/grimble-bind/src/eval.rs::end_owner
-#[test]
-fn seven_wrong_owner_units_fold_into_one_sys003() {
-    let dir = wrong_owner_repo(7);
-    let r = run(dir.path(), &CheckOptions::default()).unwrap();
-    let doc = sibling_document(&r);
-    let msgs = messages(&doc, "SYS003");
-    assert_eq!(msgs.len(), 1, "{msgs:?}");
-    let m = &msgs[0];
-    assert!(m.contains("flow/bad"), "{m}");
-    assert!(m.contains("7 units"), "{m}");
-    assert!(m.contains("+4 more"), "{m}");
-    assert!(m.contains("`node/a`"), "{m}");
-}
-
-// frob:tests crates/grimble-bind/src/eval.rs::end_owner
-#[test]
-fn one_unit_keeps_the_per_unit_message_and_the_sample_bound_is_exact() {
-    let one = wrong_owner_repo(1);
-    let doc = sibling_document(&run(one.path(), &CheckOptions::default()).unwrap());
-    let msgs = messages(&doc, "SYS003");
-    assert_eq!(msgs.len(), 1, "{msgs:?}");
-    assert!(
-        msgs[0].contains("owned by `node/a`, not by `node/b`"),
-        "{}",
-        msgs[0]
-    );
-}
-
-// frob:tests crates/grimble-bind/src/eval.rs::end_owner
-#[test]
-fn one_unit_keeps_the_per_unit_message_and_the_sample_bound_is_exact_part_2() {
-    let three = wrong_owner_repo(3);
-    let doc = sibling_document(&run(three.path(), &CheckOptions::default()).unwrap());
-    let msgs = messages(&doc, "SYS003");
-    assert_eq!(msgs.len(), 1, "{msgs:?}");
-    assert!(msgs[0].contains("3 units"), "{}", msgs[0]);
-    assert!(!msgs[0].contains("more"), "{}", msgs[0]);
 }
 
 // frob:tests crates/grimble-model/src/check.rs::Checker.selector

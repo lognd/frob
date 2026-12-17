@@ -1,2 +1,0 @@
-finding SYS003 error ~end-owner: the consumer of flow/bad
-finding FLOW006 error ~the consumer `"a/lib.rs::send"` of flow/bad

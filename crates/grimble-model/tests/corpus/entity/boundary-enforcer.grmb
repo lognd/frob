@@ -13,20 +13,20 @@ node low : foreign { clearance Public;
   owns "src/low/**";
 }
 
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
-flow f2 : a -> b {
-  label Public;
+flow f2 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
-flow f3 : a -> b {
-  label Public;
+flow f3 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
-flow f4 : a -> b {
-  label Public;
+flow f4 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// the receiver owns the check

@@ -10,7 +10,7 @@
 //! | 4 | nothing: the hidden remainder, as rows with status `unknown` | [`relation`] |
 //!
 //! [`owner`] merges the ranks into the owner function of binding.md 2.6 and [`eval`] evaluates
-//! `SYS001`-`SYS005`, `SYS009`-`SYS013`, `CAP001`, `CAP002` and `CAP004` ([`rules`], [`caps`]). [`bind`] runs the whole pipeline.
+//! `SYS001`-`SYS005`, `SYS010`-`SYS013`, `CAP001`, `CAP002` and `CAP004` ([`rules`], [`caps`]). [`bind`] runs the whole pipeline.
 //!
 //! # Known limits, each a decision-log proposal
 //!
@@ -173,13 +173,11 @@ fn inapplicable_verdicts(
             "SYS008",
             lock.as_ref().ok().and_then(drift::sys008_inapplicable),
         ),
-        ("SYS009", eval::sys009_inapplicable(model)),
         ("SYS010", eval::sys010_inapplicable(model)),
         ("SYS011", eval::sys011_inapplicable(model)),
         ("SYS012", caps::sys012_inapplicable(model)),
         ("SYS013", edges::sys013_inapplicable(model, graph)),
         ("SYS014", edges::sys014_inapplicable(model, graph)),
-        ("FLOW006", flow_ends::flow006_inapplicable(model)),
         ("FLOW007", flow_ends::flow007_inapplicable(model)),
         ("CAP001", caps::caps_inapplicable(model)),
         ("CAP002", caps::caps_inapplicable(model)),
@@ -217,13 +215,6 @@ fn expand_files(
         .keys()
         .map(|s| eval::path_of(s).to_owned())
         .collect();
-    for r in &rel.rows {
-        if matches!(r.role, Role::Producer | Role::Consumer)
-            && let Some(id) = &r.identity
-        {
-            out.insert(eval::path_of(id).to_owned());
-        }
-    }
     for s in modeled {
         out.extend(
             gob_walk::select_files(s, &code.walk)
@@ -423,13 +414,12 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
                 live: &live,
                 rows: &rel.rows,
                 lock: &lock,
-                contracts: &flow_contracts,
                 rename_min_tokens: input.rename_min_tokens,
             },
             &mut out,
         ),
         Err(err) => {
-            tracing::error!(%err, "grimble.lock is unreadable; SYS006 to SYS008 cannot run");
+            tracing::error!(%err, "grimble.lock is unreadable; SYS007 and SYS008 cannot run");
             out.unresolved(
                 "SYS007",
                 Reason::LockUnreadable,

@@ -84,7 +84,6 @@ node gob : trusted {
   kind component;
   clearance Internal;
   owns "crates/gob-*/**";
-  accept CAP001 atom="net.connect" at="crates/gob-dev/src/ci.rs::run" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-26 because="`exec.run(root, step)` (ci.rs:1217) on a `&dyn StepRunner` is matched by name to a network `.run` over an unresolved edge; both runners spawn processes and open no socket in process: ExecRunner runs the step locally and GowayRunner offloads it to a remote host through the goway tool" reason="unresolved-edge";
 }
 
 /// The design goblin.
@@ -95,6 +94,23 @@ node grimble : trusted {
   owns "crates/grimble/**";
   accept CAP001 atom="process.spawn" at="crates/grimble/src/rule_cmd.rs" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-03-12 because="the `gob_product::rule_verbs!` expansion (rule_cmd.rs:10) calls `.push(..)` on a plain vector, which is matched by name to `Command::new` in the gob-exec runner (runner.rs:387, 486, 535) over an unresolved edge; the expansion (gob-product rule_cmd.rs) only registers the rule verbs and spawns nothing. The file is one module-level macro call with no enclosing symbol, so the pin stays on the file" reason="unresolved-edge";
   accept CAP001 atom="thread" at="crates/grimble/src/rule_cmd.rs" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-03-12 because="the `gob_product::rule_verbs!` expansion (rule_cmd.rs:10) calls `.push(..)` on a plain vector, which is matched by name to the gob-exec runner output thread (runner.rs:577) over an unresolved edge; the expansion starts no thread. The file is one module-level macro call with no enclosing symbol, so the pin stays on the file" reason="unresolved-edge";
+}
+
+/// The developer runner (`cargo dev`): it generates docs and runs gates over the crunk and grimble crates, so it sits outside the shared substrate.
+node gob_tools : trusted {
+  kind component;
+  clearance Internal;
+  owns "crates/gob-dev/**";
+  accept CAP001 atom="net.connect" at="crates/gob-dev/src/ci.rs::run" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-26 because="`exec.run(root, step)` (ci.rs:1217) on a `&dyn StepRunner` is matched by name to a network `.run` over an unresolved edge; both runners spawn processes and open no socket in process: ExecRunner runs the step locally and GowayRunner offloads it to a remote host through the goway tool" reason="unresolved-edge";
+}
+
+/// Tests of substrate crates that drive a product crate (a gob-plan test runs grimble-check, a gob-product test runs crunk-check, a gob-macros test derives over frob-ledger): test code exercises the design, it is not a component data moves through.
+node gob_tests : trusted {
+  kind test;
+  clearance Internal;
+  owns "crates/gob-macros/tests/**";
+  owns "crates/gob-plan/tests/**";
+  owns "crates/gob-product/tests/**";
 }
 
 /// Everything that is not product code: tests and parity corpora, docs, notes, packs, packaging, CI, fuzz targets, scripts and root metadata.
@@ -141,43 +157,6 @@ node std_rules : trusted {
   owns "packs/std/generated/**";
 }
 
-/// Crunk's sibling document flows into frob check, which hosts and drives it.
-flow crunk_to_frob : crunk -> frob {
-  producer "crates/crunk/src/lib.rs";
-  consumer "crates/frob/tests/siblings/web_conformance.rs";
-  contract sibling_document;
-  label Internal;
-}
-
-/// Substrate data (check results, locks, walks) flows to crunk, which calls it (SYS013 allows an edge in either direction of a flow).
-flow gob_to_crunk : gob -> crunk {
-  producer "crates/gob-check/src/pipeline.rs";
-  consumer "crates/crunk-check/src/lib.rs";
-  label Internal;
-}
-
-/// Substrate data flows to frob, which calls it.
-flow gob_to_frob : gob -> frob {
-  producer "crates/gob-lock/src/plan.rs";
-  consumer "crates/frob-ack/src/ack.rs";
-  label Internal;
-}
-
-/// Substrate data flows to grimble, which calls it.
-flow gob_to_grimble : gob -> grimble {
-  producer "crates/gob-lock/src/file.rs";
-  consumer "crates/grimble-bind/src/ack.rs";
-  label Internal;
-}
-
-/// Grimble's sibling document flows into frob check, which hosts and drives it.
-flow grimble_to_frob : grimble -> frob {
-  producer "crates/grimble/src/lib.rs";
-  consumer "crates/frob/tests/siblings/remedies.rs";
-  contract sibling_document;
-  label Internal;
-}
-
 /// The one document every goblin emits for `frob check` to host: the emitter-built SiblingDocument that crunk and grimble both serialize and frob parses.
 contract sibling_document {
   shape "crates/gob-check/src/sibling_doc.rs::SiblingDocument";
@@ -189,9 +168,56 @@ claim grimble_has_no_network {
   never grimble uses net;
 }
 
-/// The conformance test in gob-plan runs the compiled-in std rule modules against their plans.
-flow std_rules_to_gob : std_rules -> gob {
-  producer "packs/std/generated/**";
-  consumer "crates/gob-plan/tests/conformance/main.rs";
-  label Internal;
+/// Crunk calls the substrate and reads its results.
+flow crunk_on_gob : crunk calls gob {
+  sends Internal;
+  returns Internal;
+}
+
+/// Grimble calls the substrate and reads its results.
+flow grimble_on_gob : grimble calls gob {
+  sends Internal;
+  returns Internal;
+}
+
+/// Frob calls the substrate and reads its results.
+flow frob_on_gob : frob calls gob {
+  sends Internal;
+  returns Internal;
+}
+
+/// Frob check hosts crunk and gets its sibling document back.
+flow frob_hosts_crunk : frob calls crunk {
+  sends Internal;
+  returns Internal contract sibling_document;
+}
+
+/// Frob check hosts grimble and gets its sibling document back.
+flow frob_hosts_grimble : frob calls grimble {
+  sends Internal;
+  returns Internal contract sibling_document;
+}
+
+/// The docgen binary in frob runs the developer runner and reads what it generated.
+flow frob_runs_gob_tools : frob calls gob_tools {
+  sends Internal;
+  returns Internal;
+}
+
+/// The developer runner calls the substrate it generates docs for.
+flow gob_tools_on_gob : gob_tools calls gob {
+  sends Internal;
+  returns Internal;
+}
+
+/// The developer runner drives crunk to generate its docs and gates.
+flow gob_tools_on_crunk : gob_tools calls crunk {
+  sends Internal;
+  returns Internal;
+}
+
+/// The developer runner drives grimble to generate its docs and gates.
+flow gob_tools_on_grimble : gob_tools calls grimble {
+  sends Internal;
+  returns Internal;
 }

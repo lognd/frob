@@ -20,7 +20,7 @@ fn rules(text: &str) -> Vec<(String, String)> {
 
 fn flow_with(clause: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ clearance Secret; }}\nnode b : trusted {{ clearance Secret; }}\nflow f : a -> b {{\n  label Internal;\n  {clause}\n}}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ clearance Secret; }}\nnode b : trusted {{ clearance Secret; }}\nflow f : a writes b {{\n  sends Internal;\n  {clause}\n}}\n"
     )
 }
 
@@ -40,7 +40,7 @@ fn a_flow_clause_with_a_deleted_word_is_an_error() {
 #[test]
 fn the_utilization_metric_is_not_a_metric() {
     let found = rules(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a -> b { label Internal; }\nclaim c {\n  bound utilization f <= 80 %;\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a writes b { sends Internal; }\nclaim c {\n  bound utilization f <= 80 %;\n}\n",
     );
     assert!(
         found

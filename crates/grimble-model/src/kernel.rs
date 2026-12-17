@@ -91,8 +91,12 @@ fn boundaries_on(idx: &Index<'_>, flow: usize) -> Vec<(Direction, String, String
 }
 
 /// The kernel findings of the single flow record `rec` (index `at` in `idx`).
+///
+/// Each data direction of the verb is checked on its own (language-v2.md 3.1): `sends` moves its
+/// label from the subject to the object, `returns` from the object to the subject.
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<FlowFinding>) {
-    let Header::Flow { from, to } = &rec.entity.header else {
+    let Header::Flow { from, to, .. } = &rec.entity.header else {
         return;
     };
     let resolve_node = |p| {
@@ -100,45 +104,62 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
             .filter(|r| idx.kind(r.rec) == EntityKind::Node)
             .map(|r| r.rec)
     };
-    let (Some(src), Some(dst)) = (resolve_node(from), resolve_node(to)) else {
+    let (Some(subject), Some(object)) = (resolve_node(from), resolve_node(to)) else {
         return;
     };
-    let span = rec.entity.name.span;
-    let name = &rec.full;
-    let (src_trust, _) = node_levels(idx, src);
-    let (dst_trust, clearance) = node_levels(idx, dst);
     let bounds = boundaries_on(idx, at);
-    let label = rec.entity.clauses.iter().find_map(|c| match &c.kind {
-        ClauseKind::Label(l) => Some(l.text.clone()),
-        _ => None,
-    });
     let has_rate = rec
         .entity
         .clauses
         .iter()
         .any(|c| matches!(c.kind, ClauseKind::Quantity(crate::ast::QuantKey::Rate, _)));
+    for c in &rec.entity.clauses {
+        let (label, sender, receiver, word) = match &c.kind {
+            ClauseKind::Sends(l) => (&l.label.text, subject, object, "sends"),
+            ClauseKind::Returns(l) => (&l.label.text, object, subject, "returns"),
+            _ => continue,
+        };
+        direction_findings(
+            rec,
+            &bounds,
+            (label, word),
+            (node_levels(idx, sender).0, node_levels(idx, receiver)),
+            has_rate,
+            out,
+        );
+    }
+}
 
+/// The findings of one data direction of a flow: the label closure, the trust crossing and the rate.
+fn direction_findings(
+    rec: &EntityRec<'_>,
+    bounds: &[(Direction, String, String)],
+    (label, word): (&str, &str),
+    (src_trust, (dst_trust, clearance)): (Option<String>, (Option<String>, String)),
+    has_rate: bool,
+    out: &mut Vec<FlowFinding>,
+) {
+    let span = rec.entity.name.span;
+    let name = &rec.full;
     // Label closure: the label on arrival (after any declassify) must not exceed the clearance.
-    if let Some(label) = label {
-        let arriving = bounds
-            .iter()
-            .filter(|(d, f, _)| *d == Direction::Declassify && *f == label)
-            .filter_map(|(_, _, t)| rank(&LABELS, t))
-            .min()
-            .or_else(|| rank(&LABELS, &label));
-        if let (Some(have), Some(max)) = (arriving, rank(&LABELS, &clearance))
-            && have > max
-        {
-            out.push(FlowFinding {
-                rule: FlowRule::LabelClosure,
-                file: rec.file,
-                flow: name.clone(),
-                span,
-                message: format!(
-                    "flow `{name}` carries `{label}` into a node with clearance `{clearance}` and no declassify boundary lowers it"
-                ),
-            });
-        }
+    let arriving = bounds
+        .iter()
+        .filter(|(d, f, _)| *d == Direction::Declassify && f == label)
+        .filter_map(|(_, _, t)| rank(&LABELS, t))
+        .min()
+        .or_else(|| rank(&LABELS, label));
+    if let (Some(have), Some(max)) = (arriving, rank(&LABELS, &clearance))
+        && have > max
+    {
+        out.push(FlowFinding {
+            rule: FlowRule::LabelClosure,
+            file: rec.file,
+            flow: name.clone(),
+            span,
+            message: format!(
+                "flow `{name}` {word} `{label}` into a node with clearance `{clearance}` and no declassify boundary lowers it"
+            ),
+        });
     }
 
     // Trust crossing: a flow into a higher-trust node needs an endorse boundary reaching it.
@@ -174,7 +195,7 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
                 flow: name.clone(),
                 span,
                 message: format!(
-                    "flow `{name}` crosses from `{}` to `{}` trust with no endorse boundary on it{}",
+                    "flow `{name}` {word} data from `{}` to `{}` trust with no endorse boundary on it{}",
                     TRUST_LEVELS[s],
                     TRUST_LEVELS[d],
                     if reached > s {
@@ -191,7 +212,7 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
                 file: rec.file,
                 flow: name.clone(),
                 span,
-                message: format!("flow `{name}` comes from a foreign node and declares no `rate`"),
+                message: format!("flow `{name}` {word} data from a foreign node and declares no `rate`"),
             });
         }
     }

@@ -30,7 +30,7 @@ An owner is critical when it writes `critical;` (a goal variant, scenario, impl 
 
 A cited test whose counting verdict is undecided, or a May match, could fill the missing slot, so the finding is Unresolved, never a pass. The baseline never mutes VMOD021: a baseline is an adoption aid, not a waiver. The one exit is an `accept VMOD021` with an owner and an expiry.
 
-Not yet read: `critical;` written on an artifact, claim, flow or contract (their evidence obligations are not built in the check), and the automatic `static` items of a `never` or `noflow` claim.
+Not yet read: `critical;` written on an artifact, claim, flow or contract (their evidence obligations are not built in the check), and the automatic `static` items of claims (a `never A flows to B` claim's item is built in `grimble-bind` but no obligation reads it yet; a `never` claim has none).
 
 ## Why it matters
 

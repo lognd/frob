@@ -122,13 +122,16 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
 | [design/grimble/capability-narrowing-audit.md](design/grimble/capability-narrowing-audit.md) | Capability narrowing audit: which atoms should narrow by a statically determined argument | draft | grimble |
 | [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
+| [design/grimble/cohesion.md](design/grimble/cohesion.md) | Cohesion: flows, use cases, the V-model and capabilities as one language | draft | grimble |
 | [design/grimble/concurrency.md](design/grimble/concurrency.md) | Concurrency: overlap is the default, and the words that remove it are checked | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
 | [design/grimble/debt-forms.md](design/grimble/debt-forms.md) | Debt forms: four words, and permanent told apart from temporary | draft | grimble |
+| [design/grimble/design-guarantees.md](design/grimble/design-guarantees.md) | Design guarantees: what a product may promise about its flows, nodes and boundaries beyond direction | draft | grimble |
 | [design/grimble/distributed-stacks.md](design/grimble/distributed-stacks.md) | Distributed stacks: guarantees a store, a channel or an edge makes, checked like labels | draft | grimble |
 | [design/grimble/evidence-foundations.md](design/grimble/evidence-foundations.md) | Evidence foundations: a first-principles review of the evidence design | draft | grimble |
 | [design/grimble/evidence-judge-notes.md](design/grimble/evidence-judge-notes.md) | Evidence judge: open questions | draft | grimble |
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
+| [design/grimble/flows-v2.md](design/grimble/flows-v2.md) | Flows v2: a flow says who depends on whom and which way data moves, and the model's graph is the code's graph | draft | grimble |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
 | [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
@@ -142,6 +145,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/language-audit.md](design/grimble/language-audit.md) | Language audit: every word of `.grmb`, and what `boundary ... via` should mean | draft | grimble |
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
+| [design/grimble/language-v2.md](design/grimble/language-v2.md) | Language v2: one grammar and one build order for flows, cohesion and guarantees | draft | grimble |
 | [design/grimble/link-staleness-opinion.md](design/grimble/link-staleness-opinion.md) | Link staleness: required `until=` or fingerprint pin (second opinion) | superseded-by links.md | grimble |
 | [design/grimble/links.md](design/grimble/links.md) | Links: edges the call graph cannot see, between tests and targets and between code regions | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
@@ -226,7 +230,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (392 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (390 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

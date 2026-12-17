@@ -16,7 +16,6 @@ pub const KEYWORDS: &[&str] = &[
     "boundary",
     "claim",
     "clearance",
-    "consumer",
     "contract",
     "declassify",
     "decides",
@@ -30,24 +29,20 @@ pub const KEYWORDS: &[&str] = &[
     "for",
     "include",
     "kind",
-    "label",
     "latency",
     "may",
     "module",
     "namespace",
     "node",
     "never",
-    "noflow",
     "of",
     "on",
     "owns",
     "pack",
     "part",
     "policy",
-    "producer",
     "provides",
     "rate",
-    "reach",
     "ref",
     "renamed_from",
     "satisfies",
@@ -141,12 +136,45 @@ pub fn removed_manual_message() -> &'static str {
     "`verified_by manual` was removed; there is nothing to replace it with. Write `verified_by \"path::test\"` for a real test, or `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"` (evidence-strength.md 8)"
 }
 
+/// The MDL000 text for an arrow in a flow head or between nodes (language-v2.md 3.1, 3.7).
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+pub fn flow_arrow_message() -> String {
+    "an arrow is not a flow head; write `flow NAME : A calls B`, `A reads B` or `A writes B` (the subject depends on the object; language-v2.md 3.1)"
+        .to_owned()
+}
+
+/// The MDL000 text for a near-miss flow verb (language-v2.md 3.7).
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+pub fn flow_verb_message(verb: &str) -> Option<String> {
+    let fix = match verb {
+        "depends" | "uses" | "imports" | "above" | "below" => {
+            "choose `calls`, `reads` or `writes`: `flow NAME : A calls B`"
+        }
+        "subscribes" | "pulls" | "reads" => "write `A reads B`",
+        "publishes" | "pushes" | "writes" => "write `A writes B`",
+        _ => return None,
+    };
+    Some(format!("`{verb}` is not a flow verb; {fix} (language-v2.md 3.7)"))
+}
+
 // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 /// The MDL000 text for a renamed word written in its old spelling (also the MDL013 text for the
 /// renamed capability stand-in `unknown-callee` in an `accept ... atom=`).
 pub fn renamed_message(word: &str) -> Option<String> {
     match word {
+        // language-v2.md 3.7: the flow words and the arrow claims.
+        "label" => Some(
+            "`label` was removed; write `sends LABEL;` for the data the subject sends and `returns LABEL;` for the data it gets back (language-v2.md 3.1)"
+                .to_owned(),
+        ),
+        "producer" | "consumer" | "receives" => Some(format!(
+            "`{word}` was removed; the ends of a flow are derived from the code. Delete it, and write `sends`/`returns` for the data (language-v2.md 3.1)"
+        )),
+        "noflow" => Some(
+            "`noflow` was removed; write `never A flows to B;` (language-v2.md 3.7)".to_owned(),
+        ),
+        "reach" => Some("`reach` was removed; write `A flows to B;` (language-v2.md 3.7)".to_owned()),
         // debt-forms.md 5: the two ticket words are an `accept` with the owner and date they lacked.
         "defer" | "hotfix" => Some(format!(
             "`{word}` was removed; write `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"`"

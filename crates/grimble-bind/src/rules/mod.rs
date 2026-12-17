@@ -19,8 +19,6 @@ pub mod cap009;
 pub mod claim004;
 /// Rule `CLAIM005`.
 pub mod claim005;
-/// Rule `FLOW006`.
-pub mod flow006;
 /// Rule `FLOW007`.
 pub mod flow007;
 /// Rule `PLAN001`.
@@ -53,14 +51,10 @@ pub mod sys003;
 pub mod sys004;
 /// Rule `SYS005`.
 pub mod sys005;
-/// Rule `SYS006`.
-pub mod sys006;
 /// Rule `SYS007`.
 pub mod sys007;
 /// Rule `SYS008`.
 pub mod sys008;
-/// Rule `SYS009`.
-pub mod sys009;
 /// Rule `SYS010`.
 pub mod sys010;
 /// Rule `SYS011`.
@@ -88,7 +82,6 @@ gob_rules::rule_set! {
     cap009 Cap009 Repo,
     claim004 Claim004 Repo,
     claim005 Claim005 Repo,
-    flow006 Flow006 Repo,
     flow007 Flow007 Repo,
     plan001 Plan001 Repo,
     plan002 Plan002 Repo,
@@ -105,10 +98,8 @@ gob_rules::rule_set! {
     sys003 Sys003 Repo,
     sys004 Sys004 Repo,
     sys005 Sys005 Measured,
-    sys006 Sys006 Measured,
     sys007 Sys007 Measured,
     sys008 Sys008 Repo,
-    sys009 Sys009 Repo,
     sys010 Sys010 Repo,
     sys011 Sys011 Repo,
     sys012 Sys012 Repo,

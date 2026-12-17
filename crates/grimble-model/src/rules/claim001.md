@@ -5,7 +5,7 @@ A claim's proposition is refuted by the declared flows, with the witness path.
 
 ## What it does
 
-A `noflow A -> B` claim is refuted when the declared flows connect A to B; the finding names the flow path. A `reach A -> B` claim is refuted when no declared flow path connects them.
+A `never A flows to B` claim is refuted when the data moved by the declared flows reaches B from A; the finding names the flow path. An `A flows to B` claim is refuted when no declared flow path moves data from A to B. A `never A depends on B` claim is refuted when the declared flows make A depend on B (a flow's subject depends on its object).
 
 ## Why it matters
 
@@ -26,11 +26,11 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
-  noflow a -> b;
+  never a flows to b;
 }
 ```
 
@@ -44,7 +44,7 @@ node a : trusted {
 node b : trusted {
 }
 claim c {
-  reach a -> b;
+  a flows to b;
 }
 ```
 
@@ -57,11 +57,11 @@ node a : trusted {
 }
 node b : trusted {
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c {
-  reach a -> b;
+  a flows to b;
 }
 ```
 
@@ -75,6 +75,6 @@ node a : trusted {
 node b : trusted {
 }
 claim c {
-  noflow a -> b;
+  never a flows to b;
 }
 ```

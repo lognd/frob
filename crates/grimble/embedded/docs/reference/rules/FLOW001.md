@@ -46,8 +46,8 @@ node a : trusted {
 node b : trusted {
   clearance Public;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 ```
@@ -62,8 +62,8 @@ node a : trusted {
 node b : trusted {
   clearance Public;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 /// the secret leaves only as public data
@@ -80,8 +80,8 @@ node a : trusted {
 node b : trusted {
   clearance Secret;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 ```
@@ -98,8 +98,8 @@ node a : trusted {
 node b : trusted {
   clearance Public;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 ```
@@ -114,8 +114,8 @@ node a : trusted {
 node b : trusted {
   clearance Public;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 /// the secret leaves only as public data
@@ -132,8 +132,8 @@ node a : trusted {
 node b : trusted {
   clearance Secret;
 }
-flow f2 : a -> b {
-  label Secret;
+flow f2 : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 ```

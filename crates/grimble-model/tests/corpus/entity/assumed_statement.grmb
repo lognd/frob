@@ -22,7 +22,7 @@ claim bare {
   verified_by "docs/b.md";
 }
 claim pure {
-  noflow shell -> shell;
+  never shell flows to shell;
 }
 extend claim pure {
   assumed "set by extend" because="x" until=2026-10-15 owner=logan;

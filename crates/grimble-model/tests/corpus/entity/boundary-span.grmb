@@ -5,8 +5,8 @@ node a : authenticated { clearance Secret;
 node b : trusted { clearance Internal;
 }
 
-flow f : a -> b {
-  label Secret;
+flow f : a writes b {
+  sends Secret;
   rate 1 req/s;
 }
 /// the pair starts below the flow's source trust

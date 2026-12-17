@@ -4,8 +4,8 @@ module m;
 node a : trusted { clearance Secret;
   attr t1 = 30 parsec;
 }
-flow f : a -> a {
-  label Public;
+flow f : a writes a {
+  sends Public;
   rate 5 s;
   age 4 KiB;
 }

@@ -17,7 +17,7 @@ use gob_walk::selector::{Cmp, Expr, Node, Value as SelValue};
 
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
-    Header, Item, KeyVal, ParsedFile, Quantity, Sel, Value,
+    FlowLabel, Header, Item, KeyVal, ParsedFile, Quantity, Sel, Value,
 };
 use crate::directive::{DirectiveHit, scan};
 use crate::lex::CommentKind;
@@ -673,10 +673,10 @@ impl Folder<'_> {
                 unit.children
                     .push(attr("trust", t.span, vec![reference(&t.text, t.span)]).sig());
             }
-            Header::Flow { from, to } => {
+            Header::Flow { verb, from, to } => {
                 unit.children.push(
                     apply(
-                        "connect",
+                        verb.keyword(),
                         from.span.to(to.span),
                         vec![
                             reference(&from.written(), from.span),
@@ -845,10 +845,8 @@ impl Folder<'_> {
                 kids.extend(x.attrs.iter().map(kv_attr));
                 (attr("exempt", sp, kids), Place::Body)
             }
-            ClauseKind::Label(i) => (
-                attr("label", sp, vec![reference(&i.text, i.span)]),
-                Place::Sig,
-            ),
+            ClauseKind::Sends(l) => flow_label_t("sends", l, sp),
+            ClauseKind::Returns(l) => flow_label_t("returns", l, sp),
             ClauseKind::Quantity(k, q) => (
                 attr(
                     k.keyword(),
@@ -870,12 +868,6 @@ impl Folder<'_> {
                     )],
                 ),
                 Place::Body,
-            ),
-            ClauseKind::Producer(s) => sel_attr("producer", s, Place::Sig),
-            ClauseKind::Consumer(s) => sel_attr("consumer", s, Place::Sig),
-            ClauseKind::Contract(r) => (
-                attr("contract", sp, vec![reference(&r.written(), r.span)]),
-                Place::Sig,
             ),
             ClauseKind::Shape(s) => sel_attr("shape", s, Place::Sig),
             ClauseKind::Versioning(v) => (
@@ -943,8 +935,25 @@ impl Folder<'_> {
     }
 }
 
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
+    let mut kids = vec![reference(&l.label.text, l.label.span)];
+    if let Some(c) = &l.contract {
+        kids.push(reference(&c.written(), c.span));
+    }
+    (attr(key, sp, kids), Place::Sig)
+}
+
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
+        ClaimWhat::Depends(a, b) => apply(
+            "depends",
+            sp,
+            vec![
+                reference(&a.written(), a.span),
+                reference(&b.written(), b.span),
+            ],
+        ),
         ClaimWhat::Noflow(a, b) => apply(
             "noflow",
             sp,

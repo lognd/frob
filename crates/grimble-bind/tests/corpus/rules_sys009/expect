@@ -1,8 +1,0 @@
-finding SYS009 error ~consumer end of flow/half
-finding SYS004 error ~flow/none is a flow without code
-finding SYS004 error ~flow/bare is a flow without code
-finding FLOW006 error ~producer `"a/nowhere.rs"`
-finding FLOW006 error ~consumer `"b/nowhere.rs"`
-finding FLOW006 error ~consumer `"b/lib.rs::absent"` of flow/half
-finding FLOW006 error ~producer `"a/lib.rs::absent"` of flow/none
-finding FLOW006 error ~consumer `"b/lib.rs::absent"` of flow/none

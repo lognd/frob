@@ -5,15 +5,15 @@ node a : trusted { clearance Secret;
 node b : trusted { clearance Secret;
 }
 
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
 }
 claim c1 {
-  noflow a -> b;
+  never a flows to b;
   verified_by "crates/frob/tests/wiring.rs";
 }
 claim c2 {
-  reach a -> b;
+  a flows to b;
   evidence ref "docs/design/cli.md#x";
 }
 claim c3 {

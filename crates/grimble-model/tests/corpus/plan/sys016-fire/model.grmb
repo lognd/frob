@@ -3,7 +3,7 @@ module m;
 node n1 : trusted { clearance Secret; attr stateful; }
 node n2 : trusted { clearance Secret; kind store; }
 
-flow f : n2 -> n1 { label Internal; }
+flow f : n2 writes n1 { sends Internal; }
 system s {
   actor a : human;
   actor b : human;

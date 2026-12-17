@@ -32,19 +32,13 @@ node gob : trusted {
   may net.connect("github.com") at "crates/gob-git/**";
 }
 
-flow f_walk : gob -> frob {
-  label Internal;
+flow f_walk : gob writes frob {
+  sends Internal contract walk_result;
   rate 100 req/s;
-  producer "crates/gob-walk/src/lib.rs::walk";
-  consumer "crates/frob-check/src/snapshot.rs";
-  contract walk_result;
 }
 
-flow f_symref : gob -> grimble {
-  label Internal;
-  producer "crates/gob-symbols/src/symref.rs::Symref.parse";
-  consumer "crates/grimble-model/src/**";
-  contract symref;
+flow f_symref : gob writes grimble {
+  sends Internal contract symref;
 }
 
 contract walk_result {
@@ -58,6 +52,6 @@ contract symref {
 }
 
 claim no_frob_to_grimble {
-  noflow frob -> grimble;
+  never frob flows to grimble;
   verified_by "crates/frob/tests/wiring.rs";
 }

@@ -5,6 +5,6 @@ node new_name : trusted { clearance Secret;
   renamed_from old_name;
   alias legacy;
 }
-flow f : old_name -> legacy {
-  label Public;
+flow f : old_name writes legacy {
+  sends Public;
 }

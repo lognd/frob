@@ -2,4 +2,4 @@ grimble = "2";
 part of m;
 node handlers : trusted { clearance Secret;
 }
-flow g : ::cli -> handlers { label Internal; }
+flow g : ::cli writes handlers { sends Internal; }

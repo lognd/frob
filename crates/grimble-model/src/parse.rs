@@ -16,7 +16,7 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, Forbid, ForbidArg, ForbidExcept, GrantSlot, Header, Ident,
+    ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept, GrantSlot, Header, Ident,
     Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile,
     Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value,
     VersionHeader, Versioning,
@@ -1105,9 +1105,9 @@ impl Parser<'_> {
             EntityKind::Flow => {
                 self.expect_p(Punct::Colon)?;
                 let from = self.ref_path("a node name")?;
-                self.expect_p(Punct::Arrow)?;
+                let verb = self.flow_verb()?;
                 let to = self.ref_path("a node name")?;
-                Ok(Header::Flow { from, to })
+                Ok(Header::Flow { verb, from, to })
             }
             EntityKind::Boundary => {
                 let direction = if self.eat_kw("endorse") {
@@ -1224,6 +1224,48 @@ impl Parser<'_> {
         }
     }
 
+    /// The verb of a flow head; an arrow or a near-miss verb is an MDL000 with its fix line
+    /// (language-v2.md 3.7).
+    // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+    fn flow_verb(&mut self) -> PResult<FlowVerb> {
+        let t = self.peek().clone();
+        if t.tok == Tok::P(Punct::Arrow) {
+            return fail(t.span, crate::keywords::flow_arrow_message());
+        }
+        if let Tok::Ident(w) = &t.tok {
+            if let Some(verb) = FlowVerb::from_keyword(w) {
+                self.bump();
+                let next = self.peek().clone();
+                if matches!(&next.tok, Tok::Ident(n) if n == "from" || n == "to") {
+                    return fail(next.span, crate::keywords::flow_verb_message(w).unwrap_or_default());
+                }
+                return Ok(verb);
+            }
+            let two = match &self.peek_n(1).tok {
+                Tok::Ident(n) if n == "from" || n == "to" => format!("{w} {n}"),
+                _ => w.clone(),
+            };
+            if let Some(msg) = crate::keywords::flow_verb_message(&two)
+                .or_else(|| crate::keywords::flow_verb_message(w))
+            {
+                return fail(t.span, msg);
+            }
+        }
+        self.unexpected("`calls`, `reads` or `writes`")
+    }
+
+    /// `sends LABEL [contract NAME]` / `returns LABEL [contract NAME]` after the keyword.
+    // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+    fn flow_label(&mut self) -> PResult<FlowLabel> {
+        let label = self.any_ident("a label")?;
+        let contract = if self.eat_kw("contract") {
+            Some(self.ref_path("a contract name")?)
+        } else {
+            None
+        };
+        Ok(FlowLabel { label, contract })
+    }
+
     fn clause(&mut self) -> PResult<Clause> {
         let start = self.peek().span;
         let Tok::Ident(word) = self.peek().tok.clone() else {
@@ -1253,6 +1295,13 @@ impl Parser<'_> {
                 target,
                 because,
             }));
+        }
+        if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows") {
+            let a = self.ref_path("a node name")?;
+            self.expect_kw("flows")?;
+            self.expect_kw("to")?;
+            let b = self.ref_path("a node name")?;
+            return Ok(ClauseKind::What(ClaimWhat::Reach(a, b)));
         }
         self.bump();
         Ok(match word {
@@ -1298,7 +1347,8 @@ impl Parser<'_> {
                     attrs,
                 })
             }
-            "label" => ClauseKind::Label(self.any_ident("a label")?),
+            "sends" => ClauseKind::Sends(self.flow_label()?),
+            "returns" => ClauseKind::Returns(self.flow_label()?),
             "rate" => ClauseKind::Quantity(QuantKey::Rate, self.quantity()?),
             "age" => ClauseKind::Quantity(QuantKey::Age, self.quantity()?),
             "size" => ClauseKind::Quantity(QuantKey::Size, self.quantity()?),
@@ -1309,21 +1359,27 @@ impl Parser<'_> {
                 }
                 ClauseKind::Transport(atoms)
             }
-            "producer" => ClauseKind::Producer(self.selector()?),
-            "consumer" => ClauseKind::Consumer(self.selector()?),
-            "contract" => ClauseKind::Contract(self.ref_path("a contract name")?),
             "shape" => ClauseKind::Shape(self.selector()?),
             "versioning" => ClauseKind::Versioning(Versioning {
                 attrs: self.key_vals()?,
             }),
-            "noflow" | "reach" => {
+            "never"
+                if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows" || n == "depends") =>
+            {
                 let a = self.ref_path("a node name")?;
-                self.expect_p(Punct::Arrow)?;
-                let b = self.ref_path("a node name")?;
-                ClauseKind::What(if word == "noflow" {
-                    ClaimWhat::Noflow(a, b)
+                let depends = self.at_kw("depends");
+                if depends {
+                    self.bump();
+                    self.expect_kw("on")?;
                 } else {
-                    ClaimWhat::Reach(a, b)
+                    self.expect_kw("flows")?;
+                    self.expect_kw("to")?;
+                }
+                let b = self.ref_path("a node name")?;
+                ClauseKind::What(if depends {
+                    ClaimWhat::Depends(a, b)
+                } else {
+                    ClaimWhat::Noflow(a, b)
                 })
             }
             "never" => {
@@ -1756,7 +1812,7 @@ mod tests {
     #[test]
     fn syntax_error_becomes_hole_and_parsing_continues() {
         let f = parse(
-            "grimble = \"2\";\nmodule m;\nnode a : trusted { owns ; label X; owns \"y\"; }\nnode b : trusted {}\n",
+            "grimble = \"2\";\nmodule m;\nnode a : trusted { owns ; kind component; owns \"y\"; }\nnode b : trusted {}\n",
         );
         assert_eq!(f.holes, 1);
         let Item::Entity(e) = &f.items[0] else {

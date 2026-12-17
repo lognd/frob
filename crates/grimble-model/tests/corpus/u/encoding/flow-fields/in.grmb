@@ -4,8 +4,8 @@ node a : trusted { clearance Secret;
 }
 node b : trusted { clearance Secret;
 }
-flow f : a -> b {
-  label Internal;
+flow f : a writes b {
+  sends Internal;
   rate 100 req/s;
   age 5 min;
   size 4 KiB;

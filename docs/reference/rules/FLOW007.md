@@ -54,10 +54,8 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Ghost";
@@ -82,10 +80,8 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Doc";
@@ -114,17 +110,15 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Ghost";
 }
 ```
 
-### FLOW007 flow-shape-type / Examples / Clean case 2 #2 (line 50) (clean)
+### FLOW007 flow-shape-type / Examples / Clean case 2 #2 (line 48) (clean)
 
 Config: `shape`
 
@@ -144,10 +138,8 @@ node d : trusted {
   owns "docs/**";
   owns "design/**";
 }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc {
   shape "a/types.rs::Doc";
@@ -162,10 +154,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/types.rs::Ghost"; }
 === a/lib.rs
@@ -176,7 +166,7 @@ pub struct Doc {}
 pub fn recv() {}
 ```
 
-### FLOW007 flow-shape-type / A shape naming a missing file fires #2 (line 28) (fire)
+### FLOW007 flow-shape-type / A shape naming a missing file fires #2 (line 26) (fire)
 
 ```text
 grimble = "2";
@@ -184,10 +174,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/gone.rs::Doc"; }
 === a/lib.rs
@@ -196,7 +184,7 @@ pub fn send() {}
 pub fn recv() {}
 ```
 
-### FLOW007 flow-shape-type / A shape naming a function is not a type #3 (line 48) (fire)
+### FLOW007 flow-shape-type / A shape naming a function is not a type #3 (line 44) (fire)
 
 ```text
 grimble = "2";
@@ -204,10 +192,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/lib.rs::send"; }
 === a/lib.rs
@@ -216,7 +202,7 @@ pub fn send() {}
 pub fn recv() {}
 ```
 
-### FLOW007 flow-shape-type / A shape naming an existing struct is clean #4 (line 68) (clean)
+### FLOW007 flow-shape-type / A shape naming an existing struct is clean #4 (line 62) (clean)
 
 ```text
 grimble = "2";
@@ -224,10 +210,8 @@ module m;
 node a : trusted { owns "a/**"; }
 node b : trusted { owns "b/**"; }
 node d : trusted { owns "design/**"; }
-flow f : a -> b {
-  producer "a/lib.rs::send";
-  consumer "b/lib.rs::recv";
-  contract doc;
+flow f : a writes b { sends Data contract doc;
+  
 }
 contract doc { shape "a/types.rs::Doc"; }
 === a/lib.rs

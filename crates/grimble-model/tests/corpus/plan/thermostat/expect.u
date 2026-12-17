@@ -1,29 +1,29 @@
 === fw/thermostat.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..1932 symref=fw/thermostat.grmb
+decl:unit kind=module role=declaration @0..1944 symref=fw/thermostat.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..26
     exp:lit kind=ident "fw" @23..25
-  exp:group unordered @0..1932
-    decl:unit kind=flow role=declaration name=f_adc_core @1782..1831 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
-      exp:apply kind=connect @1800..1811 facet=sig
+  exp:group unordered @0..1944
+    decl:unit kind=flow role=declaration name=f_adc_core @1782..1835 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
+      exp:apply kind=writes @1800..1815 facet=sig
         use:ref "adc" @1800..1803
-        use:ref "core" @1807..1811
-      decl:attr name=label @1814..1829 anchor=flow/f_adc_core/label[0] facet=sig
-        use:ref "Internal" @1820..1828
-    decl:unit kind=flow role=declaration name=f_core_adc @1832..1881 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
-      exp:apply kind=connect @1850..1861 facet=sig
-        use:ref "core" @1850..1854
-        use:ref "adc" @1858..1861
-      decl:attr name=label @1864..1879 anchor=flow/f_core_adc/label[0] facet=sig
-        use:ref "Internal" @1870..1878
-    decl:unit kind=flow role=declaration name=f_core_hal @1882..1931 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
-      exp:apply kind=connect @1900..1911 facet=sig
-        use:ref "core" @1900..1904
-        use:ref "hal" @1908..1911
-      decl:attr name=label @1914..1929 anchor=flow/f_core_hal/label[0] facet=sig
-        use:ref "Internal" @1920..1928
+        use:ref "core" @1811..1815
+      decl:attr name=sends @1818..1833 anchor=flow/f_adc_core/sends[0] facet=sig
+        use:ref "Internal" @1824..1832
+    decl:unit kind=flow role=declaration name=f_core_adc @1836..1889 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
+      exp:apply kind=writes @1854..1869 facet=sig
+        use:ref "core" @1854..1858
+        use:ref "adc" @1866..1869
+      decl:attr name=sends @1872..1887 anchor=flow/f_core_adc/sends[0] facet=sig
+        use:ref "Internal" @1878..1886
+    decl:unit kind=flow role=declaration name=f_core_hal @1890..1943 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
+      exp:apply kind=writes @1908..1923 facet=sig
+        use:ref "core" @1908..1912
+        use:ref "hal" @1920..1923
+      decl:attr name=sends @1926..1941 anchor=flow/f_core_hal/sends[0] facet=sig
+        use:ref "Internal" @1932..1940
     decl:unit kind=node role=declaration name=adc @1561..1623 anchor=node/adc symref=fw/thermostat.grmb::adc
       decl:attr name=trust @1573..1580 facet=sig
         use:ref "trusted" @1573..1580
@@ -219,14 +219,14 @@ decl:unit kind=module role=declaration @0..1932 symref=fw/thermostat.grmb
         exp:lit kind=prose "Heater controller" @28..49
 --- refs
 ref "adc" @1800 -> Must adc
-ref "core" @1807 -> Must core
-ref "Internal" @1820 -> Must Internal
-ref "core" @1850 -> Must core
-ref "adc" @1858 -> Must adc
-ref "Internal" @1870 -> Must Internal
-ref "core" @1900 -> Must core
-ref "hal" @1908 -> Must hal
-ref "Internal" @1920 -> Must Internal
+ref "core" @1811 -> Must core
+ref "Internal" @1824 -> Must Internal
+ref "core" @1854 -> Must core
+ref "adc" @1866 -> Must adc
+ref "Internal" @1878 -> Must Internal
+ref "core" @1908 -> Must core
+ref "hal" @1920 -> Must hal
+ref "Internal" @1932 -> Must Internal
 ref "trusted" @1573 -> Must trusted
 ref "Secret" @1593 -> Must Secret
 ref "trusted" @1636 -> Must trusted

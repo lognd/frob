@@ -9,7 +9,7 @@ use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
 const NODES: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/a/**\";\n}\nnode b : trusted {\n  owns \"src/b/**\";\n}\n";
-const CLAIM: &str = "claim k {\n  noflow a -> b;\n}\n";
+const CLAIM: &str = "claim k {\n  never a flows to b;\n}\n";
 
 const A_LEAF: (&str, &str) = ("src/a/x.rs", "pub fn go() -> u32 {\n    1\n}\n");
 const B_LEAF: (&str, &str) = ("src/b/y.rs", "pub fn serve() -> u32 {\n    2\n}\n");
@@ -78,7 +78,7 @@ fn an_edge_from_b_to_a_defeats_the_item_too() {
 // frob:tests crates/grimble-bind/src/noflow.rs::judge
 #[test]
 fn a_declared_flow_b_to_a_withdraws_the_item_rather_than_refuting() {
-    let model = format!("{NODES}flow back : b -> a {{ }}\n{CLAIM}");
+    let model = format!("{NODES}flow back : b writes a {{ sends Public; }}\n{CLAIM}");
     let got = item(&model, &[A_LEAF, B_CALLS_A]);
     assert!(
         matches!(&got, NoflowItem::Withdrawn(f) if f.contains("back")),
@@ -90,7 +90,7 @@ fn a_declared_flow_b_to_a_withdraws_the_item_rather_than_refuting() {
 // frob:tests crates/grimble-bind/src/noflow.rs::judge
 #[test]
 fn a_declared_flow_a_to_b_withdraws_the_item() {
-    let model = format!("{NODES}flow fwd : a -> b {{ }}\n{CLAIM}");
+    let model = format!("{NODES}flow fwd : a writes b {{ sends Public; }}\n{CLAIM}");
     let got = item(&model, &[A_LEAF, B_LEAF]);
     assert!(matches!(got, NoflowItem::Withdrawn(_)), "{got:?}");
 }
@@ -99,7 +99,7 @@ fn a_declared_flow_a_to_b_withdraws_the_item() {
 #[test]
 fn a_flow_between_other_nodes_does_not_withdraw() {
     let model = format!(
-        "{NODES}node c : trusted {{\n  owns \"src/c/**\";\n}}\nflow other : a -> c {{ }}\n{CLAIM}"
+        "{NODES}node c : trusted {{\n  owns \"src/c/**\";\n}}\nflow other : a writes c {{ sends Public; }}\n{CLAIM}"
     );
     let got = item(&model, &[A_LEAF, B_LEAF, ("src/c/z.rs", "pub fn z() {}\n")]);
     assert_eq!(got, NoflowItem::Issued);

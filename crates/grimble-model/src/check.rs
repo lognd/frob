@@ -16,7 +16,7 @@ use gob_text::{FileInterner, Span as TextSpan, TextRange};
 use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
-    ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
+    ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus, FlowLabel,
     Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity, RefPath, Sel,
     Value,
 };
@@ -311,21 +311,14 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         ),
         EntityKind::Flow => matches!(
             key,
-            "label"
-                | "rate"
-                | "age"
-                | "size"
-                | "transport"
-                | "producer"
-                | "consumer"
-                | "contract"
-                | "critical"
+            "sends" | "returns" | "rate" | "age" | "size" | "transport" | "critical"
         ),
         EntityKind::Contract => matches!(key, "shape" | "versioning" | "critical"),
         EntityKind::Claim => matches!(
             key,
             "noflow"
                 | "reach"
+                | "depends"
                 | "never"
                 | "assumed statement"
                 | "bound"
@@ -355,8 +348,6 @@ fn is_list(key: &str) -> bool {
             | "provides"
             | "exempt"
             | "surface"
-            | "producer"
-            | "consumer"
             | "evidence"
             | "alias"
             | "renamed_from"
@@ -367,7 +358,7 @@ fn is_list(key: &str) -> bool {
 
 fn scalar_group(key: &str) -> &str {
     match key {
-        "noflow" | "reach" | "never" | "assumed statement" | "bound" => "what",
+        "noflow" | "reach" | "depends" | "never" | "assumed statement" | "bound" => "what",
         k => k,
     }
 }
@@ -1353,7 +1344,7 @@ impl<'a> Checker<'a> {
                 format!("node `{}` has no trust level (`node {} : trusted`); there is no security default", e.name.text, e.name.text),
                 anchor,
             ),
-            Header::Flow { from, to } => {
+            Header::Flow { from, to, .. } => {
                 for r in [from, to] {
                     self.resolve_kind((rec.file, &rec.ctx), r, &[EntityKind::Node], "MDL006", anchor);
                 }
@@ -1436,17 +1427,17 @@ impl<'a> Checker<'a> {
             return;
         };
         if direction == Direction::Declassify {
-            let label = self.idx.entities[target.rec]
+            let labels: Vec<String> = self.idx.entities[target.rec]
                 .entity
                 .clauses
                 .iter()
-                .find_map(|c| match &c.kind {
-                    ClauseKind::Label(l) => Some(l.text.clone()),
+                .filter_map(|c| match &c.kind {
+                    ClauseKind::Sends(l) | ClauseKind::Returns(l) => Some(l.label.text.clone()),
                     _ => None,
-                });
-            if let Some(label) = label
-                && label != from.text
-            {
+                })
+                .collect();
+            if !labels.is_empty() && !labels.contains(&from.text) {
+                let label = labels.join("`, `");
                 self.raise(
                     "MDL009",
                     None,
@@ -1531,7 +1522,10 @@ impl<'a> Checker<'a> {
             return;
         };
         let fe = &self.idx.entities[fr.rec];
-        let Header::Flow { from: src, to: dst } = &fe.entity.header else {
+        let Header::Flow {
+            from: src, to: dst, ..
+        } = &fe.entity.header
+        else {
             return;
         };
         let end = |p: &RefPath| {
@@ -1625,7 +1619,10 @@ impl<'a> Checker<'a> {
     ) {
         use crate::kernel::{node_levels, rank};
         let fe = &self.idx.entities[flow];
-        let Header::Flow { from: src, to: dst } = &fe.entity.header else {
+        let Header::Flow {
+            from: src, to: dst, ..
+        } = &fe.entity.header
+        else {
             return;
         };
         let node = |p: &RefPath| {
@@ -1680,6 +1677,47 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// A `sends`/`returns` clause: its label is a lattice element, its contract a contract, and
+    /// the verb of the flow must move data that way (language-v2.md 3.1).
+    // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+    fn flow_label(&mut self, rec: &EntityRec<'_>, c: &Clause, l: &FlowLabel, anchor: &str) {
+        self.lattice(rec, &l.label, &LABELS, "a label", anchor);
+        if let Some(r) = &l.contract {
+            self.resolve_kind(
+                (rec.file, &rec.ctx),
+                r,
+                &[EntityKind::Contract],
+                "MDL006",
+                anchor,
+            );
+        }
+        let Header::Flow { verb, .. } = &rec.entity.header else {
+            return;
+        };
+        let (word, ok, fix) = match &c.kind {
+            ClauseKind::Sends(_) => (
+                "sends",
+                verb.sends(),
+                "a `reads` flow moves data to the subject: write `returns`, or change the verb to `calls` or `writes`",
+            ),
+            _ => (
+                "returns",
+                verb.returns(),
+                "a `writes` flow moves data to the object only: write `sends`, or change the verb to `calls` or `reads`",
+            ),
+        };
+        if !ok {
+            self.raise(
+                "MDL009",
+                None,
+                rec.file,
+                c.span,
+                format!("`{word}` does not fit a `{}` flow; {fix}", verb.keyword()),
+                anchor,
+            );
+        }
+    }
+
     // frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
     fn required(&mut self, rec: &EntityRec<'_>, anchor: &str, sev: Option<Severity>) {
         let e = rec.entity;
@@ -1690,11 +1728,10 @@ impl<'a> Checker<'a> {
         };
         let need: &[(&str, &[&str])] = match e.kind {
             EntityKind::Node => &[("clearance", &["clearance"])],
-            EntityKind::Flow => &[("label", &["label"])],
             EntityKind::Contract => &[("shape", &["shape"])],
             EntityKind::Claim => &[(
                 "what",
-                &["noflow", "reach", "never", "assumed statement", "bound"],
+                &["noflow", "reach", "depends", "never", "assumed statement", "bound"],
             )],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
@@ -1721,7 +1758,20 @@ impl<'a> Checker<'a> {
                 );
             }
         }
-        for (name, keys) in need {
+        let flow_need: Vec<(&str, &[&str])> = match &e.header {
+            Header::Flow { verb, .. } if e.kind == EntityKind::Flow && !e.extension => {
+                let mut v: Vec<(&str, &[&str])> = Vec::new();
+                if verb.sends() {
+                    v.push(("sends", &["sends"]));
+                }
+                if verb.returns() {
+                    v.push(("returns", &["returns"]));
+                }
+                v
+            }
+            _ => Vec::new(),
+        };
+        for (name, keys) in need.iter().copied().chain(flow_need) {
             if !has(keys) {
                 self.raise(
                     "MDL008",
@@ -1831,8 +1881,6 @@ impl<'a> Checker<'a> {
         match &c.kind {
             ClauseKind::Owns(s)
             | ClauseKind::Surface(s)
-            | ClauseKind::Producer(s)
-            | ClauseKind::Consumer(s)
             | ClauseKind::Shape(s)
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
@@ -1913,9 +1961,10 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            ClauseKind::Clearance(i) | ClauseKind::Label(i) => {
+            ClauseKind::Clearance(i) => {
                 self.lattice(rec, i, &LABELS, "a label", anchor);
             }
+            ClauseKind::Sends(l) | ClauseKind::Returns(l) => self.flow_label(rec, c, l, anchor),
             ClauseKind::Kind(i) if e.kind == EntityKind::Node => {
                 // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
                 if i.text == "external"
@@ -1980,15 +2029,6 @@ impl<'a> Checker<'a> {
                 for a in atoms {
                     self.atom(rec, a, true, anchor);
                 }
-            }
-            ClauseKind::Contract(r) => {
-                self.resolve_kind(
-                    (rec.file, &rec.ctx),
-                    r,
-                    &[EntityKind::Contract],
-                    "MDL006",
-                    anchor,
-                );
             }
             ClauseKind::Versioning(v) => self.versioning(rec, v, anchor),
             ClauseKind::What(w) => self.what(rec, w, anchor),
@@ -2120,7 +2160,7 @@ impl<'a> Checker<'a> {
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
-            ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) => {
+            ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) | ClaimWhat::Depends(a, b) => {
                 for r in [a, b] {
                     self.resolve_kind(
                         (rec.file, &rec.ctx),
@@ -2131,11 +2171,16 @@ impl<'a> Checker<'a> {
                     );
                 }
                 let reach = matches!(w, ClaimWhat::Reach(..));
+                let graph = if matches!(w, ClaimWhat::Depends(..)) {
+                    crate::claim::Graph::Dependency
+                } else {
+                    crate::claim::Graph::Data
+                };
                 let v = crate::claim::flow_verdict(
                     &self.idx,
                     &rec.ctx,
                     (a, b),
-                    reach,
+                    (reach, graph),
                     self.idx.degraded,
                 );
                 self.claim_verdict(rec, a.span, &v, anchor);

@@ -10,9 +10,9 @@ node frontend : authenticated { clearance Secret; owns "src/frontend/**"; }
 node backend  : trusted       { clearance Secret; owns "api/**"; }
 node payments : foreign       { clearance Secret; kind external; }
 
-flow f_ui_api  : frontend -> backend  { label Pii; }
-flow f_api_ui  : backend  -> frontend { label Internal; }
-flow f_api_pay : backend  -> payments { label Secret; }
-flow f_pay_api : payments -> backend  { label Internal; }
+flow f_ui_api  : frontend writes backend  { sends Pii; }
+flow f_api_ui  : backend writes frontend { sends Internal; }
+flow f_api_pay : backend writes payments { sends Secret; }
+flow f_pay_api : payments writes backend  { sends Internal; }
 
 contract decline_reason { shape "api/payments.py::DeclineReason"; }

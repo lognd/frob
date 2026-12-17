@@ -3,4 +3,4 @@ module m;
 use "b.grmb";
 node in_a : trusted { clearance Secret;
 }
-flow f : in_a -> in_b { label Public; }
+flow f : in_a writes in_b { sends Public; }

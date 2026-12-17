@@ -68,24 +68,33 @@ fn a_cross_owner_import_and_call_with_no_flow_fires() {
     );
 }
 
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]
-fn a_flow_in_either_direction_between_the_owners_allows_the_edges() {
-    for flow in ["flow uses : ui -> api { }", "flow back : api -> ui { }"] {
-        let b = bind_web(&format!("{NODES}{flow}\n"), &[]);
-        assert!(b.subjects.get("SYS013").copied().unwrap_or(0) >= 1);
-        assert!(
-            sys013(&b).iter().all(|f| f.reason.is_some()),
-            "{flow}: no firing finding: {:?}",
-            sys013(&b)
-        );
-    }
+fn a_flow_from_the_caller_to_the_callee_allows_the_edges() {
+    let b = bind_web(&format!("{NODES}flow uses : ui writes api {{ sends Public; }}\n"), &[]);
+    assert!(b.subjects.get("SYS013").copied().unwrap_or(0) >= 1);
+    assert!(sys013(&b).iter().all(|f| f.reason.is_some()), "{:?}", sys013(&b));
+}
+
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_flow_the_other_way_round_is_against_direction() {
+    let model = format!("{NODES}flow back : api writes ui {{ sends Public; }}\n");
+    let b = bind_web(&model, &[("src/components/App.tsx", TYPE_ONLY_APP)]);
+    let fired: Vec<_> = sys013(&b)
+        .into_iter()
+        .filter(|f| f.reason.is_none() && f.anchor == "edge/node/ui->node/api")
+        .collect();
+    assert_eq!(fired.len(), 1, "{:?}", sys013(&b));
+    assert!(fired[0].message.contains("against-direction"), "{}", fired[0].message);
 }
 
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]
 fn an_unknown_edge_is_unresolved_never_clean() {
-    let model = format!("{NODES}flow uses : ui -> api {{ }}\n");
+    let model = format!("{NODES}flow uses : ui writes api {{ sends Public; }}\n");
     let app = "import { Button } from \"./Button\";\nconst handlers: Record<string, () => void> = {};\nexport function App(name: string) {\n  handlers[name]();\n  return <Button label=\"x\" />;\n}\n";
     let b = bind_web(&model, &[("src/components/App.tsx", app)]);
     let soft: Vec<_> = sys013(&b)
@@ -120,7 +129,7 @@ fn a_type_only_import_across_owners_with_no_flow_fires() {
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]
 fn a_type_only_import_across_owners_with_a_flow_stays_quiet() {
-    let model = format!("{NODES}flow uses : ui -> api {{ }}\n");
+    let model = format!("{NODES}flow uses : ui writes api {{ sends Public; }}\n");
     let b = bind_web(&model, &[("src/components/App.tsx", TYPE_ONLY_APP)]);
     assert!(
         sys013(&b).iter().all(|f| f.reason.is_some()),
@@ -187,7 +196,7 @@ fn a_rust_use_of_a_type_only_across_owners_with_no_flow_fires() {
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]
 fn a_rust_use_of_a_type_only_across_owners_with_a_flow_stays_quiet() {
-    let model = format!("{RUST_NODES}flow uses : ui -> api {{ }}\n");
+    let model = format!("{RUST_NODES}flow uses : ui writes api {{ sends Public; }}\n");
     let b = bind_rust(&model, &RUST_FILES);
     assert!(
         sys013(&b).iter().all(|f| f.reason.is_some()),

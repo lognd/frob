@@ -1,6 +1,6 @@
 //! The SYS rule pages of `src/rules/*.md` as an mdtest corpus. A `grmb` example is the model
 //! of a small fixed repository; a `rust` example edits an end of an acked flow, so the drift
-//! rules (SYS006 to SYS008) compare it with the lock the ack wrote.
+//! rules (SYS007 and SYS008) compare it with the lock the ack wrote.
 
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 
@@ -21,9 +21,8 @@ node p : trusted { owns "p/**"; }
 node c : trusted { owns "c/**"; }
 node d : trusted { owns "design/**"; }
 
-flow f : p -> c {
-  producer "p/lib.rs::emit";
-  consumer "c/lib.rs::take";
+flow f : p writes c {
+  sends Public;
 }
 "#;
 
@@ -119,13 +118,13 @@ fn findings_of(binding: &Binding, rule: &gob_rules::RuleId) -> Vec<Finding> {
         .collect()
 }
 
-/// Ack the drift repository at `root` so the lock holds the current digests.
+/// Ack the two units of the drift repository at `root` so the lock holds the current digests.
 fn ack_flow(root: &Path) {
     let plan = plan_ack(
         &bind(root, &[]),
         root,
         &AckRequest {
-            targets: vec!["flow/f".to_owned()],
+            targets: vec!["p/lib.rs::emit".to_owned(), "c/lib.rs::take".to_owned()],
             all: false,
             reason: Some("initial".to_owned()),
             renames: Vec::new(),
@@ -182,7 +181,6 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
-    // frob:tests crates/grimble-bind/src/rules/flow006.rs::Flow006
     // frob:tests crates/grimble-bind/src/rules/flow007.rs::Flow007
     // frob:tests crates/grimble-bind/src/rules/vmod021.rs::Vmod021
     let dir = tempfile::tempdir().expect("tempdir");

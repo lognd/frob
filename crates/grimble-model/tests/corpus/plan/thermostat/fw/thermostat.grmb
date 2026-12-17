@@ -49,6 +49,6 @@ system thermostat {
 node adc  : trusted { clearance Secret; owns "fw/src/adc.c"; }
 node core : trusted { clearance Secret; owns "fw/src/control.rs"; owns "fw/src/timer.c"; }
 node hal  : trusted { clearance Secret; owns "fw/src/heater.rs"; }
-flow f_adc_core : adc -> core { label Internal; }
-flow f_core_adc : core -> adc { label Internal; }
-flow f_core_hal : core -> hal { label Internal; }
+flow f_adc_core : adc writes core { sends Internal; }
+flow f_core_adc : core writes adc { sends Internal; }
+flow f_core_hal : core writes hal { sends Internal; }

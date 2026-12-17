@@ -1,4 +1,4 @@
-//! SYS001, SYS002, SYS004 (no node, owns row or checkable clause), SYS003, SYS008, SYS009, SYS010 and SYS011 examine their subjects when the model has them
+//! SYS001, SYS002, SYS004 (no node, owns row or checkable clause), SYS003, SYS008, SYS010 and SYS011 examine their subjects when the model has them
 //! and report `NotApplicable` (with a reason, never zero subjects) when it does not.
 
 // frob:ticket 01M404FZ1G52F6QMYYGS3AFCP4
@@ -10,7 +10,7 @@ use std::path::Path;
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
-const RULES: [&str; 5] = ["SYS003", "SYS008", "SYS009", "SYS010", "SYS011"];
+const RULES: [&str; 4] = ["SYS003", "SYS008", "SYS010", "SYS011"];
 
 /// A model with only nodes: no operand, flow, claim, vmodel or lock entry.
 const PLAIN: &str = "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
@@ -112,71 +112,8 @@ fn sys003_examines_a_singleton_clause_and_is_clean_on_a_good_one() {
 
 // frob:tests crates/grimble-bind/src/eval.rs::evaluate
 #[test]
-fn sys009_examines_a_flow_end_and_fires_on_an_unbound_one() {
-    let model = format!(
-        "{PLAIN}\nnode b : trusted {{ owns \"dst/**\"; }}\nflow f : a -> b {{ producer \"src/lib.rs::send\"; consumer \"dst/lib.rs::absent\"; }}\n"
-    );
-    let b = bind(&[
-        ("design/m.grmb", &model),
-        ("src/lib.rs", "pub fn send() {}\n"),
-        ("dst/lib.rs", "pub fn recv() {}\n"),
-    ]);
-    assert_eq!(examined(&b, "SYS009"), 2);
-    assert!(
-        examined(&b, "SYS003") >= 1,
-        "a flow end clause is a SYS003 subject"
-    );
-    assert!(fired(&b, "SYS009"));
-    assert!(!b.not_applicable.contains_key("SYS009"));
-}
-
-// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
-// frob:tests crates/grimble-bind/src/eval.rs::flows
-#[test]
-fn sys009_says_the_symbol_did_not_resolve_when_its_file_was_found() {
-    let model = format!(
-        "{PLAIN}\nnode b : trusted {{ owns \"dst/**\"; }}\nflow f : a -> b {{ producer \"src/lib.rs::send\"; consumer \"dst/lib.rs::absent\"; }}\n"
-    );
-    let b = bind(&[
-        ("design/m.grmb", &model),
-        ("src/lib.rs", "pub fn send() {}\n"),
-        ("dst/lib.rs", "pub fn recv() {}\n"),
-    ]);
-    let f = b
-        .findings
-        .iter()
-        .find(|f| f.rule == "SYS009")
-        .expect("SYS009 fires");
-    assert!(
-        f.message.contains("symbol did not resolve") && f.message.contains("dst/lib.rs::absent"),
-        "{}",
-        f.message
-    );
-}
-
-// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
-// frob:tests crates/grimble-bind/src/eval.rs::flows
-#[test]
-fn a_flow_end_naming_a_java_method_binds() {
-    let model = format!(
-        "{PLAIN}\nnode b : trusted {{ owns \"dst/**\"; }}\nflow f : a -> b {{ producer \"src/lib.rs::send\"; consumer \"dst/S.java::S.total\"; }}\n"
-    );
-    let b = bind(&[
-        ("design/m.grmb", &model),
-        ("src/lib.rs", "pub fn send() {}\n"),
-        ("dst/S.java", "class S {\n  int total() { return 1; }\n}\n"),
-    ]);
-    assert!(
-        !b.findings.iter().any(|f| f.rule == "SYS009"),
-        "{:?}",
-        b.findings
-    );
-}
-
-// frob:tests crates/grimble-bind/src/eval.rs::evaluate
-#[test]
 fn sys010_examines_a_claim_and_fires_without_evidence() {
-    let model = format!("{PLAIN}\nclaim c {{ noflow a -> d; verified_by \"src/lib.rs::run\"; }}\n");
+    let model = format!("{PLAIN}\nclaim c {{ never a flows to d; verified_by \"src/lib.rs::run\"; }}\n");
     let b = bind(&[
         ("design/m.grmb", &model),
         ("src/lib.rs", "pub fn run() {}\n"),
@@ -244,16 +181,15 @@ fn a_model_with_nodes_examines_ownership_subjects() {
 // frob:tests crates/grimble-bind/src/eval.rs::sys001_inapplicable
 #[test]
 fn a_model_with_only_a_flow_has_no_node_to_own_files() {
-    let model = "grimble = \"2\";\nmodule m;\n\nnode a : external { }\nnode b : external { }\nflow f : a -> b { }\n";
+    let model = "grimble = \"2\";\nmodule m;\n\nnode a : external { }\nnode b : external { }\nflow f : a writes b { }\n";
     let b = bind(&[
         ("design/m.grmb", model),
         ("src/lib.rs", "pub fn run() {}\n"),
     ]);
     assert!(
-        !b.not_applicable.contains_key("SYS004"),
-        "a flow is checked for code"
+        b.not_applicable.contains_key("SYS004"),
+        "a flow binds no code, so it is no SYS004 subject"
     );
-    assert!(examined(&b, "SYS004") >= 1);
 }
 
 // frob:tests crates/grimble-bind/src/frob_owned.rs::is_frob_owned

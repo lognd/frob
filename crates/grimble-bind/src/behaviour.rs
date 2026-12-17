@@ -113,15 +113,33 @@ fn place(cx: &Cx<'_>, owners: &Owners, scenario: &str, step: &str) -> Place {
     })
 }
 
-/// Is there a flow from node `from` to node `to`?
+/// Is there a flow that moves data from node `from` to node `to`? The verb decides the direction
+/// (`calls` both ways, `reads` object to subject, `writes` subject to object; language-v2.md 3.1).
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 fn has_flow(model: &Model, from: &str, to: &str) -> bool {
-    model
-        .entities
-        .values()
-        .any(|e| matches!(&e.ends, Some((Some(a), Some(b))) if bare(a) == from && bare(b) == to))
+    model.entities.values().any(|e| {
+        let (Some((Some(a), Some(b))), Some(verb)) = (&e.ends, e.verb) else {
+            return false;
+        };
+        (verb.sends() && bare(a) == from && bare(b) == to)
+            || (verb.returns() && bare(b) == from && bare(a) == to)
+    })
 }
 
-/// Lift one SYS015 Error for each `succ` pair that crosses nodes on a derived endpoint with no flow.
+/// A flow between the two nodes whose verb moves no data from `from` to `to`: `data-against-verb`.
+fn flow_against_verb<'m>(model: &'m Model, from: &str, to: &str) -> Option<&'m str> {
+    model.entities.values().find_map(|e| {
+        let (Some((Some(a), Some(b))), Some(_)) = (&e.ends, e.verb) else {
+            return None;
+        };
+        let joins = (bare(a) == from && bare(b) == to) || (bare(a) == to && bare(b) == from);
+        joins.then_some(e.anchor.as_str())
+    })
+}
+
+/// Lift one SYS015 Error for each `succ` pair that crosses nodes on a derived endpoint with no flow
+/// carrying data that way.
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 pub(crate) fn lift(model: &Model, cx: &Cx<'_>, owners: &Owners) -> Vec<BindFinding> {
     let mut out = Vec::new();
     let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
@@ -160,15 +178,19 @@ pub(crate) fn lift(model: &Model, cx: &Cx<'_>, owners: &Owners) -> Vec<BindFindi
             continue;
         }
         tracing::debug!(from = %e.from, to = %e.to, "SYS015 pair crosses nodes with no flow");
+        let why = match flow_against_verb(model, &a.node, &b.node) {
+            Some(flow) => format!(
+                "flow `{flow}` joins them but its verb moves no data from {} to {} (data-against-verb)",
+                a.node, b.node
+            ),
+            None => format!("node {} has no flow to node {} (undeclared)", a.node, b.node),
+        };
         out.push(BindFinding {
             rule: RULE,
             severity: Severity::Error,
             file: site.map(|p| p.file.clone()),
             range: site.map(|p| (p.node.span.start, p.node.span.end)),
-            message: format!(
-                "{} fires {}, but node {} has no flow to node {}",
-                e.from, e.to, a.node, b.node
-            ),
+            message: format!("{} fires {}, but {why}", e.from, e.to),
             reason: None,
             required: false,
             anchor: scenario.to_owned(),

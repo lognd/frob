@@ -11,7 +11,6 @@ extend node gob {
   // clock
   may clock at "crates/gob-cache/src/lib.rs" because="bounds the wait for a busy SQLite cache with a deadline and a sleep between retries instead of failing the check on a transient lock (retry_busy, lib.rs:266-276)";
   may clock at "crates/gob-check/src/**" because="times each pipeline stage so the per-stage budget and the telemetry line report where a check spent its time (pipeline.rs:109, core.rs:91, telemetry.rs)";
-  may clock at "crates/gob-dev/src/{ci,main}.rs" because="`cargo dev ci` backs off between goway retries and times each step it reports (ci.rs:997, ci.rs:1190), and the crates.io publisher is handed std::thread::sleep to wait out index propagation (main.rs:651, main.rs:666)";
   may clock at "crates/gob-exec/src/{liveness,runner}.rs" because="the process runner enforces each child's timeout and polls it, and a reader that outlives its child is abandoned at a deadline (runner.rs:426, runner.rs:459-465, liveness.rs:79-84)";
   may clock at "crates/gob-fs/src/transient.rs::retry_with" because="a transient filesystem error is retried after a pause so a briefly locked file does not fail the call (transient.rs:71)";
   may clock at "crates/gob-git/src/ledger.rs" because="a lost compare-and-swap on a ledger ref backs off before re-reading the tip so concurrent writers do not spin (ledger.rs:312)";
@@ -27,7 +26,6 @@ extend node gob {
   may env.read at "crates/gob-check/src/tools.rs" because="resolves a tool stage's command on PATH and honors UV_PROJECT_ENVIRONMENT when deciding whether a `uv run` stage needs a sync (tools.rs:319, tools.rs:634)";
   may env.read at "crates/gob-cli/src/**" because="verbs resolve the working directory (cli.rs:293, cli.rs:716), take an env fallback for flags (env.rs:49), page long output through PAGER (explain.rs:149) and detect a presence session (presence.rs:29)";
   may env.read at "crates/gob-config/src/local.rs" because="finds the per-user config dir from XDG_CONFIG_HOME, APPDATA or HOME (local.rs:16-31)";
-  may env.read at "crates/gob-dev/src/**" because="the developer runner finds the workspace root from the working directory (lib.rs:237), reads CI and PATH to decide which checks are mandatory (ci.rs:565, ci.rs:729), the publish token (publish.rs:724), CARGO_TARGET_DIR (wheel.rs:494) and the GitHub step summary (main.rs:583)";
   may env.read at "crates/gob-exec/src/**" because="finds sibling binaries next to the running executable and on PATH (discover.rs:212-229, program.rs:107-108), locates tasklist through SystemRoot (liveness.rs:40, runner.rs:610) and passes the caller's environment to a child under an allowlist (runner.rs:359)";
   may env.read at "crates/gob-git/src/{read,remote}.rs" because="honors GIT_SSH_COMMAND when it builds a batch-mode ssh command for a remote (remote.rs:345) and reads git's own environment overrides for a repository open (read.rs:491)";
   may env.read at "crates/gob-log/src/init.rs" because="reads FROB_LOG to set the tracing filter (init.rs:67)";
@@ -47,7 +45,6 @@ extend node gob {
   may fs.read at "crates/gob-cache/src/lib.rs" because="hashes the running executable for the cache identity and copies a cache file when it is seeded (lib.rs:199)";
   may fs.read at "crates/gob-check/src/**" because="reads the files a fix or a formatter may touch so an edit outside scope can be detected and restored (fix.rs:258, fmt_fix.rs:53), a tsconfig for the type stage (type_parse.rs:199) and the version manifest for the bump gate (version_bump.rs:131)";
   may fs.read at "crates/gob-config/src/workspace.rs" because="walks the checkout for workspace members without following symlinks out of it (workspace.rs:149-189)";
-  may fs.read at "crates/gob-dev/src/**" because="the generators and gates read the docs, rule sources, workflows and manifests they render from or verify (render/*.rs, files.rs, ci.rs:430, wheel.rs:173)";
   may fs.read at "crates/gob-exec/src/**" because="reads a pack manifest to vet a spawn target (pack.rs:55) and /proc entries to find a child's descendants (runner.rs:497-512)";
   may fs.read at "crates/gob-fix/src/apply.rs" because="reads the target file once to check its digest before an edit is applied (apply.rs:209)";
   may fs.read at "crates/gob-frameworks/src/**" because="reads the manifests framework detection keys on (http.rs:103, repo.rs:59)";
@@ -70,7 +67,6 @@ extend node gob {
   may fs.write at "crates/gob-cache/src/lib.rs" because="creates the cache directory before opening the database (lib.rs:285)";
   may fs.write at "crates/gob-check/src/{fmt_fix,telemetry}.rs" because="restores a file a formatter touched outside its scope (fmt_fix.rs:167) and appends the per-run telemetry line (telemetry.rs:43-44)";
   may fs.write at "crates/gob-cli/src/explain.rs" because="removes the temp file `explain` pages through (explain.rs:168)";
-  may fs.write at "crates/gob-dev/src/**" because="the generators write the docs, schemas, embedded copies and scaffolds they render, and gates stage temp trees (files.rs:240, ecosystem/run.rs:123-336, publish.rs:809, test_size.rs:96)";
   may fs.write at "crates/gob-diagnostics/src/teach.rs" because="creates the directory `teach` writes its lesson files into (teach.rs:137)";
   may fs.write at "crates/gob-exec/src/pack.rs" because="writes a pack's spawn allowlist state when a program is vetted (pack.rs)";
   may fs.write at "crates/gob-fs/src/**" because="the shared write primitives: stage a temp sibling, fsync, rename over the target and remove on failure, so no goblin leaves a half-written file (lib.rs:83-197, ensure.rs:13-244)";
@@ -90,9 +86,7 @@ extend node gob {
 
   // stdio
   may stdio.read at "crates/gob-cli/src/**" because="interactive confirms and payloads read from stdin (cli.rs:101, presence.rs:27)";
-  may stdio.read at "crates/gob-dev/src/main.rs" because="`cargo dev` reads a piece of input from stdin (main.rs:545)";
   may stdio.write at "crates/gob-cli/src/**" because="prints envelopes and verb output on stdout (cli.rs:103, cli.rs:412-753)";
-  may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
   may stdio.write at "crates/gob-testsupport/src/bin/fake_sibling.rs::run" because="the fake sibling binary used by tests prints its canned envelope on stdout (fake_sibling.rs:147)";
   may stdio.write at "crates/gob-log/src/init.rs" because="tracing output goes to stderr so stdout stays a clean envelope (init.rs:77-84)";
 

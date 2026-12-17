@@ -4,8 +4,8 @@ node a : foreign { clearance Secret;
 }
 node b : trusted { clearance Secret;
 }
-flow f : a -> b {
-  label Public;
+flow f : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 /// the payload is accepted only when its checksum verifies

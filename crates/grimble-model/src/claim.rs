@@ -1,5 +1,7 @@
-//! Claim verdicts over the declared flows (grmb-spec 4.4): `noflow` and `reach` are decided on
-//! the flow graph, `bound` is Unresolved while the model carries nothing to compute it from.
+//! Claim verdicts over the declared flows (grmb-spec 4.4, language-v2.md 3.1): `never A flows to B`
+//! and `A flows to B` are decided on the data graph of the flow verbs (`calls` moves data both ways,
+//! `reads` from object to subject, `writes` from subject to object), `never A depends on B` on the
+//! dependency graph (the subject depends on the object, whatever the verb), `bound` is Unresolved while the model carries nothing to compute it from.
 
 // frob:ticket 01M4FGYHSXQXJD0JXFV2AZCED5
 
@@ -25,18 +27,37 @@ fn node_of(idx: &Index<'_>, ctx: &[String], path: &RefPath) -> Option<usize> {
     (idx.kind(r.rec) == EntityKind::Node).then_some(r.rec)
 }
 
+/// Which graph over the declared flows a claim is decided on.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Graph {
+    /// Where data moves, by the verb of each flow.
+    Data,
+    /// Who depends on whom: the subject of a flow on its object.
+    Dependency,
+}
+
 /// The shortest declared flow path from node `from` to node `to`, as flow names; `None` when none.
-fn flow_path(idx: &Index<'_>, from: usize, to: usize) -> Option<Vec<String>> {
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+fn flow_path(idx: &Index<'_>, graph: Graph, from: usize, to: usize) -> Option<Vec<String>> {
     let mut edges: BTreeMap<usize, Vec<(usize, String)>> = BTreeMap::new();
     for rec in idx
         .entities
         .iter()
         .filter(|r| r.entity.kind == EntityKind::Flow)
     {
-        if let Header::Flow { from: f, to: t } = &rec.entity.header
+        if let Header::Flow {
+            verb,
+            from: f,
+            to: t,
+        } = &rec.entity.header
             && let (Some(a), Some(b)) = (node_of(idx, &rec.ctx, f), node_of(idx, &rec.ctx, t))
         {
-            edges.entry(a).or_default().push((b, rec.full.clone()));
+            if graph == Graph::Dependency || verb.sends() {
+                edges.entry(a).or_default().push((b, rec.full.clone()));
+            }
+            if graph == Graph::Data && verb.returns() {
+                edges.entry(b).or_default().push((a, rec.full.clone()));
+            }
         }
     }
     let mut prev: BTreeMap<usize, (usize, String)> = BTreeMap::new();
@@ -62,27 +83,31 @@ fn flow_path(idx: &Index<'_>, from: usize, to: usize) -> Option<Vec<String>> {
     (!path.is_empty()).then_some(path)
 }
 
-/// Decide `noflow`/`reach` `a -> b` stated inside prefix `ctx`.
+/// Decide `never a flows to b`, `a flows to b` or `never a depends on b` stated inside prefix `ctx`.
 ///
 /// `degraded` is true when a hole or unread file may hide flows, so a missing path proves nothing.
 pub fn flow_verdict(
     idx: &Index<'_>,
     ctx: &[String],
     (src, dst): (&RefPath, &RefPath),
-    reach: bool,
+    (reach, graph): (bool, Graph),
     degraded: bool,
 ) -> Verdict {
+    let (sentence, verb) = match graph {
+        Graph::Data => ("flows to", "flows to"),
+        Graph::Dependency => ("depends on", "depends on"),
+    };
     let (Some(from), Some(to)) = (node_of(idx, ctx, src), node_of(idx, ctx, dst)) else {
         return Verdict::Unresolved(format!(
-            "`{} -> {}`: an operand resolves to no node, so no verdict can be given",
+            "`{} {sentence} {}`: an operand resolves to no node, so no verdict can be given",
             src.written(),
             dst.written()
         ));
     };
-    let path = flow_path(idx, from, to);
+    let path = flow_path(idx, graph, from, to);
     let verdict = match (reach, path, degraded) {
         (false, Some(names), _) => Verdict::Refuted(format!(
-            "`noflow {} -> {}` is refuted by the declared flow path {}",
+            "`never {} {verb} {}` is refuted by the declared flow path {}",
             src.written(),
             dst.written(),
             names.join(" -> ")
@@ -94,12 +119,12 @@ pub fn flow_verdict(
         )),
         (false, None, false) | (true, Some(_), _) => Verdict::Satisfied,
         (true, None, false) => Verdict::Refuted(format!(
-            "`reach {} -> {}` is refuted: no declared flow path connects them",
+            "`{} {verb} {}` is refuted: no declared flow path connects them",
             src.written(),
             dst.written()
         )),
     };
-    tracing::debug!(?verdict, reach, "flow claim decided");
+    tracing::debug!(?verdict, reach, ?graph, "flow claim decided");
     verdict
 }
 

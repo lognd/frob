@@ -242,7 +242,7 @@ fn a_repeated_read_and_an_unretried_write_are_normal_tier() {
 /// A boundary citing `ev`.
 fn boundary(ev: &[&str]) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\n\nnode a : foreign {{\n  clearance Public;\n}}\nnode b : trusted {{\n  clearance Public;\n}}\nflow f : a -> b {{\n  label Public;\n  rate 1 req/s;\n}}\n/// only signed-in users reach the ledger\nboundary b1 endorse f : foreign -> trusted {{\n{}}}\n",
+        "grimble = \"2\";\nmodule m;\n\nnode a : foreign {{\n  clearance Public;\n}}\nnode b : trusted {{\n  clearance Public;\n}}\nflow f : a writes b {{\n  sends Public;\n  rate 1 req/s;\n}}\n/// only signed-in users reach the ledger\nboundary b1 endorse f : foreign -> trusted {{\n{}}}\n",
         verified(ev)
     )
 }

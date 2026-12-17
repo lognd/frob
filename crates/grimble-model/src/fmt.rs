@@ -368,10 +368,11 @@ impl Printer<'_> {
                 crate::text::canonical_level(&level.text)
             ),
             (Header::Decision, _) => format!("decision {}", e.name.written()),
-            (Header::Flow { from, to }, _) => format!(
-                "flow {} : {} -> {}",
+            (Header::Flow { verb, from, to }, _) => format!(
+                "flow {} : {} {} {}",
                 e.name.written(),
                 from.written(),
+                verb.keyword(),
                 to.written()
             ),
             (

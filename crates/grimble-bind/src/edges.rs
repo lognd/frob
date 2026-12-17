@@ -2,11 +2,13 @@
 //!
 //! The edges come from the one symbol graph of the snapshot (`gob-symbols`: TS and TSX imports,
 //! calls and JSX component uses, Python, C# and Rust calls), the owners from the owner function
-//! of binding.md 2.6, and the permission from the model's flows (a flow is directed data movement
-//! and code edges run with or against it, so a flow in either direction between two owners allows
-//! the edge). Per binding.md 6, a P+ rule fires only
+//! of binding.md 2.6, and the permission from the model's flows (language-v2.md 3.1: a flow's subject
+//! depends on its object, so an edge from unit A to unit B needs a flow whose subject owns A and
+//! whose object owns B; a flow the other way round is `against-direction`, and a Must edge from a
+//! product node into a `kind test` node is `into-test`). Per binding.md 6, a P+ rule fires only
 //! from `lo`: both ends owned at Must and the edge itself Must. An edge whose target is Unknown
-//! or May, or whose end owner is May or Unknown, is Unresolved and never reads clean.
+//! or May, or whose end owner is May or Unknown, is Unresolved at every trust level and never
+//! reads clean.
 
 // frob:ticket 01M48FXAG32KFM90XWVFS8AX88
 // frob:ticket 01M4FGXX1F6W7Z1K22NFSW5067
@@ -84,9 +86,9 @@ type Crossing = (usize, Vec<(String, String)>);
 /// Edges grouped by what they say, before findings are written.
 #[derive(Default)]
 struct Tally {
-    /// Undeclared owner pairs with how many edges cross them and the first few as `(file, text)`.
-    crossing: BTreeMap<(String, String), Crossing>,
-    /// Owner pairs a flow joins, in both directions.
+    /// Refused owner pairs by reason, with how many edges cross them and the first few as `(file, text)`.
+    crossing: BTreeMap<(&'static str, String, String), Crossing>,
+    /// Owner pairs a flow joins, as `(subject, object)`.
     declared: BTreeSet<(String, String)>,
     /// Unresolved edges per (reason, owner label) with example texts.
     soft: BTreeMap<(&'static str, String), (Reason, usize, Vec<String>)>,
@@ -122,7 +124,8 @@ pub(crate) fn spell(edge: &StatusEdge) -> String {
     format!("{} -> {to}", edge.from)
 }
 
-/// Every owner pair some flow joins, spelled in both directions.
+/// Every owner pair some flow joins, as `(subject, object)`: the subject's code may name the object's.
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 fn declared_pairs(model: &Model) -> BTreeSet<(String, String)> {
     let mut out = BTreeSet::new();
     for e in model
@@ -132,7 +135,6 @@ fn declared_pairs(model: &Model) -> BTreeSet<(String, String)> {
     {
         if let Some((Some(a), Some(b))) = &e.ends {
             out.insert((a.clone(), b.clone()));
-            out.insert((b.clone(), a.clone()));
         }
     }
     out
@@ -163,6 +165,7 @@ fn is_test_owner(cx: &Cx<'_>, owner: &str) -> bool {
 
 // frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
 // frob:ticket 01M9PV5Z0Z3Y3XYVP4DBKT1VY2
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     out.count(RULE, 1);
     let from = end_of(cx, &edge.from.to_string());
@@ -191,7 +194,11 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     match (&from, to_end) {
         (_, End::Foreign) => {}
         (End::Node(a), End::Node(b)) => {
-            if a == &b || t.declared.contains(&(a.clone(), b.clone())) {
+            if a == &b {
+                return;
+            }
+            let into_test = is_test_owner(cx, &b);
+            if !into_test && t.declared.contains(&(a.clone(), b.clone())) {
                 return;
             }
             if edge.kind == EdgeKind::Calls && edge.status != EdgeStatus::Must {
@@ -210,7 +217,14 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
                 return;
             }
             if edge.status == EdgeStatus::Must {
-                let (n, shown) = t.crossing.entry((a.clone(), b)).or_default();
+                let reason = if into_test {
+                    "into-test"
+                } else if t.declared.contains(&(b.clone(), a.clone())) {
+                    "against-direction"
+                } else {
+                    "undeclared"
+                };
+                let (n, shown) = t.crossing.entry((reason, a.clone(), b)).or_default();
                 *n += 1;
                 if shown.len() < EXAMPLES {
                     shown.push((edge.from.path().to_owned(), spell(edge)));
@@ -239,6 +253,21 @@ pub fn build_graph(root: &std::path::Path, code: &Code) -> SymbolGraph {
     graph
 }
 
+/// The sentence that says why one owner pair is refused.
+fn why_text(why: &str, a: &str, b: &str) -> String {
+    match why {
+        "into-test" => format!(
+            "reach into a `kind test` node (into-test): nothing may depend on test code, so `{b}` cannot be named by `{a}`"
+        ),
+        "against-direction" => format!(
+            "run against the direction of the flow between them (against-direction): its subject is `{b}`, so `{a}` may not name `{b}`; reverse the flow or remove the dependency"
+        ),
+        _ => format!(
+            "with no flow `flow NAME : {a} calls|reads|writes {b}` (undeclared)"
+        ),
+    }
+}
+
 /// Evaluate SYS013 over the edges of `graph`.
 pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
     if !needs_graph(cx.model) {
@@ -261,7 +290,7 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
             classify(cx, edge, out, &mut t);
         }
     }
-    for ((a, b), (n, edges)) in t.crossing {
+    for ((why, a, b), (n, edges)) in t.crossing {
         let shown = edges
             .iter()
             .map(|(_, e)| e.as_str())
@@ -271,20 +300,17 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         out.fire(
             RULE,
             Severity::Error,
-            format!("{n} edge(s) from `{a}` to `{b}` with no flow between them: {shown}"),
+            format!("{n} edge(s) from `{a}` to `{b}` {}: {shown}", why_text(why, &a, &b)),
             &format!("edge/{a}->{b}"),
             site.as_deref().map(|f| (f, (0, 0))),
         );
     }
     for ((_, owner), (reason, n, examples)) in t.soft {
-        let low = cx.model.entities.values().any(|e| {
-            e.kind == EntityKind::Node
-                && (e.anchor == owner || e.anchor.strip_prefix("node/") == Some(owner.as_str()))
-                && crate::caps::below_trusted(e)
-        });
+        // Required at every trust level (language-v2.md 3.4): an edge the model cannot place is
+        // never clean, whatever the trust of the node it starts in.
         crate::caps::emit_unresolved(
             out,
-            low,
+            true,
             RULE,
             reason,
             &format!(

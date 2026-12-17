@@ -96,8 +96,8 @@ node store : trusted {
   owns "grimble.toml";
   owns ".gitignore";
 }
-flow save : app -> store {
-  label Secret;
+flow save : app writes store {
+  sends Secret;
   rate 1 req/s;
 }
 EOF
@@ -120,7 +120,7 @@ passes `check` and is caught only by `grimble fmt --check`, so run both in CI.
 grimble check --text || test $? -eq 1
 ```
 
-Three errors come back (the third, `SYS004`, is explained in step 5). A `FLOW001` error: the flow `save` carries `Secret`
+Two errors come back. A `FLOW001` error: the flow `save` carries `Secret`
 into `store`, whose clearance is `Public`, and nothing declassifies it. And a
 `CAP001` error: `src/lib.rs` reads a file, and `app` has no `fs.read` grant.
 Findings print as `path:line:col: severity RULE message`; a finding with no
@@ -158,30 +158,24 @@ node store : trusted {
   owns ".gitignore";
 }
 
-flow save : app -> store {
-  label Secret;
+flow save : app writes store {
+  sends Secret;
   rate 1 req/s;
 }
 
 /// only the scrubbed copy of the secret leaves
 boundary scrub declassify save : Secret -> Public;
 EOF
-printf '\n[rules.SYS004]\nseverity = "off"\nreason = "the flow binds no code yet"\n\n[rules.PLAN005]\nseverity = "off"\nreason = "the guide repository has no tests yet"\n' >> grimble.toml
+printf '\n[rules.PLAN005]\nseverity = "off"\nreason = "the guide repository has no tests yet"\n' >> grimble.toml
 grimble fmt
 grimble check --text
 git add -A && git commit -m "feat: model the app and store"
 ```
 
-The check now exits 0. `SYS004` (the flow binds no code on
-either end yet) is an error, so the script turns it off with a reason in the
-`[rules.SYS004]` block until the code lands (the `scrub` boundary has no
-`verified_by` test either, so `PLAN005` is turned off the same way until a test
-exercises it). To bind the flow when it does,
-name the code at each end inside the flow (`producer "src/app.rs::save";` and
-`consumer "src/store.rs::put";`), or put `// grimble:binds design:flow/save
-role=producer` (and `role=consumer`) above the function; then delete the
-`[rules.SYS004]` block. `grimble ack flow/save` attests a flow only once both
-ends are bound. What remains is an unresolved
+The check now exits 0. (The `scrub` boundary has no `verified_by` test yet, so `PLAN005` is
+turned off with a reason in a `[rules.PLAN005]` block until a test exercises it.) A flow binds no
+code of its own: its ends are derived from the code that crosses between the two nodes, so there is
+nothing to name or ack on the flow itself. What remains is an unresolved
 `SYS013` edge (a call grimble could not place between owners); it does not
 fail the gate unless `fail_on_unresolved` (default `required`) says to.
 
@@ -196,7 +190,7 @@ Everything below runs in a plain `grimble check`; the knobs are in
 | `SYS` | Model and code disagree: files nobody owns (SYS001), a binding that matches no code (SYS004), public units no node owns (SYS005, needs `[grimble] modeled`). | `strict = true` turns SYS001 and SYS005 into errors. |
 | `CAP` | Code uses a capability its node does not grant, or code no node owns uses one at all (CAP001) or a node grants one nothing uses (CAP002). CAP005: a new or widened `may` grant no attester has approved. | Add `may ATOM;` to the node, or remove the use. For CAP005 a person listed in frob.toml `[evidence] attesters` runs `grimble ack --grants --reason "why"` and commits `grimble.grants.toml`. |
 | `FLOW` | A label above the destination's clearance (FLOW001), an endorse missing on a flow into a higher-trust node (FLOW002), no rate on a foreign flow (FLOW003). | Add a `boundary`, change a `clearance`, or add a `rate`. |
-| `CLAIM` | A `claim` (`noflow`, `reach`) that the declared flows refute (CLAIM001). | Write claims for the guarantees you care about. |
+| `CLAIM` | A `claim` (`never A flows to B`, `A flows to B`, `never A depends on B`) that the declared flows refute (CLAIM001). | Write claims for the guarantees you care about. |
 | `CYCLE`, `LARGE`, `DEAD` | Architecture: crates that import each other, functions longer than `large_lines` (default 400), unreferenced private functions. | Tune `[grimble] large_lines`; 0 turns LARGE001 off. DUP001 (copied blocks) is tuned by `dup_min_tokens` (50) and `dup_min_occurrences` (3). `dup_scan` (false; `GRIMBLE_DUP_SCAN=1`) enables DUP005, the whole-repo structural clone scan the nightly dup-scan workflow runs. `profile` names the active grant profile for `profile=` grants (empty: judged per file path; `GRIMBLE_PROFILE` overrides). |
 | `PATH` | Code that hard-codes host paths or joins paths with a literal separator. | Pass paths as their own arguments. |
 
@@ -280,8 +274,8 @@ node store : trusted {
   owns "grimble.toml";
   owns ".gitignore";
 }
-flow save : app -> store {
-  label Secret;
+flow save : app writes store {
+  sends Secret;
   rate 1 req/s;
 }
 '@
@@ -290,7 +284,7 @@ grimble fmt
 grimble check --text  # exit 1: the FLOW001 and CAP001 findings of step 4
 
 # step 5: after rewriting design/model.grmb as shown there
-Add-Content grimble.toml "`n[rules.SYS004]`nseverity = `"off`"`nreason = `"the flow binds no code yet`"`n`n[rules.PLAN005]`nseverity = `"off`"`nreason = `"the guide repository has no tests yet`""
+Add-Content grimble.toml "`n[rules.PLAN005]`nseverity = `"off`"`nreason = `"the guide repository has no tests yet`""
 ```
 
 A non-zero exit does not stop a PowerShell script; read `$LASTEXITCODE` when

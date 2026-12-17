@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 
 use gob_walk::Selector;
-use grimble_model::ast::{ClauseKind, EntityKind, Evidence, Header, Value};
+use grimble_model::ast::{ClauseKind, EntityKind, Evidence, FlowVerb, Header, Value};
 use grimble_model::binding::{ExplicitBind, explicit_binds};
 use grimble_model::model::{Index, LoadedRoot, load_roots};
 use grimble_model::plan_index::{PlanEdge, PlanModel, PlanNode};
@@ -486,8 +486,10 @@ pub struct Entity {
     pub assumed: bool,
     /// True when the entity asked for pack inference (`attr infer`).
     pub infer_requested: bool,
-    /// For a flow: the anchor of the contract its `contract` clause names, when it resolves.
-    pub contract: Option<String>,
+    /// For a flow: the anchors of the contracts its `sends` and `returns` clauses name, when they resolve.
+    pub contracts: Vec<String>,
+    /// For a flow: the verb of its head (`calls`, `reads`, `writes`).
+    pub verb: Option<FlowVerb>,
     /// For a contract: the `compat=` value of its `versioning` clause (grmb-spec 4.3).
     pub compat: Option<String>,
     /// For a claim `never NODE uses ATOM`: the subject node anchor and the canonical atom.
@@ -634,12 +636,12 @@ impl Model {
         }
     }
 
-    /// Flow anchor to the contract it names; flows without a resolvable `contract` are absent.
+    /// Flow anchor to the contract it names (the first of its `sends` and `returns`); flows naming none are absent.
     pub fn flow_contracts(&self) -> BTreeMap<String, FlowContract> {
         self.entities
             .values()
             .filter_map(|e| {
-                let anchor = e.contract.clone()?;
+                let anchor = e.contracts.first().cloned()?;
                 let compat = self.entities.get(&anchor).and_then(|c| c.compat.clone());
                 Some((e.anchor.clone(), FlowContract { anchor, compat }))
             })
@@ -671,8 +673,6 @@ const fn role_keyword(role: Role) -> &'static str {
 fn selector_role(kind: &ClauseKind) -> Option<(Role, &grimble_model::ast::Sel)> {
     match kind {
         ClauseKind::Owns(s) => Some((Role::Owns, s)),
-        ClauseKind::Producer(s) => Some((Role::Producer, s)),
-        ClauseKind::Consumer(s) => Some((Role::Consumer, s)),
         ClauseKind::Shape(s) => Some((Role::Shape, s)),
         ClauseKind::Evidence(Evidence::Tests(s) | Evidence::VerifiedBy(s)) => {
             Some((Role::Evidence, s))
@@ -897,7 +897,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 excuses: Vec::new(),
                 assumed: false,
                 infer_requested: false,
-                contract: None,
+                contracts: Vec::new(),
+                verb: None,
                 compat: None,
                 never: None,
                 noflow: None,
@@ -907,7 +908,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());
         }
-        if let Header::Flow { from, to } = &e.header {
+        if let Header::Flow { verb, from, to } = &e.header {
+            ent.verb = Some(*verb);
             ent.ends = Some((node_anchor(&rec.ctx, from), node_anchor(&rec.ctx, to)));
         }
         for c in &e.clauses {
@@ -933,11 +935,13 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
             {
                 ent.noflow = Some((a, b));
             }
-            if let ClauseKind::Contract(p) = &c.kind
+            if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind
+                && let Some(p) = &l.contract
                 && let Some(r) = idx.resolve(&rec.ctx, p)
                 && idx.kind(r.rec) == EntityKind::Contract
             {
-                ent.contract = Some(format!("contract/{}", idx.entities[r.rec].full));
+                ent.contracts
+                    .push(format!("contract/{}", idx.entities[r.rec].full));
             }
         }
     }

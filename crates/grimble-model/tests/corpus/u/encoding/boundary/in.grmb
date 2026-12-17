@@ -4,8 +4,8 @@ node a : trusted { clearance Secret;
 }
 node b : trusted { clearance Secret;
 }
-flow f : a -> b {
-  label Pii;
+flow f : a writes b {
+  sends Pii;
 }
 /// only the scrubbed copy leaves
 boundary bd declassify f : Pii -> Public;

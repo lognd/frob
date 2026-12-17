@@ -45,8 +45,8 @@ node a : foreign {
 }
 node b : foreign {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
 }
 ```
 
@@ -59,8 +59,8 @@ node a : foreign {
 }
 node b : foreign {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 ```
@@ -76,8 +76,8 @@ node a : foreign {
 }
 node b : foreign {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
 }
 ```
 
@@ -90,8 +90,8 @@ node a : foreign {
 }
 node b : foreign {
 }
-flow f1 : a -> b {
-  label Public;
+flow f1 : a writes b {
+  sends Public;
   rate 1 req/s;
 }
 ```

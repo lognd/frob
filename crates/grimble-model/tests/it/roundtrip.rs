@@ -110,16 +110,14 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
     match pick {
         0 => clause_block(
             prop_oneof![
-                Just("label Public;".to_owned()),
+                Just("sends Public;".to_owned()),
                 Just("rate 100 req/s;".to_owned()),
                 Just("age 5 min;".to_owned()),
                 Just("transport http, ipc;".to_owned()),
-                selector().prop_map(|s| format!("producer {s};")),
-                selector().prop_map(|s| format!("consumer {s};")),
             ]
             .boxed(),
         )
-        .prop_map(move |b| format!("flow f{i} : n0 -> n1 {{ {b} }}"))
+        .prop_map(move |b| format!("flow f{i} : n0 writes n1 {{ {b} }}"))
         .boxed(),
         1 => clause_block(
             prop_oneof![
@@ -132,8 +130,8 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         .boxed(),
         2 => clause_block(
             prop_oneof![
-                Just("noflow n0 -> n1;".to_owned()),
-                Just("reach n0 -> n1;".to_owned()),
+                Just("never n0 flows to n1;".to_owned()),
+                Just("n0 flows to n1;".to_owned()),
                 selector().prop_map(|s| format!("evidence tests {s};")),
                 Just("evidence ref \"docs/a.md#x\";".to_owned()),
             ]

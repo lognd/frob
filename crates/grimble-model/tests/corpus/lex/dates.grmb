@@ -5,6 +5,6 @@ node a : trusted { clearance Secret;
   accept SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" owner=lognd until=2026-12-01 because="producer lands next cycle";
 }
 claim c {
-  noflow a -> a;
+  never a flows to a;
   assumed owner=logan until=2028-02-29 because="measured";
 }

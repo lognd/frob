@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5dc67c81d29ef3bba95878b7a8311e57703cec651ca0e5782ead55c37d309f1f # shrinks to src = "/// doc text\ngrimble = \"2\";   module m;   node n0 : trusted {  }   flow f30 : n0 -> n1 {  }\n"

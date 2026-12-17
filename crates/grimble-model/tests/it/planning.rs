@@ -30,7 +30,7 @@ fn example(path: &str) -> String {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 fn major_two_models_may_name_nodes_system_and_page() {
     let src = format!(
-        "{H}\nnode page : trusted {{\n  owns \"b/**\";\n}}\n\nnode system : trusted {{\n  owns \"a/**\";\n}}\n\nflow step : system -> page {{\n  label Internal;\n}}\n"
+        "{H}\nnode page : trusted {{\n  owns \"b/**\";\n}}\n\nnode system : trusted {{\n  owns \"a/**\";\n}}\n\nflow step : system writes page {{\n  sends Internal;\n}}\n"
     );
     let f = parse(&src);
     assert!(f.diags.is_empty(), "{:?}", f.diags);

@@ -1,2 +1,2 @@
 grimble="2";module m;node b:trusted{clearance Secret;owns "z"|"a";kind component;owns "a" | "z";}   node a:trusted{clearance Secret;}
-flow f:a->b{label Public;rate 5 req/s;age 1min;}
+flow f:a writes b{sends Public;rate 5 req/s;age 1min;}

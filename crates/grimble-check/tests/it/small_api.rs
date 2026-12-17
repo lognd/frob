@@ -81,7 +81,7 @@ fn graph_document_exports_a_declared_flow_as_an_edge_between_its_nodes() {
     write(
         dir.path(),
         "design/model.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { }\nnode b : trusted { }\nflow f : a -> b { }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { }\nnode b : trusted { }\nflow f : a writes b { }\n",
     );
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
     let doc = graph_document(&r);

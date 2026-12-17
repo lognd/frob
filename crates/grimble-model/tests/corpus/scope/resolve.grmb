@@ -6,13 +6,13 @@ node cli : trusted { clearance Secret;
 namespace api {
   node cli : trusted { clearance Secret;
   }
-  flow f : cli -> cli {
-    label Public;
+  flow f : cli writes cli {
+    sends Public;
   }
-  flow g : ::cli -> cli {
-    label Public;
+  flow g : ::cli writes cli {
+    sends Public;
   }
 }
-flow h : cli -> missing {
-  label Public;
+flow h : cli writes missing {
+  sends Public;
 }

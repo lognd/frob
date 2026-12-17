@@ -1,17 +1,17 @@
 === model.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..197 symref=model.grmb
+decl:unit kind=module role=declaration @0..201 symref=model.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..197
-    decl:unit kind=flow role=declaration name=step @148..196 anchor=flow/step symref=model.grmb::step
-      exp:apply kind=connect @160..174 facet=sig
+  exp:group unordered @0..201
+    decl:unit kind=flow role=declaration name=step @148..200 anchor=flow/step symref=model.grmb::step
+      exp:apply kind=writes @160..178 facet=sig
         use:ref "system" @160..166
-        use:ref "page" @170..174
-      decl:attr name=label @179..194 anchor=flow/step/label[0] facet=sig
-        use:ref "Internal" @185..193
+        use:ref "page" @174..178
+      decl:attr name=sends @183..198 anchor=flow/step/sends[0] facet=sig
+        use:ref "Internal" @189..197
     decl:unit kind=node role=declaration name=page @26..84 anchor=node/page symref=model.grmb::page
       decl:attr name=trust @38..45 facet=sig
         use:ref "trusted" @38..45
@@ -32,8 +32,8 @@ decl:unit kind=module role=declaration @0..197 symref=model.grmb
             exp:lit kind=glob "a/**" @137..143
 --- refs
 ref "system" @160 -> Must system
-ref "page" @170 -> Must page
-ref "Internal" @185 -> Must Internal
+ref "page" @174 -> Must page
+ref "Internal" @189 -> Must Internal
 ref "trusted" @38 -> Must trusted
 ref "Secret" @60 -> Must Secret
 ref "trusted" @100 -> Must trusted

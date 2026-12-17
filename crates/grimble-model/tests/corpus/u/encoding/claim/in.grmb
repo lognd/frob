@@ -5,5 +5,5 @@ node a : trusted { clearance Secret;
 node b : trusted { clearance Secret;
 }
 claim c {
-  noflow a -> b;
+  never a flows to b;
 }

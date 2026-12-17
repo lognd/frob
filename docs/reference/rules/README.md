@@ -264,7 +264,6 @@
 | [FLOW001](FLOW001.md) | flow-label-closure | error | manual | P+ | false | A flow's label exceeds the destination node's clearance and no declassify boundary lowers it. |
 | [FLOW002](FLOW002.md) | flow-unendorsed | error | manual | P+ | false | A flow into a higher-trust node has no endorse boundary reaching that trust. |
 | [FLOW003](FLOW003.md) | flow-no-rate | error | manual | P+ | false | A flow from a foreign node declares no rate. |
-| [FLOW006](FLOW006.md) | flow-end-path | error | manual | P+ | false | A flow's producer or consumer path matches no file, or is not owned by the flow's end node. |
 | [FLOW007](FLOW007.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 
 ## GATE
@@ -618,10 +617,8 @@
 | [SYS003](SYS003.md) | sys-binding-conflict | error | manual | P+ | false | Bindings contradict each other or an operand does not resolve. |
 | [SYS004](SYS004.md) | sys-entity-without-code | error | manual | P- | false | A binding clause matches no code. |
 | [SYS005](SYS005.md) | sys-unmodeled | error | manual | P+ | true | A public unit in a modeled selector that no node owns. |
-| [SYS006](SYS006.md) | sys-contract-skew | error | manual | P0 | true | The two ends of an acked flow disagree on the Contract facet. |
 | [SYS007](SYS007.md) | sys-changed-since-ack | error | manual | P0 | true | An acked identity changed since its ack. |
 | [SYS008](SYS008.md) | sys-renamed | error | manual | P0 | false | An acked identity vanished and its Body appears under a new name. |
-| [SYS009](SYS009.md) | sys-flow-end-unbound | error | manual | P- | false | One end of a flow binds no code while the other does. |
 | [SYS010](SYS010.md) | sys-claim-without-evidence | error | manual | P- | false | A claim cites evidence that is no test. |
 | [SYS011](SYS011.md) | sys-vmodel-link-broken | error | manual | P- | false | An artifact `ref` resolves to nothing. |
 | [SYS012](SYS012.md) | sys-excuse-grant | error | manual | P+ | false | A template excuse overlaps a may grant. |

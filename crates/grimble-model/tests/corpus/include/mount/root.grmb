@@ -3,4 +3,4 @@ module m;
 use "api.grmb" as api;
 node cli : trusted { clearance Secret;
 }
-flow h : cli -> api.handlers { label Public; }
+flow h : cli writes api.handlers { sends Public; }

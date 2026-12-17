@@ -3,4 +3,4 @@ part of m;
 use "shared.grmb";
 node b : trusted { clearance Secret;
 }
-flow f : a -> s { label Public; }
+flow f : a writes s { sends Public; }

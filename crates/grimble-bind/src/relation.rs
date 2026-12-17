@@ -663,10 +663,10 @@ fn directive_role(kind: EntityKind, role: Option<&str>) -> Result<Role, String> 
         EntityKind::Node => Ok(Role::Owns),
         EntityKind::Contract => Ok(Role::Shape),
         EntityKind::Claim => Ok(Role::Evidence),
-        EntityKind::Flow => match named {
-            Some(Ok(r @ (Role::Producer | Role::Consumer))) => Ok(r),
-            _ => Err("a flow binding needs `role=producer` or `role=consumer`".to_owned()),
-        },
+        EntityKind::Flow => Err(
+            "a flow binds no code: its ends are derived from the crossing (language-v2.md 3.1)"
+                .to_owned(),
+        ),
         EntityKind::Vmodel => match named {
             Some(Ok(r @ Role::Ref)) => Ok(r),
             _ => Err("a vmodel binding needs `role=ref`".to_owned()),

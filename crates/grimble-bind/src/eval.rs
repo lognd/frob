@@ -1,4 +1,4 @@
-//! Evaluation of SYS001 to SYS005 and SYS009 to SYS011 over the relation and the owners.
+//! Evaluation of SYS001 to SYS005 and SYS010 to SYS011 over the relation and the owners.
 //!
 //! Every rule follows docs/design/grimble/binding.md section 6: fire only from `lo` (P+) or from an empty `hi`
 //! (P-), certify clean only from the opposite bound, and report Unresolved with a reason code
@@ -224,18 +224,19 @@ pub fn sys002_inapplicable(rel: &Relation) -> Option<&'static str> {
 
 /// Why SYS004 has no subject, or `None` when a clause or flow it checks for code exists.
 ///
-/// Subjects: a node `owns` clause, a contract `shape` clause, a claim `evidence` selector that
-/// is not itself a checked claim, or a flow.
+/// Subjects: a node `owns` clause, a contract `shape` clause or a claim `evidence` selector that
+/// is not itself a checked claim (a flow binds no code, so it is no subject).
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 pub fn sys004_inapplicable(model: &Model) -> Option<&'static str> {
     let has = model
         .entities
         .values()
-        .any(|e| e.kind == EntityKind::Flow || e.clauses.iter().any(|c| sys004_clause(e, c)))
+        .any(|e| e.clauses.iter().any(|c| sys004_clause(e, c)))
         || model
             .plan
             .iter()
             .any(|p| p.clauses.iter().any(|c| c.role == Role::Realization));
-    (!has).then_some("the model has no node owns, contract shape, claim evidence selector or flow to check for code")
+    (!has).then_some("the model has no node owns, contract shape or claim evidence selector to check for code")
 }
 
 /// Whether SYS004 checks this clause of `e` for code.
@@ -483,136 +484,6 @@ fn sys003(cx: &Cx<'_>, out: &mut Output) {
                 );
             }
         }
-        end_owner(cx, e, out);
-    }
-}
-
-/// Units named in an end-owner message before it folds the rest into `(+N more)`.
-const END_OWNER_SAMPLE: usize = 3;
-
-/// The end-owner units of one flow clause that break (or may break) the flow's endpoint.
-#[derive(Default)]
-struct EndOwnerGroup {
-    /// Units owned by a node other than the endpoint, with that owner (sorted by unit).
-    wrong: Vec<(String, String)>,
-    /// Units whose owner is only May or Unknown and not known to be the endpoint.
-    maybe: Vec<String>,
-}
-
-/// Name `units` as `count` plus a bounded sample, e.g. `3 units (a, b, c)` or `5 units (a, b, c; +2 more)`.
-fn unit_sample(units: &[&str]) -> String {
-    let shown: Vec<&str> = units.iter().take(END_OWNER_SAMPLE).copied().collect();
-    let mut s = format!("{} units (", units.len());
-    for (i, u) in shown.iter().enumerate() {
-        write!(s, "{}`{u}`", if i == 0 { "" } else { ", " }).ok();
-    }
-    if units.len() > shown.len() {
-        write!(s, "; +{} more", units.len() - shown.len()).ok();
-    }
-    s.push(')');
-    s
-}
-
-fn end_owner(cx: &Cx<'_>, flow: &Entity, out: &mut Output) {
-    let Some((from, to)) = &flow.ends else { return };
-    for (role, end) in [(Role::Producer, from), (Role::Consumer, to)] {
-        let Some(end) = end else { continue };
-        if cx.model.entities.get(end).is_some_and(|n| n.external) {
-            continue;
-        }
-        if flow.clauses_of(role).next().is_some() {
-            out.count("SYS003", 1);
-        }
-        let mut group = EndOwnerGroup::default();
-        for sym in singleton_rows(cx, flow, role) {
-            let Some(uo) = cx.owners.units.get(&sym) else {
-                continue;
-            };
-            match &uo.merged.owner {
-                Owner::Must(n) if n.as_str() != end => group.wrong.push((sym, n.to_string())),
-                Owner::May(set) | Owner::Unknown(set)
-                    if set.iter().any(|n| n.as_str() != end) && !set.is_empty() =>
-                {
-                    group.maybe.push(sym);
-                }
-                _ => {}
-            }
-        }
-        let site = flow
-            .clauses_of(role)
-            .next()
-            .map(|c| (c.file.as_str(), (c.span.start, c.span.end)));
-        end_owner_findings(flow, role, end, &group, site, out);
-    }
-}
-
-/// Emit the end-owner findings of one clause: per unit for a single unit, one grouped finding otherwise.
-fn end_owner_findings(
-    flow: &Entity,
-    role: Role,
-    end: &str,
-    group: &EndOwnerGroup,
-    site: Option<(&str, (usize, usize))>,
-    out: &mut Output,
-) {
-    let role_name = role.as_str();
-    match group.wrong.as_slice() {
-        [] => {}
-        [(sym, n)] => out.fire(
-            "SYS003",
-            Severity::Error,
-            format!(
-                "end-owner: the {role_name} of {} is `{sym}`, owned by `{n}`, not by `{end}`",
-                flow.anchor
-            ),
-            &format!("{}/{role_name}|{sym}", flow.anchor),
-            site,
-        ),
-        many => {
-            let mut owners: BTreeMap<&str, usize> = BTreeMap::new();
-            for (_, n) in many {
-                *owners.entry(n.as_str()).or_default() += 1;
-            }
-            let by: Vec<String> = owners.iter().map(|(n, c)| format!("`{n}` ({c})")).collect();
-            let units: Vec<&str> = many.iter().map(|(u, _)| u.as_str()).collect();
-            tracing::debug!(flow = %flow.anchor, role = role_name, units = units.len(), "end-owner findings folded per clause");
-            out.fire(
-                "SYS003",
-                Severity::Error,
-                format!(
-                    "end-owner: the {role_name} clause of {} reaches {}, none owned by `{end}`; owners: {}; per-unit rows are in the bindings of `check --json`",
-                    flow.anchor,
-                    unit_sample(&units),
-                    by.join(", ")
-                ),
-                &format!("{}/{role_name}|end-owner", flow.anchor),
-                site,
-            );
-        }
-    }
-    match group.maybe.as_slice() {
-        [] => {}
-        [sym] => out.unresolved(
-            "SYS003",
-            Reason::MayOnlyOwner,
-            &format!("end-owner: the owner of `{sym}` (the {role_name} of {}) is not known to be `{end}`", flow.anchor),
-            &format!("{}/{role_name}|{sym}", flow.anchor),
-            site,
-        ),
-        many => {
-            let units: Vec<&str> = many.iter().map(String::as_str).collect();
-            out.unresolved(
-                "SYS003",
-                Reason::MayOnlyOwner,
-                &format!(
-                    "end-owner: the owner of {} (the {role_name} clause of {}) is not known to be `{end}`; per-unit rows are in the bindings of `check --json`",
-                    unit_sample(&units),
-                    flow.anchor
-                ),
-                &format!("{}/{role_name}|end-owner-maybe", flow.anchor),
-                site,
-            );
-        }
     }
 }
 
@@ -711,125 +582,20 @@ fn sys004(cx: &Cx<'_>, out: &mut Output) {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum End {
-    Bound,
-    Maybe(Reason),
-    Empty,
-    Future,
-}
-
-fn end_state(cx: &Cx<'_>, flow: &Entity, role: Role) -> End {
-    let rows: Vec<_> = cx
-        .rel
-        .rows
-        .iter()
-        .filter(|r| r.entity == flow.anchor && r.role == role)
-        .collect();
-    if rows
-        .iter()
-        .any(|r| r.status == Status::Must && r.source != Source::Residual)
-    {
-        return End::Bound;
-    }
-    if let Some(r) = rows.first() {
-        let reason = if rows.iter().any(|r| r.source == Source::Residual) {
-            first_reason(
-                &cx.rel
-                    .clauses
-                    .iter()
-                    .filter(|c| c.entity == flow.anchor && c.clause.role == role)
-                    .flat_map(|c| c.hidden.clone())
-                    .collect::<Vec<_>>(),
-            )
-        } else {
-            let _ = r;
-            Reason::MayOnlyOwner
-        };
-        return End::Maybe(reason);
-    }
-    unbound_end(cx, flow, role)
-}
-
-/// The state of an end with no rows: `Future` when its clauses matched no file, else `Empty`.
-fn unbound_end(cx: &Cx<'_>, flow: &Entity, role: Role) -> End {
-    let clauses: Vec<_> = cx
-        .rel
-        .clauses
-        .iter()
-        .filter(|c| c.entity == flow.anchor && c.clause.role == role)
-        .collect();
-    if !clauses.is_empty() && clauses.iter().all(|c| c.files_matched == 0) {
-        End::Future
-    } else {
-        End::Empty
-    }
-}
-
-/// Names the selectors of an empty end whose file was found but whose symbol was not, so the
-/// reader learns the symbol did not resolve rather than that the end is merely unbound.
-// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
-fn unresolved_hint(cx: &Cx<'_>, flow: &Entity, role: Role) -> String {
-    let missing: Vec<&str> = cx
-        .rel
-        .clauses
-        .iter()
-        .filter(|c| c.entity == flow.anchor && c.clause.role == role)
-        .filter(|c| c.files_matched > 0 && c.matches.is_empty() && c.hidden.is_empty())
-        .filter_map(|c| c.clause.selector_text.as_deref())
-        .filter(|t| t.contains("::"))
-        .collect();
-    if missing.is_empty() {
-        return String::new();
-    }
-    format!(
-        "; the file was found but the symbol did not resolve: {}",
-        missing
-            .iter()
-            .map(|t| format!("`{t}`"))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-}
-
-fn expected(model: &Model, flow: &Entity, role: Role) -> bool {
-    let Some((from, to)) = &flow.ends else {
-        return false;
-    };
-    let end = if role == Role::Producer { from } else { to };
-    end.as_ref()
-        .and_then(|a| model.entities.get(a))
-        .is_some_and(|n| n.owns_code() && !n.external)
-}
-
 /// Why SYS003 has no subject, or `None` when the model or the code gives it one.
 ///
-/// Subjects: an operand (`grimble:binds`), a `shape` or `ref` clause, a directive
-/// owner, or a flow `producer`/`consumer` clause.
+/// Subjects: an operand (`grimble:binds`), a `shape` or `ref` clause, or a directive owner.
 pub fn sys003_inapplicable(model: &Model, rel: &Relation) -> Option<&'static str> {
     let has = rel.operands > 0
         || !rel.dir_owns.is_empty()
         || model.entities.values().any(|e| {
             e.clauses.iter().any(|c| {
-                matches!(
-                    c.role,
-                    Role::Shape | Role::Ref | Role::Producer | Role::Consumer
-                )
+                matches!(c.role, Role::Shape | Role::Ref)
             })
         });
     (!has).then_some(
-        "the model has no operand, directive owner, shape, ref, producer or consumer clause to examine",
+        "the model has no operand, directive owner, shape or ref clause to examine",
     )
-}
-
-/// Why SYS009 has no subject, or `None` when a flow end's node owns code.
-pub fn sys009_inapplicable(model: &Model) -> Option<&'static str> {
-    let has = model
-        .entities
-        .values()
-        .filter(|e| e.kind == EntityKind::Flow)
-        .any(|f| expected(model, f, Role::Producer) || expected(model, f, Role::Consumer));
-    (!has).then_some("the model declares no flow whose endpoint node owns code")
 }
 
 /// Why SYS010 has no subject, or `None` when a claim that writes evidence and is not assumed exists.
@@ -853,64 +619,6 @@ pub fn sys011_inapplicable(model: &Model) -> Option<&'static str> {
 /// evidence it cites must be real (evidence-strength.md 8).
 fn is_checked_claim(e: &Entity) -> bool {
     e.kind == EntityKind::Claim && !e.assumed && e.clauses_of(Role::Evidence).next().is_some()
-}
-
-// frob:ticket 01M9ME7K5A7HM2ZQH5EY0WW65C
-// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
-fn flows(cx: &Cx<'_>, out: &mut Output) {
-    for f in cx
-        .model
-        .entities
-        .values()
-        .filter(|e| e.kind == EntityKind::Flow)
-    {
-        let (p, c) = (
-            end_state(cx, f, Role::Producer),
-            end_state(cx, f, Role::Consumer),
-        );
-        let (pe, ce) = (
-            expected(cx.model, f, Role::Producer),
-            expected(cx.model, f, Role::Consumer),
-        );
-        out.count("SYS009", usize::from(pe) + usize::from(ce));
-        let site = Some((f.file.as_str(), (f.span.start, f.span.end)));
-        let empty = |s: End| matches!(s, End::Empty | End::Future);
-        out.count("SYS004", 1);
-        if empty(p) && empty(c) {
-            if p == End::Future && c == End::Future {
-                continue;
-            }
-            if (p == End::Empty && pe) || (c == End::Empty && ce) {
-                if f.infer_requested {
-                    out.unresolved("SYS004", Reason::InferenceUnavailable, &format!("{} has no code at either end and asked for pack inference, which cannot run yet", f.anchor), &f.anchor, site);
-                } else {
-                    out.fire(
-                        "SYS004",
-                        Severity::Error,
-                        format!(
-                            "{} is a flow without code: neither end binds anything; add `producer \"PATH::symbol\";` and `consumer \"PATH::symbol\";` to the flow",
-                            f.anchor
-                        ),
-                        &f.anchor,
-                        site,
-                    );
-                }
-            }
-            continue;
-        }
-        for (role, state, exp) in [(Role::Producer, p, pe), (Role::Consumer, c, ce)] {
-            if !exp {
-                continue;
-            }
-            let anchor = format!("{}/{}", f.anchor, role.as_str());
-            match state {
-                End::Empty if f.infer_requested => out.unresolved("SYS009", Reason::InferenceUnavailable, &format!("the {} end of {} is unbound and asked for pack inference, which cannot run yet", role.as_str(), f.anchor), &anchor, site),
-                End::Empty => out.fire("SYS009", Severity::Error, format!("the {} end of {} binds no code while the other end does{}", role.as_str(), f.anchor, unresolved_hint(cx, f, role)), &anchor, site),
-                End::Maybe(reason) => out.unresolved("SYS009", reason, &format!("the {} end of {} binds only May rows or hidden units", role.as_str(), f.anchor), &anchor, site),
-                End::Bound | End::Future => {}
-            }
-        }
-    }
 }
 
 /// Facts gathered while walking the modeled selectors.
@@ -1224,8 +932,8 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
 pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
-        "SYS001", "SYS002", "SYS003", "SYS004", "SYS009", "SYS010", "SYS011", "SYS012", "SYS013",
-        "SYS014", "FLOW006", "FLOW007", "CAP001", "CAP002", "CAP004",
+        "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013",
+        "SYS014", "FLOW007", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }
@@ -1233,7 +941,6 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     sys002(cx, &mut out);
     sys003(cx, &mut out);
     sys004(cx, &mut out);
-    flows(cx, &mut out);
     sys005(cx, &mut out);
     sys010(cx, &mut out);
     sys011(cx, &mut out);

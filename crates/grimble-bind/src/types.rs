@@ -12,10 +12,6 @@ use serde_json::{Value, json};
 pub enum Role {
     /// A node owns identities (a function: each identity has at most one owner).
     Owns,
-    /// A flow's producer end.
-    Producer,
-    /// A flow's consumer end.
-    Consumer,
     /// The one identity a contract is the shape of.
     Shape,
     /// The one unit or document anchor a vmodel refers to.
@@ -33,8 +29,6 @@ impl Role {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Owns => "owns",
-            Self::Producer => "producer",
-            Self::Consumer => "consumer",
             Self::Shape => "shape",
             Self::Ref => "ref",
             Self::Evidence => "evidence",
@@ -47,8 +41,6 @@ impl Role {
     pub fn parse(text: &str) -> Option<Self> {
         Some(match text {
             "owns" => Self::Owns,
-            "producer" => Self::Producer,
-            "consumer" => Self::Consumer,
             "shape" => Self::Shape,
             "ref" => Self::Ref,
             "evidence" => Self::Evidence,
