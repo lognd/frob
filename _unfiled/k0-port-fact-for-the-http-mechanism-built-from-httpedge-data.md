@@ -2,7 +2,8 @@
 id = "01M9Y64C82PA46E8JYE5NKAF8V"
 title = "K0: Port fact for the http mechanism, built from HttpEdge data (links.md slice K0)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
