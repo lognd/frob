@@ -1,0 +1,10 @@
+kind = "create"
+title = "Lithos friction audit fixes"
+type = "epic"
+category = "todo"
+priority = "medium"
+idempotency_key = "e0-epic-E6"
+body = "Epic E6 of the 2026-12-17 backlog survey (C:/t/backlog-survey-2026-12-17.md section 3)."
+at = "2026-12-17T19:14:13Z"
+actor = "lognd"
+rev = 1
