@@ -8,7 +8,7 @@ points = 3
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:43Z"
-updated = "2026-12-17T19:06:54Z"
+updated = "2026-12-17T19:06:55Z"
 idempotency_key = "m2-mirror-push-verb"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
@@ -16,10 +16,6 @@ scope = ["crates/frob/src/mirror_cmd.rs"]
 [[links]]
 kind = "blocked-by"
 target = "01M4052VPY02N0B9G461J6PKS1"
-
-[[links]]
-kind = "blocked-by"
-target = "01M4052W6Q1FAQK362YF6RCGW1"
 
 [[acceptance]]
 text = "Given pending events, when `frob mirror push --dry-run` runs, then the planned operations are printed and nothing is sent"
