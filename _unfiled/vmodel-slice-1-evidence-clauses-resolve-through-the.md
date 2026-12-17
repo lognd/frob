@@ -2,7 +2,8 @@
 id = "01MA0FNTJVX213TZ33F41C1P15"
 title = "vmodel slice 1: evidence clauses resolve through the universal model test marker (VMOD014)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
