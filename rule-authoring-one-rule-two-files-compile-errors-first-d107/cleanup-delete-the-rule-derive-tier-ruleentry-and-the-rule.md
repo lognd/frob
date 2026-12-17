@@ -8,13 +8,9 @@ points = 3
 parent = "01M48QZYWAMKC7MXHQ6AYNV7BN"
 reporter = "lognd"
 created = "2026-10-06T13:56:11Z"
-updated = "2026-12-17T19:06:57Z"
+updated = "2026-12-17T19:06:59Z"
 labels = ["no-story"]
 scope = ["crates/gob-rules/**", "crates/gob-macros/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M48R04HAG82FJV1T77Z6YH8P"
 
 [[links]]
 kind = "blocked-by"
