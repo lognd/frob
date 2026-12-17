@@ -513,7 +513,7 @@ impl Parser<'_> {
                 let start = self.peek().span;
                 match self.scenario_override(step) {
                     Ok((scenario, clauses, end)) => {
-                        body.overrides.push((scenario, clauses, start.to(end)))
+                        body.overrides.push((scenario, clauses, start.to(end)));
                     }
                     Err(e) => {
                         self.hole_diag(&e);
