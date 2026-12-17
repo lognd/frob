@@ -169,7 +169,7 @@ Not checked: style, length, tone, or "is this recommendation good". That is revi
 
 - **Scratch directories** (`C:/t/*`): reports, clones and worktrees outside the repo are the real working set and are invisible to every check. Intake (section 3) is the exit; a `frob scratch` listing of unintaken reports would make them a query.
 - **Coordinator state**: the milestone goals, the two tracks (release and speculative dev), the builder fleet, and the memory notes live in agent memory, not the corpus. A `plan` view over `artifact` items with `owner` and a lane covers the goals; the rest is operational and stays out.
-- **Standing owner rulings** (delete approval, agent-approval permanence, pre-v1 rename freedom, fail-closed unknowns): they live in memory files as sentences. They are policy, not spec changes, so they do not belong in a decision register. They belong in a committed policy surface: one short `docs/contributing/policy.md` next to `agents.md` (the page the dispatch and release skills already cite), each ruling one sentence with its reason, plus a `frob.toml` key wherever a verb already reads the setting. Nothing new is built; a check cites the page by anchor (owner decision 16).
+- **Standing owner rulings** (delete approval, agent-approval permanence, pre-v1 rename freedom, fail-closed unknowns): they live in the coordinator's memory files, not in the repo and not in a decision register. They are policy, not spec changes. Where a verb already reads a setting, that setting is a `frob.toml` key; nothing else is committed (owner decision 16).
 - **Mailbox as an interface**: the Lithos channel is an inbound API with no schema, no ids and no acknowledgement per item; section 13 replaces it.
 - **Time**: nothing models "this was accepted for the 0.538 milestone". Milestone is a ledger field and an item clause (`target`), never a page paragraph.
 - **Agent skill files** (dispatch, release, land): runbooks in `.claude/skills`, unchecked against the verbs they cite; treat as `guide` pages for DOC link rules.
@@ -204,7 +204,7 @@ Total 29 points. The cut A1, A3, A9 manually (7 points) already gives the owner 
 | 6 | Does `frob land` warn (then error) when a report's findings or asks are not items? | warn first; error one release later |
 | 7 | Do survey counts become `gen:` blocks over ledger queries? | yes |
 | 8 | Keep the 207 `decisions.toml` rows as a frozen legacy file (no generation, no import into items)? | yes |
-| 16 | Do the standing owner rulings (section 10) live in `docs/contributing/policy.md` plus `frob.toml` keys, not in a decision register? | yes |
+| 16 | Do the standing owner rulings (section 10) live in memory rather than a committed policy page? | yes (owner, 2026-12-17) |
 
 ## 13. Cross-project feedback: replacing the mailbox
 
