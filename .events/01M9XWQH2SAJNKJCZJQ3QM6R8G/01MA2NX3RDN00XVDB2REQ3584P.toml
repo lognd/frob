@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 1b2145dcfb, 1ceb95b2fa, dddd6df220, 4a826e5608 (docs(changelog): atom-wide refusals and header line (ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G)). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:58:16Z"
+actor = "lognd"
+rev = 1
