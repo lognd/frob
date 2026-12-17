@@ -8,14 +8,10 @@ points = 2
 parent = "01M3ZX76WPYZQ4Q5WDQ72AWMZQ"
 reporter = "lognd"
 created = "2026-10-03T03:34:39Z"
-updated = "2026-12-17T19:06:36Z"
+updated = "2026-12-17T19:06:37Z"
 idempotency_key = "m2-sec-ci-trust-rule"
 labels = ["milestone:2", "area:security", "no-story"]
 scope = ["crates/grimble-ci/src/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX7V587K71E94E0AE4GWW8"
 
 [[acceptance]]
 text = "Given a pull_request_target workflow running check with a trust flag other than --trust-from a protected ref, when checked, then an Error is reported"
