@@ -204,6 +204,7 @@ impl Command for Land {
     }
 
     // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
     fn run(&self, ctx: &Context) -> Outcome<LandReport> {
         let mut opts = self.opts.clone();
         opts.dry_run = ctx.dry_run;
@@ -239,6 +240,10 @@ impl Command for Land {
             &out.pre_existing,
         ));
         warnings.extend(finding_warnings("resolved finding", &out.resolved));
+        warnings.extend(finding_warnings(
+            "new finding outside the ticket's diff cone, left to the merge train and CI",
+            &out.out_of_scope,
+        ));
         // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
         // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
         warnings.extend(

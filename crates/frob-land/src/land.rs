@@ -372,6 +372,7 @@ pub(crate) fn preconditions(
 }
 
 /// Check every precondition (merging the base into the ticket branch unless dry-running).
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
 fn prepare(
     repo: Repo,
     cwd_root: &Path,
@@ -464,6 +465,7 @@ fn prepare(
         warnings,
         pre_existing: ratchet.pre_existing,
         resolved: ratchet.resolved,
+        out_of_scope: ratchet.deferred,
         baseline: ratchet.baseline,
         stages,
         ..blank_outcome(id, &handle, base, opts)
@@ -925,6 +927,7 @@ fn sweep_garbage(
 }
 
 /// A blank outcome for `id`; callers fill in what they did.
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
 pub(crate) fn blank_outcome(
     id: TicketId,
     handle: &str,
@@ -952,6 +955,7 @@ pub(crate) fn blank_outcome(
         warnings: Vec::new(),
         pre_existing: Vec::new(),
         resolved: Vec::new(),
+        out_of_scope: Vec::new(),
         baseline: None,
         changelog_exempt: None,
         stages: Vec::new(),
@@ -1366,6 +1370,7 @@ fn tool_offload_requested() -> bool {
 // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
 // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
 // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
 fn verify_check(
     wt: &Repo,
     wt_path: &Path,
@@ -1414,7 +1419,8 @@ fn verify_check(
     record(&mut stages, "head", timer.elapsed());
     let prune = frob_check::baseline_prune::prune_input(&head);
     let timer = Instant::now();
-    let base_oid = wt.rev_parse(&base_ref(base))?.to_string();
+    let base_tip = wt.rev_parse(&base_ref(base))?;
+    let base_oid = base_tip.to_string();
     let mut base_set = ratchet::base_findings(wt, wt_path, &base_oid, ledger.config())?;
     // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
     // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
@@ -1437,6 +1443,14 @@ fn verify_check(
             .resolved
             .retain(|n| n.path.as_deref().is_none_or(|p| cone.contains(p)));
     }
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    let deferred = defer_out_of_scope(
+        wt,
+        base_tip,
+        cone.as_ref(),
+        ledger.config(),
+        &mut verdict.new,
+    );
     tracing::info!(
         new = verdict.new.len(),
         pre_existing = verdict.pre_existing.len(),
@@ -1452,6 +1466,7 @@ fn verify_check(
             stages,
             prune: Some(prune),
             baseline: baseline_use,
+            deferred,
         });
     }
     tracing::warn!(blocking = verdict.new.len(), "land check red");
@@ -1475,6 +1490,43 @@ fn verify_check(
         (handle, base),
         (has_baseline, baseline_use.as_ref()),
     ))
+}
+
+/// Move the `new` findings located outside the ticket's diff cone out of `new` and return them;
+/// every finding stays when the diff cannot be read or reaches past the cone (fail closed).
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+fn defer_out_of_scope(
+    wt: &Repo,
+    base: Oid,
+    cone: Option<&BTreeSet<String>>,
+    ledger: &frob_ledger::LedgerConfig,
+    new: &mut Vec<ratchet::FindingNote>,
+) -> Vec<ratchet::FindingNote> {
+    let judged = cone
+        .and_then(|_| ticket_diff(wt, base))
+        .and_then(|changes| ratchet::judged_paths(&changes, cone, ledger));
+    let (kept, deferred) =
+        ratchet::split_out_of_scope(std::mem::take(new), judged.as_ref(), ledger);
+    *new = kept;
+    if !deferred.is_empty() {
+        tracing::warn!(
+            deferred = deferred.len(),
+            "new findings outside the ticket's diff cone left to the merge train"
+        );
+    }
+    deferred
+}
+
+/// The paths the checked worktree changes against the base tip `base`; `None` when git cannot say.
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+fn ticket_diff(wt: &Repo, base: Oid) -> Option<Vec<gob_git::ChangedPath>> {
+    match wt.diff_names(&TreeRef::Oid(base), &TreeRef::WorkTree) {
+        Ok(changes) => Some(changes),
+        Err(e) => {
+            tracing::warn!(error = %e, "ticket diff unreadable; every finding is judged");
+            None
+        }
+    }
 }
 
 /// Rule id of a tool stage failure.
@@ -1582,6 +1634,7 @@ fn recheck_stage(rechecked: bool) -> &'static str {
 }
 
 /// Fold a stale-base `rechecked` result into `out` with its timing; the cone follows a re-run check.
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
 fn record_recheck(
     out: &mut LandOutcome,
     rechecked: Option<Ratchet>,
@@ -1594,6 +1647,7 @@ fn record_recheck(
     out.stages.extend(prefixed("recheck", r.stages));
     out.pre_existing = r.pre_existing;
     out.resolved = r.resolved;
+    out.out_of_scope = r.deferred;
     out.baseline = r.baseline;
     *cone = r.cone;
 }

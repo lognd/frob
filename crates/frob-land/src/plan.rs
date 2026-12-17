@@ -183,6 +183,10 @@ pub struct LandOutcome {
     /// Base findings this ticket fixed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resolved: Vec<FindingNote>,
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    /// New blocking findings located outside the ticket's diff cone: not refused by land, left to the merge train and CI.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub out_of_scope: Vec<FindingNote>,
     /// The base tip's `frob-baseline.toml` as land applied it (ref, keys, findings muted); absent when the base has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline: Option<crate::ratchet::BaselineUse>,

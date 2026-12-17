@@ -175,6 +175,7 @@ mod tests {
             warnings: vec!["careful".to_owned()],
             pre_existing: Vec::new(),
             resolved: Vec::new(),
+            out_of_scope: Vec::new(),
             baseline: None,
             changelog_exempt: None,
             stages: vec![crate::plan::StageTiming::new(

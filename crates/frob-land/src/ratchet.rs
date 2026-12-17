@@ -110,6 +110,79 @@ pub(crate) struct Ratchet {
     pub prune: Option<gob_rules::PruneInput>,
     /// The base tip's baseline applied to the head findings, when the base has one.
     pub baseline: Option<BaselineUse>,
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    /// New blocking findings located outside the ticket's diff cone: reported, left to the merge train and CI.
+    pub deferred: Vec<FindingNote>,
+}
+
+/// True when a change to `path` can move findings anywhere in the repository: a root-level
+/// file, a model or a config or lock file (`.grmb`, `.toml`, `.lock`).
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+fn repo_wide_input(path: &str) -> bool {
+    !path.contains('/')
+        || Path::new(path).extension().is_some_and(|e| {
+            ["grmb", "toml", "lock"]
+                .iter()
+                .any(|x| e.eq_ignore_ascii_case(x))
+        })
+}
+
+/// True when the diff of a ticket can be judged within `cone`: a changed non-ledger path is
+/// in the cone or a changelog fragment, and is neither deleted nor a repository-wide input.
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+fn change_is_scoped(
+    c: &gob_git::ChangedPath,
+    cone: &BTreeSet<String>,
+    ledger: &LedgerConfig,
+) -> bool {
+    if ledger.is_ledger_path(&c.path) {
+        return true;
+    }
+    c.kind != gob_git::ChangeKind::Deleted
+        && !repo_wide_input(&c.path)
+        && (cone.contains(&c.path) || c.path.starts_with("changelog.d/"))
+}
+
+/// The paths land judges new findings in: the ticket's cone plus the changelog fragments of its
+/// diff; `None` (judge every finding) when there is no cone or the diff reaches past it.
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+pub(crate) fn judged_paths(
+    changes: &[gob_git::ChangedPath],
+    cone: Option<&BTreeSet<String>>,
+    ledger: &LedgerConfig,
+) -> Option<BTreeSet<String>> {
+    let cone = cone?;
+    if let Some(c) = changes.iter().find(|c| !change_is_scoped(c, cone, ledger)) {
+        tracing::info!(path = %c.path, "ticket diff reaches past its cone; every finding is judged");
+        return None;
+    }
+    let mut judged = cone.clone();
+    judged.extend(
+        changes
+            .iter()
+            .filter(|c| !ledger.is_ledger_path(&c.path))
+            .map(|c| c.path.clone()),
+    );
+    Some(judged)
+}
+
+/// Split `new` into the findings land refuses and those it defers: a finding is deferred only
+/// when it is located in a non-ledger file outside `judged` that is no repository-wide input.
+/// Unlocated, ledger and model findings are always judged; `None` judges everything (fail closed).
+// frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+pub(crate) fn split_out_of_scope(
+    new: Vec<FindingNote>,
+    judged: Option<&BTreeSet<String>>,
+    ledger: &LedgerConfig,
+) -> (Vec<FindingNote>, Vec<FindingNote>) {
+    let Some(judged) = judged else {
+        return (new, Vec::new());
+    };
+    new.into_iter().partition(|n| {
+        n.path
+            .as_deref()
+            .is_none_or(|p| judged.contains(p) || ledger.is_ledger_path(p) || repo_wide_input(p))
+    })
 }
 
 /// The notes of every finding in `report`, with fingerprints as the report prints them.
@@ -734,5 +807,124 @@ mod tests {
         assert_eq!(dir, Path::new("/g/frob").join(BASE_CHECKOUT_DIR));
         assert_ne!(dir, lock);
         assert!(!BASE_CHECKOUT_DIR.starts_with("land-base-"));
+    }
+}
+
+#[cfg(test)]
+mod scope_tests {
+    use super::*;
+    use gob_git::{ChangeKind, ChangedPath};
+
+    fn at(fp: &str, path: Option<&str>) -> FindingNote {
+        FindingNote {
+            fingerprint: fp.to_owned(),
+            rule: "X001".to_owned(),
+            path: path.map(str::to_owned),
+            message: "m".to_owned(),
+        }
+    }
+
+    fn change(path: &str, kind: ChangeKind) -> ChangedPath {
+        ChangedPath {
+            path: path.to_owned(),
+            kind,
+        }
+    }
+
+    fn cone() -> BTreeSet<String> {
+        ["src/a.rs", "src/dep.rs"].map(str::to_owned).into()
+    }
+
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    // frob:tests crates/frob-land/src/ratchet.rs::judged_paths
+    // frob:tests crates/frob-land/src/ratchet.rs::change_is_scoped
+    #[test]
+    fn a_diff_inside_its_cone_is_judged_on_the_cone_and_its_fragments() {
+        let ledger = LedgerConfig::default();
+        let diff = [
+            change("src/a.rs", ChangeKind::Modified),
+            change("changelog.d/X.fixed.md", ChangeKind::Added),
+            change("tickets/T.md", ChangeKind::Modified),
+        ];
+        let judged = judged_paths(&diff, Some(&cone()), &ledger).expect("scoped");
+        assert!(judged.contains("src/a.rs") && judged.contains("src/dep.rs"));
+        assert!(judged.contains("changelog.d/X.fixed.md"));
+        assert!(
+            !judged.contains("tickets/T.md"),
+            "ledger paths are judged by rule, not listed"
+        );
+    }
+
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    // frob:tests crates/frob-land/src/ratchet.rs::judged_paths
+    // frob:tests crates/frob-land/src/ratchet.rs::repo_wide_input
+    #[test]
+    fn an_unknown_cone_or_a_diff_past_it_judges_everything() {
+        let ledger = LedgerConfig::default();
+        let inside = [change("src/a.rs", ChangeKind::Modified)];
+        assert!(judged_paths(&inside, None, &ledger).is_none(), "no cone");
+        for past in [
+            change("src/other.rs", ChangeKind::Modified),
+            change("src/a.rs", ChangeKind::Deleted),
+            change("Cargo.lock", ChangeKind::Modified),
+            change("crates/x/Cargo.toml", ChangeKind::Modified),
+            change("model/a.grmb", ChangeKind::Modified),
+            change("README.md", ChangeKind::Modified),
+        ] {
+            let diff = [inside[0].clone(), past.clone()];
+            assert!(
+                judged_paths(&diff, Some(&cone()), &ledger).is_none(),
+                "{past:?}"
+            );
+        }
+    }
+
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    // frob:tests crates/frob-land/src/ratchet.rs::split_out_of_scope
+    #[test]
+    fn only_a_finding_located_in_an_ordinary_file_outside_the_cone_is_deferred() {
+        let ledger = LedgerConfig::default();
+        let new = vec![
+            at("in", Some("src/a.rs")),
+            at("dep", Some("src/dep.rs")),
+            at("far", Some("src/far.rs")),
+            at("repo", None),
+            at("ledger", Some("tickets/T.md")),
+            at("model", Some("model/a.grmb")),
+            at("root", Some("frob.toml")),
+        ];
+        let judged = cone();
+        let (refused, deferred) = split_out_of_scope(new.clone(), Some(&judged), &ledger);
+        let fps = |v: &[FindingNote]| v.iter().map(|n| n.fingerprint.clone()).collect::<Vec<_>>();
+        assert_eq!(fps(&deferred), ["far"]);
+        assert_eq!(
+            fps(&refused),
+            ["in", "dep", "repo", "ledger", "model", "root"]
+        );
+        // Fail closed: with no judged set the scoped verdict is the full one.
+        let (all, none) = split_out_of_scope(new.clone(), None, &ledger);
+        assert_eq!((all, none.len()), (new, 0));
+    }
+
+    // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
+    // frob:tests crates/frob-land/src/ratchet.rs::split_out_of_scope
+    #[test]
+    fn the_scoped_and_full_verdicts_agree_on_every_finding_inside_the_cone() {
+        let ledger = LedgerConfig::default();
+        let full = vec![
+            at("a", Some("src/a.rs")),
+            at("b", Some("src/b.rs")),
+            at("c", None),
+            at("d", Some("src/dep.rs")),
+        ];
+        let judged = cone();
+        let (refused, deferred) = split_out_of_scope(full.clone(), Some(&judged), &ledger);
+        let inside: Vec<FindingNote> = full
+            .iter()
+            .filter(|n| n.path.as_deref().is_none_or(|p| judged.contains(p)))
+            .cloned()
+            .collect();
+        assert_eq!(refused, inside);
+        assert_eq!(refused.len() + deferred.len(), full.len());
     }
 }
