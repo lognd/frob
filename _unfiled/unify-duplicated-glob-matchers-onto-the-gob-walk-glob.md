@@ -2,7 +2,8 @@
 id = "01M97P02CD0NJPZ753SK5S56JA"
 title = "Unify duplicated glob matchers onto the gob-walk glob"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 reporter = "lognd"
