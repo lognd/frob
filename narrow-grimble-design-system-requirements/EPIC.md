@@ -4,8 +4,7 @@ title = "Narrow grimble design + system requirements"
 type = "epic"
 category = "todo"
 priority = "medium"
-points = 8
 reporter = "lognd"
 created = "2026-12-06T16:26:43Z"
-updated = "2026-12-06T16:27:15Z"
+updated = "2026-12-17T23:55:13Z"
 +++
