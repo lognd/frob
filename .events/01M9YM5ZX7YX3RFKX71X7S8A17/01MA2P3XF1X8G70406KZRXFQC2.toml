@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: a0722d9e56 (docs(grimble): LANGUAGE.md shows ambient and escalate as refused renames; drift test for t). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:01:59Z"
+actor = "lognd"
+rev = 1
