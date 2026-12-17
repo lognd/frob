@@ -5,11 +5,10 @@ type = "task"
 category = "done"
 outcome = "wont-fix"
 priority = "high"
-points = 5
 parent = "01M4CTTPJ00PTDE0A1SE4MJFCF"
 reporter = "lognd"
 created = "2026-10-08T04:02:38Z"
-updated = "2026-10-09T16:28:37Z"
+updated = "2026-12-17T23:54:51Z"
 scope = ["changelog.d/**", "crates/gob-dev/**", "crates/frob/**", "crates/frob-ledger/**", "docs/guides/upgrade-from-v1.md", "docs/migration/**"]
 
 [[acceptance]]
