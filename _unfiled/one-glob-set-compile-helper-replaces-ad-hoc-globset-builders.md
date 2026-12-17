@@ -2,7 +2,8 @@
 id = "01M9NBVKR45YGZ8C5Z3N0F3AHZ"
 title = "One glob-set compile helper replaces ad-hoc globset builders"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 5
 reporter = "lognd"
