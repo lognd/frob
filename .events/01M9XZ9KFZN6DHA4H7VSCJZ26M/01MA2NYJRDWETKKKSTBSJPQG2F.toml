@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 02f6f2c86c (feat(dup): dup_min_fn_tokens knob sets the DUP006 function token floor (ticket 01M9XZ9KFZN). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:59:04Z"
+actor = "lognd"
+rev = 1
