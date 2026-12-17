@@ -2,7 +2,8 @@
 id = "01M9ZJJEZZ38NHD6ZMW2Q50VQQ"
 title = "Lower gob-packs std::fs::read_dir confinement allowance from 3 to 2"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
