@@ -1,0 +1,9 @@
+kind = "create"
+title = "gob-rules guards: FLOW split-allowed row, bench-path and reachable facility reuse"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-17T14:41:35Z"
+actor = "lognd"
+rev = 1
