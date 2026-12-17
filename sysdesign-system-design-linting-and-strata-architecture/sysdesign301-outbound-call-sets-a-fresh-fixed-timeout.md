@@ -8,14 +8,10 @@ points = 2
 parent = "01M3AXSDASH31CMNHAQ9JXR1YQ"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:34Z"
+updated = "2026-12-17T19:07:41Z"
 aliases = ["T-6446"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/strata/_deadline_propagation.py (new)", "tests/fixtures/sysdesign/sysdesign301/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD8BA3RWWYQ74KSGQT45"
 +++
 
 frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its story scaffold, none exists on dev yet"
