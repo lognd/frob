@@ -8,14 +8,10 @@ points = 2
 parent = "01M3ZX76SB6GRNSW6AVFRFVJVQ"
 reporter = "lognd"
 created = "2026-10-03T03:34:31Z"
-updated = "2026-10-28T12:55:40Z"
+updated = "2026-12-17T19:06:50Z"
 idempotency_key = "m2-packs-timing"
 labels = ["milestone:2", "area:packs", "no-story"]
 scope = ["crates/gob-log/src/**", "crates/gob-check/src/pipeline.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX7F1SGDAFM6ZQ8BP7TEN3"
 
 [[links]]
 kind = "blocked-by"
