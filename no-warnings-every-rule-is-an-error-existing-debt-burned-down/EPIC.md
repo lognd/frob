@@ -4,9 +4,10 @@ title = "No warnings: every rule is an error, existing debt burned down via a ba
 type = "epic"
 category = "todo"
 priority = "high"
+parent = "01MA2PT63YTMYQ0PRD3KZ089FY"
 reporter = "lognd"
 created = "2026-10-27T01:15:34Z"
-updated = "2026-10-27T01:20:17Z"
+updated = "2026-12-17T19:16:31Z"
 
 [[acceptance]]
 text = "Severity collapses to Error (and off); Warn and Advisory are removed; Unresolved stays for cannot-decide results"
