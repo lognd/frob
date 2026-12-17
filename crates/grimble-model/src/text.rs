@@ -247,8 +247,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Provides(_)
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
-        ClauseKind::Surface(_) => 5,
-        ClauseKind::Only(_) => 5,
+        ClauseKind::Surface(_) | ClauseKind::Only(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,

@@ -15,6 +15,7 @@
 // frob:ticket 01MA2PM9096HBD96RX665J64MK
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fmt::Write as _;
 
 use gob_rules::Severity;
 use gob_symbols::Status as EdgeStatus;
@@ -344,23 +345,23 @@ fn path_back<'m>(
     let mut prev: BTreeMap<&str, &str> = BTreeMap::new();
     let mut queue = VecDeque::from([from]);
     let mut seen = BTreeSet::from([from]);
-    while let Some(v) = queue.pop_front() {
-        if v == to {
+    while let Some(cur) = queue.pop_front() {
+        if cur == to {
             break;
         }
-        for &w in succ[v].iter().filter(|w| comp.contains(*w)) {
-            if seen.insert(w) {
-                prev.insert(w, v);
-                queue.push_back(w);
+        for &next in succ[cur].iter().filter(|next| comp.contains(*next)) {
+            if seen.insert(next) {
+                prev.insert(next, cur);
+                queue.push_back(next);
             }
         }
     }
     let mut path = vec![to];
     let mut at = to;
     while at != from {
-        let Some(&p) = prev.get(at) else { break };
-        path.push(p);
-        at = p;
+        let Some(&before) = prev.get(at) else { break };
+        path.push(before);
+        at = before;
     }
     path.reverse();
     path
@@ -399,17 +400,17 @@ fn flow007(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             .map(short)
             .collect::<Vec<_>>()
             .join(" => ");
-        let n = table.count(a, b);
+        let count = table.count(a, b);
         let sites = table.sites(a, b);
         let shown = if sites.is_empty() {
             "no crossing edge".to_owned()
         } else {
             let more = sites.len().saturating_sub(SITES);
-            let mut s = sites[..sites.len().min(SITES)].join("; ");
+            let mut listed = sites[..sites.len().min(SITES)].join("; ");
             if more > 0 {
-                s.push_str(&format!("; and {more} more"));
+                let _ = write!(listed, "; and {more} more");
             }
-            format!("{n} crossing edge(s): {s}")
+            format!("{count} crossing edge(s): {listed}")
         };
         let first = d.flows[&cut]
             .iter()

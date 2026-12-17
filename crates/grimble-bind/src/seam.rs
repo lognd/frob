@@ -14,6 +14,7 @@
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fmt::Write as _;
 
 use gob_rules::Severity;
 use gob_symbols::Symref;
@@ -251,15 +252,17 @@ fn sys014(cx: &Cx<'_>, table: &CrossingTable, missing: &BTreeSet<&str>, out: &mu
             let target = head.to.to_string();
             let graph = adj.entry(b.to_owned()).or_insert_with(|| adjacency(cx, b));
             if let Some((root, hops)) = route(graph, sels, &target) {
-                msg.push_str(&format!(
+                let _ = write!(
+                    msg,
                     "\n  route   {root}  reaches {target} ({hops} hop(s)): call it instead"
-                ));
+                );
             }
-            msg.push_str(&format!(
+            let _ = write!(
+                msg,
                 "\n  or      move the logic behind the surface: add a function the surface selects\n  or      widen (needs review):  only {}, \"{}\";",
                 texts.join(", "),
                 target
-            ));
+            );
             out.fire(
                 "SYS014",
                 Severity::Error,

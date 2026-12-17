@@ -200,23 +200,7 @@ impl Product for Crunk {
                 return Err(CheckError::Config(err.into_config_error()));
             }
         };
-        let styles = spec.as_ref().and_then(|spec| {
-            match crunk_ingest::ingest_tree(spec, cx.cache) {
-                Ok(ingested) => {
-                    tracing::info!(
-                        sheets = ingested.styles.sheets.len(),
-                        parsed = ingested.stats.parsed,
-                        cached = ingested.stats.cached,
-                        "crunk collect: styles ingested"
-                    );
-                    Some(ingested.styles)
-                }
-                Err(err) => {
-                    tracing::warn!(%err, "crunk collect: ingest failed; style rules do not apply");
-                    None
-                }
-            }
-        });
+        let styles = spec.as_ref().and_then(|spec| ingest_styles(spec, cx.cache));
         let tailwind = spec.as_ref().zip(styles.as_ref()).map(|(spec, styles)| {
             crate::tailwind::collect(
                 spec,
@@ -464,5 +448,28 @@ mod tests {
     #[test]
     fn a_serializable_value_digests_as_its_json() {
         assert_eq!(digest_bytes(&[1, 2]), b"[1,2]".to_vec());
+    }
+}
+
+/// The style sheets of the project, or `None` (with a warning) when ingest fails.
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+fn ingest_styles(
+    spec: &crunk_spec::Spec,
+    cache: &gob_check::Cache,
+) -> Option<crunk_ingest::Styles> {
+    match crunk_ingest::ingest_tree(spec, cache) {
+        Ok(ingested) => {
+            tracing::info!(
+                sheets = ingested.styles.sheets.len(),
+                parsed = ingested.stats.parsed,
+                cached = ingested.stats.cached,
+                "crunk collect: styles ingested"
+            );
+            Some(ingested.styles)
+        }
+        Err(err) => {
+            tracing::warn!(%err, "crunk collect: ingest failed; style rules do not apply");
+            None
+        }
     }
 }

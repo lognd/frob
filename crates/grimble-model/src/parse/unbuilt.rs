@@ -115,20 +115,24 @@ impl Parser<'_> {
     /// keeps the whole clause as refused text (cursor after `only`).
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     pub(super) fn only_clause(&mut self, from: usize) -> PResult<ClauseKind> {
-        let mut sels = Vec::new();
-        let mut slots = false;
-        self.only_parts(&mut sels, &mut slots)?;
-        if slots {
+        let mut picked = Vec::new();
+        let mut has_slot = false;
+        self.only_parts(&mut picked, &mut has_slot)?;
+        if has_slot {
             return Ok(self.unbuilt(from, "only", "L10"));
         }
-        Ok(ClauseKind::Only(sels))
+        Ok(ClauseKind::Only(picked))
     }
 
     /// `part {, part}` of an `only` clause: a selector or `(slot=value, ...)`.
-    fn only_parts(&mut self, sels: &mut Vec<crate::ast::Sel>, slots: &mut bool) -> PResult<()> {
+    fn only_parts(
+        &mut self,
+        picked: &mut Vec<crate::ast::Sel>,
+        has_slot: &mut bool,
+    ) -> PResult<()> {
         loop {
             if self.eat_p(Punct::LParen) {
-                *slots = true;
+                *has_slot = true;
                 loop {
                     self.any_ident("a slot name")?;
                     self.expect_p(Punct::Eq)?;
@@ -142,7 +146,7 @@ impl Parser<'_> {
                 self.stop_at_comma = true;
                 let sel = self.selector();
                 self.stop_at_comma = false;
-                sels.push(sel?);
+                picked.push(sel?);
             }
             if !self.eat_p(Punct::Comma) {
                 return Ok(());

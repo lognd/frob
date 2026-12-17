@@ -19,16 +19,14 @@ pub fn done_blocker_issues(all: &[Summary], edges: &[Edge]) -> Vec<Issue> {
         .iter()
         .filter(|e| e.kind == LinkKind::Blocks)
         .filter_map(|e| {
-            let (blocker, blocked) = (by_id.get(&e.from)?, by_id.get(&e.to)?);
-            (blocker.category == Category::Done && blocked.category != Category::Done).then(|| {
-                Issue {
-                    code: "E-DOCTOR-DONE-BLOCKER".to_owned(),
-                    ticket: blocked.id,
-                    message: format!(
-                        "{} is blocked-by {}, which is done; remove the link with `frob ticket unlink`",
-                        blocked.handle, blocker.handle
-                    ),
-                }
+            let (gate, waiting) = (by_id.get(&e.from)?, by_id.get(&e.to)?);
+            (gate.category == Category::Done && waiting.category != Category::Done).then(|| Issue {
+                code: "E-DOCTOR-DONE-BLOCKER".to_owned(),
+                ticket: waiting.id,
+                message: format!(
+                    "{} is blocked-by {}, which is done; remove the link with `frob ticket unlink`",
+                    waiting.handle, gate.handle
+                ),
             })
         })
         .collect()

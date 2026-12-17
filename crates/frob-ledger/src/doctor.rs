@@ -88,6 +88,26 @@ impl Ledger {
         self.doctor_visiting(fix, &mut |_, _| Vec::new())
     }
 
+    // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
+    /// The checks that read the whole ledger at once: points rollup, closable epics, done blockers.
+    fn whole_ledger_checks(&self, report: &mut DoctorReport) {
+        match self.list(&crate::index::ListFilter::default()) {
+            Ok(all) => {
+                report.issues.extend(points_mismatch_issues(&all));
+                report
+                    .issues
+                    .extend(crate::doctor_open::closable_epic_issues(&all));
+                match self.all_edges() {
+                    Ok(edges) => report
+                        .issues
+                        .extend(crate::doctor_open::done_blocker_issues(&all, &edges)),
+                    Err(e) => tracing::warn!(error = %e, "doctor skipped the done-blocker check"),
+                }
+            }
+            Err(e) => tracing::warn!(error = %e, "doctor skipped the points rollup check"),
+        }
+    }
+
     /// [`Ledger::doctor`], also handing each ticket's folded-order events to `visit` and adding the issues it returns.
     ///
     /// The events are the ones the doctor already read, so a caller that checks every ticket's
@@ -187,21 +207,7 @@ impl Ledger {
                     && fixed.iter().any(|i| f.message.contains(&i.to_string())))
             });
         }
-        match self.list(&crate::index::ListFilter::default()) {
-            Ok(all) => {
-                report.issues.extend(points_mismatch_issues(&all));
-                report
-                    .issues
-                    .extend(crate::doctor_open::closable_epic_issues(&all));
-                match self.all_edges() {
-                    Ok(edges) => report
-                        .issues
-                        .extend(crate::doctor_open::done_blocker_issues(&all, &edges)),
-                    Err(e) => tracing::warn!(error = %e, "doctor skipped the done-blocker check"),
-                }
-            }
-            Err(e) => tracing::warn!(error = %e, "doctor skipped the points rollup check"),
-        }
+        self.whole_ledger_checks(&mut report);
         tracing::info!(
             tickets = report.tickets,
             findings = report.findings.len(),
