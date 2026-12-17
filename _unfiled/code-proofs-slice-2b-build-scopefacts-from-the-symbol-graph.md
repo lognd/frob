@@ -2,7 +2,8 @@
 id = "01M9YWFADKKEPWXS5JFC4DGNK3"
 title = "code proofs slice 2b: build ScopeFacts from the symbol graph and owners and route CLAIM004 never through the certificate"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
