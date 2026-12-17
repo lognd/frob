@@ -4,9 +4,10 @@ title = "F-175..F-185: backend delta audit -- and the recurrence signal that 3 f
 type = "epic"
 category = "todo"
 priority = "low"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-05T00:00:00Z"
-updated = "2026-10-04T22:22:21Z"
+updated = "2026-12-17T19:31:55Z"
 aliases = ["T-3942"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 +++
