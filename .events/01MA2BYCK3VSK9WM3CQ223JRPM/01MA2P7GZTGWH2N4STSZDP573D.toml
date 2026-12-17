@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 8b6260cecf (fix(grimble): repo model passes directional SYS013/SYS015; build never-claim facts once pe). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:03:56Z"
+actor = "lognd"
+rev = 1
