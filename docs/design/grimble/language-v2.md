@@ -358,7 +358,18 @@ One sequence. **Merges** names the source slices. **Lane** is file ownership: sl
 
 Earliest starts, by wave: (1) L0, then L1 with L2. (2) L3, L4, L7 in parallel. (3) L5 and L6. (4) L8, L9, L11, L13. (5) L10, L12, L14, L17, L19. (6) L15, then L16, L18, L20. L0 to L9 are the language; L10 to L20 each add one guarantee and can stop anywhere. The cheapest useful cut is L0 to L6.
 
-## 9. Owner decisions left
+## 9. Owner decisions (answered 2026-12-17)
+
+1. **FLOW010 scope: A** (only where an `only via` claim names the mediator).
+2. **Contracts: yes, wherever possible.** Every wire flow owes a contract on day one, and a non-wire flow gets one wherever a shape can be stated. A contract's shape may be a schema file (ticket ~6ZD3259).
+3. **Cycle exit: A, with `ticket=` and/or `until=`.** `accept FLOW007` at `dual` carries at least one of them; a cycle that must be fixed needs a ticket.
+4. **The `human` tier is demoted.** There is no human-only tier: the top approval tier is an independent, capable, unbiased reviewer, which may be an agent (independent-approval.md rules). Breadth (`process.spawn`, `eval`, an open host) still selects that tier.
+5. **Legal hold: A.** `exempt` is a rule form, and `exempt FLOW013 on NODE` is the exit. Debt-forms follows.
+6. **Guarantee spelling: A** (`offers retention <= 30 d`).
+7. **`accept` stays.**
+8. **Item 8 as recommended.** Owner delegated every other open item to the coordinator, who takes the recommended defaults.
+
+Original wording of the options, for the record:
 
 Everything else above is applied as stated unless overturned.
 
