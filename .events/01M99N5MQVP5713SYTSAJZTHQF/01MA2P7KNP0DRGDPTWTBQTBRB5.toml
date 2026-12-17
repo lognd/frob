@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Delivered on origin/dev-next or experimental: 00ea3ef4fe, 7faae692da, 823f749ab3 (test(grimble-check): RES001 over a python file is Unresolved; the not-applicable walk has ). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:04:00Z"
+actor = "lognd"
+rev = 1
