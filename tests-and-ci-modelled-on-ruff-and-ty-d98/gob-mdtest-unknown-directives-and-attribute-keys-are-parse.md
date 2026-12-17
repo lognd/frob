@@ -8,13 +8,9 @@ points = 5
 parent = "01M47QTS14TAZQ67NN2M9NHDJP"
 reporter = "lognd"
 created = "2026-10-06T13:27:42Z"
-updated = "2026-10-28T12:57:41Z"
+updated = "2026-12-17T19:07:43Z"
 labels = ["no-story"]
 scope = ["crates/gob-mdtest/**", "crates/*/tests/mdtest/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M48PBZRJ30T8TKEE31X6M6MS"
 
 [[acceptance]]
 text = "parse tests for each case"
