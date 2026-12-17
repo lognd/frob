@@ -72,27 +72,26 @@ Cross-project friction does not use this path; it has its own transport and reco
 
 ## 4. Owner questions as first-class `decision` items
 
-Today a question to the owner is a paragraph in a page and an answer is chat. A `decision` already exists (work-truth 8.1); this page adds clauses, not a head.
+Today a question to the owner is a paragraph in a page and an answer is chat. A `decision` already exists (work-truth 8.1); this page adds a few clauses, not a head. It stays small: no dates, no quoted answers, no prose checks.
 
 ```
 decision d_agent_approval_scope {
     asks "May a separate agent alone satisfy E-LAND-NOT-APPROVED?";
     option a "yes for slice items, human for needs and permission changes" recommended;
     option b "yes for everything";  option c "human always";
-    asked 2026-12-17;  by agent coordinator;  page work_truth;
-    needed_by 2026-12-31;            // optional; drives ordering
+    page work_truth;
 }
-// the answer, written once, by the owner or by an agent quoting the owner with the message anchor:
-decision d_agent_approval_scope { chose a;  answered 2026-12-17;  quote "adopted all 14";  decides item_land_gate; }
+// the answer, written once:
+decision d_agent_approval_scope { chose a;  by owner;  decides item_land_gate; }
 ```
 
-Clauses: `asks`, `option` (one `recommended`), `asked`, `by`, `page`, `needed_by`, then `chose`, `answered`, `quote` (a short verbatim string so the record is the owner's, not the agent's paraphrase), `decides`. State is derived: `asked` (no answer), `answered`, `applied` (every `decides` target exists and reflects it, per work-truth 8.1), `stale` (asked longer than `[work] owner_days`, 21).
+Clauses: `asks`, `option` (one `recommended`), `page`, then `chose`, `by` (`owner` for an explicit answer, `default` for an adopted recommendation), `decides`. Dates are not stored: the first commit of the item is when it was asked and the commit that adds `chose` is when it was answered. State is derived: `asked` (no `chose`), `answered`, `applied` (every `decides` target exists and reflects it, per work-truth 8.1), `stale` (asked longer than `[work] owner_days`, 21, measured from git).
 
 Consequences:
 
-- **One query.** `frob owner` (a read-only view; `frob next --owner`) lists asked decisions, oldest first, each with options and the recommended one, short enough to answer in one reply: "adopt all recommended" is a legal answer that sets `chose` on every listed row.
-- **Answered once.** The answer is written into the item; the page's "Owner decisions" table is generated from items (work-truth 5.2), so the answer is never retyped. `decisions.toml` and its README are generated from the same items; the 207 existing rows import as `answered` with `quote` empty and `legacy`.
-- **Agents may draft, only the owner answers.** `chose` by an agent is accepted only with a `quote`; WORK021 is raised if a `decision` answered with no `quote` and no `legacy`. The standing agent-approval decision (a separate agent may approve slice items) is a different act and does not apply here.
+- **One query.** `frob owner` (a read-only view; `frob next --owner`) lists asked decisions, oldest first, each with options and the recommended one: "adopt all recommended" is a legal answer that sets `chose` and `by default` on every listed row.
+- **Answered once.** The answer is written into the item; the page's "Owner decisions" table is generated from items (work-truth 5.2), so it is never retyped. `decisions.toml` and its README are generated from the same items; the 207 existing rows import as `answered`, `by owner`, `legacy`.
+- **Whoever records it, `by` says what it was.** An agent may write `chose` for an answer the owner gave in chat. No quote and no wording check: the record is trusted like any other commit, and `by default` keeps adopted recommendations visibly apart from explicit answers.
 
 ## 5. Agent reports as ticket-attached records
 
@@ -162,7 +161,7 @@ Not checked: style, length, tone, or "is this recommendation good". That is revi
 - No migration of every old audit: the 37 audit pages are imported when someone triages them, oldest last; unimported pages are `legacy` and not flagged.
 - No auto-answering of owner questions by agents, and no deadline enforcement beyond a release gate.
 - No second register: `decisions.toml`, `pages.toml` and the finding list are views of items.
-- No chat capture: a chat answer counts only when someone writes it into `decision` with a `quote`.
+- No chat capture: a chat answer counts when someone writes it into a `decision` (`by owner`).
 
 ## 10. Other blind spots noticed
 
@@ -180,7 +179,7 @@ Read-only and cheap first. Points follow the ledger scale. Depends on work-truth
 | Slice | Content | Points | Needs |
 |---|---|---|---|
 | A1 | `frob owner` and `frob next --owner`: parse "Owner decisions" tables from pages (read-only, no model), list the open rows with age | 2 | none |
-| A2 | `decision` clauses `asks`, `option`, `asked`, `chose`, `answered`, `quote`, derived state; generated Owner-decisions block; import the 207 toml rows as `legacy` | 5 | W9 |
+| A2 | `decision` clauses `asks`, `option`, `chose`, `by`, derived state; generated Owner-decisions block; import the 207 toml rows as `legacy` | 5 | W9 |
 | A3 | `frob audit new --kind` templates and the `page kind` values | 2 | W11 |
 | A4 | `frob intake REPORT` (path A): recommendation extraction, `guess` flags, WORK031 | 5 | W11 |
 | A5 | superseded by F1 to F7 (section 13.6) | 0 | none |
@@ -197,7 +196,7 @@ Total 31 points. The cut A1, A3, A9 manually (7 points) already gives the owner 
 |---|---|---|
 | 1 | Do audits, surveys and postmortems share the `audit`/`finding` heads, distinguished by `page kind`? | yes; no new head |
 | 2 | Is `decision` extended with ask/answer clauses rather than a new `question` head? | yes |
-| 3 | Must an agent-recorded answer carry a verbatim `quote`? | yes; WORK021 otherwise |
+| 3 | Must an agent-recorded answer carry a verbatim quote? | no; `by owner` or `by default` is the only provenance (owner 2026-12-17) |
 | 4 | Is the author path `.grmb` with prose strings (B) the target, with `frob intake` (A) only a bridge? | yes; remove A when the 37 pages are triaged |
 | 5 | Is a builder or designer report a digested evidence record on the ticket, not an item? | yes |
 | 6 | Does `frob land` warn (then error) when a report's findings or asks are not items? | warn first; error one release later |
