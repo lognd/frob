@@ -7,7 +7,11 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-15T14:06:51Z"
-updated = "2026-12-15T14:06:51Z"
+updated = "2026-12-17T21:43:11Z"
+
+[[acceptance]]
+text = "ambient/escalate/excuse are renamed to on_fault/propagate/exempt with the old spellings refused as MDL000 (landed in 44cc472c00)"
+bound = false
 +++
 
 Pre-v1 free rename; in progress on dev-next. See docs/design/grimble/keyword-renames.md.
