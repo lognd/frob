@@ -240,6 +240,13 @@ impl BaselineHost for Host {
             TicketLife::Live
         }
     }
+    // frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+    fn ticket_closed(&self, ticket: &str) -> Option<bool> {
+        match ticket {
+            "~UNKNOWN" => None,
+            t => Some(t == self.dead || t.starts_with("~CLOSED")),
+        }
+    }
 }
 
 #[test]
@@ -284,6 +291,46 @@ fn base001_allows_retargeting_a_dead_ticket_but_not_a_live_one() {
     assert_eq!(run_repo(&Base001, &retarget("")).len(), 1);
 }
 
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+#[test]
+fn base001_allows_swapping_away_from_a_closed_ticket_with_a_successor() {
+    // frob:tests crates/gob-rules/src/rules/base001.rs::Base001
+    // "~CLOSED-SUCC" is closed but live through a successor: BASE002 is satisfied, the swap is too.
+    let host = Host {
+        head: Some(adopted("PM009", &["a"], "~T9")),
+        base: Some(adopted("PM009", &["a"], "~CLOSED-SUCC")),
+        dead: "",
+    };
+    assert_eq!(host.ticket_life("~CLOSED-SUCC"), TicketLife::Live);
+    assert!(run_repo(&Base001, &host).is_empty());
+}
+
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+#[test]
+fn base001_keeps_a_swap_from_an_unknown_ticket_a_finding() {
+    // frob:tests crates/gob-rules/src/rules/base001.rs::Base001
+    let host = Host {
+        head: Some(adopted("PM009", &["a"], "~T9")),
+        base: Some(adopted("PM009", &["a"], "~UNKNOWN")),
+        dead: "",
+    };
+    assert_eq!(run_repo(&Base001, &host).len(), 1);
+}
+
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+#[test]
+fn base001_still_fails_key_growth_alongside_an_allowed_swap() {
+    // frob:tests crates/gob-rules/src/rules/base001.rs::Base001
+    let host = Host {
+        head: Some(adopted("PM009", &["a", "b"], "~T9")),
+        base: Some(adopted("PM009", &["a"], "~CLOSED")),
+        dead: "",
+    };
+    let out = run_repo(&Base001, &host);
+    assert_eq!(out.len(), 1);
+    assert!(out[0].message.contains("grew"), "{}", out[0].message);
+}
+
 #[test]
 fn base002_fails_a_table_without_a_live_ticket() {
     // frob:tests crates/gob-rules/src/rules/base002.rs::Base002
@@ -320,6 +367,7 @@ fn mute_splits_baselined_findings_from_live_ones() {
 // frob:tests crates/gob-rules/src/baseline.rs::BaselineHost.baseline_head
 // frob:tests crates/gob-rules/src/baseline.rs::BaselineHost.baseline_base
 // frob:tests crates/gob-rules/src/baseline.rs::BaselineHost.ticket_life
+// frob:tests crates/gob-rules/src/baseline.rs::BaselineHost.ticket_closed
 #[test]
 fn a_baseline_host_exposes_both_sides_and_ticket_liveness() {
     let host = Host {
@@ -331,6 +379,9 @@ fn a_baseline_host_exposes_both_sides_and_ticket_liveness() {
     assert!(host.baseline_base().is_none());
     assert_eq!(host.ticket_life("~T9"), TicketLife::Dead);
     assert_eq!(host.ticket_life("~T1"), TicketLife::Live);
+    assert_eq!(host.ticket_closed("~T9"), Some(true));
+    assert_eq!(host.ticket_closed("~T1"), Some(false));
+    assert_eq!(host.ticket_closed("~UNKNOWN"), None);
 }
 
 // frob:tests crates/gob-rules/src/rules/mod.rs::bind

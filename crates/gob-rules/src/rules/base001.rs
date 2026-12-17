@@ -33,6 +33,7 @@ impl<P: ?Sized + BaselineHost> RepoRule<P> for Base001 {
     }
 
     /// Fail every table of the head baseline that gained a key or changed ticket versus the base.
+    // frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(head), Some(base)) = (host.baseline_head(), host.baseline_base()) else {
             return;
@@ -49,12 +50,10 @@ impl<P: ?Sized + BaselineHost> RepoRule<P> for Base001 {
                     ),
                 );
             }
-            // A dead burn-down ticket must be re-pointed at a live one (BASE002 demands it), so
-            // retargeting away from a dead base ticket is not growth.
-            if let Some((was, now)) = g
-                .ticket_changed
-                .filter(|(was, _)| host.ticket_life(was) != TicketLife::Dead)
-            {
+            // Retargeting away from a closed base ticket (dead, or closed with a successor) is not
+            // growth: BASE002 demands a live ticket, so forbidding the swap would deadlock the two
+            // rules. A ticket the ledger cannot place keeps the swap a finding (fail closed).
+            if let Some((was, now)) = g.ticket_changed.filter(|(was, _)| !swap_allowed(host, was)) {
                 out.fire_in(
                     BASELINE_FILE,
                     0,
@@ -66,6 +65,12 @@ impl<P: ?Sized + BaselineHost> RepoRule<P> for Base001 {
             }
         }
     }
+}
+
+/// True when the base table's ticket `was` is closed, so its table may name another ticket.
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+fn swap_allowed<P: ?Sized + BaselineHost>(host: &P, was: &str) -> bool {
+    host.ticket_life(was) == TicketLife::Dead || host.ticket_closed(was) == Some(true)
 }
 
 impl<P: ?Sized + BaselineHost> Measured<P> for Base001 {

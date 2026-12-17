@@ -858,8 +858,11 @@ plus `migrate_ratchet_lock`, which reads the old lock once (a top-level or
 `pools`/`rules` map of rule id to keys), keeps its keys and refuses when a
 baseline already exists. A brand-new table is the adopt event and is not
 growth; BASE001 fails only added keys or a changed `ticket` on an existing
-table. Both rules take a `BaselineHost` (head file, base-tip file, ticket
-liveness). Everything around the store has shipped. `frob baseline adopt`
+table, and a changed `ticket` is allowed when the base ticket is closed
+(dead, or closed with a live successor; ~2A5H86C), so BASE002's demand
+for a live ticket never deadlocks against BASE001. A base ticket the
+ledger cannot find keeps the swap a finding. Both rules take a
+`BaselineHost` (head file, base-tip file, ticket liveness, ticket closed). Everything around the store has shipped. `frob baseline adopt`
 records the standing Error findings of one rule under a reason and a
 ticket, and `frob baseline prune` removes the keys whose finding no longer
 occurs (`crates/frob/src/baseline_cmd.rs`). `frob check --fix` runs the

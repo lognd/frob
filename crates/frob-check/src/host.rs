@@ -189,20 +189,38 @@ impl BaselineHost for FrobInputs {
         };
         life_in(&state.ledger, ticket)
     }
+
+    // frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+    fn ticket_closed(&self, ticket: &str) -> Option<bool> {
+        let state = self.ledger.as_ref()?;
+        closed_in(&state.ledger, ticket)
+    }
+}
+
+/// The ledger view of `ticket`, `None` when it is absent or unreadable.
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+fn view_of(ledger: &frob_ledger::Ledger, ticket: &str) -> Option<frob_ledger::ops::TicketView> {
+    let Ok(id) = ledger.resolve(ticket) else {
+        tracing::debug!(ticket, "baseline ticket not in the ledger");
+        return None;
+    };
+    ledger
+        .show(id)
+        .map_err(|err| tracing::warn!(ticket, %err, "baseline ticket unreadable; state unknown"))
+        .ok()
+}
+
+/// Whether `ticket` is closed or dropped in `ledger`; absent or unreadable is unknown.
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+fn closed_in(ledger: &frob_ledger::Ledger, ticket: &str) -> Option<bool> {
+    view_of(ledger, ticket).map(|v| v.summary.category.is_terminal())
 }
 
 /// Liveness of `ticket` in `ledger`: open is live, done is live only through a live supersession link, absent is unknown.
+// frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
 fn life_in(ledger: &frob_ledger::Ledger, ticket: &str) -> TicketLife {
-    let Ok(id) = ledger.resolve(ticket) else {
-        tracing::debug!(ticket, "baseline ticket not in the ledger");
+    let Some(view) = view_of(ledger, ticket) else {
         return TicketLife::Unknown;
-    };
-    let view = match ledger.show(id) {
-        Ok(view) => view,
-        Err(err) => {
-            tracing::warn!(ticket, %err, "baseline ticket unreadable; liveness unknown");
-            return TicketLife::Unknown;
-        }
     };
     if !view.summary.category.is_terminal() {
         return TicketLife::Live;

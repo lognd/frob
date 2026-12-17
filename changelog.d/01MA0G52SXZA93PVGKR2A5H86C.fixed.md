@@ -1,0 +1,1 @@
+BASE001 now allows a baseline table to swap its ticket when the base ticket is closed, also when a successor keeps it live for BASE002, so the two rules no longer deadlock; a swap away from a ticket the ledger cannot find stays a BASE001 finding.

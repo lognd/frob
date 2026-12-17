@@ -526,4 +526,7 @@ pub trait BaselineHost {
     fn baseline_base(&self) -> Option<&Baseline>;
     /// Whether `ticket` names a live (open) ticket.
     fn ticket_life(&self, ticket: &str) -> TicketLife;
+    /// Whether `ticket` is closed or dropped, successor or not; `None` when the ledger cannot say.
+    // frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+    fn ticket_closed(&self, ticket: &str) -> Option<bool>;
 }
