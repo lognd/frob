@@ -1,0 +1,12 @@
+kind = "create"
+title = "Clear residual required-unresolved CAP001 findings with code fixes and narrow model rows"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["The fonts-context env.read rows, the run_corpus name collisions and the remaining residual CAP001 findings are cleared by code changes or narrow rows with true reasons"]
+body = "Standalone: residual CAP001 burn-down after the callback-bound rows"
+at = "2026-12-18T14:35:25Z"
+actor = "lognd"
+rev = 1
