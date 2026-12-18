@@ -1,0 +1,1 @@
+Grimble language v3: the top-level form `never ACTOR uses STEP, ...;` (an actor is forbidden from using a step) is parsed, formatted and checked like the actor-body clause (PLAN071, PLAN073; an unknown actor is MDL006), and a scenario that includes a scenario resolving to nothing is Unresolved under PLAN071 instead of passing. Regenerate the rules index and embedded rule docs.

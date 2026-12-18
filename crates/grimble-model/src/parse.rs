@@ -842,6 +842,9 @@ impl Parser<'_> {
             w if crate::plan::PLAN_HEADS.contains(&w) => {
                 self.plan_item(w).map(|p| Item::Plan(Box::new(p)))
             }
+            "never" => self
+                .top_never()
+                .map(|n| Item::Plan(Box::new(crate::plan::PlanItem::NeverUses(n)))),
             "accept" | "exempt" => self.top_exception().map(Item::Exception),
             w @ ("defer" | "hotfix" | "vmodel") => fail(
                 start,

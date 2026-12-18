@@ -20,6 +20,7 @@ use crate::plan::{
 use crate::span::Span;
 
 mod goal_bound;
+mod never;
 mod path;
 mod within;
 pub use path::{PathNode, ScenarioPaths, scenario_paths};
@@ -115,6 +116,8 @@ struct Tables<'a> {
     goal_blocks: Vec<(Rec, &'a crate::plan::GoalBlock)>,
     /// Every actor with its record and the node it sits in, if it names one (SYS015).
     actors: BTreeMap<String, (Rec, Option<RefPath>)>,
+    /// Every top-level `never ACTOR uses STEP;` with its record.
+    top_nevers: Vec<(Rec, &'a crate::plan::TopNever)>,
 }
 
 /// An arm `retry` seen while typing a scenario, kept for the ambient product check.
@@ -319,6 +322,10 @@ impl<'a> Tables<'a> {
                 });
                 self.actors.insert(rec.full.clone(), (rec.clone(), node));
                 self.kind_check(&rec, &a.kind, &a.clauses);
+            }
+            PlanItem::NeverUses(n) => {
+                let rec = self.rec(file, ctx, &n.actor.dotted());
+                self.top_nevers.push((rec, n));
             }
             PlanItem::Goal(g) => {
                 let rec = self.rec(file, ctx, &g.path.dotted());
@@ -1350,6 +1357,7 @@ fn analyze_plan(
     plan_rules(&mut t, &uses, degraded);
     within::within_checks(&mut t, table);
     goal_bound::goal_bound_checks(&mut t, table);
+    never::top_never_checks(&mut t, degraded);
     plan016(&mut t, &uses);
     let repeated = repeated_steps(&t, &uses);
     outcome_maps(&mut t);

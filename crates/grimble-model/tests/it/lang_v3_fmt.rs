@@ -77,6 +77,20 @@ fn old_impl_for_star_folds_into_the_step() {
     assert!(once.contains("ok verified_by \"t.py::ok\";"), "{once}");
 }
 
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-model/src/fmt/plan.rs::Printer.plan_item
+#[test]
+fn top_level_never_uses_prints_and_round_trips() {
+    let src = format!(
+        "{HEAD}system s {{\n  step system.pay;\n  step system.refund;\n  actor u : human;\n  never u uses system.pay,   system.refund;\n}}\n"
+    );
+    let once = checked(&src);
+    assert!(
+        once.contains("never u uses system.pay, system.refund;"),
+        "{once}"
+    );
+}
+
 // frob:tests crates/grimble-model/src/fmt/plan.rs::Printer.step_decl
 #[test]
 fn old_impl_for_scenario_becomes_in_scenario() {

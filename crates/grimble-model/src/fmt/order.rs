@@ -23,6 +23,7 @@ mod sec {
     pub const SCENARIO: u8 = 23;
     pub const STEP: u8 = 24;
     pub const PAGE: u8 = 25;
+    pub const NEVER: u8 = 26;
     pub const DECISION: u8 = 30;
     pub const SYS_DESIGN: u8 = 31;
     pub const COMP_DESIGN: u8 = 32;
@@ -324,6 +325,17 @@ fn plan_place(p: &PlanItem) -> (u8, Shape, bool) {
             Shape::Scenario(
                 x.realizes.first().map(crate::ast::RefPath::dotted),
                 x.name.text.clone(),
+            ),
+            false,
+        ),
+        PlanItem::NeverUses(x) => (
+            sec::NEVER,
+            Shape::Alpha(
+                x.actor.dotted(),
+                x.steps
+                    .first()
+                    .map(crate::ast::RefPath::dotted)
+                    .unwrap_or_default(),
             ),
             false,
         ),

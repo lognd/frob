@@ -129,7 +129,7 @@ to ship Advisory and graduate by ratchet, C35). Advisory is retired
 | PLAN041 | PLAN-UNMAPPED-ERROR | Error; Unresolved (required) on opaque | a producible error of a waypoint's unit that no outcome-map source covers; Unresolved when the waypoint's error set is Unknown and no outcome map claims it (14.4; was ERR002; D185) | - |
 | PLAN042 | PLAN-UNPRODUCIBLE-MAPPING | Warn | a mapped source the unit cannot produce, or a variant with no source (14.4; was ERR003) | - |
 | PLAN044 | PLAN-OPEN-MAP-NO-REST | Error | an outcome map over an `open` set with no `_` source (14.4; was ERR005) | - |
-| PLAN071 | PLAN-NEVER-USES-VIOLATED | Error | a scenario an actor triggers contains a step the actor `never uses`; Unresolved when a chain of it ends in `sorry` (language-v3-exploration.md 4) | `never_uses_violated` |
+| PLAN071 | PLAN-NEVER-USES-VIOLATED | Error | a scenario an actor triggers contains a step the actor `never uses`; also written `never ACTOR uses STEP;` at the top level; Unresolved when a chain of it ends in `sorry` or includes a scenario that resolves to nothing (language-v3-exploration.md 4) | `never_uses_violated` |
 | PLAN072 | PLAN-LEAF-UNVERIFIED | Error | a terminal of a scenario that writes terminal evidence has no evidence of its own where it owes one: `critical`, or `[grimble] composition = false` (the first `end ok` is PLAN005's) | `leaf_unverified` |
 | PLAN073 | PLAN-UNRESOLVED-REF | Error | a `never uses` or `survives` reference that names no step, actor or node | `unresolved_ref` |
 | PLAN074 | PLAN-CHANNEL-OUTSIDE | Error | an impl of a step owned by an actor with a `channel` clause has a realization kind outside it (V3-C01, language-v3-exploration.md 4); the class-to-channels table is `data/channels.toml` | `channel_outside` |

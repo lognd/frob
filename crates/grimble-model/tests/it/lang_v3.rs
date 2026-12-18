@@ -161,3 +161,31 @@ fn goal_bound_parses_and_a_renamed_metric_is_refused() {
         p.diags
     );
 }
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-model/src/plan_check/never.rs::top_never_checks
+#[test]
+fn a_top_level_never_uses_naming_no_actor_is_mdl006() {
+    let ghost = format!(
+        "{HEAD}system s {{\n  step system.pay;\n  actor u : human;\n  never ghost uses system.pay;\n}}\n"
+    );
+    let known = ghost.replace("never ghost", "never u");
+    let rules = |src: &str| -> Vec<String> {
+        grimble_model::check_model(
+            &grimble_model::ModelFiles::new().with_file("design/m.grmb", src.as_bytes()),
+        )
+        .into_iter()
+        .map(|f| f.rule.to_string())
+        .collect()
+    };
+    assert!(
+        rules(&ghost).iter().any(|r| r == "MDL006"),
+        "{:?}",
+        rules(&ghost)
+    );
+    assert!(
+        !rules(&known).iter().any(|r| r == "MDL006"),
+        "{:?}",
+        rules(&known)
+    );
+}

@@ -157,6 +157,8 @@ pub struct PlanNode {
     // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
     /// Scenario: a chain of it ends in `sorry`, so its paths are not all known.
     pub chain_sorry: bool,
+    /// Scenario: it includes a scenario that resolves to nothing, so its paths are not all known.
+    pub unknown_include: bool,
     /// Scenario: its terminals in written order, each with the evidence written on it.
     pub leaves: Vec<PlanLeaf>,
     /// Actor: the kinds of its `channel` clause, `None` when it writes none (the class row of the channel table applies).
@@ -293,7 +295,7 @@ fn register(t: &mut Tables, r: &Raw<'_>) {
             let full = join(ctx, &p.name.text);
             t.pages.insert(full.clone(), format!("page/{full}"));
         }
-        PlanItem::Impl(_) => {}
+        PlanItem::Impl(_) | PlanItem::NeverUses(_) => {}
     }
 }
 
@@ -307,6 +309,18 @@ fn system_of(t: &Tables, ctx: &[String]) -> Option<String> {
 
 fn lookup(map: &BTreeMap<String, String>, ctx: &[String], p: &RefPath) -> Option<String> {
     find(map, ctx, p).map(|(_, a)| a.clone())
+}
+
+/// The anchors of the steps `refs` name, and the written spelling of those that name none.
+fn resolve_steps(t: &Tables, ctx: &[String], refs: &[RefPath]) -> (Vec<String>, Vec<String>) {
+    let (mut found, mut missing) = (Vec::new(), Vec::new());
+    for p in refs {
+        match lookup(&t.steps, ctx, p) {
+            Some(a) => found.push(a),
+            None => missing.push(p.dotted()),
+        }
+    }
+    (found, missing)
 }
 
 /// Collect the chain waypoints of an impl with their declared outcome-map sources.
@@ -426,6 +440,8 @@ struct Walk<'t> {
     scenario: String,
     /// A chain ends in `sorry`.
     sorry: bool,
+    /// An `include` names no scenario.
+    unknown_include: bool,
 }
 
 impl Walk<'_> {
@@ -449,7 +465,10 @@ impl Walk<'_> {
                 Some(a)
             }
             Elem::Include(p) => {
-                let a = lookup(&self.t.scenarios, &self.ctx, p)?;
+                let Some(a) = lookup(&self.t.scenarios, &self.ctx, p) else {
+                    self.unknown_include = true;
+                    return None;
+                };
                 if self.seen_includes.insert(a.clone()) {
                     self.includes.push(a.clone());
                 }
@@ -625,6 +644,7 @@ impl Build<'_, '_> {
             edges: BTreeSet::new(),
             scenario: anchor.clone(),
             sorry: false,
+            unknown_include: false,
         };
         for m in &s.members {
             match m {
@@ -647,6 +667,7 @@ impl Build<'_, '_> {
             |m| matches!(m, ScMember::Chain(_, c) if c.links.is_empty() && matches!(c.tail, Tail::Sorry(_))),
         );
         n.chain_sorry = w.sorry;
+        n.unknown_include = w.unknown_include;
         n.uses = w.uses;
         n.arms = w.arms;
         n.includes = w.includes;
@@ -771,6 +792,21 @@ impl Build<'_, '_> {
         self.nodes.push(n);
     }
 
+    // frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+    /// Adds a top-level `never ACTOR uses STEP, ...;` to its actor's `never uses` (an actor that
+    /// resolves to nothing is MDL006 in the checker).
+    fn top_never(&mut self, r: &Raw<'_>, n: &crate::plan::TopNever) {
+        let Some(anchor) = lookup(&self.t.actors, &r.ctx, &n.actor) else {
+            tracing::debug!(actor = %n.actor.written(), "top-level never names no actor");
+            return;
+        };
+        let steps = resolve_steps(&self.t, &r.ctx, &n.steps);
+        if let Some(a) = self.nodes.iter_mut().find(|a| a.anchor == anchor) {
+            a.never_uses.extend(steps.0);
+            a.never_uses_unresolved.extend(steps.1);
+        }
+    }
+
     fn one(&mut self, r: &Raw<'_>) {
         match r.item {
             PlanItem::System(s) => {
@@ -799,12 +835,9 @@ impl Build<'_, '_> {
                         }
                         // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
                         PClauseKind::NeverUses(ps) => {
-                            for p in ps {
-                                match lookup(&self.t.steps, &r.ctx, p) {
-                                    Some(a) => n.never_uses.push(a),
-                                    None => n.never_uses_unresolved.push(p.dotted()),
-                                }
-                            }
+                            let (found, missing) = resolve_steps(&self.t, &r.ctx, ps);
+                            n.never_uses.extend(found);
+                            n.never_uses_unresolved.extend(missing);
                         }
                         _ => {}
                     }
@@ -835,6 +868,7 @@ impl Build<'_, '_> {
             PlanItem::Scenario(s) => self.scenario(r, s),
             PlanItem::Impl(i) => self.imp(r, i),
             PlanItem::Page(p) => self.page(r, p),
+            PlanItem::NeverUses(_) => {}
         }
     }
 }
@@ -875,6 +909,11 @@ impl PlanModel {
         };
         for r in &raws {
             b.one(r);
+        }
+        for r in &raws {
+            if let PlanItem::NeverUses(n) = r.item {
+                b.top_never(r, n);
+            }
         }
         let mut nodes = b.nodes;
         let parents: BTreeSet<String> = nodes

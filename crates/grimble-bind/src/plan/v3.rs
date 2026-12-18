@@ -105,17 +105,26 @@ fn trigger<'a>(cx: &Cx<'a>, scenario: &'a PlanNode) -> Option<&'a str> {
     None
 }
 
-/// Every step the paths of `scenario` use, through includes, and whether a chain of the closure ends in `sorry`.
-fn path_steps<'a>(cx: &Cx<'a>, scenario: &'a PlanNode) -> (BTreeSet<&'a str>, bool) {
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+/// Every step the paths of `scenario` use, through includes, and why its paths are not all known:
+/// a chain of the closure ends in `sorry`, or an `include` of it names no scenario.
+fn path_steps<'a>(
+    cx: &Cx<'a>,
+    scenario: &'a PlanNode,
+) -> (BTreeSet<&'a str>, Option<&'static str>) {
     let mut steps = BTreeSet::new();
-    let mut sorry = false;
+    let mut gap = None;
     let mut seen: BTreeSet<&str> = BTreeSet::new();
     let mut todo = vec![scenario];
     while let Some(s) = todo.pop() {
         if !seen.insert(s.anchor.as_str()) || seen.len() > MAX_DEPTH * MAX_DEPTH {
             continue;
         }
-        sorry |= s.chain_sorry || s.whole_sorry;
+        if s.unknown_include {
+            gap = Some("it includes a scenario that resolves to nothing");
+        } else if gap.is_none() && (s.chain_sorry || s.whole_sorry) {
+            gap = Some("a chain of it ends in sorry");
+        }
         steps.extend(s.uses.iter().map(String::as_str));
         todo.extend(
             s.includes
@@ -123,14 +132,15 @@ fn path_steps<'a>(cx: &Cx<'a>, scenario: &'a PlanNode) -> (BTreeSet<&'a str>, bo
                 .filter_map(|i| cx.nodes.get(i.as_str()).copied()),
         );
     }
-    (steps, sorry)
+    (steps, gap)
 }
 
 /// PLAN071 for each scenario an actor triggers whose paths contain a step the actor `never uses`;
 /// PLAN073 for a reference naming no step.
 pub(super) fn never_uses_obs(cx: &Cx<'_>, actor: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
-    for bad in &actor.never_uses_unresolved {
+    let bad_refs: BTreeSet<&String> = actor.never_uses_unresolved.iter().collect();
+    for bad in bad_refs {
         out.push(Ob::new(
             "PLAN073",
             "unresolved_ref",
@@ -144,10 +154,11 @@ pub(super) fn never_uses_obs(cx: &Cx<'_>, actor: &PlanNode) -> Vec<Ob> {
         .copied()
         .filter(|s| s.kind == "scenario" && trigger(cx, s) == Some(actor.anchor.as_str()))
         .collect();
-    for step in &actor.never_uses {
+    let forbidden: BTreeSet<&String> = actor.never_uses.iter().collect();
+    for step in forbidden {
         let label = step.strip_prefix("step/").unwrap_or(step);
         for s in &triggered {
-            let (steps, sorry) = path_steps(cx, s);
+            let (steps, gap) = path_steps(cx, s);
             if steps.contains(step.as_str()) {
                 out.push(Ob::new(
                     "PLAN071",
@@ -158,13 +169,13 @@ pub(super) fn never_uses_obs(cx: &Cx<'_>, actor: &PlanNode) -> Vec<Ob> {
                         s.name, actor.name
                     ),
                 ));
-            } else if sorry {
+            } else if let Some(gap) = gap {
                 let mut ob = Ob::new(
                     "PLAN071",
                     "never_uses_violated",
                     s,
                     format!(
-                        "{} is triggered by {}, which never uses {label}; a chain of it ends in sorry, so its paths are not all known",
+                        "{} is triggered by {}, which never uses {label}; {gap}, so its paths are not all known",
                         s.name, actor.name
                     ),
                 );

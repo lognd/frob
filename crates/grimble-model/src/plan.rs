@@ -28,6 +28,8 @@ pub enum PlanItem {
     Impl(Impl),
     /// `page NAME ...`
     Page(Page),
+    /// `never ACTOR uses STEP, ...;` at the top level (language-v3-exploration.md 4).
+    NeverUses(TopNever),
 }
 
 impl PlanItem {
@@ -41,6 +43,7 @@ impl PlanItem {
             Self::Scenario(x) => x.span,
             Self::Impl(x) => x.span,
             Self::Page(x) => x.span,
+            Self::NeverUses(x) => x.span,
         }
     }
 
@@ -54,6 +57,7 @@ impl PlanItem {
             Self::Scenario(x) => x.id,
             Self::Impl(x) => x.id,
             Self::Page(x) => x.id,
+            Self::NeverUses(x) => x.id,
         }
     }
 
@@ -67,8 +71,23 @@ impl PlanItem {
             Self::Scenario(_) => "scenario",
             Self::Impl(_) => "impl",
             Self::Page(_) => "page",
+            Self::NeverUses(_) => "never",
         }
     }
+}
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+/// `never ACTOR uses STEP, ...;` at the top level: the actor-body clause `never uses`, with the actor named.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct TopNever {
+    /// The actor forbidden from the steps.
+    pub actor: RefPath,
+    /// The steps the actor never uses.
+    pub steps: Vec<RefPath>,
+    /// The whole item's span.
+    pub span: Span,
+    /// The comment-attachment id.
+    pub id: usize,
 }
 
 /// `verified_by SEL [for STEP.VARIANT];`

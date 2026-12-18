@@ -67,6 +67,23 @@ impl Parser<'_> {
         }
     }
 
+    // frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+    /// `never ACTOR uses STEP, ...;` at the top level, the cursor on `never`.
+    pub(super) fn top_never(&mut self) -> PResult<crate::plan::TopNever> {
+        let start = self.bump().span;
+        let actor = self.ref_path("an actor")?;
+        self.expect_kw("uses")?;
+        let steps = self.ref_list_of("a step")?;
+        let semi = self.expect_p(Punct::Semi)?;
+        let (id, span) = self.finish(start, semi.span, semi.span.end, None);
+        Ok(crate::plan::TopNever {
+            actor,
+            steps,
+            span,
+            id,
+        })
+    }
+
     fn finish(
         &mut self,
         start: Span,

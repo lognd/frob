@@ -797,6 +797,15 @@ impl Printer<'_> {
                 }
                 self.head_body(i.id, &head, true, &i.clauses, indent);
             }
+            PlanItem::NeverUses(n) => {
+                self.comments(self.f.attachments.of(n.id), indent);
+                let line = format!(
+                    "never {} uses {};",
+                    n.actor.written(),
+                    ref_list_text(&n.steps)
+                );
+                self.line(indent, &line);
+            }
             PlanItem::Page(g) => {
                 let head = format!("page {}", g.name.written());
                 if let [

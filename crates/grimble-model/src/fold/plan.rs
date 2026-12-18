@@ -381,6 +381,29 @@ impl Folder<'_> {
                 self.finish_unit(&mut u, &anchor, &i.clauses, i.id, i.span);
                 out.push(u);
             }
+            PlanItem::NeverUses(n) => {
+                let steps: Vec<String> = n.steps.iter().map(RefPath::dotted).collect();
+                let full = self.full_name(ns, &format!("{}.{}", n.actor.dotted(), steps.join("+")));
+                let anchor = format!("never/{full}");
+                let mut u = self.plan_unit(
+                    "actor",
+                    "extension",
+                    &n.actor.dotted(),
+                    &anchor,
+                    n.id,
+                    n.span,
+                );
+                u.children.push(
+                    attr(
+                        "never_uses",
+                        n.span,
+                        n.steps.iter().map(dotted_ref).collect(),
+                    )
+                    .sig(),
+                );
+                u.children.extend(self.attachments(Some(n.id)));
+                out.push(u);
+            }
             PlanItem::Page(pg) => {
                 let full = self.full_name(ns, &pg.name.text);
                 let anchor = format!("page/{full}");

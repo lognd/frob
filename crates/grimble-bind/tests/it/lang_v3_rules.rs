@@ -70,6 +70,50 @@ fn an_unresolved_never_uses_or_survives_ref_fires_plan073() {
     assert!(rules(&b, "PLAN073") >= 1, "{:?}", b.findings);
 }
 
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+const TOP: &str = "  actor customer : human;\n  never customer uses system.pay;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  step system.pay;\n";
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-bind/src/plan/v3.rs::never_uses_obs
+#[test]
+fn a_top_level_never_uses_fires_plan071_and_is_quiet_when_avoided() {
+    let bad = wrap(&format!(
+        "{TOP}  scenario sc satisfies customer.buy {{ customer.lands -> system.pay -> end ok; }}\n"
+    ));
+    assert_eq!(rules(&bind_with(&bad, true), "PLAN071"), 1);
+    let ok = wrap(&format!(
+        "{TOP}  scenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\n"
+    ));
+    assert_eq!(rules(&bind_with(&ok, true), "PLAN071"), 0);
+}
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-bind/src/plan/v3.rs::never_uses_obs
+#[test]
+fn a_top_level_never_uses_naming_no_step_fails_closed() {
+    let step = wrap(
+        "  actor customer : human;\n  never customer uses system.nothing;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  scenario sc satisfies customer.buy { customer.lands -> end ok; }\n",
+    );
+    assert_eq!(rules(&bind_with(&step, true), "PLAN073"), 1);
+}
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-bind/src/plan/v3.rs::path_steps
+#[test]
+fn an_unknown_include_leaves_never_uses_unresolved() {
+    let src = wrap(&format!(
+        "{TOP}  scenario sc satisfies customer.buy {{ customer.lands -> include ghost -> end ok; }}\n"
+    ));
+    let b = bind_with(&src, true);
+    let hit = b
+        .findings
+        .iter()
+        .find(|f| f.rule == "PLAN071")
+        .unwrap_or_else(|| panic!("{:?}", b.findings));
+    assert!(hit.reason.is_some(), "{hit:?}");
+    assert!(hit.message.contains("resolves to nothing"), "{hit:?}");
+}
+
 const TERM: &str = "  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  step system.flaky : { ok, bad };\n";
 
 // frob:tests crates/grimble-bind/src/plan.rs::counts_own_evidence
