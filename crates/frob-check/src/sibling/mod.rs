@@ -282,13 +282,26 @@ impl Siblings {
                     None
                 }
             };
+            let timeout_secs = opts
+                .sibling_timeout_secs
+                .or_else(|| {
+                    std::env::var(TIMEOUT_ENV)
+                        .ok()
+                        .and_then(|v| v.trim().parse().ok())
+                })
+                .unwrap_or(table.sibling_timeout_secs);
             let run = Run {
                 program,
                 root: root.to_path_buf(),
                 product,
                 base: base.to_owned(),
                 scope: scope.map(|s| s.iter().cloned().collect()),
-                timeout: Duration::from_secs(table.sibling_timeout_secs),
+                timeout: Duration::from_secs(timeout_secs),
+                retry_timeout: retry_bound(
+                    timeout_secs,
+                    table.sibling_retry_factor,
+                    table.sibling_retry_cap_secs,
+                ),
                 compute_digest,
                 output_cap: usize::try_from(table.output_cap_bytes).unwrap_or(usize::MAX),
                 tree_key: Some(tree_key(
@@ -299,7 +312,7 @@ impl Siblings {
             };
             tracing::info!(
                 product,
-                timeout_secs = table.sibling_timeout_secs,
+                timeout_secs,
                 scoped = scope.is_some(),
                 "starting sibling"
             );
@@ -469,6 +482,16 @@ fn sibling_row(product: &str, location: &str, path: Option<&Path>) -> SiblingRow
         version: None,
         other: None,
     }
+}
+
+/// Environment variable that sets the sibling bound for one run (a per-land override of `[check] sibling_timeout_secs`).
+const TIMEOUT_ENV: &str = "FROB_SIBLING_TIMEOUT_SECS";
+
+/// The bound of the one retry of a timed-out run: `secs` times `factor`, capped at `cap`; `None` when that is no longer than `secs`.
+// frob:ticket 01MA4SS8BBT2ZRPPB94RQ8ZQV6
+fn retry_bound(secs: u64, factor: u64, cap: u64) -> Option<Duration> {
+    let longer = secs.saturating_mul(factor).min(cap);
+    (longer > secs).then(|| Duration::from_secs(longer))
 }
 
 // frob:ticket 01M9QZ61VC1X6171JVHJY2RH04

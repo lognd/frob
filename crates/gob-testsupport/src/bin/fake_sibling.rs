@@ -2,7 +2,7 @@
 //!
 //! It ignores its argv except to echo it into a finding message, and reads its
 //! behaviour from `.fake-sibling` in the working directory (the repository root):
-//! `valid <ticket> [counter]` (with a counter path, one line is appended to it per `check` run), `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `big [bytes]`, `badproduct`, `malformed`, `nomark`, `hang`,
+//! `valid <ticket> [counter]` (with a counter path, one line is appended to it per `check` run), `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `big [bytes]`, `badproduct`, `malformed`, `nomark`, `slow <secs>`, `hang`,
 //! `exit3` or `failenv`.
 //!
 //! It answers as `crunk` when its executable is named `crunk` (a test copies it there),
@@ -85,6 +85,15 @@ fn envelope(data: &Value) -> String {
     json!({"verb": "check", "already": false, "ok": true, "data": data, "findings": [],
            "warnings": [], "error": null, "schema_version": 1})
     .to_string()
+}
+
+/// The `slow` mode: sleep `secs` on a `check` run (not the version probe), then print a valid document.
+fn slow(args: &[String], secs: Option<&str>) {
+    if args.first().is_some_and(|a| a == "check") {
+        let secs: u64 = secs.and_then(|w| w.parse().ok()).unwrap_or(1);
+        std::thread::sleep(std::time::Duration::from_secs(secs));
+    }
+    println!("{}", envelope(&valid(&Value::Null, &args.join(" "))));
 }
 
 /// Behave per the `.fake-sibling` mode file and return the process exit code.
@@ -179,6 +188,8 @@ fn run() -> i32 {
             }
         }
         "malformed" => println!("this is not json"),
+        // `slow <secs>`: a `check` run takes that long, then prints a valid document.
+        "slow" => slow(&args, words.next()),
         "hang" => std::thread::sleep(std::time::Duration::from_secs(60)),
         "failenv" => {
             println!(

@@ -849,3 +849,54 @@ fn a_sibling_that_hits_the_timeout_is_reported_as_having_run_and_been_killed() {
     assert!(!m.contains("unusable"), "{m}");
     assert!(m.contains("none of its findings are in this report"), "{m}");
 }
+
+// frob:ticket 01MA4SS8BBT2ZRPPB94RQ8ZQV6
+// frob:tests crates/frob-check/src/sibling/spawn.rs::run
+#[test]
+fn a_sibling_killed_at_the_bound_is_retried_once_with_a_longer_bound() {
+    let dir = repo("slow 2", "[check]\nsibling_timeout_secs = 1\n");
+    let r = run(dir.path(), &opts()).expect("run");
+    assert!(
+        of_rule(&r, "SIB001").is_empty(),
+        "the retry at 3x finished: {:?}",
+        of_rule(&r, "SIB001")
+    );
+}
+
+// frob:ticket 01MA4SS8BBT2ZRPPB94RQ8ZQV6
+// frob:tests crates/frob-check/src/sibling/spawn.rs::run
+#[test]
+fn a_sibling_that_also_times_out_on_the_retry_still_fails_closed_naming_both_attempts() {
+    let dir = repo(
+        "hang",
+        "[check]\nsibling_timeout_secs = 1\nsibling_retry_factor = 2\n",
+    );
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib.len(), 1);
+    assert_eq!(sib[0].severity, Severity::Error, "timeout stays closed");
+    let m = &sib[0].message;
+    assert!(m.contains("attempt 1"), "{m}");
+    assert!(m.contains("attempt 2"), "{m}");
+    assert!(m.contains("2s bound"), "{m}");
+}
+
+// frob:ticket 01MA4SS8BBT2ZRPPB94RQ8ZQV6
+// frob:tests crates/frob-check/src/sibling/spawn.rs::run
+#[test]
+fn a_retry_factor_of_one_turns_the_retry_off_and_the_option_sets_the_bound() {
+    let dir = repo(
+        "slow 2",
+        "[check]\nsibling_timeout_secs = 1\nsibling_retry_factor = 1\n",
+    );
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib.len(), 1, "no retry, so the slow run is killed");
+    assert!(!sib[0].message.contains("attempt 2"), "{}", sib[0].message);
+    let wide = CheckOptions {
+        sibling_timeout_secs: Some(10),
+        ..opts()
+    };
+    let r = run(dir.path(), &wide).expect("run");
+    assert!(of_rule(&r, "SIB001").is_empty(), "the per-run bound of 10s");
+}

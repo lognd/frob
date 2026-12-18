@@ -485,7 +485,7 @@ fn sibling_failure(found: &[FindingNote]) -> Option<LandError> {
             "the base check could not be compared because a sibling run failed, so its findings would all read as new: {}",
             broken.join("; ")
         ),
-        "fix or re-run the sibling (raise [check] sibling_timeout_secs on a timeout) and land again",
+        "fix or re-run the sibling (a timed-out sibling is retried once at [check] sibling_retry_factor times the bound; raise [check] sibling_timeout_secs or set FROB_SIBLING_TIMEOUT_SECS for this land) and land again",
     ))
 }
 

@@ -53,6 +53,8 @@ Materialized: yes.
 | `process_spawners` | `Vec<String>` | `[]` | no | Crates (directories under `crates/`) allowed to spawn processes; empty turns `PROC001` off. |
 | `require_siblings` | `bool` | `true` | yes | When true an unusable configured sibling is a required Unresolved (`SIB001`). |
 | `setup` | `Vec<String>` | `[]` | no | Command lines (program plus plain arguments, no shell) run once in the checkout root before any tool stage, e.g. to build gitignored output; a failure leaves the stages Unresolved. |
+| `sibling_retry_cap_secs` | `u64` | `900` | no | Longest bound in seconds of the one retry of a timed-out sibling run (a bound at or below `sibling_timeout_secs` leaves no retry). |
+| `sibling_retry_factor` | `u64` | `3` | no | A sibling run killed at `sibling_timeout_secs` is retried once with the bound multiplied by this factor (capped by `sibling_retry_cap_secs`); 0 or 1 turns the retry off. A second timeout, or an unparsable document, still fails the gate. |
 | `sibling_timeout_secs` | `u64` | `120` | yes | Wall-clock bound in seconds of one sibling `check --json` run (docs/design/shared/sibling-contract.md section 7). |
 | `size_cap` | `u64` | `4194304` | no | Files larger than this many bytes are skipped. |
 | `telemetry` | `bool` | `true` | no | Append one JSON line per run to `.frob/telemetry.jsonl`. |

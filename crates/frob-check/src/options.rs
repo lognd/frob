@@ -49,6 +49,8 @@ pub struct CheckOptions {
     /// Run this executable for a sibling product instead of resolving it next to frob or on `PATH`
     /// (`(product, path)` pairs; tests and embedders).
     pub sibling_programs: Vec<(String, PathBuf)>,
+    /// Overrides `[check] sibling_timeout_secs` for this run (a per-land bound; `FROB_SIBLING_TIMEOUT_SECS` in `frob land`).
+    pub sibling_timeout_secs: Option<u64>,
     /// Do not write `.frob/telemetry.jsonl` even when `[check] telemetry` is true.
     pub skip_telemetry: bool,
     /// The command's clock; when absent the run pins the system clock once at its start.

@@ -103,6 +103,8 @@ pub(super) struct Run {
     pub scope: Option<Vec<String>>,
     /// `[check] sibling_timeout_secs`.
     pub timeout: Duration,
+    /// The longer bound of the one retry after a timeout (`[check] sibling_retry_factor`, `sibling_retry_cap_secs`); `None` for no retry.
+    pub retry_timeout: Option<Duration>,
     /// Frob's own compute digest; a sibling document carrying another one is incompatible.
     pub compute_digest: Option<String>,
     /// `[check] output_cap_bytes`: the runner kills a sibling that prints more.
@@ -181,9 +183,38 @@ fn args(run: &Run) -> Vec<String> {
 }
 
 /// Spawn the sibling and validate its document; never panics, never returns an `Err` outside [`Spawned`].
+///
+/// A run killed at its bound is retried once with `retry_timeout`; both attempts are named in the failure,
+/// and a second timeout (or any other failure) still fails closed.
+// frob:ticket 01MA4SS8BBT2ZRPPB94RQ8ZQV6
 pub(super) fn run(run: &Run) -> Spawned {
     let started = Instant::now();
-    let result = exec(run);
+    let mut result = exec(run);
+    if let (Err(first), Some(longer)) = (&result, run.retry_timeout)
+        && first.reason == Reason::Timeout
+        && longer > run.timeout
+    {
+        let first_detail = first.detail.clone();
+        tracing::warn!(
+            product = run.product,
+            first_secs = run.timeout.as_secs(),
+            retry_secs = longer.as_secs(),
+            "sibling timed out; retrying once with a longer bound"
+        );
+        let again = Run {
+            timeout: longer,
+            retry_timeout: None,
+            ..run.clone()
+        };
+        result = exec(&again).map_err(|mut second| {
+            second.detail = format!(
+                "attempt 1: {first_detail}; attempt 2 (retried once with a {}s bound): {}",
+                longer.as_secs(),
+                second.detail
+            );
+            second
+        });
+    }
     Spawned {
         elapsed: started.elapsed(),
         result,
