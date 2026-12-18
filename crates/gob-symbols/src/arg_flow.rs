@@ -18,7 +18,8 @@ use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
 use crate::fn_literals::{
-    PLAIN_ATTRIBUTES, call_of, is_literal_or_path, literal_functions, param_name,
+    call_of, has_plain_attributes, in_plain_scope, is_literal_or_path, literal_functions,
+    param_name,
 };
 use crate::tree_text::text;
 
@@ -159,10 +160,17 @@ pub(crate) fn fn_sigs(src: &str, root: Node<'_>) -> Vec<((usize, usize), FnSig)>
 
 /// The visibility of a free function, an inherent method or a nested function with plain
 /// attributes only; `None` for a trait item, an attributed or any other function.
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
 fn judged_visibility(src: &str, f: Node<'_>) -> Option<FnVisibility> {
+    (has_plain_attributes(src, f) && in_plain_scope(f)).then(|| declared_visibility(src, f))
+}
+
+/// The visibility a function declares: private without a modifier, public for `pub`, else
+/// restricted.
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+fn declared_visibility(src: &str, f: Node<'_>) -> FnVisibility {
     let mut c = f.walk();
-    let visibility = f
-        .children(&mut c)
+    f.children(&mut c)
         .find(|k| k.kind() == "visibility_modifier")
         .map_or(FnVisibility::Private, |m| {
             if text(src, m).trim() == "pub" {
@@ -170,29 +178,7 @@ fn judged_visibility(src: &str, f: Node<'_>) -> Option<FnVisibility> {
             } else {
                 FnVisibility::Restricted
             }
-        });
-    let mut prev = f.prev_named_sibling();
-    while let Some(p) = prev {
-        match p.kind() {
-            "attribute_item" if !PLAIN_ATTRIBUTES.iter().any(|a| text(src, p).starts_with(a)) => {
-                return None;
-            }
-            "attribute_item" | "line_comment" | "block_comment" => {}
-            _ => break,
-        }
-        prev = p.prev_named_sibling();
-    }
-    let parent = f.parent()?;
-    let ok = match parent.kind() {
-        "source_file" | "block" => true,
-        "declaration_list" => parent.parent().is_some_and(|g| match g.kind() {
-            "mod_item" => true,
-            "impl_item" => g.child_by_field_name("trait").is_none(),
-            _ => false,
-        }),
-        _ => false,
-    };
-    ok.then_some(visibility)
+        })
 }
 
 impl crate::fn_literals::LiteralFunctions {
@@ -410,6 +396,11 @@ mod tests {
             ("run", 1, 2, false)
         );
         assert_eq!(s.visibility, FnVisibility::Restricted);
+    }
+
+    // frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+    #[test]
+    fn a_method_parameter_site_counts_self() {
         let m = "struct S;\nimpl S {\n    pub fn each(&self, f: fn()) {\n        f();\n    }\n}\n";
         let s = site(m, "f", 4).expect("method");
         assert_eq!((s.index, s.total, s.has_self), (0, 2, true));

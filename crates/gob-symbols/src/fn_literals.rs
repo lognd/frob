@@ -489,15 +489,9 @@ fn private_params(
     out
 }
 
-/// A free function, an inherent method or a function nested in a block, with no visibility
-/// modifier and only plain attributes.
-fn is_private_item(src: &str, f: Node<'_>) -> bool {
-    let mut c = f.walk();
-    if f.children(&mut c)
-        .any(|k| k.kind() == "visibility_modifier")
-    {
-        return false;
-    }
+/// Whether the attributes above `f` are all plain ones (comments are skipped).
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+pub(crate) fn has_plain_attributes(src: &str, f: Node<'_>) -> bool {
     let mut prev = f.prev_named_sibling();
     while let Some(p) = prev {
         match p.kind() {
@@ -509,6 +503,12 @@ fn is_private_item(src: &str, f: Node<'_>) -> bool {
         }
         prev = p.prev_named_sibling();
     }
+    true
+}
+
+/// Whether `f` sits where a free function, an inherent method or a nested function does.
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+pub(crate) fn in_plain_scope(f: Node<'_>) -> bool {
     let Some(parent) = f.parent() else {
         return false;
     };
@@ -521,6 +521,21 @@ fn is_private_item(src: &str, f: Node<'_>) -> bool {
         }),
         _ => false,
     }
+}
+
+/// Whether `f` carries a visibility modifier.
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+fn has_visibility_modifier(f: Node<'_>) -> bool {
+    let mut c = f.walk();
+    f.children(&mut c)
+        .any(|k| k.kind() == "visibility_modifier")
+}
+
+/// A free function, an inherent method or a function nested in a block, with no visibility
+/// modifier and only plain attributes.
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+fn is_private_item(src: &str, f: Node<'_>) -> bool {
+    !has_visibility_modifier(f) && has_plain_attributes(src, f) && in_plain_scope(f)
 }
 
 /// For each plain parameter of `f`: whether every call of `f` among `uses` (the identifiers

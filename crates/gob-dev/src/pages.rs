@@ -298,4 +298,20 @@ mod tests {
         );
         assert!(parse_register("[[page]]\nbogus = 1\n").is_err());
     }
+
+    // frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+    #[test]
+    fn report_reads_the_register_and_the_pages_from_disk() {
+        let root = tempfile::tempdir().unwrap();
+        let design = root.path().join(DESIGN_DIR);
+        std::fs::create_dir_all(&design).unwrap();
+        std::fs::write(root.path().join(REGISTER), page("a.md", "design", "draft")).unwrap();
+        std::fs::write(design.join("a.md"), doc("draft")).unwrap();
+        std::fs::write(design.join("new.md"), doc("draft")).unwrap();
+        let got = report(root.path()).unwrap();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].page.contains("new.md") && got[0].message.contains("not in"));
+        let empty = tempfile::tempdir().unwrap();
+        assert!(matches!(report(empty.path()), Err(PagesError::Io { .. })));
+    }
 }

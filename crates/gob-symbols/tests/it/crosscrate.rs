@@ -464,7 +464,12 @@ fn another_crates_test_helpers_are_never_call_candidates() {
         calls.iter().all(|(to, _)| !to.contains("/tests/")),
         "{calls:?}"
     );
-    // The same crate's own test file still reaches its helper.
+}
+
+// frob:ticket 01MA4EWRTV2GTTP7PZETJVKM2E
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.from_files_with_deps
+#[test]
+fn a_crates_own_test_file_still_reaches_its_helper() {
     let dir2 = tmp();
     let g2 = graph_in(
         dir2.path(),
