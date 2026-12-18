@@ -76,5 +76,5 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "vmodel"
-tokens = 411
+tokens = 432
 status = "built"

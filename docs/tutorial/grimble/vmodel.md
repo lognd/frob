@@ -15,7 +15,7 @@ artifact need_a : requirements {
 }
 ```
 
-The other direction is checked too. A design that satisfies no requirement has no stated reason to exist, and the error is VMOD002. Declare `satisfies need_a;` inside the design and both findings go away:
+The other direction is checked too. A design that satisfies no requirement has no stated reason to exist, and the error is VMOD002. Declare `satisfies need_a;` inside a design for the need above and both findings go away, because the link gives the need a design and the design a reason:
 
 ```grmb expect=fire rule=VMOD002
 grimble = "2";
