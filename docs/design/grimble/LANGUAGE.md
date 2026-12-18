@@ -119,7 +119,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `claim` | wrapper for one proposition | adopted | - | [grmb-entities 4.4](grmb-entities.md) |
 | `noflow`, `reach` | no path, or some path, between nodes over declared flows | adopted | B pass; R `isolated` | [grmb-entities 4.4](grmb-entities.md) |
 | `never` | `never N uses A`: a negative guarantee over code | adopted | pass | [CAP 8.2](capabilities.md) |
-| `bound` | a quantity limit | adopted (every `bound` is Unresolved today) | B pass | [grmb-entities 4.4](grmb-entities.md) |
+| `bound` | a quantity limit; on a claim `bound METRIC TARGET <= Q;`, on a goal leaf `bound METRIC <= Q;` (language v3 row 10: the same claim on every scenario that realizes the goal; UNIT001 to UNIT004 and UNIT007 for the metric and unit, CLAIM001 when the declared path sum exceeds the limit, CLAIM003 when it cannot be decided, including a goal no scenario realizes) | adopted | B pass | [grmb-entities 4.4](grmb-entities.md) |
 | `attests` | an owner's sentence with no proposition | not a keyword: removed pre-v1; refused with MDL000 naming `assumed` (`renamed_word`) | B pass | [DF 4.2](debt-forms.md) |
 | `assumed` | a fact outside the tool's view, taken as true | adopted | pass both | [DF 1](debt-forms.md) |
 | `proof` | required rung `L1..L5` | removed (MDL000) | B weak | [ES 8](evidence-strength.md) |

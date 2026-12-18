@@ -137,6 +137,14 @@ pub enum PClauseKind {
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// `survives REF, ...;` (goal leaf): the goal is met even when the named units are out (language-v3-exploration.md 5).
     Survives(Vec<RefPath>),
+    // frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+    /// `bound METRIC <= Q;` (goal leaf): a quantity bar on every scenario that realizes the goal (language-v3-exploration.md 5).
+    Bound {
+        /// The metric name, a row of the unit table.
+        metric: Ident,
+        /// The limit, with its unit.
+        limit: Quantity,
+    },
     /// A clause that did not parse (MDL000 already reported).
     Hole(String),
 }

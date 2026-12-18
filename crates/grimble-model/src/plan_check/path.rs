@@ -146,10 +146,16 @@ fn scenario_node(t: &Tables<'_>, ctx: &[String], sc: &Scenario) -> PathNode {
 pub fn scenario_paths(root: &crate::model::Index<'_>) -> ScenarioPaths {
     let mut t = Tables::default();
     super::collect_root(&mut t, root.root);
+    paths_of(&t)
+}
+
+// frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+/// The path tree of every scenario already collected in `t`.
+pub(super) fn paths_of(t: &Tables<'_>) -> ScenarioPaths {
     let nodes = t
         .scenarios
         .iter()
-        .map(|(k, s)| (k.clone(), scenario_node(&t, &s.rec.ctx, s.sc)))
+        .map(|(k, s)| (k.clone(), scenario_node(t, &s.rec.ctx, s.sc)))
         .collect();
     ScenarioPaths { nodes }
 }

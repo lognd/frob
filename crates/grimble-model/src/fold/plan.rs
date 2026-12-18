@@ -14,7 +14,7 @@ use crate::plan::{
     Arm, Chain, Elem, Hop, ImplTarget, PClause, PClauseKind, Pattern, PlanItem, ScMember, Tail,
 };
 use crate::span::Span;
-use crate::text::clause_key;
+use crate::text::{clause_key, quantity_text};
 
 /// Anchor key of a planning clause (grmb-spec 9.4).
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
@@ -37,6 +37,7 @@ fn pclause_key(k: &PClauseKind) -> &'static str {
         PClauseKind::NeverUses(_) => "never_uses",
         PClauseKind::Channel(_) => "channel",
         PClauseKind::Survives(_) => "survives",
+        PClauseKind::Bound { .. } => "bound",
     }
 }
 
@@ -528,6 +529,18 @@ impl Folder<'_> {
                         pclause_key(&c.kind),
                         sp,
                         ps.iter().map(dotted_ref).collect(),
+                    )],
+                    Place::Body,
+                ),
+                // frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+                PClauseKind::Bound { metric, limit } => (
+                    vec![attr(
+                        "bound",
+                        sp,
+                        vec![
+                            lit("ident", &metric.text, metric.span),
+                            lit("quantity", &quantity_text(limit), limit.span),
+                        ],
                     )],
                     Place::Body,
                 ),

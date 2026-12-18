@@ -143,3 +143,21 @@ fn terminal_evidence_never_uses_and_survives_parse() {
     assert!(d.contains("Survives"), "{d}");
     assert!(d.contains("end_evidence: [PClause"), "{d}");
 }
+
+// frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+// frob:tests crates/grimble-model/src/parse/plan.rs::Parser.pclause
+#[test]
+fn goal_bound_parses_and_a_renamed_metric_is_refused() {
+    let d = clean(&format!(
+        "{HEAD}system s {{\n  goal g {{\n    v {{ bound latency <= 200 ms; }}\n  }}\n}}\n"
+    ));
+    assert!(d.contains("Bound"), "{d}");
+    let p = parse(&format!(
+        "{HEAD}system s {{\n  goal g {{\n    v {{ bound width <= 5; }}\n  }}\n}}\n"
+    ));
+    assert!(
+        p.diags.iter().any(|d| d.message.contains("renamed")),
+        "{:?}",
+        p.diags
+    );
+}

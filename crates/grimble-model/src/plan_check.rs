@@ -19,6 +19,7 @@ use crate::plan::{
 };
 use crate::span::Span;
 
+mod goal_bound;
 mod path;
 mod within;
 pub use path::{PathNode, ScenarioPaths, scenario_paths};
@@ -1348,6 +1349,7 @@ fn analyze_plan(
     ambient_checks(&mut t, idx);
     plan_rules(&mut t, &uses, degraded);
     within::within_checks(&mut t, table);
+    goal_bound::goal_bound_checks(&mut t, table);
     plan016(&mut t, &uses);
     let repeated = repeated_steps(&t, &uses);
     outcome_maps(&mut t);

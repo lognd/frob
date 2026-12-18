@@ -316,16 +316,29 @@ pub fn scenario_bound(
     (paths, table): (&ScenarioPaths, &UnitTable),
 ) -> Option<Verdict> {
     let (key, node) = paths.lookup(ctx, target)?;
-    let subject = target.written();
+    Some(path_bound(
+        (metric, &target.written(), limit),
+        (key, node),
+        (paths, table),
+    ))
+}
+
+// frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+/// Decide a bound on the scenario `key` whose path tree is `node`, naming it `subject`.
+pub fn path_bound(
+    (metric, subject, limit): (&Metric, &str, &Quantity),
+    (key, node): (&String, &PathNode),
+    (paths, table): (&ScenarioPaths, &UnitTable),
+) -> Verdict {
     if !ADDITIVE.contains(&metric.name.as_str()) {
-        return Some(unresolved(format!(
+        return unresolved(format!(
             "`bound {} {subject}`: `{}` is not summed along a scenario path, so a scenario bound on it is undecided",
             metric.name, metric.name
-        )));
+        ));
     }
-    let lim = match limit_of(limit, metric, &subject, table) {
+    let lim = match limit_of(limit, metric, subject, table) {
         Ok(l) => l,
-        Err(v) => return Some(v),
+        Err(v) => return v,
     };
     let cx = Walk {
         metric,
@@ -333,8 +346,8 @@ pub fn scenario_bound(
         paths,
         stack: std::cell::RefCell::new(vec![key.clone()]),
     };
-    Some(match walk(node, &cx) {
-        Ok(s) => judge((metric, &subject, limit), &lim, (&s.total, &s.gaps), table),
+    match walk(node, &cx) {
+        Ok(s) => judge((metric, subject, limit), &lim, (&s.total, &s.gaps), table),
         Err(e) => unresolved(format!("`bound {} {subject}`: {e}", metric.name)),
-    })
+    }
 }

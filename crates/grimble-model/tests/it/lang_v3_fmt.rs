@@ -224,3 +224,13 @@ fn channel_clause_prints_canonically_and_idempotently() {
     let once = checked(&src);
     assert!(once.contains("channel cli, ui;"), "{once}");
 }
+
+// frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+// frob:tests crates/grimble-model/src/fmt/plan.rs::pclause_text
+#[test]
+fn goal_bound_formats_and_is_a_fixed_point() {
+    let out = checked(&format!(
+        "{HEAD}system s {{\n  goal g {{\n    v {{ bound   latency <= 200 ms; critical; }}\n  }}\n}}\n"
+    ));
+    assert!(out.contains("bound latency <= 200 ms;"), "{out}");
+}

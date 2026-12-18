@@ -1616,6 +1616,19 @@ impl Parser<'_> {
                 self.bump();
                 PClauseKind::Survives(self.ref_list_of("an outage unit")?)
             }
+            // frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
+            ("bound", Host::Variant) => {
+                self.bump();
+                let metric = self.any_ident("a metric")?;
+                if let Some(msg) = crate::keywords::bound_metric_message(&metric.text) {
+                    return fail(metric.span, msg);
+                }
+                self.expect_p(Punct::Le)?;
+                PClauseKind::Bound {
+                    metric,
+                    limit: self.quantity()?,
+                }
+            }
             ("non_goal", Host::System) => {
                 self.bump();
                 PClauseKind::NonGoal(self.name("a non-goal name")?)

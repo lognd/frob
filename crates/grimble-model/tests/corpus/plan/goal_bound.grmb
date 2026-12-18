@@ -1,0 +1,38 @@
+grimble = "2";
+module m;
+
+system s { on_fault terminate { verified_by "tests/fault.py"; } }
+
+actor customer : human;
+
+goal customer { attr dimension = action;
+  /// Pay within the bar
+  pay { bound latency <= 2 s; verified_by "tests/e2e/pay.spec.ts"; }
+  /// Pay faster than the steps allow
+  rush { bound latency <= 1400 ms; verified_by "tests/e2e/rush.spec.ts"; }
+  /// A bound in the wrong dimension
+  heavy { bound latency <= 5 MiB; verified_by "tests/e2e/heavy.spec.ts"; }
+  /// A bound nothing realizes
+  orphan { bound latency <= 1 s; verified_by "tests/e2e/orphan.spec.ts"; }
+  /// A bound on a metric that is not in the table
+  vague { bound speed <= 1 s; verified_by "tests/e2e/vague.spec.ts"; }
+}
+
+step customer.lands { attr delay = 300 ms; }
+step customer.pays { attr delay = 1200 ms; }
+
+scenario quick satisfies customer.pay {
+  customer.lands -> customer.pays -> end ok;
+}
+
+scenario hurry satisfies customer.rush {
+  customer.lands -> customer.pays -> end ok;
+}
+
+scenario heavier satisfies customer.heavy {
+  customer.lands -> customer.pays -> end ok;
+}
+
+scenario vaguer satisfies customer.vague {
+  customer.lands -> customer.pays -> end ok;
+}
