@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs(tutorial): flows page points at the claims topic"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["flows.md points at grimble tutorial claims; mirror and MANIFEST tokens match; reviewer ack recorded"]
+body = "Standalone: tutorial flows page still said stricter flow claims are not taught after the claims page landed"
+at = "2026-12-18T21:38:51Z"
+actor = "lognd"
+rev = 1
