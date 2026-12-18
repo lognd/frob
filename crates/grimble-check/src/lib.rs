@@ -479,6 +479,19 @@ pub fn bind_repo(root: &Path) -> Result<grimble_bind::Binding, CheckError> {
     Ok(bind_models(root, &entries, &model, &table))
 }
 
+/// The `.grmb` files of the repository at `root`, read as `grimble check` reads them.
+///
+/// # Errors
+///
+/// [`CheckError`] for a bad `grimble.toml` table or a failed walk.
+// frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
+pub fn read_repo_models(root: &Path) -> Result<ModelFiles, CheckError> {
+    let entries = walk_repo(root)?;
+    let table = GrimbleTable::load(root)?;
+    let content = gob_walk::ContentSource::locate(root);
+    Ok(content.with_reader(|r| read_models(root, &entries, &table, &mut |p| r.read(p))))
+}
+
 /// Walk `root` honouring `[check] exclude` and `size_cap` and tally models and languages.
 ///
 /// # Errors

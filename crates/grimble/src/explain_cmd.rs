@@ -3,7 +3,7 @@
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
-use gob_cli::{CliError, Command, Context, ExplainArgs, ExplainData, Outcome, Page};
+use gob_cli::{CliError, Command, Context, ExplainData, Outcome, Page};
 
 /// Every `grimble` rule page (`docs/reference/rules/<ID>.md`), embedded at build time.
 static PAGES: &[Page] = gob_cli::rule_pages![
@@ -208,18 +208,35 @@ static PAGES: &[Page] = gob_cli::rule_pages![
 )]
 pub struct Explain {
     rule: String,
+    name: Option<String>,
+}
+
+/// `explain` arguments: a rule id, or `layers`, `links`, or `flow NAME`.
+#[derive(Debug, Clone, gob_cli::clap::Args)]
+#[command(about = None, long_about = None)]
+struct Args {
+    #[arg(
+        value_name = "RULE",
+        help = "The rule id to explain, for example TODO001; or `links`, `layers`, `flow NAME`"
+    )]
+    rule: String,
+    #[arg(value_name = "NAME", help = "The flow to explain, after `flow`")]
+    name: Option<String>,
 }
 
 impl Command for Explain {
     type Data = ExplainData;
 
     fn configure(cmd: ClapCommand) -> ClapCommand {
-        gob_cli::augment::<ExplainArgs>(cmd)
+        gob_cli::augment::<Args>(cmd)
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<ExplainArgs>(m)?;
-        Ok(Self { rule: a.rule })
+        let a = gob_cli::parse::<Args>(m)?;
+        Ok(Self {
+            rule: a.rule,
+            name: a.name,
+        })
     }
 
     // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
@@ -229,6 +246,30 @@ impl Command for Explain {
             let rows = crate::links_cmd::lines(&crate::workspace::locate_root(&ctx.cwd))?;
             let data = ExplainData {
                 id: "links".to_owned(),
+                page: rows.join("\n"),
+            };
+            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+        }
+        // `explain layers` and `explain flow NAME` are views of the declared flows (flows-v2.md 7).
+        // frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
+        let word = self.rule.trim().to_ascii_lowercase();
+        if word == "layers" || word == "flow" {
+            let files = grimble_check::read_repo_models(&crate::workspace::locate_root(&ctx.cwd))
+                .map_err(crate::workspace::check_error)?;
+            let rows = if word == "layers" {
+                grimble_model::explain_view::layers(&files)
+            } else {
+                let name = self.name.as_deref().ok_or_else(|| {
+                    CliError::Usage(
+                        "`explain flow` needs a flow name: `explain flow NAME`".to_owned(),
+                    )
+                })?;
+                grimble_model::explain_view::flow(&files, name).ok_or_else(|| {
+                    CliError::Usage(format!("no flow named `{name}` in the model"))
+                })?
+            };
+            let data = ExplainData {
+                id: word,
                 page: rows.join("\n"),
             };
             return Ok(gob_cli::Payload::new(data).with_rendered(rows));

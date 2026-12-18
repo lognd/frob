@@ -38,6 +38,7 @@ pub mod claim;
 pub mod completeness;
 pub mod directive;
 pub mod dump;
+pub mod explain_view;
 pub mod fmt;
 pub mod fold;
 pub mod host;

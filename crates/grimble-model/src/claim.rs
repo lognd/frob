@@ -22,7 +22,7 @@ pub enum Verdict {
 }
 
 /// Resolve `path` from `ctx` to a node record index of `idx`, if it names a node.
-fn node_of(idx: &Index<'_>, ctx: &[String], path: &RefPath) -> Option<usize> {
+pub(crate) fn node_of(idx: &Index<'_>, ctx: &[String], path: &RefPath) -> Option<usize> {
     let r = idx.resolve(ctx, path)?;
     (idx.kind(r.rec) == EntityKind::Node).then_some(r.rec)
 }

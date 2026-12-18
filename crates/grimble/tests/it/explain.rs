@@ -46,3 +46,37 @@ fn explain_of_an_unknown_id_suggests_the_closest_and_exits_2() {
         "{all}"
     );
 }
+
+// frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
+// frob:tests crates/grimble/src/explain_cmd.rs::Explain
+#[test]
+fn explain_layers_and_flow_read_the_declared_flows() {
+    let dir = tempfile::tempdir().expect("tmp");
+    std::fs::create_dir_all(dir.path().join("design")).expect("mkdir");
+    std::fs::write(
+        dir.path().join("design/m.grmb"),
+        "grimble = \"2\";\nmodule m;\nnode web { owns \"web/**\"; }\nnode api { owns \"api/**\"; surface \"api/r.py::*\"; }\nflow f_web_api : web calls api { sends Pii; returns Internal; }\n",
+    )
+    .expect("model");
+    std::fs::write(
+        dir.path().join("grimble.toml"),
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    )
+    .expect("config");
+    let cli = grimble::cli();
+    let (code, out, err) = run_for_test(&cli, &["explain", "layers", "--text"], dir.path());
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.contains("rank 0: api") && out.contains("rank 1: web"),
+        "{out}"
+    );
+    let (code, out, err) = run_for_test(
+        &cli,
+        &["explain", "flow", "f_web_api", "--text"],
+        dir.path(),
+    );
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("flow f_web_api: web calls api"), "{out}");
+    let (code, out, err) = run_for_test(&cli, &["explain", "flow", "nope", "--text"], dir.path());
+    assert_eq!(code, 2, "{out}{err}");
+}
