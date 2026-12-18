@@ -2,7 +2,8 @@
 # reports unowned: P2 carries both reasons and the certificate line matches any one of them
 subjects CLAIM004 1
 certificate node/a P3 name-only
-owner src/a/widget.rs::Widget must:node/a
+owner src/a/widget.rs::Widget unknown:node/a,node/b
+finding SYS002 error ~owned equally by node/a and node/b
 finding SYS013 unresolved:may-only-owner
 owner src/a/tests/it.rs::go must:node/a
 certificate node/a P2 unowned

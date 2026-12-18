@@ -1,6 +1,7 @@
 grimble = "2";
 module m;
 
-node a : trusted { owns "src/a/**"; }
+node a : trusted { owns "src/a/**"; owns "src/a/widget.rs"; }
+node b : trusted { owns "src/a/widget.rs"; }
 node d : trusted { owns "design/**"; }
 claim a_offline { never a uses net.connect; }

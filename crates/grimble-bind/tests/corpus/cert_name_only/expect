@@ -1,3 +1,5 @@
+# the callee file is owned equally by node/a and node/b, so no single node owns its symbols
 subjects CLAIM004 1
 certificate node/a P3 name-only
+finding SYS002 error ~owned equally by node/a and node/b
 finding SYS013 unresolved:may-only-owner
