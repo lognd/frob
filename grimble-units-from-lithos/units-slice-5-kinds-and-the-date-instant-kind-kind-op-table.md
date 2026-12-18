@@ -7,11 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:00Z"
-updated = "2026-12-17T21:56:00Z"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA302GTR90HTBSVJ6A70Q0VR"
+updated = "2026-12-18T01:53:53Z"
 
 [[acceptance]]
 text = "[[kind_op]] rows in data; a pack adds rows, never rules"
