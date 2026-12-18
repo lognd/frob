@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "shipped in 1a3254e701; its changelog fragment is filed under ticket 01MA3FQ1JKD7NAZ1X0RSZS471A"
+at = "2026-12-18T05:18:27Z"
+actor = "lognd"
+rev = 1
