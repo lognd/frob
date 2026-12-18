@@ -1,0 +1,12 @@
+kind = "create"
+title = "include scan ignores include! in string literals and comments"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["rust_opens_include reads the AST; include! in literals/comments does not open a crate; real calls still do"]
+body = "Standalone: CAP review: gob-dev falsely open"
+at = "2026-12-18T14:09:05Z"
+actor = "lognd"
+rev = 1
