@@ -6290,6 +6290,18 @@ acked_at = "2026-12-18T03:59:07.9831592Z"
 reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
 
 [[symbol]]
+identity = "docs/tutorial/grimble/connect.md"
+symref = "docs/tutorial/grimble/connect.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "156d5b65f6395d73f4a4608770df6bc9ddd039cf94665962fbe992c13f97b423"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T16:40:32.3203407Z"
+reason = "Reviewed independently: ran all three grmb examples with grimble (clean; SYS001+CAP001; SYS004) and the owns-with-missing-symbol and owns-glob-no-file cases (SYS004 and MDL005, wording corrected); embedded mirror byte-identical; MANIFEST tokens 479 = ceil(body/4); docs/README count 9 and menu topic list correct."
+
+[[symbol]]
 identity = "docs/tutorial/grimble/debt.md"
 symref = "docs/tutorial/grimble/debt.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
