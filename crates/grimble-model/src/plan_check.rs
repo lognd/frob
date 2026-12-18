@@ -2101,7 +2101,8 @@ fn plan020(t: &mut Tables<'_>) {
     }
 }
 
-/// AMB008: a system policy with no `verified_by` body.
+/// AMB008: a system policy or a scenario override with no `verified_by` body.
+// frob:ticket 01MA553EZPHKJ2H0TBDWXTV59Q
 fn amb008(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
     for (rec, sys) in t.system_decls.values() {
         let Some(a) = ambient_of(&sys.clauses) else {
@@ -2119,6 +2120,31 @@ fn amb008(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
                 format!(
                     "the on_fault `{}` policy of system `{}` has no `verified_by` test",
                     a.policy.action.text, rec.full
+                ),
+            ));
+        }
+    }
+    for sr in t.scenarios.values() {
+        let own = sr.sc.members.iter().find_map(|m| match m {
+            ScMember::Clause(c) => match &c.kind {
+                PClauseKind::Ambient(a) => Some(a),
+                _ => None,
+            },
+            _ => None,
+        });
+        let Some(a) = own else { continue };
+        if !a
+            .clauses
+            .iter()
+            .any(|c| matches!(c.kind, PClauseKind::Verified(_)))
+        {
+            out.push((
+                "AMB008",
+                sr.rec.clone(),
+                a.policy.action.span,
+                format!(
+                    "the on_fault `{}` override of scenario `{}` has no `verified_by` test",
+                    a.policy.action.text, sr.rec.full
                 ),
             ));
         }

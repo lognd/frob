@@ -1,0 +1,15 @@
+grimble = "2";
+module m;
+
+system s {
+  on_fault propagate { verified_by "tests/a.py"; }
+  actor u : human;
+  step u.go : { ok };
+
+  scenario t {
+    on_fault terminate;
+    u.go => {
+      ok => end ok;
+    }
+  }
+}

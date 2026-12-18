@@ -303,6 +303,8 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 
 **Status of slice 9:** built (ticket ~NW3GA4X). `artifact NAME : LEVEL;` (or with a `{ ref; satisfies; verified_by; }` body) and `decision NAME { decides REF; supersedes N because=""; }` are the two heads; the level is in the header and impossible on a decision. `vmodel`, `level`, `runnable`, `verifies` and `manual` are MDL000 with the replacement named, so the deprecated `kind test` form and `grimble status` manual-test rows are gone. `artifact` and `decision` are reserved words. An `extend` of either head is refused. `critical` is slice 4b and is not on the artifact yet.
 
+**Status of slice 7:** started (ticket ~WXTV59Q). 7a built: AMB008 also fires on a scenario's own `on_fault` override with no `verified_by` body (`plan_check.rs` `amb008`, syntactic; whether the cited test is evidence is not judged). Not built: `[[evidence.runner]]`, stubs, one item per runner, `oracle`/`compares`, flow and contract PLAN005, and VMOD014/VMOD018 reading the ambient `verified_by` clauses in grimble-bind.
+
 Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.
 
 ## 11. Open decisions for the user

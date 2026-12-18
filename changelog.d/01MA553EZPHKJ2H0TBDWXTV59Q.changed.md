@@ -1,0 +1,1 @@
+AMB008 now also covers a scenario's own `on_fault` override: an override written without a `{ verified_by ... }` body is reported once at the policy, the same as a system policy. Whether the cited test is real evidence is a later step.

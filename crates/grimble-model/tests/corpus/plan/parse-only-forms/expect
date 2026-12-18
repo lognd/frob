@@ -1,7 +1,8 @@
 # Parse-only forms (5820W3Y): on_fault, non_goal, one_of, sorry, actor `in node`, impl chain, multi-node lines
 # MDL031: the planning items sit outside any `system` in this single-file case
-# AMB008: the `portal` policy has no verified_by body
+# AMB008: the `portal` policy and the checkout override have no verified_by body
 # PLAN015: the `stall` arm of checkout is a sorry hole
+error: AMB008
 error: AMB008
 error: MDL008
 error: MDL008

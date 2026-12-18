@@ -36,7 +36,7 @@
 | [AMB004](AMB004.md) | amb-retry-product | error | manual | P+ | false | An arm `retry` of a system step is also repeated by an applying `on_fault` `retry`, so the attempts multiply. |
 | [AMB005](AMB005.md) | amb-overcatch | error | manual | P+ | false | An ambient class or a root catch-all is a source in a waypoint outcome map. |
 | [AMB007](AMB007.md) | amb-domain-panic | error | manual | P+ | false | A mapped domain error is converted to a panic by the bound unit. |
-| [AMB008](AMB008.md) | amb-unverified-policy | error | manual | P+ | false | A system `on_fault` policy has no `verified_by` test. |
+| [AMB008](AMB008.md) | amb-unverified-policy | error | manual | P+ | false | A system `on_fault` policy or a scenario `on_fault` override has no `verified_by` test. |
 | [AMB009](AMB009.md) | amb-restart-stateful | error | manual | P+ | false | A `restart` policy covers an impl in a stateful node that has no flow to a store. |
 
 ## BASE
