@@ -2,7 +2,8 @@
 id = "01MA2MNSCTZGXYXQQMBWJJVRCS"
 title = "Declare [evidence] reviewer_agents in the config schema"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
