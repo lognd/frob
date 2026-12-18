@@ -2,12 +2,13 @@
 id = "01MA302HQCVSXD6GHY40646PX3"
 title = "units slice 5: kinds and the date instant kind, kind_op table, UNIT006"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:00Z"
-updated = "2026-12-18T05:19:29Z"
+updated = "2026-12-18T05:19:39Z"
 
 [[acceptance]]
 text = "[[kind_op]] rows in data; a pack adds rows, never rules"
