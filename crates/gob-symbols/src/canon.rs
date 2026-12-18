@@ -242,6 +242,24 @@ pub fn rust_includes(source: &str) -> Vec<RustInclude> {
     rust::includes(&tree.text, tree.root())
 }
 
+/// Whether a Rust source may pull in other source with an `include!` macro (of any argument
+/// shape). `include!` in a string, char or comment does not count; one inside a macro token tree
+/// or `macro_rules!` body does. A source that does not parse cleanly falls back to the text scan,
+/// so an unclassifiable file stays open.
+// frob:ticket 01MA4QRA6W5B12BZAB36DQX337
+#[must_use]
+pub fn rust_opens_include(source: &str) -> bool {
+    if !source.contains("include") {
+        return false;
+    }
+    match parse(Language::Rust, source, &ParseLimits::default()) {
+        ParseResult::Parsed(tree) if !tree.root().has_error() => {
+            rust::opens_include(&tree.text, tree.root())
+        }
+        _ => source.contains("include!"),
+    }
+}
+
 /// Reads the module-level bindings of a Python source, or `None` when it does not parse. This
 /// lets a consumer follow a re-export (`from subprocess import run as r`) across repository
 /// modules (ticket 01M6422ZN7HKF98JDAP7XKRQQ2).
@@ -878,6 +896,34 @@ mod rust {
         }
         out.sort_by_key(|i| i.offset);
         out
+    }
+
+    /// Whether the tree holds an `include` macro call, as an invocation or as the tokens
+    /// `include` `!` inside a token tree.
+    // frob:ticket 01MA4QRA6W5B12BZAB36DQX337
+    pub(super) fn opens_include(src: &str, root: Node<'_>) -> bool {
+        let mut stack = vec![root];
+        while let Some(n) = stack.pop() {
+            match n.kind() {
+                "macro_invocation" => {
+                    if let Some(m) = n.child_by_field_name("macro")
+                        && text(src, m).rsplit("::").next().map(str::trim) == Some("include")
+                    {
+                        return true;
+                    }
+                }
+                "identifier"
+                    if text(src, n) == "include"
+                        && n.next_sibling().is_some_and(|s| s.kind() == "!") =>
+                {
+                    return true;
+                }
+                _ => {}
+            }
+            let mut c = n.walk();
+            stack.extend(n.children(&mut c));
+        }
+        false
     }
 
     /// The bindings of a module body (`source_file` or inline `declaration_list`).
@@ -2858,6 +2904,33 @@ def f(loads):
             "{comp:?}"
         );
         assert!(rust_includes("include!(concat!(\"a\", \"b\"));").is_empty());
+    }
+
+    // frob:ticket 01MA4QRA6W5B12BZAB36DQX337
+    // frob:tests crates/gob-symbols/src/canon.rs::rust_opens_include
+    #[test]
+    fn include_in_literals_and_comments_does_not_open_but_real_calls_do() {
+        for closed in [
+            "const S: &str = \"include!(\\\"gen.rs\\\")\";\n",
+            "// include!(\"gen.rs\");\nfn f() {}\n",
+            "/* include!(\"a\") */ fn f() {}\n",
+            "const S: &str = r#\"include!(\"gen.rs\")\"#;\n",
+            "fn f() { let c = 'i'; let _ = include_str!(\"a.txt\"); }\n",
+            "fn f() { println!(\"include!(x)\"); }\n",
+            "fn f() {}\n",
+        ] {
+            assert!(!rust_opens_include(closed), "{closed}");
+        }
+        for open in [
+            "include!(\"gen.rs\");\n",
+            "include!(concat!(env!(\"OUT_DIR\"), \"/g.rs\"));\n",
+            "std::include ! (\"gen.rs\");\n",
+            "fn f() { wrap!(include!(\"gen.rs\")); }\n",
+            "macro_rules! m { () => { include!(\"g.rs\") }; }\n",
+            "fn broken( { include!(\"g.rs\")\n",
+        ] {
+            assert!(rust_opens_include(open), "{open}");
+        }
     }
 
     // frob:ticket 01M64230DV9KGPE0JH2D37NDVN

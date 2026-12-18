@@ -338,7 +338,7 @@ fn word_index(cx: &Cx<'_>) -> WordIndex {
         };
         let at = out.files.len();
         out.files.push(f.path.clone());
-        if src.contains("include!") {
+        if gob_symbols::rust_opens_include(&src) {
             out.includes
                 .push(f.path.rsplit_once('/').map_or("", |(d, _)| d).to_owned());
         }

@@ -159,7 +159,7 @@ pub use c::{CAdapter, is_c_path, is_cpp_path};
 pub use call_args::{ArgValue, CallArgs, call_args, sql_call_args, subscript_args};
 pub use canon::{
     PathUse, PythonBinding, PythonModule, RustBinding, RustInclude, RustModule, path_uses,
-    python_all, python_module, rust_includes, rust_module,
+    python_all, python_module, rust_includes, rust_module, rust_opens_include,
 };
 pub use crates::{CrateDeps, registry_dependencies};
 pub use csharp::{

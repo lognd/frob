@@ -104,7 +104,6 @@ node gob_tools : trusted {
   clearance Internal;
   owns "crates/gob-dev/**";
   surface "crates/gob-dev/src/**";
-  accept CAP001 for net.connect at "crates/gob-dev/src/ci.rs::run" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-02-26 because="`exec.run(root, step)` (ci.rs:1217) on a `&dyn StepRunner` is matched by name to a network `.run` over an unresolved edge; both runners spawn processes and open no socket in process: ExecRunner runs the step locally and GowayRunner offloads it to a remote host through the goway tool" reason="unresolved-edge";
 }
 
 /// Tests of substrate crates that drive a product crate (a gob-plan test runs grimble-check, a gob-product test runs crunk-check, a gob-macros test derives over frob-ledger): test code exercises the design, it is not a component data moves through.

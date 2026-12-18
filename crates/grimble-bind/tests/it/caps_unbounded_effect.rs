@@ -549,7 +549,7 @@ fn an_include_opens_only_its_crate_and_the_crates_depending_on_it() {
     let a = manifest("a", "");
     let b = manifest("b", "[dependencies]\na = { path = \"../a\" }\n");
     let c = manifest("c", "");
-    let with_include = "// include!(\"gen.rs\") builds the rest\n";
+    let with_include = "macro_rules! m {\n    () => {\n        include!(\"gen.rs\")\n    };\n}\n";
     let tree = |include_in: &'static str| {
         let mut files = vec![
             ("a/Cargo.toml", a.as_str()),
