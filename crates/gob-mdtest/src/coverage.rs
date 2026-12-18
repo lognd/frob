@@ -459,6 +459,10 @@ fn missing_kinds(rule: &CoverageRule, corpus: &Corpus) -> Vec<(CaseKind, String)
         tracing::debug!(alias = %rule.id, "alias rule is never emitted; exempt from corpus");
         return Vec::new();
     }
+    if rule.family == gob_rules::GAP_FAMILY {
+        tracing::debug!(gap = %rule.id, "gap rule is never a finding; its detector tests stand for a corpus");
+        return Vec::new();
+    }
     let fixture = corpus
         .fixtures
         .contains(&(rule.family.clone(), rule.id.clone()));

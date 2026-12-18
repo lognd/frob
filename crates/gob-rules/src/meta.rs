@@ -6,6 +6,10 @@ use crate::id::{ParseRuleIdError, RuleId};
 
 pub use gob_ir::vocab::severity::{Applicability, FixKind, Polarity, Severity};
 
+/// The family of adoption gaps (`docs/design/shared/adoption.md`): rules that name a guess about
+/// what the owner needs, never a finding, so they have no severity and no corpus of fire cases.
+pub const GAP_FAMILY: &str = "ADOPT";
+
 /// Whether a rule applies to every language or to one language family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Tier {

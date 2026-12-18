@@ -65,7 +65,8 @@ pub use index::{
 };
 pub use inventory;
 pub use meta::{
-    Applicability, FixKind, Needs, Polarity, Provenance, RuleEntry, RuleMeta, Scope, Severity, Tier,
+    Applicability, FixKind, GAP_FAMILY, Needs, Polarity, Provenance, RuleEntry, RuleMeta, Scope,
+    Severity, Tier,
 };
 pub use nature::{AGENT_INSTRUCTION, Audience, HEURISTIC_PREFIX, HeuristicNote, Nature};
 pub use precision::{Demotion, MIN_DECIDED, PrecisionLedger, PrecisionRow, RuleTally};

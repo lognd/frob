@@ -8,6 +8,10 @@ use gob_cli::{CliError, Command, Context, ExplainArgs, ExplainData, Outcome, Pag
 
 /// Every `frob` rule page (`docs/reference/rules/<ID>.md`), embedded at build time.
 static PAGES: &[Page] = gob_cli::rule_pages![
+    "ADOPT001",
+    "ADOPT003",
+    "ADOPT004",
+    "ADOPT007",
     "BASE001",
     "BASE002",
     "AFFECT001",

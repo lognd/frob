@@ -180,6 +180,7 @@ mod tests {
             pending_proposals: 0,
             precision: Vec::new(),
             baselined: frob_check::BaselinedSection::default(),
+            next: Vec::new(),
         }
     }
 

@@ -44,6 +44,15 @@ pub fn severity_name(s: Severity) -> &'static str {
     }
 }
 
+/// The severity a page shows: a gap (the `ADOPT` family) has none, it is not a finding.
+pub fn severity_label(meta: &RuleMeta) -> &'static str {
+    if meta.family == gob_rules::GAP_FAMILY {
+        "none (gap)"
+    } else {
+        severity_name(meta.severity)
+    }
+}
+
 /// Lowercase tier name.
 pub fn tier_name(t: Tier) -> &'static str {
     match t {
@@ -93,10 +102,7 @@ pub fn render_rule_page(meta: &RuleMeta, examples: &[Example]) -> String {
     let rows = [
         ("family", meta.family.to_owned()),
         ("product", meta.product.to_owned()),
-        (
-            "severity (default)",
-            severity_name(meta.severity).to_owned(),
-        ),
+        ("severity (default)", severity_label(meta).to_owned()),
         ("tier", tier_name(meta.tier).to_owned()),
         ("scope", scope_name(meta.scope).to_owned()),
         ("fix", fix_name(meta.fix).to_owned()),
@@ -143,7 +149,7 @@ pub fn render_index(metas: &[&RuleMeta]) -> String {
             out.push_str(&format!(
                 "| [{id}]({id}.md) | {} | {} | {} | {} | {} | {} |\n",
                 cell(m.slug),
-                severity_name(m.severity),
+                severity_label(m),
                 fix_name(m.fix),
                 m.polarity.symbol(),
                 m.must_measure,

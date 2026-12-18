@@ -82,6 +82,9 @@ pub struct CheckData {
     // frob:ticket 01M66G70F82EC8EERE0077QKVV
     /// Findings `frob-baseline.toml` muted, with the keys it still lists per rule.
     pub baselined: BaselinedSection,
+    // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
+    /// Adoption gaps (`class: gap`): what the tools noticed the repository does not use yet. Never a finding, never gated.
+    pub next: Vec<crate::adoption::Gap>,
 }
 
 /// One-line summary of `frob check` (the generic verb's metadata).
@@ -463,6 +466,10 @@ impl Command for Check {
         );
         data.baselined =
             baselined_section(&root, &report, &muted.baselined, muted.remaining, ctx.json);
+        // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
+        if self.ticket.is_none() {
+            data.next = crate::adoption::detect(&root);
+        }
         data.notes.extend(muted.note);
         data.notes.extend(pruned_note);
         // frob:ticket 01M5XMN8N235JFVMJW9MCY59H4
@@ -723,6 +730,7 @@ fn data_of(
             Vec::new()
         },
         baselined: BaselinedSection::default(),
+        next: Vec::new(),
     }
 }
 

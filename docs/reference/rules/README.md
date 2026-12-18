@@ -12,6 +12,15 @@
 | [A11Y002](A11Y002.md) | heading-order-broken | error | manual | P+ | true | Headings descend one level at a time, so the outline a screen reader offers is a real outline. Each block is one scene file under `design/scenes/`. |
 | [A11Y104](A11Y104.md) | route-change-announced | error | manual | P+ | false | A page route changes the screen without a document title and a focus move or announcement. |
 
+## ADOPT
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [ADOPT001](ADOPT001.md) | no-model | none (gap) | manual | P+ | false | No `.grmb` model and no `grimble.toml`, though the repository holds code. |
+| [ADOPT003](ADOPT003.md) | no-dependency-vetting | none (gap) | manual | P+ | false | A lockfile exists but no dependency vetting was requested or recorded. |
+| [ADOPT004](ADOPT004.md) | ci-without-check | none (gap) | manual | P+ | false | A CI workflow exists but no step runs `frob check`. |
+| [ADOPT007](ADOPT007.md) | no-design-checks | none (gap) | manual | P+ | false | UI design files exist but there is no `crunk.toml`. |
+
 ## AFFECT
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
