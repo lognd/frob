@@ -420,3 +420,119 @@ fn no_accept_parks_arbitrary_execution() {
         );
     }
 }
+
+const RUN_RESTRICTED: &str = "pub(crate) fn run(f: fn()) {\n    f();\n}\n";
+const UNPUBLISHED: &str = "[package]\nname = \"a\"\nversion = \"0.1.0\"\npublish = false\n";
+const PUBLISHED: &str = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n";
+
+fn opaque(files: &[(&str, &str)]) -> Vec<String> {
+    naming(&bind_files(files, ""), "unbounded-effect/opaque-value")
+}
+
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
+#[test]
+fn a_parameter_is_decided_by_callers_in_other_files() {
+    let callers = "use crate::util::run;\nfn helper() {}\npub fn go() {\n    run(|| ());\n    run(helper);\n    crate::util::run(&|| ());\n}\n";
+    let m = opaque(&[
+        ("src/util.rs", RUN_RESTRICTED),
+        ("src/lib.rs", "mod util;\nmod user;\n"),
+        ("src/user.rs", callers),
+    ]);
+    assert!(m.is_empty(), "{m:?}");
+}
+
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
+#[test]
+fn a_pub_function_is_decided_only_in_an_unpublished_crate() {
+    let pub_run = "pub fn run(f: fn()) {\n    f();\n}\n";
+    let callers = "pub fn go() {\n    crate::util::run(|| ());\n}\n";
+    let files = |manifest| {
+        vec![
+            ("Cargo.toml", manifest),
+            ("src/util.rs", pub_run),
+            ("src/user.rs", callers),
+        ]
+    };
+    let m = opaque(&files(UNPUBLISHED));
+    assert!(m.is_empty(), "{m:?}");
+    let m = opaque(&files(PUBLISHED));
+    assert!(!m.is_empty(), "a published crate may have outside callers");
+}
+
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
+#[test]
+fn an_unproven_caller_in_another_file_leaves_the_parameter_opaque_value() {
+    let cases: [(&str, &str); 9] = [
+        (
+            "a forwarded parameter",
+            "pub fn go(g: fn()) {\n    crate::util::run(g);\n}\n",
+        ),
+        (
+            "a value reference",
+            "pub fn go() -> fn(fn()) {\n    crate::util::run\n}\n",
+        ),
+        (
+            "a fn-pointer table",
+            "pub fn go() {\n    let t: [fn(fn()); 1] = [crate::util::run];\n    t[0](|| ());\n}\n",
+        ),
+        (
+            "a macro-passed call",
+            "pub fn go() {\n    assert_eq!(crate::util::run(|| ()), ());\n}\n",
+        ),
+        (
+            "a renamed import",
+            "use crate::util::run as go;\npub fn d() {\n    go(|| ());\n}\n",
+        ),
+        (
+            "a struct field holding the callback",
+            "pub struct S { cb: fn() }\npub fn go(s: &S) {\n    crate::util::run(s.cb);\n}\n",
+        ),
+        (
+            "a boxed dyn callback",
+            "pub fn go(b: Box<dyn Fn()>) {\n    crate::util::run(&*b);\n}\n",
+        ),
+        (
+            "a returned callback",
+            "fn make() -> fn() { || () }\npub fn go() {\n    crate::util::run(make());\n}\n",
+        ),
+        (
+            "a trait method of that name",
+            "pub trait T { fn run(&self, f: fn()); }\npub struct S;\nimpl T for S { fn run(&self, _f: fn()) {} }\npub fn go(s: &S, g: fn()) {\n    s.run(g);\n    crate::util::run(g);\n}\n",
+        ),
+    ];
+    for (what, caller) in cases {
+        let m = opaque(&[
+            ("src/util.rs", RUN_RESTRICTED),
+            ("src/lib.rs", "mod util;\nmod user;\n"),
+            ("src/user.rs", caller),
+        ]);
+        assert!(!m.is_empty(), "{what}: stays opaque-value");
+    }
+}
+
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
+#[test]
+fn a_cfg_split_or_included_definition_leaves_the_parameter_opaque_value() {
+    let split = "#[cfg(unix)]\npub(crate) fn run(f: fn()) {\n    f();\n}\n#[cfg(not(unix))]\npub(crate) fn run(f: fn()) {\n    f();\n}\n";
+    let m = opaque(&[
+        ("src/util.rs", split),
+        (
+            "src/user.rs",
+            "pub fn go() {\n    crate::util::run(|| ());\n}\n",
+        ),
+    ]);
+    assert!(!m.is_empty(), "a cfg-split definition");
+    let m = opaque(&[
+        ("Cargo.toml", UNPUBLISHED),
+        ("src/util.rs", RUN_RESTRICTED),
+        (
+            "src/user.rs",
+            "pub fn go() {\n    crate::util::run(|| ());\n}\ninclude!(\"gen.rs\");\n",
+        ),
+    ]);
+    assert!(!m.is_empty(), "a crate that includes source");
+}

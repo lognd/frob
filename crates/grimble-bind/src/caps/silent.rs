@@ -203,6 +203,7 @@ fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
 pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let mut literals: BTreeMap<String, gob_symbols::LiteralFunctions> = BTreeMap::new();
+    let mut flow = super::arg_flow::ArgFlow::default();
     let mut added = 0usize;
     for e in cx
         .graph
@@ -225,6 +226,13 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         let escapes = |function: &str| below_names(cx, path, function);
         if decided.decides_in_crate(&name, line, &escapes) {
             tracing::debug!(file = path, line = ?e.line, name = %name, "function value is a literal: decided");
+            continue;
+        }
+        if code.language == "rust"
+            && let Some(site) = decided.param_site(&name, line)
+            && flow.decides(cx, path, &site)
+        {
+            tracing::debug!(file = path, line = ?e.line, name = %name, function = %site.function, "parameter decided by every caller in the tree");
             continue;
         }
         let unit = if cx.owners.units.contains_key(&e.from.to_string()) {

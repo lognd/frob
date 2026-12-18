@@ -157,6 +157,7 @@ use grimble_model::args::{ArgKind, Judgement, arg_kind, judge};
 use grimble_model::ast::EntityKind;
 use grimble_model::{PackDetectorKind, PackPin, pack_arg_kind};
 
+mod arg_flow;
 mod argdet;
 mod candidates;
 mod csopen;
