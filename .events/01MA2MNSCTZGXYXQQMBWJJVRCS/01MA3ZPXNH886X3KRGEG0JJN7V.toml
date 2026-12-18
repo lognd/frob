@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["[evidence] reviewer_agents is declared in the config schema and the shipped config lists independent-reviewer (commit 9aa69cc8c2)"]
+moved = []
+at = "2026-12-18T07:08:53Z"
+actor = "lognd"
+rev = 1
