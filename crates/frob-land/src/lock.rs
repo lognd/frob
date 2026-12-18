@@ -507,6 +507,24 @@ impl LandLock {
         self.shared.refresh_children();
     }
 
+    /// True when the current holder could be the land that settles `handle`: the lock is free (nobody
+    /// to wait for), the holder names the ticket or the land train, or no holder record is readable.
+    ///
+    /// A refused land uses this to decide whether queueing on the lock can change its answer.
+    // frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+    #[must_use]
+    pub fn holder_may_settle(common_dir: &Path, handle: &str) -> bool {
+        let Ok(status) = Self::status(common_dir, &SystemClock) else {
+            return true;
+        };
+        if !status.held {
+            return true;
+        }
+        status.record.is_none_or(|r| {
+            r.holder.contains(handle) || r.holder.contains("driving the land train")
+        })
+    }
+
     /// Read the lock's state without taking it: who holds it, at which stage, for how long.
     ///
     /// A free lock has no holder: a sidecar left behind by a crashed land names nobody, so `alive`,

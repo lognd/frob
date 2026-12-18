@@ -2278,6 +2278,87 @@ fn two_lands_back_to_back_from_one_primary_both_succeed_without_failure_warnings
     );
 }
 
+/// An unleased ticket (refused by the preconditions) and the options that wait up to two minutes on the lock.
+fn unleased_waiting(fx: &Fixture) -> (String, LandOptions) {
+    let mut req = NewTicket::new("Idle", TicketType::Task);
+    req.scope = vec!["docs/**".to_owned()];
+    req.acceptance = vec!["it works".to_owned()];
+    let idle = fx.ledger().new_ticket(req).expect("new");
+    let opts = LandOptions {
+        handle: Some(idle.handle.clone()),
+        wait_secs: 120,
+        ..LandOptions::default()
+    };
+    (idle.handle, opts)
+}
+
+// frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+// frob:tests crates/frob-land/src/land.rs::land
+#[test]
+fn a_refusal_returns_at_once_while_an_unrelated_land_holds_the_lock() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let (_, opts) = unleased_waiting(&fx);
+    let held = LandLock::acquire(
+        fx.repo().common_dir(),
+        Duration::ZERO,
+        "someone landing ~OTHER",
+    )
+    .expect("lock");
+    let started = std::time::Instant::now();
+    let err = land(
+        &fx.root,
+        &opts,
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("not leased");
+    assert_eq!(refusal(&err).code, "E-LAND-NOT-LEASED");
+    assert!(
+        started.elapsed() < Duration::from_secs(20),
+        "the refusal waited on the unrelated holder: {:?}",
+        started.elapsed()
+    );
+    drop(held);
+}
+
+// frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+// frob:tests crates/frob-land/src/land.rs::land
+#[test]
+fn a_refusal_still_queues_behind_a_land_of_the_same_ticket() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let (handle, opts) = unleased_waiting(&fx);
+    let held = LandLock::acquire(
+        fx.repo().common_dir(),
+        Duration::ZERO,
+        &format!("someone landing {handle}"),
+    )
+    .expect("lock");
+    let started = std::time::Instant::now();
+    let err = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(Duration::from_millis(1500));
+            drop(held);
+        });
+        land(
+            &fx.root,
+            &opts,
+            &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+        )
+        .expect_err("not leased")
+    });
+    assert_eq!(refusal(&err).code, "E-LAND-NOT-LEASED");
+    assert!(
+        started.elapsed() >= Duration::from_millis(1400),
+        "the refusal did not wait for the same-ticket holder: {:?}",
+        started.elapsed()
+    );
+}
+
 /// Land `s`, queueing on the land lock for up to two minutes instead of refusing.
 fn land_waiting(fx: &Fixture, s: &Started) -> Result<frob_land::LandOutcome, LandError> {
     let opts = LandOptions {

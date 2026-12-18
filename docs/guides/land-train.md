@@ -36,6 +36,12 @@ The gc jail no longer warns when it declines a path outside its roots (another d
 
 A second `frob land` for a ticket whose land is already waiting for the lock or running refuses with `E-LAND-ALREADY-WAITING`. The message names the holder's pid and start time. Wait for that process; do not retry. A registration whose process is gone is treated as stale and replaced.
 
+## Refusals do not wait on the lock
+
+`frob land` (and `frob land --train`'s enqueue) checks the ticket-local preconditions before it takes the land lock: the lease and worktree (`E-LAND-NOT-LEASED`, `E-LAND-WRONG-WORKTREE`), cleanliness (`E-LAND-DIRTY`), the evidence and done guards, dangling `frob:ticket` citations and the base-CI gate. `E-LAND-ALREADY-WAITING` is raised when the land registers, still before the lock. The merge, the check stages and so every `E-LAND-CHECK-RED` verdict run under the lock, because they judge the tree merged with the base tip; they are not run early, so none of them is skipped or repeated.
+
+A land that fails for a reason other than a busy lock used to queue on the lock once to see whether a racing land had closed the ticket meanwhile, so a plain refusal could arrive only after a long wait behind an unrelated land. It now queues only when the holder is a land naming the same ticket, the train driver, or has no readable holder record; behind any other holder it reports the refusal at once.
+
 ## Composition with `--override-base-ci`
 
 The override is recorded per queue entry at enqueue (`--override-base-ci --reason`), and the driver lands that member with the options it was enqueued with, not its own. When the member is closed, the reason is recorded once as a decision comment on the ticket. The override applies to that ticket only; it does not relax the gate for the other members of the batch.

@@ -1,0 +1,1 @@
+A refused `frob land` no longer queues on the land lock behind an unrelated land: it reports the refusal at once, and waits only when the holder is a land of the same ticket, the train driver or unreadable. (01MA5C1Y5MFENN7SRV9796GTPV)

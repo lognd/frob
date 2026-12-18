@@ -93,7 +93,7 @@ pub fn land(
     });
     match landed {
         Err(e) if !opts.dry_run => {
-            settled_by_a_racing_land(&probe, clock, id, &base, opts).ok_or(e)
+            settled_by_a_racing_land(&probe, clock, (id, &handle), &base, opts).ok_or(e)
         }
         other => other,
     }
@@ -108,7 +108,7 @@ pub fn land(
 fn settled_by_a_racing_land(
     repo: &Repo,
     clock: &Arc<dyn Clock>,
-    id: TicketId,
+    (id, handle): (TicketId, &str),
     base: &str,
     opts: &LandOptions,
 ) -> Option<LandOutcome> {
@@ -117,12 +117,16 @@ fn settled_by_a_racing_land(
     if view.summary.category != Category::Done {
         // The winner may still be mid-land (the close staged in the shared worktree, so a loser's
         // cleanliness check failed): queue on the land lock until it finishes, then judge again.
-        let held = LandLock::acquire(
-            repo.common_dir(),
-            Duration::from_secs(opts.wait_secs),
-            "settling a failed land",
-        )
-        .ok()?;
+        // frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+        // Queue only behind a holder that could be this ticket's winner (a land of this ticket, the
+        // train driver, or an unreadable holder); a refusal never waits out an unrelated land.
+        let wait = if LandLock::holder_may_settle(repo.common_dir(), handle) {
+            Duration::from_secs(opts.wait_secs)
+        } else {
+            tracing::info!(ticket = %id, "land refused; the land lock is held by an unrelated land, not waiting on it");
+            Duration::ZERO
+        };
+        let held = LandLock::acquire(repo.common_dir(), wait, "settling a failed land").ok()?;
         tracing::info!(ticket = %id, "land failed; re-reading the ledger once the land lock is free");
         view = site.ledger.show(id).ok()?;
         drop(held);

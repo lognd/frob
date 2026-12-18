@@ -149,3 +149,28 @@ fn a_worktree_style_common_dir_with_dotdots_survives_its_admin_dir_vanishing() {
     assert_eq!(status.record.expect("record").stage, "publish");
     assert!(LandLock::sidecar_path(&real).exists());
 }
+
+// frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+// frob:tests crates/frob-land/src/lock.rs::LandLock
+#[test]
+fn holder_may_settle_only_for_a_same_ticket_or_train_holder() {
+    let dir = tempfile::tempdir().expect("tmp");
+    assert!(LandLock::holder_may_settle(dir.path(), "~T"), "free lock");
+    let held = LandLock::acquire_with(dir.path(), Duration::ZERO, "a landing ~OTHER", &quick(0))
+        .expect("lock");
+    assert!(!LandLock::holder_may_settle(dir.path(), "~T"));
+    drop(held);
+    let same = LandLock::acquire_with(dir.path(), Duration::ZERO, "a landing ~T", &quick(0))
+        .expect("lock");
+    assert!(LandLock::holder_may_settle(dir.path(), "~T"));
+    drop(same);
+    let train = LandLock::acquire_with(
+        dir.path(),
+        Duration::ZERO,
+        "a driving the land train",
+        &quick(0),
+    )
+    .expect("lock");
+    assert!(LandLock::holder_may_settle(dir.path(), "~T"));
+    drop(train);
+}
