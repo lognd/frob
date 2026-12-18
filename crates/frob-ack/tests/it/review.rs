@@ -200,3 +200,33 @@ fn an_unknown_base_ref_is_an_error_and_a_broken_manifest_never_lowers_a_tier() {
     .unwrap();
     assert!(policy(fx.root(), None).is_err());
 }
+
+// frob:tests crates/frob-ack/src/review.rs::authorize
+#[test]
+fn frob_ack_refuses_the_shared_review_cases_with_the_codes_grimble_uses() {
+    // The same three inputs are in `grimble` tests/it/ack_grants.rs (`grimble_refuses_...`).
+    let fx = fixture(Some(LISTED));
+    let d = digest_of(&fx);
+    let ack = |who: &str, digest: &str, reason: &str| {
+        let o = opts(Some(who), Some(digest));
+        ack_with(
+            fx.root(),
+            &[TOPIC.to_owned()],
+            false,
+            Some(reason),
+            now(),
+            &o,
+        )
+        .unwrap_err()
+    };
+    let got = [
+        ack("nobody", &d, REASON),
+        ack("independent-reviewer", &d, "lgtm"),
+        ack("independent-reviewer", "not-the-digest", REASON),
+    ];
+    let codes: Vec<&str> = got.iter().map(code).collect();
+    assert_eq!(
+        codes,
+        ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON", "E-REVIEW-DIGEST"]
+    );
+}

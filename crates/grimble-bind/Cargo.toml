@@ -23,6 +23,7 @@ gob-lock = { version = "0.533.8", path = "../gob-lock" }
 gob-path = { version = "0.533.8", path = "../gob-path" }
 gob-pattern = { version = "0.533.8", path = "../gob-pattern" }
 gob-rules = { version = "0.533.8", path = "../gob-rules" }
+gob-review = { version = "0.533.8", path = "../gob-review" }
 gob-symbols = { version = "0.533.8", path = "../gob-symbols" }
 gob-ticket-standing = { version = "0.533.8", path = "../gob-ticket-standing" }
 gob-time = { version = "0.533.8", path = "../gob-time" }

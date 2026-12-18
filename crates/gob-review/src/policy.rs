@@ -1,0 +1,112 @@
+//! `frob.toml` at the base ref: the one place the reviewer list is read from.
+
+// frob:ticket 01MA5JVHJQ807ZJ4Y8KKPKAMBM
+
+use std::path::Path;
+
+use gob_git::Repo;
+
+/// The branch a repository's base is taken to be when `[check] base` does not say.
+const DEFAULT_BASE: &str = "main";
+
+/// `frob.toml` as committed at a base ref.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaseFile {
+    /// The ref it was read from (`origin/main`, `main`, or the explicit one).
+    pub git_ref: String,
+    /// The file's text; `None` when the base ref has no `frob.toml` (or it is not UTF-8).
+    pub text: Option<String>,
+}
+
+/// The reviewer list that applies, and where it came from.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Reviewers {
+    /// `[evidence] reviewer_agents` at the base ref; empty when it cannot be read.
+    pub names: Vec<String>,
+    /// The ref it was read from; `None` when none resolved.
+    pub base_ref: Option<String>,
+}
+
+fn string_list(text: &str, table: &str, key: &str) -> Option<Vec<String>> {
+    text.parse::<toml::Table>()
+        .ok()?
+        .get(table)?
+        .get(key)?
+        .as_array()?
+        .iter()
+        .map(|v| v.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// `[evidence] reviewer_agents` of a `frob.toml` text. Empty when absent or when any element is not a string.
+#[must_use]
+pub fn reviewers_in(text: &str) -> Vec<String> {
+    string_list(text, "evidence", "reviewer_agents").unwrap_or_default()
+}
+
+/// The base branch: `explicit`, else `[check] base` of `head_text` (the working tree's `frob.toml`), else `main`.
+#[must_use]
+pub fn base_name(head_text: &str, explicit: Option<&str>) -> String {
+    explicit
+        .map(str::to_owned)
+        .or_else(|| {
+            head_text
+                .parse::<toml::Table>()
+                .ok()?
+                .get("check")?
+                .get("base")?
+                .as_str()
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| DEFAULT_BASE.to_owned())
+}
+
+/// `frob.toml` at the first of `origin/<base>` and `<base>` that resolves (only `<base>` when `explicit`).
+///
+/// `Ok(None)` when nothing resolves and the base was not explicit: the caller falls back to its
+/// built-in, strictest setting.
+///
+/// # Errors
+///
+/// A message when an explicit base does not resolve or there is no repository to resolve it in.
+pub fn read_base(root: &Path, base: &str, explicit: bool) -> Result<Option<BaseFile>, String> {
+    let repo = match Repo::discover(root) {
+        Ok(repo) => repo,
+        Err(_) if explicit => return Err("--base-ref needs a git repository".to_owned()),
+        Err(_) => return Ok(None),
+    };
+    let candidates = if explicit {
+        vec![base.to_owned()]
+    } else {
+        vec![format!("origin/{base}"), base.to_owned()]
+    };
+    for cand in candidates {
+        if repo.rev_parse(&cand).is_err() {
+            continue;
+        }
+        let blob = repo.read_blob_at(&cand, "frob.toml").ok().flatten();
+        return Ok(Some(BaseFile {
+            git_ref: cand,
+            text: blob.and_then(|b| String::from_utf8(b).ok()),
+        }));
+    }
+    if explicit {
+        return Err(format!("--base-ref `{base}` does not resolve to a commit"));
+    }
+    Ok(None)
+}
+
+/// The reviewer list of the repository at `root`, read at the base ref named by the working tree's
+/// `[check] base` (default `main`). Nobody is listed when no base resolves.
+#[must_use]
+pub fn reviewers_at_base(root: &Path) -> Reviewers {
+    let head = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
+    if let Ok(Some(base)) = read_base(root, &base_name(&head, None), false) {
+        return Reviewers {
+            names: base.text.as_deref().map(reviewers_in).unwrap_or_default(),
+            base_ref: Some(base.git_ref),
+        };
+    }
+    tracing::warn!("no base ref resolved; no reviewer agent is listed");
+    Reviewers::default()
+}

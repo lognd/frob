@@ -23,7 +23,6 @@ path = "src/main.rs"
 [dependencies]
 blake3 = "1"
 clap = { version = "4", features = ["derive"] }
-gob-exec = { version = "0.533.8", path = "../gob-exec" }
 gob-time = { version = "0.533.8", path = "../gob-time" }
 gob-check = { version = "0.533.8", path = "../gob-check" }
 gob-diagnostics = { version = "0.533.8", path = "../gob-diagnostics" }
@@ -40,6 +39,7 @@ gob-trust = { version = "0.533.8", path = "../gob-trust" }
 gob-plan = { version = "0.533.8", path = "../gob-plan" }
 gob-path = { version = "0.533.8", path = "../gob-path" }
 gob-frameworks = { version = "0.533.8", path = "../gob-frameworks" }
+gob-review = { version = "0.533.8", path = "../gob-review" }
 gob-symbols ={ version = "0.533.8", path = "../gob-symbols" }
 gob-walk = { version = "0.533.8", path = "../gob-walk" }
 grimble-bind = { version = "0.533.8", path = "../grimble-bind" }

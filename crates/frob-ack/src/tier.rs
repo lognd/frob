@@ -15,17 +15,12 @@ use std::path::Path;
 use gob_config::{
     ConfigDocument, DriftClassPolicy, DriftConfig, DriftSeverity, DriftTier, drift_table_key,
 };
-use gob_git::Repo;
 use gob_lock::LockEntry;
 
 use crate::error::AckError;
 use crate::pins::is_topic_path;
 
-/// The prefix of a reviewer-agent principal in a lock row.
-pub const AGENT_PREFIX: &str = "agent:";
-
-/// The branch a repository's base is taken to be when `[check] base` does not say.
-const DEFAULT_BASE: &str = "main";
+pub use gob_lock::AGENT_PREFIX;
 
 /// The drift class a lock key belongs to: a tutorial topic file, else a symbol bound to a doc.
 #[must_use]
@@ -100,17 +95,6 @@ fn parse_config(text: &str, label: &str) -> Result<DriftConfig, String> {
         .map_err(|e| e.to_string())
 }
 
-fn str_list(doc: &ConfigDocument, key: &str) -> Vec<String> {
-    doc.raw(key)
-        .and_then(gob_config::toml::Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 /// The text of the working tree's `frob.toml`; empty when there is none.
 fn head_text(root: &Path) -> Result<String, AckError> {
     match gob_symbols::read_manifest(&root.join("frob.toml")) {
@@ -118,32 +102,6 @@ fn head_text(root: &Path) -> Result<String, AckError> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
         Err(e) => Err(AckError::Config(format!("cannot read frob.toml: {e}"))),
     }
-}
-
-/// The base-side setting: the blob at the first of `origin/<base>` and `<base>` that resolves.
-fn base_side(
-    repo: &Repo,
-    base: &str,
-    explicit: bool,
-) -> Result<Option<(String, Option<String>)>, AckError> {
-    let candidates = if explicit {
-        vec![base.to_owned()]
-    } else {
-        vec![format!("origin/{base}"), base.to_owned()]
-    };
-    for cand in candidates {
-        if repo.rev_parse(&cand).is_err() {
-            continue;
-        }
-        let blob = repo.read_blob_at(&cand, "frob.toml").ok().flatten();
-        return Ok(Some((cand, blob.and_then(|b| String::from_utf8(b).ok()))));
-    }
-    if explicit {
-        return Err(AckError::Config(format!(
-            "--base-ref `{base}` does not resolve to a commit"
-        )));
-    }
-    Ok(None)
 }
 
 /// The policy that applies to an ack in the repository at `root`.
@@ -155,28 +113,19 @@ fn base_side(
 ///
 /// [`AckError::Config`] when the working tree's `frob.toml` cannot be read or its `[drift.*]`
 /// tables are invalid (a broken file can never lower a tier), or an explicit base ref is unknown.
+// frob:ticket 01MA5JVHJQ807ZJ4Y8KKPKAMBM
 pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
     let text = head_text(root)?;
     let head = parse_config(&text, "frob.toml")
         .map_err(|e| AckError::Config(format!("frob.toml `[drift.*]`: {e}")))?;
     let doc = ConfigDocument::parse(&text, Path::new("frob.toml"))
         .map_err(|e| AckError::Config(e.to_string()))?;
-    let base_name = base_ref
-        .map(str::to_owned)
-        .or_else(|| doc.raw("check.base")?.as_str().map(str::to_owned))
-        .unwrap_or_else(|| DEFAULT_BASE.to_owned());
-    let resolved = match Repo::discover(root) {
-        Ok(repo) => base_side(&repo, &base_name, base_ref.is_some())?,
-        Err(_) if base_ref.is_some() => {
-            return Err(AckError::Config(
-                "--base-ref needs a git repository".to_owned(),
-            ));
-        }
-        Err(_) => None,
-    };
+    let base_name = gob_review::base_name(&text, base_ref);
+    let resolved =
+        gob_review::read_base(root, &base_name, base_ref.is_some()).map_err(AckError::Config)?;
     let mut base_set: Vec<&'static str> = Vec::new();
-    let (base_cfg, reviewer_agents, used) = if let Some((name, blob)) = resolved {
-        let blob = blob.unwrap_or_default();
+    let (base_cfg, reviewer_agents, used) = if let Some(base) = resolved {
+        let (name, blob) = (base.git_ref, base.text.unwrap_or_default());
         if let Ok(d) = ConfigDocument::parse(&blob, Path::new("frob.toml")) {
             base_set = gob_config::DRIFT_CLASSES
                 .into_iter()
@@ -187,10 +136,7 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
             tracing::warn!(%e, base = %name, "base ref `[drift.*]` invalid; built-in tiers apply");
             DriftConfig::default()
         });
-        let reviewers = ConfigDocument::parse(&blob, Path::new("frob.toml"))
-            .map(|d| str_list(&d, "evidence.reviewer_agents"))
-            .unwrap_or_default();
-        (cfg, reviewers, Some(name))
+        (cfg, gob_review::reviewers_in(&blob), Some(name))
     } else {
         tracing::warn!(base = %base_name, "no base ref resolved; built-in drift tiers and no reviewers apply");
         (DriftConfig::default(), Vec::new(), None)

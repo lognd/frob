@@ -10,7 +10,7 @@
 //! says `approve`. Anything else is void, rejected or escalated. Nothing here writes an approval
 //! row; that is the runner (slice A3).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -391,5 +391,335 @@ impl Reviewer for ScriptedReviewer {
     fn review(&self, rendered_packet: &str) -> String {
         self.seen.borrow_mut().push(rendered_packet.to_owned());
         self.reply.clone()
+    }
+}
+
+// ---- the shared independence check (slice A3a-1, docs/design/grimble/independent-approval.md 12.2) ----
+
+/// The prefix of a reviewer-agent principal in a lock row or grant.
+pub const AGENT_PREFIX: &str = "agent:";
+
+/// Words that carry no review: a reason made only of these (or with fewer than three others) is a stock phrase.
+const STOCK_WORDS: &[&str] = &[
+    "lgtm",
+    "ok",
+    "okay",
+    "approved",
+    "approve",
+    "approving",
+    "reviewed",
+    "review",
+    "ack",
+    "acknowledged",
+    "looks",
+    "good",
+    "great",
+    "fine",
+    "to",
+    "me",
+    "verified",
+    "checked",
+    "done",
+    "and",
+    "it",
+    "i",
+    "the",
+    "a",
+    "this",
+    "all",
+    "no",
+    "issues",
+    "concerns",
+    "test",
+    "yes",
+    "please",
+    "thanks",
+    "ship",
+    "is",
+    "are",
+    "was",
+    "have",
+    "has",
+    "as",
+];
+
+/// Trailer keys that name a party that produced the change.
+const AUTHOR_TRAILERS: &[&str] = &[
+    "co-authored-by",
+    "authored-by",
+    "author",
+    "agent",
+    "builder",
+    "generated-by",
+    "signed-off-by",
+];
+
+/// A refusal of the independence check: a stable code, what is wrong and how to fix it. Each
+/// product maps it onto its own error type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewRefusal {
+    /// `E-REVIEW-REASON`, `-NOT-LISTED`, `-DIGEST`, `-AUTHOR-UNKNOWN` or `-SELF`.
+    pub code: &'static str,
+    /// What is wrong.
+    pub message: String,
+    /// What to do about it.
+    pub remedy: String,
+}
+
+impl ReviewRefusal {
+    /// A refusal with `code`.
+    #[must_use]
+    pub fn new(code: &'static str, message: impl Into<String>, remedy: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            remedy: remedy.into(),
+        }
+    }
+
+    /// `E-REVIEW-AUTHOR-UNKNOWN`: the author of the change cannot be established.
+    #[must_use]
+    pub fn author_unknown(why: impl Into<String>) -> Self {
+        Self::new(
+            "E-REVIEW-AUTHOR-UNKNOWN",
+            why,
+            "commit the files under review, then rerun; an author that git cannot show is treated as the reviewer",
+        )
+    }
+}
+
+/// What a reviewer must satisfy before its name goes on a row.
+#[derive(Debug, Clone, Copy)]
+pub struct ReviewCheck<'a> {
+    /// The name the reviewer gave itself.
+    pub name: &'a str,
+    /// Its reason.
+    pub reason: Option<&'a str>,
+    /// The listed reviewer names (read at the base ref).
+    pub listed: &'a [String],
+    /// The ref the list was read from; `None` when none resolved.
+    pub base_ref: Option<&'a str>,
+    /// The digest the reviewer quoted.
+    pub quoted: Option<&'a str>,
+    /// The digest it had to quote.
+    pub expected: &'a str,
+    /// What the digest covers, for the message (`review packet`, `pending grants`).
+    pub noun: &'a str,
+    /// Words beyond the stock list that carry no review in this class (`grant`).
+    pub extra_stock: &'a [&'a str],
+}
+
+/// `E-REVIEW-REASON` unless `reason` is long enough and not made of stock phrases.
+///
+/// # Errors
+///
+/// The refusal.
+pub fn check_reason(reason: Option<&str>, extra_stock: &[&str]) -> Result<(), ReviewRefusal> {
+    let text = reason.unwrap_or_default();
+    let substantive = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .filter(|w| !STOCK_WORDS.contains(&w.as_str()) && !extra_stock.contains(&w.as_str()))
+        .count();
+    if text.trim().chars().count() < 20 || substantive < 3 {
+        return Err(ReviewRefusal::new(
+            "E-REVIEW-REASON",
+            "a reviewed approval needs a reason that says what was checked (at least 20 characters and three words that are not stock phrases such as \"lgtm\")",
+            "rerun with --reason naming what you read and why the new text is right",
+        ));
+    }
+    Ok(())
+}
+
+/// `E-REVIEW-NOT-LISTED` unless the name is well formed and in the list.
+///
+/// # Errors
+///
+/// The refusal.
+pub fn check_listed(c: &ReviewCheck<'_>) -> Result<(), ReviewRefusal> {
+    let name = c.name.trim();
+    let well_formed = !name.is_empty()
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'));
+    if well_formed && c.listed.iter().any(|n| n == name) {
+        return Ok(());
+    }
+    Err(ReviewRefusal::new(
+        "E-REVIEW-NOT-LISTED",
+        format!(
+            "`{name}` is not a listed reviewer agent; `[evidence] reviewer_agents` of frob.toml at {} lists {}",
+            c.base_ref.unwrap_or("(no base ref resolved)"),
+            if c.listed.is_empty() {
+                "nobody".to_owned()
+            } else {
+                c.listed.join(", ")
+            }
+        ),
+        "the owner must land the reviewer's name under [evidence] reviewer_agents in frob.toml on the base branch; a branch cannot list its own reviewer",
+    ))
+}
+
+/// The principal (`agent:NAME`) to record for a reviewer that passes every check, or the first
+/// refusal. The author set is read last (it needs git), by `authors`.
+///
+/// # Errors
+///
+/// `E-REVIEW-REASON`, `-NOT-LISTED`, `-DIGEST`, what `authors` returns, or `-SELF`.
+pub fn authorize(
+    c: &ReviewCheck<'_>,
+    authors: impl FnOnce() -> Result<BTreeSet<String>, ReviewRefusal>,
+) -> Result<String, ReviewRefusal> {
+    check_reason(c.reason, c.extra_stock)?;
+    check_listed(c)?;
+    let name = c.name.trim();
+    if c.quoted != Some(c.expected) {
+        return Err(ReviewRefusal::new(
+            "E-REVIEW-DIGEST",
+            format!(
+                "--reviewed-digest {} does not match the {} (digest {})",
+                c.quoted.unwrap_or("(none)"),
+                c.noun,
+                c.expected
+            ),
+            "read the packet with --dry-run, then pass the digest it prints as --reviewed-digest",
+        ));
+    }
+    if authors()?.contains(&name.to_lowercase()) {
+        return Err(ReviewRefusal::new(
+            "E-REVIEW-SELF",
+            format!(
+                "`{name}` authored or committed the files under review, or is the identity running this command, and cannot review them"
+            ),
+            "ask a reviewer agent that did not write this change",
+        ));
+    }
+    Ok(format!("{AGENT_PREFIX}{name}"))
+}
+
+/// The lowercase identifiers a git identity answers to: its name, its address and the part before the `@`.
+pub fn identity_tokens(name: &str, email: &str, out: &mut BTreeSet<String>) {
+    for t in [name, email, email.split('@').next().unwrap_or_default()] {
+        let t = t.trim().to_lowercase();
+        if !t.is_empty() {
+            out.insert(t);
+        }
+    }
+}
+
+/// The identifiers named by the author trailers (`Co-Authored-By` and the like) of a commit message.
+pub fn trailer_tokens(body: &str, out: &mut BTreeSet<String>) {
+    for line in body.lines() {
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
+        if !AUTHOR_TRAILERS.contains(&key.trim().to_lowercase().as_str()) {
+            continue;
+        }
+        let (name, email) = value
+            .split_once('<')
+            .map_or((value, ""), |(n, e)| (n, e.trim_end_matches('>')));
+        identity_tokens(name, email, out);
+        let whole = value.trim().to_lowercase();
+        if !whole.is_empty() {
+            out.insert(whole);
+        }
+    }
+}
+
+#[cfg(test)]
+mod authorize_tests {
+    use super::*;
+
+    fn check<'a>(
+        listed: &'a [String],
+        reason: &'a str,
+        quoted: Option<&'a str>,
+    ) -> ReviewCheck<'a> {
+        ReviewCheck {
+            name: "rev-a",
+            reason: Some(reason),
+            listed,
+            base_ref: Some("main"),
+            quoted,
+            expected: "d1",
+            noun: "review packet",
+            extra_stock: &[],
+        }
+    }
+
+    const GOOD: &str = "the loader in parse.rs reads only the narrowest path";
+
+    fn code(r: Result<String, ReviewRefusal>) -> &'static str {
+        r.map_or_else(|e| e.code, |_| "ok")
+    }
+
+    // frob:tests crates/gob-lock/src/review.rs::authorize
+    #[test]
+    fn each_refusal_has_its_code_and_a_clean_review_is_recorded() {
+        let listed = vec!["rev-a".to_owned()];
+        let nobody = || Ok(BTreeSet::new());
+        let ok = authorize(&check(&listed, GOOD, Some("d1")), nobody).unwrap();
+        assert_eq!(ok, "agent:rev-a");
+        assert_eq!(
+            code(authorize(&check(&listed, "lgtm", Some("d1")), nobody)),
+            "E-REVIEW-REASON"
+        );
+        assert_eq!(
+            code(authorize(&check(&[], GOOD, Some("d1")), nobody)),
+            "E-REVIEW-NOT-LISTED"
+        );
+        let mut c = check(&listed, GOOD, Some("d1"));
+        c.name = "bad name";
+        assert_eq!(code(authorize(&c, nobody)), "E-REVIEW-NOT-LISTED");
+        assert_eq!(
+            code(authorize(&check(&listed, GOOD, Some("x")), nobody)),
+            "E-REVIEW-DIGEST"
+        );
+        assert_eq!(
+            code(authorize(&check(&listed, GOOD, None), nobody)),
+            "E-REVIEW-DIGEST"
+        );
+        let me = || Ok(BTreeSet::from(["rev-a".to_owned()]));
+        assert_eq!(
+            code(authorize(&check(&listed, GOOD, Some("d1")), me)),
+            "E-REVIEW-SELF"
+        );
+        let unknown = || Err(ReviewRefusal::author_unknown("x"));
+        assert_eq!(
+            code(authorize(&check(&listed, GOOD, Some("d1")), unknown)),
+            "E-REVIEW-AUTHOR-UNKNOWN"
+        );
+    }
+
+    // frob:tests crates/gob-lock/src/review.rs::check_reason
+    #[test]
+    fn stock_and_short_reasons_are_refused_and_extra_stock_words_do_not_count() {
+        for r in [
+            "",
+            "lgtm",
+            "looks good to me",
+            "reviewed and approved",
+            "ok ok ok ok ok ok ok",
+        ] {
+            assert!(check_reason(Some(r), &[]).is_err(), "{r}");
+        }
+        assert!(check_reason(None, &[]).is_err());
+        assert!(check_reason(Some("approved the grants"), &["grant", "grants"]).is_err());
+        assert!(check_reason(Some("checked grants foo bar baz qux"), &["grants"]).is_ok());
+        assert!(check_reason(Some("checked grants foo bar"), &["grants"]).is_err());
+    }
+
+    // frob:tests crates/gob-lock/src/review.rs::trailer_tokens
+    #[test]
+    fn a_co_author_trailer_names_an_author() {
+        let mut out = BTreeSet::new();
+        trailer_tokens(
+            "subject\n\nCo-Authored-By: Builder-7 <b7@x.io>\nReviewed-by: Rev <r@x>",
+            &mut out,
+        );
+        assert!(out.contains("builder-7") && out.contains("b7"));
+        assert!(!out.contains("rev"));
     }
 }

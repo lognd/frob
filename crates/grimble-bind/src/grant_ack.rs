@@ -72,7 +72,7 @@ pub struct Approval {
 }
 
 /// The attester prefix of a reviewer agent's row (`agent:NAME`).
-pub const AGENT_PREFIX: &str = "agent:";
+pub use gob_lock::AGENT_PREFIX;
 
 impl Approval {
     /// The canonical subject of this grant or exception as an `[[approval]]` subject:
@@ -287,20 +287,13 @@ pub fn attesters(root: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-// frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
-/// `[evidence] reviewer_agents` of the `frob.toml` committed at `HEAD` of the repository at `root`: the
-/// reviewer agent names the owner has listed. Read from the commit, not the working tree, so an
-/// uncommitted edit cannot list a name; empty (nobody may approve as an agent) when `root` is not
-/// a repository, has no commit or no such key.
+// frob:ticket 01MA5JVHJQ807ZJ4Y8KKPKAMBM
+/// `[evidence] reviewer_agents` of the `frob.toml` committed at the **base ref** (`[check] base`,
+/// default `main`) of the repository at `root`: the reviewer agent names the owner has listed. Read
+/// from the base, not the working tree or `HEAD`, so a branch cannot list its own reviewer; empty
+/// (nobody may approve as an agent) when `root` is not a repository, no base resolves or no such key.
 pub fn reviewer_agents(root: &Path) -> Vec<String> {
-    gob_git::Repo::discover(root)
-        .and_then(|r| r.read_blob_at("HEAD", "frob.toml"))
-        .ok()
-        .flatten()
-        .and_then(|b| String::from_utf8(b).ok())
-        .and_then(|t| t.parse::<toml::Table>().ok())
-        .and_then(|t| str_list(t.get("evidence")?.get("reviewer_agents")))
-        .unwrap_or_default()
+    gob_review::reviewers_at_base(root).names
 }
 
 // frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G

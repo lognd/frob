@@ -370,7 +370,7 @@ fn a_digest_of_an_earlier_state_is_refused_after_the_grants_change() {
     assert!(code(&err).contains("E-REVIEW-DIGEST"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::check_reason
+// frob:tests crates/gob-lock/src/review.rs::check_reason
 #[test]
 fn a_stock_or_empty_reason_is_refused() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
@@ -393,7 +393,7 @@ fn the_author_cannot_review_its_own_change() {
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authors_of
+// frob:tests crates/gob-review/src/authors.rs::authors_of
 #[test]
 fn a_co_author_trailer_makes_the_reviewer_an_author() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
@@ -413,7 +413,7 @@ fn a_co_author_trailer_makes_the_reviewer_an_author() {
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authors_of
+// frob:tests crates/gob-review/src/authors.rs::authors_of
 #[test]
 fn the_session_identity_cannot_review_what_it_runs_against() {
     let dir = agent_repo("Builder", "builder@example.com", &["Session"]);
@@ -423,7 +423,7 @@ fn the_session_identity_cannot_review_what_it_runs_against() {
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authors_of
+// frob:tests crates/gob-review/src/authors.rs::authors_of
 #[test]
 fn uncommitted_grant_sources_fail_closed() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
@@ -434,7 +434,7 @@ fn uncommitted_grant_sources_fail_closed() {
     assert!(code(&err).contains("E-REVIEW-AUTHOR-UNKNOWN"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authors_of
+// frob:tests crates/gob-review/src/authors.rs::authors_of
 #[test]
 fn a_directory_that_is_not_a_repository_cannot_name_an_author() {
     let dir = tempfile::tempdir().unwrap();
@@ -498,4 +498,50 @@ fn the_cli_refuses_an_agent_without_a_listed_name() {
     );
     assert_ne!(output.status.code(), Some(0), "{text}");
     assert!(text.contains("E-REVIEW-NOT-LISTED"), "{text}");
+}
+
+// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+#[test]
+fn a_reviewer_listed_only_by_a_branch_commit_is_refused() {
+    let dir = agent_repo("Builder", "builder@example.com", &[]);
+    let d = dir.path();
+    git(d, &["switch", "-q", "-c", "feat"]);
+    write(
+        d,
+        "frob.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n[evidence]\nattesters = [\"me@example.com\"]\nreviewer_agents = [\"rev-a\"]\n",
+    );
+    git(d, &["commit", "-q", "-am", "list my own reviewer"]);
+    let digest = digest_of(d);
+    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    assert!(code(&err).contains("E-REVIEW-NOT-LISTED"), "{}", code(&err));
+}
+
+// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+#[test]
+fn grimble_refuses_the_shared_review_cases_with_the_codes_frob_ack_uses() {
+    // The same four inputs are in `frob-ack` tests/it/review.rs (`frob_ack_refuses_...`).
+    let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
+    let d = dir.path();
+    let digest = digest_of(d);
+    let cases = [
+        (review("nobody", &digest), GOOD_REASON),
+        (review("rev-a", &digest), "lgtm"),
+        (review("rev-a", "not-the-digest"), GOOD_REASON),
+    ];
+    let got: Vec<String> = cases
+        .iter()
+        .map(|(a, r)| {
+            let e = run_agent(d, a, r).unwrap_err().to_string();
+            e.split_whitespace()
+                .find(|w| w.starts_with("E-REVIEW-"))
+                .unwrap_or("?")
+                .trim_end_matches(':')
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(
+        got,
+        ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON", "E-REVIEW-DIGEST"]
+    );
 }
