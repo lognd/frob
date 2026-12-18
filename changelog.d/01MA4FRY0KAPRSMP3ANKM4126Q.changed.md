@@ -1,0 +1,1 @@
+The model no longer assigns the product files `crates/gob-term/src/caps.rs` and `palette.rs` to `repo_support` (they belong to `gob`, which now carries their `env.read` grant), clearing SYS013 for the presenter and render imports; `gob-dev` names the grimble and crunk rule lists and CLIs through `use` imports so the `gob_tools` flows to them are earned (FLOW006).

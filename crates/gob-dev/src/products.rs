@@ -8,22 +8,26 @@
 
 use std::sync::OnceLock;
 
+use crunk::cli as crunk_cli;
+use crunk_check::product_rules::RULE_INDEXES as CRUNK_RULE_INDEXES;
 use gob_rules::RuleIndex;
+use grimble::cli as grimble_cli;
+use grimble_check::product_rules::RULE_INDEXES as GRIMBLE_RULE_INDEXES;
 
 /// One product's name and the rule indexes of the crates it lists in `product_rules!`.
 pub type ProductRules = (&'static str, &'static [&'static RuleIndex]);
 
 /// The products this crate names itself, in generation order after frob.
 pub const OTHER_PRODUCTS: &[ProductRules] = &[
-    ("grimble", grimble_check::product_rules::RULE_INDEXES),
-    ("crunk", crunk_check::product_rules::RULE_INDEXES),
+    ("grimble", GRIMBLE_RULE_INDEXES),
+    ("crunk", CRUNK_RULE_INDEXES),
 ];
 
 /// A product's command-line root, built by the generator so the product's crate is linked for real.
 pub type ProductCli = (&'static str, fn() -> gob_cli::Cli);
 
 /// The command roots of the products this crate names itself.
-pub const OTHER_CLIS: &[ProductCli] = &[("grimble", grimble::cli), ("crunk", crunk::cli)];
+pub const OTHER_CLIS: &[ProductCli] = &[("grimble", grimble_cli), ("crunk", crunk_cli)];
 
 /// What the frob side hands the generator: its rule indexes and its issue-projection schema.
 #[derive(Clone, Copy)]

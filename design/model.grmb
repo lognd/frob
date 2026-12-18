@@ -83,6 +83,7 @@ node gob : trusted {
   clearance Internal;
   owns "crates/gob-*/**";
   surface "crates/gob-*/src/**";
+  may env.read at "crates/gob-term/src/caps.rs" because="terminal capability detection reads the NO_COLOR, CLICOLOR_FORCE, FORCE_COLOR, TERM, CI, COLUMNS and FROB_ASCII variables into an injected snapshot";
 }
 
 /// The design goblin.
@@ -124,8 +125,6 @@ node repo_support : trusted {
   owns ".config/**";
   owns ".github/**";
   owns "changelog.d/**";
-  owns "crates/gob-term/src/caps.rs";
-  owns "crates/gob-term/src/palette.rs";
   owns "design/**";
   owns "docs/**";
   owns "fuzz/**";
