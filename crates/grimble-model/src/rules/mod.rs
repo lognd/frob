@@ -121,6 +121,8 @@ pub mod plan044;
 pub mod sys015;
 /// Rule `SYS016`.
 pub mod sys016;
+/// Rule `SYS017`.
+pub mod sys017;
 /// Rule `UNIT001`.
 pub mod unit001;
 /// Rule `UNIT002`.
@@ -203,6 +205,7 @@ gob_rules::rule_set! {
     plan044 Plan044 Repo,
     sys015 Sys015 Repo,
     sys016 Sys016 Repo,
+    sys017 Sys017 Repo,
     unit001 Unit001 Repo,
     unit002 Unit002 Repo,
     unit003 Unit003 Repo,

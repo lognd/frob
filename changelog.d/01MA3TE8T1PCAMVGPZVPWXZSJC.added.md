@@ -1,0 +1,1 @@
+Hops between steps in two nodes now exercise the flow they name with `via FLOW` or the only flow that carries their data, and SYS017 `hop-flow-ambiguous` reports a hop that several flows fit with none named; a flow no hop exercises is SYS016 even when a parallel flow is. (~PWXZSJC, 01MA3TE8T1PCAMVGPZVPWXZSJC)

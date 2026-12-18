@@ -2369,6 +2369,8 @@ fn cycle(
 struct StepUse {
     step: String,
     span: Span,
+    /// The `via FLOW` written after this use, naming the flow of the hop into it.
+    via: Option<RefPath>,
 }
 
 /// A flow declared in the model, with its resolved endpoint nodes.
@@ -2389,8 +2391,11 @@ struct UsePair {
     b: StepUse,
     na: Option<String>,
     nb: Option<String>,
+    /// The flow the hop names with `via`, resolved to its full name.
+    via: Option<String>,
 }
 
+// frob:ticket 01MA3TE8T1PCAMVGPZVPWXZSJC
 /// Collects the `(predecessor, successor)` step-use pairs of `chain` and its arms (`Succ`, 13.5).
 ///
 /// An `include` breaks the sequence: the included scenario's entry and exit are not tracked.
@@ -2401,11 +2406,16 @@ fn succ_pairs(
     mut prev: Option<StepUse>,
     out: &mut Vec<(StepUse, StepUse)>,
 ) {
-    let mut visit = |e: &Elem, prev: &mut Option<StepUse>| {
+    let mut visit = |e: &Elem, at: usize, prev: &mut Option<StepUse>| {
         let cur = match e {
             Elem::Step(p) => find(&t.steps, ctx, p).map(|(k, _)| StepUse {
                 step: k.clone(),
                 span: p.span,
+                via: chain
+                    .vias
+                    .iter()
+                    .find(|(i, _)| *i == at)
+                    .map(|(_, v)| v.clone()),
             }),
             Elem::Include(_) => None,
         };
@@ -2414,13 +2424,14 @@ fn succ_pairs(
         }
         *prev = cur;
     };
-    for (e, _) in &chain.links {
-        visit(e, &mut prev);
+    for (i, (e, _)) in chain.links.iter().enumerate() {
+        visit(e, i, &mut prev);
     }
+    let tail_at = chain.links.len();
     match &chain.tail {
-        Tail::Open(e) => visit(e, &mut prev),
+        Tail::Open(e) => visit(e, tail_at, &mut prev),
         Tail::Match { elem, arms } => {
-            visit(elem, &mut prev);
+            visit(elem, tail_at, &mut prev);
             for a in arms {
                 succ_pairs(t, ctx, &a.chain, prev.clone(), out);
             }
@@ -2453,6 +2464,7 @@ fn emit_unchecked_pairs(t: &mut Tables<'_>, unchecked: Unchecked) {
 }
 
 // frob:ticket 01M6CKH5T88K0H44GH91F0PXRG
+// frob:ticket 01MA3TE8T1PCAMVGPZVPWXZSJC
 /// SYS015 and SYS016 (grmb-spec 13.5): behaviour implies a declared data flow.
 ///
 /// A node is known only from an impl `in node` or an actor `in node`; an owner derived from
@@ -2514,26 +2526,63 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
         for (a, b) in found {
             let na = use_node(t, &nodes, key, &a.step);
             let nb = use_node(t, &nodes, key, &b.step);
+            let via = b
+                .via
+                .as_ref()
+                .and_then(|v| find(&t.flows, &sr.rec.ctx, v).map(|(k, _)| k.clone()));
             pairs.push(UsePair {
                 rec: sr.rec.clone(),
                 a,
                 b,
                 na,
                 nb,
+                via,
             });
         }
     }
-    let mut exercised: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut exercised: BTreeSet<String> = BTreeSet::new();
     let mut seen: BTreeSet<(String, Span)> = BTreeSet::new();
     let mut unchecked: Unchecked = BTreeMap::new();
-    for UsePair { rec, a, b, na, nb } in &pairs {
+    for UsePair {
+        rec,
+        a,
+        b,
+        na,
+        nb,
+        via,
+    } in &pairs
+    {
         match (na, nb) {
             (Some(x), Some(y)) if x != y => {
-                exercised.insert((x.clone(), y.clone()));
-                if !flows
+                // The flows that carry data from `x` to `y`: a hop exercises the one it names with
+                // `via`, else the only one; several and none named is SYS017 (language-v2 L7).
+                let fits: Vec<&DeclaredFlow> = flows
                     .iter()
-                    .any(|f| f.data.iter().any(|(a, b)| a == x && b == y))
-                {
+                    .filter(|f| f.data.iter().any(|(a, b)| a == x && b == y))
+                    .collect();
+                if let Some(v) = via.as_ref().filter(|v| fits.iter().any(|f| &f.name == *v)) {
+                    exercised.insert(v.clone());
+                } else if fits.len() > 1 {
+                    exercised.extend(fits.iter().map(|f| f.name.clone()));
+                    if seen.insert((rec.full.clone(), b.span)) {
+                        let names = fits
+                            .iter()
+                            .map(|f| format!("`{}`", f.name))
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        let msg = format!(
+                            "`{}` (in `{x}`) is followed by `{}` (in `{y}`) and {} flows carry data that way ({names}): write `via FLOW` after `{}`",
+                            a.step,
+                            b.step,
+                            fits.len(),
+                            b.step
+                        );
+                        t.emit_as("SYS017", rec, b.span, msg, false);
+                    }
+                } else {
+                    exercised.extend(fits.iter().map(|f| f.name.clone()));
+                }
+                if fits.is_empty() {
                     // A flow between the two nodes whose verb moves the data the other way is
                     // `data-against-verb` (language-v2.md 3.4).
                     let against = flows.iter().find(|f| {
@@ -2587,13 +2636,15 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
         ..
     } in flows
     {
-        if data.iter().any(|p| exercised.contains(p)) {
+        if exercised.contains(&name) {
             continue;
         }
         let could = hops_unknown
             || data.iter().any(|(x, y)| {
                 pairs.iter().any(|UsePair { na, nb, .. }| {
-                    na.as_ref().is_none_or(|n| n == x) && nb.as_ref().is_none_or(|n| n == y)
+                    (na.is_none() || nb.is_none())
+                        && na.as_ref().is_none_or(|n| n == x)
+                        && nb.as_ref().is_none_or(|n| n == y)
                 })
             });
         if could || degraded {

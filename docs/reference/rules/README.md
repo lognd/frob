@@ -635,6 +635,7 @@
 | [SYS014](SYS014.md) | sys-outside-surface | error | manual | P+ | false | A crossing edge targets a unit outside the allowed surface of its flow. |
 | [SYS015](SYS015.md) | sys-behavior-flow | error | manual | P+ | false | A consecutive step-use pair across two nodes has no declared flow. |
 | [SYS016](SYS016.md) | sys-flow-absent | error | manual | P- | false | A declared flow is exercised by no step use or waypoint hop. |
+| [SYS017](SYS017.md) | hop-flow-ambiguous | error | manual | P+ | false | Several flows carry a hop's data and the hop names none. |
 
 ## TEST
 
