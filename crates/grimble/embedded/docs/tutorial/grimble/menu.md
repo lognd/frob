@@ -4,6 +4,7 @@ title: grimble tutorial
 topic: first
 topic: capabilities
 topic: flows
+topic: claims
 topic: usecases
 topic: debt
 topic: loop
