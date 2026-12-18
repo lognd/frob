@@ -2,7 +2,8 @@
 id = "01MA2YSR88DXKG7J6NM35KBXW8"
 title = "language v3 slice migration: Migration from v2 spellings: grimble migrate or fmt rewrite plus a corpus rewrite of design/*.grmb, with the old spellings rejected after"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
