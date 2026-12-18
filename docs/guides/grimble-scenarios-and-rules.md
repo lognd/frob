@@ -37,55 +37,72 @@ mod tests {
 }
 ```
 
-Then write the model. The planning part is everything from `system shop;`
-down; the two nodes above it keep the ordinary ownership rules satisfied:
+Then write the model. The planning part is the system, the goal, the steps and the
+scenario; the two nodes at the end keep the ordinary ownership rules satisfied:
 
 ```text
 grimble = "2";
 module model;
-node app : trusted {
-  owns "src/**";
-}
-node store : trusted {
-  clearance Public;
-  owns "design/**";
-  owns "grimble.toml";
-  owns ".gitignore";
-}
+
 /// The shop.
 system shop;
+
 system shop {
   on_fault terminate {
     verified_by "src/lib.rs::pays";
   }
 }
+
 /// A person who buys.
 actor customer : human;
+
 goal customer {
-  buy { verified_by "src/lib.rs::pays"; }
+  buy {
+    verified_by "src/lib.rs::pays";
+  }
 }
-/// The customer pays.
-step customer.pays;
-/// The shop charges the card.
-step system.charge;
+
 scenario checkout satisfies customer.buy {
-  customer.pays -> system.charge -> end ok;
+  customer.pays
+     -> system.charge
+     -> end ok;
   verified_by "src/lib.rs::pays" for system.charge.ok;
 }
-impl customer.pays for checkout {
-  cli "pay";
-  in node app;
-  verified_by "src/lib.rs::pays";
+
+/// The customer pays.
+step customer.pays {
+  in scenario checkout {
+    in node app;
+    cli "pay";
+    verified_by "src/lib.rs::pays";
+  }
 }
-impl system.charge for checkout {
-  handler "src/lib.rs::pay";
-  in node app;
-  verified_by "src/lib.rs::pays";
+
+/// The shop charges the card.
+step system.charge {
+  in scenario checkout {
+    in node app;
+    handler "src/lib.rs::pay";
+    verified_by "src/lib.rs::pays";
+  }
+}
+
+node app : trusted {
+  owns "src/**";
+}
+
+node store : trusted {
+  clearance Public;
+  owns ".gitignore";
+  owns "design/**";
+  owns "grimble.toml";
 }
 ```
 
-The scenario `checkout` realizes the goal `customer.buy` and walks two steps.
-Every step used needs an impl, every impl a realization (`cli` for a human step,
+The scenario `checkout` satisfies the goal `customer.buy` and walks two steps.
+The body of a step is its impl; `in scenario checkout { ... }` binds code to one
+scenario (a body written directly in the step serves every scenario). Every
+step used needs an impl, every impl a realization (`cli` for a human step,
 `handler` for a system step) and its own `verified_by`; every goal needs
 evidence too. Leave one out and the check names it: a step with no impl is
 `PLAN003`, a goal or scenario with no `verified_by` is `PLAN005`, and an arm no
