@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T02:29:13Z"
-updated = "2026-12-18T02:50:01Z"
+updated = "2026-12-18T04:30:25Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "The named COH001, TEST001, COV001 and format_collect findings are gone and the touched crates pass their tests and clippy"
-bound = false
+bound = true
 +++
 
 Standalone: CI round 3 lint fixes on experimental run 50205231250
