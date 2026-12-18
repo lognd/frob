@@ -23,6 +23,8 @@ Where the spec lists one file but the point needs several files (`version/header
 | `roots: none` | declared roots, none listed (`[grimble] models = []`): MDL021 |
 | `fmt: roundtrip` (default) | fmt is idempotent and `parse(fmt(x))` equals `x` in U (damaged files must be refused) |
 | `fmt: unchanged` / `fmt: refuses` | the file is already canonical / fmt refuses it |
+| `plan-found: KIND NAME` / `plan-absent: KIND NAME` | the probe answer of a `delivers KIND NAME` (WORK001, WORK002) |
+| `plan-claim: PLAN-FILE WORD` | the `Implementation:` claim (`planned` or `implemented`) of the page of that plan file |
 | `bind: FILE ANCHOR VERB` | a directive `ns:verb` binds to `ANCHOR` (`-` for any file) |
 
 Every case also runs the round-trip contract on each file. A golden `.u` holds the indented term

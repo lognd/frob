@@ -1,0 +1,6 @@
+# the page says implemented and slice_b delivers a rule that is not found
+root: design/model.grmb
+plan-claim: design/plan/p.grmb implemented
+plan-found: rule A1
+plan-absent: rule B1
+error: WORK001

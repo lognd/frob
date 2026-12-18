@@ -153,6 +153,18 @@ fn parse_expect(c: &Case) -> Expect {
             "roots" if rest == "none" => {
                 e.mf = std::mem::take(&mut e.mf).with_declared_roots(Vec::new());
             }
+            "plan-found" | "plan-absent" => {
+                let (kind, name) = rest.split_once(' ').expect("plan-found: KIND NAME");
+                e.mf = std::mem::take(&mut e.mf).with_plan_probe(
+                    kind,
+                    name.trim(),
+                    key == "plan-found",
+                );
+            }
+            "plan-claim" => {
+                let (plan, word) = rest.split_once(' ').expect("plan-claim: PLAN-FILE WORD");
+                e.mf = std::mem::take(&mut e.mf).with_plan_claim(plan, word.trim());
+            }
             "root" => e.mf = std::mem::take(&mut e.mf).with_root(rest),
             "pack" => e.mf = std::mem::take(&mut e.mf).with_pack_line(rest),
             "fmt" => rest.clone_into(&mut e.fmt_mode),

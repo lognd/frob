@@ -830,4 +830,6 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
+| [WORK001](WORK001.md) | claimed-built-not-found | error | manual | P+ | false | A page claims its plan is built and a deliverable is not found. |
+| [WORK002](WORK002.md) | built-still-planned | error | manual | P+ | false | A page says its plan is planned and every deliverable is found. |
 | [WORK004](WORK004.md) | two-claims | error | manual | P+ | false | Two plan items claim the same deliverable. |

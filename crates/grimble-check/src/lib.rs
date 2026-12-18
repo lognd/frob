@@ -55,6 +55,7 @@ pub mod model_view;
 pub mod neat037;
 pub mod pack_pass;
 pub mod packs;
+mod plan_header;
 mod product;
 pub mod product_rules;
 pub mod project_rules;
@@ -348,6 +349,8 @@ pub fn read_models(
             Err(err) => tracing::warn!(path = %e.path, %err, "model file unreadable; skipped"),
         }
     }
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    plan_header::fill(&mut model, &walk, read);
     model.walk = Some(walk);
     match PacksTable::load(root) {
         Ok(table) => {

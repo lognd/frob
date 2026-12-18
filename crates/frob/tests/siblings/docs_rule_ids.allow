@@ -171,8 +171,6 @@ FLOW016|planned|planned in docs/design/grimble/design-guarantees.md (guarantee r
 FLOW017|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYS006|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
 SYS009|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
-WORK001|planned|planned in docs/design/grimble/work-truth.md 3.3 (claimed-built-not-found needs a generated built claim, slice W5); W4 ticket 01MA4Z976JVZTWG66JETDH9PBC
-WORK002|planned|planned in docs/design/grimble/work-truth.md 3.3 (built-still-planned needs the ledger state of the item ticket); W4 ticket 01MA4Z976JVZTWG66JETDH9PBC
 WORK003|diagnostic|advisory line of grimble status --view plan (work-truth.md 3.3), not a #[rule] until the family has an advisory severity; ticket 01MA4Z976JVZTWG66JETDH9PBC
 WORK010|diagnostic|frob ticket doctor finding (work-truth.md 3.3, slice W1), not a #[rule]
 WORK011|diagnostic|frob ticket doctor finding (work-truth.md 3.3, slice W1), not a #[rule]

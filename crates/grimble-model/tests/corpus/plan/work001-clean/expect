@@ -1,0 +1,5 @@
+# implemented, every probe found; an unanswered probe would be quiet too
+root: design/model.grmb
+plan-claim: design/plan/p.grmb implemented
+plan-found: rule A1
+plan-found: rule B1

@@ -1,0 +1,5 @@
+# planned and one deliverable is still absent
+root: design/model.grmb
+plan-claim: design/plan/p.grmb planned
+plan-found: rule A1
+plan-absent: rule B1

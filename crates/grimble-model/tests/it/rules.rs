@@ -79,6 +79,15 @@ fn model_of(case: &gob_mdtest::Case) -> ModelFiles {
             }
             "no-roots" => declared_none = true,
             "walk" => {}
+            // frob:ticket 01MA57MR6CG7JMT33JF374814W
+            other if other.starts_with("plan-claim=") => {
+                model = model.with_plan_claim(me, &other["plan-claim=".len()..]);
+            }
+            other if other.starts_with("plan-found=") || other.starts_with("plan-absent=") => {
+                let (key, v) = other.split_once('=').unwrap_or((other, ""));
+                let (kind, name) = v.split_once(':').unwrap_or((v, ""));
+                model = model.with_plan_probe(kind, name, key == "plan-found");
+            }
             other => {
                 if let Some((id, pin)) = other.strip_prefix("pack=").and_then(pack_of) {
                     model = model.with_pack(&id, pin);

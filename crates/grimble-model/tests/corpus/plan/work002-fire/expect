@@ -1,0 +1,6 @@
+# the page says planned and every deliverable is found
+root: design/model.grmb
+plan-claim: design/plan/p.grmb planned
+plan-found: rule A1
+plan-found: rule B1
+error: WORK002

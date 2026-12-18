@@ -148,6 +148,14 @@ pub struct ModelFiles {
     /// `[grimble] composition`: a failing leaf with no evidence of its own is covered when every arm on it has unit evidence (language-v3-exploration.md 9). Off makes every leaf of a scenario that writes terminal evidence owe its own (PLAN062).
     // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
     pub composition_off: bool,
+    /// What the product found for each `delivers KIND NAME` of the plan files, keyed `KIND NAME`
+    /// (work-truth.md 3.1); a probe the product cannot answer is absent. WORK001 and WORK002 read it.
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    pub plan_probes: BTreeMap<String, bool>,
+    /// Per plan file (`design/plan/X.grmb`), what the design page of the same stem claims in its
+    /// `Implementation:` header: `planned` or `implemented`. A page with another header is absent.
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    pub plan_claims: BTreeMap<String, String>,
 }
 
 impl ModelFiles {
@@ -221,6 +229,22 @@ impl ModelFiles {
     #[must_use]
     pub fn with_composition(mut self, on: bool) -> Self {
         self.composition_off = !on;
+        self
+    }
+
+    /// Records the probe answer of `delivers KIND NAME` (`found`).
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    #[must_use]
+    pub fn with_plan_probe(mut self, kind: &str, name: &str, found: bool) -> Self {
+        self.plan_probes.insert(format!("{kind} {name}"), found);
+        self
+    }
+
+    /// Records the `Implementation:` claim (`planned` or `implemented`) of the page of plan file `plan`.
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    #[must_use]
+    pub fn with_plan_claim(mut self, plan: &str, claim: &str) -> Self {
+        self.plan_claims.insert(plan.to_owned(), claim.to_owned());
         self
     }
 

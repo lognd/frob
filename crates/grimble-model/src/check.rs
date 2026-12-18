@@ -573,6 +573,7 @@ impl<'a> Checker<'a> {
     fn run(&mut self) {
         self.file_level();
         self.plan_claims();
+        self.plan_header_claims();
         self.alias_findings();
         self.duplicates();
         let n = self.idx.entities.len();
@@ -795,6 +796,68 @@ impl<'a> Checker<'a> {
             .collect();
         for (fi, span, msg, anchor) in found {
             self.raise("WORK004", None, fi, span, msg, &anchor);
+        }
+    }
+
+    /// WORK001 and WORK002: the `Implementation:` claim of a page against the probes of the plan
+    /// file of the same stem (work-truth.md 3.3). The product supplies both; a plan file with no
+    /// claim, or a probe nobody answered, is quiet.
+    // frob:ticket 01MA57MR6CG7JMT33JF374814W
+    fn plan_header_claims(&mut self) {
+        let mut found: Vec<(&'static str, usize, Span, String, String)> = Vec::new();
+        for (fi, f) in self.root.files.iter().enumerate() {
+            if f.parsed.status != FileStatus::Parsed {
+                continue;
+            }
+            let Some(claim) = self.input.plan_claims.get(&f.parsed.path) else {
+                continue;
+            };
+            let items = crate::work_plan::items_in(&f.parsed);
+            let probe = |(k, n): &(String, String)| {
+                self.input.plan_probes.get(&format!("{k} {n}")).copied()
+            };
+            let stem = f.parsed.path.trim_end_matches(".grmb");
+            match claim.as_str() {
+                "implemented" => {
+                    for it in &items {
+                        for d in it.delivers.iter().filter(|d| probe(d) == Some(false)) {
+                            found.push((
+                                "WORK001",
+                                fi,
+                                it.span,
+                                format!(
+                                    "work-truth WORK001 claimed-built-not-found: the page of {stem} says `Implementation: implemented`, but `{}` delivers {} {} and it is not found",
+                                    it.name, d.0, d.1
+                                ),
+                                format!("plan/{}", it.name),
+                            ));
+                        }
+                    }
+                }
+                "planned" => {
+                    let all: Vec<&(String, String)> =
+                        items.iter().flat_map(|i| i.delivers.iter()).collect();
+                    if !all.is_empty()
+                        && all.iter().all(|d| probe(d) == Some(true))
+                        && let Some(first) = items.first()
+                    {
+                        found.push((
+                            "WORK002",
+                            fi,
+                            first.span,
+                            format!(
+                                "work-truth WORK002 built-still-planned: the page of {stem} says `Implementation: planned`, but all {} deliverables are found; update the header",
+                                all.len()
+                            ),
+                            format!("plan/{}", first.name),
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (rule, fi, span, msg, anchor) in found {
+            self.raise(rule, None, fi, span, msg, &anchor);
         }
     }
 
