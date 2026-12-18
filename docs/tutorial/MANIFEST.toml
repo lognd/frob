@@ -39,6 +39,12 @@ status = "built"
 
 [[topic]]
 product = "grimble"
+id = "debt"
+tokens = 365
+status = "built"
+
+[[topic]]
+product = "grimble"
 id = "first"
 tokens = 131
 status = "built"
@@ -47,6 +53,12 @@ status = "built"
 product = "grimble"
 id = "flows"
 tokens = 321
+status = "built"
+
+[[topic]]
+product = "grimble"
+id = "loop"
+tokens = 319
 status = "built"
 
 [[topic]]
