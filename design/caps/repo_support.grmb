@@ -14,6 +14,7 @@ extend node repo_support {
   may env.read at ".github/workflows/release.yml::jobs.crates.steps.3.env.FIRST_PUBLISH_TOKEN" because="the crates job passes the registry secret to the step that detects a first publish (release.yml:189)";
   may env.read at ".github/workflows/release.yml::jobs.crates.steps.5.env.CARGO_REGISTRY_TOKEN" because="the crates job passes the registry secret to the publish step (release.yml:208)";
   // env.read
+  may env.read at "notes/research/text-shaping-spike/src/main.rs::parley_ctx" because="calls fontique Collection::new, which the effect pack models as env.read because a collection that scans system fonts reads the font-path and locale environment; parley_ctx passes system_fonts: false and shared: false, so only the font files named on the command line are registered (main.rs:44-52)";
   may env.read at "packaging/smoke/fixture-loop.sh" because="the smoke loop reads PATH to put the installed frob first (fixture-loop.sh:15) and runs frob and git, which read their environment";
   may env.read at "scripts/claude-hooks/frob-suggest.py" because="the hook reads FROB_AGENT to attribute a decision and FROB_SUGGEST_ALLOW and FROB_SUGGEST_ACK for the per-command allow and acknowledge switches (frob-suggest.py:516, 805, 807)";
   may env.read at "tests/crunk-parity/capture_plugin.py" because="the pytest plugin records which test made each `python -m crunk` call (PYTEST_CURRENT_TEST)";

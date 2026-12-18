@@ -22,7 +22,8 @@ use corpus::{Case, load_cases, work_copy};
 use divergences::{Divergence, Field};
 
 /// Every parity failure for `cases` run in a fresh work copy against `listed`.
-fn run_corpus(cases: &[Case], listed: &[Divergence]) -> Vec<String> {
+// frob:ticket 01MA4S8J4XHA2VGV9PMSDMKGMD
+fn run_parity_corpus(cases: &[Case], listed: &[Divergence]) -> Vec<String> {
     let tmp = tempfile::tempdir().expect("tempdir");
     let work = work_copy(tmp.path());
     let known: BTreeSet<&str> = cases.iter().map(|c| c.id.as_str()).collect();
@@ -52,7 +53,7 @@ fn run_corpus(cases: &[Case], listed: &[Divergence]) -> Vec<String> {
 // frob:tests crates/crunk/src/lib.rs::cli
 #[test]
 fn every_corpus_project_passes_or_has_a_reasoned_divergence() {
-    let failures = run_corpus(&load_cases(), &divergences::load());
+    let failures = run_parity_corpus(&load_cases(), &divergences::load());
     assert!(
         failures.is_empty(),
         "{} parity failure(s):\n{}",
@@ -119,7 +120,7 @@ fn an_unlisted_difference_fails_and_a_listed_one_passes() {
 fn a_divergence_entry_with_an_unknown_case_fails_the_run() {
     let mut d = entry(vec![Field::Exit]);
     d.cases = vec!["nope/none".to_owned()];
-    let failures = run_corpus(&[], &[d]);
+    let failures = run_parity_corpus(&[], &[d]);
     assert!(
         failures
             .iter()

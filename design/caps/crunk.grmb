@@ -13,6 +13,7 @@ extend node crunk {
   may clock at "crates/crunk-check/src/lib.rs" because="times a check run (lib.rs:149)";
   may env.read at "crates/crunk-ingest/src/tailwind/v3.rs::read_v3" because="reads the Tailwind v3 config through gob_symbols::read_tailwind_v3, which resolves the home directory through gob-path (home.rs:14); one call (v3.rs:16)";
   // env.read
+  may env.read at "crates/crunk-layout/src/text/fonts.rs::bundled_context" because="calls fontique Collection::new, which the effect pack models as env.read because a collection that scans system fonts reads the font-path and locale environment; bundled_context passes system_fonts: false and shared: false, so only the three bundled font blobs are registered (fonts.rs:33-37, 44)";
   may env.read at "crates/crunk-tailwind/src/runtime/notice.rs" because="finds the per-user crunk state dir from XDG_STATE_HOME, HOME or LOCALAPPDATA to remember a notice was shown (notice.rs:32-34)";
   may env.read at "crates/crunk/src/lib.rs" because="reads CI to decide whether a gate defaults to enforcing (lib.rs:176)";
   may env.read at "crates/crunk/src/preview.rs" because="honors NO_COLOR for the preview output (preview.rs:70)";
@@ -21,7 +22,7 @@ extend node crunk {
   may exit at "crates/crunk/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
   may ffi at "crates/crunk-check/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may ffi at "crates/crunk/tests/it/tutorial.rs" because="the tutorial test runs gob_cli::tutorial_known in process (tutorial.rs), which reads through gob-fs read_regular_capped, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read (ensure.rs:161); the test calls no libc itself. See ticket 01MA3J6JF62NN1AKRKS30AAE1B";
-  may ffi at "crates/crunk/tests/it/parity.rs::run_corpus" because="`observe(..)` (parity.rs:45) runs the real crunk in process through gob_cli::run_for_test, and crunk reads the corpus files through the gob-fs capped open, which sets O_NONBLOCK (gob-fs ensure.rs:161)";
+  may ffi at "crates/crunk/tests/it/parity.rs::run_parity_corpus" because="`observe(..)` (parity.rs:45) runs the real crunk in process through gob_cli::run_for_test, and crunk reads the corpus files through the gob-fs capped open, which sets O_NONBLOCK (gob-fs ensure.rs:161)";
   // ffi
   may ffi at "crates/{crunk-check,crunk-gallery,crunk-ingest,crunk-spec,crunk-tailwind,crunk-tokens,crunk}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // fs.read

@@ -135,7 +135,8 @@ fn render(path: &str, text: &str, siblings: &[(String, String)]) -> (String, BTr
     (out, tags)
 }
 
-fn run_corpus(lang: &str, ext: &str, claims: &[&str]) {
+// frob:ticket 01MA4S8J4XHA2VGV9PMSDMKGMD
+fn run_symbol_corpus(lang: &str, ext: &str, claims: &[&str]) {
     let mut covered = BTreeSet::new();
     for op in claims {
         let src = dir(lang).join(format!("{op}.{ext}"));
@@ -166,27 +167,27 @@ fn run_corpus(lang: &str, ext: &str, claims: &[&str]) {
 #[test]
 fn rust_corpus_covers_every_claimed_operator() {
     assert_eq!(RustAdapter.fidelity(), Fidelity::F4);
-    run_corpus("rust", "rs", &RUST_CLAIMS);
+    run_symbol_corpus("rust", "rs", &RUST_CLAIMS);
 }
 
 // frob:tests crates/gob-symbols/src/adapter.rs::Adapter.fidelity
 #[test]
 fn python_corpus_covers_every_claimed_operator() {
     assert_eq!(PythonAdapter.fidelity(), Fidelity::F3);
-    run_corpus("python", "py", &PYTHON_CLAIMS);
+    run_symbol_corpus("python", "py", &PYTHON_CLAIMS);
 }
 
 // frob:tests crates/gob-symbols/src/adapter.rs::Adapter.fidelity
 #[test]
 fn csharp_corpus_covers_every_claimed_operator() {
     assert_eq!(CSharpAdapter.fidelity(), Fidelity::F1);
-    run_corpus("csharp", "cs", &CSHARP_CLAIMS);
+    run_symbol_corpus("csharp", "cs", &CSHARP_CLAIMS);
 }
 
 #[test]
 fn markdown_corpus_covers_every_claimed_operator() {
     assert_eq!(MarkdownAdapter.fidelity(), Fidelity::F3);
-    run_corpus("markdown", "md", &MARKDOWN_CLAIMS);
+    run_symbol_corpus("markdown", "md", &MARKDOWN_CLAIMS);
 }
 
 #[test]

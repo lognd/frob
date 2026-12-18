@@ -80,7 +80,7 @@ class Normalizer:
     def __init__(self, pairs: list[tuple[str, str]]) -> None:
         self.pairs = sorted(pairs, key=lambda p: -len(p[0]))
 
-    def __call__(self, text: str) -> str:
+    def apply(self, text: str) -> str:
         for real, token in self.pairs:
             text = text.replace(real, token)
         text = re.sub(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:?\d\d)?", "<TIMESTAMP>", text)
@@ -125,7 +125,7 @@ def write_files(base: Path, delta: dict, norm: Normalizer) -> list[str]:
         except UnicodeDecodeError:
             log.warning("skipping non-utf8 file %s", rel)
             continue
-        write_text(base / rel, norm(text))
+        write_text(base / rel, norm.apply(text))
         written.append(rel)
     return written
 
@@ -160,26 +160,26 @@ def capture_suite(args, scratch: Path, src: Path, env: dict, norm: Normalizer) -
         n = steps_seen.get(sid, 0) + 1
         steps_seen[sid] = n
         root, cwd = rec["root"], rec["cwd"]
-        local = Normalizer([(root, "<ROOT>")] + norm.pairs)
+        local: Normalizer = Normalizer([(root, "<ROOT>")] + norm.pairs)
         rel_cwd = os.path.relpath(cwd, root)
         fx = HERE / "fixtures" / "e2e" / sid
         ex = HERE / "expected" / "e2e" / sid
         write_files(fx / f"{n:02d}.setup", rec["setup"], local)
         step = {
             "node": node.replace("\\", "/"),
-            "argv": [local(a) for a in rec["argv"]],
+            "argv": [local.apply(a) for a in rec["argv"]],
             "cwd": "." if rel_cwd == "." else rel_cwd,
-            "env": {k: local(v) for k, v in sorted(rec["env"].items())},
+            "env": {k: local.apply(v) for k, v in sorted(rec["env"].items())},
             "stdin": rec["stdin"],
             "setup_deleted": rec["setup"]["deleted"],
-            "command": "python -m crunk " + " ".join(local(a) for a in rec["argv"]),
+            "command": "python -m crunk " + " ".join(local.apply(a) for a in rec["argv"]),
         }
         write_text(fx / f"{n:02d}.step.json", json.dumps(step, indent=2, sort_keys=True) + NEWLINE)
         write_text(ex / f"{n:02d}.result.json",
                    json.dumps({"exit": rec["exit"], "effects_deleted": rec["effects"]["deleted"]},
                               indent=2, sort_keys=True) + NEWLINE)
-        write_text(ex / f"{n:02d}.stdout", local(rec["stdout"]))
-        write_text(ex / f"{n:02d}.stderr", local(rec["stderr"]))
+        write_text(ex / f"{n:02d}.stdout", local.apply(rec["stdout"]))
+        write_text(ex / f"{n:02d}.stderr", local.apply(rec["stderr"]))
         write_files(ex / f"{n:02d}.effects", rec["effects"], local)
         for ident in int_e2e_ids(node.split("::")[0]):
             e = index.setdefault(ident, {"source": node.split("::")[0], "scenarios": []})
@@ -205,7 +205,7 @@ def capture_matrix(args, scratch: Path, src: Path, env: dict, norm: Normalizer) 
     for name in ("int04_default", "gallery005_routes", "screens_v1_1"):
         shutil.copytree(fixtures / name, work / name)
     (work / "init_default").mkdir()
-    local = Normalizer([(str(work), "<WORK>")] + norm.pairs)
+    local: Normalizer = Normalizer([(str(work), "<WORK>")] + norm.pairs)
     r = run([args.python, "-m", "crunk", "init"],
             cwd=work / "init_default", env=env)
     if r.returncode != 0:
@@ -213,7 +213,7 @@ def capture_matrix(args, scratch: Path, src: Path, env: dict, norm: Normalizer) 
     init_files = _snapshot(work / "init_default")
     for rel, data in sorted(init_files.items()):
         write_text(fixtures / "init_default" / rel, data.decode("utf-8"))
-    write_text(HERE / "expected" / "matrix" / "init_default" / "_init.stdout", local(r.stdout))
+    write_text(HERE / "expected" / "matrix" / "init_default" / "_init.stdout", local.apply(r.stdout))
 
     index: dict[str, dict] = {}
     for project in MATRIX_PROJECTS:
@@ -224,12 +224,12 @@ def capture_matrix(args, scratch: Path, src: Path, env: dict, norm: Normalizer) 
             eff = _delta(pre, _snapshot(cwd))
             name = re.sub(r"[^A-Za-z0-9._-]+", "_", " ".join(argv)).strip("_")
             base = HERE / "expected" / "matrix" / project / name
-            meta = {"project": project, "argv": [local(a) for a in argv], "exit": r.returncode,
-                    "command": f"python -m crunk {' '.join(local(a) for a in argv)}",
+            meta = {"project": project, "argv": [local.apply(a) for a in argv], "exit": r.returncode,
+                    "command": f"python -m crunk {' '.join(local.apply(a) for a in argv)}",
                     "cwd": f"fixtures/static/{project}"}
             write_text(base.with_suffix(".cmd.json"), json.dumps(meta, indent=2, sort_keys=True) + NEWLINE)
-            write_text(base.with_suffix(".stdout"), local(r.stdout))
-            write_text(base.with_suffix(".stderr"), local(r.stderr))
+            write_text(base.with_suffix(".stdout"), local.apply(r.stdout))
+            write_text(base.with_suffix(".stderr"), local.apply(r.stderr))
             write_files(base.with_suffix(".effects"), eff, local)
             index.setdefault(project, {"commands": []})["commands"].append(name)
     return index
