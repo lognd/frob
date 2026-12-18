@@ -45,7 +45,7 @@ fn the_utilization_metric_is_not_a_metric() {
     assert!(
         found
             .iter()
-            .any(|(r, m)| r == "MDL009" && m.contains("not a metric")),
+            .any(|(r, m)| r == "UNIT007" && m.contains("not a registered metric")),
         "{found:?}"
     );
 }

@@ -324,11 +324,28 @@ struct Row {
     binary: bool,
 }
 
+/// A registered `bound` / clause metric: the dimension a quantity must have in that slot.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Metric {
+    /// The metric name as written, `latency`.
+    pub name: String,
+    /// The canonical unit expression the fix-it writes, `s` or `req/s`.
+    pub example: String,
+    /// The canonical dimension.
+    pub dim: Dimension,
+    /// Every accepted dimension (the canonical one first); `rate` registers `req/s`, `B/s`, `%/s` and more.
+    pub accepts: Vec<Dimension>,
+    /// What the metric measures, as the message words it: `duration`, `size`, `rate`, `count`.
+    pub noun: String,
+}
+
 /// The loaded table.
 #[derive(Debug)]
 pub struct UnitTable {
     bases: Vec<String>,
     rows: BTreeMap<String, Row>,
+    metrics: BTreeMap<String, Metric>,
+    attr_slots: BTreeMap<String, String>,
     si: Vec<(String, Rational)>,
     binary: Vec<(String, Rational)>,
 }
@@ -373,6 +390,8 @@ impl UnitTable {
         let mut t = Self {
             bases: Vec::new(),
             rows: BTreeMap::new(),
+            metrics: BTreeMap::new(),
+            attr_slots: BTreeMap::new(),
             si: Vec::new(),
             binary: Vec::new(),
         };
@@ -381,6 +400,7 @@ impl UnitTable {
             .map_err(|e| UnitError::Malformed(format!("{e}")))?;
         t.add_prefixes(&doc)?;
         t.add_units(&doc, true)?;
+        t.add_metrics(&doc)?;
         for f in fragments {
             let doc: toml::Table = f
                 .parse()
@@ -389,8 +409,79 @@ impl UnitTable {
                 return bad("a pack fragment may not add prefixes");
             }
             t.add_units(&doc, false)?;
+            t.add_metrics(&doc)?;
         }
         Ok(t)
+    }
+
+    /// Add `[[metric]]` rows (`name`, `dim`, optional `accepts` list and `noun`) and `[[attr]]`
+    /// rows (`key`, `metric`: an attr key whose value is a quantity of that metric's dimension).
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    fn add_metrics(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
+        for m in rows_of(doc, "metric")? {
+            let name = need(m, "name")?.to_string();
+            if self.metrics.contains_key(&name) {
+                return Err(UnitError::Duplicate(format!("metric {name}")));
+            }
+            let example = need(m, "dim")?.to_string();
+            let dim = self.eval_def(&example)?.0;
+            let mut accepts = vec![dim.clone()];
+            match m.get("accepts") {
+                None => {}
+                Some(toml::Value::Array(a)) => {
+                    for v in a {
+                        let Some(e) = v.as_str() else {
+                            return bad(format!("`accepts` of `{name}` holds strings"));
+                        };
+                        let d = self.eval_def(e)?.0;
+                        if !accepts.contains(&d) {
+                            accepts.push(d);
+                        }
+                    }
+                }
+                Some(_) => return bad(format!("`accepts` of `{name}` must be an array")),
+            }
+            let noun = str_field(m, "noun")?.unwrap_or("quantity").to_string();
+            self.metrics.insert(
+                name.clone(),
+                Metric {
+                    name,
+                    example,
+                    dim,
+                    accepts,
+                    noun,
+                },
+            );
+        }
+        for a in rows_of(doc, "attr")? {
+            let key = need(a, "key")?.to_string();
+            let metric = need(a, "metric")?.to_string();
+            if !self.metrics.contains_key(&metric) {
+                return bad(format!("attr `{key}` names unregistered metric `{metric}`"));
+            }
+            if self.attr_slots.insert(key.clone(), metric).is_some() {
+                return Err(UnitError::Duplicate(format!("attr {key}")));
+            }
+        }
+        Ok(())
+    }
+
+    /// The registered metric named `name`, or `None` (rule `UNIT007`).
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    pub fn metric(&self, name: &str) -> Option<&Metric> {
+        self.metrics.get(name)
+    }
+
+    /// The registered metric names, sorted.
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    pub fn metric_names(&self) -> Vec<&str> {
+        self.metrics.keys().map(String::as_str).collect()
+    }
+
+    /// The metric an `attr KEY = QUANTITY;` value must satisfy, if the key is registered.
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    pub fn attr_metric(&self, key: &str) -> Option<&Metric> {
+        self.metric(self.attr_slots.get(key)?)
     }
 
     fn add_prefixes(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
@@ -906,6 +997,32 @@ mod tests {
         let t = UnitTable::load(CORE, &[frag]).unwrap();
         assert_eq!(t.lookup("wk").unwrap().scale, r(604_800, 1));
         assert_eq!(t.lookup("wk").unwrap().dim, t.lookup("s").unwrap().dim);
+    }
+
+    #[test]
+    fn metrics_are_data_and_packs_add_rows() {
+        let t = builtin();
+        let lat = t.metric("latency").unwrap();
+        assert_eq!(lat.dim, t.lookup("s").unwrap().dim);
+        assert!(t.metric("fan_out").unwrap().dim.is_dimensionless());
+        let rate = t.metric("rate").unwrap();
+        for u in ["req/s", "msg/s", "evt/s", "op/s", "B/s", "%/s"] {
+            assert!(rate.accepts.contains(&t.resolve(u).unwrap().dim), "{u}");
+        }
+        assert!(!rate.accepts.contains(&t.resolve("s").unwrap().dim));
+        assert!(t.metric("jitter").is_none());
+        assert_eq!(t.attr_metric("period").unwrap().name, "age");
+        let frag = "[[metric]]\nname = \"jitter\"\ndim = \"s\"\n[[attr]]\nkey = \"tick\"\nmetric = \"jitter\"\n";
+        let t = UnitTable::load(CORE, &[frag]).unwrap();
+        assert_eq!(t.metric("jitter").unwrap().example, "s");
+        assert_eq!(t.attr_metric("tick").unwrap().name, "jitter");
+        let dup = "[[metric]]\nname = \"age\"\ndim = \"s\"\n";
+        assert!(matches!(
+            UnitTable::load(CORE, &[dup]),
+            Err(UnitError::Duplicate(_))
+        ));
+        let nope = "[[attr]]\nkey = \"x\"\nmetric = \"nope\"\n";
+        assert!(UnitTable::load(CORE, &[nope]).is_err());
     }
 
     #[test]

@@ -1,0 +1,25 @@
+grimble = "2";
+module m;
+
+node a : trusted { clearance Secret;
+  attr period = 5 KiB;
+  attr other = 5 KiB;
+}
+flow f : a writes a {
+  sends Public;
+}
+claim k1 {
+  bound jitter f <= 5 ms;
+}
+claim k2 {
+  bound latency f <= 5 KiB;
+}
+claim k3 {
+  bound latency f <= 5;
+}
+claim k4 {
+  bound fan_out a <= 1;
+}
+claim k5 {
+  bound fan_out a <= 2 s;
+}

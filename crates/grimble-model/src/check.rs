@@ -17,8 +17,8 @@ use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
-    FlowLabel, Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity,
-    RefPath, Sel, Value,
+    FlowLabel, Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, Quantity, RefPath, Sel,
+    Value,
 };
 use crate::claim::Verdict;
 use crate::fold::{LABELS, TRUST_LEVELS};
@@ -155,14 +155,6 @@ fn root_findings(files: &ModelFiles, roots: &[LoadedRoot], ids: &mut FileInterne
         ));
     }
     out
-}
-
-/// The quantity family a clause or bound metric requires.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Want {
-    Time,
-    Size,
-    Rate,
 }
 
 /// The ledger rule that audits capability exceptions; it is never itself excepted.
@@ -868,21 +860,28 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
     fn quantity(
         &mut self,
         rec: &EntityRec<'_>,
         q: &Quantity,
-        want: Want,
+        metric: &crate::units::Metric,
         what: &str,
         anchor: &str,
     ) {
         let table = crate::units::builtin();
-        let (base, noun) = match want {
-            Want::Time => ("s", "duration"),
-            Want::Size => ("B", "size"),
-            Want::Rate => ("req/s", "rate"),
-        };
+        let base = metric.example.as_str();
+        let noun = metric.noun.as_str();
+        let want = table.class(&metric.dim);
         if q.unit.is_empty() {
+            if metric
+                .accepts
+                .iter()
+                .any(crate::units::Dimension::is_dimensionless)
+            {
+                self.unit_overflow(rec, q, anchor);
+                return;
+            }
             let msg = format!(
                 "{what} needs a quantity, found bare `{n}`. Write {n} {base}",
                 n = q.number
@@ -893,23 +892,37 @@ impl<'a> Checker<'a> {
         match table.resolve(&q.unit) {
             Err(e) => self.unit_unknown(rec, q, &e, anchor),
             Ok(r) => {
-                let d = table.class(&r.dim);
-                if d == format!("{want:?}") {
+                if metric.accepts.contains(&r.dim) {
                     self.unit_overflow(rec, q, anchor);
                 } else {
-                    let wd = table
-                        .resolve(base)
-                        .map_or_else(|_| String::new(), |w| table.describe(&w.dim));
+                    let d = table.class(&r.dim);
+                    let wd = table.describe(&metric.dim);
+                    let eg = if base == "1" {
+                        q.number.clone()
+                    } else {
+                        format!("{} {base}", q.number)
+                    };
                     let msg = format!(
-                        "{what} needs a {want:?} quantity ({wd}) but `{}` is {d} ({}). Write a {noun} such as {} {base}",
+                        "{what} needs a {want} quantity ({wd}) but `{}` is {d} ({}). Write a {noun} such as {eg}",
                         q.unit,
                         table.describe(&r.dim),
-                        q.number
                     );
                     self.raise("UNIT002", None, rec.file, q.span, msg, anchor);
                 }
             }
         }
+    }
+
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    fn unit_metric_unregistered(&mut self, rec: &EntityRec<'_>, metric: &Ident, anchor: &str) {
+        let table = crate::units::builtin();
+        let msg = format!(
+            "`{}` is not a registered metric ({}). Write one of those, or register `{}` as a [[metric]] row in a pack unit fragment",
+            metric.text,
+            table.metric_names().join(", "),
+            metric.text
+        );
+        self.raise("UNIT007", None, rec.file, metric.span, msg, anchor);
     }
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
@@ -2098,12 +2111,9 @@ impl<'a> Checker<'a> {
                 }
             }
             ClauseKind::Quantity(k, q) => {
-                let want = match k {
-                    QuantKey::Rate => Want::Rate,
-                    QuantKey::Age => Want::Time,
-                    QuantKey::Size => Want::Size,
-                };
-                self.quantity(rec, q, want, k.keyword(), anchor);
+                if let Some(m) = crate::units::builtin().metric(k.keyword()) {
+                    self.quantity(rec, q, m, k.keyword(), anchor);
+                }
             }
             ClauseKind::Transport(atoms) => {
                 for a in atoms {
@@ -2113,9 +2123,15 @@ impl<'a> Checker<'a> {
             ClauseKind::Versioning(v) => self.versioning(rec, v, anchor),
             ClauseKind::What(w) => self.what(rec, w, anchor),
             ClauseKind::Assumed(kvs) => self.assumed_keys(rec, c.span, kvs, anchor),
-            ClauseKind::Attr { value: Some(v), .. } => {
-                self.value_dates(rec, &v.value, v.span, anchor);
-            }
+            ClauseKind::Attr {
+                key,
+                value: Some(v),
+            } => match (&v.value, crate::units::builtin().attr_metric(&key.text)) {
+                (Value::Quantity(qty), Some(slot)) => {
+                    self.quantity(rec, qty, slot, &format!("`attr {}`", key.text), anchor);
+                }
+                _ => self.value_dates(rec, &v.value, v.span, anchor),
+            },
             ClauseKind::Version(s) => {
                 let ok = s.value.split('.').count() == 3
                     && s.value
@@ -2238,6 +2254,7 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
     /// A `bound METRIC TARGET <= Q` claim: resolve the target, check the metric and its unit.
     fn bound_claim(
         &mut self,
@@ -2253,6 +2270,12 @@ impl<'a> Checker<'a> {
             "MDL006",
             anchor,
         );
+        match crate::units::builtin().metric(&metric.text) {
+            Some(m) => {
+                self.quantity(rec, limit, m, &format!("`bound {}`", metric.text), anchor);
+            }
+            None => self.unit_metric_unregistered(rec, metric, anchor),
+        }
         if crate::keywords::UNBUILT_BOUND_METRICS.contains(&metric.text.as_str()) {
             self.not_built(
                 rec.file,
@@ -2262,28 +2285,6 @@ impl<'a> Checker<'a> {
                 anchor,
             );
             return;
-        }
-        let want = match metric.text.as_str() {
-            "age" | "latency" => Some(Want::Time),
-            "rate" => Some(Want::Rate),
-            "size" => Some(Want::Size),
-            _ => None,
-        };
-        match want {
-            Some(d) => {
-                self.quantity(rec, limit, d, &format!("`bound {}`", metric.text), anchor);
-            }
-            None => self.raise(
-                "MDL009",
-                None,
-                rec.file,
-                metric.span,
-                format!(
-                    "`{}` is not a metric (age, rate, latency, size)",
-                    metric.text
-                ),
-                anchor,
-            ),
         }
         let v = crate::claim::bound_verdict(&metric.text, target);
         self.claim_verdict(rec, metric.span, &v, anchor);

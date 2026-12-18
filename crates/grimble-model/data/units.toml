@@ -9,6 +9,7 @@
 #               prefixes "none" (default), "si", "binary" or "si,binary"
 # A def may name only rows above it, so the table is acyclic. A duplicate symbol is an error.
 # A whole symbol wins over a prefix split (`min` is never milli-in, `d` is the day).
+# [[metric]] and [[attr]] rows (below the units) register the dimension of each quantity slot.
 
 [[prefix]]
 family = "si"
@@ -107,3 +108,55 @@ scale = "86400"
 symbol = "%"
 def = "1"
 scale = "1/100"
+
+# Metrics (units-from-lithos.md rank 5): the dimension a quantity must have where a clause or
+# `bound METRIC` names the metric. Schema: name, dim (the canonical unit expression, written in
+# the fix-it), optional accepts (more unit expressions of accepted dimensions), noun.
+# A `bound` on a name with no row here is UNIT007. A pack fragment may add [[metric]] rows.
+# [[attr]] key = K, metric = M: `attr K = QUANTITY;` must have metric M's dimension.
+
+[[metric]]
+name = "age"
+dim = "s"
+noun = "duration"
+
+[[metric]]
+name = "latency"
+dim = "s"
+noun = "duration"
+
+[[metric]]
+name = "size"
+dim = "B"
+noun = "size"
+
+[[metric]]
+name = "rate"
+dim = "req/s"
+accepts = ["msg/s", "evt/s", "op/s", "B/s", "%/s"]
+noun = "rate"
+
+# Dimensionless counts: a bare number is a valid limit.
+[[metric]]
+name = "fan_out"
+dim = "1"
+noun = "count"
+
+[[metric]]
+name = "fan_in"
+dim = "1"
+noun = "count"
+
+[[metric]]
+name = "writers"
+dim = "1"
+noun = "count"
+
+[[metric]]
+name = "units_used"
+dim = "1"
+noun = "count"
+
+[[attr]]
+key = "period"
+metric = "age"
