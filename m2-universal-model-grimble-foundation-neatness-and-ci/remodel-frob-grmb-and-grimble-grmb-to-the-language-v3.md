@@ -8,9 +8,9 @@ points = 3
 parent = "01M3Z6XVPGS23NYVXDF0BTGRT5"
 reporter = "lognd"
 created = "2026-12-18T03:44:31Z"
-updated = "2026-12-18T04:44:56Z"
+updated = "2026-12-18T04:48:31Z"
 
 [[acceptance]]
 text = "design/usecases/frob.grmb and grimble.grmb state scenario evidence in the v3 spellings with no finding added"
-bound = false
+bound = true
 +++
