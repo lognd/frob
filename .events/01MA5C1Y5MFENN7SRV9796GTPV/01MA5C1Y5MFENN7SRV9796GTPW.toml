@@ -1,0 +1,12 @@
+kind = "create"
+title = "Land refusals do not wait on an unrelated land's lock"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A land refused for a ticket-local reason returns without waiting on a lock held by an unrelated land", "A land whose ticket a racing land may settle still waits on the lock"]
+body = "Standalone: Follow-up to the land lock-wait ticket: a refused land waited on the land lock before reporting"
+at = "2026-12-18T20:03:51Z"
+actor = "lognd"
+rev = 1
