@@ -19,7 +19,7 @@ use grimble_model::ast::EntityKind;
 
 use crate::crossing::{CrossingTable, has_blind_file};
 use crate::eval::{Cx, Output};
-use crate::model::{DepClaim, Entity};
+use crate::model::{DepClaim, Entity, Model};
 use crate::types::Reason;
 
 /// The nodes `from` reaches on the declared dependency graph without entering one of `avoid`, itself included.
@@ -40,8 +40,16 @@ fn read_part(
     seen
 }
 
+/// Why CLAIM003 has nothing to judge: the model declares no claim, so no verdict can be unresolved.
+// frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
+pub fn claim003_inapplicable(model: &Model) -> Option<&'static str> {
+    let any = model.entities.values().any(|e| e.kind == EntityKind::Claim);
+    (!any).then_some("no claim is declared")
+}
+
 /// Judge `E1` for every dependency claim of the model.
 // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+// frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
 pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
     let mut edges: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for f in cx
@@ -60,7 +68,14 @@ pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
         .values()
         .filter_map(|e| e.dep.as_ref().map(|d| (e, d)))
         .collect();
-    out.count("CLAIM003", claims.len());
+    out.count(
+        "CLAIM003",
+        cx.model
+            .entities
+            .values()
+            .filter(|e| e.kind == EntityKind::Claim)
+            .count(),
+    );
     for (claim, dep) in claims {
         let (Some(a), Some(b)) = (dep.ends.0.as_deref(), dep.ends.1.as_deref()) else {
             continue;

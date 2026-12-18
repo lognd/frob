@@ -178,6 +178,7 @@ impl Binding {
 /// `drift::sys008_inapplicable`) and reads model, code or lock facts, never an evaluation result:
 /// a rule that is applicable and then examines zero subjects stays a framework bug. An unreadable
 /// lock leaves SYS008 applicable (the fact is unknown, not absent).
+// frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
 fn inapplicable_verdicts(
     model: &model::Model,
     rel: &relation::Relation,
@@ -210,6 +211,7 @@ fn inapplicable_verdicts(
         ("CAP002", caps::caps_inapplicable(model)),
         ("CAP004", caps::cap004_inapplicable(model)),
         ("CAP006", caps::cap006_inapplicable(model)),
+        ("CLAIM003", dep_claims::claim003_inapplicable(model)),
         ("CLAIM004", caps::claim004_inapplicable(model)),
         ("CLAIM005", caps::taint::claim005_inapplicable(model)),
         ("CLAIM006", caps::claim006_inapplicable(model)),
