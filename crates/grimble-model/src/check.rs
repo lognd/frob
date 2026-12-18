@@ -438,6 +438,8 @@ struct Checker<'a> {
     line_starts: BTreeMap<usize, Vec<usize>>,
     /// The planning graph, built the first time a V-model link target resolves to no entity.
     plan: Option<crate::plan_index::PlanModel>,
+    /// The scenario path trees, built the first time a `bound` claim names a scenario.
+    paths: Option<crate::plan_check::ScenarioPaths>,
 }
 
 impl<'a> Checker<'a> {
@@ -477,6 +479,7 @@ impl<'a> Checker<'a> {
             owns_by_full,
             line_starts: BTreeMap::new(),
             plan: None,
+            paths: None,
         }
     }
 
@@ -2307,6 +2310,7 @@ impl<'a> Checker<'a> {
 
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
     /// A `bound METRIC TARGET <= Q` claim: resolve the target, check the metric and its unit.
     fn bound_claim(
         &mut self,
@@ -2315,13 +2319,19 @@ impl<'a> Checker<'a> {
         anchor: &str,
     ) {
         let (metric, target, limit) = parts;
-        self.resolve_kind(
-            (rec.file, &rec.ctx),
-            target,
-            &[EntityKind::Node, EntityKind::Flow],
-            "MDL006",
-            anchor,
-        );
+        let scenario = self.idx.resolve(&rec.ctx, target).is_none()
+            && self.scenario_paths().lookup(&rec.ctx, target).is_some();
+        let hit = (!scenario)
+            .then(|| {
+                self.resolve_kind(
+                    (rec.file, &rec.ctx),
+                    target,
+                    &[EntityKind::Node, EntityKind::Flow],
+                    "MDL006",
+                    anchor,
+                )
+            })
+            .flatten();
         match crate::units::builtin().metric(&metric.text) {
             Some(m) => {
                 self.quantity(rec, limit, m, &format!("`bound {}`", metric.text), anchor);
@@ -2338,8 +2348,39 @@ impl<'a> Checker<'a> {
             );
             return;
         }
-        let v = crate::claim::bound_verdict(&metric.text, target);
+        let v = self.bound_decided(rec, (metric, target, limit), hit);
         self.claim_verdict(rec, metric.span, &v, anchor);
+    }
+
+    // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+    /// The verdict of a `bound`: a scenario or flow target from its declared quantities, else the
+    /// generic Unresolved naming what to bound.
+    fn bound_decided(
+        &mut self,
+        rec: &EntityRec<'_>,
+        parts: (&Ident, &RefPath, &Quantity),
+        hit: Option<usize>,
+    ) -> Verdict {
+        let (metric, target, limit) = parts;
+        let Some(m) = crate::units::builtin().metric(&metric.text) else {
+            return crate::claim::bound_verdict(&metric.text, target);
+        };
+        if let Some(i) = hit
+            && self.idx.kind(i) == EntityKind::Flow
+        {
+            let declared = crate::bound::flow_declared(self.idx.entities[i].entity, m);
+            return crate::bound::flow_bound((m, &target.written(), limit), declared.as_ref());
+        }
+        crate::bound::scenario_bound((m, target, limit), &rec.ctx, self.scenario_paths())
+            .unwrap_or_else(|| crate::claim::bound_verdict(&metric.text, target))
+    }
+
+    // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+    /// The scenario path trees, built the first time a `bound` needs them.
+    fn scenario_paths(&mut self) -> &crate::plan_check::ScenarioPaths {
+        let idx = &self.idx;
+        self.paths
+            .get_or_insert_with(|| crate::plan_check::scenario_paths(idx))
     }
 
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J

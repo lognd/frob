@@ -1,7 +1,7 @@
 //! Claim verdicts over the declared flows (grmb-spec 4.4, language-v2.md 3.1): `never A flows to B`
 //! and `A flows to B` are decided on the data graph of the flow verbs (`calls` moves data both ways,
 //! `reads` from object to subject, `writes` from subject to object), `never A depends on B` on the
-//! dependency graph (the subject depends on the object, whatever the verb), `bound` is Unresolved while the model carries nothing to compute it from.
+//! dependency graph (the subject depends on the object, whatever the verb), `bound` is decided in [`crate::bound`] from declared quantities and is Unresolved here only for a target with none.
 
 // frob:ticket 01M4FGYHSXQXJD0JXFV2AZCED5
 
@@ -128,11 +128,13 @@ pub fn flow_verdict(
     verdict
 }
 
-/// Decide `bound METRIC TARGET <= Q`: the model carries no measured values, so it is Unresolved.
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+/// Decide `bound METRIC TARGET <= Q` for a target that carries no declared quantity (a node, or a
+/// name that resolves to nothing): Unresolved, saying what to bound instead.
 pub fn bound_verdict(metric: &str, target: &RefPath) -> Verdict {
     Verdict::Unresolved(format!(
-        "`bound {metric} {}`: the model declares no measured `{metric}` for it, so the bound cannot be computed",
-        target.written()
+        "`bound {metric} {t}`: `{t}` is not a flow or a scenario, so it declares no {metric} to compare with the limit. Bound a flow or a scenario that declares its quantity (`attr delay = ...;` for latency)",
+        t = target.written()
     ))
 }
 

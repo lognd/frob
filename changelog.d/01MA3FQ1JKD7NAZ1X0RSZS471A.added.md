@@ -1,0 +1,1 @@
+A `bound latency` claim on a flow is decided from its `attr delay = Q;`, and on a scenario from the sum of the `attr delay` of the steps along its worst path, in exact units: provable, violated (CLAIM001, naming the sum) or undeclared (CLAIM003, naming the missing declaration). The CLAIM003 message now says what to declare.

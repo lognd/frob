@@ -56,7 +56,93 @@ fn bound_on_an_uncomputable_quantity_is_unresolved_with_the_reason() {
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "CLAIM003");
     assert_eq!(got[0].1, "Unresolved");
-    assert!(got[0].2.contains("cannot be computed"), "{}", got[0].2);
+    assert!(got[0].2.contains("declares no latency"), "{}", got[0].2);
+    assert!(got[0].2.contains("attr delay = 5 s"), "{}", got[0].2);
+}
+
+const STEPS: &str = "step customer.a { attr delay = 300 ms; }\nstep customer.b { attr delay = 1200 ms; }\nstep customer.c;\n";
+
+fn scenario(chain: &str) -> String {
+    format!("{STEPS}scenario s satisfies customer.g {{\n  {chain}\n}}\n")
+}
+
+fn bound_on(chain: &str, limit: &str) -> Vec<(String, String, String)> {
+    let claims = format!("claim k {{\n  bound latency s <= {limit};\n}}\n");
+    claim_findings(&scenario(chain), &claims)
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_scenario_whose_declared_steps_sum_within_the_limit_is_satisfied() {
+    assert!(bound_on("customer.a -> customer.b -> end ok;", "2 s").is_empty());
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_scenario_whose_declared_steps_sum_over_the_limit_is_refuted_with_the_sum() {
+    let got = bound_on("customer.a -> customer.b -> end ok;", "1400 ms");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(got[0].2.contains("1.5 s"), "{}", got[0].2);
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_step_with_no_declared_latency_leaves_the_bound_undeclared() {
+    let got = bound_on("customer.a -> customer.c -> end ok;", "2 s");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM003");
+    assert!(
+        got[0].2.contains("`customer.c` declares no"),
+        "{}",
+        got[0].2
+    );
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_declared_lower_bound_over_the_limit_is_refuted_despite_an_undeclared_step() {
+    let got = bound_on("customer.b -> customer.c -> end ok;", "1 s");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_scenario_bound_uses_the_worst_arm() {
+    let chain =
+        "customer.a -> customer.b => {\n    ok => end ok;\n    bad => customer.b -> end ok;\n  }";
+    let got = bound_on(chain, "2 s");
+    assert!(got.iter().all(|f| f.0 != "CLAIM003"), "{got:?}");
+    assert!(got.iter().any(|f| f.0 == "CLAIM001"), "{got:?}");
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::flow_bound
+#[test]
+fn a_flow_bound_compares_the_declared_latency_exactly() {
+    let flows = "flow g : a writes b {\n  sends Public;\n  attr delay = 1500 ms;\n}\n";
+    assert!(claim_findings(flows, "claim k {\n  bound latency g <= 2 s;\n}\n").is_empty());
+    let got = claim_findings(flows, "claim k {\n  bound latency g <= 1 s;\n}\n");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(got[0].2.contains("1.5 s"), "{}", got[0].2);
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_non_additive_metric_on_a_scenario_stays_unresolved() {
+    let claims = "claim k {\n  bound size s <= 2 KiB;\n}\n";
+    let got = claim_findings(&scenario("customer.a -> end ok;"), claims);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM003");
+    assert!(got[0].2.contains("not summed"), "{}", got[0].2);
 }
 
 // frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
@@ -272,4 +358,23 @@ extend claim k {
             .any(|f| f.0 == "MDL008" && f.1.contains("scalar")),
         "{got:?}"
     );
+}
+
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:tests crates/grimble-model/src/check.rs::Checker.quantity
+#[test]
+fn a_declared_delay_is_a_duration_and_a_size_there_is_unit002() {
+    let rules = |src: &str| -> Vec<String> {
+        let text = format!("{NODES}{src}");
+        let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+        check_model(&model)
+            .into_iter()
+            .map(|f| f.rule.to_string())
+            .filter(|r| r.starts_with("UNIT") || r.starts_with("MDL"))
+            .collect()
+    };
+    let ok = "flow g : a writes b {\n  sends Public;\n  attr delay = 5 ms;\n}\n";
+    assert!(rules(ok).is_empty(), "{:?}", rules(ok));
+    let bad = "flow g : a writes b {\n  sends Public;\n  attr delay = 5 KiB;\n}\n";
+    assert_eq!(rules(bad), ["UNIT002"]);
 }

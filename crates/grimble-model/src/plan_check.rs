@@ -19,6 +19,9 @@ use crate::plan::{
 };
 use crate::span::Span;
 
+mod path;
+pub use path::{PathNode, ScenarioPaths, scenario_paths};
+
 /// Actor kinds that need no pack (grmb-spec 11.3).
 pub const CORE_ACTOR_KINDS: &[&str] = &["human", "external", "timer", "device"];
 
@@ -54,6 +57,8 @@ struct Rec {
 }
 
 struct StepRec {
+    /// The `attr KEY = Q;` quantities of the step (`bound` sums).
+    declared: Vec<(String, crate::ast::Quantity)>,
     outcomes: Vec<String>,
     is_system: bool,
     /// True when the outcome set is written `open` (MDL033).
@@ -365,6 +370,7 @@ impl<'a> Tables<'a> {
                 self.steps.insert(
                     rec.full.clone(),
                     StepRec {
+                        declared: path::step_declared(&s.clauses),
                         outcomes,
                         is_system: s.is_system(),
                         open: s.open,
@@ -1259,6 +1265,25 @@ pub struct PlanFacts {
     pub repeated: BTreeSet<String>,
 }
 
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+/// Collect every parsed file of `root` into the name tables, in path order.
+fn collect_root<'a>(t: &mut Tables<'a>, root: &'a crate::model::LoadedRoot) {
+    let mut order: Vec<usize> = (0..root.files.len()).collect();
+    order.sort_by(|&a, &b| root.files[a].parsed.path.cmp(&root.files[b].parsed.path));
+    for fi in order {
+        let f = &root.files[fi];
+        if f.parsed.status != crate::ast::FileStatus::Parsed {
+            continue;
+        }
+        let mut ctx: Vec<String> = if f.mount.is_empty() {
+            Vec::new()
+        } else {
+            f.mount.split('.').map(str::to_owned).collect()
+        };
+        t.collect_file(fi, &f.parsed.items, &mut ctx);
+    }
+}
+
 /// The findings and the facts of one planning pass.
 struct PlanPass {
     findings: Vec<PlanFinding>,
@@ -1278,27 +1303,10 @@ pub fn plan_facts(idx: &Index<'_>) -> PlanFacts {
 
 /// One planning pass: the findings and the per-scenario error facts it computed on the way.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
     let mut t = Tables::default();
-    let mut order: Vec<usize> = (0..idx.root.files.len()).collect();
-    order.sort_by(|&a, &b| {
-        idx.root.files[a]
-            .parsed
-            .path
-            .cmp(&idx.root.files[b].parsed.path)
-    });
-    for fi in order {
-        let f = &idx.root.files[fi];
-        if f.parsed.status != crate::ast::FileStatus::Parsed {
-            continue;
-        }
-        let mut ctx: Vec<String> = if f.mount.is_empty() {
-            Vec::new()
-        } else {
-            f.mount.split('.').map(str::to_owned).collect()
-        };
-        t.collect_file(fi, &f.parsed.items, &mut ctx);
-    }
+    collect_root(&mut t, idx.root);
     structure(&mut t, pack_atoms);
     let keys: Vec<String> = t.scenarios.keys().cloned().collect();
     let mut an = Analyzer {

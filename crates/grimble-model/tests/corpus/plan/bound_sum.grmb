@@ -1,0 +1,27 @@
+grimble = "2";
+module m;
+
+system s { on_fault terminate { verified_by "tests/fault.py"; } }
+
+actor customer : human;
+
+goal customer { attr dimension = action;
+  /// Pay
+  pay { verified_by "tests/e2e/pay.spec.ts"; }
+}
+
+step customer.lands { attr delay = 300 ms; }
+step customer.pays { attr delay = 1200 ms; }
+step customer.waits;
+
+scenario fast satisfies customer.pay {
+  customer.lands -> customer.pays -> end ok;
+}
+
+scenario slow satisfies customer.pay {
+  customer.lands -> customer.waits -> end ok;
+}
+
+claim within { bound latency s.fast <= 2 s; }
+claim over { bound latency s.fast <= 1400 ms; }
+claim undeclared { bound latency s.slow <= 2 s; }
