@@ -278,6 +278,37 @@ impl May {
     }
 }
 
+/// A `callback PARAM bound ATOM {, ATOM} | none at SEL` clause: the declared effect bound of a
+/// function-typed parameter (callback-bounds.md). A call through the parameter contributes exactly
+/// the atoms to the function that makes the call; every creation site the checker can see must fit.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Callback {
+    /// The parameter's name.
+    pub param: Ident,
+    /// The bound's atoms; empty for `bound none` (the callback is pure).
+    pub atoms: Vec<Atom>,
+    /// The `at` selector naming the function (`PATH::FUNCTION`).
+    pub at: Sel,
+    /// Trailing `because="..."` / `ticket="..."` attributes giving the claim's reason.
+    pub attrs: Vec<KeyVal>,
+}
+
+impl Callback {
+    /// The reason attribute `key` when written with a non-blank string.
+    pub fn reason(&self, key: &str) -> Option<&str> {
+        self.attrs.iter().find_map(|kv| match &kv.value.value {
+            Value::Str(s) if kv.key.text == key && !s.trim().is_empty() => Some(s.as_str()),
+            _ => None,
+        })
+    }
+
+    /// True when the bound states a reason (`because=` or `ticket=`, non-blank).
+    pub fn has_reason(&self) -> bool {
+        self.reason("because").is_some() || self.reason("ticket").is_some()
+    }
+}
+
 /// An `exempt ATOM at SEL because="..."` clause of a template (grmb-spec 4.7).
 ///
 /// `selector` and `because` are optional in the tree so a missing one is MDL008, not a syntax error.
@@ -469,6 +500,8 @@ pub enum ClauseKind {
     Only(Vec<Sel>),
     /// `may ...;`
     May(May),
+    /// `callback PARAM bound ATOM[, ATOM] | none at SEL;`: the effect bound of a callback parameter.
+    Callback(Callback),
     /// `never uses ATOM [except ...] [at SEL];`: the enclosing item never uses the atom.
     Forbid(Box<Forbid>),
     /// `use POLICY;` applies a named `policy` block's grants to the enclosing entity.

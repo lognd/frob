@@ -299,7 +299,15 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
     match kind {
         EntityKind::Node => matches!(
             key,
-            "kind" | "clearance" | "owns" | "may" | "forbid" | "use" | "provides" | "surface"
+            "kind"
+                | "clearance"
+                | "owns"
+                | "may"
+                | "callback"
+                | "forbid"
+                | "use"
+                | "provides"
+                | "surface"
         ),
         EntityKind::Flow => matches!(
             key,
@@ -335,6 +343,7 @@ fn is_list(key: &str) -> bool {
         key,
         "owns"
             | "may"
+            | "callback"
             | "forbid"
             | "use"
             | "provides"
@@ -2070,6 +2079,26 @@ impl<'a> Checker<'a> {
                 }
                 if let Some(at) = &f.at {
                     self.selector(rec, at, anchor);
+                }
+            }
+            // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+            ClauseKind::Callback(cb) => {
+                for atom in &cb.atoms {
+                    self.atom(rec, atom, false, anchor);
+                }
+                self.selector(rec, &cb.at, anchor);
+                if !cb.has_reason() {
+                    self.raise(
+                        "MDL008",
+                        Some(Severity::Error),
+                        rec.file,
+                        c.span,
+                        format!(
+                            "`callback {}` states no reason; add `because=\"...\"` or `ticket=\"...\"`",
+                            cb.param.text
+                        ),
+                        anchor,
+                    );
                 }
             }
             ClauseKind::Use(name) => self.use_policy(rec, name, anchor),

@@ -15,8 +15,8 @@ use gob_walk::Selector;
 use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
-    Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept,
+    Atom, Attachments, Callback, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind,
+    Evidence, ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept,
     GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind,
     Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse,
     TopException, Value, VersionHeader, Versioning,
@@ -1493,6 +1493,7 @@ impl Parser<'_> {
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
             "may" => self.may(from)?,
+            "callback" => self.callback()?,
             "use" => ClauseKind::Use(self.name("a policy name")?),
             "offers" => self.offers(from)?,
             "key" | "ships" | "needs" => self.node_unbuilt(word, from)?,
@@ -1851,6 +1852,35 @@ impl Parser<'_> {
             at,
             attrs,
         })))
+    }
+
+    /// `callback PARAM bound ATOM {, ATOM} | none at SEL [because=..]` after `callback`
+    /// (callback-bounds.md): the declared effect bound of a function-typed parameter.
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    fn callback(&mut self) -> PResult<ClauseKind> {
+        let param = self.any_ident("a parameter name")?;
+        self.expect_kw("bound")?;
+        let mut atoms = Vec::new();
+        if matches!(&self.peek().tok, Tok::Ident(n) if n == "none") {
+            self.bump();
+        } else {
+            atoms.push(self.atom()?);
+            while self.eat_p(Punct::Comma) {
+                atoms.push(self.atom()?);
+            }
+        }
+        if !self.at_kw("at") {
+            return self.unexpected("`at SELECTOR` naming the function");
+        }
+        self.bump();
+        let at = self.selector_to(true)?;
+        let attrs = self.key_vals()?;
+        Ok(ClauseKind::Callback(Callback {
+            param,
+            atoms,
+            at,
+            attrs,
+        }))
     }
 
     /// `may ATOM[(ARGS)] [at SEL] [because=..]`; `via SEL` is parsed and refused as not built (L10).

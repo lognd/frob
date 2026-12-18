@@ -103,6 +103,35 @@ pub struct Provider {
     pub span: Span,
 }
 
+/// A `callback PARAM bound ATOMS|none at PATH::FUNCTION` clause of a node: the declared effect bound
+/// of one function-typed parameter (callback-bounds.md).
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CallbackBound {
+    /// The parameter's name.
+    pub param: String,
+    /// The repo-relative file defining the function.
+    pub path: String,
+    /// The function's qualname as written (`name` or `Type.name`); its last segment is the name.
+    pub qual: String,
+    /// The atoms a call through the parameter may use, canonical names; empty for `bound none`.
+    pub atoms: Vec<String>,
+    /// The `because=` text, `None` when absent.
+    pub because: Option<String>,
+    /// The .grmb file the clause is written in.
+    pub file: String,
+    /// The clause span in that file.
+    pub span: Span,
+}
+
+impl CallbackBound {
+    /// The function's own name: the last segment of its qualname.
+    #[must_use]
+    pub fn function(&self) -> &str {
+        self.qual.rsplit(['.', ':']).next().unwrap_or(&self.qual)
+    }
+}
+
 /// What a `forbid` still allows: the `except` carve-out, parsed.
 // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
 #[derive(Clone, Debug)]
@@ -475,6 +504,8 @@ pub struct Entity {
     pub grants: Vec<Grant>,
     /// The `provides ... via` boundaries (nodes only carry them).
     pub providers: Vec<Provider>,
+    /// The callback bounds this node declares (`callback f bound ... at PATH::FN`).
+    pub callbacks: Vec<CallbackBound>,
     /// The `forbid` clauses (a node carries its own and those of the policies it uses).
     // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
     pub forbids: Vec<Forbid>,
@@ -732,7 +763,27 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
     })
 }
 
+/// The bound one `callback` clause declares, `None` unless its `at` is one literal `PATH::FUNCTION`.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+fn callback_of(cb: &grimble_model::ast::Callback, file: &str, span: Span) -> Option<CallbackBound> {
+    let glob = cb.at.parsed.as_ref().ok()?.literal()?;
+    let qual = glob.qual()?;
+    let mut atoms: Vec<String> = cb.atoms.iter().map(|a| canonical_atom(&a.name)).collect();
+    atoms.sort();
+    atoms.dedup();
+    Some(CallbackBound {
+        param: cb.param.text.clone(),
+        path: glob.path().to_owned(),
+        qual: qual.to_owned(),
+        atoms,
+        because: cb.reason("because").map(str::to_owned),
+        file: file.to_owned(),
+        span,
+    })
+}
+
 /// Add the binding facts of one AST clause to `ent`.
+#[allow(clippy::too_many_lines)] // one arm per clause kind
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
@@ -768,6 +819,13 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             }
         }
         ClauseKind::Forbid(f) => ent.forbids.push(forbid_of(f, file, c.span)),
+        // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+        ClauseKind::Callback(cb) => match callback_of(cb, file, c.span) {
+            Some(bound) => ent.callbacks.push(bound),
+            None => {
+                tracing::debug!(entity = %ent.anchor, param = %cb.param.text, "callback selector is not PATH::FUNCTION; bound skipped");
+            }
+        },
         ClauseKind::Provides(pv) => match &pv.via.parsed {
             Ok(sel) => {
                 tracing::debug!(entity = %ent.anchor, atom = %pv.atom.name, via = %pv.via.text.trim(), "provider boundary declared");
@@ -897,6 +955,7 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
 }
 
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+#[allow(clippy::too_many_lines)] // one entity constructor with every field
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
     let node_anchor = |ctx: &[String], p: &grimble_model::ast::RefPath| -> Option<String> {
@@ -922,6 +981,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 trust: None,
                 grants: Vec::new(),
                 providers: Vec::new(),
+                callbacks: Vec::new(),
                 forbids: Vec::new(),
                 cap_exceptions: Vec::new(),
                 excuses: Vec::new(),

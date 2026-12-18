@@ -807,6 +807,22 @@ impl Folder<'_> {
                 kids.extend(m.attrs.iter().map(kv_attr));
                 (attr("may", sp, vec![apply("grant", sp, kids)]), Place::Body)
             }
+            ClauseKind::Callback(cb) => {
+                let mut kids = vec![reference(&cb.param.text, cb.param.span)];
+                kids.push(unordered(
+                    sp,
+                    cb.atoms
+                        .iter()
+                        .map(|a| reference(&a.written(), a.span))
+                        .collect(),
+                ));
+                kids.push(select_t(&cb.at));
+                kids.extend(cb.attrs.iter().map(kv_attr));
+                (
+                    attr("callback", sp, vec![apply("bound", sp, kids)]),
+                    Place::Body,
+                )
+            }
             ClauseKind::Forbid(f) => {
                 let mut kids = vec![reference(&f.atom.written(), f.atom.span)];
                 match &f.except {

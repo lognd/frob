@@ -195,6 +195,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Surface(_) => "surface",
         ClauseKind::Only(_) => "only",
         ClauseKind::May(_) => "may",
+        ClauseKind::Callback(_) => "callback",
         ClauseKind::Forbid(_) => "forbid",
         ClauseKind::Use(_) => "use",
         ClauseKind::Provides(_) => "provides",
@@ -243,6 +244,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Clearance(_) => 1,
         ClauseKind::Owns(_) => 2,
         ClauseKind::May(_)
+        | ClauseKind::Callback(_)
         | ClauseKind::Forbid(_)
         | ClauseKind::Provides(_)
         | ClauseKind::Use(_) => 3,
@@ -384,6 +386,27 @@ pub fn clause_text(k: &ClauseKind) -> String {
                 write!(out, " at {}", selector_text(at)).ok();
             }
             let attrs = key_vals_text(&m.attrs);
+            if !attrs.is_empty() {
+                write!(out, " {attrs}").ok();
+            }
+            out
+        }
+        ClauseKind::Callback(cb) => {
+            let atoms = if cb.atoms.is_empty() {
+                "none".to_owned()
+            } else {
+                cb.atoms
+                    .iter()
+                    .map(atom_text)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let mut out = format!(
+                "callback {} bound {atoms} at {}",
+                cb.param.written(),
+                selector_text(&cb.at)
+            );
+            let attrs = key_vals_text(&cb.attrs);
             if !attrs.is_empty() {
                 write!(out, " {attrs}").ok();
             }
