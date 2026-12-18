@@ -1,0 +1,15 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-18T10:44:36Z"
+digest = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+exit_code = 0
+head = "0a9af345ae5f3462e382b5eaca455d8a178d1589"
+inline = ""
+passed = true
+provider = "command"
+ref = "git merge-base --is-ancestor d1871aa700b1977ff8d9d37103a825178747a3f9 origin/experimental"
+size = 0
+status = "measured"
+at = "2026-12-18T10:44:36Z"
+actor = "lognd"
+rev = 1
