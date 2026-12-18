@@ -1,6 +1,6 @@
 # Independent approval: nobody approves their own change
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned; slice A2 (the reviewer packet and verdict schema with a scripted fake reviewer, pure, in `gob-lock`) shipped 2026-12-18 (ticket 01MA595M7KNSDR49R189W73VS1), the runner (A3) is not built; the reviewer-agent path of `grimble ack --grants` shipped 2026-12-17 (ticket 01MA0G55T476Y9B63SQ63D9BSC): `--reviewer-agent NAME --reviewed-digest D`, NAME listed in the committed frob.toml `[evidence] reviewer_agents` (stricter than a self-claim), not an author by git author/committer/trailers or the session git user, unknown author refuses, non-stock reason, row `agent:NAME` + digest in `grimble.grants.toml`, listed by `grimble status` (`agent_approved`); `frob approve`/`accept`, symbol acks and crunk are not yet on this path
+> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned; slice A2 (the reviewer packet and verdict schema with a scripted fake reviewer, pure, in `gob-lock`) shipped 2026-12-18 (ticket 01MA595M7KNSDR49R189W73VS1), the runner (A3) is designed in section 12 (recommendation pending owner) and not built; the reviewer-agent path of `grimble ack --grants` shipped 2026-12-17 (ticket 01MA0G55T476Y9B63SQ63D9BSC): `--reviewer-agent NAME --reviewed-digest D`, NAME listed in the committed frob.toml `[evidence] reviewer_agents` (stricter than a self-claim), not an author by git author/committer/trailers or the session git user, unknown author refuses, non-stock reason, row `agent:NAME` + digest in `grimble.grants.toml`, listed by `grimble status` (`agent_approved`); `frob approve`/`accept`, symbol acks and crunk are not yet on this path
 
 One purpose: replace "every approval needs a human attester at a terminal" with one second-party mechanism for frob, grimble and crunk. Owner direction (2026-12-15): "I really prefer to be hands-off: something that just stops the agent from approving its OWN thing and needs a second opinion (maybe from a smarter model or a reviewer). I want this to be a thing for crunk's HUMAN checks as well." It uses the vocabulary of [evidence-foundations.md](evidence-foundations.md) (EF), [links.md](links.md) (LK), [link-staleness-opinion.md](link-staleness-opinion.md) (LS), [capabilities.md](capabilities.md) (CAP) and [../crunk/crunk.md](../crunk/crunk.md) 4.1 (CR). A proposal; it changes no other page.
 
@@ -322,3 +322,119 @@ Order: A0, A1 (no behaviour change, pure refactor onto one row), A2, A3, then A4
 4. **Where rows live.** A: `[[approval]]` in each product's lock, verdict documents on frob's ledger (recommended; works without frob). B: everything as frob ledger events, locks hold nothing, grimble and crunk need frob to approve.
 5. **The audit at release.** A: stale audit items are a Warn (recommended: hands-off). B: an Error, so every release has a person's sample behind it.
 6. **Names.** A: keep HUMAN001/002 and CAP005 ids, change messages (recommended). B: rename to APPROVE001-003 across products with aliases (free before v1 for grimble).
+
+## 12. Slice A3: the runner (design, 2026-12-18)
+
+> **Status:** recommendation, pending owner confirmation. Ticket 01MA5HX6A91RPX6BKNBCMJQQNB. Builds on A2 (`gob_lock::review`: `Packet`, `Verdict`, `judge`, the `Reviewer` trait, `ScriptedReviewer`) and on the shipped manual path (`frob ack --reviewer-agent NAME --reviewed-digest D`, `grimble approve grants --reviewer-agent`, drift-lock-v2.md 8 D1-D9, checks in `frob-ack/src/review.rs::authorize`). Nothing here changes those verbs' checks.
+
+The runner is the one component that (a) builds the packet from git objects, (b) launches a separate reviewer process against it, (c) runs `judge` on what comes back, and (d) only on `Judged::Approved` writes the existing reviewed-row and trailers. It holds no policy of its own: tiers, the reviewer list and the author check are the existing ones, read from the base ref.
+
+### 12.1 The fork: runner in frob, or external tooling that calls `frob ack` with a digest
+
+| | Built into frob (`frob review run`) | External only (a script calls `frob ack --reviewer-agent N --reviewed-digest D`) |
+|---|---|---|
+| For | The judge (cites byte-checked, probes, q1/q2, whole-schema, sticky rejection) runs in the one place that also writes the row, so "approved" cannot be reached without it. One code path to test and to fuzz. The packet is built and the checkout exported by frob, so the reviewer never sees author-curated input. Fail-closed parsing is not re-implemented per script. | No provider code, credentials or model names in frob; works with any agent harness on day one; frob stays a verifier. A runner bug cannot become a frob security bug. Already shipped. |
+| Against | frob now spawns processes, owns timeouts and an env scrub, and is the thing a prompt-injected packet ultimately talks to (through the child). More surface, and users will ask for provider adapters. | The digest proves only that someone could print the packet digest (`--dry-run`); it proves nothing about a verdict, a cite or a probe. Any author that can run `frob ack --dry-run` can read the digest and pass it under a listed reviewer's name: `E-REVIEW-SELF` checks the *name* against git, not who typed it. The judge is skipped. Every script re-invents parsing and fails open in its own way. |
+| Fails when | the child is compromised: bounded by judge and by the verification at land. | the caller lies: nothing in the row distinguishes it. |
+
+**Decision (recommendation, pending owner confirmation): built-in runner, provider-neutral, no provider SDK.** frob owns packet build, process launch, judge and row write; the model call is entirely inside a configured argv, so frob contains no provider code. The external path stays and is not removed, but its rows are the weaker class: they carry no `verdict` digest, so the status line counts them as `reviewer (digest only)` and a repository may set `[review] require_verdict = true` (default **true** once A3 ships) to make DRIFT006 and `frob land` treat a reviewed row with no verdict digest as not meeting `review`. Rationale: the whole value of A2 is the judge; a path that skips it is the path an agent takes.
+
+### 12.2 Invocation (question 1)
+
+```toml
+# user-level config (~/.config/frob/config.toml) or the base ref's frob.toml; NEVER the branch's own frob.toml
+[review]
+reviewer = "rev-a"                    # must be listed in [evidence] reviewer_agents at the base ref
+runner   = ["my-agent", "--read-only", "--no-network-tools"]   # argv, no shell, no templating of author text
+timeout_secs = 300                    # wall clock, whole process tree
+max_output_bytes = 262144
+max_age_days = 14                     # expiry of a recorded review (12.4)
+require_verdict = true
+```
+
+- **Provider-neutral contract**: stdin is `Packet::render()` (nothing else); stdout must be exactly one JSON document that `Verdict::from_json` accepts; exit status 0. The argv is spawned directly (no shell), with a scrubbed environment (allowlist: `PATH`, `HOME` of a fresh empty dir, `FROB_REVIEW_CHECKOUT`; every `FROB_*`, `CLAUDE*`, lease, session and provider-credential variable of the caller is dropped, and the runner's own credentials come from the runner's config, not frob's environment).
+- **What it is given**: the rendered packet, and a **read-only export** of the head tree (`git archive` into a temp dir, mode read-only, no `.git`, no ledger, no leases, no commit messages, no sessions) at `FROB_REVIEW_CHECKOUT`. Cites are read from that same export. No author transcript, plan or reasoning exists in it. Network is whatever the runner argv allows; frob cannot sandbox a provider call, so this is stated as a runner-config requirement and printed by `frob review doctor`.
+- **Fail closed on anything else**: spawn error, non-zero exit, timeout (kill the tree, no partial read), stdout over the cap, non-UTF-8, more than one document or trailing text, an unknown field, a missing question, a `packet` digest that is not this packet's, a cite or probe that does not match: all are `Judged::Void` or a runner error, record **no** approval row, and print the code (`E-REVIEW-RUNNER-FAILED`, `E-REVIEW-VERDICT-VOID`). `rejected` and `escalate` write a sticky rejection row (5.3) and no approval. One run is one verdict: no retry inside frob, so re-rolling is an explicit second command that the sticky rule counts.
+- **Where the runner command is read from** is security-relevant: it is executable. It is read from the user-level config or from `frob.toml` at the **base ref**, never from the working tree under review; a branch that edits `[review] runner` has no effect on its own review (and the edit is class `policy`, tier `human`). The same rule gives the reviewer name.
+
+### 12.3 Independence (question 2)
+
+Enforced by the existing checks, run again by the runner and again at land, all against base-ref data:
+
+1. **Listed**: `reviewer` is in the base ref's `[evidence] reviewer_agents` (`E-REVIEW-NOT-LISTED`); once A0's `[[approval.principal]]` lands, a `class = "reviewer"` principal with a `model`.
+2. **Not an author**: the name matches none of the git authors, committers or author trailers of the files under review, nor `git config user` of the session (`E-REVIEW-SELF`, `E-REVIEW-AUTHOR-UNKNOWN` fails closed on uncommitted files). The runner adds one more author source: any lease/session id recorded by `frob work` for those commits is an author, and the reviewer's identity may not equal or descend from it.
+3. **Different session**: the child is a fresh process with a scrubbed environment and a freshly generated run id; the run id and the author session ids are recorded. A reviewer process cannot be started "inside" the author's context through frob.
+4. **Model diversity is optional and advisory**: `[review] distinct_model = "warn" | "require" | "off"` (default `warn`). The model id is **self-reported by the runner** (a `FROB-REVIEW-META {"model":"..."}` line on stderr, recorded, never trusted), so `require` can only compare declared ids; it is a speed bump, consistent with sections 3 and 9. `dual` keeps its own distinctness rule.
+
+### 12.4 Attestation: what the row and the trailers say (question 3)
+
+Row fields added to the reviewed `[[symbol]]` row, and the same set on an `[[approval]]` row at A0/A4 (all absent on a self-ack):
+
+| Field | Value | What it lets a verifier check |
+|---|---|---|
+| `reviewer` | `agent:NAME` (exists) | the name, listed at the base ref, not an author |
+| `reviewed` | the packet digest (exists; for a selection, `selection_digest`) | recompute the packet from base..head at verification time; unequal means the row does not describe this change (**digest binding**) |
+| `verdict` | blake3 of the verdict JSON as received | the stored verdict document (ledger or file named by it) hashes to this and `judge(packet, verdict)` is `Approved` when re-run (no trust in the runner's say-so) |
+| `runner` | blake3 of the argv | which configured runner produced it; changes when the runner config changes |
+| `model` | the self-reported model id, or empty | nothing: informational |
+| `at`, `expires` | UTC; `expires = at + max_age_days` | **expiry**: a row past `expires` is not live; renewing is a new run |
+| `run` | the run id | de-duplicates attempts; counts toward sticky rejection |
+| `sig` | absent at `process`; present at `key` (A3b: CI holds the key) | at the `key` floor, verified against a public key read from the base ref |
+
+Trailers on the `ack:` commit (extending D8): `Reviewed-by: agent:NAME`, `Reviewed-digest: D` (today), plus `Review-Verdict: <verdict digest>`, `Review-Runner: <argv digest>`, `Review-Expires: <date>`.
+
+**No replay across packets**: the packet digest covers class, subject, fingerprint, claim, derived facts, diff, history and probe questions (A2), and the verdict must echo it (`PacketMismatch` otherwise). A verdict for packet P is useless for any P' with a different digest. **Same-packet replay** (re-using a stored verdict for the identical packet) is allowed on purpose and costs nothing: it is the same facts. It is bounded by `expires` and by sticky rejection.
+
+**Explicitly not claimed**, and printed by `frob review doctor` and in the docs page:
+
+- That a model, rather than a person or a script, produced the verdict. At `process` assurance a same-user process can write any verdict file and a matching row; the row is tamper-**evident** (verdict digest, re-judge, runner digest), not tamper-proof. Probes and byte-checked cites make a *lazy* forgery fail; they do not stop one who reads the packet and answers it.
+- That the model id is true, that the reviewer was "stronger" than the author, or that its judgement is right (EF R3).
+- That the reviewer did not see something the author knew: the packet is tool-built, but the checkout export is the full head tree.
+
+Only the `key` floor (CI-held signing key, A3b) turns this into an enforced property; until then the guarantee is the one of section 3's honest statement.
+
+### 12.5 Threat model (question 4)
+
+| Threat | Control in A3 | Residual |
+|---|---|---|
+| **Prompt injection through the packet** (diff, comment, `because`, file name) | every author byte is on a `\| `-quoted line under a data header (A2); verdict is schema-bound, `deny_unknown_fields`, cites byte-checked, probes known to the tool; q1 `yes` or `cannot-tell` escalates; child has a read-only export and no frob verbs; **the judge, not the child, decides**: a child that is fully hijacked can only emit a verdict that still must cite real lines and answer probes | a persuaded model can approve a bad escape with true cites; canaries and sampled audit (A5) measure it; the runner makes no stronger claim |
+| **A reviewer that always approves** | `q2_cheaper_fix` and the class questions require real, cited answers; a probe the model did not read fails; `judge` rejects on any `no`; canaries (A5) suspend it; `distinct_model` and `dual` for risky classes; audit | before A5 ships there is no measurement of approval rate: A3 ships with a per-reviewer approval/reject/void counter in `frob review stats` and a Warn when approvals exceed 95% over 20 runs |
+| **A branch editing its own reviewer list or runner** | list, tiers, `runner`, `reviewer` read from the base ref / user config, never the working tree (D1-D3, 12.2); an edit of them is class `policy` at `human` | whoever can push the base branch owns policy |
+| **Replay** | packet digest binding, `expires`, sticky rejection, recompute at land (12.4) | identical-packet reuse by design |
+| **TOCTOU between packet and ack** | the runner builds the packet from pinned commits (`base`, `head` SHAs resolved once, printed, recorded), exports that exact tree, and refuses a dirty tree for any file under review; the row is written only if, after the verdict, the packet recomputed from the **same** SHAs equals the reviewed digest and `HEAD` has not moved (`E-REVIEW-STALE`); `frob land` and the train recompute again at merge time, so a push after review makes the row not match | an edit outside every fingerprint facet (LS 4 names them) |
+| **Child as an attack on the host** (a malicious runner argv, a hijacked agent with tools) | runner argv comes from user config or the base ref only; scrubbed env; temp cwd; read-only export; timeout and output cap; frob never executes anything from the packet or the verdict | a runner that is itself given dangerous tools: documented as the runner config's responsibility |
+| **Author runs the runner repeatedly until approved** | sticky `rejected`/`escalate`, `run` ids counted, `max_reviews_per_change` budget | trivial perturbation yielding a new fingerprint: history shows the rejection |
+| **Author writes the verdict and row by hand** | not preventable at `process`; at `key` the signature; at both, `judge` re-run on the stored verdict and the `Review-*` trailers vs the row | see 12.4 not-claimed |
+
+### 12.6 No runner configured (question 5)
+
+`frob review run` with no `[review] runner` (or no `reviewer`) exits non-zero with `E-REVIEW-NO-RUNNER`, naming the three things to set and that the runner and reviewer must be in user config or on the base ref; it writes nothing. The subject stays exactly as it is today: its class tier is `review`, no live approval exists, so the finding stays Unresolved (drift row stale, link `unapproved`, grant inert) and all costs are still carried (6.3). **No fallback ever approves**: not a self-ack, not a lower tier, not a "dry-run success". `frob check` and `grimble status` show `review: no runner configured` once per run, as information, not as a new finding. The manual path (`--reviewer-agent` with a digest) keeps working and stays subject to `require_verdict` (12.1).
+
+### 12.7 Test plan (question 6)
+
+Pure and process-level, with no network and no provider:
+
+- **Judge matrix through the runner** with `ScriptedReviewer` as the in-process `Reviewer` (the runner core takes `&dyn Reviewer`; the process launcher is one adapter of it): approve writes the row and trailers; each `Void` variant, `Rejected`, `Escalate` write no approval; wrong packet digest; one bad cite; a wrong probe; unknown field; trailing text.
+- **Launcher adapter** against a tiny test binary or shell script on PATH standing in for the runner: exits 0 with a canned verdict; exits non-zero; sleeps past `timeout_secs` (killed, tree included); prints oversize output; prints non-JSON; prints two documents; reads `FROB_*`/credential env (asserts it is scrubbed); writes into `FROB_REVIEW_CHECKOUT` (read-only); asserts the export has no `.git` and no ledger.
+- **Independence**: reviewer not listed at base but listed in the branch's frob.toml is refused; reviewer equal to an author, a trailer, git config user, a lease session; uncommitted file refuses; branch-edited `[review] runner` is ignored.
+- **Binding and TOCTOU**: HEAD moves between packet and write (`E-REVIEW-STALE`); the diff changes after the row (row not live at `frob land`); verdict for packet P presented for P'; row past `expires`; sticky rejection blocks a second run.
+- **No runner**: `E-REVIEW-NO-RUNNER`, no file changed, finding still Unresolved, no other verb approves in its place.
+- **Property tests**: `Approved` is reachable only through `judge`; no byte sequence from a `Reviewer` makes the runner write a row when `judge` is not `Approved` (fuzz the verdict text).
+- **Needs a real provider** (gated `#[ignore]`, run by hand or in a nightly job with credentials, never in `ci required`): that a real model returns schema-valid JSON for a rendered packet; that known-answer probes and cites survive a real model on a corpus of true and cheat subjects (the LK 10 cheat corpus, CAP fixtures); injection corpus (packets whose `because` addresses the reviewer) to measure approval rate; latency and the default timeout. These produce numbers, not pass/fail gates, and feed the canary corpus of A5.
+
+### 12.8 Slices
+
+| Slice | Content |
+|---|---|
+| A3a | runner core over `&dyn Reviewer` (judge, sticky rejection, TOCTOU recheck, row and trailer write for class `symbol` and `grant`); `E-REVIEW-NO-RUNNER`; all `ScriptedReviewer` tests |
+| A3b | process launcher adapter (argv, scrub, export, timeout, caps), `frob review run|doctor|stats`, `[review]` config read from user config or base ref |
+| A3c | `require_verdict`, verdict/runner/expires fields, verification in DRIFT006, `frob land` and the train; later `sig` at the `key` floor (CI) |
+
+### 12.9 Open questions for the owner
+
+1. **Fork** (12.1): built-in runner with an external argv (recommended) vs external tooling only.
+2. **`require_verdict` default**: true (recommended; the digest-only path then no longer meets `review`) vs false (keeps today's manual path as full strength; the weaker path stays the easy one).
+3. **Where the runner argv may come from**: user config plus base ref (recommended) vs user config only (stricter; CI cannot use a repository-pinned runner).
+4. **`max_age_days`**: 14 (recommended) vs none (a review never expires; relies on fingerprint binding alone).
+5. **Model diversity**: `warn` (recommended) vs `require`; either is bounded by the model id being self-reported.
+6. **A built-in provider adapter** for one provider (convenience) vs argv only (recommended: no provider code and no credentials in frob).
