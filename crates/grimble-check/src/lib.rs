@@ -454,6 +454,14 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
     }))
 }
 
+/// True when grimble reports a rule with this id (the full registry: model, binding, architecture,
+/// CI, vet, lint, cohesion, log and pack rules); the `delivers rule` probe of `status --view plan`.
+// frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+#[must_use]
+pub fn knows_rule(id: &str) -> bool {
+    product::registry().by_id(id).is_some()
+}
+
 /// Walk and bind the repository at `root` exactly as `grimble check` does; what `grimble ack` plans over.
 ///
 /// # Errors

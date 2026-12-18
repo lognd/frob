@@ -248,3 +248,71 @@ impl Parser<'_> {
         Ok(out)
     }
 }
+
+/// The slice that reads the plan facts of an `artifact`; until it lands they are inert (work-truth.md section 9).
+pub const PLAN_FACT_SLICE: &str = "W4";
+
+/// What a `delivers` clause may name (work-truth.md 2.1).
+const DELIVERS_KINDS: [&str; 6] = [
+    "rule",
+    "verb",
+    "keyword",
+    "production",
+    "config_key",
+    "pack",
+];
+
+impl Parser<'_> {
+    /// The plan facts of a deliverable (work-truth.md 2.1): `delivers KIND NAME`, `ticket "ID"`,
+    /// `after ITEM`, `size S` and `lane A, B`. Kept as [`ClauseKind::Unbuilt`] with the slice
+    /// [`PLAN_FACT_SLICE`]: check lets them through on an `artifact` and `grimble status --view plan`
+    /// reads them. `None` when the cursor is not on one (cursor on the word).
+    // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+    pub(super) fn plan_fact(&mut self, word: &str, from: usize) -> PResult<Option<ClauseKind>> {
+        let name: &'static str = match word {
+            "delivers" => "delivers",
+            "ticket" => "ticket",
+            "after" => "after",
+            "lane" => "lane",
+            "size" if matches!(self.peek_n(1).tok, Tok::Ident(_)) => "size",
+            _ => return Ok(None),
+        };
+        self.bump();
+        match name {
+            "delivers" => {
+                let kind = self.any_ident("a delivery kind")?;
+                if !DELIVERS_KINDS.contains(&kind.text.as_str()) {
+                    return fail(
+                        kind.span,
+                        format!(
+                            "`delivers` names one of {}; found `{}`",
+                            DELIVERS_KINDS.join(", "),
+                            kind.text
+                        ),
+                    );
+                }
+                if matches!(self.peek().tok, Tok::Str(_)) {
+                    self.string("a name")?;
+                } else {
+                    self.any_ident("the delivered name")?;
+                }
+            }
+            "ticket" => {
+                self.string("a ticket id string")?;
+            }
+            "after" => {
+                self.ref_path("an item name")?;
+            }
+            "size" => {
+                self.any_ident("a size")?;
+            }
+            _ => {
+                self.any_ident("a lane")?;
+                while self.eat_p(Punct::Comma) {
+                    self.any_ident("a lane")?;
+                }
+            }
+        }
+        Ok(Some(self.unbuilt(from, name, PLAN_FACT_SLICE)))
+    }
+}

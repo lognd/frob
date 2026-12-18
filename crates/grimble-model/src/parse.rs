@@ -26,6 +26,7 @@ use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
 use crate::span::{Diagnostic, Span};
 
 mod unbuilt;
+pub use unbuilt::PLAN_FACT_SLICE;
 
 // test_ok grmb_version_and_module
 // grimble = "2";
@@ -1444,6 +1445,7 @@ impl Parser<'_> {
     )]
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1465,6 +1467,9 @@ impl Parser<'_> {
             self.expect_kw("to")?;
             let b = self.ref_path("a node name")?;
             return Ok(ClauseKind::What(ClaimWhat::Reach(a, b)));
+        }
+        if let Some(kind) = self.plan_fact(word, from)? {
+            return Ok(kind);
         }
         self.bump();
         Ok(match word {

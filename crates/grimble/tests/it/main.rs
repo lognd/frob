@@ -10,6 +10,7 @@ mod explain;
 mod fmt_eol;
 mod graph;
 mod matrix;
+mod plan_status;
 mod read_only;
 mod rule_verbs;
 mod serve_mcp;

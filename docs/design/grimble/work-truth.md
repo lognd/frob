@@ -266,7 +266,7 @@ Cheapest useful cut first: read-only reports, no new grammar. Points are 1 to 13
 |---|---|---|---|
 | W1 | `frob doctor` / `frob next` report WORK010 to WORK013 from the ledger and `git log` (no model); fixture: a ticket landed but open, closed with no commit | 2 | none |
 | W2 | `pages.toml` and the report WORK020/021 (read-only); the page header Status check against the register; nothing blocks | 2 | none |
-| W3 | `grimble status --plan` over a first plan file `design/plan/language-v2.grmb` with L0 to L20 as items (`artifact`, `satisfies`, `verified_by`, `after`; `delivers`/`ticket`/`size`/`lane` parsed and `Unbuilt` until W4); compares to the registry; table renders to stdout only | 3 | W2 |
+| W3 | `grimble status --view plan` (built; the view spelling matches `--view vmodel`) over a first plan file `design/plan/language-v2.grmb` with L0 to L20 as items (`artifact`, `satisfies`, `verified_by`, `after`; `delivers`/`ticket`/`size`/`lane` parsed and `Unbuilt` until W4); compares to the registry; table renders to stdout only | 3 | W2 |
 | W4 | `delivers` probes: rules, verbs, keywords, productions, config keys; WORK001 to WORK004; the registry replaces nothing yet | 5 | W3 |
 | W5 | generated plan blocks in the 12 pages (`<!-- gen:plan -->`), GEN001, derived `Implementation:` header | 3 | W4 |
 | W6 | replace `docs_rule_ids.allow` planned/retired rows and the `unbuilt.rs` slice names by items; keep `not_a_rule` | 3 | W4, two weeks of W3 reports clean |

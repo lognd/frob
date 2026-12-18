@@ -44,6 +44,7 @@ const LOCK: &str = grimble_bind::drift::LOCK_ANCHOR;
 pub struct Status {
     vmodel: bool,
     sorry: bool,
+    plan: bool,
 }
 
 /// `Status` flags.
@@ -53,8 +54,8 @@ struct StatusArgs {
     #[arg(
         long,
         value_name = "VIEW",
-        value_parser = PossibleValuesParser::new(["vmodel", "sorry"]),
-        help = "Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) or `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason)"
+        value_parser = PossibleValuesParser::new(["vmodel", "sorry", "plan"]),
+        help = "Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) or `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3)"
     )]
     view: Option<String>,
 }
@@ -122,6 +123,8 @@ pub struct StatusData {
     pub vmodel: Option<VmodelData>,
     /// The derived sorries; present only under `--view sorry`.
     pub sorries: Option<Vec<SorryRow>>,
+    /// The deliverables report; present only under `--view plan`.
+    pub plan: Option<crate::plan_view::PlanData>,
 }
 
 /// One derived sorry: a skipped or `xfail` test a plan cites.
@@ -183,10 +186,12 @@ impl Command for Status {
         Ok(Self {
             vmodel: a.view.as_deref() == Some("vmodel"),
             sorry: a.view.as_deref() == Some("sorry"),
+            plan: a.view.as_deref() == Some("plan"),
         })
     }
 
     // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+    // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
         let root = locate_root(&ctx.cwd);
         if self.vmodel {
@@ -195,6 +200,20 @@ impl Command for Status {
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = vmodel_view::render(&view);
             data.vmodel = Some(view);
+            return Ok(Payload::new(data).with_rendered(lines));
+        }
+        if self.plan {
+            let entries = grimble_check::walk_repo(&root).map_err(check_error)?;
+            let table = GrimbleTable::load(&root).map_err(|e| config_refusal(&e))?;
+            let content = gob_walk::ContentSource::locate(&root);
+            let files = content.with_reader(|r| {
+                grimble_check::read_models(&root, &entries, &table, &mut |p| r.read(p))
+            });
+            let items = grimble_model::work_plan::work_items(&files, crate::plan_view::PLAN_DIR);
+            let view = crate::plan_view::data(&items, &crate::plan_view::binary_has);
+            let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
+            let lines = crate::plan_view::render(&view);
+            data.plan = Some(view);
             return Ok(Payload::new(data).with_rendered(lines));
         }
         if self.sorry {
@@ -290,6 +309,7 @@ fn to_data(
         agent_approved: Vec::new(),
         vmodel: None,
         sorries: None,
+        plan: None,
     }
 }
 

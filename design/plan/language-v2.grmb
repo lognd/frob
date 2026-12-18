@@ -1,0 +1,243 @@
+grimble = "2";
+part of frob_repo;
+
+// The language-v2 build order (docs/design/grimble/language-v2.md section 8) as deliverables
+// (work-truth.md section 2). `grimble status --view plan` compares each `delivers` with what the
+// binary and the grammar contain. FLOW011 is claimed by L14 only; L10 names its `op-against-verb`
+// part in prose (two items may not claim one name, WORK004).
+
+/// language-v2 builds the flow, claim, outage and rest language of the design pages.
+artifact need_language_v2 : requirements {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+}
+
+artifact req_language_v2 : requirement_spec {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies need_language_v2;
+}
+
+/// Record the litmus
+artifact slice_l0 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  size S;
+  lane D;
+}
+
+/// Grammar A, respelling only
+artifact slice_l1 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l0;
+  size L;
+  lane P;
+}
+
+/// Direction
+artifact slice_l2 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l1;
+  delivers rule SYS013;
+  delivers rule SYS015;
+  size S;
+  lane E, B;
+}
+
+/// Grammar B, parse and refuse
+artifact slice_l3 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l1;
+  size M;
+  lane P;
+}
+
+/// Earned and acyclic
+artifact slice_l4 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l2;
+  delivers rule FLOW006;
+  delivers rule FLOW007;
+  size S;
+  lane E;
+}
+
+/// Seams, and wire or linked
+artifact slice_l5 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l3;
+  after slice_l4;
+  delivers rule SYS014;
+  delivers rule FLOW008;
+  delivers rule FLOW009;
+  delivers keyword surface;
+  size M;
+  lane E;
+}
+
+/// Claims
+artifact slice_l6 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l3;
+  after slice_l4;
+  size M;
+  lane C;
+}
+
+/// Derive, do not write
+artifact slice_l7 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l2;
+  after slice_l3;
+  delivers rule SYS016;
+  size S;
+  lane B;
+}
+
+/// Proof joins
+artifact slice_l8 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l6;
+  size S;
+  lane V;
+}
+
+/// Approval and dated debt
+artifact slice_l9 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  delivers rule MDL013;
+  size M;
+  lane A, P;
+}
+
+/// Grants on flows
+artifact slice_l10 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  after slice_l9;
+  size M;
+  lane K, E;
+}
+
+/// Budgets
+artifact slice_l11 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  after slice_l6;
+  delivers keyword fan_out;
+  delivers keyword fan_in;
+  delivers keyword units_used;
+  delivers keyword writers;
+  size S;
+  lane C;
+}
+
+/// Outage
+artifact slice_l12 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  after slice_l6;
+  after slice_l9;
+  delivers rule FLOW012;
+  delivers keyword survives;
+  size M;
+  lane C, A;
+}
+
+/// Wire contracts and ships with
+artifact slice_l13 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  delivers rule FLOW014;
+  delivers rule FLOW016;
+  size S;
+  lane E;
+}
+
+/// Signature facts
+artifact slice_l14 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l6;
+  after slice_l13;
+  delivers rule FLOW010;
+  delivers rule FLOW011;
+  size M;
+  lane S, E;
+}
+
+/// Rest and erasure
+artifact slice_l15 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  after slice_l12;
+  delivers rule FLOW013;
+  delivers keyword erases;
+  size M;
+  lane C;
+}
+
+/// The erased answer
+artifact slice_l16 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l15;
+  after slice_l10;
+  size M;
+  lane K;
+}
+
+/// Skew
+artifact slice_l17 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l13;
+  delivers rule FLOW015;
+  size M;
+  lane G;
+}
+
+/// Flow doubles
+artifact slice_l18 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l12;
+  after slice_l15;
+  delivers rule FLOW017;
+  delivers keyword stands_for;
+  size M;
+  lane C, E;
+}
+
+/// Infrastructure exactness
+artifact slice_l19 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  delivers rule GUAR005;
+  size L;
+  lane I, K;
+}
+
+/// Seam drift
+artifact slice_l20 : component_design {
+  ref "docs/design/grimble/language-v2.md#8-build-order";
+  satisfies req_language_v2;
+  after slice_l5;
+  after slice_l17;
+  size M;
+  lane G;
+}

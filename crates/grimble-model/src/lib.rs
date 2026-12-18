@@ -58,6 +58,7 @@ pub mod text;
 pub mod unit_alias;
 pub mod unit_expr;
 pub mod units;
+pub mod work_plan;
 
 mod atoms;
 

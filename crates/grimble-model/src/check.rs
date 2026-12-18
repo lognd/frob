@@ -1925,6 +1925,7 @@ impl<'a> Checker<'a> {
         }
     }
 
+    // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     fn clauses(&mut self, rec: &EntityRec<'_>, anchor: &str, extension: bool) {
         let e = rec.entity;
         let mut seen: BTreeMap<(&str, String), Span> = BTreeMap::new();
@@ -1937,6 +1938,10 @@ impl<'a> Checker<'a> {
                 continue;
             }
             if let ClauseKind::Unbuilt(u) = &c.kind {
+                // plan facts of a deliverable are inert until work-truth W4 reads them
+                if u.slice == crate::parse::PLAN_FACT_SLICE && e.kind == EntityKind::Vmodel {
+                    continue;
+                }
                 self.not_built(rec.file, c.span, &format!("`{}`", u.text), u.slice, anchor);
                 continue;
             }
