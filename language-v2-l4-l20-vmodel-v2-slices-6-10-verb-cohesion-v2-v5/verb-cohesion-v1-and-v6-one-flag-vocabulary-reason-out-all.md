@@ -2,13 +2,14 @@
 id = "01MA2TPWZ5E56T41SRHCF7Q9A1"
 title = "verb cohesion V1 and V6: one flag vocabulary (--reason, --out, --all, --only, --dry-run) and the shared-verbs comparison test"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T20:22:15Z"
-updated = "2026-12-18T07:17:39Z"
+updated = "2026-12-18T07:22:58Z"
 
 [[acceptance]]
 text = "One table-driven test in crates/frob/tests/it/shared_verbs.rs compares shared verbs and flags across frob, grimble and crunk"
