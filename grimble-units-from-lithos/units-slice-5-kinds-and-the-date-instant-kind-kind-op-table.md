@@ -7,7 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:00Z"
-updated = "2026-12-18T02:50:01Z"
+updated = "2026-12-18T05:19:18Z"
 
 [[acceptance]]
 text = "[[kind_op]] rows in data; a pack adds rows, never rules"
@@ -15,10 +15,6 @@ bound = false
 
 [[acceptance]]
 text = "UNIT006 with rule page and fixture: a date where a duration is expected, and the reverse"
-bound = false
-
-[[acceptance]]
-text = "EXC/PM age arithmetic that is ad hoc today uses the table where it can, with identical findings on the corpus"
 bound = false
 +++
 

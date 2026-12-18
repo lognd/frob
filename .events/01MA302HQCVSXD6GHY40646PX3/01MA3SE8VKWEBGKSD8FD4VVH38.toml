@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["[[kind_op]] rows in data; a pack adds rows, never rules", "UNIT006 with rule page and fixture: a date where a duration is expected, and the reverse", "EXC/PM age arithmetic that is ad hoc today uses the table where it can, with identical findings on the corpus"]
+new = ["[[kind_op]] rows in data; a pack adds rows, never rules", "UNIT006 with rule page and fixture: a date where a duration is expected, and the reverse"]
+moved = [1, 2, 0]
+at = "2026-12-18T05:19:18Z"
+actor = "lognd"
+rev = 1
