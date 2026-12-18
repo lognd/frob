@@ -284,16 +284,16 @@ fn std_a_vetted_dependency_and_a_path_dependency_stay_quiet() {
 // frob:tests crates/grimble-bind/src/caps/silent.rs::Dependencies.unvouched
 #[test]
 fn a_pack_vouched_pure_dependency_stays_quiet_and_an_unlisted_one_fires() {
-    let manifest = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nserde_json = \"1\"\njiff = \"0.2\"\n";
+    let manifest = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nserde_json = \"1\"\nleftpad = \"1\"\n";
     let pure = "pub fn run() -> String {\n    serde_json::to_string(&1).unwrap()\n}\n";
-    let clock = "pub fn run() {\n    jiff::Timestamp::now();\n}\n";
+    let unlisted = "pub fn run() {\n    leftpad::pad(\"x\");\n}\n";
     let b = bind_files(&[("Cargo.toml", manifest), ("src/lib.rs", pure)], "");
     assert!(
         naming(&b, "unbounded-effect/unvouched-dependency").is_empty(),
         "{:?}",
         b.findings
     );
-    let b = bind_files(&[("Cargo.toml", manifest), ("src/lib.rs", clock)], "");
+    let b = bind_files(&[("Cargo.toml", manifest), ("src/lib.rs", unlisted)], "");
     assert!(
         !naming(&b, "unbounded-effect/unvouched-dependency").is_empty(),
         "{:?}",

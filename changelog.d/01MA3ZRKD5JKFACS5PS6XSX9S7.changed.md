@@ -1,0 +1,1 @@
+core-effects 1.11.0 applies the independent review of the dependency rows: the gix write APIs `gob-git` calls, the jiff tz database, `clap` try-parse and print forms, the `proptest!` macro, `gungraun::main`'s file, stdio and env effects, `FontSystem::new` env reads; the gob-dev clock and thread grants are narrowed to the files that call the runner.

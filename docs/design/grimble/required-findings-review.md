@@ -9,7 +9,7 @@ Mechanism: `[[pure_dependency]]` rows (`lang`, `crate`, `reason`) in `packs/core
 | Finding | Change | Why true |
 |---|---|---|
 | CAP001 unvouched-dependency, all nodes | `tracing`, `tracing_core` pure | the macros hand an event to the process-global subscriber; stderr output is performed where `gob-log` installs it and is judged there |
-| same | `serde`, `serde_json`, `serde_saphyr`, `toml`, `toml_edit`, `postcard`, `quick_xml` pure | in-memory (de)serialisation; `from_reader`/`to_writer` act only through the reader or writer the caller passes |
+| same | `serde`, `serde_json`, `serde_saphyr`, `toml`, `toml_edit`, `postcard`, `quick_xml` pure | in-memory (de)serialisation; `from_reader`/`to_writer` act only through the reader or writer the caller passes; `quick_xml`: the repo uses only in-memory readers, `from_file` is unused |
 | same | `regex`, `strsim`, `similar`, `unicode_normalization`, `semver`, `sqlparser`, `syn`, `quote`, `proc_macro2`, `darling`, `error_set`, `schemars` pure | pure text, token or syntax-tree computation |
 | same | `blake3`, `sha2` pure | hashing bytes; `blake3` `mmap` feature is off (workspace dependency is `blake3 = "1"`), so no function opens a path |
 | same | `indexmap`, `petgraph`, `inventory` pure | in-memory containers; `inventory` iterates statics only |
@@ -18,7 +18,7 @@ Mechanism: `[[pure_dependency]]` rows (`lang`, `crate`, `reason`) in `packs/core
 
 Superseded by section 1b (the real-effect crates below now have honest rows). Formerly not listed: `jiff` (clock), `ulid` (clock and rng), `clap` (argv, env), `which` (PATH, fs), `walkdir` (fs), `nix` (process, signals), `rusqlite` (fs, db), `tracing_subscriber` (stderr), `insta`, `proptest`, `criterion`, `gungraun`, `assert_cmd`, `trybuild`, `gix`, `zip`, `parley`, `cosmic_text`, `tree_sitter` (has dot-graph writers), `libfuzzer_sys`.
 
-## 1b. Effect rows and pure rows (core-effects 1.9.0 to 1.10.0)
+## 1b. Effect rows and pure rows (core-effects 1.9.0 to 1.11.0; 1.11.0 applies the independent review)
 
 Each row names a real API and the atoms it really has; none is a silencing. A call to a vetted crate that is not named is no longer an unvouched dependency, so every name below is a statement a reviewer can check against the crate.
 
@@ -26,24 +26,29 @@ Each row names a real API and the atoms it really has; none is a silencing. A ca
 |---|---|---|
 | `jiff::Timestamp::now`, `Zoned::now` | clock | read the system clock |
 | `jiff::tz::TimeZone::system` | clock, env.read, fs.read | resolves the zone from `TZ`, then `/etc/localtime` or the tz database |
+| `jiff::tz::db`, `jiff::tz::TimeZone::get` | fs.read, env.read | open the tz database (`TZDIR`, `/usr/share/zoneinfo`) |
 | `ulid::Ulid::new`, `Ulid::generate`, `Generator.generate` | clock, rng | a ULID is the current millisecond plus random bits |
 | `gix::date::Time::now_utc` | clock | wall clock |
 | `gix::discover`, `gix::open` / `gix::init` | fs.read / fs.write | open or create a repository on disk |
+| `gix::lock::File::acquire_to_update_resource`, `gix::Repository.{write_object,write_blob,edit_reference,edit_references,edit_references_as,tag}`, `gix::object::tree::Editor.write`, `gix::index::File.write_to` | fs.write | the gix write APIs `gob-git` calls (ledger.rs:289, 437, 488, 608, 645, 839, 930; tag.rs:61). A row for any gix name vets the whole crate, so the review required the writers to be named too; `ledger.rs` holds the `fs.write` grant, `tag.rs` gets one below |
 | `which::which*` | fs.read, env.read | walks `PATH` and stats candidates |
 | `walkdir::WalkDir::new` | fs.read | the walk reads directories |
 | `rusqlite::Connection::open*` | fs.read, fs.write | opens or creates the database file |
 | `nix::sys::statvfs::statvfs` | fs.read | stats a path |
-| `nix::sys::signal::kill`, `killpg` | process.spawn | acts on another process; the atom doc now reads "starts another program or a shell command, or signals one" (a signal is not a spawn, it is the nearest atom; reviewer may prefer a new atom) |
+| `nix::sys::signal::kill`, `killpg` | process.spawn | acts on another process; kept on `process.spawn` as the nearest atom until a `process.signal` atom (child of `process`) exists: ticket 01MA42YDADYHRKKV7WFMV72ZA1, named in the atom doc |
 | `clap::Command.get_matches`, `Parser::parse`, `parse_from`, `Error.exit` | env.read, stdio.write, exit | parse argv and the environment, print help or errors, and exit the process (`get_matches_from` and `parse_from` omit env.read) |
-| `tracing_subscriber::fmt`, `fmt::init` | stdio.write | the default writer is stderr |
+| `clap::Command.try_get_matches`, `Parser::try_parse` | env.read | read argv and the environment but return the error instead of printing or exiting; `try_get_matches_from` and `try_parse_from` stay pure |
+| `clap::Command.print_help`, `clap::Error.print` | stdio.write | print help or the error to stdout or stderr |
+| `tracing_subscriber::fmt`, `fmt::init` | stdio.write | the default fmt writer is stdout (`gob_log` redirects it to stderr; the atom is the same either way) |
 | `tracing_subscriber::EnvFilter::from_env*` | env.read | reads `RUST_LOG` |
 | `assert_cmd::Command::{new,cargo_bin}`, `cargo::cargo_bin` | process.spawn, env.read | runs a binary and locates it through cargo's environment |
 | `insta::assert_*snapshot` | fs.read, fs.write, env.read | reads the snapshot, writes `.snap.new`, reads `INSTA_*` |
 | `trybuild::TestCases::new` | fs.read, fs.write, env.read, process.spawn | compiles and runs fixtures under `target/` |
-| `proptest` `TestRunner::{new,new_with_rng,default}` | rng, fs.read, fs.write, env.read | OS-seeded rng, failure-persistence files, `PROPTEST_*` |
-| `criterion::criterion_main`, `Criterion::default` | clock, env.read, fs.write, stdio.write | times, reads env, writes reports, prints |
-| `gungraun::main` | process.spawn | runs the benchmark under valgrind |
-| `zip::ZipArchive.extract`, `cosmic_text::FontSystem::new`, `fontdb::Database::load_system_fonts`, `parley::fontique::Collection::new` | fs.read (extract also fs.write) | read system fonts, or unpack archives onto disk |
+| `proptest` `TestRunner::{new,new_with_rng,default}` and the `proptest!` macro (36 uses) | rng, fs.read, fs.write, env.read | OS-seeded rng, failure-persistence files, `PROPTEST_*`; the macro expands to a `TestRunner` |
+| `criterion::criterion_main` | clock, env.read, fs.write, stdio.write | times, reads env, writes reports, prints |
+| `criterion::Criterion::default` | clock | only the clock (per the vocabulary); the harness entry `criterion_main` carries the rest |
+| `gungraun::main` | process.spawn, fs.write, stdio.write, env.read | runs the benchmark under valgrind, writes its output files, prints, reads its environment |
+| `zip::ZipArchive.extract`, `cosmic_text::FontSystem::new`, `fontdb::Database::load_system_fonts`, `parley::fontique::Collection::new` | fs.read (extract also fs.write; `FontSystem::new` and `Collection::new` also env.read) | read system fonts (and the locale and font-path environment), or unpack archives onto disk |
 | `tree_sitter` (pure row) | none | the only writers are the dot-graph functions, which take a caller-opened file descriptor; nothing in the workspace calls them |
 | `libfuzzer_sys` (pure row) | none | `fuzz_target!` expands to the harness entry point and has no effect of its own |
 
@@ -51,15 +56,16 @@ Each row names a real API and the atoms it really has; none is a silencing. A ca
 
 | Finding | Grant | Why true |
 |---|---|---|
-| CAP001 clock, gob_tools | `may clock at crates/gob-dev/src/**` | reached through the gob-exec runner deadline and poll sleep, the gob-git retry sleep and gob-time |
+| CAP001 clock, gob_tools | `may clock at` the files that call the runner (`{changes,genrun,new_rule,profile,publish,wheel,wheel_smoke,ecosystem}.rs`, `{profile,ecosystem}/*.rs`; `ci.rs` and `main.rs` already hold a clock grant) | reached through the gob-exec runner deadline and poll sleep, the gob-git retry sleep and gob-time. Narrowed from `src/**` after review |
 | CAP001 rng, gob_tools | `may rng at crates/gob-dev/src/{ecosystem/run,profile/fixture}.rs` | git retry jitter (RandomState) via `gob_git::run_git` |
 | CAP001 stdio.write, gob_tools | `may stdio.write at crates/gob-dev/src/main.rs::main` | `gob_log::init` writes to stderr |
-| CAP001 thread, gob_tools | `may thread at crates/gob-dev/src/**` | the gob-exec runner reads child output on a thread |
+| CAP001 thread, gob_tools | `may thread at` the same runner-calling files plus `ci.rs` and `main.rs` | the gob-exec runner reads child output on a thread; gob-dev starts none. Narrowed from `src/**` after review |
 | CAP001 stdio.write, gob_tests | `may stdio.write at crates/gob-product/tests/it/{generic_verbs,partial_flags,small_api}.rs` | `run_for_test` prints the envelope |
 | CAP001 thread, grimble | `may thread at crates/grimble/src/agent_review.rs::git_out` | git runs through the gob-exec runner |
 | CAP001 rng and stdio.write in tests (all nodes using the policy) | `test_scaffolding`: `may rng` on tests, benches, examples; `may stdio.write` on benches only | tests mint ULID ticket ids and run proptest; criterion_main prints the report |
-| CAP001 clock, gob | `may clock at crates/gob-git/src/tag.rs::Repo[impl]` | stamps the tagger line with `now_utc` |
-| CAP001 fs.write, gob | `may fs.write at crates/gob-git/src/read.rs::Repo[impl]` | `gix::init` creates a repository |
+| CAP001 clock, gob | `may clock at crates/gob-git/src/tag.rs::Repo[impl]` and `::Repo.create_annotated_tag` | stamps the tagger line with `now_utc`; the true user is `create_annotated_tag` (tag.rs:56), the `[impl]` grant is kept as the earlier author wrote it (not re-verified here: needed only if the checker reports the impl block as the enclosing symbol) |
+| CAP001 fs.write, gob | `may fs.write at crates/gob-git/src/tag.rs::Repo[impl]` and `::Repo.create_annotated_tag` | `create_annotated_tag` writes the tag object and ref through `gix::Repository::tag` (tag.rs:61) |
+| CAP001 fs.write, gob | `may fs.write at crates/gob-git/src/read.rs::Repo[impl]` and `::Repo.init` | `Repo::init` (read.rs:152) is the true user and creates a repository through `gix::init`; the `[impl]` grant is kept as written (not re-verified here) |
 | CAP001 env.read, fs.read, gob | `may ... at crates/gob-time/src/wall.rs::local_zone` | jiff resolves the system zone |
 | CAP001 env.read, fs.write, gob | `may ... at crates/gob-plan/src/grl/parse/tests/mod.rs` | insta in a src-tree test |
 | CAP009 x3, crunk | removed three `accept CAP001 for rng` in model.grmb (crunk parity tests) | now covered by the test_scaffolding rng grant; the accepts silence nothing |

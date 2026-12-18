@@ -84,6 +84,8 @@ extend node gob {
   may thread at "crates/gob-exec/src/liveness.rs" because="reads the Windows liveness probe's stdout on a reader thread that ends when the child exits (liveness.rs:75)";
   may thread at "crates/gob-exec/src/runner.rs" because="drains a child's output on a thread so the runner can enforce its timeout (runner.rs:577)";
   may clock at "crates/gob-git/src/tag.rs::Repo[impl]" because="stamps the tagger line of an annotated tag with the current time through gix::date::Time::now_utc (tag.rs:56)";
+  may fs.write at "crates/gob-git/src/tag.rs::Repo[impl]" because="`Repo::create_annotated_tag` writes the tag object and its reference through gix Repository::tag (tag.rs:61)";
+  may fs.write at "crates/gob-git/src/tag.rs::Repo.create_annotated_tag" because="writes the tag object and its reference through gix Repository::tag (tag.rs:61)";
   may clock at "crates/gob-git/src/tag.rs::Repo.create_annotated_tag" because="stamps the tagger line of an annotated tag with the current time through gix::date::Time::now_utc (tag.rs:56)";
   may fs.write at "crates/gob-git/src/read.rs::Repo[impl]" because="`Repo::init` creates a repository on disk through gix::init (read.rs:152); it is the fixture and `frob init` path";
   may fs.write at "crates/gob-git/src/read.rs::Repo.init" because="`Repo::init` creates a repository on disk through gix::init (read.rs:152); it is the fixture and `frob init` path";

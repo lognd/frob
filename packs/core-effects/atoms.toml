@@ -209,7 +209,7 @@ arg_kind = "binary"
 
 [[atom]]
 name = "process.spawn"
-doc = "starts another program or a shell command, or signals one"
+doc = "starts another program or a shell command, or signals one (signals are a stand-in until a process.signal atom exists, ticket 01MA42YDADYHRKKV7WFMV72ZA1)"
 arg_kind = "binary"
 parent = "process"
 aliases = ["exec"]
@@ -373,7 +373,7 @@ names = [
     "std::path::PathBuf.metadata", "std::path::PathBuf.symlink_metadata",
     "std::path::PathBuf.canonicalize", "std::path::PathBuf.read_link",
     "std::path::PathBuf.try_exists",
-    "which::which", "which::which_in", "which::which_all", "which::which_global", "which::which_re", "walkdir::WalkDir::new", "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "nix::sys::statvfs::statvfs", "gix::discover", "gix::open", "jiff::tz::TimeZone::system", "zip::ZipArchive.extract", "cosmic_text::FontSystem::new", "cosmic_text::fontdb::Database::load_system_fonts", "parley::fontique::Collection::new", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
+    "which::which", "which::which_in", "which::which_all", "which::which_global", "which::which_re", "walkdir::WalkDir::new", "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "nix::sys::statvfs::statvfs", "gix::discover", "gix::open", "jiff::tz::TimeZone::system", "zip::ZipArchive.extract", "cosmic_text::FontSystem::new", "cosmic_text::fontdb::Database::load_system_fonts", "parley::fontique::Collection::new", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default", "jiff::tz::db", "jiff::tz::TimeZone::get", "proptest!",
 ]
 
 [[vocab]]
@@ -385,7 +385,7 @@ names = [
     "fs::remove_dir_all", "fs::rename", "fs::set_permissions", "fs::hard_link", "fs::symlink",
     "fs::symlink_file", "fs::symlink_dir", "fs::soft_link", "tempfile::tempfile",
     "tempfile::tempdir", "NamedTempFile::new", "TempDir::new",
-    "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "gix::init", "zip::ZipArchive.extract", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
+    "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "gix::init", "zip::ZipArchive.extract", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default", "gix::lock::File::acquire_to_update_resource", "gix::Repository.write_object", "gix::Repository.write_blob", "gix::Repository.edit_reference", "gix::Repository.edit_references", "gix::Repository.edit_references_as", "gix::Repository.tag", "gix::object::tree::Editor.write", "gix::index::File.write_to", "proptest!", "gungraun::main",
 ]
 
 [[vocab]]
@@ -394,7 +394,7 @@ class = "env.read"
 names = [
     "env::var", "env::var_os", "env::vars", "env::vars_os", "env::current_dir",
     "env::current_exe",
-    "which::which", "which::which_all", "which::which_global", "which::which_re", "jiff::tz::TimeZone::system", "clap::Command.get_matches", "clap::Parser::parse", "clap::Parser::parse_from", "tracing_subscriber::EnvFilter::from_default_env", "tracing_subscriber::EnvFilter::from_env", "tracing_subscriber::EnvFilter::try_from_default_env", "tracing_subscriber::EnvFilter::try_from_env", "assert_cmd::cargo::cargo_bin", "assert_cmd::Command::cargo_bin", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
+    "which::which", "which::which_all", "which::which_global", "which::which_re", "jiff::tz::TimeZone::system", "clap::Command.get_matches", "clap::Parser::parse", "clap::Parser::parse_from", "tracing_subscriber::EnvFilter::from_default_env", "tracing_subscriber::EnvFilter::from_env", "tracing_subscriber::EnvFilter::try_from_default_env", "tracing_subscriber::EnvFilter::try_from_env", "assert_cmd::cargo::cargo_bin", "assert_cmd::Command::cargo_bin", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default", "jiff::tz::db", "jiff::tz::TimeZone::get", "clap::Command.try_get_matches", "clap::Parser::try_parse", "cosmic_text::FontSystem::new", "parley::fontique::Collection::new", "proptest!", "gungraun::main",
 ]
 
 [[vocab]]
@@ -442,7 +442,7 @@ class = "rng"
 names = [
     "rand::random", "rand::thread_rng", "rand::rng", "getrandom::getrandom", "Uuid::new_v4",
     "RandomState::new",
-    "ulid::Ulid::generate", "ulid::Ulid::new", "ulid::Generator.generate", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::default",
+    "ulid::Ulid::generate", "ulid::Ulid::new", "ulid::Generator.generate", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::default", "proptest!",
 ]
 
 [[vocab]]
@@ -471,7 +471,7 @@ lang = "rust"
 class = "stdio.write"
 names = [
     "io::stdout", "io::stderr", "println!", "print!", "eprintln!", "eprint!", "dbg!",
-    "tracing_subscriber::fmt", "tracing_subscriber::fmt::init", "clap::Command.get_matches", "clap::Command.get_matches_from", "clap::Parser::parse", "clap::Parser::parse_from", "clap::Error.exit", "criterion::criterion_main",
+    "tracing_subscriber::fmt", "tracing_subscriber::fmt::init", "clap::Command.get_matches", "clap::Command.get_matches_from", "clap::Parser::parse", "clap::Parser::parse_from", "clap::Error.exit", "criterion::criterion_main", "clap::Command.print_help", "clap::Error.print", "gungraun::main",
 ]
 
 [[vocab]]
@@ -870,7 +870,7 @@ reason = "generates error enums and conversions; no function performs a capabili
 [[pure_dependency]]
 lang = "rust"
 crate = "quick_xml"
-reason = "an XML reader and writer over in-memory text or a reader or writer the caller supplies"
+reason = "an XML reader and writer over in-memory text or a reader or writer the caller supplies; the repo uses only in-memory readers; from_file is unused"
 
 [[pure_dependency]]
 lang = "rust"
