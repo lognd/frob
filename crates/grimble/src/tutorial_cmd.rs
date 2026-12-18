@@ -15,7 +15,8 @@ pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
     "debt",
     "loop",
     "vmodel",
-    "connect"
+    "connect",
+    "guarantees"
 );
 
 gob_cli::tutorial_verb!(Tutorial, "grimble", TOPICS);
