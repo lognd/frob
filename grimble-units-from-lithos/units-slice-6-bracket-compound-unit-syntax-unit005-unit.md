@@ -7,7 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:01Z"
-updated = "2026-12-18T01:53:55Z"
+updated = "2026-12-18T03:36:50Z"
 
 [[acceptance]]
 text = "Lexer and parser accept the bracket form; fmt prints it canonically and idempotently"
