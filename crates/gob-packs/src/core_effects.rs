@@ -56,7 +56,15 @@ pub fn digest() -> Digest {
 pub fn locked() -> Result<LockedPack, CoreEffectsError> {
     let m = manifest()?;
     let content = tier1::parse(OWNER, ATOMS_FILE, ATOMS_TOML, None)?;
-    let pack = snapshot(&m, Some(&content), &digest());
+    let mut pack = snapshot(&m, Some(&content), &digest());
+    // frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+    for p in gob_ir::core_pack::pure_dependencies_all() {
+        let canon = format!("{:?}{:?}{:?}", p.lang, p.krate, p.reason);
+        pack.items.insert(
+            format!("pure:{}/{}", p.lang, p.krate),
+            crate::lock::item_digest(&canon),
+        );
+    }
     tracing::debug!(
         version = %pack.version,
         items = pack.items.len(),

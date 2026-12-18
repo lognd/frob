@@ -10,7 +10,7 @@
 //! - **C12, unvouched dependency** (`unvouched-dependency`, reason `unknown-dep`): a Rust call whose
 //!   import-resolved path is rooted in a registry dependency of the calling crate (its
 //!   `Cargo.toml` names it with no `path`) that no vocabulary row of any atom names. A dependency
-//!   with at least one row is vetted by its rows, as `std` is.
+//!   with at least one row, or a `[[pure_dependency]]` row of the core-effects pack, is vetted, as `std` is.
 
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 
@@ -76,6 +76,7 @@ impl Dependencies {
                 .flat_map(|(_, names)| names.iter())
                 .filter_map(|n| n.trim_start_matches("::").split_once("::"))
                 .map(|(root, _)| root.to_owned())
+                .chain(gob_ir::core_pack::pure_dependencies("rust").map(|p| p.krate.to_owned()))
                 .collect()
         })
     }

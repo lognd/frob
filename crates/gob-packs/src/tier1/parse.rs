@@ -25,6 +25,10 @@ struct AtomsFile {
     #[serde(default)]
     #[allow(dead_code)]
     receiver_family: Vec<toml::Table>,
+    /// Pure-dependency vouches, read by the core pack loader in gob-ir and pinned as lock items.
+    #[serde(default)]
+    #[allow(dead_code)]
+    pure_dependency: Vec<toml::Table>,
     /// Non-process crate table, read by the core pack loader in gob-ir.
     #[serde(default)]
     #[allow(dead_code)]

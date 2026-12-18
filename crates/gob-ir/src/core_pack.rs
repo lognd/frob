@@ -54,7 +54,19 @@ pub struct ReceiverFamily {
     pub methods: Vec<(&'static str, &'static str)>,
 }
 
+/// A registry dependency vouched pure: no function of it performs a capability atom by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PureDependency {
+    /// Language tag.
+    pub lang: &'static str,
+    /// The extern crate name (`serde_json`).
+    pub krate: &'static str,
+    /// Why the claim is true.
+    pub reason: &'static str,
+}
+
 struct Loaded {
+    pure: Vec<PureDependency>,
     atoms: Vec<&'static AtomEntry>,
     vocabs: Vec<&'static VocabEntry>,
     meta: Vec<AtomMeta>,
@@ -72,6 +84,8 @@ struct File {
     detector: Vec<DetectorRow>,
     #[serde(default)]
     receiver_family: Vec<FamilyRow>,
+    #[serde(default)]
+    pure_dependency: Vec<PureRow>,
     #[serde(default)]
     non_process: NonProcessRow,
 }
@@ -122,6 +136,14 @@ struct FamilyRow {
     module: String,
     ctors: Vec<String>,
     methods: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct PureRow {
+    lang: String,
+    #[serde(rename = "crate")]
+    krate: String,
+    reason: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -252,8 +274,18 @@ fn parse(text: &str) -> Loaded {
                 .collect(),
         })
         .collect();
+    let pure = file
+        .pure_dependency
+        .into_iter()
+        .map(|p| PureDependency {
+            lang: leak(p.lang),
+            krate: leak(p.krate),
+            reason: leak(p.reason),
+        })
+        .collect();
     tracing::debug!(atoms = atoms.len(), "core-effects pack parsed");
     Loaded {
+        pure,
         atoms,
         vocabs,
         meta,
@@ -265,6 +297,18 @@ fn parse(text: &str) -> Loaded {
 fn loaded() -> &'static Loaded {
     static LOADED: OnceLock<Loaded> = OnceLock::new();
     LOADED.get_or_init(|| parse(ATOMS_TOML))
+}
+
+/// The dependencies of `lang` the pack vouches pure (`[[pure_dependency]]` rows).
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+pub fn pure_dependencies(lang: &str) -> impl Iterator<Item = &'static PureDependency> {
+    let lang = lang.to_owned();
+    loaded().pure.iter().filter(move |p| p.lang == lang)
+}
+
+/// Every pure-dependency row, in file order.
+pub fn pure_dependencies_all() -> &'static [PureDependency] {
+    &loaded().pure
 }
 
 /// The core pack's atoms (the 18 of packs-and-plugins.md 8.1 plus the retained `code.eval` and `ffi`).

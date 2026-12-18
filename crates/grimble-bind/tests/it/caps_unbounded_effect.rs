@@ -281,6 +281,26 @@ fn std_a_vetted_dependency_and_a_path_dependency_stay_quiet() {
     );
 }
 
+// frob:tests crates/grimble-bind/src/caps/silent.rs::Dependencies.unvouched
+#[test]
+fn a_pack_vouched_pure_dependency_stays_quiet_and_an_unlisted_one_fires() {
+    let manifest = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nserde_json = \"1\"\njiff = \"0.2\"\n";
+    let pure = "pub fn run() -> String {\n    serde_json::to_string(&1).unwrap()\n}\n";
+    let clock = "pub fn run() {\n    jiff::Timestamp::now();\n}\n";
+    let b = bind_files(&[("Cargo.toml", manifest), ("src/lib.rs", pure)], "");
+    assert!(
+        naming(&b, "unbounded-effect/unvouched-dependency").is_empty(),
+        "{:?}",
+        b.findings
+    );
+    let b = bind_files(&[("Cargo.toml", manifest), ("src/lib.rs", clock)], "");
+    assert!(
+        !naming(&b, "unbounded-effect/unvouched-dependency").is_empty(),
+        "{:?}",
+        b.findings
+    );
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::undecided_reason
 #[test]
 fn an_accept_with_unknown_dep_parks_an_unvouched_dependency() {

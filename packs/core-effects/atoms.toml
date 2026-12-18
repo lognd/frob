@@ -717,3 +717,154 @@ atoms = "*"
 langs = ["css", "markdown", "toml", "json"]
 kind = "impossible"
 reason = "static data languages: nothing here can perform an effect"
+
+# Registry dependencies the pack vouches pure (ticket 01MA3XCEY692ZD9GCT9QWTAZKM). A row claims that no function of the crate
+# performs a capability atom by itself: effects flow only through a reader, writer or subscriber the caller owns. A call into a
+# registry dependency with no vocabulary row and no row here is `unbounded-effect/unvouched-dependency`. Each row is a claim
+# about the dependency as built in this workspace and is reviewed with the pack version bump; a crate that reads a clock, a
+# random source, the environment, a file or a process (jiff, ulid, clap, which, walkdir, nix, rusqlite) is never listed.
+
+[[pure_dependency]]
+lang = "rust"
+crate = "tracing"
+reason = "a tracing macro or function only hands an event to the process-global subscriber; the subscriber's effects (stderr output) are performed and judged where gob-log installs it, not by the call"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "tracing_core"
+reason = "the core of the tracing facade: it dispatches to the installed subscriber and performs no capability itself"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "serde"
+reason = "trait definitions and derive support; every function works on in-memory values or on a reader or writer the caller supplies"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "serde_json"
+reason = "parses and prints in-memory values; from_reader and to_writer act only through the reader or writer the caller passes, whose effect belongs to that value"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "serde_saphyr"
+reason = "a YAML parser and printer over in-memory text; it opens no file, socket or process"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "toml"
+reason = "a TOML parser and printer over in-memory text; it opens no file, socket or process"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "toml_edit"
+reason = "a format-preserving TOML editor over in-memory text; it opens no file, socket or process"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "regex"
+reason = "compiles and matches patterns against in-memory text; it touches no file, clock, environment or process"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "blake3"
+reason = "hashes bytes; the mmap feature is off in this workspace, so no function opens a path, and update_reader acts only through the reader the caller passes"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "sha2"
+reason = "hashes bytes in memory"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "strsim"
+reason = "string distance over in-memory text"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "similar"
+reason = "text diffing over in-memory text"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "indexmap"
+reason = "an in-memory ordered map; the hasher is the caller's choice and no function reads a clock or the filesystem"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "unicode_normalization"
+reason = "Unicode normalisation of in-memory text"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "semver"
+reason = "parses and compares version strings in memory"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "anstyle"
+reason = "terminal style values; it builds escape sequences as data and writes nothing"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "taffy"
+reason = "a layout solver over an in-memory tree of boxes"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "schemars"
+reason = "derives JSON Schema values from types in memory"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "jsonschema"
+reason = "validates an in-memory value against an in-memory schema; the repository builds it with default features off, so no reference resolver reads a file or the network"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "sqlparser"
+reason = "parses SQL text into an in-memory syntax tree"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "postcard"
+reason = "serialises values to and from in-memory bytes"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "petgraph"
+reason = "in-memory graph data structures and algorithms"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "syn"
+reason = "parses Rust tokens into an in-memory syntax tree"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "quote"
+reason = "builds token streams in memory"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "proc_macro2"
+reason = "token stream types in memory"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "darling"
+reason = "derive-attribute parsing over in-memory token streams"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "error_set"
+reason = "generates error enums and conversions; no function performs a capability"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "quick_xml"
+reason = "an XML reader and writer over in-memory text or a reader or writer the caller supplies"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "inventory"
+reason = "a registry of values submitted by static initialisers; iterating it reads in-memory statics only"
