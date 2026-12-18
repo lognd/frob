@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T05:36:47Z"
-updated = "2026-12-18T05:36:47Z"
+updated = "2026-12-18T06:27:16Z"
 labels = ["standalone"]
 
 [[acceptance]]
