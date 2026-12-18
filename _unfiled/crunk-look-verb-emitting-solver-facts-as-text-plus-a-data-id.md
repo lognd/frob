@@ -4,10 +4,9 @@ title = "crunk: look verb emitting solver facts as text plus a data-id-marked sc
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
 reporter = "lognd"
 created = "2026-11-15T05:19:39Z"
-updated = "2026-12-18T06:13:22Z"
+updated = "2026-12-18T07:07:22Z"
 labels = ["no-story"]
 +++
 
