@@ -74,7 +74,7 @@ fn project(model: &str) -> tempfile::TempDir {
     std::fs::create_dir_all(dir.path().join("src")).expect("src");
     std::fs::write(
         dir.path().join("src/lib.rs"),
-        "/// Read the notes.\npub fn run() -> u8 {\n    1\n}\n",
+        "/// Read the notes file.\npub fn run() -> String {\n    std::fs::read_to_string(\"notes.txt\").unwrap_or_default()\n}\n",
     )
     .expect("lib");
     let (code, out, err) = run_for_test(&grimble::cli(), &["init"], dir.path());
