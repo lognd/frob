@@ -530,3 +530,31 @@ fn a_tests_helper_name_never_reaches_another_crates_tests_helper() {
         "the helper of the caller's own test binary, and no other crate's"
     );
 }
+
+// frob:tests crates/gob-symbols/src/graph.rs::name_scope
+// frob:ticket 01MA4T7T57BW9Z2EF2W737YJBP
+#[test]
+fn a_tests_directory_under_src_stays_in_the_crate_name_scope() {
+    let dir = tmp();
+    let g = graph_in(
+        dir.path(),
+        &[
+            ("src/widget.rs", "pub fn frobnicate() {}\n"),
+            ("src/tests/it.rs", "fn go() { frobnicate(); }\n"),
+            (
+                "tests/other.rs",
+                "fn frobnicate() {}\nfn go2() { frobnicate(); }\n",
+            ),
+        ],
+    );
+    assert_eq!(
+        calls_of(&g, "src/tests/it.rs::go"),
+        [("src/widget.rs::frobnicate".to_owned(), Status::Must)],
+        "a tests dir below src/ shares the crate's scope"
+    );
+    assert_eq!(
+        calls_of(&g, "tests/other.rs::go2"),
+        [("tests/other.rs::frobnicate".to_owned(), Status::Must)],
+        "a top-level integration test keeps its own scope"
+    );
+}

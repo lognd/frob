@@ -257,6 +257,9 @@ fn name_scope(path: &str) -> String {
     }
     let comps: Vec<&str> = path.split('/').collect();
     let dirs = comps.len().saturating_sub(1);
+    if comps[..dirs].contains(&"src") {
+        return krate;
+    }
     match comps[..dirs]
         .iter()
         .position(|d| matches!(*d, "tests" | "benches" | "examples"))
