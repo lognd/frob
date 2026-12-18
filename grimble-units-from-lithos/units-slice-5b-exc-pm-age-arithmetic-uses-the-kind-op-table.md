@@ -7,11 +7,7 @@ priority = "low"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-18T05:19:04Z"
-updated = "2026-12-18T05:19:04Z"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA302HQCVSXD6GHY40646PX3"
+updated = "2026-12-18T05:24:18Z"
 
 [[acceptance]]
 text = "EXC/PM age arithmetic that is ad hoc today uses the [[kind_op]] table where it can, with identical findings on the corpus"
