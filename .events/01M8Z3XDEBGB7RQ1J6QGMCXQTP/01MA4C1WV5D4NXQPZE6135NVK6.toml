@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["given the landing commit d1871aa700, when it is checked against origin/experimental, then it is an ancestor"]
+moved = []
+at = "2026-12-18T10:44:36Z"
+actor = "lognd"
+rev = 1
