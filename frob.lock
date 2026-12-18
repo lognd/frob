@@ -6326,6 +6326,18 @@ acked_at = "2026-12-18T11:48:46.6500324Z"
 reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
 
 [[symbol]]
+identity = "docs/tutorial/grimble/loop.md"
+symref = "docs/tutorial/grimble/loop.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "7aa421d0f4a3f2eb1b1e8cabb65722b64dff95c020694d113ec07debffa78966"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T13:19:55.2705018Z"
+reason = "independent review: claims checked against CAP001, CAP007, MDL013 rule pages, grmb-selectors-exceptions accept cap, grimble CLI reference (exceptions list, baseline adopt/prune, explain exit 2); fences run clean under cargo test -p grimble --test it tutorial; wording fixed (90-day default, gate counts required unresolved)"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/menu.md"
 symref = "docs/tutorial/grimble/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
