@@ -6281,13 +6281,13 @@ reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs in
 identity = "docs/tutorial/grimble/menu.md"
 symref = "docs/tutorial/grimble/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "1eca09452c0c7ece991550a507427f56d5f6fa0924d0eccbbe380f9d58a4661f"
+body = "a08584c5558a9e53e0677117a1324f7701248b5b846f8253a82d9315aa158a48"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-17T18:18:30.10353Z"
-reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
+acked_at = "2026-12-18T03:58:52.5300753Z"
+reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
 
 [[symbol]]
 identity = "packaging/pypi/render.py::lockstep_version"
