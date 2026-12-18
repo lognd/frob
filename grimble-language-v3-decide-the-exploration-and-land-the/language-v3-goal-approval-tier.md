@@ -4,10 +4,11 @@ title = "language v3: goal approval tier"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:55:29Z"
-updated = "2026-12-17T23:48:10Z"
+updated = "2026-12-18T06:13:23Z"
 
 [[acceptance]]
 text = "A short design note defines the goal fingerprint (what content change invalidates a goal approval) and is reviewed"
