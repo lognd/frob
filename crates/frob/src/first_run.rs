@@ -19,6 +19,7 @@ const NO_CONFIG_VERBS: &[&str] = &[
     "doctor",
     "explain",
     "init",
+    "next",
     "schema",
     "tutorial",
     "config show",

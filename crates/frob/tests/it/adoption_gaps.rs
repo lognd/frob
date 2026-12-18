@@ -124,3 +124,30 @@ fn a_rule_switched_off_in_frob_toml_is_not_detected() {
         .collect();
     assert_eq!(rules, ["ADOPT004"]);
 }
+
+// frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+#[test]
+fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
+    let dir = gap_repo("");
+    let out = frob_in(dir.path(), &["next", "--json"]);
+    assert_eq!(out.status.code(), Some(0));
+    let v: Value = serde_json::from_slice(&out.stdout).expect("json");
+    let steps = v["data"]["steps"].as_array().expect("steps");
+    let ids: Vec<&str> = steps.iter().filter_map(|s| s["id"].as_str()).collect();
+    assert_eq!(ids, ["ADOPT004", "ADOPT003"]);
+    assert_eq!(steps[1]["run"], "grimble vet");
+    assert_eq!(v["data"]["more"], 0);
+    assert_eq!(v["data"]["regressions"], serde_json::json!([]));
+    let again = frob_in(dir.path(), &["next", "--json"]);
+    assert_eq!(out.stdout, again.stdout, "deterministic");
+    let agent = frob_in(dir.path(), &["next", "--for", "agent", "--text"]);
+    let text = String::from_utf8_lossy(&agent.stdout);
+    assert!(
+        text.contains("ADOPT004, frob check, frob tutorial first"),
+        "{text}"
+    );
+
+    std::fs::remove_file(dir.path().join("frob.toml")).expect("rm config");
+    let bare = frob_in(dir.path(), &["next", "--json"]);
+    assert_eq!(bare.status.code(), Some(0));
+}
