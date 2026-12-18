@@ -118,6 +118,8 @@ struct Tables<'a> {
     actors: BTreeMap<String, (Rec, Option<RefPath>)>,
     /// Every top-level `never ACTOR uses STEP;` with its record.
     top_nevers: Vec<(Rec, &'a crate::plan::TopNever)>,
+    /// Every declared flow by full name with the `attr KEY = Q;` quantities it declares (`via FLOW` sums).
+    flows: BTreeMap<String, Vec<(String, crate::ast::Quantity)>>,
 }
 
 /// An arm `retry` seen while typing a scenario, kept for the ambient product check.
@@ -1325,6 +1327,7 @@ fn analyze_plan(
 ) -> PlanPass {
     let mut t = Tables::default();
     collect_root(&mut t, idx.root);
+    path::collect_flows(&mut t, idx);
     structure(&mut t, pack_atoms);
     let keys: Vec<String> = t.scenarios.keys().cloned().collect();
     let mut an = Analyzer {
@@ -1554,17 +1557,7 @@ fn plan_rules(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>, degr
 /// PLAN012 and PLAN015 for one scenario: `end ok` arms with no effect, and `sorry` holes.
 fn scenario_holes(t: &Tables<'_>, key: &str, sr: &ScRec<'_>, out: &mut Vec<AmbFinding>) {
     visit_scenario(sr.sc, &mut |chain, arm| {
-        // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
-        // A hop `via FLOW` parses and prints; slice L7 reads it, so check refuses it until then.
-        for (_, via) in &chain.vias {
-            let what = format!("`via {}`", via.written());
-            out.push((
-                "MDL000",
-                sr.rec.clone(),
-                via.span,
-                crate::keywords::not_built_message(&what, "L7"),
-            ));
-        }
+        path::via_findings(t, sr, chain, out);
         if let Some(a) = arm
             && let Pattern::Path(p) = &a.pattern
             && p.segments.last().is_some_and(|s| s != "ok")

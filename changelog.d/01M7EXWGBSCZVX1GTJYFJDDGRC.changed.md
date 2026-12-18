@@ -1,0 +1,1 @@
+A scenario hop `step -> step via FLOW` now adds the flow's declared `attr delay = Q;` to the `bound latency SCENARIO` sum. A flow that declares no delay leaves the bound undecided (CLAIM003) naming the flow, and a `via` name that is no flow is MDL006 and an undecided bound, instead of the old not-built refusal.

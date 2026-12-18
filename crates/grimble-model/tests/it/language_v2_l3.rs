@@ -142,12 +142,21 @@ fn bound_fan_out_is_refused_as_not_built() {
     assert!(msg.contains("not-built") && msg.contains("L11"), "{msg}");
 }
 
-// frob:tests crates/grimble-model/src/plan_check.rs::scenario_holes
+// frob:ticket 01M7EXWGBSCZVX1GTJYFJDDGRC
+// frob:tests crates/grimble-model/src/plan_check/path.rs::via_findings
 #[test]
-fn hop_via_is_refused_as_not_built() {
+fn hop_via_is_read_and_an_unknown_flow_is_mdl006() {
     let src = format!(
         "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  step system.pay;\n  scenario sc satisfies u.buy {{ u.go -> system.pay via f -> end ok; }}\n}}\n"
     );
-    let msg = refusals(&src);
-    assert!(msg.contains("not-built") && msg.contains("L7"), "{msg}");
+    assert!(!refusals(&src).contains("L7"), "{}", refusals(&src));
+    let model = ModelFiles::new()
+        .with_file("design/model.grmb", src.as_bytes())
+        .with_root("design/model.grmb");
+    let found = check_model(&model);
+    assert!(
+        found.iter().any(|f| f.rule.to_string() == "MDL006"
+            && f.message.contains("`f` does not resolve to a flow")),
+        "{found:?}"
+    );
 }

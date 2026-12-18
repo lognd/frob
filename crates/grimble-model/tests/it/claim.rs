@@ -378,3 +378,37 @@ fn a_declared_delay_is_a_duration_and_a_size_there_is_unit002() {
     let bad = "flow g : a writes b {\n  sends Public;\n  attr delay = 5 KiB;\n}\n";
     assert_eq!(rules(bad), ["UNIT002"]);
 }
+
+const HOP_FLOW: &str = "flow hop : a writes b {\n  sends Public;\n  attr delay = 800 ms;\n}\nflow bare : b writes c {\n  sends Public;\n}\n";
+
+fn bound_via(chain: &str, limit: &str) -> Vec<(String, String, String)> {
+    let claims = format!("claim k {{\n  bound latency s <= {limit};\n}}\n");
+    claim_findings(&format!("{HOP_FLOW}{}", scenario(chain)), &claims)
+}
+
+// frob:ticket 01M7EXWGBSCZVX1GTJYFJDDGRC
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_hop_via_a_flow_adds_the_flows_declared_latency_to_the_sum() {
+    assert!(bound_via("customer.a -> customer.b via hop -> end ok;", "3 s").is_empty());
+    let got = bound_via("customer.a via hop -> customer.b -> end ok;", "2 s");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(got[0].2.contains("2.3 s"), "{}", got[0].2);
+}
+
+// frob:ticket 01M7EXWGBSCZVX1GTJYFJDDGRC
+// frob:tests crates/grimble-model/src/bound.rs::scenario_bound
+#[test]
+fn a_flow_with_no_declared_latency_or_an_unknown_flow_leaves_the_bound_undecided() {
+    let got = bound_via("customer.a via bare -> end ok;", "2 s");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM003");
+    assert!(got[0].2.contains("flow `bare` declares no"), "{}", got[0].2);
+    let got = bound_via("customer.a via nope -> end ok;", "2 s");
+    assert!(
+        got.iter()
+            .any(|f| f.0 == "CLAIM003" && f.2.contains("`via nope` resolves to no declared flow")),
+        "{got:?}"
+    );
+}

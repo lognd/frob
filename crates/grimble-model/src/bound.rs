@@ -118,7 +118,7 @@ fn add(sum: &mut Sum, x: &Exact) -> Result<(), String> {
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 /// Sum a step: its declared quantity, or a gap naming it.
 fn sum_step(
-    name: &str,
+    (what, name): (&str, &str),
     declared: &[(String, Quantity)],
     (metric, table): (&Metric, &UnitTable),
 ) -> Result<Sum, String> {
@@ -129,7 +129,7 @@ fn sum_step(
     match step_value(declared, declared_key(metric)) {
         Some(q) => add(&mut sum, &to_exact(&q, table)?)?,
         None => sum.gaps.push(format!(
-            "step `{name}` declares no `attr {} = ...;`",
+            "{what} `{name}` declares no `attr {} = ...;`",
             declared_key(metric)
         )),
     }
@@ -179,7 +179,12 @@ struct Walk<'a> {
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 fn walk(n: &PathNode, cx: &Walk<'_>) -> Result<Sum, String> {
     match n {
-        PathNode::Step { name, declared } => sum_step(name, declared, (cx.metric, cx.table)),
+        PathNode::Step { name, declared } => {
+            sum_step(("step", name), declared, (cx.metric, cx.table))
+        }
+        PathNode::Hop { name, declared } => {
+            sum_step(("flow", name), declared, (cx.metric, cx.table))
+        }
         PathNode::Seq(items) => sum_seq(items, cx),
         PathNode::Alt(items) => sum_alt(items, cx),
         PathNode::Gap(why) => Ok(Sum {

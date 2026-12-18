@@ -482,7 +482,7 @@ pub struct Chain {
     /// The tail.
     pub tail: Tail,
     /// `via FLOW` written after the element at that index (0-based, tail element last);
-    /// parsed and refused as not built (slice L7).
+    /// read by the scenario path sum (`bound latency`); a name that is no flow is MDL006.
     pub vias: Vec<(usize, RefPath)>,
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// `verified_by SEL, ...` written after an `end ok` or `end err(v)` terminal: the system-level
