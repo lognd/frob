@@ -1,0 +1,12 @@
+kind = "create"
+title = "flows-v2: explain layers and explain flow NAME"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["grimble explain layers prints dependency ranks; grimble explain flow NAME prints verb, labels, only operands and surface from the model; tests cover both"]
+body = "Standalone: flows-v2 F4 leftovers: explain layers and explain flow"
+at = "2026-12-18T19:23:20Z"
+actor = "lognd"
+rev = 1
