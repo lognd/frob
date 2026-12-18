@@ -1,0 +1,12 @@
+kind = "create"
+title = "AD5: [adoption] level ladder and LADDER001 regression rule"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob.toml [adoption] level parses (schema regenerated); LADDER001 fires as an Error when a predicate of the declared level stops holding or the level is lowered against the base ref; rule page, explain, corpus fixture and tests; levels above the evaluable ones are refused"]
+body = "Standalone: adoption design AD5: the ratchet that makes an opted-in adoption level a checked fact"
+at = "2026-12-18T18:22:14Z"
+actor = "lognd"
+rev = 1
