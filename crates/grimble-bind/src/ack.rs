@@ -365,6 +365,7 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         at: req.at.clone(),
         reason: req.reason.clone(),
         all: req.all,
+        ..PlanOptions::default()
     };
     let keys: Vec<String> = keys.into_iter().collect();
     let plan = if renamed.is_empty() || !keys.is_empty() || req.all {

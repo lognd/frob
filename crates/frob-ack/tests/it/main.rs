@@ -3,5 +3,6 @@
 mod ack;
 mod affect001_corpus;
 mod host;
+mod review;
 mod stale;
 mod workspace;

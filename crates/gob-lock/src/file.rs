@@ -99,6 +99,12 @@ pub struct LockEntry {
     pub acked_at: String,
     /// Why, when the actor gave a reason.
     pub reason: Option<String>,
+    // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+    /// The reviewer principal (`agent:NAME`) when an independent reviewer approved this row; `None` for a self-ack.
+    /// A row without one never satisfies a `review` or stricter drift tier.
+    pub reviewer: Option<String>,
+    /// The packet digest the reviewer quoted (drift-lock-v2.md 4.2); set exactly when `reviewer` is.
+    pub reviewed: Option<String>,
     /// Doc sections bound to the symbol, sorted by `target`.
     pub targets: Vec<LockTarget>,
 }
@@ -116,6 +122,8 @@ impl LockEntry {
             acked_by: acked_by.to_owned(),
             acked_at: acked_at.to_owned(),
             reason: None,
+            reviewer: None,
+            reviewed: None,
             targets: Vec::new(),
         }
     }
@@ -379,6 +387,10 @@ struct SymbolRow {
     acked_at: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reviewer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reviewed: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     targets: Vec<LockTarget>,
 }
@@ -481,6 +493,8 @@ impl LockFile {
                 acked_by: r.acked_by,
                 acked_at: r.acked_at,
                 reason: r.reason,
+                reviewer: r.reviewer,
+                reviewed: r.reviewed,
                 targets: r.targets,
             };
             if lock.entries.insert(r.symref.clone(), e).is_some() {
@@ -520,6 +534,8 @@ impl LockFile {
                     acked_by: e.acked_by.clone(),
                     acked_at: e.acked_at.clone(),
                     reason: e.reason.clone(),
+                    reviewer: e.reviewer.clone(),
+                    reviewed: e.reviewed.clone(),
                     targets: e.targets.clone(),
                 })
                 .collect(),

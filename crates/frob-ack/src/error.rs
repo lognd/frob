@@ -36,6 +36,20 @@ pub enum AckError {
     /// The checkout has no branch to commit `frob.lock` on.
     #[error("E-ACK-DETACHED: HEAD is detached; check out a branch before acking")]
     DetachedHead,
+    // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+    /// A drift tier or reviewer check refused the ack.
+    #[error("{code}: {message}")]
+    Tier {
+        /// The stable refusal code (`E-ACK-TIER`, `E-REVIEW-*`).
+        code: &'static str,
+        /// What was refused and why.
+        message: String,
+        /// What to do instead.
+        remedy: String,
+    },
+    /// `frob.toml` (or the `--base-ref`) cannot be trusted to set the drift tiers.
+    #[error("E-ACK-CONFIG: {0}")]
+    Config(String),
     /// A file could not be read.
     #[error("E-ACK-IO: read {path}: {source}")]
     Io {
@@ -50,7 +64,14 @@ impl From<AckError> for CliError {
     // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn from(e: AckError) -> Self {
         match &e {
-            AckError::Resolve { .. } | AckError::Plan(_) => Self::Usage(e.to_string()),
+            AckError::Resolve { .. } | AckError::Plan(_) | AckError::Config(_) => {
+                Self::Usage(e.to_string())
+            }
+            AckError::Tier {
+                code, remedy, ..
+            } => Refusal::new(*code, RefusalClass::GuardNeedsAction, e.to_string())
+                .with_remedy(remedy.as_str())
+                .into(),
             AckError::DetachedHead => Refusal::new(
                 "E-ACK-DETACHED",
                 RefusalClass::GuardNeedsAction,

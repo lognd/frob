@@ -1,8 +1,9 @@
 //! Recording acknowledgements in `frob.lock` and committing them.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
+use gob_config::DriftTier;
 use gob_git::{CommitOptions, RelPath, Repo};
 use gob_lock::{Current, CurrentSymbol, FacetSet, LockTarget, Plan, PlanOptions, file_name};
 use gob_symbols::{SymbolRecord, Symref};
@@ -10,6 +11,7 @@ use gob_symbols::{SymbolRecord, Symref};
 use crate::error::AckError;
 use crate::inputs::{DocDirective, Inputs, PRODUCT, section_digest};
 use crate::pins::is_topic_path;
+use crate::{review, tier};
 
 /// What [`ack`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +24,12 @@ pub struct AckOutcome {
     pub branch: Option<String>,
     /// The lock file path, repo-relative.
     pub lock_file: String,
+    /// The reviewer principal recorded on the rows (`agent:NAME`), when there was one.
+    pub reviewer: Option<String>,
+    /// The review packet digest the rows record.
+    pub digest: Option<String>,
+    /// Working-tree tier downgrades that were ignored.
+    pub downgrades: Vec<String>,
 }
 
 // frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
@@ -122,16 +130,121 @@ fn actor_of(repo: Option<&Repo>) -> String {
         .map_or_else(|| "unknown".to_owned(), |(n, e)| format!("{n} <{e}>"))
 }
 
-/// Works out the new lock for an ack without writing anything.
+// frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+/// How an ack is reviewed: who vouches for it and which base ref fixes the tiers.
+#[derive(Debug, Clone, Default)]
+pub struct AckOptions {
+    /// `--reviewer-agent`: the listed agent that reviewed the packet.
+    pub reviewer_agent: Option<String>,
+    /// `--reviewed-digest`: the packet digest the reviewer quotes.
+    pub reviewed_digest: Option<String>,
+    /// `--base-ref`: the ref whose `frob.toml` floors the tiers (default `[check] base`).
+    pub base_ref: Option<String>,
+    /// Refuse an ack whose tier the reviewer flags do not meet (false for a dry run).
+    pub enforce: bool,
+}
+
+/// A planned ack with what a reviewer needs to read before approving it.
+#[derive(Debug, Clone)]
+pub struct AckPlan {
+    /// The new lock and the keys it changes.
+    pub plan: Plan,
+    /// The digest `--reviewed-digest` must equal; `None` when nothing needs writing.
+    pub digest: Option<String>,
+    /// The rendered review packets, one per key to write.
+    pub packet: Option<String>,
+    /// The principal recorded on the rows, when a reviewer was authorized.
+    pub reviewer: Option<String>,
+    /// Working-tree tier downgrades that were ignored.
+    pub downgrades: Vec<String>,
+}
+
+fn tier_refusal(code: &'static str, message: String, remedy: &str) -> AckError {
+    AckError::Tier {
+        code,
+        message,
+        remedy: remedy.to_owned(),
+    }
+}
+
+/// The reviewer principal for `work` after the tier and reviewer checks (`None` for a self-ack).
 ///
-/// Resolution (symrefs, paths, `--all` doc bindings) happens here; the decision is
-/// [`gob_lock::plan`].
+/// Without `opts.enforce` nothing is refused: a named reviewer is shown as it would be recorded.
+fn reviewer_for(
+    root: &Path,
+    policy: &tier::Policy,
+    opts: &AckOptions,
+    work: &BTreeSet<String>,
+    current: &Current,
+    digest: Option<&str>,
+    reason: Option<&str>,
+) -> Result<Option<String>, AckError> {
+    let mut reviewer = None;
+    if opts.enforce && !work.is_empty() {
+        let strict = |k: &String| policy.tier(tier::class_of(k));
+        if let Some(k) = work
+            .iter()
+            .find(|k| matches!(strict(k), DriftTier::Dual | DriftTier::Human))
+        {
+            return Err(tier_refusal(
+                "E-ACK-TIER-UNSUPPORTED",
+                format!(
+                    "`{k}` is class `{}` at tier `{}`, which `frob ack` cannot satisfy: a lock row records one approver and no human attestation",
+                    tier::class_of(k),
+                    strict(k).as_str()
+                ),
+                "approve it through the approvals ledger (`frob approve`), or ask the owner to set the tier to `review` on the base branch",
+            ));
+        }
+        let needs_review = work.iter().find(|k| strict(k) >= DriftTier::Review);
+        if opts.reviewer_agent.is_none() {
+            if let Some(k) = needs_review {
+                return Err(tier_refusal(
+                    "E-ACK-TIER",
+                    format!(
+                        "`{k}` is class `{}` at tier `review`: a self-ack does not meet it, and a reviewer agent must approve{}",
+                        tier::class_of(k),
+                        if policy.downgrades.is_empty() {
+                            ""
+                        } else {
+                            " (a lower tier in the working tree frob.toml is ignored)"
+                        }
+                    ),
+                    "run `frob ack ... --dry-run --json` and have a listed reviewer agent read data.review_packet, then rerun with --reviewer-agent NAME --reviewed-digest DIGEST --reason TEXT",
+                ));
+            }
+            if opts.reviewed_digest.is_some() {
+                return Err(tier_refusal(
+                    "E-ACK-TIER",
+                    "--reviewed-digest without --reviewer-agent names no reviewer".to_owned(),
+                    "pass --reviewer-agent NAME with it, or drop --reviewed-digest",
+                ));
+            }
+        }
+        if let (Some(name), Some(expected)) = (opts.reviewer_agent.as_deref(), digest) {
+            let files = review::files_under_review(work, &current.symbols);
+            reviewer = Some(review::authorize(
+                root,
+                policy,
+                name,
+                opts.reviewed_digest.as_deref(),
+                expected,
+                reason,
+                &files,
+            )?);
+        }
+    } else if let Some(name) = opts.reviewer_agent.as_deref() {
+        // A dry run shows the rows as the named reviewer would leave them; nothing is authorized.
+        reviewer = Some(format!("{}{name}", tier::AGENT_PREFIX));
+    }
+    Ok(reviewer)
+}
+
+/// Works out the new lock for an ack without writing anything or checking reviewers.
 ///
 /// # Errors
 ///
-/// [`AckError::Resolve`] for a target that matches no (or several) symbols,
-/// [`AckError::Plan`] for an empty selection or a stale lock that `--all --reason` has not
-/// migrated, plus input collection errors.
+/// As [`plan_ack_with`].
 pub fn plan_ack(
     root: &Path,
     targets: &[String],
@@ -139,6 +252,28 @@ pub fn plan_ack(
     reason: Option<&str>,
     at: gob_time::Stamp,
 ) -> Result<Plan, AckError> {
+    Ok(plan_ack_with(root, targets, all, reason, at, &AckOptions::default())?.plan)
+}
+
+/// Works out the new lock for an ack and, when `opts.enforce`, refuses what the class tiers forbid.
+///
+/// Resolution (symrefs, paths, `--all` doc bindings) happens here; the decision is
+/// [`gob_lock::plan`]. A row of a class whose tier is `review` or above is written only with a
+/// listed `--reviewer-agent` that quotes the packet digest and is no author of the change.
+///
+/// # Errors
+///
+/// [`AckError::Resolve`] for a target that matches no (or several) symbols,
+/// [`AckError::Plan`] for an empty selection or a stale lock that `--all --reason` has not
+/// migrated, [`AckError::Tier`] / [`AckError::Config`] for a refused review, plus input collection errors.
+pub fn plan_ack_with(
+    root: &Path,
+    targets: &[String],
+    all: bool,
+    reason: Option<&str>,
+    at: gob_time::Stamp,
+    opts: &AckOptions,
+) -> Result<AckPlan, AckError> {
     let inputs = Inputs::collect(root)?;
     let mut selected: Vec<&SymbolRecord> = Vec::new();
     for t in targets {
@@ -167,13 +302,66 @@ pub fn plan_ack(
         .into_iter()
         .collect();
     let repo = Repo::discover(root).ok();
-    let options = PlanOptions {
+    let mut options = PlanOptions {
         actor: actor_of(repo.as_ref()),
         at: at.precise(),
         reason: reason.map(str::to_owned),
         all,
+        ..PlanOptions::default()
     };
-    Ok(gob_lock::plan(&inputs.lock, &current, &keys, &options)?)
+    let plain = gob_lock::plan(&inputs.lock, &current, &keys, &options)?;
+    let policy = tier::policy(root, opts.base_ref.as_deref())?;
+    let downgrades: Vec<String> = policy
+        .downgrades
+        .iter()
+        .map(tier::Downgrade::describe)
+        .collect();
+    // The rows this ack must write: what the plain plan changes, and selected rows whose recorded
+    // approval does not meet their class tier (a self-ack under `review`, a forged reviewer).
+    let mut work: BTreeSet<String> = plain.acked.iter().cloned().collect();
+    for k in &keys {
+        let tier = policy.tier(tier::class_of(k));
+        if let Some(row) = inputs.lock.entries.get(k)
+            && tier::row_meets_tier(row, tier, &policy.reviewer_agents).is_err()
+        {
+            work.insert(k.clone());
+        }
+    }
+    let mut packets = BTreeMap::new();
+    for k in &work {
+        if let Some(cur) = current.symbols.get(k) {
+            let tier = policy.tier(tier::class_of(k)).as_str();
+            packets.insert(
+                k.clone(),
+                review::packet(k, cur, inputs.lock.entries.get(k), tier, reason),
+            );
+        }
+    }
+    let digest = (!packets.is_empty()).then(|| review::selection_digest(&packets));
+    let packet = (!packets.is_empty()).then(|| review::render_all(&packets));
+    let reviewer = reviewer_for(
+        root,
+        &policy,
+        opts,
+        &work,
+        &current,
+        digest.as_deref(),
+        reason,
+    )?;
+    let planned = if let (Some(r), Some(d)) = (reviewer.clone(), digest.clone()) {
+        options.reviewer = Some(r);
+        options.reviewed = Some(d);
+        gob_lock::plan(&inputs.lock, &current, &keys, &options)?
+    } else {
+        plain
+    };
+    Ok(AckPlan {
+        plan: planned,
+        digest,
+        packet,
+        reviewer,
+        downgrades,
+    })
 }
 
 /// Acks `targets` (symrefs or paths) and/or everything tracked (`all`), then commits `frob.lock`
@@ -193,13 +381,52 @@ pub fn ack(
     reason: Option<&str>,
     at: gob_time::Stamp,
 ) -> Result<AckOutcome, AckError> {
-    let plan = plan_ack(root, targets, all, reason, at)?;
+    ack_with(
+        root,
+        targets,
+        all,
+        reason,
+        at,
+        &AckOptions {
+            enforce: true,
+            ..AckOptions::default()
+        },
+    )
+}
+
+/// [`ack`] with a reviewer agent and base ref (`opts.enforce` is forced on).
+///
+/// # Errors
+///
+/// As [`ack`] and [`plan_ack_with`].
+pub fn ack_with(
+    root: &Path,
+    targets: &[String],
+    all: bool,
+    reason: Option<&str>,
+    at: gob_time::Stamp,
+    opts: &AckOptions,
+) -> Result<AckOutcome, AckError> {
+    let opts = AckOptions {
+        enforce: true,
+        ..opts.clone()
+    };
+    let planned = plan_ack_with(root, targets, all, reason, at, &opts)?;
+    let (plan, reviewer, digest, downgrades) = (
+        planned.plan,
+        planned.reviewer,
+        planned.digest,
+        planned.downgrades,
+    );
     let lock_file = file_name(PRODUCT);
     let mut out = AckOutcome {
         acked: plan.acked,
         commit: None,
         branch: None,
         lock_file: lock_file.clone(),
+        reviewer,
+        digest,
+        downgrades,
     };
     if out.acked.is_empty() {
         return Ok(out);
@@ -208,10 +435,13 @@ pub fn ack(
         Ok(repo) => {
             let branch = repo.current_branch()?.ok_or(AckError::DetachedHead)?;
             let bytes = plan.lock.to_toml()?.into_bytes();
-            let message = match reason {
+            let mut message = match reason {
                 Some(r) => format!("ack: {} symbols\n\n{r}", out.acked.len()),
                 None => format!("ack: {} symbols", out.acked.len()),
             };
+            if let (Some(r), Some(d)) = (&out.reviewer, &out.digest) {
+                message = format!("{message}\n\nReviewed-by: {r}\nReviewed-digest: {d}");
+            }
             let done = repo.commit_paths(
                 &branch,
                 &[(RelPath::new(lock_file)?, Some(bytes))],

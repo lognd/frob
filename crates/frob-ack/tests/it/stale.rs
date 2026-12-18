@@ -19,6 +19,12 @@ fn with_tutorial() -> Fixture {
     )
     .unwrap();
     std::fs::write(fx.root().join(TOPIC), "# First\n\nrun frob check\n").unwrap();
+    // These tests are about pinning, not review: the base tier is `self` (see review.rs for `review`).
+    std::fs::write(
+        fx.root().join("frob.toml"),
+        "[drift.tutorial]\ntier = \"self\"\n",
+    )
+    .unwrap();
     fx.commit_all("tutorial");
     fx
 }

@@ -147,8 +147,11 @@ Flags a verb declares itself:
 | Verb | Flag | Summary |
 |---|---|---|
 | `ack` | `--all` | Re-ack every acked symbol and every frob:doc binding |
+| `ack` | `--base-ref <REF>` | The ref whose frob.toml floors the drift tiers (default: [check] base) |
 | `ack` | `--dry-run` | Report what would change without changing it |
 | `ack` | `--reason <TEXT>` | Why the current state is acknowledged |
+| `ack` | `--reviewed-digest <DIGEST>` | The review packet digest the reviewer read (printed by --dry-run) |
+| `ack` | `--reviewer-agent <NAME>` | A listed reviewer agent that read the review packet (needed for tiers review and up) |
 | `agent brief` | `--max-bytes <BYTES>` | Cap the brief at this many bytes (default: [agent] brief_max_bytes) |
 | `agent digest` | `--head <N>` | Lines to print from the start |
 | `agent digest` | `--max-errors <N>` | Most error lines to print |

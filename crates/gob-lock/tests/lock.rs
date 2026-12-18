@@ -216,6 +216,7 @@ fn opts(all: bool, reason: Option<&str>) -> PlanOptions {
         at: "2026-10-02T00:00:00Z".to_owned(),
         reason: reason.map(str::to_owned),
         all,
+        ..PlanOptions::default()
     }
 }
 
@@ -241,6 +242,32 @@ fn plan_records_changes_skips_unchanged_and_rejects_empty() {
         plan(&LockFile::default(), &cur, &[], &opts(false, None)),
         Err(PlanError::NothingToAck)
     ));
+}
+
+// frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+// frob:tests crates/gob-lock/src/plan.rs::plan
+#[test]
+fn a_review_upgrades_a_self_ack_and_a_self_ack_never_downgrades_a_review() {
+    let cur = current(&[("a", "1")]);
+    let keys = ["a".to_owned()];
+    let selfack = plan(&LockFile::default(), &cur, &keys, &opts(false, None)).unwrap();
+    assert_eq!(selfack.lock.entries["a"].reviewer, None);
+    let reviewed_opts = PlanOptions {
+        reviewer: Some("agent:rev".to_owned()),
+        reviewed: Some("dig".to_owned()),
+        ..opts(false, None)
+    };
+    let up = plan(&selfack.lock, &cur, &keys, &reviewed_opts).unwrap();
+    assert_eq!(up.acked, ["a"], "same digests, but now reviewed");
+    let row = &up.lock.entries["a"];
+    assert_eq!(row.reviewer.as_deref(), Some("agent:rev"));
+    assert_eq!(row.reviewed.as_deref(), Some("dig"));
+    let again = plan(&up.lock, &cur, &keys, &opts(false, None)).unwrap();
+    assert!(again.acked.is_empty(), "a self-ack leaves the review alone");
+    let text = up.lock.to_toml().unwrap();
+    assert_eq!(LockFile::from_toml(&text).unwrap(), up.lock);
+    assert!(text.contains("reviewer = \"agent:rev\""), "{text}");
+    assert!(!selfack.lock.to_toml().unwrap().contains("reviewer"));
 }
 
 // frob:tests crates/gob-lock/src/plan.rs::plan

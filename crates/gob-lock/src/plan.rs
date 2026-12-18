@@ -79,6 +79,11 @@ pub struct PlanOptions {
     pub reason: Option<String>,
     /// Also ack every entry already in the lock that still exists (`--all`).
     pub all: bool,
+    // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+    /// The reviewer principal (`agent:NAME`) to record on every symbol row written; the caller has already authorized it.
+    pub reviewer: Option<String>,
+    /// The packet digest that reviewer quoted; recorded only together with `reviewer`.
+    pub reviewed: Option<String>,
 }
 
 /// What [`plan`] decided: the lock to write and which entries changed.
@@ -108,8 +113,17 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
         acked_by: opts.actor.clone(),
         acked_at: opts.at.clone(),
         reason: opts.reason.clone(),
+        reviewer: opts.reviewer.clone(),
+        reviewed: opts.reviewer.as_ref().and(opts.reviewed.clone()),
         targets,
     }
+}
+
+/// True when rewriting `old` as `fresh` would change nothing that matters: same state, and `fresh`
+/// does not add a reviewer that `old` lacks (a self-ack is upgraded by a review, a review is never
+/// downgraded by a self-ack).
+fn same_review(old: &LockEntry, fresh: &LockEntry) -> bool {
+    fresh.reviewer.is_none() || (old.reviewer == fresh.reviewer && old.reviewed == fresh.reviewed)
 }
 
 fn same_facets(a: &LockEntry, b: &LockEntry) -> bool {
@@ -200,7 +214,7 @@ pub fn plan(
                 && next
                     .entries
                     .get(key)
-                    .is_some_and(|o| same_facets(o, &fresh))
+                    .is_some_and(|o| same_facets(o, &fresh) && same_review(o, &fresh))
             {
                 tracing::debug!(symref = key, "already acked at these digests");
                 continue;

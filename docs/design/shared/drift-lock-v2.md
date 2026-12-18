@@ -1,6 +1,6 @@
 # Drift lock v2: one lock model for every doc, code and generated link
 
-> **Status:** draft | **Owner:** gob | **Decisions:** none yet (section 8) | **Audience:** contributor | **Implementation:** DL2 and DL3 built as the cheapest cut (`frob stale`, tutorial topic pins as `frob.lock` rows at tier `self`, DRIFT005); DL1 config half built (`[drift.<class>]` tables, validated, unread); DL1 lock `[link]` section and DL4 to DL7 planned
+> **Status:** draft | **Owner:** gob | **Decisions:** DL4 choices recorded (section 8, D1 to D9) | **Audience:** contributor | **Implementation:** DL2 and DL3 built as the cheapest cut (`frob stale`, tutorial topic pins as `frob.lock` rows at tier `self`, DRIFT005); DL1 config half built (`[drift.<class>]` tables, validated, unread); DL4 built 2026-12-18 except DRIFT006 (reviewer fields on lock rows, `frob ack --reviewer-agent --reviewed-digest --base-ref`, base-ref tier floor); DL1 lock `[link]` section, DRIFT006 and DL5 to DL7 planned
 
 One purpose: audit every way this repository stops a page, a generated file or a digest from drifting away from what it describes, and replace the many mechanisms with one lock model that rides `frob ack`, the `[approvals]` ledger and independent approval. Written 2026-12-17 against `origin/dev-next` (`d8de2fee3a`), docs only; nothing was built or run for it. Vocabulary: IA = [grimble/independent-approval.md](../grimble/independent-approval.md), EF = [grimble/evidence-foundations.md](../grimble/evidence-foundations.md), CC = [config-consolidation.md](config-consolidation.md) 4.2, TUT = [tutorial.md](tutorial.md) 4a, DOCS = [documentation.md](documentation.md) 8 and 10.
 
@@ -72,7 +72,7 @@ Rule: the finest anchor that exists is the one used, so an unrelated edit in the
 
 ### 3.4 Class, tier and severity (config)
 
-`frob.toml` gets one table; classes are a closed set, unknown class is an error. Built (DL1 config half, `gob-config` `drift.rs`): the table keys are snake_case because config table names are (`[drift.doc_code]`, `[drift.doc_doc]`, `[drift.tutorial]`, `[drift.generated_pin]`); lock rows and `--class` keep the hyphenated class names. Validation fails closed: unknown class (with the nearest name), tier or key; ages are `<n>h|d|w`, positive, and `warn_after` must be shorter than `error_after`; tier `none` is refused on authored classes (lowest is `self`) and is the only tier of `generated_pin`, which takes no severity or ages. Defaults: `doc_code` and `doc_doc` at `self`, `tutorial` at `review`, severity `error`, no ages. Nothing reads the tiers yet (DL4 does).
+`frob.toml` gets one table; classes are a closed set, unknown class is an error. Built (DL1 config half, `gob-config` `drift.rs`): the table keys are snake_case because config table names are (`[drift.doc_code]`, `[drift.doc_doc]`, `[drift.tutorial]`, `[drift.generated_pin]`); lock rows and `--class` keep the hyphenated class names. Validation fails closed: unknown class (with the nearest name), tier or key; ages are `<n>h|d|w`, positive, and `warn_after` must be shorter than `error_after`; tier `none` is refused on authored classes (lowest is `self`) and is the only tier of `generated_pin`, which takes no severity or ages. Defaults: `doc_code` and `doc_doc` at `self`, `tutorial` at `review`, severity `error`, no ages. `frob ack` reads the tiers (DL4, section 8 D1).
 
 ```toml
 [drift.doc-code]  tier = "self"    severity = "error"
@@ -196,6 +196,18 @@ Negative (each must fail with a message naming the fix):
 5. **O5 `name:` anchors read registries, not source files.** Default yes; they stay as strict as the registry and fail closed when a name cannot be resolved (DRIFT002).
 6. **O6 `frob stale` as the single listing and `frob check` embeds only cheap derived checks.** Default yes.
 7. **O7 ticket field.** Default optional, required for `review`-tier rows.
+
+**DL4 decisions (built 2026-12-18, ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y).** The doc left these open; each takes the safest reading.
+
+- **D1 effective tier is the stricter of the working tree and the base ref.** `frob ack` reads `[drift.<class>]` from the working `frob.toml` and from the base ref (`--base-ref`, else `[check] base`, default `main`; `origin/<base>` first, then `<base>`), and uses the higher tier. A working-tree tier below the base's is a downgrade: it is ignored, named in the ack output (`downgrades`) and in the refusal. Raising a tier in a branch is honoured.
+- **D2 an unreadable base falls back to the built-in tiers.** No resolvable base ref, no `frob.toml` there, or an invalid one: the floor is the defaults (`tutorial` at `review`), never `none`. An explicit `--base-ref` that does not resolve is an error. An invalid working-tree `[drift.*]` refuses the ack, so a broken file cannot lower a tier.
+- **D3 the reviewer list comes from the base ref only.** `[evidence] reviewer_agents` is read at the base, not at HEAD as `grimble approve grants` does, so a branch cannot list its own reviewer. A base that cannot be read lists nobody.
+- **D4 a self-ack never meets `review`.** A row meets `review` only with `reviewer = "agent:NAME"` (listed) and a non-empty `reviewed` digest. `row_meets_tier` in `frob-ack` `tier.rs` is the pure judge DRIFT006 will call. A selected row whose recorded approval fails its tier is rewritten by a reviewed ack even when its digests match; a reviewed row is never downgraded by a later self-ack.
+- **D5 `dual` and `human` are not satisfiable by `frob ack`.** A lock row records one approver and no human attestation, so the ack is refused (`E-ACK-TIER-UNSUPPORTED`) and points at the approvals ledger. Only `none`, `self` and `review` can be met.
+- **D6 the reviewer checks are those of `grimble approve grants --reviewer-agent`.** `E-REVIEW-REASON`, `E-REVIEW-NOT-LISTED`, `E-REVIEW-DIGEST`, `E-REVIEW-AUTHOR-UNKNOWN` (uncommitted files, no git), `E-REVIEW-SELF` (the name matches an author, committer or trailer of the key's file or its bound doc files, or the git config user). Reviewer flags given for a `self` row are validated too, never silently ignored.
+- **D7 the packet digest.** One `gob_lock::review::Packet` (class `symbol`) per row to write: claim is the reason, derived is the drift class and tier, diff lists the old and new digest of each facet and bound target, history is the prior ack line. The digest `--reviewed-digest` must equal is the packet's own for one row, else a blake3 over the sorted `(key, packet digest)` lines. `--dry-run --json` prints it as `review_digest` with the packet as `review_packet`. The packet carries no git diff (a first-parent walk is not deterministic).
+- **D8 the commit records the review.** The `ack:` commit message gains `Reviewed-by: agent:NAME` and `Reviewed-digest: D`. Lock rows record `reviewer` and `reviewed` only when reviewed.
+- **D9 DRIFT006 is deferred.** The judge exists, but `Inputs` has no config or base-ref access yet; wiring that is the next small step, not part of DL4.
 
 ## 9. Not verified
 

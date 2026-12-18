@@ -11,7 +11,7 @@ use gob_walk::ContentSource;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::ack::{ack, plan_ack};
+use crate::ack::{AckOptions, ack_with, plan_ack_with};
 use crate::error::AckError;
 use crate::eval::{Raw, raw_all};
 use crate::inputs::{Inputs, section_digest};
@@ -45,6 +45,15 @@ pub struct AckData {
     pub lock_file: String,
     /// True when nothing was written because of `--dry-run`.
     pub dry_run: bool,
+    // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
+    /// The reviewer principal recorded on the rows (`agent:NAME`); absent for a self-ack.
+    pub reviewer: Option<String>,
+    /// The digest of the review packet: what `--reviewed-digest` must quote, and what the rows record.
+    pub review_digest: Option<String>,
+    /// The packet a reviewer reads, present on `--dry-run` when rows would be written.
+    pub review_packet: Option<String>,
+    /// Working-tree `[drift.*]` tier downgrades that were ignored in favour of the base ref's.
+    pub downgrades: Vec<String>,
 }
 
 /// Acknowledge symbols: record their digests in frob.lock and commit it on the current branch.
@@ -59,6 +68,9 @@ pub struct Ack {
     targets: Vec<String>,
     all: bool,
     reason: Option<String>,
+    reviewer_agent: Option<String>,
+    reviewed_digest: Option<String>,
+    base_ref: Option<String>,
 }
 
 /// The flags of `ack`, declared once.
@@ -79,6 +91,24 @@ struct AckArgs {
         help = "Why the current state is acknowledged"
     )]
     reason: Option<String>,
+    #[arg(
+        long,
+        value_name = "NAME",
+        help = "A listed reviewer agent that read the review packet (needed for tiers review and up)"
+    )]
+    reviewer_agent: Option<String>,
+    #[arg(
+        long,
+        value_name = "DIGEST",
+        help = "The review packet digest the reviewer read (printed by --dry-run)"
+    )]
+    reviewed_digest: Option<String>,
+    #[arg(
+        long,
+        value_name = "REF",
+        help = "The ref whose frob.toml floors the drift tiers (default: [check] base)"
+    )]
+    base_ref: Option<String>,
 }
 
 impl Command for Ack {
@@ -94,33 +124,48 @@ impl Command for Ack {
             targets: a.targets,
             all: a.all,
             reason: a.reason,
+            reviewer_agent: a.reviewer_agent,
+            reviewed_digest: a.reviewed_digest,
+            base_ref: a.base_ref,
         })
     }
 
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
+        let opts = AckOptions {
+            reviewer_agent: self.reviewer_agent.clone(),
+            reviewed_digest: self.reviewed_digest.clone(),
+            base_ref: self.base_ref.clone(),
+            enforce: false,
+        };
         let data = if ctx.dry_run {
-            let plan = plan_ack(
+            let p = plan_ack_with(
                 &root,
                 &self.targets,
                 self.all,
                 self.reason.as_deref(),
                 ctx.clock.now(),
+                &opts,
             )?;
             AckData {
-                acked: plan.acked,
+                acked: p.plan.acked,
                 commit: None,
                 branch: None,
                 lock_file: crate::inputs::PRODUCT.to_owned() + ".lock",
                 dry_run: true,
+                reviewer: p.reviewer,
+                review_digest: p.digest,
+                review_packet: p.packet,
+                downgrades: p.downgrades,
             }
         } else {
-            let out = ack(
+            let out = ack_with(
                 &root,
                 &self.targets,
                 self.all,
                 self.reason.as_deref(),
                 ctx.clock.now(),
+                &opts,
             )?;
             AckData {
                 acked: out.acked,
@@ -128,6 +173,10 @@ impl Command for Ack {
                 branch: out.branch,
                 lock_file: out.lock_file,
                 dry_run: false,
+                reviewer: out.reviewer,
+                review_digest: out.digest,
+                review_packet: None,
+                downgrades: out.downgrades,
             }
         };
         let already = data.acked.is_empty();
