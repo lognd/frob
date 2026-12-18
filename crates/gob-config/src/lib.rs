@@ -40,6 +40,7 @@ mod artifact;
 mod check;
 mod compute;
 mod describe;
+mod drift;
 mod error;
 pub mod host;
 pub mod layout;
@@ -61,6 +62,11 @@ pub use compute::{ComputeTable, blake3_tagged, compute_digest};
 pub use describe::{
     ConfigTable, DEFAULT_PRODUCT, FieldDescription, RestDescription, TableDescription, TableEntry,
     all_tables, frob_tables, product_tables, products, render_default, schema_of,
+};
+pub use drift::{
+    DRIFT_CLASSES, DriftClassPolicy, DriftConfig, DriftDocCodeTable, DriftDocDocTable,
+    DriftGeneratedPinTable, DriftSeverity, DriftTier, DriftTutorialTable, drift_table_key,
+    parse_age,
 };
 pub use error::ConfigError;
 pub use gob_macros::ConfigTable;

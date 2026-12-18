@@ -45,6 +45,7 @@ pub const FROB: &[&str] = &[
     "mirror",
     "ui",
     "adoption",
+    "drift",
 ];
 
 /// Tables only grimble reads.

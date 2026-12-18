@@ -78,6 +78,51 @@
         }
       ]
     },
+    "DriftSeverity": {
+      "description": "How a stale link of a class is reported before any age ladder applies.",
+      "oneOf": [
+        {
+          "const": "error",
+          "description": "A stale link fails `frob check`.",
+          "type": "string"
+        },
+        {
+          "const": "warn",
+          "description": "A stale link is reported but does not fail the check.",
+          "type": "string"
+        }
+      ]
+    },
+    "DriftTier": {
+      "description": "Who must approve a stale link of a class (`none < self < review < dual < human`).",
+      "oneOf": [
+        {
+          "const": "none",
+          "description": "Derived: regeneration equality (GEN001) is the gate and nothing is approved.",
+          "type": "string"
+        },
+        {
+          "const": "self",
+          "description": "Any principal that is not forbidden, with a reason.",
+          "type": "string"
+        },
+        {
+          "const": "review",
+          "description": "An independent human or listed reviewer agent that is not an author of the change.",
+          "type": "string"
+        },
+        {
+          "const": "dual",
+          "description": "One independent human, or two distinct independent reviewer principals.",
+          "type": "string"
+        },
+        {
+          "const": "human",
+          "description": "One independent human.",
+          "type": "string"
+        }
+      ]
+    },
     "EvictKnob": {
       "description": "Whether `frob work --next` may evict idle claims on its own (`[claims] evict_agent`).",
       "oneOf": [
@@ -1072,6 +1117,119 @@
             "type": "string"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "drift": {
+      "properties": {
+        "doc_code": {
+          "additionalProperties": false,
+          "description": "`[drift.doc_code]`: a doc section bound to a symbol (the `frob:doc` links).",
+          "properties": {
+            "error_after": {
+              "default": "",
+              "description": "Age (`14d`) after which a stale link is an error; empty means an error from day one.",
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "#/$defs/DriftSeverity",
+              "default": "error",
+              "description": "How a stale link is reported: `error` (default) or `warn`."
+            },
+            "tier": {
+              "$ref": "#/$defs/DriftTier",
+              "default": "self",
+              "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
+            },
+            "warn_after": {
+              "default": "",
+              "description": "Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "doc_doc": {
+          "additionalProperties": false,
+          "description": "`[drift.doc_doc]`: one doc section bound to another.",
+          "properties": {
+            "error_after": {
+              "default": "",
+              "description": "Age (`14d`) after which a stale link is an error; empty means an error from day one.",
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "#/$defs/DriftSeverity",
+              "default": "error",
+              "description": "How a stale link is reported: `error` (default) or `warn`."
+            },
+            "tier": {
+              "$ref": "#/$defs/DriftTier",
+              "default": "self",
+              "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
+            },
+            "warn_after": {
+              "default": "",
+              "description": "Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "generated_pin": {
+          "additionalProperties": false,
+          "description": "`[drift.generated_pin]`: a derived file; GEN001 is the only gate, so the tier is `none`.",
+          "properties": {
+            "error_after": {
+              "default": "",
+              "description": "Age (`14d`) after which a stale link is an error; empty means an error from day one.",
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "#/$defs/DriftSeverity",
+              "default": "error",
+              "description": "How a stale link is reported: `error` (default) or `warn`."
+            },
+            "tier": {
+              "$ref": "#/$defs/DriftTier",
+              "default": "none",
+              "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
+            },
+            "warn_after": {
+              "default": "",
+              "description": "Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "tutorial": {
+          "additionalProperties": false,
+          "description": "`[drift.tutorial]`: a tutorial topic or set (owner decision O1: reviewed by default).",
+          "properties": {
+            "error_after": {
+              "default": "",
+              "description": "Age (`14d`) after which a stale link is an error; empty means an error from day one.",
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "#/$defs/DriftSeverity",
+              "default": "error",
+              "description": "How a stale link is reported: `error` (default) or `warn`."
+            },
+            "tier": {
+              "$ref": "#/$defs/DriftTier",
+              "default": "review",
+              "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
+            },
+            "warn_after": {
+              "default": "",
+              "description": "Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass.",
+              "type": "string"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

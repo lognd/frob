@@ -167,6 +167,58 @@ Materialized: yes.
 |---|---|---|---|---|
 | `namespaces` | `Vec<String>` | `["frob", "grimble", "crunk"]` | yes | Comment namespaces the scanner reads; comments in any other are ignored. |
 
+## `[drift.doc_code]`
+
+`[drift.doc_code]`: a doc section bound to a symbol (the `frob:doc` links).
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `error_after` | `String` | `""` | no | Age (`14d`) after which a stale link is an error; empty means an error from day one. |
+| `severity` | `DriftSeverity` | `"error"` | no | How a stale link is reported: `error` (default) or `warn`. |
+| `tier` | `DriftTier` | `"self"` | no | Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`. |
+| `warn_after` | `String` | `""` | no | Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass. |
+
+## `[drift.doc_doc]`
+
+`[drift.doc_doc]`: one doc section bound to another.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `error_after` | `String` | `""` | no | Age (`14d`) after which a stale link is an error; empty means an error from day one. |
+| `severity` | `DriftSeverity` | `"error"` | no | How a stale link is reported: `error` (default) or `warn`. |
+| `tier` | `DriftTier` | `"self"` | no | Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`. |
+| `warn_after` | `String` | `""` | no | Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass. |
+
+## `[drift.generated_pin]`
+
+`[drift.generated_pin]`: a derived file; GEN001 is the only gate, so the tier is `none`.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `error_after` | `String` | `""` | no | Age (`14d`) after which a stale link is an error; empty means an error from day one. |
+| `severity` | `DriftSeverity` | `"error"` | no | How a stale link is reported: `error` (default) or `warn`. |
+| `tier` | `DriftTier` | `"none"` | no | Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`. |
+| `warn_after` | `String` | `""` | no | Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass. |
+
+## `[drift.tutorial]`
+
+`[drift.tutorial]`: a tutorial topic or set (owner decision O1: reviewed by default).
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `error_after` | `String` | `""` | no | Age (`14d`) after which a stale link is an error; empty means an error from day one. |
+| `severity` | `DriftSeverity` | `"error"` | no | How a stale link is reported: `error` (default) or `warn`. |
+| `tier` | `DriftTier` | `"review"` | no | Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`. |
+| `warn_after` | `String` | `""` | no | Age (`3d`, `12h`, `2w`) after which a stale link is reported as a warning; empty means no warning step. Age never makes a stale link pass. |
+
 ## `[evidence]`
 
 How evidence is captured and where large blobs go.

@@ -124,6 +124,9 @@ pub struct FrobConfig {
     // frob:ticket 01M5BA1W8S9BW9Z47AV2ZKVEX0
     /// `[mirror]`, owned by `gob-config`: tracker identity for `frob mirror recreate`.
     pub mirror: gob_config::MirrorTable,
+    // frob:ticket 01MA5ASDW5WPBAA7DB6J851AJM
+    /// `[drift.<class>]`, owned by `gob-config`: approval tier and age ladder per drift-lock class.
+    pub drift: gob_config::DriftConfig,
 }
 
 impl FrobConfig {
@@ -178,6 +181,8 @@ impl FrobConfig {
             land: doc.table::<frob_land::LandConfig>()?.value,
             // frob:ticket 01M5BA1W8S9BW9Z47AV2ZKVEX0
             mirror: doc.table::<gob_config::MirrorTable>()?.value,
+            // frob:ticket 01MA5ASDW5WPBAA7DB6J851AJM
+            drift: gob_config::DriftConfig::from_document(&doc)?,
         };
         // The `[[owner]]` rows are read lazily by `find`/`ticket show`; a malformed row fails here.
         crate::owners::from_document(&doc)?;
