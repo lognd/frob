@@ -6317,13 +6317,13 @@ reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLO
 identity = "docs/tutorial/grimble/menu.md"
 symref = "docs/tutorial/grimble/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "a08584c5558a9e53e0677117a1324f7701248b5b846f8253a82d9315aa158a48"
+body = "4a3041e17b545b82de7da66af5ea322780620e2c51d9e24dc2b047f6197d5e8c"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-18T03:58:52.5300753Z"
-reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
+acked_at = "2026-12-18T11:49:28.1385226Z"
+reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/usecases.md"
