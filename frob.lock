@@ -6245,13 +6245,13 @@ reason = "Tutorial topics adopted as the first acked baseline of the file-anchor
 identity = "docs/tutorial/frob/first.md"
 symref = "docs/tutorial/frob/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "d94798ae9d2d557dd30ddf0a0ac514f6c3251db499e0e41577eb30b518ff70c0"
+body = "df414c5ba319c58e95bc3791f95ce581b9d97f8cd8f101cdd0fd88db081016d2"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-17T18:18:30.10353Z"
-reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
+acked_at = "2026-12-18T09:12:19.6623711Z"
+reason = "reviewed first: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
 identity = "docs/tutorial/frob/menu.md"
