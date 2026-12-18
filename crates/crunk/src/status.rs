@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use crunk_rules::component_files::TokenLookup;
 use crunk_rules::handoff::{Facts, Standing, judge, standing};
-use crunk_rules::screen_files::{ScreenFacts, ScreenFile, content_hash};
+use crunk_rules::screen_files::{ScreenFacts, content_hash};
 use crunk_rules::token_files::TokenFacts;
 use crunk_spec::table::ScreenStatus;
 use gob_cli::clap::ArgMatches;
@@ -252,9 +252,9 @@ impl PendingRecord {
                 at: ctx.clock.now().to_string(),
             },
         );
-        self.lock.save(&self.lock_path).map_err(|e| {
-            StatusError::Write(self.lock_path.display().to_string(), e.to_string())
-        })?;
+        self.lock
+            .save(&self.lock_path)
+            .map_err(|e| StatusError::Write(self.lock_path.display().to_string(), e.to_string()))?;
         let mut text = set_content_hash(&self.text, &self.hash).map_err(StatusError::Load)?;
         if !self.completed {
             text = set_status(&text, "ready").map_err(StatusError::Load)?;
@@ -271,7 +271,10 @@ impl PendingRecord {
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 fn run_gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
     let (payload, pending) = gate(ctx, id, ready)?;
-    pending.map(|p| p.apply(ctx)).transpose().map_err(CliError::from)?;
+    pending
+        .map(|p| p.apply(ctx))
+        .transpose()
+        .map_err(CliError::from)?;
     Ok(payload)
 }
 
@@ -300,7 +303,7 @@ fn gate(
         let tokens = TokenLookup::new(Some(&spec), Some(&TokenFacts::load(&spec)));
         let hash = content_hash(&file.screen, &tokens);
         let lock_path = crunk_check::review::lock_path(&root);
-        let mut lock =
+        let lock =
             gob_lock::LockFile::load(&lock_path).map_err(|e| StatusError::Load(e.to_string()))?;
         let subject = format!("screen/{id}");
         let recorded = lock.ready.get(&subject).map(|e| e.hash.clone());

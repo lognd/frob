@@ -58,8 +58,8 @@ fn crunk_spec_text() -> String {
     )
 }
 
-/// Two component nodes: `ui` owns the TSX components, `api` the TypeScript client; the CSS and HTML stay unowned.
-const NODES: &str = "grimble = \"2\";\nmodule web;\n\nnode ui : trusted {\n  kind component;\n  owns \"src/components/**\";\n}\nnode api : trusted {\n  kind component;\n  owns \"src/api/**\";\n}\n";
+/// Two component nodes: `ui` owns the TSX components, `api` the TypeScript client, and a test node its spec (a test's edge into `vitest` is no flow); the CSS and HTML stay unowned.
+const NODES: &str = "grimble = \"2\";\nmodule web;\n\nnode ui : trusted {\n  kind component;\n  owns \"src/components/**\";\n}\nnode api : trusted {\n  kind component;\n  owns \"src/api/client.ts\";\n  owns \"src/api/entry.ts\";\n}\nnode specs : trusted {\n  kind test;\n  owns \"src/api/client.test.ts\";\n}\n";
 
 fn json_of(out: &str) -> Value {
     serde_json::from_str(out).unwrap_or_else(|e| panic!("not JSON ({e}): {out}"))

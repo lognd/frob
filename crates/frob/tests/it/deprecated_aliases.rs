@@ -45,8 +45,13 @@ fn json(out: &Output) -> Value {
         .unwrap_or_else(|e| panic!("not JSON ({e}): {}", String::from_utf8_lossy(&out.stdout)))
 }
 
+/// What the command wrote to stderr, less the one line the harness provokes by turning the ticket gates off.
 fn stderr(out: &Output) -> String {
-    String::from_utf8_lossy(&out.stderr).into_owned()
+    String::from_utf8_lossy(&out.stderr)
+        .lines()
+        .filter(|l| !l.contains("ticket gates are disabled"))
+        .map(|l| format!("{l}\n"))
+        .collect()
 }
 
 /// The note an alias must print, naming the old and the new spelling.
@@ -101,7 +106,7 @@ fn triage_list_alias_matches_list_category_triage() {
     let old = run(dir.path(), &["ticket", "triage", "list"]);
     assert_note(&old, "ticket triage list", "ticket list --category triage");
     let new = run(dir.path(), &["ticket", "list", "--category", "triage"]);
-    assert!(stderr(&new).is_empty());
+    assert!(stderr(&new).is_empty(), "stderr: {}", stderr(&new));
     let ids = |o: &Output| -> Vec<String> {
         json(o)["data"]["tickets"]
             .as_array()
@@ -123,7 +128,7 @@ fn contention_alias_matches_lease_list_contention() {
     let old = run(dir.path(), &["ticket", "contention"]);
     assert_note(&old, "ticket contention", "lease list --contention");
     let new = run(dir.path(), &["lease", "list", "--contention"]);
-    assert!(stderr(&new).is_empty());
+    assert!(stderr(&new).is_empty(), "stderr: {}", stderr(&new));
     assert_eq!(json(&old)["data"]["files"], json(&new)["data"]["files"]);
     let plain = run(dir.path(), &["lease", "list"]);
     assert!(
@@ -142,7 +147,7 @@ fn start_alias_matches_work_here() {
         "{}",
         String::from_utf8_lossy(&new.stdout)
     );
-    assert!(stderr(&new).is_empty());
+    assert!(stderr(&new).is_empty(), "stderr: {}", stderr(&new));
     let old = run(dir.path(), &["start", &id]);
     assert_note(&old, "start", "work --here");
     let (a, b) = (json(&new), json(&old));

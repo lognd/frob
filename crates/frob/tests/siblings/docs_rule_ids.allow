@@ -112,7 +112,6 @@ TIME003|planned|design-only id (docs/design/shared/rules.md, charter.md, binding
 TYPING001|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
 UNIT005|reserved|docs/design/grimble/units-from-lithos.md (reserved id of the units proposal, not allocated)
 UNIT006|reserved|docs/design/grimble/units-from-lithos.md (reserved id of the units proposal, not allocated)
-UNIT007|reserved|docs/design/grimble/units-from-lithos.md (reserved id of the units proposal, not allocated)
 UNIT008|reserved|docs/design/grimble/units-from-lithos.md (reserved id of the units proposal, not allocated)
 UNIT009|reserved|docs/design/grimble/units-from-lithos.md (reserved id of the units proposal, not allocated)
 VMOD003|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG

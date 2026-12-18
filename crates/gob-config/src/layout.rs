@@ -249,7 +249,12 @@ pub fn detect(root: &Path) -> Layout {
 pub fn retired(root: &Path) -> Vec<OldFile> {
     let mut found = detect(root).old;
     found.retain(|o| {
-        let name = o.path.as_str().rsplit('/').next().unwrap_or(o.path.as_str());
+        let name = o
+            .path
+            .as_str()
+            .rsplit('/')
+            .next()
+            .unwrap_or(o.path.as_str());
         o.path == "owners.toml" || name == "grimble.toml" || name.ends_with("-baseline.toml")
     });
     found

@@ -459,7 +459,11 @@ fn fmt_rewrites_old_steps(specs: &[StepSpec]) -> Result<(), TestCaseError> {
     prop_assert_eq!(a, b, "the rewrite keeps the model:\n{}", once);
     // the same steps written as v3 groups print the same text
     let v3_once = format_file(&parse_file("g.grmb", v3.as_bytes())).expect("formats");
-    prop_assert_eq!(&once, &v3_once, "old and v3 spellings share one canonical text");
+    prop_assert_eq!(
+        &once,
+        &v3_once,
+        "old and v3 spellings share one canonical text"
+    );
     prop_assert!(!once.contains(" for *"), "{}", once);
     Ok(())
 }
