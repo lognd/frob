@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble CAP001 opaque-value: decide a private function's parameter calls from its callers' arguments (option B)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["grimble check --only CAP decides a call through a parameter of a private Rust function when every caller passes a closure literal or fn item path; negative tests pin that a forwarded parameter, a pub function and a function used as a value stay Unresolved"]
+body = "Standalone: follow-up to the opaque-value required finding review (required-findings-review.md section 1d)"
+at = "2026-12-18T08:46:50Z"
+actor = "lognd"
+rev = 1
