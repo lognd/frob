@@ -1,0 +1,12 @@
+kind = "create"
+title = "Design independent-approval A3: the reviewer runner"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["docs/design/grimble/independent-approval.md has an A3 section: invocation, independence, attestation, threat model, no-runner behaviour, test plan, for/against on built-in vs external, recommendation marked pending owner"]
+body = "Standalone: independent-approval slice A3 (the reviewer runner) has no design; security-sensitive, needs a recorded decision before building"
+at = "2026-12-18T21:46:07Z"
+actor = "lognd"
+rev = 1
