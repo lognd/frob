@@ -63,3 +63,20 @@ DRIFT001 (code and bound doc diverged since the ack; the reviewer confirms the d
 - `frob ack crates/grimble-bind/src/lib.rs::bind` (binding.md#12-the-relation-b; body, target: the doc section itself changed)
 
 Note: acks should run after the last edit to those symbols and docs, or they drift again.
+
+## CAP001, node/crunk, node/frob, node/grimble, ffi (CI run 50212291397)
+
+- Fix: three file-level grants, one per node, in `design/caps/{crunk,frob,grimble}.grmb`:
+  `may ffi at "crates/<node>/tests/it/tutorial.rs"`. The tutorial tests call `gob_cli::tutorial_known`,
+  which reads through `gob_fs::read_regular_capped`; its capped open sets `O_NONBLOCK`
+  (`crates/gob-fs/src/ensure.rs:161`). The tests call no libc. A code fix is not cheap: the read is the feature.
+- Risk: low; one test file per node, the same reason already accepted for the neighbouring test grants.
+- Approval: `grimble approve grants` for the three new grants.
+
+## DUP002 (generated rule indexes)
+
+- Fix: code, no grant. `crates/grimble-arch/src/dup.rs::table_regions` now treats runs of `pub mod x;` and
+  `rule_set! { .. }` bodies as tables (like same-shape enums), since each rule crate's generated index
+  lists its own rules by construction and `rule_crate!` already holds the shared logic.
+- Risk: low; only non-exact clones lying wholly inside such a list are dropped.
+- Approval: none beyond code review.

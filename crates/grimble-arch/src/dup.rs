@@ -395,13 +395,26 @@ fn accessor_region(toks: &[Tok<'_>], i: usize) -> Option<(usize, usize)> {
 // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
 // frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
 /// Token ranges (`start..end`, end exclusive) of whole `enum` and braced `struct`
-/// declarations, of `impl ... Display for ...` blocks, and of one-line accessor fns:
+/// declarations, of `impl ... Display for ...` blocks, of `pub mod x;` runs and `rule_set!` bodies, and of one-line accessor fns:
 /// tables whose entries share a shape by construction, with no logic to extract.
 fn table_regions(toks: &[Tok<'_>]) -> Vec<(usize, usize)> {
     let mut regions = Vec::new();
     for (i, t) in toks.iter().enumerate() {
         let table = match t.text {
             "enum" | "struct" => true,
+            // A generated index lists `rule_set! { ... }` entries, one per rule.
+            "rule_set" => toks.get(i + 1).is_some_and(|n| n.text == "!"),
+            "mod" => {
+                // `pub mod name;` declares a file; a run of them is a list.
+                if toks.get(i + 2).is_some_and(|n| n.text == ";") {
+                    let head = toks[..i]
+                        .iter()
+                        .rposition(|p| matches!(p.text, ";" | "{" | "}"))
+                        .map_or(0, |b| b + 1);
+                    regions.push((head, i + 3));
+                }
+                false
+            }
             "fn" => {
                 regions.extend(accessor_region(toks, i));
                 false
@@ -733,6 +746,25 @@ mod tests {
             for i in 0..12 {
                 writeln!(src, "fn {p}{i}(&self) -> u8 {{ self.{p}{i} }}").expect("write to String");
             }
+        }
+        assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
+        assert!(!fires(src));
+    }
+
+    // frob:ticket 01MA3J6JF62NN1AKRKS30AAE1B
+    // frob:tests crates/grimble-arch/src/dup.rs::table_regions
+    #[test]
+    fn mod_lists_and_rule_set_bodies_are_tables_not_clones() {
+        let mut src = String::new();
+        for p in ["x", "y", "z"] {
+            for i in 0..30 {
+                writeln!(src, "/// Rule.\npub mod {p}{i};").expect("write to String");
+            }
+            src.push_str("gob_rules::rule_set! {\n");
+            for i in 0..30 {
+                writeln!(src, "    {p}{i} {p}{i}Rule Repo,").expect("write to String");
+            }
+            src.push_str("}\n");
         }
         assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
         assert!(!fires(src));

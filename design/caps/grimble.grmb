@@ -21,6 +21,7 @@ extend node grimble {
   may exit at "crates/grimble/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
   // ffi
   may ffi at "crates/{grimble-arch,grimble-bind,grimble-check,grimble-vet,grimble}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/grimble/tests/it/tutorial.rs" because="the tutorial test runs gob_cli::tutorial_known in process (tutorial.rs), which reads through gob-fs read_regular_capped, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read (ensure.rs:161); the test calls no libc itself. See ticket 01MA3J6JF62NN1AKRKS30AAE1B";
   may ffi at "crates/{grimble-arch,grimble-bind,grimble-check}/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // fs.read, fs.write
   may fs.read at "crates/grimble*/src/**" because="the checker reads the .grmb model and the sources it binds to (grimble-bind caps.rs:2246, grimble-check lib.rs:203, grimble-model args.rs:303), vets dependency advisories (grimble-vet advisory.rs:186) and runs its verbs on the workspace (grimble compile_cmd.rs:77)";

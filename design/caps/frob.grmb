@@ -33,6 +33,7 @@ extend node frob {
   // exit
   may exit at "crates/frob-land/src/lock.rs" because="the land watchdog exits the process with a stalled code when the land makes no progress, after releasing the lock (lock.rs:715)";
   may exit at "crates/frob/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:15); other exits are reached through gob_product";
+  may ffi at "crates/frob/tests/it/tutorial.rs" because="the tutorial test runs gob_cli::tutorial_known in process (tutorial.rs), which reads through gob-fs read_regular_capped, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read (ensure.rs:161); the test calls no libc itself. See ticket 01MA3J6JF62NN1AKRKS30AAE1B";
   may ffi at "crates/frob/tests/it/approve.rs::deleting_every_approval_row_removes_no_finding" because="the test loads a lock file through gob_lock::LockFile::load, which reaches gob-fs O_NONBLOCK (approve.rs:99), as in the product crates";
   // ffi
   may ffi at "crates/{frob-ack,frob-check,frob-doc,frob-evidence,frob-land,frob-lease,frob-ledger,frob-obligations,frob-pm,frob-release,frob-tests,frob-worktree,frob}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";

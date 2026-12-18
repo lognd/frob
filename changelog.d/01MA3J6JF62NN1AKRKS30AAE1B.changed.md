@@ -1,0 +1,1 @@
+DUP002 no longer flags the generated rule indexes (runs of `pub mod x;` and `rule_set!` bodies are lists, not clones), and the tutorial tests of crunk, frob and grimble carry a narrow ffi grant for the gob-fs capped open.
