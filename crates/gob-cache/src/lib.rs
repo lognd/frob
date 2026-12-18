@@ -304,16 +304,48 @@ pub const ARTIFACT_CAP_ENV: &str = "FROB_CACHE_MAX_ARTIFACT_BYTES";
 /// Default cap on the artifact bytes one shared cache keeps: 4 GiB.
 pub const DEFAULT_ARTIFACT_CAP: u64 = 4 * 1024 * 1024 * 1024;
 
-/// The artifact cap in force: [`ARTIFACT_CAP_ENV`] when it parses, else [`DEFAULT_ARTIFACT_CAP`]; `u64::MAX` when disabled.
-// frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
-fn artifact_cap() -> u64 {
-    match std::env::var(ARTIFACT_CAP_ENV)
-        .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-    {
-        Some(0) => u64::MAX,
-        Some(n) => n,
-        None => DEFAULT_ARTIFACT_CAP,
+/// Environment variable overriding the per-table row cap of the small tables (findings, repo rules); `0` disables it.
+pub const ROW_CAP_ENV: &str = "FROB_CACHE_MAX_ROWS";
+
+/// Default cap on the rows each small table keeps.
+pub const DEFAULT_ROW_CAP: u64 = 200_000;
+
+/// Environment variable overriding the age, in days, past which small-table rows are evicted; `0` disables it.
+pub const AGE_CAP_ENV: &str = "FROB_CACHE_MAX_AGE_DAYS";
+
+/// Default age cap of the small tables, in days.
+pub const DEFAULT_AGE_CAP_DAYS: u64 = 90;
+
+/// Free space below which an eviction is never followed by a vacuum: 16 MiB.
+pub const VACUUM_MIN_FREE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The bounds [`Cache::enforce_bounds`] applies; a `0` field disables that bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bounds {
+    /// Cap on artifact bytes (see [`ARTIFACT_CAP_ENV`]).
+    pub artifact_bytes: u64,
+    /// Cap on rows per small table (see [`ROW_CAP_ENV`]).
+    pub small_rows: u64,
+    /// Age in days past which small rows go (see [`AGE_CAP_ENV`]).
+    pub small_age_days: u64,
+}
+
+impl Bounds {
+    /// The bounds in force: each environment variable when it parses, else its default.
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    #[must_use]
+    pub fn from_env() -> Self {
+        let get = |name: &str, default: u64| {
+            std::env::var(name)
+                .ok()
+                .and_then(|v| v.trim().parse::<u64>().ok())
+                .unwrap_or(default)
+        };
+        Self {
+            artifact_bytes: get(ARTIFACT_CAP_ENV, DEFAULT_ARTIFACT_CAP),
+            small_rows: get(ROW_CAP_ENV, DEFAULT_ROW_CAP),
+            small_age_days: get(AGE_CAP_ENV, DEFAULT_AGE_CAP_DAYS),
+        }
     }
 }
 
@@ -383,7 +415,7 @@ impl Cache {
             tracing::debug!(dir = ?dir, "shared cache selected");
             let cache = Self::open(&dir);
             // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
-            cache.evict_artifacts_over(artifact_cap());
+            cache.enforce_bounds(Bounds::from_env());
             cache
         } else {
             tracing::warn!(root = ?root, "no per-user cache location; using null cache");
@@ -569,7 +601,7 @@ impl Cache {
     /// Evicts the oldest artifacts until the stored artifact bytes fit `max_bytes`; returns the rows deleted.
     ///
     /// Artifacts are the large rows (a binding result runs to tens of megabytes and one is stored per
-    /// distinct tree), so they alone are bounded; the small findings rows are left to `prune`. Rows are
+    /// distinct tree), so they get their own byte cap; the small findings rows are bounded by [`Cache::evict_small_over`]. Rows are
     /// dropped oldest first by `created_at`, ties by key. The null cache evicts nothing.
     // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
     pub fn evict_artifacts_over(&self, max_bytes: u64) -> u64 {
@@ -612,6 +644,118 @@ impl Cache {
             );
         }
         evicted
+    }
+
+    /// Applies every bound, then vacuums when that freed enough to matter; never fails.
+    ///
+    /// Evicts artifacts over `bounds.artifact_bytes`, then small-table rows past the age and row caps,
+    /// and vacuums only when something was removed. Any failure (a busy peer, a full disk) is logged
+    /// and skipped, so opening a cache never fails because of eviction. A `0` bound is disabled.
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    pub fn enforce_bounds(&self, bounds: Bounds) -> u64 {
+        let cap = if bounds.artifact_bytes == 0 {
+            u64::MAX
+        } else {
+            bounds.artifact_bytes
+        };
+        let gone = self.evict_artifacts_over(cap)
+            + self.evict_small_over(bounds.small_rows, bounds.small_age_days);
+        if gone > 0 {
+            self.vacuum_if_reclaimable(VACUUM_MIN_FREE_BYTES, 25);
+        }
+        gone
+    }
+
+    /// Evicts findings and repo-rule rows older than `max_age_days` (`0` = no age bound), then the
+    /// oldest rows of each table beyond `max_rows` (`0` = no row bound); returns the rows deleted.
+    ///
+    /// Rows written before rows were dated (`created_at` 0) count as infinitely old. The null cache
+    /// evicts nothing.
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    pub fn evict_small_over(&self, max_rows: u64, max_age_days: u64) -> u64 {
+        let secs = i64::try_from(max_age_days.saturating_mul(86_400)).unwrap_or(i64::MAX);
+        let cutoff = self.clock.now().unix().saturating_sub(secs).max(0);
+        let rows = i64::try_from(max_rows).unwrap_or(i64::MAX);
+        let gone = self
+            .with("evict_small", |c| {
+                let mut gone = 0_u64;
+                for table in ["findings", "repo_rule"] {
+                    if max_age_days > 0 {
+                        gone += c.execute(
+                            &format!("DELETE FROM {table} WHERE created_at <= ?1"),
+                            params![cutoff],
+                        )? as u64;
+                    }
+                    if max_rows > 0 {
+                        gone += c.execute(
+                            &format!(
+                                "DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} \
+                                 ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?1)"
+                            ),
+                            params![rows],
+                        )? as u64;
+                    }
+                }
+                Ok(gone)
+            })
+            .unwrap_or(0);
+        if gone > 0 {
+            tracing::info!(gone, max_rows, max_age_days, "small cache rows evicted");
+        }
+        gone
+    }
+
+    /// Size of the database file in bytes (0 for the null cache or on error).
+    pub fn db_bytes(&self) -> u64 {
+        self.with("db_bytes", |c| {
+            let pages: i64 = c.query_row("PRAGMA page_count", [], |r| r.get(0))?;
+            let size: i64 = c.query_row("PRAGMA page_size", [], |r| r.get(0))?;
+            Ok(u64::try_from(pages.saturating_mul(size)).unwrap_or(0))
+        })
+        .unwrap_or(0)
+    }
+
+    /// Vacuums the database when at least `min_free_bytes` and `min_free_percent` of it is free
+    /// pages; returns whether it ran.
+    ///
+    /// Fails closed: the busy timeout is zeroed for the attempt, so a peer holding the database
+    /// makes it skip (and so does any other error) rather than wait. The null cache never vacuums.
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    pub fn vacuum_if_reclaimable(&self, min_free_bytes: u64, min_free_percent: u64) -> bool {
+        self.with("vacuum", |c| {
+            let pages = c
+                .query_row("PRAGMA page_count", [], |r| r.get::<_, i64>(0))
+                .map(|v| u64::try_from(v).unwrap_or(0))?;
+            let free = c
+                .query_row("PRAGMA freelist_count", [], |r| r.get::<_, i64>(0))
+                .map(|v| u64::try_from(v).unwrap_or(0))?;
+            let size = c
+                .query_row("PRAGMA page_size", [], |r| r.get::<_, i64>(0))
+                .map(|v| u64::try_from(v).unwrap_or(0))?;
+            if pages == 0
+                || free.saturating_mul(size) < min_free_bytes
+                || free.saturating_mul(100) < pages.saturating_mul(min_free_percent)
+            {
+                return Ok(false);
+            }
+            let wait: i64 = c.query_row("PRAGMA busy_timeout", [], |r| r.get(0))?;
+            c.busy_timeout(Duration::ZERO)?;
+            let ran = c
+                .execute_batch("VACUUM;")
+                .and_then(|()| c.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())));
+            c.busy_timeout(Duration::from_millis(u64::try_from(wait).unwrap_or(0)))?;
+            match ran {
+                Ok(()) => {
+                    tracing::info!(free_bytes = free * size, "cache vacuumed");
+                    Ok(true)
+                }
+                Err(err) => {
+                    tracing::debug!(%err, "cache vacuum skipped");
+                    Ok(false)
+                }
+            }
+        })
+        .unwrap_or(false)
     }
 
     /// Looks up per-file findings; any failure reads as a miss.
@@ -1122,5 +1266,125 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let cache = Cache::open(dir.path());
         assert!(cache.engine().starts_with("gob-cache/"));
+    }
+
+    fn aged_small_rows(cache: &Cache, n: usize) {
+        for i in 0..n {
+            let k = FindingsKey {
+                file_digest: format!("f{i}"),
+                ..fkey()
+            };
+            cache.put_findings(&k, b"p");
+            cache.put_repo_rule(&format!("g{i}"), "R", b"p");
+        }
+        cache.with("age", |c| {
+            c.execute("UPDATE findings SET created_at = rowid", [])?;
+            c.execute("UPDATE repo_rule SET created_at = rowid", [])
+        });
+    }
+
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    // frob:tests crates/gob-cache/src/lib.rs::Cache.evict_small_over
+    #[test]
+    fn small_tables_evict_by_row_cap_and_by_age() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        aged_small_rows(&cache, 10);
+        // Row cap keeps the newest 4 of each table; zero disables the bound.
+        assert_eq!(cache.evict_small_over(0, 0), 0);
+        assert_eq!(cache.evict_small_over(4, 0), 12);
+        let s = cache.stats();
+        assert_eq!((s.findings, s.repo_rule), (4, 4));
+        let kept = FindingsKey {
+            file_digest: "f9".into(),
+            ..fkey()
+        };
+        assert!(cache.get_findings(&kept).is_some(), "newest survives");
+        // Rows are dated 1..=10 and the clock is far past that: an age bound drops them all.
+        assert_eq!(cache.evict_small_over(0, 1), 8);
+        assert_eq!(cache.stats().findings, 0);
+        assert_eq!(Cache::null().evict_small_over(1, 1), 0);
+    }
+
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    // frob:tests crates/gob-cache/src/lib.rs::Cache.vacuum_if_reclaimable
+    #[test]
+    fn vacuum_shrinks_the_file_after_eviction_and_skips_when_not_worth_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        for i in 0..40 {
+            cache.put_artifact(
+                &ArtifactKey {
+                    content_digest: format!("c{i}"),
+                    producer_identity: "p".into(),
+                },
+                &vec![7_u8; 100_000],
+            );
+        }
+        let before = cache.db_bytes();
+        // Nothing free yet: no vacuum.
+        assert!(!cache.vacuum_if_reclaimable(0, 10));
+        let bounds = Bounds {
+            artifact_bytes: 100_000,
+            small_rows: 0,
+            small_age_days: 0,
+        };
+        assert_eq!(cache.enforce_bounds(bounds), 39);
+        // enforce_bounds uses the 16 MiB floor, so the 3.9 MB freed is not vacuumed.
+        assert_eq!(cache.db_bytes(), before);
+        assert!(!cache.vacuum_if_reclaimable(VACUUM_MIN_FREE_BYTES, 25));
+        assert!(cache.vacuum_if_reclaimable(1, 25));
+        assert!(
+            cache.db_bytes() < before / 4,
+            "{} vs {before}",
+            cache.db_bytes()
+        );
+        let on_disk = std::fs::metadata(dir.path().join(DB_FILE)).unwrap().len();
+        assert!(on_disk < before / 4, "{on_disk} vs {before}");
+        assert!(!Cache::null().vacuum_if_reclaimable(0, 0));
+    }
+
+    // frob:ticket 01MA545JD6NAMJENFNB0Y3M9M5
+    #[test]
+    fn vacuum_skips_while_a_peer_holds_the_database_and_opens_never_fail() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        for i in 0..20 {
+            cache.put_artifact(
+                &ArtifactKey {
+                    content_digest: format!("c{i}"),
+                    producer_identity: "p".into(),
+                },
+                &vec![7_u8; 100_000],
+            );
+        }
+        cache.evict_artifacts_over(0);
+        // A peer connection holds the write lock.
+        let peer = Connection::open(dir.path().join(DB_FILE)).unwrap();
+        peer.execute_batch("BEGIN IMMEDIATE;").unwrap();
+        let start = std::time::Instant::now();
+        assert!(!cache.vacuum_if_reclaimable(1, 1), "fails closed");
+        assert!(start.elapsed() < Duration::from_secs(2), "must not wait");
+        peer.execute_batch("COMMIT;").unwrap();
+        drop(peer);
+        // Concurrent opens each enforcing bounds all get a live cache.
+        let path = dir.path().to_owned();
+        let handles: Vec<_> = (0..6)
+            .map(|_| {
+                let p = path.clone();
+                std::thread::spawn(move || {
+                    let c = Cache::open(&p);
+                    c.enforce_bounds(Bounds {
+                        artifact_bytes: 1,
+                        small_rows: 1,
+                        small_age_days: 1,
+                    });
+                    c.is_null()
+                })
+            })
+            .collect();
+        for h in handles {
+            assert!(!h.join().unwrap(), "open must survive concurrent eviction");
+        }
     }
 }
