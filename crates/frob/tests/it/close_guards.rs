@@ -758,6 +758,57 @@ fn doctor_reports_a_done_ticket_whose_branch_is_unmerged_unless_exempted() {
     assert_eq!(issues.len(), 1, "{v}");
 }
 
+// frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+// frob:tests crates/frob/src/ticket/doctor_gate.rs::work_findings
+// frob:tests crates/frob/src/ticket/doctor_gate.rs::work_truth_issues
+#[test]
+fn doctor_reports_work_truth_findings_without_failing_ok() {
+    let dir = repo(&[]);
+    // Landed but open: a commit on main names the open ticket.
+    let landed = chore(dir.path(), &["--acceptance", "it works"]);
+    std::fs::write(dir.path().join("a.txt"), "a").expect("write");
+    git(dir.path(), &["add", "-A"]);
+    git(
+        dir.path(),
+        &["commit", "-q", "-m", &format!("feat: a (ticket {landed})")],
+    );
+    // Closed with no commit naming it.
+    let closed = chore(dir.path(), &["--acceptance", "done by hand"]);
+    let out = close(dir.path(), &closed, &["--no-evidence", "--reason", "x"]);
+    assert_eq!(code(&out), 0);
+    // Open leaf with no acceptance criteria.
+    let orphan = chore(dir.path(), &[]);
+    let v = ok(dir.path(), &["ticket", "doctor"]);
+    let work = v["data"]["work"].as_array().expect("work");
+    let of = |c: &str, id: &str| {
+        work.iter()
+            .any(|w| w["code"] == c && w["ticket"].as_str() == Some(id))
+    };
+    assert!(of("WORK011", &landed), "{v}");
+    assert!(of("WORK010", &closed), "{v}");
+    assert!(of("WORK013", &orphan), "{v}");
+    assert!(!of("WORK013", &landed), "{v}");
+    assert_eq!(work.len(), 3, "{v}");
+    assert_eq!(v["data"]["ok"], true, "{v}");
+
+    // Naming the closed ticket in a landed commit clears WORK010.
+    std::fs::write(dir.path().join("b.txt"), "b").expect("write");
+    git(dir.path(), &["add", "-A"]);
+    git(
+        dir.path(),
+        &["commit", "-q", "-m", &format!("feat: b (ticket {closed})")],
+    );
+    let v = ok(dir.path(), &["ticket", "doctor"]);
+    assert!(
+        !v["data"]["work"]
+            .as_array()
+            .expect("work")
+            .iter()
+            .any(|w| w["code"] == "WORK010"),
+        "{v}"
+    );
+}
+
 /// Create a ticket of `ty` with `extra` flags and return its id.
 fn typed(dir: &Path, ty: &str, extra: &[&str]) -> String {
     let mut args = vec!["ticket", "new", "--title", "t", "--type", ty];

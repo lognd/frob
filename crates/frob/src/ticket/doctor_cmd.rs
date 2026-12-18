@@ -32,6 +32,8 @@ pub struct DoctorData {
     pub ok: bool,
     /// Problems that are not TICK rules.
     pub issues: Vec<Issue>,
+    /// Work-truth findings (`WORK010`, `WORK011`, `WORK013`): ledger against the base's history; reported, they never make `ok` false and `--ratchet` counts them.
+    pub work: Vec<Issue>,
     /// Tickets whose frontmatter `--fix` rewrote.
     pub fixed: Vec<TicketId>,
     /// Ledger files `--fix` rewrote to remove absolute home paths (`TICK004`).
@@ -136,6 +138,7 @@ impl Command for TicketDoctor {
         })
     }
 
+    // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
         let ticket_branch_created = Self::ensure_branch(ctx, self.fix)?;
         let ledger = open(ctx)?;
@@ -147,8 +150,8 @@ impl Command for TicketDoctor {
             })
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
-        // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
-        report.issues.extend(gate::landed_open_issues(&ledger)?);
+        // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+        let work = gate::work_truth_issues(&ledger)?;
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {
@@ -194,7 +197,8 @@ impl Command for TicketDoctor {
         findings.extend(ledger.home_path_findings().map_err(cli_err)?);
         // frob:ticket 01M42EZ8J63P84XFKTR2GXRW72
         findings.extend(ledger.private_term_findings().map_err(cli_err)?);
-        let gated = self.gate(ctx, &report.issues, &pm.issues, &findings)?;
+        let counted: Vec<Issue> = report.issues.iter().chain(&work).cloned().collect();
+        let gated = self.gate(ctx, &counted, &pm.issues, &findings)?;
         if gated {
             findings.clear();
         }
@@ -204,6 +208,7 @@ impl Command for TicketDoctor {
             events: report.events,
             ok,
             issues: report.issues,
+            work,
             fixed: report.fixed,
             scrubbed: scrub.files,
             scrubbed_tickets: scrub.tickets,

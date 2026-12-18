@@ -7,13 +7,14 @@
 
 // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
+use frob_ledger::TicketId;
 use frob_ledger::doctor::Issue;
-use frob_ledger::index::ListFilter;
-use frob_ledger::model::Category;
+use frob_ledger::index::{ListFilter, Summary};
+use frob_ledger::model::{Category, TicketType};
 use gob_cli::{CliError, Refusal, RefusalClass};
 
 use super::cli_err;
@@ -24,11 +25,14 @@ pub const BASELINE_FILE: &str = "ticket-doctor-baseline.toml";
 /// The table of [`BASELINE_FILE`] that holds the per-code counts.
 const TABLE: &str = "ticket-doctor";
 
-/// One `E-DOCTOR-LANDED-OPEN` issue per open ticket that a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment).
+// frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+/// The work-truth report (work-truth.md section 3.3, slice W1): ledger against the base's history, no model.
+///
+/// `WORK010` a done or fixed ticket no commit on the base names and with no `land-exempt` event; `WORK011` an open ticket a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment); `WORK013` an open non-epic ticket with no acceptance criteria (no model exists yet, so none implements an item). `WORK012` needs items and arrives with W3. Nothing here fails a run on its own: the ratchet baseline holds the counts.
 ///
 /// # Errors
-/// [`CliError`] when the base branch or its history cannot be read.
-pub fn landed_open_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
+/// [`CliError`] when the ledger or the base history cannot be read.
+pub fn work_truth_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
     let base = frob_worktree::work::base_branch(ledger);
     let repo = ledger.repo();
     let remote = format!("origin/{base}");
@@ -36,27 +40,97 @@ pub fn landed_open_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, Cl
         .into_iter()
         .find(|r| repo.rev_parse(r).is_ok())
     else {
-        tracing::info!("no base ref; landed-but-open check skipped");
+        tracing::info!("no base ref; work-truth report skipped");
         return Ok(Vec::new());
     };
     let named = frob_land::named::scan(repo, &base_ref).map_err(CliError::internal)?;
+    let all = ledger.list(&ListFilter::default()).map_err(cli_err)?;
+    let unnamed_done: BTreeSet<TicketId> = all
+        .iter()
+        .filter(|s| s.category == Category::Done && frob_evidence::done::guards_apply(s.outcome))
+        .filter(|s| !named.contains_key(&s.id.to_string()))
+        .map(|s| s.id)
+        .collect();
+    let events = ledger.events_many(&unnamed_done).map_err(cli_err)?;
+    let exempt: BTreeSet<TicketId> = events
+        .iter()
+        .filter(|(_, e)| frob_ledger::event::land_exemption(e).is_some())
+        .map(|(id, _)| *id)
+        .collect();
+    let open_leaves: Vec<TicketId> = all
+        .iter()
+        .filter(|s| s.category != Category::Done && s.ty != TicketType::Epic)
+        .map(|s| s.id)
+        .collect();
+    let no_criteria: BTreeSet<TicketId> = ledger
+        .show_many(&open_leaves)
+        .map_err(cli_err)?
+        .into_iter()
+        .filter(|(_, v)| v.ticket.front.acceptance.is_empty())
+        .map(|(id, _)| id)
+        .collect();
+    Ok(work_findings(
+        &all,
+        &named,
+        &exempt,
+        &no_criteria,
+        &base_ref,
+    ))
+}
+
+// frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+/// `WORK010`, `WORK011` and `WORK013` from already-read facts: `named` maps a ticket id to the newest base commit naming it.
+#[must_use]
+pub fn work_findings(
+    all: &[Summary],
+    named: &BTreeMap<String, String>,
+    exempt: &BTreeSet<TicketId>,
+    no_criteria: &BTreeSet<TicketId>,
+    base_ref: &str,
+) -> Vec<Issue> {
     let mut issues = Vec::new();
-    for s in ledger.list(&ListFilter::default()).map_err(cli_err)? {
-        if s.category == Category::Done {
-            continue;
-        }
-        if let Some(commit) = named.get(&s.id.to_string()) {
-            issues.push(Issue {
-                code: "E-DOCTOR-LANDED-OPEN".to_owned(),
-                ticket: s.id,
-                message: format!(
+    for s in all {
+        let commit = named.get(&s.id.to_string());
+        let (code, message) = if s.category == Category::Done {
+            if commit.is_some()
+                || exempt.contains(&s.id)
+                || !frob_evidence::done::guards_apply(s.outcome)
+            {
+                continue;
+            }
+            (
+                "WORK010",
+                format!(
+                    "{} is done but no commit on {base_ref} names it and no land-exempt event records why; land the work, or close it with `--no-land --reason`",
+                    s.handle
+                ),
+            )
+        } else if let Some(commit) = commit {
+            (
+                "WORK011",
+                format!(
                     "{} is {} but {commit} on {base_ref} names it; `frob refresh` closes it, or close it with the landing evidence",
                     s.handle, s.category
                 ),
-            });
-        }
+            )
+        } else if s.ty != TicketType::Epic && no_criteria.contains(&s.id) {
+            (
+                "WORK013",
+                format!(
+                    "{} implements no item and has no acceptance criteria; add criteria with `frob ticket edit`",
+                    s.handle
+                ),
+            )
+        } else {
+            continue;
+        };
+        issues.push(Issue {
+            code: code.to_owned(),
+            ticket: s.id,
+            message,
+        });
     }
-    Ok(issues)
+    issues
 }
 
 /// How many times each code in `codes` occurs.
