@@ -2,7 +2,8 @@
 id = "01MA2YSQ96ZE0F34N962ZQWXDT"
 title = "language v3 slice rules: Rules and diagnostics for the v3 constructs (never uses, composition, terminal/path evidence, goal clauses) with rule pages and fixtures"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
