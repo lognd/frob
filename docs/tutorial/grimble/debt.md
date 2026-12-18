@@ -5,7 +5,7 @@ status: built
 next: loop | Read a finding and fix it
 ---
 
-When a finding cannot be fixed today, park it with an accept: the rule, the atom it covers, a named owner, an end date and a reason. Nothing is parked silently. An accept is debt, so it ends: it may run at most 90 days, and once its date passes the finding is live again and CAP007 reports the lapsed accept. Write it inside the node whose code uses the atom:
+When a finding cannot be fixed today, park it with an accept: the rule, the atom it covers, a named owner, an end date and a reason. Nothing is parked silently. An accept is debt, so it ends: it may run 90 days by default (`[grimble] accept_max_days`), and once its date passes the finding is live again and CAP007 reports the lapsed accept. Write it inside the node whose code uses the atom:
 
 ```grmb expect=fire rule=CAP007
 grimble = "2";
@@ -20,7 +20,7 @@ node app : trusted {
 }
 ```
 
-A date too far out is refused, not trusted. This accept names a date centuries away, so the clause itself is the error MDL013 and the use it meant to park stays live:
+A date too far out is refused, not trusted. This accept names a date nearly a thousand years away, so the clause itself is the error MDL013 and the use it meant to park stays live:
 
 ```grmb expect=fire rule=MDL013
 grimble = "2";
@@ -35,10 +35,10 @@ node app : trusted {
 }
 ```
 
-A date inside the 90 days passes the check, and the use shows up as parked, not as clean. See every accept in the model and how many findings each parks:
+A date inside the limit is accepted and silences the use until that day. See every accept in the model and how many findings each one suppresses:
 
 ```sh
 grimble exceptions list --text
 ```
 
-A grant that you decide to keep belongs in a `may` line, not in an accept. Run `grimble explain MDL013` and `grimble explain CAP007` for the rule pages.
+A grant that you decide to keep belongs in a `may` line, not in an accept. Run `grimble explain MDL013 --text` and `grimble explain CAP007 --text` for the rule pages.

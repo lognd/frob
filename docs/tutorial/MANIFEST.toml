@@ -40,7 +40,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "debt"
-tokens = 365
+tokens = 378
 status = "built"
 
 [[topic]]
@@ -58,7 +58,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "loop"
-tokens = 319
+tokens = 327
 status = "built"
 
 [[topic]]

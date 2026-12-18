@@ -19,7 +19,7 @@ node app : trusted {
 }
 ```
 
-The exit code is the gate: 0 means the model holds and 1 means at least one error stands. Warnings are advice and do not fail it. Read the rule page offline, then follow its remedy:
+The exit code is the gate: 0 means the model holds and 1 means at least one error or required unresolved finding stands. Warnings are advice and do not fail it. Read the rule page offline, then follow its remedy:
 
 ```sh
 grimble explain CAP001 --text
