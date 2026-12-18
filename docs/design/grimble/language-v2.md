@@ -389,3 +389,33 @@ Everything else above is applied as stated unless overturned.
 - **Not checked.** No code was read or run. What `edges.rs`, `claim.rs` and `caps.rs` do, the 65 heads, the 17 `in node` lines and the five dated grants are taken from FV, CO and DG. The "expected" column of section 6 is from those pages, not from a run.
 - **Standing on drafts.** LK K1, DS D1 and D5, SP slice 0, EF slice 6, IA A4 and DF 8 item 1 are prerequisites named in section 8; where one is missing the slice lands with that half Unresolved, never passing.
 - **The litmus is one sample per prompt.** A second sample could reverse any single row. The two renames rest on a blind failure followed by a blind pass of the replacement, which is the strongest evidence in the table and still one reader each.
+
+## 11. Slice status, 2026-12-18
+
+Read from `origin/dev-next` at `34d27402ed` (ticket 01MA5F92GVH1B44K3XGR1RXK5R). Evidence is code, rule pages, tests and the `MDL000` `not-built` refusals (`parse/unbuilt.rs`, `check.rs` `unbuilt_placement`, `plan_check.rs` `refuse_unbuilt`, `parse/plan.rs`). Nothing was run: the table reads source and tests, so a row says DONE only where code and a fixture exist. **UNKNOWN** means a half could not be verified from source.
+
+| Slice | Status | Evidence | Open question or blocker |
+|---|---|---|---|
+| L0 | DONE | LANGUAGE.md carries rows for the litmus words (`surface` row 113, `sorry`, SYS014 row 369) | none |
+| L1 | DONE | the Implementation header; fix lines of 3.7 print; `label`, `producer`, `consumer` are gone | UNKNOWN: whether all 65 flow heads in 41 files were rewritten (the corpus loads, so none uses an old spelling) |
+| L2 | DONE | SYS013 and SYS015 directional (`grimble-bind/src/edges.rs`, `behaviour.rs` `has_flow`, `flow_against_verb`) | UNKNOWN: the W7 fix of this repository was not re-checked |
+| L3 | DONE | `parse/unbuilt.rs`, `tests/it/language_v2_l3.rs` (each production refused naming its slice) | none |
+| L4 | DONE | `grimble-bind/src/crossing.rs`; FLOW006, FLOW007; pages in `docs/reference/rules` | none |
+| L5 | PARTIAL | SYS014, FLOW008, FLOW009 built (`eval.rs`, `budget.rs`); `surface`, `only` read | the boundary `for PART` form is still refused `L5` (`check.rs` `Header::Boundary`); UNKNOWN: the 5% bind-time bound and the data-class `linked` half (LK K1) |
+| L6 | PARTIAL | `A depends on B only via C` (ticket 01MA59CRV9S54ATG0RP6FH3J64), `never A flows to B`, `explain flow` and `explain layers` (01MA59QQTQQE4TDBAMK) | `never uses ... except via SEL` is refused `L6` (`parse/unbuilt.rs`); X4, premise `E1` and the derived-critical rule have no evidence found (UNKNOWN); "a grant contradicting a `never` does not load" not verified |
+| L7 | DONE | `behaviour.rs` `derived_node` (an impl with no `in node` takes the node its code owns), hop `via FLOW` and the single-candidate inference, SYS017 `hop-flow-ambiguous`, SYS016 `severity = Error` (`rules/sys016.rs`); test `hop_via_is_read_and_an_unknown_flow_is_mdl006`; tickets ~PWXZSJC, ~7RXRCPS | `design/usecases/flows.grmb` still has 24 `in node` lines, so the "loses 17 lines" acceptance is not done (a clean-up, not a rule) |
+| L8 | UNBUILT, prerequisites partly met | `satisfies` on a flow or boundary is refused `L8` (`check.rs` `unbuilt_placement`); a claim does not allow `satisfies` at all (`allowed` has no `satisfies` for `Claim`); `link_error` joins artifact to artifact only; the states are still `missing < stub < planned < stale < bound < verified` (`vmodel_status.rs` `EvState`) | L6 is only PARTIAL. Open: (1) the A5 rename changes the `--vmodel` text and JSON, which have no stated compatibility rule; (2) `passing` needs a record of a passing run and `vmodel_status.rs` says no record source exists; (3) there is no API from a claim's verdict (grimble-bind) into the vmodel graph; (4) what a claim that holds but has no recorded run is: `cited` or `passing`; (5) which of the holder's own findings turn an Unresolved claim into VMOD004. Larger than S |
+| L9 | PARTIAL | independent approval A2 (`frob-approval`, ticket 01MA595M7KNSDR49R18); MDL013 exists for dated exceptions | class `flow`, the facet fingerprint, the price list of section 5 and the five dated grants becoming accepts: no evidence found (UNKNOWN to UNBUILT); needs IA A4 |
+| L10 | UNBUILT | refusals `L10`: `key`, `only (slot=value)`, `may ... via`, `may` on a flow | needs L9 and SP slice 0 (store atoms); FLOW011 `op-against-verb` has no rule |
+| L11 | DONE | commit 34d27402ed; CLAIM001, CLAIM003, FLOW008 in `grimble-bind/src/budget.rs` | none |
+| L12 | UNBUILT, prerequisites met except L9 | `survives` is parsed and refused `L12` in both forms (`parse/unbuilt.rs`, `plan_check.rs`); no FLOW012 in code; no `explain outage` | Open: the outage unit set (MDL009), how PLAN041 and PLAN042 error facts feed the variants, `at-start`, the node-level lean, and which arm outcomes make an undecided variant CLAIM003. Size is M to L: it spans the planning model and binding. See design-guarantees.md 6 |
+| L13 | UNBUILT | `ships with` refused `L13`; FLOW014 and FLOW016 absent | DS D5 config side |
+| L14 | UNBUILT | FLOW010 and FLOW011 absent | L13 |
+| L15 | UNBUILT | `erases` refused `L15` (`parse/plan.rs`); FLOW013 absent | DS D1; DF 8 item 1 |
+| L16 | UNBUILT | no pack `erase` rows found | L15, SP slice 0 |
+| L17 | UNBUILT | FLOW015 absent | L13; ticket ~6ZD3259 |
+| L18 | UNBUILT | `verified_by for` refused `L18` (`parse/unbuilt.rs`); FLOW017 absent | L12, L15; EF slice 6 |
+| L19 | UNBUILT | GUAR005 absent | L5 met; DS D5 |
+| L20 | UNBUILT | no signature digests in the lock entry found | L17; design only after L5 has run here |
+
+Next build, in order of unmet prerequisites: finish L6 (the `except via` form and X4), which unblocks L8; then L9 and L12 together, since L12's approval half is L9's. L8 is not taken first because it needs the vmodel state rename decision (1) and a record source for `passing` (2).
