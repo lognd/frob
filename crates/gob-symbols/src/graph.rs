@@ -245,6 +245,28 @@ fn is_unlinked_target(path: &str) -> bool {
             .any(|d| matches!(d, "tests" | "benches" | "examples"))
 }
 
+/// The scope a bare name is looked up in: the crate directory, except for a Rust file with no `src/`
+/// above it (an integration test, a bench, an example, a build script), whose scope is its own
+/// `tests/`, `benches/` or `examples/` directory. `crate_and_module` gives all of those the root
+/// crate `""`, so every crate's test helpers would otherwise share one namespace.
+// frob:ticket 01MA4T7T57BW9Z2EF2W737YJBP
+fn name_scope(path: &str) -> String {
+    let krate = crate_and_module(path).0;
+    if !krate.is_empty() || !is_rust(path) {
+        return krate;
+    }
+    let comps: Vec<&str> = path.split('/').collect();
+    let dirs = comps.len().saturating_sub(1);
+    match comps[..dirs]
+        .iter()
+        .position(|d| matches!(*d, "tests" | "benches" | "examples"))
+    {
+        Some(i) => comps[..=i].join("/"),
+        None if comps.last() == Some(&"build.rs") => comps[..dirs].join("/"),
+        None => krate,
+    }
+}
+
 fn base_segment(s: &str) -> &str {
     s.split_once('[').map_or(s, |(b, _)| b)
 }
@@ -377,7 +399,7 @@ impl Index {
         let here = crate_and_module(caller.path()).0;
         let linked = self.linked_callables(caller, &here, name);
         self.by_name
-            .get(&(here, name.to_owned()))
+            .get(&(name_scope(caller.path()), name.to_owned()))
             .into_iter()
             .flatten()
             .copied()
@@ -1140,7 +1162,7 @@ impl SymbolGraph {
                 {
                     idx.callable_names.insert(n.to_owned());
                     idx.by_name
-                        .entry((krate.clone(), n.to_owned()))
+                        .entry((name_scope(&f.path), n.to_owned()))
                         .or_default()
                         .push(node);
                     if is_unlinked_target(&f.path) {
@@ -1564,7 +1586,7 @@ impl SymbolGraph {
         let (krate, _) = crate_and_module(file);
         let named: Vec<NodeIndex> = idx
             .by_name
-            .get(&(krate.clone(), name.to_owned()))
+            .get(&(name_scope(file), name.to_owned()))
             .cloned()
             .unwrap_or_default();
         let uses = idx.uses.get(file).map_or(&[][..], Vec::as_slice);

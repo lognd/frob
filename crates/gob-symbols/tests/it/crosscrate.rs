@@ -491,3 +491,42 @@ fn a_crates_own_test_file_still_reaches_its_helper() {
         "{own:?}"
     );
 }
+
+// frob:ticket 01MA4T7T57BW9Z2EF2W737YJBP
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.from_files_with_deps
+#[test]
+fn a_tests_helper_name_never_reaches_another_crates_tests_helper() {
+    let dir = tmp();
+    let g = graph_in(
+        dir.path(),
+        &[
+            ROOT,
+            (
+                "crates/a/Cargo.toml",
+                "[package]\nname = \"a-lib\"\n\n[dev-dependencies]\nb-dev = { path = \"../b\" }\n",
+            ),
+            ("crates/b/Cargo.toml", "[package]\nname = \"b-dev\"\n"),
+            ("crates/b/src/lib.rs", "pub fn x() {}\n"),
+            ("crates/b/tests/it/config.rs", "fn write() {}\n"),
+            ("crates/a/src/lib.rs", "pub fn y() {}\n"),
+            ("crates/a/tests/it/main.rs", "mod common;\nmod ingest;\n"),
+            (
+                "crates/a/tests/it/common/mod.rs",
+                "pub fn write(p: &str) { std::fs::write(p, \"\").unwrap(); }\n",
+            ),
+            (
+                "crates/a/tests/it/ingest.rs",
+                "use crate::common;\nuse common::{write};\n#[test]\nfn t() { write(\"x\"); }\n",
+            ),
+        ],
+    );
+    let calls = calls_of(&g, "ingest.rs::t");
+    assert_eq!(
+        calls,
+        [(
+            "crates/a/tests/it/common/mod.rs::write".to_owned(),
+            Status::Must
+        )],
+        "the helper of the caller's own test binary, and no other crate's"
+    );
+}

@@ -1,0 +1,1 @@
+A bare call in a crate's `tests/`, `benches/` or `examples/` files now resolves only among that crate's own test-binary helpers instead of every crate's, so a test helper such as `write` no longer reads as possibly calling the same-named helper in another crate (SYS014 unresolved edges).
