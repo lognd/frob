@@ -474,9 +474,15 @@ fn another_crates_test_helpers_are_never_call_candidates() {
             A_LIB,
             A_INPUTS,
             A_UTIL,
-            ("crates/a/tests/t.rs", "fn helper() {}\n#[test]\nfn t() { helper(); }\n"),
+            (
+                "crates/a/tests/t.rs",
+                "fn helper() {}\n#[test]\nfn t() { helper(); }\n",
+            ),
         ],
     );
     let own = calls_of(&g2, "tests/t.rs::t");
-    assert!(own.iter().any(|(to, _)| to.ends_with("tests/t.rs::helper")), "{own:?}");
+    assert!(
+        own.iter().any(|(to, _)| to.ends_with("tests/t.rs::helper")),
+        "{own:?}"
+    );
 }

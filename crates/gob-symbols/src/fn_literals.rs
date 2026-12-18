@@ -113,7 +113,12 @@ impl LiteralFunctions {
         self.decides_at(name, line, &mut BTreeSet::new())
     }
 
-    fn decides_at<'a>(&'a self, name: &'a str, line: usize, visiting: &mut BTreeSet<&'a str>) -> bool {
+    fn decides_at<'a>(
+        &'a self,
+        name: &'a str,
+        line: usize,
+        visiting: &mut BTreeSet<&'a str>,
+    ) -> bool {
         let mut bound = false;
         for (_, _, b) in self
             .scopes
