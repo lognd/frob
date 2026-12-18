@@ -203,7 +203,7 @@ artifact req_gate_exit : requirements {
 | body | `;` or `{ ... }` | an artifact with no clause may end in `;` | no | the formatter prints `;` for an artifact with an empty body |
 | ref | `ref "SYMREF";` | symref of a document anchor (4.5.1) or code unit | artifact: yes | the spec artifact |
 | evidence | `verified_by SEL;` | 8.3 | list | the tests that verify this artifact; their level is the paired test level of the artifact's level, so it is never written |
-| links | `satisfies X;` `decides X;` `supersedes X because="...";` | ref to an artifact, a decision or a planning entity (13.3) | list | edges from THIS entity to X, with `supersedes` requiring `because`. `satisfies` joins two artifacts and `supersedes` two decisions. The verbs are kept as they are (D164; SysML v2 keeps `satisfy`, `verify` and `allocate`, E24) |
+| links | `satisfies X;` `decides X;` `supersedes X because="...";` | ref to an artifact, a decision or a planning entity (13.3) | list | edges from THIS entity to X, with `supersedes` requiring `because`. `satisfies` joins an artifact, claim, flow or boundary to an artifact and `supersedes` two decisions. The verbs are kept as they are (D164; SysML v2 keeps `satisfy`, `verify` and `allocate`, E24) |
 
 Levels: ten, in five pairs, each pair requirement-side and test-side.
 Canonical spellings are the first; the short alias after it is accepted

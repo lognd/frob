@@ -455,6 +455,9 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         default_status,
         task_id_pattern: (!pattern.is_empty()).then_some(pattern),
         narrow_via_children: vtable.narrow_via_children,
+        // No run keeps a verdict per proposition yet (check findings carry no entity anchor), so a
+        // requirement a claim, flow or boundary satisfies reads that proposition as unresolved.
+        verdicts: &std::collections::BTreeMap::new(),
     }))
 }
 

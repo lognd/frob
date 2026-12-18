@@ -31,6 +31,7 @@ mod parse_positions;
 mod plan_comments;
 mod planning;
 mod policy;
+mod proof_joins;
 mod provides;
 mod python_ffi_atom;
 mod removed_words;

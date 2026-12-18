@@ -62,6 +62,7 @@ mod plan_collected;
 mod plan_reach;
 mod plan_vmodel_closure;
 mod profile_config;
+mod proof_joins;
 mod rules;
 mod rules_bind;
 mod rust_twins_owned;

@@ -50,6 +50,77 @@ impl EvState {
     }
 }
 
+/// The verdict of one proposition (a claim, a flow or a boundary) as the vmodel graph reads it.
+///
+/// A requirement that a proposition `satisfies` reads this as one evidence item (language-v2.md 11,
+/// slice L8): `Holds` is `bound`, anything else is `missing`. `Holds` is never a default: a
+/// proposition the caller gave no verdict for reads as `Unresolved` (unknown fails closed).
+// frob:ticket 01MA5HBXZBJK5ZEJETHGRXQBD6
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PropVerdict {
+    /// The proposition holds.
+    Holds,
+    /// The proposition is refuted; the text carries the witness.
+    Refuted(String),
+    /// The model cannot decide it; the text gives the reason.
+    Unresolved(String),
+}
+
+impl PropVerdict {
+    /// Fold two verdicts on the same proposition (a claim with several clauses): the worse one wins,
+    /// `Refuted` over `Unresolved` over `Holds`.
+    #[must_use]
+    pub fn join(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Refuted(m), _) | (_, Self::Refuted(m)) => Self::Refuted(m),
+            (Self::Unresolved(m), _) | (_, Self::Unresolved(m)) => Self::Unresolved(m),
+            (Self::Holds, Self::Holds) => Self::Holds,
+        }
+    }
+
+    /// The evidence state the vmodel graph gives this verdict: `bound` only for a proposition that
+    /// holds. No passing-run source exists, so nothing here is `verified`.
+    pub const fn state(&self) -> EvState {
+        match self {
+            Self::Holds => EvState::Bound,
+            Self::Refuted(_) | Self::Unresolved(_) => EvState::Missing,
+        }
+    }
+
+    /// The verdict as a word for the evidence item.
+    pub const fn word(&self) -> &'static str {
+        match self {
+            Self::Holds => "holds",
+            Self::Refuted(_) => "refuted",
+            Self::Unresolved(_) => "unresolved",
+        }
+    }
+}
+
+impl From<&grimble_model::claim::Verdict> for PropVerdict {
+    fn from(v: &grimble_model::claim::Verdict) -> Self {
+        use grimble_model::claim::Verdict;
+        match v {
+            Verdict::Satisfied => Self::Holds,
+            Verdict::Refuted(m) => Self::Refuted(m.clone()),
+            Verdict::Unresolved(m) => Self::Unresolved(m.clone()),
+        }
+    }
+}
+
+/// The verdicts of the propositions, keyed by entity anchor (`claim/NAME`, `flow/NAME`,
+/// `boundary/NAME`, the full dotted name).
+pub type Verdicts = BTreeMap<String, PropVerdict>;
+
+/// Record `verdict` for `anchor`, folding it into one already recorded (see [`PropVerdict::join`]).
+pub fn record_verdict(verdicts: &mut Verdicts, anchor: &str, verdict: PropVerdict) {
+    let next = match verdicts.remove(anchor) {
+        Some(old) => old.join(verdict),
+        None => verdict,
+    };
+    verdicts.insert(anchor.to_owned(), next);
+}
+
 /// The report grouping of a level (vmodel-v2.md 2.1).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -269,6 +340,9 @@ pub struct VInput<'a> {
     /// `[vmodel] narrow_via_children`: only a `requirements`-level owner takes its children's
     /// state; any other node with no evidence of its own is `missing` (evidence-strength.md slice 6b).
     pub narrow_via_children: bool,
+    /// The verdicts of the claims, flows and boundaries that `satisfies` a requirement. A proposition
+    /// with no entry reads as `Unresolved`, never as holding.
+    pub verdicts: &'a Verdicts,
 }
 
 /// Check a `[vmodel] task_id_pattern` value; the error names what is wrong with the regex.
@@ -621,6 +695,7 @@ pub fn report(input: &VInput<'_>) -> VReport {
         collect_vmodel(&mut b, root, &idx, &mut satisfies);
         collect_planning(&mut b, root, &idx, &mut satisfies);
         collect_architecture(&mut b, root, &idx);
+        collect_propositions(&mut b, root, &idx, &mut satisfies);
     }
     for (child, parent) in &satisfies {
         b.link(child, parent);
@@ -908,6 +983,61 @@ fn collect_architecture(
     }
 }
 
+/// The claims, flows and boundaries that `satisfies` a requirement artifact: each is a node under
+/// that artifact whose one evidence item is the proposition's verdict. The node id is
+/// `proof/ANCHOR`, so a flow's own evidence node (`flow/NAME`) is not touched.
+// frob:ticket 01MA5HBXZBJK5ZEJETHGRXQBD6
+fn collect_propositions(
+    b: &mut Builder<'_>,
+    root: &grimble_model::model::LoadedRoot,
+    idx: &Index<'_>,
+    satisfies: &mut Vec<(String, String)>,
+) {
+    let Some(owed) = owed_at("component_design") else {
+        return;
+    };
+    for rec in &idx.entities {
+        let word = match rec.entity.kind {
+            EntityKind::Claim => "claim",
+            EntityKind::Flow => "flow",
+            EntityKind::Boundary => "boundary",
+            _ => continue,
+        };
+        let anchor = format!("{word}/{}", rec.full);
+        let id = format!("proof/{anchor}");
+        for c in &rec.entity.clauses {
+            let ClauseKind::Link(l) = &c.kind else {
+                continue;
+            };
+            let Some(r) = idx.resolve(&rec.ctx, &l.target) else {
+                continue;
+            };
+            if l.kind != LinkKind::Satisfies
+                || idx.entities[r.rec].entity.kind != EntityKind::Vmodel
+            {
+                continue;
+            }
+            if !b.nodes.contains_key(&id) {
+                let verdict = b.input.verdicts.get(&anchor).cloned().unwrap_or_else(|| {
+                    PropVerdict::Unresolved("no verdict was supplied for it".to_owned())
+                });
+                let evidence = vec![EvItem {
+                    item: format!("{word} {} {}", rec.full, verdict.word()),
+                    state: verdict.state(),
+                    marker: None,
+                    resolved: verdict.state(),
+                }];
+                let file = root.files[rec.file].parsed.path.clone();
+                let mut node =
+                    planning_node(b, id.clone(), word, (Kind::Design, owed), evidence, file);
+                node.origin = "proof";
+                b.add(node);
+            }
+            satisfies.push((id.clone(), idx.entities[r.rec].full.clone()));
+        }
+    }
+}
+
 /// VMOD013 (a marker whose target now resolves to `bound`) and VMOD020 (a marker that names no
 /// ticket id or configured task id), over vmodel-origin nodes that are not retired. Both are
 /// well-formedness checks, so a `draft` node is included.
@@ -1009,17 +1139,35 @@ fn findings(nodes: &BTreeMap<String, VNode>, task_ids: Option<&str>) -> Vec<VFin
                 rule: "VMOD004",
                 node: n.id.clone(),
                 message: format!(
-                    "requirement `{}` is {} (own: {}, children: {})",
+                    "requirement `{}` is {} (own: {}, children: {}){}",
                     n.id,
                     n.state.as_str(),
                     n.own.map_or("none", EvState::as_str),
                     n.children_state.map_or("none", EvState::as_str),
+                    unmet_propositions(n, nodes),
                 ),
             });
         }
     }
     out.sort_by(|a, b| (&a.node, a.rule).cmp(&(&b.node, b.rule)));
     out
+}
+
+/// The propositions under `n` that do not hold, as a message tail (`; claim x is unresolved`).
+// frob:ticket 01MA5HBXZBJK5ZEJETHGRXQBD6
+fn unmet_propositions(n: &VNode, nodes: &BTreeMap<String, VNode>) -> String {
+    let named: Vec<String> = n
+        .children
+        .iter()
+        .filter_map(|c| nodes.get(c))
+        .filter(|c| c.origin == "proof" && c.state < EvState::Bound)
+        .filter_map(|c| c.evidence.first().map(|e| format!("`{}`", e.item)))
+        .collect();
+    if named.is_empty() {
+        String::new()
+    } else {
+        format!("; satisfied by {}", named.join(", "))
+    }
 }
 
 fn need_rows(nodes: &BTreeMap<String, VNode>) -> Vec<NeedRow> {
@@ -1036,6 +1184,8 @@ fn need_rows(nodes: &BTreeMap<String, VNode>) -> Vec<NeedRow> {
                 row.specified += 1;
             }
             let under = descendants(&r.id, nodes);
+            // A satisfying proposition is a verdict, not a component: it adds neither a design nor a build.
+            let under: Vec<&VNode> = under.into_iter().filter(|d| d.origin != "proof").collect();
             if under.iter().any(|d| d.kind == Kind::Design) {
                 row.designed += 1;
             }

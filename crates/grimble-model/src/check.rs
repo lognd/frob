@@ -206,15 +206,10 @@ pub const GUARD_RULES: [(&str, &str); 8] = [
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
 /// The slice that builds a clause the grammar admits but this entity kind does not read yet
-/// (`satisfies` on a flow or boundary, `may` on a flow).
+/// (`may` on a flow).
 // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
 fn unbuilt_placement(kind: EntityKind, c: &ClauseKind) -> Option<&'static str> {
     match (kind, c) {
-        (EntityKind::Flow | EntityKind::Boundary, ClauseKind::Link(l))
-            if l.kind == crate::ast::LinkKind::Satisfies =>
-        {
-            Some("L8")
-        }
         (EntityKind::Flow, ClauseKind::May(_)) => Some("L10"),
         _ => None,
     }
@@ -311,7 +306,15 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         ),
         EntityKind::Flow => matches!(
             key,
-            "sends" | "returns" | "only" | "rate" | "age" | "size" | "transport" | "critical"
+            "sends"
+                | "returns"
+                | "only"
+                | "rate"
+                | "age"
+                | "size"
+                | "transport"
+                | "critical"
+                | "satisfies"
         ),
         EntityKind::Contract => matches!(key, "shape" | "versioning" | "critical"),
         EntityKind::Claim => matches!(
@@ -325,12 +328,13 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "assumed"
                 | "evidence"
                 | "critical"
+                | "satisfies"
         ),
         EntityKind::Vmodel => {
             matches!(key, "ref" | "evidence" | "critical")
                 || LinkKind::ALL.iter().any(|l| l.keyword() == key)
         }
-        EntityKind::Boundary => key == "evidence",
+        EntityKind::Boundary => matches!(key, "evidence" | "satisfies"),
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
         EntityKind::Template => key == "exempt",
         EntityKind::Policy => matches!(key, "may" | "forbid" | "use"),
@@ -1513,6 +1517,31 @@ impl<'a> Checker<'a> {
         }
         if e.kind == EntityKind::Claim {
             self.claim_evidence(rec, &anchor);
+        }
+        if matches!(
+            e.kind,
+            EntityKind::Claim | EntityKind::Flow | EntityKind::Boundary
+        ) {
+            self.proposition_links(rec, &anchor);
+        }
+    }
+
+    /// The `satisfies` links of a claim, a flow or a boundary: each joins the proposition to a
+    /// requirement artifact, which then reads the proposition's verdict (language-v2.md 11, slice L8).
+    // frob:ticket 01MA5HBXZBJK5ZEJETHGRXQBD6
+    fn proposition_links(&mut self, rec: &EntityRec<'_>, anchor: &str) {
+        let source = rec.entity.kind.keyword();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for c in &rec.entity.clauses {
+            let ClauseKind::Link(l) = &c.kind else {
+                continue;
+            };
+            if !seen.insert(clause_text(&c.kind)) {
+                let msg = format!("duplicate link `{}`", clause_text(&c.kind));
+                self.raise("MDL014", None, rec.file, c.span, msg, anchor);
+                continue;
+            }
+            self.vmodel_link(rec, anchor, c, l, Some(source));
         }
     }
 
@@ -3275,8 +3304,11 @@ fn satisfiable(n: &Node) -> bool {
 /// Why a link between two vmodel entities is ill-formed (grmb-spec 4.5), if it is.
 fn link_error(link: LinkKind, kind: Option<&str>, tkind: Option<&str>) -> Option<String> {
     match link {
-        LinkKind::Satisfies if kind != Some("artifact") || tkind != Some("artifact") => {
-            Some("`satisfies` joins two artifacts".to_owned())
+        LinkKind::Satisfies
+            if !matches!(kind, Some("artifact" | "claim" | "flow" | "boundary"))
+                || tkind != Some("artifact") =>
+        {
+            Some("`satisfies` joins an artifact, claim, flow or boundary to an artifact".to_owned())
         }
         LinkKind::Supersedes if kind != Some("decision") || tkind != Some("decision") => {
             Some("`supersedes` joins two decisions".to_owned())

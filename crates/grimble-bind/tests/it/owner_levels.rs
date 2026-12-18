@@ -111,6 +111,7 @@ system s {{
             default_status: NodeStatus::Accepted,
             task_id_pattern: None,
             narrow_via_children: false,
+            verdicts: &std::collections::BTreeMap::new(),
         })
     }
 }
