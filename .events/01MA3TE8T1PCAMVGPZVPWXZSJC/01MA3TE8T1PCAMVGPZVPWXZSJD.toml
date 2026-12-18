@@ -1,0 +1,12 @@
+kind = "create"
+title = "language-v2 L7: hop flow inference and SYS017 hop-flow-ambiguous"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A hop with one candidate flow infers it; several candidates without via report SYS017"]
+body = "Standalone: language-v2 build slice L7"
+at = "2026-12-18T05:36:47Z"
+actor = "lognd"
+rev = 1
