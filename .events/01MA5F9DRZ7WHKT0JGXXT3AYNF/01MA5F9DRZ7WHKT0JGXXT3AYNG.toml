@@ -1,0 +1,12 @@
+kind = "create"
+title = "DRIFT006: lock row does not meet its class tier"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["DRIFT006 fires for a row not meeting a configured tier (review without listed reviewer and digest, dual and human always), honours warn_after/error_after, fails closed on unreadable config, never fires with no [drift] tables; rule page, registry, explain, corpus, changelog"]
+body = "Standalone: DL4 landed the tier judge row_meets_tier but nothing calls it; a lock row below its configured [drift.<class>] tier passes frob check"
+at = "2026-12-18T21:00:23Z"
+actor = "lognd"
+rev = 1
