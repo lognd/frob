@@ -2,13 +2,14 @@
 id = "01MA2PVKNN3GZG47E0KHZ5XPY0"
 title = "verb cohesion V4: `status` everywhere (`frob status`, `crunk handoff`), hyphen removals, `scenario` namespace, `check --explain/--teach` removal"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:55Z"
-updated = "2026-12-18T07:22:04Z"
+updated = "2026-12-18T07:23:01Z"
 idempotency_key = "e0-slice-V4"
 
 [[links]]
