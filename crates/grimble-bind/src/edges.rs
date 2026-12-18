@@ -66,6 +66,7 @@ pub(crate) enum End {
     Foreign,
 }
 
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
 pub(crate) fn end_of(cx: &Cx<'_>, symref: &str) -> End {
     if let Some(uo) = cx.owners.units.get(symref) {
         return match &uo.merged.owner {
@@ -75,9 +76,27 @@ pub(crate) fn end_of(cx: &Cx<'_>, symref: &str) -> End {
         };
     }
     match cx.owners.files.get(path_of(symref)) {
-        Some(fo) if fo.expanded => End::Uncertain,
+        // A symbol of an expanded file that is no unit (an `impl` block, `[impl][dupN]`) lies in a
+        // file whose every unit one node owns: that node owns it too.
+        Some(fo) if fo.expanded => same_owner_of(cx, &fo.units).map_or(End::Uncertain, End::Node),
         _ => End::Foreign,
     }
+}
+
+/// The one node that exactly owns every one of `units`, when there is one.
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+fn same_owner_of(cx: &Cx<'_>, units: &[String]) -> Option<String> {
+    let mut found: Option<&str> = None;
+    for u in units {
+        let Owner::Must(n) = &cx.owners.units.get(u)?.merged.owner else {
+            return None;
+        };
+        if found.is_some_and(|f| f != n.as_str()) {
+            return None;
+        }
+        found = Some(n.as_str());
+    }
+    found.map(str::to_owned)
 }
 
 /// How many edges cross one owner pair, and the first few as `(file, text)`.
