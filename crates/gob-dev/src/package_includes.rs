@@ -285,24 +285,30 @@ pub fn is_publishable(manifest: &toml::Table) -> bool {
     }
 }
 
+/// The [`GuardError::Io`] for `source` at `path`.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+fn io_error(path: &Path, source: std::io::Error) -> GuardError {
+    GuardError::Io {
+        path: path.to_path_buf(),
+        source,
+    }
+}
+
 /// The directories of the publishable crates under `root/crates`, as sorted `crates/<name>` paths.
 ///
 /// # Errors
 /// [`GuardError`] when the crates directory or a manifest cannot be read or parsed.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
 pub fn publishable_crates(root: &Path) -> Result<Vec<String>, GuardError> {
     let dir = root.join("crates");
-    let io = |path: &Path| {
-        let path = path.to_path_buf();
-        move |source| GuardError::Io { path, source }
-    };
     let mut out = Vec::new();
-    for entry in std::fs::read_dir(&dir).map_err(io(&dir))? {
-        let path = entry.map_err(io(&dir))?.path();
+    for entry in std::fs::read_dir(&dir).map_err(|source| io_error(&dir, source))? {
+        let path = entry.map_err(|source| io_error(&dir, source))?.path();
         let manifest = path.join("Cargo.toml");
         let text = match std::fs::read_to_string(&manifest) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(e) => return Err(io(&manifest)(e)),
+            Err(e) => return Err(io_error(&manifest, e)),
         };
         let table: toml::Table = text.parse().map_err(|source| GuardError::Parse {
             path: manifest,

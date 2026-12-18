@@ -8,10 +8,10 @@
 //! reaches crates.io; [`CratesIo`] and [`CargoCli`] are the real
 //! implementations, spawned through `gob-exec` (PROC001).
 //! crates.io rate limits are handled, not fatal: a 429 carries the time to retry
-//! (`Retry-After` or "try again after `<date>`"); [`run`] and [`reserve`] wait it out
+//! (`Retry-After` or "try again after `<date>`"); [`publish_all`] and [`reserve_names`] wait it out
 //! within `max_wait` and otherwise stop with [`PublishError::RateLimitBudget`], which
 //! names the next crate and the retry time and maps to [`RESUMABLE_EXIT`].
-//! [`reserve`] publishes 0.0.0 placeholders for names missing from the index, paced
+//! [`reserve_names`] publishes 0.0.0 placeholders for names missing from the index, paced
 //! to the new-crate limit, so a first release only publishes new versions.
 //! Design: `docs/design/frob/pm-and-releases.md` section 16 (publishing) and `monorepo.md` 4.
 // frob:ticket 01M4069Y65FA7GGXG2F6N2KET1
@@ -65,7 +65,7 @@ pub enum PublishError {
         /// What went wrong.
         reason: String,
     },
-    /// The registry answered 429 to one attempt; [`run`] and [`reserve`] wait or give up.
+    /// The registry answered 429 to one attempt; [`publish_all`] and [`reserve_names`] wait or give up.
     #[error("{krate} {version}: crates.io rate limit, retry after {retry_at}")]
     RateLimited {
         /// Crate being published.
@@ -308,7 +308,8 @@ pub struct Report {
 /// # Errors
 /// The first [`PublishError`] stops the run; completed crates stay published
 /// and a re-run resumes after them.
-pub fn run(
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+pub fn publish_all(
     order: &[Crate],
     registry: &dyn Registry,
     cargo: &dyn CargoRunner,
@@ -339,10 +340,26 @@ pub fn run(
             continue;
         }
         say(&format!("publish {} {}", c.name, c.version));
-        with_rate_limit(c, opts.max_wait, &mut waited, say, sleep, || {
-            cargo.publish(c)
-        })?;
-        wait_for_index(registry, c, opts, sleep)?;
+        while let Some(pause) = rate_limit_pause(c, opts.max_wait, &mut waited, cargo.publish(c))? {
+            say(&pause.line);
+            sleep(pause.wait);
+        }
+        let mut listed = false;
+        for attempt in 1..=opts.index_attempts {
+            if registry.has_version(&c.name, &c.version)? {
+                listed = true;
+                break;
+            }
+            tracing::debug!(krate = %c.name, attempt, "not on the index yet");
+            sleep(opts.index_interval);
+        }
+        if !listed {
+            return Err(PublishError::IndexTimeout {
+                krate: c.name.clone(),
+                version: c.version.clone(),
+                attempts: opts.index_attempts,
+            });
+        }
         tracing::info!(krate = %c.name, version = %c.version, "published");
         report.published.push(c.name.clone());
     }
@@ -354,43 +371,52 @@ pub fn run(
     Ok(report)
 }
 
-/// Run `attempt`, waiting out [`PublishError::RateLimited`] answers while `waited` stays within `max_wait`.
+/// One rate-limit wait: what to say and how long to sleep before the next attempt.
+struct Pause {
+    /// The progress line for the wait.
+    line: String,
+    /// How long to sleep.
+    wait: Duration,
+}
+
+/// Judge one `answer` of an attempt: done (`None`), a wait to take (`Some`, `waited` grows), or an error.
 ///
-/// Past the budget the answer becomes [`PublishError::RateLimitBudget`] naming `c`.
-fn with_rate_limit(
+/// A [`PublishError::RateLimited`] answer is a wait while `waited` stays within `max_wait`; past
+/// the budget it becomes [`PublishError::RateLimitBudget`] naming `c`. The caller says the line,
+/// sleeps and tries again, so this holds no callback.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+fn rate_limit_pause(
     c: &Crate,
     max_wait: Duration,
     waited: &mut Duration,
-    say: &mut dyn FnMut(&str),
-    sleep: &dyn Fn(Duration),
-    mut attempt: impl FnMut() -> Result<(), PublishError>,
-) -> Result<(), PublishError> {
-    loop {
-        match attempt() {
-            Err(PublishError::RateLimited { wait, retry_at, .. }) => {
-                if *waited + wait > max_wait {
-                    tracing::warn!(krate = %c.name, %retry_at, ?waited, ?max_wait, "rate-limit wait budget spent");
-                    return Err(PublishError::RateLimitBudget {
-                        krate: c.name.clone(),
-                        version: c.version.clone(),
-                        retry_at,
-                    });
-                }
-                tracing::info!(krate = %c.name, ?wait, %retry_at, "rate limited; waiting");
-                say(&format!(
+    answer: Result<(), PublishError>,
+) -> Result<Option<Pause>, PublishError> {
+    match answer {
+        Err(PublishError::RateLimited { wait, retry_at, .. }) => {
+            if *waited + wait > max_wait {
+                tracing::warn!(krate = %c.name, %retry_at, ?waited, ?max_wait, "rate-limit wait budget spent");
+                return Err(PublishError::RateLimitBudget {
+                    krate: c.name.clone(),
+                    version: c.version.clone(),
+                    retry_at,
+                });
+            }
+            tracing::info!(krate = %c.name, ?wait, %retry_at, "rate limited; waiting");
+            *waited += wait;
+            Ok(Some(Pause {
+                line: format!(
                     "rate limited on {}; waiting {}s (until {retry_at})",
                     c.name,
                     wait.as_secs()
-                ));
-                sleep(wait);
-                *waited += wait;
-            }
-            other => return other,
+                ),
+                wait,
+            }))
         }
+        other => other.map(|()| None),
     }
 }
 
-/// Knobs of a [`reserve`] run.
+/// Knobs of a [`reserve_names`] run.
 #[derive(Debug, Clone, Copy)]
 pub struct ReserveOptions {
     /// Publish for real; without it the missing names and the plan are listed.
@@ -415,7 +441,7 @@ impl Default for ReserveOptions {
     }
 }
 
-/// What a [`reserve`] run did, by crate name.
+/// What a [`reserve_names`] run did, by crate name.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ReserveReport {
     /// Names reserved by this run.
@@ -430,12 +456,13 @@ pub struct ReserveReport {
 ///
 /// Without `opts.apply` only the missing names and the pacing plan go to `say`.
 /// Applied, the first `opts.burst` names go out at once and later ones are
-/// spaced by `opts.interval`; a 429 is waited out as in [`run`]. Re-running
+/// spaced by `opts.interval`; a 429 is waited out as in [`publish_all`]. Re-running
 /// skips names already reserved.
 ///
 /// # Errors
 /// The first [`PublishError`] stops the run; reserved names stay reserved.
-pub fn reserve(
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+pub fn reserve_names(
     order: &[Crate],
     registry: &dyn Registry,
     cargo: &dyn CargoRunner,
@@ -480,9 +507,10 @@ pub fn reserve(
             sleep(opts.interval);
         }
         say(&format!("reserve {}", c.name));
-        with_rate_limit(c, opts.max_wait, &mut waited, say, sleep, || {
-            cargo.reserve(c)
-        })?;
+        while let Some(pause) = rate_limit_pause(c, opts.max_wait, &mut waited, cargo.reserve(c))? {
+            say(&pause.line);
+            sleep(pause.wait);
+        }
         tracing::info!(krate = %c.name, "name reserved");
         report.reserved.push(c.name.clone());
     }
@@ -533,27 +561,6 @@ pub fn rate_limit_wait(text: &str, now: jiff::Timestamp) -> Option<Duration> {
             until(date.trim_end_matches('.'))
         });
     Some(hinted.unwrap_or(FALLBACK_WAIT) + RETRY_SLACK)
-}
-
-/// Poll the index until `c` appears or the attempts run out.
-fn wait_for_index(
-    registry: &dyn Registry,
-    c: &Crate,
-    opts: &Options,
-    sleep: &dyn Fn(Duration),
-) -> Result<(), PublishError> {
-    for attempt in 1..=opts.index_attempts {
-        if registry.has_version(&c.name, &c.version)? {
-            return Ok(());
-        }
-        tracing::debug!(krate = %c.name, attempt, "not on the index yet");
-        sleep(opts.index_interval);
-    }
-    Err(PublishError::IndexTimeout {
-        krate: c.name.clone(),
-        version: c.version.clone(),
-        attempts: opts.index_attempts,
-    })
 }
 
 /// Sparse-index path of a crate: `1/a`, `2/ab`, `3/a/abc`, `ab/cd/abcd...`.
@@ -1033,7 +1040,7 @@ mod tests {
         opts: &Options,
     ) -> (Result<Report, PublishError>, Vec<String>) {
         let mut lines = Vec::new();
-        let r = run(
+        let r = publish_all(
             order,
             fake,
             fake,
@@ -1194,18 +1201,17 @@ mod tests {
             ..Fake::default()
         };
         let slept = RefCell::new(0u32);
-        let mut sink = |_: &str| {};
-        let tick = sleep_counter(&slept);
-        run(&order, &fake, &fake, &Options::default(), &mut sink, &tick).unwrap();
+        publish_all(
+            &order,
+            &fake,
+            &fake,
+            &Options::default(),
+            &mut |_: &str| {},
+            &|_| *slept.borrow_mut() += 1,
+        )
+        .unwrap();
 
         *slept.borrow()
-    }
-
-    /// A sleep hook that bumps `slept` instead of sleeping.
-    fn sleep_counter(slept: &RefCell<u32>) -> impl Fn(std::time::Duration) + '_ {
-        move |_| {
-            *slept.borrow_mut() += 1;
-        }
     }
 
     #[test]
@@ -1275,7 +1281,7 @@ mod tests {
     ) -> (Result<Report, PublishError>, Vec<String>, Vec<Duration>) {
         let mut lines = Vec::new();
         let sleeps = RefCell::new(Vec::new());
-        let r = run(
+        let r = publish_all(
             order,
             fake,
             fake,
@@ -1402,7 +1408,7 @@ mod tests {
     ) {
         let mut lines = Vec::new();
         let sleeps = RefCell::new(Vec::new());
-        let r = reserve(
+        let r = reserve_names(
             order,
             fake,
             fake,

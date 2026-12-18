@@ -352,7 +352,7 @@ fn ecosystem_task(
     })?;
     let mut opts = gob_dev::ecosystem::run::Options::new(corpus, base_bin, head_bin, work);
     opts.only = only;
-    let report = gob_dev::ecosystem::run::run(&opts, &mut |line| tracing::info!("{line}"));
+    let report = gob_dev::ecosystem::run::run_corpus(&opts, &mut log_line);
     emit(&gob_dev::ecosystem::render(&report));
     Ok(std::process::ExitCode::SUCCESS)
 }
@@ -532,13 +532,13 @@ fn ci_checks(
         }
         None => &ci::ExecRunner,
     };
-    let results = ci::run(
+    let results = ci::run_steps(
         &root,
         &selected,
         exec,
         keep_going,
         ci::host_is_linux(),
-        &mut |line| emit(line),
+        &mut say_line,
     );
     let (lines, ok) = ci::summary(&results);
     for line in &lines {
@@ -587,7 +587,7 @@ fn profile_commands(
         Failed(format!("error: {e}"))
     };
     let path = out.unwrap_or_else(|| opts.root.join(profile::REPORT_PATH));
-    let report = profile::run(opts, &mut |line| emit(line)).map_err(|e| fail(&e))?;
+    let report = profile::run_profile(opts, &mut say_line).map_err(|e| fail(&e))?;
     profile::write_report(&path, &report).map_err(|e| fail(&e))?;
     let mut markdown = profile::render::table(&report);
     if let Some(base) = compare {
@@ -637,9 +637,28 @@ fn append_summary(path: &std::path::Path, markdown: &str) {
     }
 }
 
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+/// Print one progress line of a run through [`emit`]; the `say` callback of the runners.
+fn say_line(line: &str) {
+    emit(line);
+}
+
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+/// Log one progress line through tracing; the `say` callback of the ecosystem run.
+fn log_line(line: &str) {
+    tracing::info!("{line}");
+}
+
+/// Sleep for `wait`; the pause the publisher is handed to wait out index propagation and rate limits.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+fn pause(wait: Duration) {
+    std::thread::sleep(wait);
+}
+
 /// Plan and run the crates.io publish from the workspace root.
 ///
 /// A run stopped by the rate limit prints its message and exits `RESUMABLE_EXIT`.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
 fn publish_crates(
     dry_run: bool,
     reserve: bool,
@@ -658,20 +677,19 @@ fn publish_crates(
         root,
         clock: std::sync::Arc::new(gob_time::SystemClock::pin()),
     };
-    let say = &mut |line: &str| emit(line);
     let result = if reserve {
         let opts = publish::ReserveOptions {
             apply,
             max_wait,
             ..publish::ReserveOptions::default()
         };
-        publish::reserve(
+        publish::reserve_names(
             &order,
             &publish::CratesIo,
             &cargo,
             &opts,
-            say,
-            &std::thread::sleep,
+            &mut say_line,
+            &pause,
         )
         .map(|_| ())
     } else {
@@ -680,13 +698,13 @@ fn publish_crates(
             max_wait,
             ..publish::Options::default()
         };
-        publish::run(
+        publish::publish_all(
             &order,
             &publish::CratesIo,
             &cargo,
             &opts,
-            say,
-            &std::thread::sleep,
+            &mut say_line,
+            &pause,
         )
         .map(|_| ())
     };

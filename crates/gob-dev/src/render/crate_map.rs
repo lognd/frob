@@ -92,12 +92,9 @@ fn crate_dirs(crates_dir: &Path) -> Result<Vec<PathBuf>, CrateMapError> {
 }
 
 // frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
 /// Every crate under `crates_dir`, sorted by name.
 fn collect(crates_dir: &Path) -> Result<Vec<Krate>, CrateMapError> {
-    let io = |path: &Path| {
-        let path = path.to_path_buf();
-        move |source| CrateMapError::Io { path, source }
-    };
     let dirs = crate_dirs(crates_dir)?;
     let mut out = Vec::new();
     for dir in dirs {
@@ -105,7 +102,12 @@ fn collect(crates_dir: &Path) -> Result<Vec<Krate>, CrateMapError> {
         let text = match std::fs::read_to_string(&manifest_path) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(source) => return Err(io(&manifest_path)(source)),
+            Err(source) => {
+                return Err(CrateMapError::Io {
+                    path: manifest_path,
+                    source,
+                });
+            }
         };
         let manifest: toml::Table =
             text.parse::<toml::Table>()

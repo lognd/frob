@@ -3,7 +3,7 @@
 // frob:ticket 01M43ARWT173GKANZ322H41VF1
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value;
@@ -12,18 +12,21 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// Start the planner script under `python` with piped stdin and stdout.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+fn spawn_planner(python: &str, script: &Path) -> std::io::Result<std::process::Child> {
+    Command::new(python)
+        .arg(script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+}
+
 /// The job-set flags the planner prints for `paths` (`key=value` lines), as sorted pairs.
 fn plan(paths: &[&str]) -> Vec<(String, bool)> {
     let script = root().join(".github/scripts/plan-jobs.py");
-    let child = |python: &str| {
-        Command::new(python)
-            .arg(&script)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-    };
-    let mut child = child("python3")
-        .or_else(|_| child("python"))
+    let mut child = spawn_planner("python3", &script)
+        .or_else(|_| spawn_planner("python", &script))
         .expect("a python on PATH");
     child
         .stdin

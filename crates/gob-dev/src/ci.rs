@@ -721,7 +721,7 @@ pub trait StepRunner {
     /// [`CiError::TargetMissing`] or [`CiError::ToolMissing`] when a prerequisite is absent,
     /// [`CiError::Goway`] when the runner itself failed, [`CiError::Spawn`] on any other failure to
     /// run or a non-zero exit.
-    fn run(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError>;
+    fn run_step(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError>;
 }
 
 /// The real local [`StepRunner`], spawning through `gob-exec`; remote runs use [`GowayRunner`].
@@ -851,7 +851,7 @@ fn run_local(root: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
 }
 
 impl StepRunner for ExecRunner {
-    fn run(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
+    fn run_step(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
         run_local(root, step)
     }
 }
@@ -1082,7 +1082,7 @@ fn remote_program(program: &Program) -> String {
 }
 
 impl StepRunner for GowayRunner {
-    fn run(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
+    fn run_step(&self, root: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
         if !step.offload {
             return run_local(root, step);
         }
@@ -1175,34 +1175,40 @@ pub fn budget_warnings(suite: f64, tests: &[(String, f64)]) -> Vec<String> {
 /// Number of slowest tests `cargo dev ci` lists after the nextest step.
 const SLOWEST: usize = 5;
 
-/// Say the nextest suite wall time and the five slowest tests, from the junit report under `root`.
-fn report_nextest(root: &Path, say: &mut dyn FnMut(&str)) {
+/// The nextest suite wall time and the five slowest tests, from the junit report under `root`.
+///
+/// Empty when the report is missing or unparsable. Returned as lines so the caller alone holds
+/// the output callback.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+fn nextest_report_lines(root: &Path) -> Vec<String> {
     let path = root.join(JUNIT_PATH);
     let Ok(junit) = std::fs::read_to_string(&path) else {
         tracing::warn!(path = ?path, "no nextest junit report to summarise");
-        return;
+        return Vec::new();
     };
     let Some((suite, slowest)) = junit_report(&junit) else {
         tracing::warn!(path = ?path, "nextest junit report is unparsable");
-        return;
+        return Vec::new();
     };
-    say(&format!(
+    let mut lines = vec![format!(
         "   nextest suite wall time {suite:.1}s; slowest tests:"
-    ));
+    )];
     for (name, secs) in slowest.iter().take(SLOWEST) {
-        say(&format!("   {secs:>8.1}s  {name}"));
+        lines.push(format!("   {secs:>8.1}s  {name}"));
     }
     for w in budget_warnings(suite, &slowest) {
         tracing::warn!("{w}");
-        say(&format!("   {w}"));
+        lines.push(format!("   {w}"));
     }
+    lines
 }
 
 /// Run `selected` in order through `exec`, stopping at the first failure unless `keep_going`.
 ///
 /// `linux` says whether linux-only steps run; they are reported as skipped otherwise. Steps
 /// after a stop are not listed.
-pub fn run(
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+pub fn run_steps(
     root: &Path,
     selected: &[Step],
     exec: &dyn StepRunner,
@@ -1226,7 +1232,7 @@ pub fn run(
                 step.program.label(),
                 step.args.join(" ")
             ));
-            match exec.run(root, step) {
+            match exec.run_step(root, step) {
                 Ok(at) => {
                     remote = at;
                     StepStatus::Passed
@@ -1251,7 +1257,9 @@ pub fn run(
         );
         // The junit report stays on a remote host; reading the local copy would show a stale run.
         if step.name == "nextest" && status == StepStatus::Passed && remote.is_none() {
-            report_nextest(root, say);
+            for line in nextest_report_lines(root) {
+                say(&line);
+            }
         }
         results.push(StepResult {
             name: step.name,
@@ -1327,6 +1335,10 @@ mod tests {
 
     use super::*;
 
+    /// The progress callback of tests that read no output: say nothing.
+    // frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+    fn ignore(_: &str) {}
+
     // frob:ticket 01M48PC0TZ7MHW4KA89V6ZFY72
     // frob:tests crates/gob-dev/src/ci.rs::ensure_update_mode_off
     #[test]
@@ -1345,7 +1357,7 @@ mod tests {
     }
 
     impl StepRunner for Fake {
-        fn run(&self, _: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
+        fn run_step(&self, _: &Path, step: &Step) -> Result<Option<Remote>, CiError> {
             self.seen.borrow_mut().push(step.name);
             if step.name == self.fail {
                 Err(CiError::Spawn("boom".to_owned()))
@@ -1368,14 +1380,14 @@ mod tests {
             fail: "clippy",
             seen: RefCell::new(Vec::new()),
         };
-        let r = run(Path::new("."), &all, &f, false, true, &mut |_| {});
+        let r = run_steps(Path::new("."), &all, &f, false, true, &mut ignore);
         assert_eq!(r.last().unwrap().name, "clippy");
         assert!(!summary(&r).1);
         let f = Fake {
             fail: "clippy",
             seen: RefCell::new(Vec::new()),
         };
-        let r = run(Path::new("."), &all, &f, true, true, &mut |_| {});
+        let r = run_steps(Path::new("."), &all, &f, true, true, &mut ignore);
         assert_eq!(r.len(), n);
         assert_eq!(f.seen.borrow().len(), n);
     }
@@ -1431,7 +1443,7 @@ mod tests {
             fail: "",
             seen: RefCell::new(Vec::new()),
         };
-        let r = run(Path::new("."), &real(), &f, false, false, &mut |_| {});
+        let r = run_steps(Path::new("."), &real(), &f, false, false, &mut ignore);
         let skipped: Vec<_> = r
             .iter()
             .filter(|r| matches!(r.status, StepStatus::Skipped(_)))
@@ -1511,7 +1523,7 @@ mod tests {
             offload: false,
             uv_tools_on_path: false,
         };
-        let e = ExecRunner.run(Path::new("."), &step).unwrap_err();
+        let e = ExecRunner.run_step(Path::new("."), &step).unwrap_err();
         assert!(matches!(e, CiError::ToolMissing { .. }), "{e}");
         let text = e.to_string();
         assert!(text.contains("no-such-tool-0g8qf7v"), "{text}");
@@ -1776,7 +1788,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (g, log) = fake_goway(dir.path(), 0);
         let docs = step_named("docs");
-        let r = run(dir.path(), &[docs], &g, false, true, &mut |_| {});
+        let r = run_steps(dir.path(), &[docs], &g, false, true, &mut ignore);
         assert_eq!(r[0].status, StepStatus::Passed);
         let argv: Vec<String> = std::fs::read_to_string(&log)
             .unwrap()
@@ -1808,13 +1820,13 @@ mod tests {
     fn goway_exit_125_is_a_goway_failure_after_retries_not_a_test_failure() {
         let dir = tempfile::tempdir().unwrap();
         let (g, log) = fake_goway(dir.path(), GOWAY_FAILURE);
-        let r = run(
+        let r = run_steps(
             dir.path(),
             &[step_named("nextest")],
             &g,
             false,
             true,
-            &mut |_| {},
+            &mut ignore,
         );
         assert!(
             matches!(r[0].status, StepStatus::GowayFailed(_)),
@@ -1843,7 +1855,7 @@ mod tests {
         // The fake runner fails every probe too; this test is about the command, not prerequisites.
         let mut nextest = step_named("nextest");
         nextest.needs.clear();
-        let r = run(dir.path(), &[nextest], &g, false, true, &mut |_| {});
+        let r = run_steps(dir.path(), &[nextest], &g, false, true, &mut ignore);
         let StepStatus::Failed(why) = &r[0].status else {
             panic!("{:?}", r[0].status)
         };
@@ -1867,7 +1879,7 @@ mod tests {
             offload: false,
             uv_tools_on_path: false,
         };
-        let r = run(dir.path(), &[local], &g, false, true, &mut |_| {});
+        let r = run_steps(dir.path(), &[local], &g, false, true, &mut ignore);
         assert_eq!(r[0].status, StepStatus::Passed);
         assert!(r[0].remote.is_none());
         assert!(!log.exists());
@@ -1879,13 +1891,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (g, log) = fake_goway(dir.path(), 0);
         // The fake prints no installed targets, so the probe reports the target missing.
-        let r = run(
+        let r = run_steps(
             dir.path(),
             &[step_named("clippy-windows")],
             &g,
             false,
             true,
-            &mut |_| {},
+            &mut ignore,
         );
         assert!(
             matches!(&r[0].status, StepStatus::HostPrerequisite(w)

@@ -107,19 +107,26 @@ fn load_schema(root: &Path, rel: &str) -> Result<ConfigSchema, StdRulesError> {
 }
 
 /// The `.grl` files directly under `dir`, sorted by name; none when the directory is absent.
+// frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
 fn sources(dir: &Path) -> Result<Vec<PathBuf>, StdRulesError> {
-    let io = |source| StdRulesError::Io {
-        path: dir.to_path_buf(),
-        source,
-    };
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(io(e)),
+        Err(source) => {
+            return Err(StdRulesError::Io {
+                path: dir.to_path_buf(),
+                source,
+            });
+        }
     };
     let mut out = Vec::new();
     for entry in entries {
-        let path = entry.map_err(io)?.path();
+        let path = entry
+            .map_err(|source| StdRulesError::Io {
+                path: dir.to_path_buf(),
+                source,
+            })?
+            .path();
         if path.extension().is_some_and(|e| e == "grl") {
             out.push(path);
         }

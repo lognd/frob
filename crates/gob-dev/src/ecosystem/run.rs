@@ -153,7 +153,7 @@ pub fn run_tool(
 /// Check out and run every selected project with both builds, and collect the report.
 ///
 /// A project that cannot be fetched is recorded in the report and the corpus carries on.
-pub fn run(opts: &Options, say: &mut dyn FnMut(&str)) -> Report {
+pub fn run_corpus(opts: &Options, say: &mut dyn FnMut(&str)) -> Report {
     let runner = Runner::new(Limits { jobs: 1 });
     let mut report = Report::default();
     for project in &opts.corpus.projects {
@@ -197,6 +197,10 @@ mod tests {
     use super::*;
     use crate::ecosystem::{Language, Verdict};
     use std::os::unix::fs::PermissionsExt;
+
+    /// The progress callback of tests that read no output: say nothing.
+    // frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+    fn ignore(_: &str) {}
 
     fn script(dir: &Path, name: &str, body: &str) {
         let p = dir.join(name);
@@ -300,7 +304,7 @@ mod tests {
             &root.path().join("head"),
             "echo 'thread main panicked' >&2; exit 101",
         );
-        let report = run(&options(root.path(), &repo, &sha, base, head), &mut |_| {});
+        let report = run_corpus(&options(root.path(), &repo, &sha, base, head), &mut ignore);
         assert_eq!(
             report.head_crashes(),
             vec!["demo/frob".to_owned(), "demo/grimble".to_owned()]
@@ -322,7 +326,7 @@ mod tests {
         let (repo, sha) = origin(root.path(), &runner);
         let base = bins(&root.path().join("base"), CLEAN);
         let head = bins(&root.path().join("head"), ONE);
-        let report = run(&options(root.path(), &repo, &sha, base, head), &mut |_| {});
+        let report = run_corpus(&options(root.path(), &repo, &sha, base, head), &mut ignore);
         let Verdict::Compared { deltas, .. } = &report.projects[0].tools[0].verdict else {
             panic!("{report:?}");
         };
@@ -338,14 +342,14 @@ mod tests {
         let (repo, sha) = origin(root.path(), &runner);
         let base = bins(&root.path().join("base"), CLEAN);
         let missing = root.path().join("nope");
-        let report = run(
+        let report = run_corpus(
             &options(root.path(), &repo, &sha, base.clone(), missing),
-            &mut |_| {},
+            &mut ignore,
         );
         assert_eq!(report.head_crashes().len(), 2);
         let mut o = options(root.path(), &repo, &"1".repeat(40), base.clone(), base);
         o.work = root.path().join("work2");
-        let report = run(&o, &mut |_| {});
+        let report = run_corpus(&o, &mut ignore);
         assert!(report.projects[0].setup_error.is_some());
     }
 }

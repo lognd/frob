@@ -204,7 +204,7 @@ pub fn check_coverage(leaves: &[String], file: &ScenarioFile) -> Result<(), Prof
 /// [`ProfileError`] when the build, discovery, coverage check or a fixture fails. Budget and
 /// exit-code failures are in the returned report; see [`model::violations`].
 // frob:ticket 01M97P02CD0NJPZ753SK5S56JA
-pub fn run(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileError> {
+pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileError> {
     let runner = Runner::new(Limits { jobs: 1 });
     let file = ScenarioFile::builtin()?;
     let dir = if let Some(d) = &opts.bin_dir {
