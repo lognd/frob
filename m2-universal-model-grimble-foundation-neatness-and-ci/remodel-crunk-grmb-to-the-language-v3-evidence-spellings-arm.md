@@ -8,9 +8,9 @@ points = 3
 parent = "01M3Z6XVPGS23NYVXDF0BTGRT5"
 reporter = "lognd"
 created = "2026-12-18T03:36:59Z"
-updated = "2026-12-18T04:44:56Z"
+updated = "2026-12-18T04:47:24Z"
 
 [[acceptance]]
 text = "design/usecases/crunk.grmb has no scenario-level 'verified_by T for STEP.VARIANT;'; per-arm evidence is arm-first on the step impl, scenario evidence on the terminal, grimble fmt --check is clean, and the crunk model's finding set does not grow"
-bound = false
+bound = true
 +++
