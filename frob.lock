@@ -6266,6 +6266,18 @@ acked_at = "2026-12-18T09:12:38.7302085Z"
 reason = "reviewed menu: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
+identity = "docs/tutorial/frob/tickets.md"
+symref = "docs/tutorial/frob/tickets.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "c4f8cb31b6634ab656e4cbc858f996610a00b2859f56b83b6d2bc193a24905a1"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T09:12:54.0494428Z"
+reason = "reviewed tickets: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/capabilities.md"
 symref = "docs/tutorial/grimble/capabilities.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
