@@ -6326,6 +6326,18 @@ acked_at = "2026-12-18T03:58:52.5300753Z"
 reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
 
 [[symbol]]
+identity = "docs/tutorial/grimble/usecases.md"
+symref = "docs/tutorial/grimble/usecases.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "2b4f7178cf7adbc18cbe0f75cb44906fae8e3cc6626818ea3c4915d4e179652e"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T11:49:13.0309718Z"
+reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
+
+[[symbol]]
 identity = "packaging/pypi/render.py::lockstep_version"
 symref = "packaging/pypi/render.py::lockstep_version"
 sig = "4882fc305e2cdce4b5391f9090800226c872900194707fe8ec46802c0ef89589"
