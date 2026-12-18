@@ -8,14 +8,14 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T20:22:15Z"
-updated = "2026-12-17T21:53:51Z"
-
-[[acceptance]]
-text = "The three products spell shared flags the same way; no dead --mcp or --no-cache flag remains"
-bound = false
+updated = "2026-12-18T07:08:49Z"
 
 [[acceptance]]
 text = "One table-driven test in crates/frob/tests/it/shared_verbs.rs compares shared verbs and flags across frob, grimble and crunk"
+bound = false
+
+[[acceptance]]
+text = "The three products spell each shared idea one way: the retired spellings (--note, --store, --all-stale, --print, --rule, --mcp, --no-cache) are absent, enforced by retired_flag_spellings_do_not_return; flag sets that still differ per verb are frozen by the FROZEN table of shared_verbs.rs (amended: shipped commits 726e0be91c and c542533a2f record that freeze as the design decision)"
 bound = false
 +++
 

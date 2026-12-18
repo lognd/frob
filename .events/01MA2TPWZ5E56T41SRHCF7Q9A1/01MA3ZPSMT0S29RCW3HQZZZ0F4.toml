@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The three products spell shared flags the same way; no dead --mcp or --no-cache flag remains", "One table-driven test in crates/frob/tests/it/shared_verbs.rs compares shared verbs and flags across frob, grimble and crunk"]
+new = ["One table-driven test in crates/frob/tests/it/shared_verbs.rs compares shared verbs and flags across frob, grimble and crunk", "The three products spell each shared idea one way: the retired spellings (--note, --store, --all-stale, --print, --rule, --mcp, --no-cache) are absent, enforced by retired_flag_spellings_do_not_return; flag sets that still differ per verb are frozen by the FROZEN table of shared_verbs.rs (amended: shipped commits 726e0be91c and c542533a2f record that freeze as the design decision)"]
+moved = [0, 1]
+at = "2026-12-18T07:08:49Z"
+actor = "lognd"
+rev = 1
