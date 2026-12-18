@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Criterion 3 (EXC/PM age arithmetic via the kind_op table) was not part of commit 0343c6e508; split to follow-up 01MA3SDV5X7X0FQTZ81G6RDCM1."
+at = "2026-12-18T05:19:19Z"
+actor = "lognd"
+rev = 1
