@@ -1,5 +1,7 @@
 # Declared callback bounds
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** rule author
+
 Ticket 01MA47BVQD5JWEAD49N429W1R8. Status: implemented in `grimble-model`, `grimble-bind` (`caps/silent.rs`, `caps/arg_flow.rs`) and `gob-symbols` (`arg_flow.rs`). The 234 functions still carrying `unbounded-effect/opaque-value` are migrated by a separate ticket (see Migration).
 
 ## 1. Problem

@@ -120,6 +120,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/binding-sources.md](design/grimble/binding-sources.md) | Binding: the four ranked sources | draft | grimble |
 | [design/grimble/binding.md](design/grimble/binding.md) | Binding semantics over U (G02) | draft | grimble |
 | [design/grimble/boundaries.md](design/grimble/boundaries.md) | Boundaries: a trust or label change that is bound to a flow, a level pair, an enforcer and evidence | draft | grimble |
+| [design/grimble/callback-bounds.md](design/grimble/callback-bounds.md) | Declared callback bounds | draft | grimble |
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
 | [design/grimble/capability-narrowing-audit.md](design/grimble/capability-narrowing-audit.md) | Capability narrowing audit: which atoms should narrow by a statically determined argument | draft | grimble |
 | [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
@@ -241,7 +242,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (408 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (412 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why
