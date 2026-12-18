@@ -20,6 +20,7 @@ fn bind_files(files: &[(&str, &str)], extra: &str) -> Binding {
     std::fs::create_dir_all(dir.path().join("src")).unwrap();
     std::fs::create_dir_all(dir.path().join("design")).unwrap();
     for (path, src) in files {
+        std::fs::create_dir_all(dir.path().join(path).parent().unwrap()).unwrap();
         std::fs::write(dir.path().join(path), src).unwrap();
     }
     let model = format!(
@@ -237,6 +238,68 @@ fn a_call_through_a_closure_literal_stays_quiet() {
         "{:?}",
         b.findings
     );
+}
+
+const PRIV_PARAM: &str = "fn run(f: fn()) {\n    f();\n}\npub fn go() {\n    run(|| ());\n}\n";
+
+// frob:ticket 01MA45A8MS3CMK5RSMFZ087QGP
+// frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values
+#[test]
+fn a_parameter_of_a_private_function_called_with_closures_is_decided() {
+    let b = bind("src/lib.rs", PRIV_PARAM, "");
+    assert!(
+        naming(&b, "unbounded-effect/opaque-value").is_empty(),
+        "{:?}",
+        b.findings
+    );
+}
+
+// frob:ticket 01MA45A8MS3CMK5RSMFZ087QGP
+// frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values
+#[test]
+fn a_forwarded_pub_value_or_child_module_parameter_stays_opaque_value() {
+    let cases: [(&str, Vec<(&str, &str)>); 4] = [
+        (
+            "a forwarded parameter",
+            vec![(
+                "src/lib.rs",
+                "fn run(f: fn()) {\n    f();\n}\npub fn go(g: fn()) {\n    run(g);\n}\n",
+            )],
+        ),
+        (
+            "a pub function",
+            vec![(
+                "src/lib.rs",
+                "pub fn run(f: fn()) {\n    f();\n}\npub fn go() {\n    run(|| ());\n}\n",
+            )],
+        ),
+        (
+            "a function used as a value",
+            vec![(
+                "src/lib.rs",
+                "fn run(f: fn()) {\n    f();\n}\npub fn go() -> fn(fn()) {\n    run(|| ());\n    run\n}\n",
+            )],
+        ),
+        (
+            "a function a child module names",
+            vec![
+                ("src/lib.rs", PRIV_PARAM),
+                (
+                    "src/lib/child.rs",
+                    "pub fn other(g: fn()) {\n    super::run(g);\n}\n",
+                ),
+            ],
+        ),
+    ];
+    for (what, files) in cases {
+        let files: Vec<(&str, &str)> = files;
+        let b = bind_files(&files, "");
+        assert!(
+            !naming(&b, "unbounded-effect/opaque-value").is_empty(),
+            "{what}: {:?}",
+            b.findings
+        );
+    }
 }
 
 // frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values

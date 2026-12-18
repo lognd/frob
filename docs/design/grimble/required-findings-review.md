@@ -1,6 +1,6 @@
 # Required findings: changes awaiting independent review
 
-Ticket 01MA3XCEY692ZD9GCT9QWTAZKM. Nothing here was approved by its author; a separate reviewer approves or rejects each row.
+Ticket 01MA45A8MS3CMK5RSMFZ087QGP. Nothing here was approved by its author; a separate reviewer approves or rejects each row.
 
 ## 1. Pure-dependency vouches (core-effects 1.8.0 to 1.9.0)
 
@@ -73,9 +73,22 @@ Each row names a real API and the atoms it really has; none is a silencing. A ca
 | CAP001 clock, rng, repo_support | `fuzz/fuzz_targets/ledger.rs` | mints a ULID ticket id |
 | CAP001 stdio.write, repo_support | `notes/research/text-shaping-spike/src/main.rs::main` | tracing subscriber to stderr |
 
-## 1d. Effect-polymorphism for opaque-value (decision: not sound, nothing implemented)
+## 1d. Effect-polymorphism for opaque-value (decision: option B, a narrow sound rule; option A filed)
 
-An opaque call through a function-typed parameter could be attributed to the closures passed in. That is sound only if every value reaching the parameter is a closure literal or fn item whose body is analysed. Values arriving through struct fields, forwarded parameters, return values, fn-pointer tables, trait objects, or callers outside the analysed tree reach the parameter with no creation site. The edge carries no argument facts (`StatusEdge` and `PathUse` hold none), so enumerating call sites needs a new argument-flow fact in gob-symbols. Until then the use stays fail-closed. A negative test therefore has nothing to pin; no code or test was added. Known limitation: `Cli::parse()` through a derive on a repo type (gob-dev main.rs:206, frob-docgen main.rs:37) is not matched by the `clap::Parser::parse` row.
+An opaque call through a function-typed parameter could be attributed to the closures passed in. That is sound only if every value reaching the parameter is a closure literal or fn item whose body is analysed. Values arriving through struct fields, forwarded parameters, return values, fn-pointer tables, trait objects, or callers outside the analysed tree reach the parameter with no creation site, and the edge carries no argument facts, so a whole-program argument-flow analysis (option A) needs new facts in gob-symbols. That is filed as a ticket and not built.
+
+Option B (ticket 01MA45A8MS3CMK5RSMFZ087QGP, `gob-symbols` `fn_literals.rs` `private_params`, wired in `grimble-bind` `caps/silent.rs`): a call through a parameter `f` of a Rust function is decided when ALL of these hold, otherwise it stays Unresolved:
+
+- the function is private (no `pub`, `pub(crate)`, `pub(super)`), defined once in the file, a free function, an inherent method or a nested fn, carrying no attribute other than `inline`, `must_use`, lint levels, `track_caller`, `cold`, `doc` (so no `cfg` split, `test`, `no_mangle`);
+- every spelling of its name in the file is the callee of a call (`f(..)`, `x.f(..)`, `T::f(..)`, `f::<T>(..)`): a value reference, a macro token tree, a re-export, a same-named local or field is a failure;
+- every call passes, at the parameter's position, a closure literal (or `&` of one), or a name or path rooted in no local value (a fn item, an import) or in a local the holding scopes bind only to literals; a forwarded parameter, an alias of a parameter and any computed argument is a failure;
+- no Rust file in a module below the file (the only other places a private item is visible) spells the name.
+
+Pinned by `fn_literals.rs` unit tests and `caps_unbounded_effect.rs`: a forwarded parameter, a `pub` function, a function used as a value, a cfg-split / attributed / trait method and a function a child module names all stay Unresolved. The same change fixes a precision bug: an assignment to an element or field (`synth[at(i)] = b' '`) used to bind every name in its target as an opaque local, which made a closure `at` undecided; it binds nothing now (Rust, Python, TypeScript).
+
+Result on this repository (`grimble check --only CAP`, sites = unique file, line, name): crunk 166 to 116, frob 292 to 217, gob 186 to 138, grimble 185 to 132, gob_tools 86 to 62, gob_tests 108 to 75, repo_support 62 to 42; 1085 to 782 sites. All seven findings remain (one per node). The residue is 234 distinct functions (137 `pub`/`pub(crate)`/`pub(super)`, 95 private, 2 non-Rust) whose parameter is a true opaque call: callers in other files or crates, a forwarded parameter, a trait method, a value reference. Known limitation: `Cli::parse()` through a derive on a repo type (gob-dev main.rs:206, frob-docgen main.rs:37) is not matched by the `clap::Parser::parse` row.
+
+No `accept` is drafted for the residue: 234 per-function accepts would each assert, unchecked, that every caller passes a closure whose body is analysed, which is exactly what option A computes and an accept cannot. Rewrites were not reasonable at this count either (the sites are generic callbacks such as `wanted`, `pick`, `fits`, `with_reader`, `f`). The residue stays Unresolved and fail-closed until option A lands.
 
 ## 2. Findings still required after this change (before: 42 in the local run, after the listed rows: see report)
 
@@ -84,7 +97,7 @@ Each needs a design decision or a resolver improvement; none is drafted as an ac
 | Finding | Needed | Why not drafted |
 |---|---|---|
 | CAP001 unvouched-dependency x7 (crunk, frob, gob, grimble, gob_tools, gob_tests, repo_support) | effect rows (honest atoms) for `jiff`, `ulid`, `clap`, `which`, `walkdir`, `nix`, `rusqlite`, `tracing_subscriber` and the test crates, then grants for the true uses | each row makes real uses visible and each needs a narrow reviewed grant |
-| CAP001 opaque-value x7 | function-value parameters (`f`, `read`, `is_sep`, `say`, ...) are true opaque calls; honest forms are a rewrite to a named function or a per-function accept | hundreds of sites |
+| CAP001 opaque-value x7 | 782 sites (234 functions) after the private-function rule of section 1d; the rest needs argument-flow analysis (option A ticket) | an accept per function would be an unchecked claim |
 | CAP001 thread, clock, rng, stdio.write on grimble, gob_tools, gob_tests | grants such as `may thread at "crates/gob-exec/src/runner.rs"` | true uses reached through `Runner.run` and `gob_log::init`; grant paths need owner choice |
 | SYS013 x6, SYS014 x8, FLOW006 x2 | unresolved edges: `<call on a receiver of unknown type or an ambiguous name>` and `<dynamic>` fan-outs, edges from test files into other nodes | resolver precision (receiver typing); not fixable by a model edit |
 | TOOL001 x5 | environment only: untrusted `cargo` digest, `uvx` missing | local machine, not repo state |

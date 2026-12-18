@@ -160,6 +160,42 @@ fn spelled_name(e: &StatusEdge) -> String {
     })
 }
 
+/// Whether a Rust file in a module below `path` (the files a private item of `path` is visible
+/// to) spells `name`, or `path` has no module position to judge by (fail closed).
+// frob:ticket 01MA45A8MS3CMK5RSMFZ087QGP
+fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
+    let Some((dir, file)) = path.rsplit_once('/') else {
+        return true;
+    };
+    let Some(stem) = file.strip_suffix(".rs") else {
+        return true;
+    };
+    let prefix = if matches!(stem, "mod" | "lib" | "main") {
+        format!("{dir}/")
+    } else {
+        format!("{dir}/{stem}/")
+    };
+    cx.code
+        .files
+        .iter()
+        .filter(|f| {
+            f.path != path
+                && f.path.starts_with(&prefix)
+                && std::path::Path::new(&f.path)
+                    .extension()
+                    .is_some_and(|e| e == "rs")
+        })
+        .any(|f| {
+            f.source().is_none_or(|src| {
+                src.match_indices(name).any(|(at, _)| {
+                    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+                    !word(src[..at].chars().next_back())
+                        && !word(src[at + name.len()..].chars().next())
+                })
+            })
+        })
+}
+
 /// One uncertain `unbounded-effect/opaque-value` use for every call through a function value whose
 /// name the file does not bind only to function literals (C6). Added unless an earlier pass
 /// recorded the same atom on the same line of the same unit.
@@ -186,7 +222,8 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         });
         // a call with no known line falls back to the whole-file answer (line 0 is in no scope)
         let line = e.line.map_or(0, |l| l as usize);
-        if decided.decides(&name, line) {
+        let escapes = |function: &str| below_names(cx, path, function);
+        if decided.decides_in_crate(&name, line, &escapes) {
             tracing::debug!(file = path, line = ?e.line, name = %name, "function value is a literal: decided");
             continue;
         }
