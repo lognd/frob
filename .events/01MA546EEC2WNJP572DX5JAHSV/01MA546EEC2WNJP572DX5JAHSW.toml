@@ -1,0 +1,12 @@
+kind = "create"
+title = "vmodel slice 6b: narrow via-children, off by default, flip list in status --view vmodel"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["[vmodel] narrow_via_children (default off) makes only requirements-level owners take their children's state; status --view vmodel lists every row that would flip while off; a spec artifact with verified children and no own evidence is missing and VMOD004 when on"]
+body = "Standalone: vmodel slice 6b of evidence-strength.md 10: spec artifacts must not silently take their children's state"
+at = "2026-12-18T17:46:31Z"
+actor = "lognd"
+rev = 1
