@@ -7,9 +7,6 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-03T23:30:26Z"
-updated = "2026-12-18T10:44:36Z"
-
-[[acceptance]]
-text = "given the landing commit d1871aa700, when it is checked against origin/experimental, then it is an ancestor"
-bound = true
+updated = "2026-12-18T10:44:44Z"
+labels = ["no-criteria"]
 +++
