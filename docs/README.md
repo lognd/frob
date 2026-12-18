@@ -258,6 +258,7 @@ The older plain form, one `Key: value` line per key, is still read.
 
 - [assets/](assets/): 1 files that are not documents.
 - [decisions/](decisions/): 1 files that are not documents.
+- [design/](design/): 1 files that are not documents.
 - [design/grimble/examples/](design/grimble/examples/): 2 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
@@ -265,4 +266,4 @@ The older plain form, one `Key: value` line per key, is still read.
 - [tutorial/](tutorial/): 2 files that are not documents.
 - [tutorial/crunk/](tutorial/crunk/): 2 files that are not documents.
 - [tutorial/frob/](tutorial/frob/): 3 files that are not documents.
-- [tutorial/grimble/](tutorial/grimble/): 3 files that are not documents.
+- [tutorial/grimble/](tutorial/grimble/): 5 files that are not documents.
