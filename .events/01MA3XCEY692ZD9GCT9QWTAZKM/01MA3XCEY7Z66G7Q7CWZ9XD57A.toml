@@ -1,0 +1,12 @@
+kind = "create"
+title = "frob check required_unresolved: symbol-graph test-binary candidates, pure-dependency vouch rows, owner resolution, required-findings review packet"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["frob check required_unresolved drops from 43; every model change is listed in required-findings-review.md"]
+body = "Standalone: CI frob job fix requested by the coordinator"
+at = "2026-12-18T06:28:13Z"
+actor = "lognd"
+rev = 1
