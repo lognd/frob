@@ -1,0 +1,1 @@
+A `pub` function of an unpublished crate no longer counts as having unseen callers because some other crate of the tree uses `include!`; only an include in its own crate, or in a crate depending on it, keeps it open.

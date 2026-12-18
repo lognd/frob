@@ -536,3 +536,37 @@ fn a_cfg_split_or_included_definition_leaves_the_parameter_opaque_value() {
     ]);
     assert!(!m.is_empty(), "a crate that includes source");
 }
+
+// frob:ticket 01MA4NAKR9JWQ057JT1EKQJEHD
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.unseen
+#[test]
+fn an_include_opens_only_its_crate_and_the_crates_depending_on_it() {
+    let pub_run = "pub fn run(f: fn()) {\n    f();\n}\n";
+    let callers = "pub fn go() {\n    crate::util::run(|| ());\n}\n";
+    let manifest = |name: &str, deps: &str| {
+        format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\npublish = false\n{deps}")
+    };
+    let a = manifest("a", "");
+    let b = manifest("b", "[dependencies]\na = { path = \"../a\" }\n");
+    let c = manifest("c", "");
+    let with_include = "// include!(\"gen.rs\") builds the rest\n";
+    let tree = |include_in: &'static str| {
+        let mut files = vec![
+            ("a/Cargo.toml", a.as_str()),
+            ("a/src/util.rs", pub_run),
+            ("a/src/user.rs", callers),
+            ("b/Cargo.toml", b.as_str()),
+            ("b/src/lib.rs", "pub fn b() {}\n"),
+            ("c/Cargo.toml", c.as_str()),
+            ("c/src/lib.rs", "pub fn c() {}\n"),
+        ];
+        files.push((include_in, with_include));
+        files
+    };
+    let m = opaque(&tree("c/src/gen_user.rs"));
+    assert!(m.is_empty(), "an include in an unrelated crate: {m:?}");
+    let m = opaque(&tree("a/src/gen_user.rs"));
+    assert!(!m.is_empty(), "an include in the crate itself stays open");
+    let m = opaque(&tree("b/src/gen_user.rs"));
+    assert!(!m.is_empty(), "an include in a dependent crate stays open");
+}

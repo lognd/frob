@@ -68,6 +68,7 @@ impl ArgFlow {
     /// Why the callers of the function at `site` (defined in `path`) cannot all be seen, `None`
     /// when every caller is in the walked tree and every spelling of the name is understood.
     // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    // frob:ticket 01MA4NAKR9JWQ057JT1EKQJEHD
     pub(super) fn unseen(
         &mut self,
         cx: &Cx<'_>,
@@ -79,18 +80,14 @@ impl ArgFlow {
             return Some("a Rust file of the tree could not be read");
         }
         let dir = crate_dir(cx, path);
-        let open = !index.includes.is_empty();
+        let open = self.include_reaches(cx, &dir);
         if site.visibility == FnVisibility::Public {
             if open || !self.unpublished_crate(cx, &dir) {
                 return Some(
                     "a plain `pub` function of a published crate has callers outside the tree",
                 );
             }
-        } else if self
-            .index
-            .as_ref()
-            .is_some_and(|i| i.includes.iter().any(|inc| crate_dir(cx, inc) == dir))
-        {
+        } else if open {
             return Some("the crate includes source with `include!`, which is not read");
         }
         self.spelled(cx, &site.function)
@@ -155,6 +152,60 @@ impl ArgFlow {
         &self.names[name]
     }
 
+    /// Whether `include!` source, which is not read, could create calls of a function of crate
+    /// `dir`: the crate itself includes, or a crate that (transitively) names it in its manifest
+    /// does. A crate whose package name is not known is reached by every include in the tree.
+    // frob:ticket 01MA4NAKR9JWQ057JT1EKQJEHD
+    fn include_reaches(&self, cx: &Cx<'_>, dir: &str) -> bool {
+        let Some(index) = self.index.as_ref() else {
+            return true;
+        };
+        let mut holders: Vec<String> = Vec::new();
+        for inc in &index.includes {
+            let d = crate_dir(cx, inc);
+            if !holders.contains(&d) {
+                holders.push(d);
+            }
+        }
+        if holders.is_empty() {
+            return false;
+        }
+        if holders.iter().any(|h| h == dir) {
+            return true;
+        }
+        let manifest = |d: &str| {
+            cx.code
+                .file(&manifest_of(d))
+                .and_then(crate::code::CodeFile::source)
+                .unwrap_or_default()
+        };
+        let all: Vec<String> = cx
+            .code
+            .files
+            .iter()
+            .filter_map(|f| {
+                f.path
+                    .strip_suffix("Cargo.toml")
+                    .filter(|d| d.is_empty() || d.ends_with('/'))
+                    .map(|d| d.trim_end_matches('/').to_owned())
+            })
+            .collect();
+        let mut reached = vec![dir.to_owned()];
+        let mut at = 0;
+        while at < reached.len() {
+            let Some(name) = package_name(&manifest(&reached[at])) else {
+                return true;
+            };
+            at += 1;
+            for d in &all {
+                if !reached.contains(d) && names_dependency(&manifest(d), &name) {
+                    reached.push(d.clone());
+                }
+            }
+        }
+        holders.iter().any(|h| reached.contains(h))
+    }
+
     /// Whether the manifest in `dir` says `publish = false`, directly or through the workspace.
     fn unpublished_crate(&mut self, cx: &Cx<'_>, dir: &str) -> bool {
         if let Some(hit) = self.unpublished.get(dir) {
@@ -209,6 +260,32 @@ fn says_unpublished(text: &str) -> bool {
         let l: String = l.split_whitespace().collect();
         l == "publish=false"
     })
+}
+
+/// The `name = "..."` of the `[package]` table of manifest `text`.
+fn package_name(text: &str) -> Option<String> {
+    let mut in_package = false;
+    for l in text.lines() {
+        let l = l.trim();
+        if l.starts_with('[') {
+            in_package = l == "[package]";
+        } else if in_package {
+            let l: String = l.split_whitespace().collect();
+            if let Some(v) = l.strip_prefix("name=\"") {
+                return v.strip_suffix('"').map(str::to_owned);
+            }
+        }
+    }
+    None
+}
+
+/// Whether manifest `text` mentions crate `name` (as a word, `-` and `_` alike).
+fn names_dependency(text: &str, name: &str) -> bool {
+    let norm = |s: &str| s.replace('-', "_");
+    let name = norm(name);
+    norm(text)
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .any(|w| w == name)
 }
 
 /// Whether `path` names a Rust source file.
