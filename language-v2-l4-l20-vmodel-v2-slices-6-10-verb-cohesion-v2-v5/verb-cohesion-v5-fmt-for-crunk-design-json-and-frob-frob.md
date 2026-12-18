@@ -2,13 +2,14 @@
 id = "01MA2PVMK91FM637R8GGMSNXNZ"
 title = "verb cohesion V5: `fmt` for crunk design JSON and frob `frob.toml`/ledger text; `init --fix`; `frob init --with`"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:56Z"
-updated = "2026-12-18T07:22:31Z"
+updated = "2026-12-18T07:23:01Z"
 idempotency_key = "e0-slice-V5"
 
 [[links]]
