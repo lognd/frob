@@ -10,11 +10,11 @@
 
 // frob:ticket 01MA0G55T476Y9B63SQ63D9BSC
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use gob_cli::{CliError, Refusal, RefusalClass};
-use gob_lock::{AGENT_PREFIX, ReviewCheck, ReviewRefusal};
+use gob_lock::{AGENT_PREFIX, Packet, ReviewCheck, ReviewRefusal};
 use grimble_bind::grant_ack::Pending;
 
 /// The reviewer agent an approval is recorded for.
@@ -99,4 +99,108 @@ pub fn authorize_agent(
     }
     let files: BTreeSet<String> = pending.iter().map(|p| p.site.0.clone()).collect();
     gob_lock::authorize(&check, || gob_review::authors_of(root, &files)).map_err(refuse)
+}
+
+/// `--review`, `--reviewer` and `--verdict` of `grimble approve grants`: the runner-judged path.
+#[derive(Debug, Clone, Default)]
+pub struct Judged {
+    /// Launch the base ref's `[review] runner`.
+    pub review: bool,
+    /// The listed reviewer the verdict is from (default `[review] reviewer`).
+    pub reviewer: Option<String>,
+    /// A verdict document from an external reviewer.
+    pub verdict_file: Option<PathBuf>,
+}
+
+/// What a judged approval records on each grant row.
+#[derive(Debug, Clone)]
+pub struct Granted {
+    /// The principal (`agent:NAME`).
+    pub who: String,
+    /// The subject digest (`reviewed`).
+    pub reviewed: String,
+    /// The stored verdict's digest.
+    pub verdict: String,
+    /// The verdict documents to commit, by digest.
+    pub docs: BTreeMap<String, String>,
+}
+
+const KEY: &str = "grants";
+
+/// The packet of the pending grants: one packet, class `grant`, fingerprinted by the target digest.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+#[must_use]
+pub fn grant_packet(pending: &[Pending], digest: &str, reason: &str) -> Packet {
+    let mut diff: Vec<String> = pending
+        .iter()
+        .map(|p| format!("{:?} {}: {} in {}", p.kind, p.node, p.name, p.site.0))
+        .collect();
+    diff.sort();
+    Packet {
+        class: "grant".to_owned(),
+        subject: "pending grants".to_owned(),
+        fingerprint: digest.to_owned(),
+        claim: BTreeMap::from([("reason".to_owned(), reason.to_owned())]),
+        derived: BTreeMap::from([("count".to_owned(), pending.len().to_string())]),
+        diff: diff.join("\n"),
+        history: Vec::new(),
+        probes: Vec::new(),
+    }
+}
+
+/// Judge the pending grants through the one review path of [`gob_review`], then recheck (`fresh`
+/// re-binds and returns the current pending grants) that nothing moved while it was under review.
+///
+/// # Errors
+///
+/// An `E-REVIEW-*` refusal; nothing is written.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+pub fn judge_grants(
+    root: &Path,
+    j: &Judged,
+    reason: &str,
+    pending: &[Pending],
+    digest: &str,
+    fresh: &dyn Fn() -> Result<(Vec<Pending>, String), CliError>,
+) -> Result<Granted, CliError> {
+    let refuse = |r: ReviewRefusal| {
+        CliError::from(
+            Refusal::new(
+                r.code,
+                RefusalClass::GuardNeedsAction,
+                format!("{}: {}", r.code, r.message),
+            )
+            .with_remedy(r.remedy),
+        )
+    };
+    let cfg = gob_review::review_at_base(root);
+    let reviewers = gob_review::reviewers_at_base(root);
+    let files: BTreeSet<String> = pending.iter().map(|p| p.site.0.clone()).collect();
+    let packets = BTreeMap::from([(KEY.to_owned(), grant_packet(pending, digest, reason))]);
+    let req = gob_review::Request {
+        root,
+        name: j.reviewer.clone().or_else(|| cfg.reviewer.clone()),
+        cfg: &cfg,
+        listed: &reviewers.names,
+        base_ref: reviewers.base_ref.as_deref(),
+        review: j.review,
+        verdict_file: j.verdict_file.as_deref(),
+        reason: Some(reason),
+        files: &files,
+        extra_stock: &["grant", "grants"],
+    };
+    let done = gob_review::review_packets(&req, &packets).map_err(refuse)?;
+    let (now_pending, now_digest) = fresh()?;
+    let now = BTreeMap::from([(
+        KEY.to_owned(),
+        grant_packet(&now_pending, &now_digest, reason).subject_digest(),
+    )]);
+    gob_review::recheck(&packets, &now).map_err(refuse)?;
+    let (reviewed, verdict) = done.marks.get(KEY).cloned().unwrap_or_default();
+    Ok(Granted {
+        who: done.principal,
+        reviewed,
+        verdict,
+        docs: done.docs,
+    })
 }

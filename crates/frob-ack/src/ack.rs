@@ -138,6 +138,13 @@ pub struct AckOptions {
     pub reviewer_agent: Option<String>,
     /// `--reviewed-digest`: the packet digest the reviewer quotes.
     pub reviewed_digest: Option<String>,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// `--review`: launch the base ref's `[review] runner` and record its approving verdict.
+    pub review: bool,
+    /// `--reviewer`: the listed reviewer the verdict is from (default `[review] reviewer`).
+    pub reviewer: Option<String>,
+    /// `--verdict`: a verdict document from an external reviewer, judged like the runner's.
+    pub verdict_file: Option<std::path::PathBuf>,
     /// `--base-ref`: the ref whose `frob.toml` floors the tiers (default `[check] base`).
     pub base_ref: Option<String>,
     /// Refuse an ack whose tier the reviewer flags do not meet (false for a dry run).
@@ -155,8 +162,17 @@ pub struct AckPlan {
     pub packet: Option<String>,
     /// The principal recorded on the rows, when a reviewer was authorized.
     pub reviewer: Option<String>,
+    /// Verdict documents to commit beside the lock, by digest.
+    pub verdicts: BTreeMap<String, String>,
     /// Working-tree tier downgrades that were ignored.
     pub downgrades: Vec<String>,
+}
+
+impl AckOptions {
+    /// Whether the runner-judged path (`--review` or `--verdict`) was asked for.
+    fn judged(&self) -> bool {
+        self.review || self.verdict_file.is_some()
+    }
 }
 
 fn tier_refusal(code: &'static str, message: String, remedy: &str) -> AckError {
@@ -197,7 +213,7 @@ fn reviewer_for(
             ));
         }
         let needs_review = work.iter().find(|k| strict(k) >= DriftTier::Review);
-        if opts.reviewer_agent.is_none() {
+        if opts.reviewer_agent.is_none() && !opts.judged() {
             if let Some(k) = needs_review {
                 return Err(tier_refusal(
                     "E-ACK-TIER",
@@ -233,11 +249,34 @@ fn reviewer_for(
                 &files,
             )?);
         }
+    } else if opts.judged() {
+        reviewer =
+            review::reviewer_name(policy, opts).map(|n| format!("{}{n}", tier::AGENT_PREFIX));
     } else if let Some(name) = opts.reviewer_agent.as_deref() {
         // A dry run shows the rows as the named reviewer would leave them; nothing is authorized.
         reviewer = Some(format!("{}{name}", tier::AGENT_PREFIX));
     }
     Ok(reviewer)
+}
+
+/// The subject digest of each of `keys` as the tree stands now (the recheck after a review).
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+fn subject_digests(
+    root: &Path,
+    keys: &BTreeSet<String>,
+    reason: Option<&str>,
+) -> Result<BTreeMap<String, String>, AckError> {
+    let inputs = Inputs::collect(root)?;
+    let bindings = bindings_by_symbol(&inputs);
+    let mut out = BTreeMap::new();
+    for k in keys {
+        if let Some(rec) = Symref::parse(k).ok().and_then(|s| inputs.graph.get(&s)) {
+            let cur = current_of(&inputs, &bindings, rec);
+            let p = review::packet(k, &cur, inputs.lock.entries.get(k), "", reason);
+            out.insert(k.clone(), p.subject_digest());
+        }
+    }
+    Ok(out)
 }
 
 /// Works out the new lock for an ack without writing anything or checking reviewers.
@@ -339,7 +378,7 @@ pub fn plan_ack_with(
     }
     let digest = (!packets.is_empty()).then(|| review::selection_digest(&packets));
     let packet = (!packets.is_empty()).then(|| review::render_all(&packets));
-    let reviewer = reviewer_for(
+    let mut reviewer = reviewer_for(
         root,
         &policy,
         opts,
@@ -348,6 +387,15 @@ pub fn plan_ack_with(
         digest.as_deref(),
         reason,
     )?;
+    let mut verdicts = BTreeMap::new();
+    if opts.judged() && opts.enforce && !packets.is_empty() {
+        let files = review::files_under_review(&work, &current.symbols);
+        let fresh = || subject_digests(root, &work, reason);
+        let done = review::run_reviews(root, &policy, opts, &packets, &files, reason, &fresh)?;
+        reviewer = Some(done.principal);
+        options.marks = done.marks;
+        verdicts = done.docs;
+    }
     let planned = if let (Some(r), Some(d)) = (reviewer.clone(), digest.clone()) {
         options.reviewer = Some(r);
         options.reviewed = Some(d);
@@ -360,6 +408,7 @@ pub fn plan_ack_with(
         digest,
         packet,
         reviewer,
+        verdicts,
         downgrades,
     })
 }
@@ -412,11 +461,12 @@ pub fn ack_with(
         ..opts.clone()
     };
     let planned = plan_ack_with(root, targets, all, reason, at, &opts)?;
-    let (plan, reviewer, digest, downgrades) = (
+    let (plan, reviewer, digest, downgrades, verdicts) = (
         planned.plan,
         planned.reviewer,
         planned.digest,
         planned.downgrades,
+        planned.verdicts,
     );
     let lock_file = file_name(PRODUCT);
     let mut out = AckOutcome {
@@ -442,12 +492,14 @@ pub fn ack_with(
             if let (Some(r), Some(d)) = (&out.reviewer, &out.digest) {
                 message = format!("{message}\n\nReviewed-by: {r}\nReviewed-digest: {d}");
             }
-            let done = repo.commit_paths(
-                &branch,
-                &[(RelPath::new(lock_file)?, Some(bytes))],
-                &message,
-                &CommitOptions::default(),
-            )?;
+            let mut files = vec![(RelPath::new(lock_file)?, Some(bytes))];
+            for (d, doc) in &verdicts {
+                files.push((
+                    RelPath::new(gob_review::verdict_path(d))?,
+                    Some(doc.clone().into_bytes()),
+                ));
+            }
+            let done = repo.commit_paths(&branch, &files, &message, &CommitOptions::default())?;
             tracing::info!(%branch, commit = %done.oid, "frob.lock committed");
             out.commit = Some(done.oid.to_string());
             out.branch = Some(branch);
@@ -455,6 +507,11 @@ pub fn ack_with(
         Err(err) => {
             tracing::warn!(%err, "not a git repository; frob.lock written but not committed");
             plan.lock.save(&root.join(&lock_file))?;
+            for (d, doc) in &verdicts {
+                let path = root.join(gob_review::verdict_path(d));
+                let _ = std::fs::create_dir_all(root.join(gob_review::VERDICT_DIR));
+                std::fs::write(&path, doc).map_err(|source| AckError::Io { path, source })?;
+            }
         }
     }
     Ok(out)

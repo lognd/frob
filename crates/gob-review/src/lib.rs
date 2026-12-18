@@ -7,7 +7,19 @@
 //! must not be. Every doubt fails closed.
 
 mod authors;
+mod export;
 mod policy;
+mod runner;
+mod store;
 
 pub use authors::authors_of;
-pub use policy::{BaseFile, Reviewers, base_name, read_base, reviewers_at_base, reviewers_in};
+pub use export::{Checkout, export_head};
+pub use policy::{
+    BaseFile, ReviewConfig, Reviewers, base_name, read_base, review_at_base, review_in,
+    reviewers_at_base, reviewers_in,
+};
+pub use runner::{
+    Approved, CommandReviewer, Request, Reviewed, TryReviewer, judge_document, recheck,
+    review_packets, run_review,
+};
+pub use store::{DIR as VERDICT_DIR, digest as verdict_digest, rel_path as verdict_path};

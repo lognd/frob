@@ -207,6 +207,7 @@ fn the_ledger_round_trips() {
         reason: "why \"quoted\"".into(),
         at: AT.into(),
         reviewed_digest: String::new(),
+        verdict: String::new(),
     }];
     write(
         dir.path(),
@@ -496,6 +497,7 @@ fn a_grant_row_reads_as_a_human_tier_approval_row() {
         reason: "needed".into(),
         at: AT.into(),
         reviewed_digest: String::new(),
+        verdict: String::new(),
     };
     let row = a.to_approval_entry();
     assert_eq!(row.subject, "grant:node/a::process.spawn(x,y)");

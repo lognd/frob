@@ -114,6 +114,9 @@ pub struct FrobConfig {
     // frob:ticket 01M4DYPG8A4CEY04ARSW3H4AJR
     /// `[evidence.dotnet]`, owned by `frob-evidence`.
     pub dotnet: frob_evidence::DotnetTable,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// `[review]`, owned by `frob-evidence`.
+    pub review: frob_evidence::ReviewTable,
     /// `[pm]`, `[pm.wip]` and `[pm.classes]`, owned by `frob-pm`.
     pub pm: frob_pm::PmConfig,
     /// `[release]`, owned by `frob-release`.
@@ -175,6 +178,8 @@ impl FrobConfig {
             evidence: doc.table::<frob_evidence::EvidenceTable>()?.value,
             // frob:ticket 01M4DYPG8A4CEY04ARSW3H4AJR
             dotnet: doc.table::<frob_evidence::DotnetTable>()?.value,
+            // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+            review: doc.table::<frob_evidence::ReviewTable>()?.value,
             pm: frob_pm::PmConfig::from_document(&doc)?,
             release: doc.table::<frob_release::ReleaseConfig>()?.value,
             // frob:ticket 01M4D6NWQ3F11S4MB3KT5K4JHZ

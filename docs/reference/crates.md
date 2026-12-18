@@ -61,6 +61,7 @@ Every workspace crate with its path and a one-line description.
 | `gob-pattern` | `crates/gob-pattern` | The declarative rule engine over U terms: rules/*.grl.toml with kind, role, callee, all, any, not, inside and has, one rule file for every language. |
 | `gob-plan` | `crates/gob-plan` | Plan format, GRL compiler and executor for the frob/grimble/crunk goblins (lexer, parser, printer, plan IR and executor). |
 | `gob-product` | `crates/gob-product` | The Product trait and the generic check, doctor and workspace verbs every goblin binary instantiates. |
+| `gob-review` | `crates/gob-review` | The shared git side of independent approval: the base-ref policy and reviewer list, and the authors a reviewer must not be. |
 | `gob-rules` | `crates/gob-rules` | Rule metadata, findings, registry and exception primitives for the frob/grimble/crunk goblins. |
 | `gob-serve` | `crates/gob-serve` | Shared MCP transport plumbing for the goblins: per-launch token, JSON-RPC dispatch over a line transport, read-only tool trait. |
 | `gob-symbols` | `crates/gob-symbols` | Symrefs, three-facet digests, imports and call graph for the frob goblins. |

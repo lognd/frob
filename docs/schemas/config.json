@@ -2041,6 +2041,45 @@
       },
       "type": "object"
     },
+    "review": {
+      "additionalProperties": false,
+      "description": "Independent review (`[review]`): who reviews and how the runner is launched. Only the committed file at the base ref counts, never the branch's own.",
+      "properties": {
+        "max_output_bytes": {
+          "default": 262144,
+          "description": "Output cap in bytes for one review; more output kills the runner and counts as no verdict.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "require_verdict": {
+          "default": false,
+          "description": "When true, a row with a reviewer and no stored verdict does not meet the `review` tier (the default flips to true in a later slice).",
+          "type": "boolean"
+        },
+        "reviewer": {
+          "default": "",
+          "description": "The reviewer name recorded as `agent:NAME`; it must also be listed in `[evidence] reviewer_agents`. Empty means no reviewer.",
+          "type": "string"
+        },
+        "runner": {
+          "default": [],
+          "description": "The program and arguments `frob ack --review` launches (no shell): the rendered packet arrives on stdin, one JSON verdict must be the only stdout, and `FROB_REVIEW_CHECKOUT` names a read-only export of the subject. Empty means no runner: `E-REVIEW-NO-RUNNER`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timeout_secs": {
+          "default": 300,
+          "description": "Wall-clock limit in seconds for one review; the runner's process tree is killed past it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "sync": {
       "additionalProperties": false,
       "description": "Settings of the freshness probe behind `frob refresh` (`distributed-tickets.md` section 5).",

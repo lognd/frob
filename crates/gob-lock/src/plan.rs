@@ -84,6 +84,9 @@ pub struct PlanOptions {
     pub reviewer: Option<String>,
     /// The packet digest that reviewer quoted; recorded only together with `reviewer`.
     pub reviewed: Option<String>,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// Per key, the subject digest and stored-verdict digest a runner-judged review recorded; overrides `reviewed` for that key.
+    pub marks: BTreeMap<String, (String, String)>,
 }
 
 /// What [`plan`] decided: the lock to write and which entries changed.
@@ -99,10 +102,12 @@ pub struct Plan {
     pub dropped: Vec<String>,
 }
 
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
 fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry {
     let mut targets = cur.targets.clone();
     targets.sort_by(|a, b| a.target.cmp(&b.target));
     targets.dedup_by(|a, b| a.target == b.target);
+    let mark = opts.marks.get(key).filter(|_| opts.reviewer.is_some());
     LockEntry {
         identity: cur.identity.clone().filter(|i| i != key),
         sig: cur.facets.sig.clone(),
@@ -114,7 +119,10 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
         acked_at: opts.at.clone(),
         reason: opts.reason.clone(),
         reviewer: opts.reviewer.clone(),
-        reviewed: opts.reviewer.as_ref().and(opts.reviewed.clone()),
+        reviewed: mark
+            .map(|m| m.0.clone())
+            .or_else(|| opts.reviewer.as_ref().and(opts.reviewed.clone())),
+        verdict: mark.map(|m| m.1.clone()),
         targets,
     }
 }
@@ -123,7 +131,10 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
 /// does not add a reviewer that `old` lacks (a self-ack is upgraded by a review, a review is never
 /// downgraded by a self-ack).
 fn same_review(old: &LockEntry, fresh: &LockEntry) -> bool {
-    fresh.reviewer.is_none() || (old.reviewer == fresh.reviewer && old.reviewed == fresh.reviewed)
+    fresh.reviewer.is_none()
+        || (old.reviewer == fresh.reviewer
+            && old.reviewed == fresh.reviewed
+            && old.verdict == fresh.verdict)
 }
 
 fn same_facets(a: &LockEntry, b: &LockEntry) -> bool {

@@ -10,8 +10,8 @@
 use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 
-use crate::ack::{AckData, ack_grants};
-use crate::agent_review::AgentReview;
+use crate::ack::{AckData, ack_grants_with};
+use crate::agent_review::{AgentReview, Judged};
 use crate::workspace::locate_root;
 use gob_cli::Presence;
 
@@ -28,6 +28,9 @@ pub struct Approve {
     reason: Option<String>,
     reviewer_agent: Option<String>,
     reviewed_digest: Option<String>,
+    review: bool,
+    reviewer: Option<String>,
+    verdict: Option<std::path::PathBuf>,
 }
 
 /// `Approve` flags.
@@ -59,6 +62,24 @@ struct ApproveArgs {
         help = "The digest `grimble approve grants --dry-run` printed for the grants the reviewer agent read"
     )]
     reviewed_digest: Option<String>,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    #[arg(
+        long,
+        help = "Have the [review] runner of the base ref's frob.toml review the grants; a row is written only on an approving verdict"
+    )]
+    review: bool,
+    #[arg(
+        long,
+        value_name = "NAME",
+        help = "The listed reviewer the verdict is from (default: [review] reviewer)"
+    )]
+    reviewer: Option<String>,
+    #[arg(
+        long,
+        value_name = "FILE",
+        help = "A verdict document from an external reviewer, judged like the runner's"
+    )]
+    verdict: Option<std::path::PathBuf>,
 }
 
 impl Command for Approve {
@@ -75,6 +96,9 @@ impl Command for Approve {
             reason: a.reason,
             reviewer_agent: a.reviewer_agent,
             reviewed_digest: a.reviewed_digest,
+            review: a.review,
+            reviewer: a.reviewer,
+            verdict: a.verdict,
         })
     }
 
@@ -92,10 +116,16 @@ impl Command for Approve {
             name: name.clone(),
             digest: self.reviewed_digest.clone(),
         });
-        let data = ack_grants(
+        let judged = (self.review || self.verdict.is_some()).then(|| Judged {
+            review: self.review,
+            reviewer: self.reviewer.clone(),
+            verdict_file: self.verdict.clone(),
+        });
+        let data = ack_grants_with(
             &root,
             &Presence::detect(),
             agent.as_ref(),
+            judged.as_ref(),
             reason,
             &ctx.clock.now().precise(),
             ctx.dry_run,

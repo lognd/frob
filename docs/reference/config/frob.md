@@ -486,6 +486,20 @@ Materialized: yes.
 | `tag` | `String` | `"v{version}"` | yes | Tag name pattern of a release: `{version}` is required, `{product}` is replaced by each product name (one tag per product). |
 | `version_docs` | `Vec<String>` | `["README.md"]` | no | Docs REL004 checks for stale product version literals and `frob release cut` rewrites: files or directories (every `.md` under them) relative to the repository root. A literal marked `<!-- version: current -->` follows the release; `<!-- version: past -->` is left alone. |
 
+## `[review]`
+
+Independent review (`[review]`): who reviews and how the runner is launched. Only the committed file at the base ref counts, never the branch's own.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `max_output_bytes` | `u64` | `262144` | no | Output cap in bytes for one review; more output kills the runner and counts as no verdict. |
+| `require_verdict` | `bool` | `false` | no | When true, a row with a reviewer and no stored verdict does not meet the `review` tier (the default flips to true in a later slice). |
+| `reviewer` | `String` | `""` | no | The reviewer name recorded as `agent:NAME`; it must also be listed in `[evidence] reviewer_agents`. Empty means no reviewer. |
+| `runner` | `Vec<String>` | `[]` | no | The program and arguments `frob ack --review` launches (no shell): the rendered packet arrives on stdin, one JSON verdict must be the only stdout, and `FROB_REVIEW_CHECKOUT` names a read-only export of the subject. Empty means no runner: `E-REVIEW-NO-RUNNER`. |
+| `timeout_secs` | `u64` | `300` | no | Wall-clock limit in seconds for one review; the runner's process tree is killed past it. |
+
 ## `[sync]`
 
 Settings of the freshness probe behind `frob refresh` (`distributed-tickets.md` section 5).

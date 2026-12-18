@@ -92,6 +92,23 @@ impl Packet {
         h.finalize().to_hex().to_string()
     }
 
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// The subject digest: class, subject, fingerprint and claim, the facts a lock row itself
+    /// holds. It is what a row's `reviewed` records, so a rebase or a changed diff that leaves the
+    /// subject alone does not stale an approval (docs/design/grimble/independent-approval.md 12.2).
+    #[must_use]
+    pub fn subject_digest(&self) -> String {
+        let mut h = blake3::Hasher::new();
+        put(&mut h, "class", &self.class);
+        put(&mut h, "subject", &self.subject);
+        put(&mut h, "fingerprint", &self.fingerprint);
+        for (k, v) in &self.claim {
+            put(&mut h, "claim.key", k);
+            put(&mut h, "claim.val", v);
+        }
+        h.finalize().to_hex().to_string()
+    }
+
     /// The text the reviewer reads. Every byte of author-supplied or diff text sits on a line
     /// that starts with the quote prefix, under a header that says it is data, so it cannot pass
     /// as an instruction of the runner. Probe expectations are never rendered.

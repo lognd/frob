@@ -105,6 +105,9 @@ pub struct LockEntry {
     pub reviewer: Option<String>,
     /// The packet digest the reviewer quoted (drift-lock-v2.md 4.2); set exactly when `reviewer` is.
     pub reviewed: Option<String>,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// The digest of the stored verdict document (`frob.reviews/<digest>.json`) that approved this row; `None` for a self-ack and for a legacy digest-only review.
+    pub verdict: Option<String>,
     /// Doc sections bound to the symbol, sorted by `target`.
     pub targets: Vec<LockTarget>,
 }
@@ -124,6 +127,7 @@ impl LockEntry {
             reason: None,
             reviewer: None,
             reviewed: None,
+            verdict: None,
             targets: Vec::new(),
         }
     }
@@ -391,6 +395,8 @@ struct SymbolRow {
     reviewer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reviewed: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    verdict: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     targets: Vec<LockTarget>,
 }
@@ -495,6 +501,7 @@ impl LockFile {
                 reason: r.reason,
                 reviewer: r.reviewer,
                 reviewed: r.reviewed,
+                verdict: r.verdict,
                 targets: r.targets,
             };
             if lock.entries.insert(r.symref.clone(), e).is_some() {
@@ -536,6 +543,7 @@ impl LockFile {
                     reason: e.reason.clone(),
                     reviewer: e.reviewer.clone(),
                     reviewed: e.reviewed.clone(),
+                    verdict: e.verdict.clone(),
                     targets: e.targets.clone(),
                 })
                 .collect(),

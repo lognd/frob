@@ -62,6 +62,8 @@ pub struct Policy {
     tiers: Vec<(&'static str, DriftTier)>,
     /// `[evidence] reviewer_agents` as committed at the base ref (empty when it cannot be read).
     pub reviewer_agents: Vec<String>,
+    /// `[review]` as committed at the base ref (the default, no runner, when it cannot be read).
+    pub review: gob_review::ReviewConfig,
     /// Tier downgrades the working tree asked for and that were ignored.
     pub downgrades: Vec<Downgrade>,
     /// The ref the base side was read from; `None` when none resolved (built-in tiers apply).
@@ -124,7 +126,7 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
     let resolved =
         gob_review::read_base(root, &base_name, base_ref.is_some()).map_err(AckError::Config)?;
     let mut base_set: Vec<&'static str> = Vec::new();
-    let (base_cfg, reviewer_agents, used) = if let Some(base) = resolved {
+    let (base_cfg, reviewer_agents, review, used) = if let Some(base) = resolved {
         let (name, blob) = (base.git_ref, base.text.unwrap_or_default());
         if let Ok(d) = ConfigDocument::parse(&blob, Path::new("frob.toml")) {
             base_set = gob_config::DRIFT_CLASSES
@@ -136,10 +138,20 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
             tracing::warn!(%e, base = %name, "base ref `[drift.*]` invalid; built-in tiers apply");
             DriftConfig::default()
         });
-        (cfg, gob_review::reviewers_in(&blob), Some(name))
+        (
+            cfg,
+            gob_review::reviewers_in(&blob),
+            gob_review::review_in(&blob),
+            Some(name),
+        )
     } else {
         tracing::warn!(base = %base_name, "no base ref resolved; built-in drift tiers and no reviewers apply");
-        (DriftConfig::default(), Vec::new(), None)
+        (
+            DriftConfig::default(),
+            Vec::new(),
+            gob_review::ReviewConfig::default(),
+            None,
+        )
     };
     let mut tiers = Vec::new();
     let mut downgrades = Vec::new();
@@ -174,6 +186,7 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
     Ok(Policy {
         tiers,
         reviewer_agents,
+        review,
         downgrades,
         base_ref: used,
         configured,

@@ -42,6 +42,28 @@ pub struct EvidenceTable {
     pub report_fields: std::collections::BTreeMap<String, String>,
 }
 
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+/// Independent review (`[review]`): who reviews and how the runner is launched. Only the committed file at the base ref counts, never the branch's own.
+#[derive(Debug, Clone, ConfigTable)]
+#[config(table = "review")]
+pub struct ReviewTable {
+    /// The reviewer name recorded as `agent:NAME`; it must also be listed in `[evidence] reviewer_agents`. Empty means no reviewer.
+    #[config(default = String::new())]
+    pub reviewer: String,
+    /// The program and arguments `frob ack --review` launches (no shell): the rendered packet arrives on stdin, one JSON verdict must be the only stdout, and `FROB_REVIEW_CHECKOUT` names a read-only export of the subject. Empty means no runner: `E-REVIEW-NO-RUNNER`.
+    #[config(default = Vec::<String>::new())]
+    pub runner: Vec<String>,
+    /// Wall-clock limit in seconds for one review; the runner's process tree is killed past it.
+    #[config(default = 300)]
+    pub timeout_secs: u64,
+    /// Output cap in bytes for one review; more output kills the runner and counts as no verdict.
+    #[config(default = 262_144)]
+    pub max_output_bytes: u64,
+    /// When true, a row with a reviewer and no stored verdict does not meet the `review` tier (the default flips to true in a later slice).
+    #[config(default = false)]
+    pub require_verdict: bool,
+}
+
 // frob:ticket 01M44YQWY2SWCH7PS9F9W0WEA9
 /// The `dotnet` evidence provider (`[evidence.dotnet]`).
 #[derive(Debug, Clone, ConfigTable)]

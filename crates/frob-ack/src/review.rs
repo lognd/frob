@@ -13,8 +13,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use gob_lock::{CurrentSymbol, LockEntry, Packet, ReviewCheck};
+use gob_lock::{CurrentSymbol, LockEntry, Packet, ReviewCheck, ReviewRefusal};
 
+use crate::ack::AckOptions;
 use crate::error::AckError;
 use crate::tier::{Policy, class_of};
 
@@ -152,11 +153,62 @@ pub fn authorize(
         noun: "review packet",
         extra_stock: &[],
     };
-    gob_lock::authorize(&check, || gob_review::authors_of(root, files)).map_err(|r| {
-        AckError::Tier {
-            code: r.code,
-            message: r.message,
-            remedy: r.remedy,
-        }
-    })
+    gob_lock::authorize(&check, || gob_review::authors_of(root, files)).map_err(refused)
+}
+
+fn refused(r: ReviewRefusal) -> AckError {
+    AckError::Tier {
+        code: r.code,
+        message: r.message,
+        remedy: r.remedy,
+    }
+}
+
+/// The reviewer name to record for `opts`: `--reviewer`, else the base ref's `[review] reviewer`.
+#[must_use]
+pub fn reviewer_name(policy: &Policy, opts: &AckOptions) -> Option<String> {
+    opts.reviewer
+        .clone()
+        .or_else(|| policy.review.reviewer.clone())
+}
+
+/// Judge `packets` (keyed by anchor) through the one review path of [`gob_review`] and recheck that
+/// no subject moved meanwhile (`fresh` recomputes every subject digest now). Nothing is written;
+/// the caller records the returned marks and documents.
+///
+/// # Errors
+///
+/// The `E-REVIEW-*` refusals of [`gob_review::review_packets`] and `E-REVIEW-STALE`.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+pub fn run_reviews(
+    root: &Path,
+    policy: &Policy,
+    opts: &AckOptions,
+    packets: &BTreeMap<String, Packet>,
+    files: &BTreeSet<String>,
+    reason: Option<&str>,
+    fresh: &dyn Fn() -> Result<BTreeMap<String, String>, AckError>,
+) -> Result<gob_review::Reviewed, AckError> {
+    if opts.reviewer_agent.is_some() || opts.reviewed_digest.is_some() {
+        return Err(refused(ReviewRefusal::new(
+            "E-REVIEW-DIGEST",
+            "--review/--verdict do not combine with --reviewer-agent/--reviewed-digest",
+            "use one review path",
+        )));
+    }
+    let req = gob_review::Request {
+        root,
+        cfg: &policy.review,
+        name: reviewer_name(policy, opts),
+        listed: &policy.reviewer_agents,
+        base_ref: policy.base_ref.as_deref(),
+        review: opts.review,
+        verdict_file: opts.verdict_file.as_deref(),
+        reason,
+        files,
+        extra_stock: &[],
+    };
+    let done = gob_review::review_packets(&req, packets).map_err(refused)?;
+    gob_review::recheck(packets, &fresh()?).map_err(refused)?;
+    Ok(done)
 }

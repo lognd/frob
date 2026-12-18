@@ -110,3 +110,72 @@ pub fn reviewers_at_base(root: &Path) -> Reviewers {
     tracing::warn!("no base ref resolved; no reviewer agent is listed");
     Reviewers::default()
 }
+
+/// `[review]` of the base ref's `frob.toml`: who reviews and how the runner is launched.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewConfig {
+    /// The reviewer name the runner's verdicts are recorded under (`agent:NAME`).
+    pub reviewer: Option<String>,
+    /// The argv launched (no shell); empty when no runner is configured.
+    pub runner: Vec<String>,
+    /// Wall-clock limit for one review.
+    pub timeout_secs: u64,
+    /// Output cap for one review.
+    pub max_output_bytes: usize,
+    /// Whether a row with a reviewer and no stored verdict fails the `review` tier (read by A3a-3).
+    pub require_verdict: bool,
+}
+
+impl Default for ReviewConfig {
+    fn default() -> Self {
+        Self {
+            reviewer: None,
+            runner: Vec::new(),
+            timeout_secs: 300,
+            max_output_bytes: 262_144,
+            require_verdict: false,
+        }
+    }
+}
+
+/// `[review]` of a `frob.toml` text; anything malformed leaves the default (no runner).
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+#[must_use]
+pub fn review_in(text: &str) -> ReviewConfig {
+    let mut c = ReviewConfig::default();
+    let Some(t) = text
+        .parse::<toml::Table>()
+        .ok()
+        .and_then(|t| t.get("review").and_then(toml::Value::as_table).cloned())
+    else {
+        return c;
+    };
+    c.reviewer = t
+        .get("reviewer")
+        .and_then(|v| v.as_str())
+        .map(str::to_owned);
+    c.runner = string_list(text, "review", "runner").unwrap_or_default();
+    if let Some(n) = t.get("timeout_secs").and_then(toml::Value::as_integer) {
+        c.timeout_secs = u64::try_from(n).unwrap_or(c.timeout_secs);
+    }
+    if let Some(n) = t.get("max_output_bytes").and_then(toml::Value::as_integer) {
+        c.max_output_bytes = usize::try_from(n).unwrap_or(c.max_output_bytes);
+    }
+    c.require_verdict = t
+        .get("require_verdict")
+        .and_then(toml::Value::as_bool)
+        .unwrap_or(false);
+    c
+}
+
+/// `[review]` at the base ref of the repository at `root` (the default, no runner, when no base resolves).
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+#[must_use]
+pub fn review_at_base(root: &Path) -> ReviewConfig {
+    let head = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
+    match read_base(root, &base_name(&head, None), false) {
+        Ok(Some(base)) => base.text.as_deref().map(review_in).unwrap_or_default(),
+        _ => ReviewConfig::default(),
+    }
+}

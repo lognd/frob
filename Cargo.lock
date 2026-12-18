@@ -3180,8 +3180,11 @@ dependencies = [
 name = "gob-review"
 version = "0.533.8"
 dependencies = [
+ "blake3",
  "gob-git",
  "gob-lock",
+ "serde_json",
+ "tar",
  "tempfile",
  "toml",
  "tracing",

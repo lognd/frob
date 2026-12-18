@@ -245,3 +245,24 @@ fn scripted_reviewer_sees_the_rendered_packet_and_returns_its_script() {
     let v = Verdict::from_json(&out).unwrap();
     assert_eq!(judge(&p, &v, &read), Judged::Approved);
 }
+
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+// frob:tests crates/gob-lock/src/review.rs::subject_digest
+#[test]
+fn the_subject_digest_follows_class_subject_fingerprint_and_claim_only() {
+    let p = packet("because a");
+    let same = Packet {
+        diff: "something else".into(),
+        derived: BTreeMap::new(),
+        history: vec![],
+        ..p.clone()
+    };
+    assert_eq!(p.subject_digest(), same.subject_digest());
+    assert_ne!(p.digest(), same.digest());
+    assert_ne!(p.subject_digest(), packet("because b").subject_digest());
+    let moved = Packet {
+        fingerprint: "fp2".into(),
+        ..p.clone()
+    };
+    assert_ne!(p.subject_digest(), moved.subject_digest());
+}

@@ -60,8 +60,11 @@ Flags a verb declares itself:
 | `ack` | `--rename <OLD NEW>` | Carry the lock entry of a vanished identity to the one that holds its Body now |
 | `approve` | `--dry-run` | Report what would change without changing it |
 | `approve` | `--reason <TEXT>` | Why the grants are approved (required) |
+| `approve` | `--review` | Have the [review] runner of the base ref's frob.toml review the grants; a row is written only on an approving verdict |
 | `approve` | `--reviewed-digest <HEX>` | The digest `grimble approve grants --dry-run` printed for the grants the reviewer agent read |
+| `approve` | `--reviewer <NAME>` | The listed reviewer the verdict is from (default: [review] reviewer) |
 | `approve` | `--reviewer-agent <NAME>` | Approve as this reviewer agent: it must be listed under [evidence] reviewer_agents, must not be an author of the grants, and quotes --reviewed-digest |
+| `approve` | `--verdict <FILE>` | A verdict document from an external reviewer, judged like the runner's |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket handle that owns paying it down |
 | `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |

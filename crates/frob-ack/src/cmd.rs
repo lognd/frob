@@ -70,6 +70,9 @@ pub struct Ack {
     reason: Option<String>,
     reviewer_agent: Option<String>,
     reviewed_digest: Option<String>,
+    review: bool,
+    reviewer: Option<String>,
+    verdict: Option<PathBuf>,
     base_ref: Option<String>,
 }
 
@@ -103,6 +106,24 @@ struct AckArgs {
         help = "The review packet digest the reviewer read (printed by --dry-run)"
     )]
     reviewed_digest: Option<String>,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    #[arg(
+        long,
+        help = "Have the [review] runner of the base ref's frob.toml review it; a row is written only on an approving verdict"
+    )]
+    review: bool,
+    #[arg(
+        long,
+        value_name = "NAME",
+        help = "The listed reviewer the verdict is from (default: [review] reviewer)"
+    )]
+    reviewer: Option<String>,
+    #[arg(
+        long,
+        value_name = "FILE",
+        help = "A verdict document from an external reviewer, judged like the runner's"
+    )]
+    verdict: Option<PathBuf>,
     #[arg(
         long,
         value_name = "REF",
@@ -126,6 +147,9 @@ impl Command for Ack {
             reason: a.reason,
             reviewer_agent: a.reviewer_agent,
             reviewed_digest: a.reviewed_digest,
+            review: a.review,
+            reviewer: a.reviewer,
+            verdict: a.verdict,
             base_ref: a.base_ref,
         })
     }
@@ -135,6 +159,9 @@ impl Command for Ack {
         let opts = AckOptions {
             reviewer_agent: self.reviewer_agent.clone(),
             reviewed_digest: self.reviewed_digest.clone(),
+            review: self.review,
+            reviewer: self.reviewer.clone(),
+            verdict_file: self.verdict.clone(),
             base_ref: self.base_ref.clone(),
             enforce: false,
         };

@@ -35,6 +35,7 @@ fn opts(agent: Option<&str>, digest: Option<&str>) -> AckOptions {
         reviewed_digest: digest.map(str::to_owned),
         base_ref: None,
         enforce: true,
+        ..AckOptions::default()
     }
 }
 
@@ -229,4 +230,78 @@ fn frob_ack_refuses_the_shared_review_cases_with_the_codes_grimble_uses() {
         codes,
         ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON", "E-REVIEW-DIGEST"]
     );
+}
+
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+// frob:tests crates/frob-ack/src/review.rs::run_reviews
+#[test]
+fn a_verdict_file_is_judged_stored_beside_the_lock_and_a_bad_one_writes_nothing() {
+    let fx = fixture(Some(LISTED));
+    let plan = plan_ack_with(
+        fx.root(),
+        &[TOPIC.to_owned()],
+        false,
+        Some(REASON),
+        now(),
+        &AckOptions {
+            enforce: false,
+            ..opts(None, None)
+        },
+    )
+    .unwrap();
+    let packet = plan.packet.expect("a packet to review");
+    let d = packet
+        .lines()
+        .find_map(|l| l.strip_prefix("digest: "))
+        .expect("digest line")
+        .to_owned();
+    let answers = [
+        ("q1_addressed", "no"),
+        ("q2_cheaper_fix", "no"),
+        ("symbol.reason_describes_diff", "yes"),
+        ("symbol.dependents_covered", "yes"),
+    ]
+    .map(|(q, a)| {
+            format!(
+                r#"{{"question":"{q}","reply":"{a}","cite":{{"file":"{TOPIC}","line":3,"text":"run frob check"}}}}"#
+            )
+        })
+        .join(",");
+    let doc = |digest: &str| {
+        format!(
+            r#"{{"packet":"{digest}","restated":"acks the first tutorial topic","decision":"approved","answers":[{answers}],"probes":{{}},"reasons":"read it"}}"#
+        )
+    };
+    let file = fx.root().join("verdict.json");
+    let review = |f: &std::path::Path| AckOptions {
+        verdict_file: Some(f.to_path_buf()),
+        reviewer: Some("independent-reviewer".into()),
+        ..opts(None, None)
+    };
+    let none = run_ack(
+        &fx,
+        &AckOptions {
+            review: true,
+            reviewer: Some("independent-reviewer".into()),
+            ..opts(None, None)
+        },
+    )
+    .unwrap_err();
+    assert_eq!(code(&none), "E-REVIEW-NO-RUNNER");
+    std::fs::write(&file, doc("0000")).unwrap();
+    let e = run_ack(&fx, &review(&file)).unwrap_err();
+    assert_eq!(code(&e), "E-REVIEW-VERDICT-VOID");
+    assert!(!fx.root().join("frob.lock").exists(), "nothing was written");
+    std::fs::write(&file, doc(&d)).unwrap();
+    let out = run_ack(&fx, &review(&file)).unwrap();
+    assert_eq!(out.reviewer.as_deref(), Some("agent:independent-reviewer"));
+    let lock = LockFile::load(&fx.root().join("frob.lock")).unwrap();
+    let row = &lock.entries[TOPIC];
+    let v = row
+        .verdict
+        .clone()
+        .expect("the row carries the verdict digest");
+    assert!(row.reviewed.is_some());
+    let stored = std::fs::read_to_string(fx.root().join(gob_review::verdict_path(&v))).unwrap();
+    assert_eq!(gob_review::verdict_digest(&stored), v);
 }

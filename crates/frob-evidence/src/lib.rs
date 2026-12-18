@@ -41,7 +41,8 @@ pub mod verbs;
 pub mod workspace;
 
 pub use config::{
-    CoverageConfig, CoverageThreshold, DotnetTable, EvidenceTable, TestsTable, UnityTable,
+    CoverageConfig, CoverageThreshold, DotnetTable, EvidenceTable, ReviewTable, TestsTable,
+    UnityTable,
 };
 pub use done::DoneGuard;
 pub use error::{EvidenceError, Result};

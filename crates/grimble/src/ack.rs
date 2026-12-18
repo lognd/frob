@@ -20,7 +20,7 @@ use grimble_bind::grant_ack;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::agent_review::{AgentReview, authorize_agent, target_digest};
+use crate::agent_review::{AgentReview, Judged, authorize_agent, judge_grants, target_digest};
 use crate::presence::authorize;
 use crate::workspace::{check_error, locate_root};
 use gob_cli::Presence;
@@ -115,6 +115,7 @@ fn write_lock(
     root: &Path,
     name: &str,
     bytes: Vec<u8>,
+    extra: &[(String, Vec<u8>)],
     message: &str,
 ) -> Result<(Option<String>, Option<String>), CliError> {
     match Repo::discover(root) {
@@ -133,13 +134,15 @@ fn write_lock(
                     )
                 })?;
             let rel = RelPath::new(name.to_owned()).map_err(CliError::internal)?;
+            let mut files = vec![(rel, Some(bytes))];
+            for (n, b) in extra {
+                files.push((
+                    RelPath::new(n.clone()).map_err(CliError::internal)?,
+                    Some(b.clone()),
+                ));
+            }
             let done = repo
-                .commit_paths(
-                    &branch,
-                    &[(rel, Some(bytes))],
-                    message,
-                    &CommitOptions::default(),
-                )
+                .commit_paths(&branch, &files, message, &CommitOptions::default())
                 .map_err(git_write_error)?;
             tracing::info!(%branch, commit = %done.oid, file = name, "ack committed");
             Ok((Some(done.oid.to_string()), Some(branch)))
@@ -148,6 +151,9 @@ fn write_lock(
             tracing::warn!(%err, file = name, "not a git repository; written but not committed");
             let path = root.join(name);
             gob_fs::write_atomic(&path, &bytes).map_err(CliError::internal)?;
+            for (n, b) in extra {
+                gob_fs::write_atomic(&root.join(n), b).map_err(CliError::internal)?;
+            }
             Ok((None, None))
         }
     }
@@ -172,11 +178,30 @@ pub fn ack_grants(
     at: &str,
     dry_run: bool,
 ) -> Result<AckData, CliError> {
+    ack_grants_with(root, presence, agent, None, reason, at, dry_run)
+}
+
+/// [`ack_grants`] with the runner-judged path (`--review`, `--reviewer`, `--verdict`): the same
+/// approval, a row only when [`judge_grants`] approves, and the verdict stored beside the ledger.
+///
+/// # Errors
+///
+/// As [`ack_grants`], and an `E-REVIEW-*` refusal from the judged path.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+pub fn ack_grants_with(
+    root: &Path,
+    presence: &Presence,
+    agent: Option<&AgentReview>,
+    judged: Option<&Judged>,
+    reason: &str,
+    at: &str,
+    dry_run: bool,
+) -> Result<AckData, CliError> {
     let identity = Repo::discover(root)
         .ok()
         .and_then(|r| r.config_user())
         .map(|(_, email)| email);
-    let person = if dry_run || agent.is_some() {
+    let person = if dry_run || agent.is_some() || judged.is_some() {
         None
     } else {
         Some(authorize(
@@ -192,22 +217,68 @@ pub fn ack_grants(
     } else {
         target_digest(root, pending)?
     };
-    let who = match (person, agent) {
-        (Some(p), _) => p,
-        (None, _) if dry_run => "dry-run".to_owned(),
-        (None, Some(a)) => authorize_agent(root, a, reason, pending, &digest)?,
-        (None, None) => return Err(CliError::internal("no approver was resolved")),
+    let mut granted = None;
+    let who = match (person, agent, judged) {
+        (Some(p), _, _) => p,
+        (None, _, _) if dry_run => "dry-run".to_owned(),
+        (None, Some(_), Some(_)) => {
+            return Err(CliError::Usage(
+                "--review/--verdict do not combine with --reviewer-agent".to_owned(),
+            ));
+        }
+        (None, None, Some(j)) if pending.is_empty() => {
+            return Err(CliError::Usage(format!(
+                "nothing is pending, so {} has nothing to review",
+                if j.review { "--review" } else { "--verdict" }
+            )));
+        }
+        (None, None, Some(j)) => {
+            let fresh = || {
+                let b = bind_root(root)?;
+                let d = if b.grants.pending.is_empty() {
+                    String::new()
+                } else {
+                    target_digest(root, &b.grants.pending)?
+                };
+                Ok((b.grants.pending, d))
+            };
+            let g = judge_grants(root, j, reason, pending, &digest, &fresh)?;
+            let who = g.who.clone();
+            granted = Some(g);
+            who
+        }
+        (None, Some(a), None) => authorize_agent(root, a, reason, pending, &digest)?,
+        (None, None, None) => return Err(CliError::internal("no approver was resolved")),
     };
-    let reviewer_agent = agent.filter(|_| !dry_run).map(|a| a.name.clone());
-    let reviewed = if reviewer_agent.is_some() {
-        digest.as_str()
-    } else {
-        ""
+    let reviewer_agent = agent
+        .map(|a| a.name.clone())
+        .or_else(|| {
+            granted
+                .as_ref()
+                .map(|g| g.who.trim_start_matches(gob_lock::AGENT_PREFIX).to_owned())
+        })
+        .filter(|_| !dry_run);
+    let (reviewed, verdict) = match &granted {
+        Some(g) => (g.reviewed.as_str(), g.verdict.as_str()),
+        None if reviewer_agent.is_some() => (digest.as_str(), ""),
+        None => ("", ""),
     };
     let existing = grant_ack::load(root)
         .map_err(|e| CliError::Usage(e.to_string()))?
         .unwrap_or_default();
-    let next = grant_ack::approve(&binding.grants, &existing, &who, reviewed, reason, at);
+    let next = grant_ack::approve_with(
+        &binding.grants,
+        &existing,
+        &who,
+        (reviewed, verdict),
+        reason,
+        at,
+    );
+    let extra: Vec<(String, Vec<u8>)> = granted
+        .iter()
+        .flat_map(|g| g.docs.iter())
+        .map(|(d, doc)| (gob_review::verdict_path(d), doc.clone().into_bytes()))
+        .collect();
     let grants: Vec<String> = binding
         .grants
         .pending
@@ -239,7 +310,7 @@ pub fn ack_grants(
             None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
         };
         let bytes = grant_ack::render(&next).into_bytes();
-        let (commit, branch) = write_lock(root, grant_ack::LEDGER_FILE, bytes, &message)?;
+        let (commit, branch) = write_lock(root, grant_ack::LEDGER_FILE, bytes, &extra, &message)?;
         data.commit = commit;
         data.branch = branch;
     }
@@ -368,7 +439,7 @@ impl Command for Ack {
                 None => format!("ack: {n} entries"),
             };
             let (commit, branch) =
-                write_lock(&root, &gob_lock::file_name(PRODUCT), bytes, &message)?;
+                write_lock(&root, &gob_lock::file_name(PRODUCT), bytes, &[], &message)?;
             data.commit = commit;
             data.branch = branch;
         }

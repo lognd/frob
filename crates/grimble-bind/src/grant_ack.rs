@@ -69,6 +69,9 @@ pub struct Approval {
     /// The digest of the pending grants and their sources a reviewer agent reviewed; empty for a
     /// person's row. A row whose attester is `agent:NAME` is valid only with a digest.
     pub reviewed_digest: String,
+    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    /// The digest of the stored verdict document (`frob.reviews/<digest>.json`) that approved this row; empty for a person's row and a legacy digest-only review.
+    pub verdict: String,
 }
 
 /// The attester prefix of a reviewer agent's row (`agent:NAME`).
@@ -200,6 +203,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
         reason: text("reason")?,
         at: text("at")?,
         reviewed_digest: text("reviewed_digest").unwrap_or_default(),
+        verdict: text("verdict").unwrap_or_default(),
     })
 }
 
@@ -266,6 +270,9 @@ pub fn render(approvals: &[Approval]) -> String {
             t.insert("at".into(), a.at.clone().into());
             if !a.reviewed_digest.is_empty() {
                 t.insert("reviewed_digest".into(), a.reviewed_digest.clone().into());
+            }
+            if !a.verdict.is_empty() {
+                t.insert("verdict".into(), a.verdict.clone().into());
             }
             toml::Value::Table(t)
         })
@@ -639,6 +646,19 @@ pub fn approve(
     reason: &str,
     at: &str,
 ) -> Vec<Approval> {
+    approve_with(state, ledger, attester, (reviewed_digest, ""), reason, at)
+}
+
+/// [`approve`] recording a stored verdict too: `reviewed` is `(reviewed digest, verdict digest)`.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+pub fn approve_with(
+    state: &GrantState,
+    ledger: &[Approval],
+    attester: &str,
+    reviewed: (&str, &str),
+    reason: &str,
+    at: &str,
+) -> Vec<Approval> {
     let (live, pending) = (&state.live, &state.pending);
     let mut redone: BTreeMap<Identity, usize> = BTreeMap::new();
     for p in pending {
@@ -676,7 +696,8 @@ pub fn approve(
             attester: attester.to_owned(),
             reason: reason.to_owned(),
             at: at.to_owned(),
-            reviewed_digest: reviewed_digest.to_owned(),
+            reviewed_digest: reviewed.0.to_owned(),
+            verdict: reviewed.1.to_owned(),
         };
         if have.insert(row.clone()) {
             out.push(row);
