@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Criterion 3 amended: commit 2800d7c5e8 deliberately reuses the existing UNIT/CLAIM rules (documented in goal_bound.rs and LANGUAGE.md) instead of adding a goal-bound rule page; fixtures are corpus/plan/goal_bound.{grmb,expect}."
+at = "2026-12-18T05:18:38Z"
+actor = "lognd"
+rev = 1
