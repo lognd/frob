@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T03:12:46Z"
-updated = "2026-12-18T03:36:50Z"
+updated = "2026-12-18T04:34:28Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "DUP002 on the generated rule indexes and CAP001 ffi on node/crunk, node/frob and node/grimble are gone; touched crates pass tests and clippy"
-bound = false
+bound = true
 +++
 
 Standalone: CI round 4 lint fixes on experimental run 50212291397
