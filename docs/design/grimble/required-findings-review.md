@@ -1,5 +1,7 @@
 # Required findings: changes awaiting independent review
 
+> **Status:** draft
+
 Ticket 01MA45A8MS3CMK5RSMFZ087QGP. Nothing here was approved by its author; a separate reviewer approves or rejects each row.
 
 ## 1. Pure-dependency vouches (core-effects 1.8.0 to 1.9.0)
