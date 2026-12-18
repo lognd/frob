@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble tutorial: vmodel topic"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["grimble tutorial vmodel teaches artifact satisfies with VMOD001, VMOD002 and VMOD014, every fence run by the tutorial tests"]
+body = "Standalone: tutorial series slice for the built vmodel rules"
+at = "2026-12-18T13:49:46Z"
+actor = "lognd"
+rev = 1
