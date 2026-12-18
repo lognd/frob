@@ -1,0 +1,12 @@
+kind = "create"
+title = "Add WORK family owner row to family_owners ratchet"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["family_owners test passes with a WORK row; full frob-check tests reviewed"]
+body = "Standalone: family_owners ratchet fails: WORK family (grimble-model, work-truth W1-W4) has no OWNERS row"
+at = "2026-12-18T19:01:41Z"
+actor = "lognd"
+rev = 1
