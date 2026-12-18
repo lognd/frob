@@ -1,0 +1,12 @@
+kind = "create"
+title = "Design brief for slices L9 and L12"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["docs/design/grimble/l9-l12.md settles decisions, rules, fixtures, files, build order"]
+body = "Standalone: L9 and L12 had open design points blocking one-builder slices"
+at = "2026-12-18T23:04:24Z"
+actor = "lognd"
+rev = 1
