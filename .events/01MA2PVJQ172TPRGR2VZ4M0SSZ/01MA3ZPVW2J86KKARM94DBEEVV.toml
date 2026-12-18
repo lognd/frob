@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["ack has one code path and one flag set in frob, grimble and crunk", "approve is a shell over the independent-approval reviewer path; accept-review and ack --grants are removed"]
+new = ["approve is a shell over the independent-approval reviewer path; accept-review and ack --grants are removed", "ack has one flag set (--all, --reason; grimble adds --rename) in frob and grimble, and crunk's ack verdict became approve (amended: shipped commit a380f77e80 records that crunk has no ack verb)"]
+moved = [0, 1]
+at = "2026-12-18T07:08:51Z"
+actor = "lognd"
+rev = 1
