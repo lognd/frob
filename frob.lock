@@ -6362,6 +6362,18 @@ acked_at = "2026-12-18T11:49:13.0309718Z"
 reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
 
 [[symbol]]
+identity = "docs/tutorial/grimble/vmodel.md"
+symref = "docs/tutorial/grimble/vmodel.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "73c783510f4807d28b733d9bd7d3134c8456bb7e42f9d0ab6db1318847524f2e"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T14:03:02.5791608Z"
+reason = "Independent review: fences run under the real tool; VMOD001/VMOD002/VMOD014/PLAN005/MDL014 claims match rule pages; unbuilt features correctly disclaimed; embedded mirror identical"
+
+[[symbol]]
 identity = "packaging/pypi/render.py::lockstep_version"
 symref = "packaging/pypi/render.py::lockstep_version"
 sig = "4882fc305e2cdce4b5391f9090800226c872900194707fe8ec46802c0ef89589"
