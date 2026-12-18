@@ -152,6 +152,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/link-staleness-opinion.md](design/grimble/link-staleness-opinion.md) | Link staleness: required `until=` or fingerprint pin (second opinion) | superseded-by links.md | grimble |
 | [design/grimble/links.md](design/grimble/links.md) | Links: edges the call graph cannot see, between tests and targets and between code regions | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
+| [design/grimble/model-caps-review.md](design/grimble/model-caps-review.md) | Review packet: required-unresolved model findings (CI run 50187176611) | draft | grimble |
 | [design/grimble/output-atoms-languages.md](design/grimble/output-atoms-languages.md) | Output atoms: per-language catalogue | draft | grimble |
 | [design/grimble/output-atoms.md](design/grimble/output-atoms.md) | Output atoms: every way a program writes, per language | draft | grimble |
 | [design/grimble/pilot-code-illion.md](design/grimble/pilot-code-illion.md) | Pilot: code-illion, a practice-programming service that never runs a submission on its servers | draft | grimble |
