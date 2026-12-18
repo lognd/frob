@@ -1099,6 +1099,8 @@ fn collect_plan(root: &LoadedRoot, idx: &Index<'_>, out: &mut Model) {
             .clauses
             .iter()
             .chain(node.waypoints.iter().flat_map(|w| w.clauses.iter()))
+            // frob:ticket 01MA5B1N5CF8BEX7Y01W22CQZ0
+            .chain(node.ambient_clauses.iter())
             .filter_map(|c| bindable(c, &file))
             .collect();
         out.plan.push(PlanEntity {

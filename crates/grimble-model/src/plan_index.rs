@@ -118,6 +118,9 @@ pub struct PlanNode {
     pub system: Option<String>,
     /// The `realization` and `verified_by` clauses, in written order.
     pub clauses: Vec<PlanClause>,
+    // frob:ticket 01MA5B1N5CF8BEX7Y01W22CQZ0
+    /// System, scenario: the `verified_by` clauses of its `on_fault` body, anchored `{anchor}/on_fault/verified_by[n]`.
+    pub ambient_clauses: Vec<PlanClause>,
     /// The `verified_by planned SEL;` rows: named before the test exists, so they are evidence of nothing and absent from `clauses` (MDL035 reads them).
     pub planned_rows: Vec<PlanClause>,
     /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
@@ -374,6 +377,16 @@ impl PlanNode {
         let (out, planned) = plan_clauses(&self.anchor, clauses);
         self.planned_rows = planned;
         self.clauses = out;
+        // frob:ticket 01MA5B1N5CF8BEX7Y01W22CQZ0
+        let ambient: Vec<crate::plan::PClause> = clauses
+            .iter()
+            .filter_map(|c| match &c.kind {
+                PClauseKind::Ambient(a) => Some(a.clauses.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        self.ambient_clauses = plan_clauses(&format!("{}/on_fault", self.anchor), &ambient).0;
     }
 }
 

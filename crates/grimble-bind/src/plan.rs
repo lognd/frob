@@ -997,8 +997,12 @@ fn boundary_site<'m>(model: &'m Model, anchor: &str) -> Option<(&'m str, (usize,
 /// PLAN005 because the clause does not count.
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
 // frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
+// frob:ticket 01MA5B1N5CF8BEX7Y01W22CQZ0
 fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
-    cited_not_evidence(cx, Cx::evidence(n))
+    // an `on_fault` body's `verified_by` is evidence too (slice 7b): a handler cited there is VMOD014
+    let mut anchors = Cx::evidence(n);
+    anchors.extend(n.ambient_clauses.iter().map(|c| c.anchor.as_str()));
+    cited_not_evidence(cx, anchors)
         .into_iter()
         .map(|(a, units)| {
             Ob::new(

@@ -135,3 +135,33 @@ fn a_boundary_citing_nothing_resolvable_is_never_vmod014_and_never_passes() {
     assert_eq!(count(&b, "VMOD014", "b1"), 0, "{:?}", b.findings);
     assert_eq!(count(&b, "PLAN005", "b1"), 1, "{:?}", b.findings);
 }
+
+// frob:ticket 01MA5B1N5CF8BEX7Y01W22CQZ0
+/// A system `on_fault` and a scenario override citing `sys` and `over` as their evidence.
+fn bind_on_fault(sys: &str, over: &str, files: &[(&str, &str)]) -> Binding {
+    let src = format!(
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  on_fault propagate {{ verified_by \"{sys}\"; }}\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> end ok;\n    verified_by \"tests/t.rs::it_works\";\n    on_fault terminate {{ verified_by \"{over}\"; }}\n  }}\n}}\n"
+    );
+    bind_src(src, files)
+}
+
+const GOOD: (&str, &str) = (
+    "tests/t.rs",
+    "#[test]\nfn it_works() {\n    assert!(true);\n}\n",
+);
+
+// frob:tests crates/grimble-bind/src/plan.rs::not_evidence_obs
+#[test]
+fn a_handler_cited_in_an_on_fault_body_is_vmod014() {
+    let b = bind_on_fault("src/lib.rs::run", "src/lib.rs::run", &[LIB, GOOD]);
+    assert_eq!(count(&b, "VMOD014", "system/s"), 1, "{:?}", b.findings);
+    assert_eq!(count(&b, "VMOD014", "scenario/s.sc"), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::not_evidence_obs
+#[test]
+fn a_test_cited_in_an_on_fault_body_is_clean() {
+    let b = bind_on_fault("tests/t.rs::it_works", "tests/t.rs::it_works", &[LIB, GOOD]);
+    assert_eq!(count(&b, "VMOD014", "system/s"), 0, "{:?}", b.findings);
+    assert_eq!(count(&b, "VMOD014", "scenario/s.sc"), 0, "{:?}", b.findings);
+}
