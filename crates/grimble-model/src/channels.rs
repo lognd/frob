@@ -121,7 +121,7 @@ mod tests {
         assert!(t.channels("service").is_none());
     }
 
-    // frob:tests crates/grimble-model/src/channels.rs::ChannelTable::load
+    // frob:tests crates/grimble-model/src/channels.rs::ChannelTable.load
     #[test]
     fn a_pack_fragment_adds_a_row_and_extends_one() {
         let t = ChannelTable::load(
@@ -136,7 +136,7 @@ mod tests {
         assert_eq!(t.channels("human").unwrap(), ["ui", "cli", "api", "voice"]);
     }
 
-    // frob:tests crates/grimble-model/src/channels.rs::ChannelTable::load
+    // frob:tests crates/grimble-model/src/channels.rs::ChannelTable.load
     #[test]
     fn a_duplicate_class_in_the_core_is_an_error() {
         let two = "[[class]]\nname=\"a\"\nchannels=[]\n[[class]]\nname=\"a\"\nchannels=[]\n";
@@ -144,5 +144,16 @@ mod tests {
             ChannelTable::load(two, &[]),
             Err(ChannelError::Duplicate(_))
         ));
+    }
+
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+    // frob:tests crates/grimble-model/src/channels.rs::ChannelTable.classes
+    #[test]
+    fn classes_lists_every_row() {
+        let t = ChannelTable::load(CORE, &[]).unwrap();
+        let c = t.classes();
+        for k in ["human", "external", "device", "timer"] {
+            assert!(c.contains(&k), "{k}");
+        }
     }
 }

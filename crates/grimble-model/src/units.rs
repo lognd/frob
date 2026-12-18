@@ -962,6 +962,7 @@ mod tests {
         .unwrap()
     }
 
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
     #[test]
     fn exact_comparison_without_floats() {
         use Ordering::*;
@@ -969,11 +970,23 @@ mod tests {
         assert_eq!(q("1000", "ms").compare(&q("1", "s")), Some(Equal));
         assert_eq!(q("0.1", "s").compare(&q("100", "ms")), Some(Equal));
         assert_eq!(q("2", "s").compare(&q("1", "KiB")), None);
+    }
+
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+    #[test]
+    fn rates_times_durations_are_counts() {
+        use Ordering::*;
         let rate = q("100", "req/s");
         let got = rate.checked_mul(&q("30", "s")).unwrap();
         assert_eq!(got.value, r(3000, 1));
         assert_eq!(got.dim, builtin().base_dim("req").unwrap());
         assert_eq!(got.compare(&q("3000", "req")), Some(Equal));
+    }
+
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+    #[test]
+    fn sums_and_quotients_are_exact() {
+        use Ordering::*;
         assert_eq!(
             q("1", "h").checked_add(&q("30", "min")).unwrap().value,
             r(5400, 1)
@@ -1149,6 +1162,7 @@ mod tests {
         assert_eq!(t.lookup("wk").unwrap().dim, t.lookup("s").unwrap().dim);
     }
 
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
     #[test]
     fn metrics_are_data_and_packs_add_rows() {
         let t = builtin();
@@ -1160,12 +1174,22 @@ mod tests {
             assert!(rate.accepts.contains(&t.resolve(u).unwrap().dim), "{u}");
         }
         assert!(!rate.accepts.contains(&t.resolve("s").unwrap().dim));
-        assert!(t.metric("jitter").is_none());
         assert_eq!(t.attr_metric("period").unwrap().name, "age");
+    }
+
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+    #[test]
+    fn a_pack_fragment_adds_a_metric_and_attr_row() {
         let frag = "[[metric]]\nname = \"jitter\"\ndim = \"s\"\n[[attr]]\nkey = \"tick\"\nmetric = \"jitter\"\n";
         let t = UnitTable::load(CORE, &[frag]).unwrap();
         assert_eq!(t.metric("jitter").unwrap().example, "s");
         assert_eq!(t.attr_metric("tick").unwrap().name, "jitter");
+        assert!(builtin().metric("jitter").is_none());
+    }
+
+    // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+    #[test]
+    fn a_duplicate_metric_or_unknown_attr_target_is_refused() {
         let dup = "[[metric]]\nname = \"age\"\ndim = \"s\"\n";
         assert!(matches!(
             UnitTable::load(CORE, &[dup]),

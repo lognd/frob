@@ -46,12 +46,16 @@ fn json(out: &Output) -> Value {
 }
 
 /// What the command wrote to stderr, less the one line the harness provokes by turning the ticket gates off.
+// frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
 fn stderr(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr)
         .lines()
         .filter(|l| !l.contains("ticket gates are disabled"))
-        .map(|l| format!("{l}\n"))
-        .collect()
+        .fold(String::new(), |mut acc, l| {
+            acc.push_str(l);
+            acc.push('\n');
+            acc
+        })
 }
 
 /// The note an alias must print, naming the old and the new spelling.

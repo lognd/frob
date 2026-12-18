@@ -44,20 +44,33 @@ fn the_default_table_is_the_old_hard_coded_rule() {
     }
 }
 
+// frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
 // frob:tests crates/grimble-bind/src/plan/v3.rs::channel_ob
 #[test]
-fn an_actor_channel_clause_replaces_the_class_row() {
+fn a_wider_channel_clause_admits_the_channel() {
     let widened = bind(&model("channel handler;", "handler"));
     assert_eq!(count(&widened, "PLAN007"), 0, "{:?}", widened.findings);
     assert_eq!(count(&widened, "PLAN074"), 0);
+}
+
+// frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+// frob:tests crates/grimble-bind/src/plan/v3.rs::channel_ob
+#[test]
+fn a_narrower_channel_clause_flags_the_dropped_channel() {
     let narrowed = bind(&model("channel cli;", "api"));
     assert_eq!(count(&narrowed, "PLAN074"), 1, "{:?}", narrowed.findings);
     assert_eq!(count(&narrowed, "PLAN007"), 0);
+}
+
+// frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
+// frob:tests crates/grimble-bind/src/plan/v3.rs::channel_ob
+#[test]
+fn a_clause_listing_the_channel_is_clean() {
     let inside = bind(&model("channel cli, api;", "api"));
     assert_eq!(count(&inside, "PLAN074"), 0);
 }
 
-// frob:tests crates/grimble-model/src/channels.rs::ChannelTable::load
+// frob:tests crates/grimble-model/src/channels.rs::ChannelTable.load
 #[test]
 fn a_pack_fragment_extends_a_row_and_adds_one() {
     let core = include_str!("../../../grimble-model/data/channels.toml");
