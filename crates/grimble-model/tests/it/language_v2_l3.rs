@@ -131,14 +131,14 @@ fn plan_respellings_and_unbuilt_plan_forms() {
     }
 }
 
+// frob:ticket 01MA5DR08428SVB225X3K8SCFH
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn bound_fan_out_is_refused_as_not_built() {
+fn bound_fan_out_is_read_not_refused() {
     let src = format!(
         "{HEAD}node b : trusted {{\n  owns \"lib/**\";\n}}\nclaim k {{\n  bound fan_out b <= 5;\n}}\n"
     );
-    let msg = refusals(&src);
-    assert!(msg.contains("not-built") && msg.contains("L11"), "{msg}");
+    assert!(refusals(&src).is_empty(), "{}", refusals(&src));
 }
 
 // frob:ticket 01M7EXWGBSCZVX1GTJYFJDDGRC

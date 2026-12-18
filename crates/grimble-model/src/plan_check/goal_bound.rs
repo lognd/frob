@@ -78,9 +78,9 @@ fn verdicts(
     m: &crate::units::Metric,
     table: &UnitTable,
 ) -> Vec<Verdict> {
-    if crate::keywords::UNBUILT_BOUND_METRICS.contains(&bar.metric.text.as_str()) {
+    if crate::keywords::COUNT_BOUND_METRICS.contains(&bar.metric.text.as_str()) {
         return vec![Verdict::Unresolved(format!(
-            "`bound {}` on goal `{}`: no checker reads `{}` yet (language-v2.md 3.2, slice L11), so the bound is undecided",
+            "`bound {}` on goal `{}`: `{}` counts nodes or flows of the declared graph, and a goal has none, so the bound is undecided",
             bar.metric.text, bar.variant.name.text, bar.metric.text
         ))];
     }

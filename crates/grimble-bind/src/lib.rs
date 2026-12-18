@@ -34,6 +34,7 @@ pub mod ack;
 pub mod anchors;
 pub mod assertions;
 pub mod behaviour;
+pub mod budget;
 pub mod caps;
 pub mod code;
 pub mod directives;
@@ -196,7 +197,10 @@ fn inapplicable_verdicts(
         ("SYS012", caps::sys012_inapplicable(model)),
         ("SYS013", edges::sys013_inapplicable(model, graph)),
         ("SYS014", seam::sys014_inapplicable(model, graph)),
-        ("FLOW008", seam::seam_inapplicable(model)),
+        (
+            "FLOW008",
+            seam::seam_inapplicable(model).filter(|_| !budget::has_claims(model)),
+        ),
         ("FLOW009", seam::seam_inapplicable(model)),
         ("FLOW018", flow_ends::flow018_inapplicable(model)),
         ("FLOW006", crossing::flow006_inapplicable(model)),
@@ -405,6 +409,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     }
     let graph_built = edges::needs_graph(&model)
         || noflow::has_claims(&model)
+        || budget::has_claims(&model)
         || evidence::needs_reach(&model)
         || input.model.component_reach
         || caps::caps_inapplicable(&model).is_none();

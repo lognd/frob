@@ -2472,18 +2472,92 @@ impl<'a> Checker<'a> {
             }
             None => self.unit_metric_unregistered(rec, metric, anchor),
         }
-        if crate::keywords::UNBUILT_BOUND_METRICS.contains(&metric.text.as_str()) {
-            self.not_built(
-                rec.file,
-                metric.span,
-                &format!("`bound {}`", metric.text),
-                "L11",
-                anchor,
-            );
+        if crate::keywords::COUNT_BOUND_METRICS.contains(&metric.text.as_str()) {
+            let v = self.count_bound((metric, target, limit), hit);
+            self.claim_verdict(rec, metric.span, &v, anchor);
             return;
         }
         let v = self.bound_decided(rec, (metric, target, limit), hit);
         self.claim_verdict(rec, metric.span, &v, anchor);
+    }
+
+    // frob:ticket 01MA5DR08428SVB225X3K8SCFH
+    /// The verdict of a count budget (`fan_out`, `fan_in`, `writers`, `units_used`) on the declared
+    /// flows: refuted above the limit, Unresolved when a hole may hide a flow or the target is not
+    /// what the metric counts, else held. `units_used` reads the crossing, so binding decides it.
+    fn count_bound(&self, parts: (&Ident, &RefPath, &Quantity), hit: Option<usize>) -> Verdict {
+        let (metric, target, limit) = parts;
+        let (m, name) = (metric.text.as_str(), target.written());
+        let want = if m == "units_used" {
+            EntityKind::Flow
+        } else {
+            EntityKind::Node
+        };
+        let Some(i) = hit.filter(|i| self.idx.kind(*i) == want) else {
+            return Verdict::Unresolved(format!(
+                "`bound {m} {name}`: `{m}` counts on a {}, and `{name}` is not one, so nothing is measured",
+                if want == EntityKind::Flow {
+                    "flow"
+                } else {
+                    "node"
+                }
+            ));
+        };
+        if !limit.unit.is_empty() {
+            // UNIT002 has already refused the unit; nothing is measured against it
+            return Verdict::Satisfied;
+        }
+        let Some(n) = crate::claim::count_limit(limit) else {
+            return Verdict::Unresolved(format!(
+                "`bound {m} {name}`: the limit `{}` is not a whole count, so it cannot be compared",
+                limit.number
+            ));
+        };
+        if m == "units_used" {
+            return Verdict::Satisfied;
+        }
+        let triples = self.declared_triples();
+        let flows: Vec<_> = triples
+            .iter()
+            .map(|(a, v, b)| (a.as_str(), *v, b.as_str()))
+            .collect();
+        let full = &self.idx.entities[i].full;
+        let found = crate::claim::count_names(m, full, &flows).unwrap_or_default();
+        let list = found.iter().copied().collect::<Vec<_>>().join(", ");
+        if found.len() as u64 > n {
+            return Verdict::Refuted(format!(
+                "`{m} {name}` is {} ({list}), over the bound {n}: raising the bound is a model edit under review",
+                found.len()
+            ));
+        }
+        if self.idx.degraded {
+            return Verdict::Unresolved(format!(
+                "`bound {m} {name} <= {n}`: {} declared so far ({list}), but a hole or an unread file may hide a flow",
+                found.len()
+            ));
+        }
+        Verdict::Satisfied
+    }
+
+    /// Every declared flow between two nodes as `(subject, verb, object)` full names.
+    fn declared_triples(&self) -> Vec<(String, crate::ast::FlowVerb, String)> {
+        self.idx
+            .entities
+            .iter()
+            .filter(|r| r.entity.kind == EntityKind::Flow)
+            .filter_map(|r| {
+                let Header::Flow { verb, from, to } = &r.entity.header else {
+                    return None;
+                };
+                let a = crate::claim::node_of(&self.idx, &r.ctx, from)?;
+                let b = crate::claim::node_of(&self.idx, &r.ctx, to)?;
+                Some((
+                    self.idx.entities[a].full.clone(),
+                    *verb,
+                    self.idx.entities[b].full.clone(),
+                ))
+            })
+            .collect()
     }
 
     // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A

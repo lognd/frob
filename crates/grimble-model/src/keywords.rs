@@ -276,5 +276,6 @@ pub fn not_built_message(what: &str, slice: &str) -> String {
     format!("{what} is not built: {who}. Delete it until that lands (language-v2.md 8) [not-built]")
 }
 
-/// The metrics a `bound` claim may name that no checker reads yet (language-v2.md 3.2, slice L11).
-pub const UNBUILT_BOUND_METRICS: [&str; 4] = ["fan_out", "fan_in", "units_used", "writers"];
+// frob:ticket 01MA5DR08428SVB225X3K8SCFH
+/// The count metrics of a `bound` claim: measured on the declared flow graph and the crossing, not on a quantity (language-v2.md 3.2, slice L11).
+pub const COUNT_BOUND_METRICS: [&str; 4] = ["fan_out", "fan_in", "units_used", "writers"];

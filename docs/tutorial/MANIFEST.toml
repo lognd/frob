@@ -64,7 +64,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "guarantees"
-tokens = 282
+tokens = 281
 status = "planned"
 
 [[topic]]

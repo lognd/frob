@@ -5,6 +5,7 @@ mod accept_symbol_carried;
 mod applicability;
 mod binding_cells;
 mod bindings_json;
+mod budget;
 mod cap002_select_once;
 mod cap_no_detector;
 mod caps;

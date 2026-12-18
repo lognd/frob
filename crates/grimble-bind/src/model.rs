@@ -475,6 +475,20 @@ pub fn canonical_atom(name: &str) -> String {
     gob_ir::registry::canonical(name).map_or_else(|| name.trim().to_owned(), str::to_owned)
 }
 
+/// A count budget claim `bound METRIC TARGET <= N;` (language-v2 L11).
+// frob:ticket 01MA5DR08428SVB225X3K8SCFH
+#[derive(Clone, Debug)]
+pub struct CountBound {
+    /// `fan_out`, `fan_in`, `writers` or `units_used`.
+    pub metric: String,
+    /// The target as written.
+    pub written: String,
+    /// The anchor of the entity the target resolves to, if it resolves.
+    pub target: Option<String>,
+    /// The limit, when it is a whole count.
+    pub limit: Option<u64>,
+}
+
 /// An entity of the model (binding.md 1.1, the set E).
 #[expect(
     clippy::struct_excessive_bools,
@@ -529,6 +543,9 @@ pub struct Entity {
     /// For a claim `noflow A -> B`: the anchors of the nodes `A` and `B`, when both resolve.
     // frob:ticket 01MA229YD4EH1BSHMWT61SKQEM
     pub noflow: Option<(String, String)>,
+    /// For a claim `bound fan_out|fan_in|writers|units_used TARGET <= N`: the budget (language-v2 L11).
+    // frob:ticket 01MA5DR08428SVB225X3K8SCFH
+    pub bound: Option<CountBound>,
     /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
     // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
     pub surface: Vec<Selector>,
@@ -992,6 +1009,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 compat: None,
                 never: None,
                 noflow: None,
+                bound: None,
                 surface: Vec::new(),
                 only: Vec::new(),
                 seam_text: SeamText::default(),
@@ -1026,6 +1044,22 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 && let (Some(a), Some(b)) = (node_anchor(&rec.ctx, a), node_anchor(&rec.ctx, b))
             {
                 ent.noflow = Some((a, b));
+            }
+            if let ClauseKind::What(grimble_model::ast::ClaimWhat::Bound {
+                metric,
+                target,
+                limit,
+            }) = &c.kind
+                && grimble_model::keywords::COUNT_BOUND_METRICS.contains(&metric.text.as_str())
+            {
+                ent.bound = Some(CountBound {
+                    metric: metric.text.clone(),
+                    written: target.written(),
+                    target: idx.resolve(&rec.ctx, target).map(|r| {
+                        format!("{}/{}", idx.kind(r.rec).keyword(), idx.entities[r.rec].full)
+                    }),
+                    limit: grimble_model::claim::count_limit(limit),
+                });
             }
             if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind
                 && let Some(p) = &l.contract

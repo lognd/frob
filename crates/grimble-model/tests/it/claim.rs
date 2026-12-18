@@ -447,3 +447,42 @@ fn depends_only_via_with_no_path_is_vacuous_and_says_never() {
         got[0].2
     );
 }
+
+// frob:ticket 01MA5DR08428SVB225X3K8SCFH
+const WRITERS: &str = "flow w1 : a writes c {\n  sends Public;\n}\nflow w2 : b writes c {\n  sends Public;\n}\nflow r : a reads b {\n  returns Public;\n}\n";
+
+// frob:tests crates/grimble-model/src/check.rs::count_bound
+#[test]
+fn two_writer_flows_over_a_bound_of_one_is_claim001() {
+    let got = claim_findings(WRITERS, "claim k {\n  bound writers c <= 1;\n}\n");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(got[0].2.contains("is 2 (a, b)"), "{}", got[0].2);
+}
+
+// frob:tests crates/grimble-model/src/check.rs::count_bound
+#[test]
+fn a_reader_is_not_a_writer_and_a_held_bound_is_silent() {
+    assert!(claim_findings(WRITERS, "claim k {\n  bound writers b <= 0;\n}\n").is_empty());
+    assert!(claim_findings(WRITERS, "claim k {\n  bound writers c <= 2;\n}\n").is_empty());
+}
+
+// frob:tests crates/grimble-model/src/check.rs::count_bound
+#[test]
+fn fan_out_and_fan_in_count_distinct_nodes() {
+    let over = claim_findings(WRITERS, "claim k {\n  bound fan_out a <= 1;\n}\n");
+    assert_eq!(over.len(), 1, "{over:?}");
+    assert_eq!(over[0].0, "CLAIM001");
+    assert!(claim_findings(WRITERS, "claim k {\n  bound fan_out a <= 2;\n}\n").is_empty());
+    let fan_in = claim_findings(WRITERS, "claim k {\n  bound fan_in b <= 0;\n}\n");
+    assert_eq!(fan_in.len(), 1, "{fan_in:?}");
+}
+
+// frob:tests crates/grimble-model/src/check.rs::count_bound
+#[test]
+fn a_target_the_metric_cannot_count_is_unresolved_never_ok() {
+    let on_flow = claim_findings(WRITERS, "claim k {\n  bound writers w1 <= 1;\n}\n");
+    assert!(on_flow.iter().any(|f| f.0 == "CLAIM003"), "{on_flow:?}");
+    let on_node = claim_findings(WRITERS, "claim k {\n  bound units_used a <= 1;\n}\n");
+    assert!(on_node.iter().any(|f| f.0 == "CLAIM003"), "{on_node:?}");
+}

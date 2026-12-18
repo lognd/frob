@@ -218,6 +218,40 @@ pub fn bound_verdict(metric: &str, target: &RefPath) -> Verdict {
     ))
 }
 
+// frob:ticket 01MA5DR08428SVB225X3K8SCFH
+/// One declared flow as `(subject node, verb, object node)`, the names the claim is measured on.
+pub type FlowTriple<'a> = (&'a str, crate::ast::FlowVerb, &'a str);
+
+/// The distinct node names a count budget measures for `node` over the declared `flows`
+/// (flows-v2.md 5.4, design-guarantees.md DG9): `fan_out` the objects of flows it is the subject of,
+/// `fan_in` the subjects of flows it is the object of, `writers` the subjects whose flow moves data
+/// to it (`writes` and `calls`). `None` for any other metric (`units_used` reads the crossing).
+pub fn count_names<'a>(
+    metric: &str,
+    node: &str,
+    flows: &[FlowTriple<'a>],
+) -> Option<std::collections::BTreeSet<&'a str>> {
+    let pick =
+        |keep: &dyn Fn(&FlowTriple<'a>) -> Option<&'a str>| flows.iter().filter_map(keep).collect();
+    match metric {
+        "fan_out" => Some(pick(&|&(a, _, b)| (a == node && b != node).then_some(b))),
+        "fan_in" => Some(pick(&|&(a, _, b)| (b == node && a != node).then_some(a))),
+        "writers" => Some(pick(&|&(a, v, b)| {
+            (b == node && a != node && v.sends()).then_some(a)
+        })),
+        _ => None,
+    }
+}
+
+/// The whole-number limit of a count budget, or `None` for a limit that is not a plain count.
+pub fn count_limit(limit: &crate::ast::Quantity) -> Option<u64> {
+    limit
+        .unit
+        .is_empty()
+        .then(|| limit.number.parse().ok())
+        .flatten()
+}
+
 /// Decide a statement-form `assumed`: the model cannot decide it, so with no evidence it is Unresolved
 /// ("attested by OWNER, no evidence") whatever its `proof`, never satisfied by say-so.
 ///

@@ -24,7 +24,7 @@ A claim's proposition is refuted by the declared flows, with the witness path.
 
 ## What it does
 
-A `never A flows to B` claim is refuted when the data moved by the declared flows reaches B from A; the finding names the flow path. An `A flows to B` claim is refuted when no declared flow path moves data from A to B. A `bound latency TARGET <= Q` claim is refuted when the quantities declared with `attr delay = Q;` on a flow, or summed along the worst path of a scenario's steps, are above `Q` (compared exactly in base units; a declared lower bound over `Q` is refuted even when other steps declare nothing). A `never A depends on B` claim is refuted when the declared flows make A depend on B (a flow's subject depends on its object).
+A `never A flows to B` claim is refuted when the data moved by the declared flows reaches B from A; the finding names the flow path. An `A flows to B` claim is refuted when no declared flow path moves data from A to B. A `bound latency TARGET <= Q` claim is refuted when the quantities declared with `attr delay = Q;` on a flow, or summed along the worst path of a scenario's steps, are above `Q` (compared exactly in base units; a declared lower bound over `Q` is refuted even when other steps declare nothing). A `bound fan_out NODE <= N`, `bound fan_in NODE <= N` or `bound writers NODE <= N` claim is refuted when the declared flows give the node more distinct dependencies, dependents or writers (subjects of a `writes` or `calls` flow onto it) than `N`; `bound units_used FLOW <= N` is refuted when the flow's crossing targets more than `N` units. A `never A depends on B` claim is refuted when the declared flows make A depend on B (a flow's subject depends on its object).
 
 ## Why it matters
 
@@ -116,6 +116,50 @@ claim c {
 }
 ```
 
+### Fires case 6
+
+```grmb expect=fire file=design/model.grmb
+grimble = "2";
+module m;
+node a : trusted {
+}
+node b : trusted {
+}
+node db : trusted {
+}
+flow w1 : a writes db {
+  sends Public;
+}
+flow w2 : b writes db {
+  sends Public;
+}
+claim one_writer {
+  bound writers db <= 1;
+}
+```
+
+### Clean case 7
+
+```grmb expect=clean file=design/model.grmb
+grimble = "2";
+module m;
+node a : trusted {
+}
+node b : trusted {
+}
+node db : trusted {
+}
+flow w1 : a writes db {
+  sends Public;
+}
+flow r1 : b reads db {
+  returns Public;
+}
+claim one_writer {
+  bound writers db <= 1;
+}
+```
+
 ## Examples
 
 ### CLAIM001 claim-refuted / Examples / Fires case 1 #1 (line 22) (fire)
@@ -195,5 +239,49 @@ node b : trusted {
 }
 claim c {
   never a flows to b;
+}
+```
+
+### CLAIM001 claim-refuted / Examples / Fires case 6 #6 (line 102) (fire)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted {
+}
+node b : trusted {
+}
+node db : trusted {
+}
+flow w1 : a writes db {
+  sends Public;
+}
+flow w2 : b writes db {
+  sends Public;
+}
+claim one_writer {
+  bound writers db <= 1;
+}
+```
+
+### CLAIM001 claim-refuted / Examples / Clean case 7 #7 (line 124) (clean)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted {
+}
+node b : trusted {
+}
+node db : trusted {
+}
+flow w1 : a writes db {
+  sends Public;
+}
+flow r1 : b reads db {
+  returns Public;
+}
+claim one_writer {
+  bound writers db <= 1;
 }
 ```

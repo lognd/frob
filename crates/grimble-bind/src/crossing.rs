@@ -78,6 +78,11 @@ impl CrossingTable {
             .map_or(0, BTreeSet::len)
     }
 
+    /// True when an edge the model cannot place exists anywhere: it could end in any node.
+    pub(crate) fn any_open(&self) -> bool {
+        self.open_any || !self.open.is_empty()
+    }
+
     /// True when an edge the model cannot place could start in `a`.
     pub(crate) fn may_hide_from(&self, a: &str) -> bool {
         self.open_any || self.open.contains(a)
@@ -173,7 +178,7 @@ fn owns_product_code(model: &Model, anchor: &str) -> bool {
 }
 
 /// True when a file owned by `node` is in a language no adapter reads: its edges are not known.
-fn has_blind_file(cx: &Cx<'_>, node: &str) -> bool {
+pub(crate) fn has_blind_file(cx: &Cx<'_>, node: &str) -> bool {
     use crate::types::Role;
     let Some(n) = cx.model.entities.get(node) else {
         return false;
@@ -213,6 +218,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     flow006(cx, &table, out);
     flow007(cx, &table, out);
     crate::seam::evaluate(cx, &table, out);
+    crate::budget::evaluate(cx, &table, out);
 }
 
 /// FLOW006 over every flow between two nodes that own code.
