@@ -4,10 +4,11 @@ title = "units slice 7b: pack-added unit aliases come through the table fragment
 type = "task"
 category = "todo"
 priority = "low"
+points = 3
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-18T05:19:05Z"
-updated = "2026-12-18T05:19:05Z"
+updated = "2026-12-18T06:13:26Z"
 
 [[acceptance]]
 text = "A pack adds unit aliases through the same table fragments as slice 1, resolved by the same alias rules (UNIT008 on collision)"
