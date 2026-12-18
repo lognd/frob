@@ -1,0 +1,12 @@
+kind = "create"
+title = "land train: visible sub-stage, progress while waiting, early ticket-rule refusals"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["land --status shows the running child process and sub-stage; --wait/--enqueue-only prints progress while blocked; a timed-out grimble graph during land names itself and the bound; ticket-rule refusals are reported before the lock wait; gc-jail path warnings are not printed on every land"]
+body = "Standalone: land train feedback from a peer team"
+at = "2026-12-18T18:00:36Z"
+actor = "lognd"
+rev = 1
