@@ -51,21 +51,17 @@ goal ci {
 
 scenario check_the_contrast_of_a_palette satisfies web_author.check_contrast {
   web_author.checks_contrast => {
-    low_contrast => end err(low_contrast);
-    ok           => end ok;
+    low_contrast => end err(low_contrast) verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_failing_pair_exits_1";
+    ok           => end ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0";
   }
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio" for web_author.checks_contrast.low_contrast;
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0" for web_author.checks_contrast.ok;
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_failing_pair_exits_1" for web_author.checks_contrast.low_contrast;
 }
 
 scenario fix_style_findings satisfies web_author.fix_styles {
   web_author.runs_fix => {
-    ok             => end ok;
+    ok             => end ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_02_color_near_accent_color_flagged_and_fixed";
     unfixable_left => system.reports_unfixed
        -> end ok;
   }
-  verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone" for web_author.runs_fix.unfixable_left;
 }
 
 scenario gate_a_web_change satisfies ci.gate_web_change {
@@ -73,15 +69,10 @@ scenario gate_a_web_change satisfies ci.gate_web_change {
     bad_config => end err(refused);
     finding    => end err(gate_failed);
     ok         => ci.runs_tokens_check => {
-      drifted => end err(gate_failed);
-      ok      => end ok;
+      drifted => end err(gate_failed) verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens";
+      ok      => end ok verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
     }
   }
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens" for ci.runs_tokens_check.drifted;
-  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero" for ci.runs_check.ok;
-  verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one" for ci.runs_check.finding;
-  verified_by "crates/crunk/tests/it/check_exit.rs::an_unreadable_config_is_refused_with_e_config_not_passed" for ci.runs_check.bad_config;
-  verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project" for ci.runs_tokens_check.ok;
 }
 
 scenario hand_off_a_screen satisfies reviewer.hand_off_screen {
@@ -89,46 +80,34 @@ scenario hand_off_a_screen satisfies reviewer.hand_off_screen {
     blocking_comment => end err(refused);
     no_code_mapping  => end err(refused);
     ok               => system.records_ready_hash
-       -> end ok;
+       -> end ok verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
     stale_export     => end err(refused);
   }
-  verified_by "crates/crunk/tests/it/status_ready.rs::a_missing_code_mapping_refuses" for reviewer.requests_ready.no_code_mapping;
-  verified_by "crates/crunk/tests/it/status_ready.rs::a_stale_export_refuses" for reviewer.requests_ready.stale_export;
-  verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing" for reviewer.requests_ready.blocking_comment;
-  verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed" for reviewer.requests_ready.ok;
 }
 
 scenario scaffold_a_web_project satisfies web_author.start_project {
   web_author.runs_init => {
     exists => web_author.runs_init_force
-       -> end ok;
-    ok     => end ok;
+       -> end ok verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+    ok     => end ok verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
   }
-  verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero" for web_author.runs_init.ok;
-  verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds" for web_author.runs_init.exists;
 }
 
 scenario sign_off_for_release satisfies reviewer.sign_off_for_release {
   reviewer.runs_release_gate => {
     missing_review => reviewer.acks_review => {
       no_terminal => end err(refused);
-      ok          => end ok;
+      ok          => end ok verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
     }
-    ok             => end ok;
+    ok             => end ok verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
   }
-  verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate" for reviewer.runs_release_gate.missing_review;
-  verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current" for reviewer.acks_review.ok;
-  verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current" for reviewer.runs_release_gate.ok;
-  verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses" for reviewer.acks_review.no_terminal;
 }
 
 scenario waive_one_finding satisfies web_author.waive_finding {
   web_author.checks_with_waiver => {
     no_reason => end err(waive_refused);
-    ok        => end ok;
+    ok        => end ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived";
   }
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived" for web_author.checks_with_waiver.ok;
-  verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001" for web_author.checks_with_waiver.no_reason;
 }
 
 step web_author {
@@ -136,34 +115,38 @@ step web_author {
   runs_init : { ok, exists } {
     in node crunk;
     cli init "crates/crunk/src/init/mod.rs";
-    verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
+    exists verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+    ok verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
   }
 
   runs_init_force {
     in node crunk;
     cli init "crates/crunk/src/init/mod.rs";
-    verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+    ok verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
   }
 
   /// `crunk check --contrast`: every palette mode, each role pair with its ratio and its floor. A failing pair is CONTRAST001 and exit 1.
   checks_contrast : { ok, low_contrast } {
     in node crunk;
     cli check "crates/crunk-check/src/report.rs";
-    verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
+    low_contrast verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
+    ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0";
   }
 
   /// `crunk fix`: only the machine-applicable fixes; a colour farther than color_tolerance stays a COLOR001 finding.
   runs_fix : { ok, unfixable_left } {
     in node crunk;
     cli fix "crates/crunk/src/fix.rs";
-    verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+    ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_02_color_near_accent_color_flagged_and_fixed";
+    unfixable_left verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
   }
 
   /// `/* crunk:waive RULE reason="..." */` read by `crunk check`: a waiver with a reason silences and is counted; one without is WAIVE001.
   checks_with_waiver : { ok, no_reason } {
     in node crunk;
     cli check "crates/crunk-ingest/src/waive.rs";
-    verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
+    no_reason verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
+    ok verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived";
   }
 }
 
@@ -171,13 +154,13 @@ step system {
   reports_unfixed {
     in node crunk;
     handler "crates/crunk/src/fix.rs";
-    verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+    ok verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
   }
 
   records_ready_hash {
     in node crunk;
     handler "crates/crunk/src/status.rs";
-    verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+    ok verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
   }
 }
 
@@ -186,20 +169,25 @@ step reviewer {
   requests_ready : { ok, blocking_comment, stale_export, no_code_mapping } {
     in node crunk;
     cli status "crates/crunk/src/status.rs";
-    verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
+    blocking_comment verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
+    no_code_mapping verified_by "crates/crunk/tests/it/status_ready.rs::a_missing_code_mapping_refuses";
+    ok verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+    stale_export verified_by "crates/crunk/tests/it/status_ready.rs::a_stale_export_refuses";
   }
 
   /// `crunk review`: the release gate fails on a missing human review (HUMAN001); `crunk ack` records one, refused without a terminal (E-ACK-NO-TTY) unless `--non-interactive`.
   runs_release_gate : { ok, missing_review } {
     in node crunk;
     cli review "crates/crunk/src/review.rs";
-    verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
+    missing_review verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
+    ok verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
   }
 
   acks_review : { ok, no_terminal } {
     in node crunk;
     cli ack "crates/crunk/src/review.rs";
-    verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
+    no_terminal verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
+    ok verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current";
   }
 }
 
@@ -208,13 +196,16 @@ step ci {
   runs_check : { ok, finding, bad_config } {
     in node crunk;
     handler "crates/crunk-check/src/lib.rs";
-    verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
+    bad_config verified_by "crates/crunk/tests/it/check_exit.rs::an_unreadable_config_is_refused_with_e_config_not_passed";
+    finding verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
+    ok verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
   }
 
   /// `crunk tokens --check`: exit 1 when the generated token sheet differs from the one on disk.
   runs_tokens_check : { ok, drifted } {
     in node crunk;
     handler "crates/crunk/src/tokens.rs";
-    verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
+    drifted verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens";
+    ok verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
   }
 }

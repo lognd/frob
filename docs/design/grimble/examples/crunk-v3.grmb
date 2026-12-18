@@ -7,8 +7,8 @@
 //     (`ok verified_by T;`), written once, owed once (V3-A01)
 //   - scenario evidence is on the terminal of the path it covers; a failing leaf with no
 //     evidence of its own is "composed" when every arm on it is covered
-//   - gap the move exposed: web_author.runs_fix.ok has no test of the clean run; it is
-//     written `verified_by sorry`, which the old layout never owed
+//   - gap the move exposed: web_author.runs_fix.ok was owed a test of the clean run, which the
+//     old layout never owed; e2e_02_color_near_accent_color_flagged_and_fixed covers it
 //   - `satisfies` follows the live file (language-v3-exploration.md decision 16)
 
 grimble = "3-draft";
@@ -102,7 +102,7 @@ step web_author {
   runs_fix : { ok, unfixable_left } {
     in node crunk;
     cli fix "crates/crunk/src/fix.rs";
-    ok             verified_by sorry because="no unit test runs a fix that leaves nothing behind" ticket="crunk-fix-ok-arm";
+    ok             verified_by "crates/crunk/tests/e2e/main.rs::e2e_02_color_near_accent_color_flagged_and_fixed";
     unfixable_left verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
   }
 
@@ -191,7 +191,7 @@ scenario check_the_contrast_of_a_palette satisfies web_author.check_contrast {
 scenario fix_style_findings satisfies web_author.fix_styles {
   web_author.runs_fix => {
     ok             => end ok
-      verified_by sorry because="same gap as runs_fix.ok: no run of a fix that leaves nothing behind" ticket="crunk-fix-ok-arm";
+      verified_by "crates/crunk/tests/e2e/main.rs::e2e_02_color_near_accent_color_flagged_and_fixed";
     unfixable_left => system.reports_unfixed
        -> end ok;                      // composed: runs_fix.unfixable_left and reports_unfixed.ok are covered
   }

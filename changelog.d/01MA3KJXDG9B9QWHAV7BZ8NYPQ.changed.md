@@ -1,0 +1,1 @@
+design/usecases/crunk.grmb states its scenario evidence in the language v3 spellings: per-arm `ok verified_by T;` on the step impl and `verified_by T` on the scenario terminal, with the clean `crunk fix` run now covered by a real test.
