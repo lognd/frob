@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "BASEDIRS experiment (sccache 0.21.0, grimble-bind, jobs=2, same dev-next commit 4bc39919): w308 no BASEDIRS (shared server): 197.6s, 203 hits/148 misses (57.8%). w309 with SCCACHE_BASEDIRS=C:/t (separate server on port 4999, because basedirs is read at server start, so a per-command env var against the running shared server has no effect): 222.2s, 169 hits/116 misses (59.3%). No meaningful gain (+1.5 pts hits, slower wall time), and w309 already benefited from w308 populating the cache. Not a clear win; no docs change. Caveat: needs a server restart to take effect. Run stopped after two builds: C: fell below 1 GB free during the run (each target dir ~4 GB); scratch worktrees/targets deleted. Same-w309-without-BASEDIRS baseline not run."
+at = "2026-12-18T22:53:48Z"
+actor = "lognd"
+rev = 1
