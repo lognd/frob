@@ -46,11 +46,46 @@ impl Host {
     }
 }
 
+/// A root-relative path as the layout scan names it: validated as a repo-relative path, and
+/// written with a trailing `/` when it names a directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(transparent)]
+pub struct LayoutPath(String);
+
+impl LayoutPath {
+    /// Validate `rel` (without its trailing `/`) as a repo-relative path.
+    ///
+    /// # Errors
+    /// [`gob_path::PathError`] when the path is not a valid repo-relative path.
+    pub fn new(rel: &str) -> Result<Self, gob_path::PathError> {
+        gob_path::RelPath::new(rel.trim_end_matches('/'))?;
+        Ok(Self(rel.to_owned()))
+    }
+
+    /// The path as `/`-separated text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl PartialEq<&str> for LayoutPath {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl std::fmt::Display for LayoutPath {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 /// An old-layout file or directory found under the root.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct OldFile {
     /// Path relative to the root, `/`-separated; a directory ends in `/`.
-    pub path: String,
+    pub path: LayoutPath,
     /// Where its content goes in the new layout.
     pub becomes: String,
     /// The format version found, for the host's own lock or baseline at an old version.
@@ -62,7 +97,7 @@ pub struct OldFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Unreadable {
     /// Path relative to the root, `/`-separated.
-    pub path: String,
+    pub path: LayoutPath,
     /// Why it could not be judged.
     pub reason: String,
 }
@@ -125,20 +160,23 @@ impl Scan<'_> {
     /// Record `rel` as unjudged.
     fn odd(&mut self, rel: &str, reason: String) {
         tracing::warn!(path = rel, %reason, "layout: path cannot be judged");
-        self.layout.unreadable.push(Unreadable {
-            path: rel.to_owned(),
-            reason,
-        });
+        match LayoutPath::new(rel) {
+            Ok(path) => self.layout.unreadable.push(Unreadable { path, reason }),
+            Err(e) => tracing::error!(path = rel, error = %e, "layout: path is not repo-relative"),
+        }
     }
 
     /// Record `rel` as old.
     fn old(&mut self, rel: &str, becomes: &str, version: Option<i64>) {
         tracing::debug!(path = rel, becomes, "layout: old file");
-        self.layout.old.push(OldFile {
-            path: rel.to_owned(),
-            becomes: becomes.to_owned(),
-            version,
-        });
+        match LayoutPath::new(rel) {
+            Ok(path) => self.layout.old.push(OldFile {
+                path,
+                becomes: becomes.to_owned(),
+                version,
+            }),
+            Err(e) => tracing::error!(path = rel, error = %e, "layout: path is not repo-relative"),
+        }
     }
 
     /// Whether the file `rel` exists; a directory or odd entry there is recorded as unjudged and is `false`.
@@ -211,7 +249,7 @@ pub fn detect(root: &Path) -> Layout {
 pub fn retired(root: &Path) -> Vec<OldFile> {
     let mut found = detect(root).old;
     found.retain(|o| {
-        let name = o.path.rsplit('/').next().unwrap_or(&o.path);
+        let name = o.path.as_str().rsplit('/').next().unwrap_or(o.path.as_str());
         o.path == "owners.toml" || name == "grimble.toml" || name.ends_with("-baseline.toml")
     });
     found

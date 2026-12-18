@@ -10,7 +10,7 @@
 // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crunk_rules::component_files::TokenLookup;
 use crunk_rules::handoff::{Facts, Standing, judge, standing};
@@ -207,7 +207,7 @@ impl Command for Status {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
-        gate(ctx, &self.id, false)
+        run_gate(ctx, &self.id, false)
     }
 }
 
@@ -224,44 +224,65 @@ impl Command for HandoffReady {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
-        gate(ctx, &self.id, true)
+        run_gate(ctx, &self.id, true)
     }
 }
 
-/// Record the handoff: the lock entry first, then the screen file's hash and status.
+/// A handoff the gate decided on and the caller still has to record.
+struct PendingRecord {
+    lock: gob_lock::LockFile,
+    lock_path: PathBuf,
+    subject: String,
+    hash: String,
+    screen: String,
+    screen_path: PathBuf,
+    file_path: String,
+    text: String,
+    completed: bool,
+}
+
+impl PendingRecord {
+    /// Record the handoff: the lock entry first, then the screen file's hash and status.
+    // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
+    fn apply(mut self, ctx: &Context) -> Result<(), StatusError> {
+        self.lock.ready.insert(
+            self.subject.clone(),
+            gob_lock::ReadyEntry {
+                hash: self.hash.clone(),
+                at: ctx.clock.now().to_string(),
+            },
+        );
+        self.lock.save(&self.lock_path).map_err(|e| {
+            StatusError::Write(self.lock_path.display().to_string(), e.to_string())
+        })?;
+        let mut text = set_content_hash(&self.text, &self.hash).map_err(StatusError::Load)?;
+        if !self.completed {
+            text = set_status(&text, "ready").map_err(StatusError::Load)?;
+        }
+        if text != self.text {
+            write(&self.screen_path, &self.file_path, &text)?;
+        }
+        tracing::info!(screen = %self.screen, hash = %self.hash, "status: handed off");
+        Ok(())
+    }
+}
+
+/// Run the gate, then record the handoff it decided on (if any).
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
-fn record_ready(
-    lock: &mut gob_lock::LockFile,
-    lock_path: &Path,
-    subject: &str,
-    hash: &str,
-    ctx: &Context,
-    file: &ScreenFile,
-    screen_path: &Path,
-) -> Result<(), StatusError> {
-    lock.ready.insert(
-        subject.to_owned(),
-        gob_lock::ReadyEntry {
-            hash: hash.to_owned(),
-            at: ctx.clock.now().to_string(),
-        },
-    );
-    lock.save(lock_path)
-        .map_err(|e| StatusError::Write(lock_path.display().to_string(), e.to_string()))?;
-    let mut text = set_content_hash(&file.text, hash).map_err(StatusError::Load)?;
-    if file.screen.status != Some(ScreenStatus::Completed) {
-        text = set_status(&text, "ready").map_err(StatusError::Load)?;
-    }
-    if text != file.text {
-        write(screen_path, &file.path, &text)?;
-    }
-    Ok(())
+fn run_gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
+    let (payload, pending) = gate(ctx, id, ready)?;
+    pending.map(|p| p.apply(ctx)).transpose().map_err(CliError::from)?;
+    Ok(payload)
 }
 
 /// Report a screen's standing, or with `ready` run the handoff gate and record it.
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 #[allow(clippy::too_many_lines)] // one linear gather, judge, record flow
-fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
+fn gate(
+    ctx: &Context,
+    id: &str,
+    ready: bool,
+) -> Result<(Payload<StatusData>, Option<PendingRecord>), CliError> {
     {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
         let spec = crunk_spec::load_spec(&root).map_err(|e| {
@@ -318,7 +339,7 @@ fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
                 dry_run: ctx.dry_run,
             };
             let line = format!("{}: {}", data.id, data.status);
-            return Ok(Payload::new(data).with_rendered(vec![line]));
+            return Ok((Payload::new(data).with_rendered(vec![line]), None));
         }
 
         if let Some(p) = review_problems.first() {
@@ -350,18 +371,17 @@ fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
         }
         let already = recorded.as_deref() == Some(hash.as_str())
             && file.screen.status == Some(ScreenStatus::Ready);
-        if !ctx.dry_run && !already {
-            record_ready(
-                &mut lock,
-                &lock_path,
-                &subject,
-                &hash,
-                ctx,
-                file,
-                &screen_path,
-            )?;
-            tracing::info!(screen = %id, %hash, "status: handed off");
-        }
+        let pending = (!ctx.dry_run && !already).then(|| PendingRecord {
+            lock,
+            lock_path,
+            subject,
+            hash: hash.clone(),
+            screen: id.to_owned(),
+            screen_path,
+            file_path: file.path.clone(),
+            text: file.text.clone(),
+            completed: file.screen.status == Some(ScreenStatus::Completed),
+        });
         let data = StatusData {
             id: id.to_owned(),
             status: Standing::Ready.word().to_owned(),
@@ -370,8 +390,11 @@ fn gate(ctx: &Context, id: &str, ready: bool) -> Outcome<StatusData> {
             dry_run: ctx.dry_run,
         };
         let line = format!("{}: ready", data.id);
-        Ok(Payload::new(data)
-            .with_rendered(vec![line])
-            .with_already(already))
+        Ok((
+            Payload::new(data)
+                .with_rendered(vec![line])
+                .with_already(already),
+            pending,
+        ))
     }
 }

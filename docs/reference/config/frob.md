@@ -168,6 +168,7 @@ Materialized: yes.
 | `inline_max_bytes` | `u64` | `16384` | no | Transcripts up to this many bytes are stored inline in the event file. |
 | `nextest_profile` | `String` | `""` | no | Value for `cargo nextest run --profile`; empty leaves nextest's own default. |
 | `report_fields` | `std::collections::BTreeMap<String, String>` | `{}` | no | Per-tool report field for the `command` provider: tool name to the dotted path of the executed-test count in the JSON the tool prints on stdout (for example `jest = "numTotalTests"`); a listed tool that ran no test is refused, an unlisted tool is UNMEASURED for granular evidence (exit code only). |
+| `reviewer_agents` | `Vec<String>` | `[]` | yes | Names of separate reviewer agents that may run `grimble approve grants --reviewer-agent NAME`; only the committed file counts, and an empty list means no agent may. |
 | `store` | `String` | `"dir:.git/frob/artifacts"` | no | Blob store: `dir:<path>` (relative paths start at the repository root, `.git/` at the common dir) or an `https://` URL (recorded only). |
 | `timeout_secs` | `u64` | `1800` | no | Wall-clock limit in seconds for one provider process. |
 

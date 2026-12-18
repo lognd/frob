@@ -90,6 +90,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("TW", "crunk-rules"),
     ("TYPE", "crunk-rules"),
     ("TYPING", "grimble-lints"),
+    ("UNIT", "grimble-model"),
     ("UNITY", "grimble-lints"),
     ("UX", "crunk-check"),
     ("VET", "grimble-vet"),

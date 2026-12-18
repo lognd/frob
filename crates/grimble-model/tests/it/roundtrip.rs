@@ -444,26 +444,31 @@ fn plan_text(specs: &[StepSpec], v3: bool) -> String {
     )
 }
 
+// frob:tests crates/grimble-model/src/fmt/plan.rs::Regroup.new
+fn fmt_rewrites_old_steps(specs: &[StepSpec]) -> Result<(), TestCaseError> {
+    let old = plan_text(specs, false);
+    let v3 = plan_text(specs, true);
+    let parsed = parse_file("g.grmb", old.as_bytes());
+    prop_assume!(!parsed.is_damaged());
+    let once = format_file(&parsed).expect("formats");
+    let again = format_file(&parse_file("g.grmb", once.as_bytes())).expect("formats");
+    prop_assert_eq!(&once, &again, "fmt(fmt(x)) == fmt(x)");
+    let (a, _) = signature("g.grmb", &old);
+    let (b, damaged) = signature("g.grmb", &once);
+    prop_assert!(!damaged, "the v3 text reparses cleanly:\n{}", once);
+    prop_assert_eq!(a, b, "the rewrite keeps the model:\n{}", once);
+    // the same steps written as v3 groups print the same text
+    let v3_once = format_file(&parse_file("g.grmb", v3.as_bytes())).expect("formats");
+    prop_assert_eq!(&once, &v3_once, "old and v3 spellings share one canonical text");
+    prop_assert!(!once.contains(" for *"), "{}", once);
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(128))]
 
     #[test]
-    // frob:tests crates/grimble-model/src/fmt/plan.rs::Regroup.new
     fn fmt_rewrites_old_steps_to_v3_losslessly(specs in step_specs()) {
-        let old = plan_text(&specs, false);
-        let v3 = plan_text(&specs, true);
-        let parsed = parse_file("g.grmb", old.as_bytes());
-        prop_assume!(!parsed.is_damaged());
-        let once = format_file(&parsed).expect("formats");
-        let again = format_file(&parse_file("g.grmb", once.as_bytes())).expect("formats");
-        prop_assert_eq!(&once, &again, "fmt(fmt(x)) == fmt(x)");
-        let (a, _) = signature("g.grmb", &old);
-        let (b, damaged) = signature("g.grmb", &once);
-        prop_assert!(!damaged, "the v3 text reparses cleanly:\n{}", once);
-        prop_assert_eq!(a, b, "the rewrite keeps the model:\n{}", once);
-        // the same steps written as v3 groups print the same text
-        let v3_once = format_file(&parse_file("g.grmb", v3.as_bytes())).expect("formats");
-        prop_assert_eq!(&once, &v3_once, "old and v3 spellings share one canonical text");
-        prop_assert!(!once.contains(" for *"), "{}", once);
+        fmt_rewrites_old_steps(&specs)?;
     }
 }

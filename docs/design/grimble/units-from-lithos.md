@@ -1,6 +1,8 @@
 # Units, dimensions and quantities for grimble, taken from lithos
 
-Status: design proposal, not adopted. Nothing here is built. New rule ids are reserved, not allocated.
+> **Status:** draft | **Owner:** grimble | **Audience:** contributor | **Implementation:** planned
+
+A design proposal, not adopted. Nothing here is built. New rule ids are reserved, not allocated.
 
 Source studied: the public repository `lognd/lithos` (shallow clone of its default branch, read-only). Paths below are relative to that repository. `S43` means `docs/spec/lithos/04_regolith/4_3_units_dimensions_and_kinds.md`, `S34` is `docs/spec/lithos/03_syntax/3_4_quantities.md`, `S32` is `.../03_syntax/3_2_lexical_grammar.md`, `S42` is `.../04_regolith/4_2_number_model.md`, `S35` is `.../03_syntax/3_5_type_spine.md`, `S411` is `.../04_regolith/4_11_diagnostic_registry.md`, `UT` is `crates/regolith/regolith-units/data/units.toml`, `UL` is `crates/regolith/regolith-units/src/lib.rs`, `UB` is `.../src/table.rs`, `UTEST` is `.../tests/units.rs`. Grimble paths are relative to the frob repository.
 

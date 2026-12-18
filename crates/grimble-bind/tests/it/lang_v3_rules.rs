@@ -49,6 +49,11 @@ fn a_triggered_scenario_using_a_forbidden_step_fires_plan071() {
         "{NEVER}  scenario sc satisfies customer.buy {{ customer.lands -> system.pay -> end ok; }}\n"
     ));
     assert_eq!(rules(&bind_with(&bad, true), "PLAN071"), 1);
+}
+
+// frob:tests crates/grimble-bind/src/plan/v3.rs::never_uses_obs
+#[test]
+fn a_triggered_scenario_avoiding_the_forbidden_step_is_quiet() {
     let ok = wrap(&format!(
         "{NEVER}  scenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\n"
     ));
@@ -101,12 +106,17 @@ fn evidence_on_the_end_ok_terminal_satisfies_plan005() {
 
 // frob:tests crates/grimble-bind/src/plan/v3.rs::leaf_obs
 #[test]
-fn composition_off_or_critical_makes_a_failing_leaf_owe_evidence() {
+fn composition_off_makes_a_failing_leaf_owe_evidence() {
     let plain = wrap(&format!(
         "{TERM}  scenario sc satisfies customer.buy fails with {{ bad }} {{\n    customer.lands -> system.flaky -!> end ok verified_by \"tests/test_a.py::test_a\";\n    handle {{ bad -> end err(bad); }}\n  }}\n"
     ));
     assert_eq!(rules(&bind_with(&plain, true), "PLAN072"), 0);
     assert_eq!(rules(&bind_with(&plain, false), "PLAN072"), 1);
+}
+
+// frob:tests crates/grimble-bind/src/plan/v3.rs::leaf_obs
+#[test]
+fn a_critical_scenario_makes_a_failing_leaf_owe_evidence() {
     let crit = wrap(&format!(
         "{TERM}  scenario sc satisfies customer.buy fails with {{ bad }} {{\n    critical;\n    customer.lands -> system.flaky -!> end ok verified_by \"tests/test_a.py::test_a\";\n    handle {{ bad -> end err(bad); }}\n  }}\n"
     ));

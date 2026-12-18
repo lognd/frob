@@ -79,8 +79,10 @@ the output for the JSON envelope.
 
 ## 3. Write a model
 
-Replace the model with two nodes and a flow. It is written compactly on
-purpose:
+Replace the model with two nodes and a flow. `app` owns the code and the
+repository's own files; `store` is `kind external` (a store the code writes to
+but this repository does not own), so the flow needs no code-level seam. It is
+written compactly on purpose:
 
 ```sh
 cat > design/model.grmb <<'EOF'
@@ -89,12 +91,13 @@ module model;
 node app : trusted {
   clearance Secret;
   owns "src/**";
-}
-node store : trusted {
-  clearance Public;
   owns "design/**";
   owns "grimble.toml";
   owns ".gitignore";
+}
+node store : trusted {
+  kind external;
+  clearance Public;
 }
 flow save : app writes store {
   sends Secret;
@@ -148,14 +151,15 @@ module model;
 node app : trusted {
   clearance Secret;
   owns "src/**";
+  owns "design/**";
+  owns "grimble.toml";
+  owns ".gitignore";
   may fs.read because="reads the notes file";
 }
 
 node store : trusted {
+  kind external;
   clearance Public;
-  owns "design/**";
-  owns "grimble.toml";
-  owns ".gitignore";
 }
 
 flow save : app writes store {
@@ -279,12 +283,13 @@ module model;
 node app : trusted {
   clearance Secret;
   owns "src/**";
-}
-node store : trusted {
-  clearance Public;
   owns "design/**";
   owns "grimble.toml";
   owns ".gitignore";
+}
+node store : trusted {
+  kind external;
+  clearance Public;
 }
 flow save : app writes store {
   sends Secret;

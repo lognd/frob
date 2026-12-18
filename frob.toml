@@ -250,7 +250,7 @@ models = ["design/model.grmb"]
 # rules/mod.rs files), so the size steps down toward 50 as the duplicates are folded and the work
 # limit is raised or the hash made rolling (ticket: dup burn-down). A test in dup.rs fails when
 # this value would again exceed 80% of the work limit over the crates.
-dup_min_tokens = 300
+dup_min_tokens = 280
 
 [packs]
 # Enabled pack ids in load order.

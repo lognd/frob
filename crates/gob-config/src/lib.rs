@@ -118,6 +118,6 @@ pub fn check_layout(root: &std::path::Path) -> Result<(), ConfigError> {
     }
     tracing::warn!(count = old.len(), "retired old-layout files present");
     Err(ConfigError::OldFile {
-        files: old.into_iter().map(|o| (o.path, o.becomes)).collect(),
+        files: old.into_iter().map(|o| (o.path.to_string(), o.becomes)).collect(),
     })
 }

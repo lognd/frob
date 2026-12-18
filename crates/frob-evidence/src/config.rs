@@ -29,6 +29,10 @@ pub struct EvidenceTable {
     /// Identities (git `user.email`) that may attest a criterion; `frob init` and `config sync` write the repository owner's email, and an empty list means nobody may.
     #[config(default = Vec::<String>::new(), enforcement)]
     pub attesters: Vec<String>,
+    // frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
+    /// Names of separate reviewer agents that may run `grimble approve grants --reviewer-agent NAME`; only the committed file counts, and an empty list means no agent may.
+    #[config(default = Vec::<String>::new(), enforcement)]
+    pub reviewer_agents: Vec<String>,
     /// Value for `cargo nextest run --profile`; empty leaves nextest's own default.
     #[config(default = String::new())]
     pub nextest_profile: String,
