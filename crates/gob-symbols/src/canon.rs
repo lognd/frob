@@ -1236,6 +1236,23 @@ mod rust {
                 }
             } else if self.macros.contains_key(&name) {
                 self.expand(&name, n);
+            } else if matches!(
+                spelled.as_str(),
+                "write"
+                    | "writeln"
+                    | "std::write"
+                    | "std::writeln"
+                    | "core::write"
+                    | "core::writeln"
+            ) {
+                // frob:ticket 01MA4XB1VRE1BVMHM62Y9ZKW2C
+                // `write!(f, ..)` is `f.write_fmt(..)`: the macro name is no function path, so
+                // a glob import (`use super::*`) must not read it as a free `write`. The
+                // receiver's type decides the effect (grimble-bind rstype).
+                tracing::debug!(
+                    line = line(n),
+                    "canon: write! is a receiver call, not a path call"
+                );
             } else {
                 self.emit(m, true);
             }

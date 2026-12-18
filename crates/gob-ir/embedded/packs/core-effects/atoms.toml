@@ -385,6 +385,7 @@ names = [
     "fs::remove_dir_all", "fs::rename", "fs::set_permissions", "fs::hard_link", "fs::symlink",
     "fs::symlink_file", "fs::symlink_dir", "fs::soft_link", "tempfile::tempfile",
     "tempfile::tempdir", "NamedTempFile::new", "TempDir::new",
+    "std::fs::File.write_fmt", "std::io::BufWriter.write_fmt", "std::io::LineWriter.write_fmt",
     "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "gix::init", "zip::ZipArchive.extract", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default", "gix::lock::File::acquire_to_update_resource", "gix::Repository.write_object", "gix::Repository.write_blob", "gix::Repository.edit_reference", "gix::Repository.edit_references", "gix::Repository.edit_references_as", "gix::Repository.tag", "gix::object::tree::Editor.write", "gix::index::File.write_to", "proptest!", "gungraun::main",
 ]
 

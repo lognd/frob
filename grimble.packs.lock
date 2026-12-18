@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.11.0"
-tree = "blake3:f7f5b143beaae7acf30068d8d4569fd54b26d53c20522db55fb56001b398a052"
+version = "1.12.0"
+tree = "blake3:0da16dd23038e2dd6e650ba537077f0b94104c618b2f1f5d1a14795f4f82f061"
 
 [pack.effects]
 
@@ -282,7 +282,7 @@ tree = "blake3:f7f5b143beaae7acf30068d8d4569fd54b26d53c20522db55fb56001b398a052"
 "vocab:rust/exit" = "blake3:0e57bb655e75e9caa0305d584a1d5d2cbd75be963a1d36f9fed2608e0f476bba"
 "vocab:rust/ffi" = "blake3:e2a659915e3458d915ee4653472e0373ae27a9182e862e0206ae731262327135"
 "vocab:rust/fs.read" = "blake3:33df53c0f1a2fcb996f73f08998b7a9b550347b9606b65a3e649297b8ba9443e"
-"vocab:rust/fs.write" = "blake3:961cc69c483646a69f8ddec4317c6b2429a6f3346ac5243075d0338ccb1b324b"
+"vocab:rust/fs.write" = "blake3:a267fa11cc1baeb1f00d95206f0cd2f67d3337b324a6290dcbfc41d8a48ef799"
 "vocab:rust/net.connect" = "blake3:564d64353c0fc019ec7168e32ff2830c7f2c751e32c91b5c0a7020bcbb677232"
 "vocab:rust/net.listen" = "blake3:b60fa897aa6baba782c863282ec8d90ebf1a88e2e74482ad0acde32e9666da4c"
 "vocab:rust/process.spawn" = "blake3:cfdfa86d592495dd7739fe248bb3fbb2867abd090b48d1cf001ec40313ae3f02"

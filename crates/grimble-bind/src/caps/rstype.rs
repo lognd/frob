@@ -542,6 +542,7 @@ impl<'s> Cx<'s> {
                 }
             }
             "match_expression" => self.match_expression(n, fx),
+            "macro_invocation" => self.record_write_macro(n, fx),
             "call_expression" => {
                 self.walk_kids(n, fx);
                 self.record(n, fx);
@@ -673,6 +674,92 @@ impl<'s> Cx<'s> {
             offset: call.start_byte(),
             line: u32::try_from(call.start_position().row + 1).unwrap_or(u32::MAX),
         });
+    }
+
+    /// Records `write!(recv, ..)` / `writeln!(recv, ..)` as the method call `recv.write_fmt(..)`.
+    /// A receiver typed to an external path is a typed call; one of a repository type is the
+    /// repository's own `write_fmt` and adds nothing; an unprovable one is recorded unresolved.
+    // frob:ticket 01MA4XB1VRE1BVMHM62Y9ZKW2C
+    fn record_write_macro(&mut self, n: Node<'s>, fx: &Fx) {
+        let Some(m) = n.child_by_field_name("macro") else {
+            return;
+        };
+        if !matches!(
+            text(self.src, m),
+            "write" | "writeln" | "std::write" | "std::writeln" | "core::write" | "core::writeln"
+        ) {
+            return;
+        }
+        let Some(tree) = kids(n).into_iter().find(|k| k.kind() == "token_tree") else {
+            return;
+        };
+        let mut recv: Vec<Node<'s>> = Vec::new();
+        let mut walk = tree.walk();
+        for k in tree.children(&mut walk) {
+            match k.kind() {
+                "(" | "[" | "{" => {}
+                "," | ")" | "]" | "}" => break,
+                _ => recv.push(k),
+            }
+        }
+        let ty = match self.token_receiver(&recv, fx) {
+            Some(Ty::Guard(t)) => Some(*t),
+            other => other,
+        };
+        let ty = match ty {
+            Some(Ty::Path(p)) => Some(p),
+            Some(Ty::Local(_)) => return,
+            _ => None,
+        };
+        self.out.push(TypedCall {
+            ty,
+            method: "write_fmt".to_owned(),
+            offset: n.start_byte(),
+            line: u32::try_from(n.start_position().row + 1).unwrap_or(u32::MAX),
+        });
+    }
+
+    /// The type of a macro's first argument tokens: `[&] [mut] [*] name(.field)*`; any other
+    /// shape is unprovable.
+    fn token_receiver(&self, toks: &[Node<'s>], fx: &Fx) -> Val {
+        let mut i = 0;
+        while let Some(t) = toks.get(i) {
+            if matches!(text(self.src, *t), "&" | "mut" | "*") {
+                i += 1;
+            } else {
+                break;
+            }
+        }
+        let rest = &toks[i..];
+        let mut parts = rest.iter();
+        let first = text(self.src, *parts.next()?);
+        let mut cur = if first == "self" {
+            fx.tcx.self_ty.clone()?
+        } else if first.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            self.lookup(fx, first)?
+        } else {
+            return None;
+        };
+        while let Some(dot) = parts.next() {
+            if text(self.src, *dot) != "." {
+                return None;
+            }
+            let field = text(self.src, *parts.next()?);
+            let Ty::Local(owner) = cur else {
+                return None;
+            };
+            let local = self.locals.get(&owner)?;
+            let fty = (*local.fields.get(field)?)?;
+            cur = self.resolve_type(
+                fty,
+                &Tcx {
+                    self_ty: Some(Ty::Local(owner)),
+                    generics: local.generics.clone(),
+                    ..Tcx::default()
+                },
+            )?;
+        }
+        Some(cur)
     }
 
     fn lookup(&self, fx: &Fx, name: &str) -> Val {
@@ -847,7 +934,15 @@ impl<'s> Cx<'s> {
         match t.kind() {
             "reference_type" => self.resolve_type(t.child_by_field_name("type")?, tcx),
             "abstract_type" | "dynamic_type" | "bounded_type" | "qualified_type" => {
-                Some(Ty::Unproven)
+                // frob:ticket 01MA4XB1VRE1BVMHM62Y9ZKW2C
+                // `impl fmt::Write` / `dyn fmt::Write` is a formatting sink and nothing else;
+                // any other bound (`io::Write`, a bare `Write`) is unproven.
+                let bound = text(self.src, t);
+                if bound.contains("fmt::Write") && !bound.contains("io::") {
+                    Some(Ty::Path("std::fmt::Write".to_owned()))
+                } else {
+                    Some(Ty::Unproven)
+                }
             }
             "type_identifier" | "identifier" => self.named(&[text(self.src, t)], None, tcx),
             "scoped_type_identifier" | "scoped_identifier" => {
@@ -911,7 +1006,11 @@ impl<'s> Cx<'s> {
             "Option" | "Result" if args.is_some() => {
                 Some(Ty::Fallible(Box::new(self.resolve_type(arg()?, tcx)?)))
             }
-            _ => (segs.len() > 1 || self.imports.contains_key(first)).then_some(Ty::Path(path)),
+            // `String` and `Vec` are in the prelude: a path with no import is still std's.
+            _ => (segs.len() > 1
+                || self.imports.contains_key(first)
+                || matches!(first, "String" | "Vec"))
+            .then_some(Ty::Path(path)),
         }
     }
 

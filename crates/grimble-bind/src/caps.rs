@@ -1819,10 +1819,11 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
         // frob:ticket 01M9ZQW91T39JSKHS5FWZ3F4Z1
         // cheap prefilter: the file must name some typed vocabulary method. It never keys on a type
         // name, which a comment word or an inferred type would turn on or off (B14).
-        if !typed_methods
-            .iter()
-            .any(|m| src.contains(&format!(".{m}")) || src.contains(&format!("::{m}")))
-        {
+        if !typed_methods.iter().any(|m| {
+            src.contains(&format!(".{m}"))
+                || src.contains(&format!("::{m}"))
+                || (*m == "write_fmt" && (src.contains("write!") || src.contains("writeln!")))
+        }) {
             continue;
         }
         let Some(symbols) = code.symbols() else {

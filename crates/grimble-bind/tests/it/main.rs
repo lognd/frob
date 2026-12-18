@@ -34,6 +34,7 @@ mod caps_shell_spawn;
 mod caps_structural_detectors;
 mod caps_transitive;
 mod caps_unbounded_effect;
+mod caps_write_macro;
 mod channels;
 mod claim_never;
 mod corpus;
