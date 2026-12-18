@@ -2,13 +2,14 @@
 id = "01M7EXWGBSCZVX1GTJYFJDDGRC"
 title = "grimble-model: bound claims over a scenario path sum declared flow/step quantities"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:32Z"
-updated = "2026-12-18T05:14:37Z"
+updated = "2026-12-18T05:18:28Z"
 labels = ["no-story"]
 
 [[links]]
