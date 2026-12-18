@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: VMOD014 over verified_by clauses inside on_fault bodies (vmodel slice 7b)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A verified_by in a system or scenario on_fault body that cites a non-test unit fires VMOD014; clean fixture silent; rule docs and slice-7 status note updated"]
+body = "Standalone: Vmodel slice 7b: evidence in an on_fault body is never bound, so a handler cited there passes silently"
+at = "2026-12-18T19:46:14Z"
+actor = "lognd"
+rev = 1
