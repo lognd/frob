@@ -1,0 +1,11 @@
+kind = "create"
+title = "Remodel frob.grmb and grimble.grmb to the language v3 evidence spellings"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M3Z6XVPGS23NYVXDF0BTGRT5"
+acceptance = ["design/usecases/frob.grmb and grimble.grmb state scenario evidence in the v3 spellings with no finding added"]
+at = "2026-12-18T03:44:31Z"
+actor = "lognd"
+rev = 1
