@@ -6,7 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use grimble_bind::vmodel_status::{
-    EvState, NodeStatus, PropVerdict, VInput, VReport, Verdicts, record_verdict, report,
+    EvState, NodeStatus, PropVerdict, VInput, VReport, Verdicts, derive_verdicts, record_verdict,
+    report,
 };
 use grimble_bind::{BindInput, bind};
 use grimble_model::ModelFiles;
@@ -137,4 +138,114 @@ fn joining_verdicts_keeps_the_worst() {
     assert_eq!(v["claim/x"], PropVerdict::Unresolved("u".to_owned()));
     record_verdict(&mut v, "claim/x", PropVerdict::Refuted("r".to_owned()));
     assert_eq!(v["claim/x"], PropVerdict::Refuted("r".to_owned()));
+}
+
+/// Run bind and the model checker as `vmodel_report` does, deriving the verdicts from them.
+fn derived(src: &str) -> (VReport, Verdicts) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");
+    let model = ModelFiles::new().with_file("model.grmb", src.as_bytes().to_vec());
+    let b = bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    });
+    let (_, facts) = grimble_model::check_model_facts(&model);
+    let verdicts = derive_verdicts(&facts, &b);
+    let walk: BTreeSet<String> = walked.files.iter().map(|e| e.path.clone()).collect();
+    let read = |_: &str| None;
+    let r = report(&VInput {
+        model: &model,
+        binding: &b,
+        walk: &walk,
+        read: &read,
+        default_status: NodeStatus::Accepted,
+        task_id_pattern: None,
+        narrow_via_children: false,
+        verdicts: &verdicts,
+    });
+    (r, verdicts)
+}
+
+const REAL: &str = "grimble = \"2\";
+module m;
+node a : trusted { clearance Secret; }
+node b : trusted { clearance Secret; }
+node c : trusted { clearance Secret; }
+flow f : a writes b { sends Public; }
+claim ok { never a flows to c; satisfies req; }
+artifact req : requirement_spec { ref \"docs/a.md#req\"; }
+";
+
+#[test]
+fn a_clean_claim_reads_bound_from_the_real_checks() {
+    let (r, v) = derived(REAL);
+    assert_eq!(v.get("claim/ok"), Some(&PropVerdict::Holds));
+    assert_eq!(state_of(&r, "proof/claim/ok"), EvState::Bound);
+    assert!(
+        !r.findings
+            .iter()
+            .any(|f| f.rule == "VMOD004" && f.node == "req" && f.message.contains("claim ok"))
+    );
+}
+
+#[test]
+fn a_refuted_claim_reads_missing_and_fires_vmod004() {
+    let src = REAL.replace("never a flows to c", "never a flows to b");
+    let (r, v) = derived(&src);
+    assert!(
+        matches!(v.get("claim/ok"), Some(PropVerdict::Refuted(_))),
+        "{v:?}"
+    );
+    assert_eq!(state_of(&r, "proof/claim/ok"), EvState::Missing);
+    let f = r
+        .findings
+        .iter()
+        .find(|f| f.rule == "VMOD004" && f.node == "req")
+        .expect("VMOD004");
+    assert!(f.message.contains("claim ok refuted"), "{}", f.message);
+}
+
+#[test]
+fn a_claim_no_check_reached_reads_unresolved() {
+    // `never ... uses` is judged by CLAIM004 on code; with no code the model checker alone never holds it
+    let src = REAL.replace("never a flows to c", "never a uses net");
+    let (r, v) = derived(&src);
+    assert_ne!(v.get("claim/ok"), Some(&PropVerdict::Holds), "{v:?}");
+    assert_eq!(state_of(&r, "proof/claim/ok"), EvState::Missing);
+    let (r2, v2) = derived(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nclaim other { never a flows to a; }\nclaim lone { satisfies req; }\nartifact req : requirement_spec { ref \"docs/a.md#req\"; }\n",
+    );
+    assert!(v2.get("claim/lone").is_none(), "{v2:?}");
+    assert_eq!(state_of(&r2, "proof/claim/lone"), EvState::Missing);
+    assert_eq!(
+        r2.nodes
+            .iter()
+            .find(|n| n.id == "proof/claim/lone")
+            .map(|n| n.state),
+        Some(EvState::Missing)
+    );
+}
+
+#[test]
+fn a_boundary_reads_the_verdict_of_its_flow() {
+    let src = "grimble = \"2\";
+module m;
+node a : foreign { clearance Public; }
+node b : trusted { clearance Public; }
+flow f : a writes b { sends Public; }
+boundary bd endorse f : foreign -> trusted { satisfies req; }
+artifact req : requirement_spec { ref \"docs/a.md#req\"; }
+";
+    let (_, v) = derived(src);
+    assert_eq!(v.get("flow/f"), v.get("boundary/bd"), "{v:?}");
+    let (_, v2) = derived(&src.replace(
+        "boundary bd endorse f : foreign -> trusted",
+        "boundary bd endorse f : foreign -> authenticated",
+    ));
+    assert!(v2.get("boundary/bd").is_some());
 }

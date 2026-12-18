@@ -220,6 +220,26 @@ fn direction_findings(
     }
 }
 
+/// The full name of every flow whose label, trust and rate the kernel rules judged: both ends
+/// resolve to nodes. A flow with an end that does not is not judged, so it cannot be said to hold.
+// frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+pub fn examined_flows(idx: &Index<'_>) -> Vec<String> {
+    idx.entities
+        .iter()
+        .filter(|rec| rec.entity.kind == EntityKind::Flow)
+        .filter(|rec| {
+            let Header::Flow { from, to, .. } = &rec.entity.header else {
+                return false;
+            };
+            [from, to].into_iter().all(|p| {
+                idx.resolve(&rec.ctx, p)
+                    .is_some_and(|r| idx.kind(r.rec) == EntityKind::Node)
+            })
+        })
+        .map(|rec| rec.full.clone())
+        .collect()
+}
+
 /// Every kernel finding over the flows of `idx`, in entity order.
 pub fn kernel_findings(idx: &Index<'_>) -> Vec<FlowFinding> {
     let mut out = Vec::new();

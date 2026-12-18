@@ -64,7 +64,7 @@ pub mod work_plan;
 mod atoms;
 
 pub use adapter::GrmbAdapter;
-pub use check::{check_model, file_table};
+pub use check::{PropFacts, check_model, check_model_facts, file_table};
 pub use fmt::{FmtError, format_file};
 pub use fold::{FoldedFile, fold_file};
 pub use model::{ModelFiles, PackDetector, PackDetectorKind, PackPin, Unknowns, pack_arg_kind};

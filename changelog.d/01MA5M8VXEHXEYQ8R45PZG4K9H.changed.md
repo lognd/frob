@@ -1,0 +1,1 @@
+The vmodel view (`grimble status --view vmodel`) now reads a verdict for every claim, flow and boundary a requirement `satisfies`, taken from the model checker and the binding rules, instead of always reading it unresolved. A clean proposition reads `bound`; a refuted or unreached one reads `missing` and fires VMOD004.

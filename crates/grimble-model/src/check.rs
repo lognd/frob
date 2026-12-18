@@ -62,6 +62,29 @@ pub fn file_table(files: &ModelFiles) -> FileInterner {
 ///
 /// Spans use the ids of [`file_table`]. No file is read: the caller supplies bytes.
 pub fn check_model(files: &ModelFiles) -> Vec<Finding> {
+    check_model_facts(files).0
+}
+
+/// What the model checker decided about each proposition, by entity anchor (`claim/NAME`,
+/// `flow/NAME`, `boundary/NAME`). The findings of [`check_model`] carry no anchor, so a consumer
+/// that needs a verdict per proposition (`grimble status --view vmodel`) reads this instead.
+// frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PropFacts {
+    /// Every verdict the checker reached, `Satisfied` ones included; one anchor may appear twice.
+    pub verdicts: Vec<(String, Verdict)>,
+    /// Propositions the checker cannot hold on its own because a code rule decides them (the
+    /// binding rule id): a `never ... uses` claim (`CLAIM004`), a `bound units_used` (`FLOW008`)
+    /// and a dependency claim whose premise `E1` the binding reads (`CLAIM003`).
+    pub deferred: Vec<(String, &'static str)>,
+    /// A boundary anchor and the flow anchor it acts on; the boundary reads the flow's verdict.
+    pub boundary_flows: Vec<(String, String)>,
+}
+
+/// [`check_model`] plus the per-proposition [`PropFacts`].
+// frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+pub fn check_model_facts(files: &ModelFiles) -> (Vec<Finding>, PropFacts) {
+    let mut facts = PropFacts::default();
     let roots = load_roots(files);
     let mut ids = file_table(files);
     let mut out = root_findings(files, &roots, &mut ids);
@@ -85,6 +108,9 @@ pub fn check_model(files: &ModelFiles) -> Vec<Finding> {
             seen_modules.push((m.name.text.clone(), root.root.clone()));
         }
         out.extend(ck.out);
+        facts.verdicts.extend(ck.facts.verdicts);
+        facts.deferred.extend(ck.facts.deferred);
+        facts.boundary_flows.extend(ck.facts.boundary_flows);
     }
     out.sort_by(|a, b| {
         let key = |f: &Finding| {
@@ -98,7 +124,7 @@ pub fn check_model(files: &ModelFiles) -> Vec<Finding> {
     });
     out.dedup_by(|a, b| a.rule == b.rule && a.span == b.span && a.message == b.message);
     tracing::info!(findings = out.len(), roots = roots.len(), "model checked");
-    out
+    (out, facts)
 }
 
 /// MDL021 (no usable root) and MDL019 (orphan files) for the model roots of `files`.
@@ -451,6 +477,8 @@ struct Checker<'a> {
     idx: Index<'a>,
     ids: &'a mut FileInterner,
     out: Vec<Finding>,
+    /// What each proposition (claim, flow, boundary) was decided as, for `status --view vmodel`.
+    facts: PropFacts,
     known_rules: BTreeSet<String>,
     /// MDL005 candidates: one entry per distinct selector (and exception scope), flushed at the end of the run.
     no_file: Vec<NoFile>,
@@ -505,6 +533,7 @@ impl<'a> Checker<'a> {
             idx,
             ids,
             out: Vec::new(),
+            facts: PropFacts::default(),
             known_rules,
             no_file: Vec::new(),
             no_file_idx: BTreeMap::new(),
@@ -585,8 +614,18 @@ impl<'a> Checker<'a> {
             let rec = self.idx.entities[i].clone();
             self.entity(&rec);
         }
+        // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+        for full in crate::kernel::examined_flows(&self.idx) {
+            self.facts
+                .verdicts
+                .push((format!("flow/{full}"), Verdict::Satisfied));
+        }
+        self.boundary_flows();
         for f in crate::kernel::kernel_findings(&self.idx) {
             let anchor = format!("flow/{}", f.flow);
+            self.facts
+                .verdicts
+                .push((anchor.clone(), Verdict::Refuted(f.message.clone())));
             self.raise(f.rule.id(), None, f.file, f.span, f.message, &anchor);
         }
         for f in crate::kernel::vmodel_findings(&self.idx) {
@@ -2501,6 +2540,9 @@ impl<'a> Checker<'a> {
             }
             None => self.unit_metric_unregistered(rec, metric, anchor),
         }
+        if metric.text == "units_used" {
+            self.facts.deferred.push((anchor.to_owned(), "FLOW008"));
+        }
         if crate::keywords::COUNT_BOUND_METRICS.contains(&metric.text.as_str()) {
             let v = self.count_bound((metric, target, limit), hit);
             self.claim_verdict(rec, metric.span, &v, anchor);
@@ -2642,6 +2684,7 @@ impl<'a> Checker<'a> {
                         anchor,
                     );
                 }
+                self.facts.deferred.push((anchor.to_owned(), "CLAIM003"));
                 let v = crate::claim::depends_via_verdict(
                     &self.idx,
                     &rec.ctx,
@@ -2659,6 +2702,9 @@ impl<'a> Checker<'a> {
                         "MDL006",
                         anchor,
                     );
+                }
+                if matches!(w, ClaimWhat::Depends(..)) {
+                    self.facts.deferred.push((anchor.to_owned(), "CLAIM003"));
                 }
                 let reach = matches!(w, ClaimWhat::Reach(..));
                 let graph = if matches!(w, ClaimWhat::Depends(..)) {
@@ -2690,6 +2736,7 @@ impl<'a> Checker<'a> {
                 if let Some(s) = except_via {
                     self.selector(rec, s, anchor);
                 }
+                self.facts.deferred.push((anchor.to_owned(), "CLAIM004"));
             }
             ClaimWhat::Assumed {
                 statement,
@@ -2740,8 +2787,29 @@ impl<'a> Checker<'a> {
         );
     }
 
+    /// Note which flow each boundary acts on, so the boundary reads that flow's verdict.
+    // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+    fn boundary_flows(&mut self) {
+        for b in &self.idx.entities {
+            let Header::Boundary { flow, .. } = &b.entity.header else {
+                continue;
+            };
+            let Some(r) = self.idx.resolve(&b.ctx, flow) else {
+                continue;
+            };
+            if self.idx.kind(r.rec) == EntityKind::Flow {
+                self.facts.boundary_flows.push((
+                    format!("boundary/{}", b.full),
+                    format!("flow/{}", self.idx.entities[r.rec].full),
+                ));
+            }
+        }
+    }
+
     /// Turn a claim verdict into its finding: CLAIM001 when refuted, CLAIM003 when unresolved.
+    // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
     fn claim_verdict(&mut self, rec: &EntityRec<'_>, span: Span, v: &Verdict, anchor: &str) {
+        self.facts.verdicts.push((anchor.to_owned(), v.clone()));
         match v {
             Verdict::Satisfied => {}
             Verdict::Refuted(m) => self.raise("CLAIM001", None, rec.file, span, m.clone(), anchor),

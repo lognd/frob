@@ -419,6 +419,7 @@ pub fn bind_models(
 /// [`CheckError`] for a bad `grimble.toml` table or a failed walk.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
 pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport, CheckError> {
     use grimble_bind::vmodel_status::{NodeStatus, VInput};
     let scanned = walk_repo(root)?;
@@ -447,6 +448,8 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         resolvable.iter().map(|e| e.path.clone()).collect();
     let read =
         |p: &str| content.with_reader(|r| r.read(p).ok().and_then(|b| String::from_utf8(b).ok()));
+    let (_, facts) = grimble_model::check_model_facts(&model);
+    let verdicts = grimble_bind::vmodel_status::derive_verdicts(&facts, &binding);
     Ok(grimble_bind::vmodel_status::report(&VInput {
         model: &model,
         binding: &binding,
@@ -455,9 +458,7 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         default_status,
         task_id_pattern: (!pattern.is_empty()).then_some(pattern),
         narrow_via_children: vtable.narrow_via_children,
-        // No run keeps a verdict per proposition yet (check findings carry no entity anchor), so a
-        // requirement a claim, flow or boundary satisfies reads that proposition as unresolved.
-        verdicts: &std::collections::BTreeMap::new(),
+        verdicts: &verdicts,
     }))
 }
 

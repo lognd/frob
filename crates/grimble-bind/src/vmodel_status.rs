@@ -121,6 +121,57 @@ pub fn record_verdict(verdicts: &mut Verdicts, anchor: &str, verdict: PropVerdic
     verdicts.insert(anchor.to_owned(), next);
 }
 
+/// The `kind/name` entity anchor a finding anchor belongs to (`claim/c/never` and `claim/c|e1` are
+/// `claim/c`).
+fn entity_anchor(anchor: &str) -> String {
+    let head = anchor.split('|').next().unwrap_or(anchor);
+    head.splitn(3, '/').take(2).collect::<Vec<_>>().join("/")
+}
+
+/// The verdict of every claim, flow and boundary, from the checks the run already made (language-v2.md
+/// L8): the model checker's [`grimble_model::PropFacts`] and the binding's `CLAIM*` and `FLOW*`
+/// findings, folded with [`record_verdict`].
+///
+/// A proposition `Holds` only when it was decided and nothing refutes it: the model checker judged it
+/// `Satisfied`, and when a code rule also decides it (`deferred`), that rule was evaluated on this
+/// model. A finding on it makes it `Refuted` (an Unresolved finding makes it `Unresolved`); one the
+/// checks never reached has no entry, which the status view reads as `Unresolved` (unknown fails
+/// closed). A boundary reads the verdict of the flow it acts on.
+// frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+#[must_use]
+pub fn derive_verdicts(facts: &grimble_model::PropFacts, binding: &Binding) -> Verdicts {
+    let mut out = Verdicts::new();
+    for (anchor, v) in &facts.verdicts {
+        record_verdict(&mut out, anchor, PropVerdict::from(v));
+    }
+    for (anchor, rule) in &facts.deferred {
+        let evaluated = binding.subjects.get(rule).is_some_and(|n| *n > 0)
+            && !binding.not_applicable.contains_key(rule);
+        if !evaluated {
+            let why = format!("{rule} was not evaluated on this model, so nothing decided it");
+            record_verdict(&mut out, anchor, PropVerdict::Unresolved(why));
+        }
+    }
+    for f in &binding.findings {
+        if !(f.rule.starts_with("CLAIM") || f.rule.starts_with("FLOW")) {
+            continue;
+        }
+        let verdict = if f.severity == gob_rules::Severity::Unresolved {
+            PropVerdict::Unresolved(format!("{}: {}", f.rule, f.message))
+        } else {
+            PropVerdict::Refuted(format!("{}: {}", f.rule, f.message))
+        };
+        record_verdict(&mut out, &entity_anchor(&f.anchor), verdict);
+    }
+    for (boundary, flow) in &facts.boundary_flows {
+        let v = out.get(flow).cloned().unwrap_or_else(|| {
+            PropVerdict::Unresolved(format!("`{flow}` it acts on was not judged"))
+        });
+        record_verdict(&mut out, boundary, v);
+    }
+    out
+}
+
 /// The report grouping of a level (vmodel-v2.md 2.1).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
