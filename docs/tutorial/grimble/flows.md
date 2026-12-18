@@ -23,4 +23,4 @@ system s {
 }
 ```
 
-Direction matters: a flow that moves data the wrong way between the two nodes is still reported. Code that imports or calls across two nodes with no flow between them is SYS013. Run `grimble explain SYS015` for the rule page. Stricter flow claims are planned and not taught here.
+Direction matters: a flow that moves data the wrong way between the two nodes is still reported. Code that imports or calls across two nodes with no flow between them is SYS013. Run `grimble explain SYS015` for the rule page. Claims that promise what the flows must never allow are taught in `grimble tutorial claims`.
