@@ -1,0 +1,12 @@
+kind = "create"
+title = "vmodel slice 7a: AMB008 covers scenario on_fault overrides"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["AMB008 fires on a scenario on_fault override with no verified_by body, clean with one; rule page, corpus fixture and tests updated"]
+body = "Standalone: evidence-strength slice 7 first step: a scenario on_fault override is a policy promise like the system one and must carry a verified_by test"
+at = "2026-12-18T18:02:21Z"
+actor = "lognd"
+rev = 1
