@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs(tutorial): grimble guarantees topic (planned, refusal shown)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["grimble tutorial guarantees is a planned page with checked refusals, listed in the menu, embedded, manifest and docs counts updated, tutorial tests pass"]
+body = "Standalone: grimble tutorial plan topic 9 (guarantees) is the next unwritten page after connect"
+at = "2026-12-18T18:20:08Z"
+actor = "lognd"
+rev = 1
