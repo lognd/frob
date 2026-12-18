@@ -7,11 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:01Z"
-updated = "2026-12-17T21:56:01Z"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA302DSKXRE1B3664Y611T7C"
+updated = "2026-12-18T01:53:55Z"
 
 [[acceptance]]
 text = "Lexer and parser accept the bracket form; fmt prints it canonically and idempotently"
