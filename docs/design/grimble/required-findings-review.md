@@ -35,7 +35,7 @@ Each row names a real API and the atoms it really has; none is a silencing. A ca
 | `walkdir::WalkDir::new` | fs.read | the walk reads directories |
 | `rusqlite::Connection::open*` | fs.read, fs.write | opens or creates the database file |
 | `nix::sys::statvfs::statvfs` | fs.read | stats a path |
-| `nix::sys::signal::kill`, `killpg` | process.spawn | acts on another process; kept on `process.spawn` as the nearest atom until a `process.signal` atom (child of `process`) exists: ticket 01MA42YDADYHRKKV7WFMV72ZA1, named in the atom doc |
+| `nix::sys::signal::kill`, `killpg` | process.spawn | acts on another process; kept on `process.spawn` as the nearest atom until a `process.signal` atom (child of `process`) exists: ticket 01MA43EM037C8YPHP2HZKTSA48, named in the atom doc |
 | `clap::Command.get_matches`, `Parser::parse`, `parse_from`, `Error.exit` | env.read, stdio.write, exit | parse argv and the environment, print help or errors, and exit the process (`get_matches_from` and `parse_from` omit env.read) |
 | `clap::Command.try_get_matches`, `Parser::try_parse` | env.read | read argv and the environment but return the error instead of printing or exiting; `try_get_matches_from` and `try_parse_from` stay pure |
 | `clap::Command.print_help`, `clap::Error.print` | stdio.write | print help or the error to stdout or stderr |
