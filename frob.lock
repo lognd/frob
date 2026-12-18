@@ -6338,6 +6338,18 @@ acked_at = "2026-12-18T11:48:46.6500324Z"
 reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
 
 [[symbol]]
+identity = "docs/tutorial/grimble/guarantees.md"
+symref = "docs/tutorial/grimble/guarantees.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "3c42dcdaee11c73de09a444f25dfa6c9bf9e568f4a1ec3b3a624aef209e11b73"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T20:22:17.052092Z"
+reason = "independent review on dev-next build: survives (L12) and ships with (L13) in a complete model print exactly the two MDL000 not-built lines quoted (verified with grimble check --format text); erases is now a syntax error and the page makes no claim about it; MANIFEST tokens = ceil(body bytes/4) = 282; planned status matches shared/tutorial.md row 9; embedded mirrors byte-identical; menu lists guarantees as the last topic"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/loop.md"
 symref = "docs/tutorial/grimble/loop.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -6353,13 +6365,13 @@ reason = "independent review: claims checked against CAP001, CAP007, MDL013 rule
 identity = "docs/tutorial/grimble/menu.md"
 symref = "docs/tutorial/grimble/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "dd76908447757a0046c2c1c8dbedf2ee95269086a523ac84b0d4cf8d409413b5"
+body = "44b8cdfb5910f7ad3fab72109cab18b345eabeed32de1312a1cd86f432eb098c"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-18T14:03:23.475301Z"
-reason = "Independent review: menu lists exactly the seven existing topic pages (first, capabilities, flows, usecases, debt, loop, vmodel)"
+acked_at = "2026-12-18T20:22:17.052092Z"
+reason = "independent review on dev-next build: survives (L12) and ships with (L13) in a complete model print exactly the two MDL000 not-built lines quoted (verified with grimble check --format text); erases is now a syntax error and the page makes no claim about it; MANIFEST tokens = ceil(body bytes/4) = 282; planned status matches shared/tutorial.md row 9; embedded mirrors byte-identical; menu lists guarantees as the last topic"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/usecases.md"
