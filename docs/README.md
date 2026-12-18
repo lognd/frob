@@ -160,6 +160,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/planning-binding-and-chains.md](design/grimble/planning-binding-and-chains.md) | The .grmb planning layer: binding, verification and impl chains | draft | grimble |
 | [design/grimble/planning-semantics.md](design/grimble/planning-semantics.md) | The .grmb planning layer: semantics, binding, impl chains and ambient faults | draft | grimble |
 | [design/grimble/reach-rules.md](design/grimble/reach-rules.md) | Reach rules: when a test statically reaches what it is cited for | draft | grimble |
+| [design/grimble/required-findings-review.md](design/grimble/required-findings-review.md) | Required findings: changes awaiting independent review | invalid | - |
 | [design/grimble/reserved-words.md](design/grimble/reserved-words.md) | Reserved words with no meaning: keep with a rule, or delete | draft | grimble |
 | [design/grimble/rule-families-ci.md](design/grimble/rule-families-ci.md) | Rule families: CI and DK | draft | grimble |
 | [design/grimble/rule-families-coh.md](design/grimble/rule-families-coh.md) | Rule family: COH function cohesion | draft | grimble |

@@ -2466,7 +2466,11 @@ fn emit_unchecked_pairs(t: &mut Tables<'_>, unchecked: Unchecked) {
 
 // frob:ticket 01M6CKH5T88K0H44GH91F0PXRG
 // frob:ticket 01MA3TE8T1PCAMVGPZVPWXZSJC
+// frob:ticket 01MA458Y3NKYYB507G27RXRCPS
 /// SYS015 and SYS016 (grmb-spec 13.5): behaviour implies a declared data flow.
+///
+/// A hop's `via FLOW` exercises that flow (SYS016) when it carries the hop's data; a `via` naming
+/// a flow that does not is ignored, so SYS015 applies as without it.
 ///
 /// A node is known only from an impl `in node` or an actor `in node`; an owner derived from
 /// bound code is not visible here, so such a step use is Unknown and its findings Unresolved.

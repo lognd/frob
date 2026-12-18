@@ -166,8 +166,8 @@ with `[rules.<id>]` (shared/rules.md 7); there is no severity that reports witho
 
 | Id | Alias | Polarity | Severity | Condition |
 |---|---|---|---|---|
-| SYS015 | SYS-BEHAVIOR-FLOW | P+ | Error | consecutive step uses, or adjacent waypoints, located in different nodes with no flow in that direction (13.5, 14.2); Unresolved when a node is Unknown |
-| SYS016 | SYS-FLOW-ABSENT | P- | Warn | a declared flow that no step use or waypoint hop exercises (C19); Unresolved while a step use or hop that could exercise it has an Unknown node (P- over Unknown, shared/universal-model.md 4.2; D179) |
+| SYS015 | SYS-BEHAVIOR-FLOW | P+ | Error | consecutive step uses, or adjacent waypoints, located in different nodes with no flow in that direction (13.5, 14.2); a `via FLOW` naming a flow that does not carry the hop's data is ignored; Unresolved when a node is Unknown |
+| SYS016 | SYS-FLOW-ABSENT | P- | Warn | a declared flow that no step use or waypoint hop exercises (C19); a hop exercises the flow it names with `via FLOW`, else the only flow carrying its data (several and none named is SYS017); Unresolved while a step use or hop that could exercise it has an Unknown node (P- over Unknown, shared/universal-model.md 4.2; D179) |
 | SYS017 | HOP-FLOW-AMBIGUOUS | P+ | Error | a hop between steps in two nodes that more than one flow carries, with no `via FLOW` naming one (language-v2 L7); a hop with exactly one candidate exercises it and is not reported |
 
 ### 16.4 AMB: ambient faults (grimble-bind)

@@ -64,7 +64,7 @@ scenario    = "scenario" name [ "satisfies" ref { "," ref } ] [ fails ] body(sc_
 fails       = "fails" "with" "{" name { "," name } [ "," ] "}" ;
 sc_member   = chain_stmt | handle | on_fault | critical | common ;
 chain_stmt  = chain ( ";" | (* nothing when the chain ends with "}" *) ) ;
-chain       = { elem [ "via" ref ] link } tail ;   (* via FLOW after a hop adds that flow's declared delay to a latency bound; no such flow is MDL006 *)
+chain       = { elem [ "via" ref ] link } tail ;   (* via FLOW after a hop adds that flow's declared delay to a latency bound; no such flow is MDL006; the hop exercises that flow for SYS015/SYS016, and several carrying flows with no via is SYS017 *)
 link        = "->" | "-!>" ;
 elem        = step_ref | "include" ref | sorry ;
 step_ref    = [ "::" ] [ "system" "." ] qname ;     (* resolves to a step *)
@@ -128,7 +128,7 @@ Notes on the productions.
   bridged: the pre-cycle-1 waypoint forms (`outcome { v <- S; }`
   and the `->` hops of an impl `chain`) were never parsed, so they are MDL000
   like any unknown text. (`via FLOW` is not among them: it is read after a
-  scenario hop, see 11.6.) A written retry target equal to the default is not a
+  scenario hop, see 11.6; it picks the flow the hop exercises, SYS015/SYS016/SYS017.) A written retry target equal to the default is not a
   deprecated spelling: it is valid, and only `grimble fmt` drops it (9.6).
 
 ### 11.2 system: an entity with an interior

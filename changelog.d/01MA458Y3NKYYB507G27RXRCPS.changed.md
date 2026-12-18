@@ -1,0 +1,1 @@
+SYS015 and SYS016 are documented and fixtured against `via FLOW`: a hop exercises the flow it names, a `via` naming a flow that does not carry the hop's data is ignored, and the rule pages, grmb-rules.md and the planning grammar describe `via FLOW` and SYS017 consistently. (~7RXRCPS, 01MA458Y3NKYYB507G27RXRCPS)
