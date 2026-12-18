@@ -1,0 +1,1 @@
+Tests: a fixture bank of six repositories under `crates/frob/tests/fixtures/adoption` pins what `frob next` offers and that `frob check` exit codes do not change when the ADOPT gap rules are switched off, and that `frob next --json` is byte-stable.

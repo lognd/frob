@@ -1,0 +1,20 @@
+{
+  "check_exit": 0,
+  "steps": [
+    {
+      "id": "ADOPT004",
+      "run": "frob check",
+      "topic": "frob tutorial first"
+    },
+    {
+      "id": "ADOPT001",
+      "run": "grimble init",
+      "topic": "grimble tutorial first"
+    },
+    {
+      "id": "ADOPT003",
+      "run": "grimble vet",
+      "topic": "grimble tutorial first"
+    }
+  ]
+}

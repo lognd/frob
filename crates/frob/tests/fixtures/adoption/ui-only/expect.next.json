@@ -1,0 +1,10 @@
+{
+  "check_exit": 0,
+  "steps": [
+    {
+      "id": "ADOPT007",
+      "run": "crunk init",
+      "topic": "crunk tutorial first"
+    }
+  ]
+}

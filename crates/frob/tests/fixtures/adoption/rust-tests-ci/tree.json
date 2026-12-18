@@ -1,0 +1,12 @@
+{
+  "src/m0.rs": "",
+  "src/m1.rs": "",
+  "src/m2.rs": "",
+  "src/m3.rs": "",
+  "src/m4.rs": "",
+  "src/m5.rs": "",
+  "Cargo.toml": "[package]\nname = \"x\"\n",
+  "frob.toml": "",
+  "Cargo.lock": "",
+  ".github/workflows/ci.yml": "run: make\n"
+}
