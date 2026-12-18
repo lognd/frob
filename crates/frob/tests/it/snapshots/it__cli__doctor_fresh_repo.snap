@@ -6,9 +6,14 @@ expression: v
   "already": false,
   "data": {
     "cache": {
+      "artifact_bytes": 0,
       "artifacts": 0,
+      "db_bytes": "[bytes]",
       "dir": "[path]",
       "findings": 0,
+      "max_age_days": 90,
+      "max_artifact_bytes": 4294967296,
+      "max_rows": 200000,
       "repo_rule": 0,
       "state": "ok"
     },

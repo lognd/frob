@@ -145,6 +145,16 @@ pub struct CacheInfo {
     pub findings: u64,
     /// Rows in the repo-rule table.
     pub repo_rule: u64,
+    /// Size of the database file in bytes.
+    pub db_bytes: u64,
+    /// Bytes held by the artifact rows.
+    pub artifact_bytes: u64,
+    /// Artifact byte cap in force (`0` = off).
+    pub max_artifact_bytes: u64,
+    /// Row cap per small table in force (`0` = off).
+    pub max_rows: u64,
+    /// Age cap in days of the small tables in force (`0` = off).
+    pub max_age_days: u64,
 }
 
 /// Config materialization status.
@@ -772,6 +782,7 @@ impl Doctor {
         warnings.extend(attester_warnings(&runner, &located.root, &cfg));
         warnings.extend(located_base_warning(&runner, &located, &cfg));
         warnings.extend(layout_warnings(&layout));
+        warnings.extend(cache_cap_warning(&cache));
         let payload = Payload::new(DoctorData {
             toolchain,
             git,
@@ -1083,6 +1094,11 @@ fn cache_info(located: &Located, cfg: &FrobConfig) -> CacheInfo {
             artifacts: 0,
             findings: 0,
             repo_rule: 0,
+            db_bytes: 0,
+            artifact_bytes: 0,
+            max_artifact_bytes: 0,
+            max_rows: 0,
+            max_age_days: 0,
         };
     }
     let dir = located.root.join(".frob");
@@ -1093,13 +1109,50 @@ fn cache_info(located: &Located, cfg: &FrobConfig) -> CacheInfo {
         },
     );
     let stats = cache.stats();
+    let bounds = gob_cache::Bounds::from_env();
     CacheInfo {
         state: if stats.null { "null-fallback" } else { "ok" }.to_owned(),
         dir: Some(Shown::of(&dir).to_string()),
         artifacts: stats.artifacts,
         findings: stats.findings,
         repo_rule: stats.repo_rule,
+        db_bytes: cache.db_bytes(),
+        artifact_bytes: stats.artifact_bytes,
+        max_artifact_bytes: bounds.artifact_bytes,
+        max_rows: bounds.small_rows,
+        max_age_days: bounds.small_age_days,
     }
+}
+
+/// The warning for a cache that has reached an artifact-byte or row cap (a `0` cap is off).
+// frob:ticket 01MA5CGVGNNG1WDRHDFT5HJ9QA
+fn cache_cap_warning(c: &CacheInfo) -> Option<String> {
+    let hit = |n: u64, cap: u64| cap > 0 && n >= cap;
+    let mut full: Vec<String> = Vec::new();
+    if hit(c.artifact_bytes, c.max_artifact_bytes) {
+        full.push(format!(
+            "artifacts hold {} bytes of the {} byte cap ({})",
+            c.artifact_bytes,
+            c.max_artifact_bytes,
+            gob_cache::ARTIFACT_CAP_ENV
+        ));
+    }
+    for (name, rows) in [("findings", c.findings), ("repo-rule", c.repo_rule)] {
+        if hit(rows, c.max_rows) {
+            full.push(format!(
+                "{name} hold {rows} rows of the {} row cap ({})",
+                c.max_rows,
+                gob_cache::ROW_CAP_ENV
+            ));
+        }
+    }
+    if full.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "cache at its cap: {}; the oldest rows are evicted on the next open, raise the cap or set it to 0 to turn it off",
+        full.join("; ")
+    ))
 }
 
 /// The warning for a repository that predates the orphan default: `ref_mode` is not set in `frob.toml`, the ticket branch does not exist, but `tickets/` sits on the configured ref.
@@ -1619,6 +1672,33 @@ mod verb_tests {
 
     // frob:tests crates/frob/src/doctor.rs::Doctor.configure
     // frob:tests crates/frob/src/doctor.rs::Doctor.from_matches
+    // frob:ticket 01MA5CGVGNNG1WDRHDFT5HJ9QA
+    #[test]
+    fn a_cache_at_its_cap_is_warned_and_a_zero_cap_is_off() {
+        let mut c = CacheInfo {
+            state: "ok".into(),
+            dir: None,
+            artifacts: 1,
+            findings: 5,
+            repo_rule: 0,
+            db_bytes: 10,
+            artifact_bytes: 99,
+            max_artifact_bytes: 100,
+            max_rows: 10,
+            max_age_days: 90,
+        };
+        assert_eq!(cache_cap_warning(&c), None);
+        c.artifact_bytes = 100;
+        let w = cache_cap_warning(&c).expect("artifact cap warns");
+        assert!(w.contains("FROB_CACHE_MAX_ARTIFACT_BYTES"), "{w}");
+        c.findings = 10;
+        let w = cache_cap_warning(&c).expect("both warn");
+        assert!(w.contains("findings hold 10 rows"), "{w}");
+        c.max_artifact_bytes = 0;
+        c.max_rows = 0;
+        assert_eq!(cache_cap_warning(&c), None);
+    }
+
     #[test]
     fn the_flags_round_trip_through_configure_and_from_matches() {
         let cmd = Doctor::configure(gob_cli::clap::Command::new("doctor"));

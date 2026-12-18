@@ -121,6 +121,8 @@ pub struct CacheStats {
     pub findings: u64,
     /// Rows in `repo_rule`.
     pub repo_rule: u64,
+    /// Bytes held by the `artifacts` rows.
+    pub artifact_bytes: u64,
 }
 
 /// Rows deleted by [`Cache::prune`], per table.
@@ -925,6 +927,14 @@ impl Cache {
                 artifacts: count(c, "artifacts")?,
                 findings: count(c, "findings")?,
                 repo_rule: count(c, "repo_rule")?,
+                artifact_bytes: {
+                    let n: i64 = c.query_row(
+                        "SELECT COALESCE(SUM(length(bytes)), 0) FROM artifacts",
+                        [],
+                        |r| r.get(0),
+                    )?;
+                    u64::try_from(n).unwrap_or(0)
+                },
             })
         })
         .unwrap_or(CacheStats {
@@ -949,6 +959,20 @@ mod tests {
 
     // frob:tests exe_digest
     // frob:ticket 01M4GS7C37A8JVNEBMJEWJGM32
+    // frob:ticket 01MA5CGVGNNG1WDRHDFT5HJ9QA
+    #[test]
+    fn stats_report_the_artifact_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        assert_eq!(cache.stats().artifact_bytes, 0);
+        let key = ArtifactKey {
+            content_digest: "d".into(),
+            producer_identity: "p".into(),
+        };
+        cache.put_artifact(&key, &[7_u8; 123]);
+        assert_eq!(cache.stats().artifact_bytes, 123);
+    }
+
     #[test]
     fn engine_is_build_independent_unless_strict() {
         let lax = engine_string("1.2.3", None);

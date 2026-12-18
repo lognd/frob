@@ -67,6 +67,7 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
             ".data.ledger.error" => "[error]",
             ".data.siblings" => "[environment]",
             ".data.gc.usage[].bytes" => "[bytes]",
+            ".data.cache.db_bytes" => "[bytes]",
         });
     });
 }

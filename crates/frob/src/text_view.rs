@@ -452,6 +452,20 @@ pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
                     c.artifacts, c.findings, c.repo_rule
                 )),
             ),
+            kv(
+                "size",
+                Some(&format!(
+                    "db {} bytes, artifacts {} bytes",
+                    c.db_bytes, c.artifact_bytes
+                )),
+            ),
+            kv(
+                "bounds",
+                Some(&format!(
+                    "artifacts {} bytes, {} rows per table, {} days (0 = off)",
+                    c.max_artifact_bytes, c.max_rows, c.max_age_days
+                )),
+            ),
         ],
     );
     let cf = &d.config;
