@@ -234,6 +234,17 @@ fn is_rust(path: &str) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("rs"))
 }
 
+/// Whether a Rust file is built as its own binary (an integration test, a bench or an example) or
+/// is the build script: no other crate links it.
+fn is_unlinked_target(path: &str) -> bool {
+    path.rsplit('/').next() == Some("build.rs")
+        || path
+            .split('/')
+            .rev()
+            .skip(1)
+            .any(|d| matches!(d, "tests" | "benches" | "examples"))
+}
+
 fn base_segment(s: &str) -> &str {
     s.split_once('[').map_or(s, |(b, _)| b)
 }
@@ -244,6 +255,9 @@ struct Index {
     by_item: HashMap<(String, String), Vec<NodeIndex>>,
     /// (crate dir, simple name) to function and method nodes.
     by_name: HashMap<(String, String), Vec<NodeIndex>>,
+    /// Functions and methods declared in a crate's `tests/`, `benches/` or `examples/`: separate
+    /// binaries no other crate links, so a call from another crate never reaches them.
+    unlinked: HashSet<NodeIndex>,
     /// Importing file to its internal `use` bindings.
     uses: HashMap<String, Vec<UseBinding>>,
     /// Importing file to its external (non-`crate`) `use` bindings.
@@ -361,16 +375,29 @@ impl Index {
     /// Every function and method called `name` in the caller's crate and the crates it links.
     fn callables_in_reach(&self, caller: &Symref, name: &str) -> Vec<NodeIndex> {
         let here = crate_and_module(caller.path()).0;
-        let linked = self.linked_crates(caller.path(), &here);
-        std::iter::once(here)
-            .chain(linked)
-            .filter_map(|c| self.by_name.get(&(c, name.to_owned())))
+        let linked = self.linked_callables(caller, &here, name);
+        self.by_name
+            .get(&(here, name.to_owned()))
+            .into_iter()
             .flatten()
             .copied()
+            .chain(linked)
             .collect()
     }
 
-    /// The crate-relative paths at which `segs` is defined in crate `dir`, following `pub use` re-exports.
+    /// The functions and methods called `name` in the crates `caller`'s file links, minus those a
+    /// linking crate cannot reach: a `tests/`, `benches/` or `examples/` file is its own binary.
+    // frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+    fn linked_callables(&self, caller: &Symref, here: &str, name: &str) -> Vec<NodeIndex> {
+        self.linked_crates(caller.path(), here)
+            .into_iter()
+            .filter_map(|c| self.by_name.get(&(c, name.to_owned())))
+            .flatten()
+            .copied()
+            .filter(|n| !self.unlinked.contains(n))
+            .collect()
+    }
+
     fn canonical_paths(&self, dir: &str, segs: &[String], depth: usize) -> Vec<(String, String)> {
         const MAX_HOPS: usize = 8;
         let joined = segs.join("::");
@@ -1032,6 +1059,7 @@ impl SymbolGraph {
         let mut idx = Index {
             by_item: HashMap::new(),
             by_name: HashMap::new(),
+            unlinked: HashSet::new(),
             uses: HashMap::new(),
             ext_uses: HashMap::new(),
             file_crate: HashMap::new(),
@@ -1115,6 +1143,9 @@ impl SymbolGraph {
                         .entry((krate.clone(), n.to_owned()))
                         .or_default()
                         .push(node);
+                    if is_unlinked_target(&f.path) {
+                        idx.unlinked.insert(node);
+                    }
                 }
             }
         }
@@ -1810,12 +1841,7 @@ impl SymbolGraph {
         // frob:ticket 01M3ZVQA77ZEK9DXEN5Z0XMZEG
         // A dependency crate's method of that name is as possible as the caller's own (soundness).
         let here = crate_and_module(caller.path()).0;
-        let linked = idx
-            .linked_crates(caller.path(), &here)
-            .into_iter()
-            .filter_map(|d| idx.by_name.get(&(d, q.name.to_owned())))
-            .flatten()
-            .copied();
+        let linked = idx.linked_callables(caller, &here, q.name);
         let mut cands: Vec<NodeIndex> = named
             .into_iter()
             .chain(linked)

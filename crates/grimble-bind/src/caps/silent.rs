@@ -165,7 +165,7 @@ fn spelled_name(e: &StatusEdge) -> String {
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
-    let mut literals: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut literals: BTreeMap<String, gob_symbols::LiteralFunctions> = BTreeMap::new();
     let mut added = 0usize;
     for e in cx
         .graph
@@ -180,10 +180,12 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         };
         let decided = literals.entry(path.to_owned()).or_insert_with(|| {
             code.source()
-                .map(|src| gob_symbols::literal_function_names(&code.language, &src))
+                .map(|src| gob_symbols::literal_functions(&code.language, &src))
                 .unwrap_or_default()
         });
-        if decided.contains(&name) {
+        // a call with no known line falls back to the whole-file answer (line 0 is in no scope)
+        let line = e.line.map_or(0, |l| l as usize);
+        if decided.decides(&name, line) {
             tracing::debug!(file = path, line = ?e.line, name = %name, "function value is a literal: decided");
             continue;
         }

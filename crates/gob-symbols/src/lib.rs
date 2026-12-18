@@ -173,7 +173,7 @@ pub use dotnet::{
 };
 pub use field_writes::{FieldWrites, written_names};
 pub use fn_index::{IndexedFn, fn_index};
-pub use fn_literals::literal_function_names;
+pub use fn_literals::{LiteralFunctions, literal_function_names, literal_functions};
 pub use go::{GoAdapter, is_go_path};
 pub use gob_caps::Lang;
 /// The facet digest scheme these digests are computed under (recorded in every lock file).

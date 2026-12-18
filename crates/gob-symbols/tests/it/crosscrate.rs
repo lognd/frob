@@ -438,3 +438,45 @@ fn an_unrelated_crates_alias_of_the_same_name_does_not_hide_an_imported_type() {
     assert!(runs[0].0.contains("Runner"), "{runs:?}");
     assert_eq!(runs[0].1, Status::Must, "{runs:?}");
 }
+
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.from_files_with_deps
+#[test]
+fn another_crates_test_helpers_are_never_call_candidates() {
+    let dir = tmp();
+    // a-lib's integration test defines `helper`; b-app (which depends on a-lib) calls a `helper`
+    // it cannot see. No crate links a `tests/` binary, so the call must not reach it.
+    let g = graph_in(
+        dir.path(),
+        &[
+            ROOT,
+            A_TOML,
+            B_TOML,
+            A_LIB,
+            A_INPUTS,
+            A_UTIL,
+            ("crates/a/tests/t.rs", "pub fn helper() {}\n"),
+            ("crates/b/src/lib.rs", "pub fn go() { helper(); }\n"),
+        ],
+    );
+    let calls = calls_of(&g, "crates/b/src/lib.rs::go");
+    assert!(
+        calls.iter().all(|(to, _)| !to.contains("/tests/")),
+        "{calls:?}"
+    );
+    // The same crate's own test file still reaches its helper.
+    let dir2 = tmp();
+    let g2 = graph_in(
+        dir2.path(),
+        &[
+            ROOT,
+            A_TOML,
+            A_LIB,
+            A_INPUTS,
+            A_UTIL,
+            ("crates/a/tests/t.rs", "fn helper() {}\n#[test]\nfn t() { helper(); }\n"),
+        ],
+    );
+    let own = calls_of(&g2, "tests/t.rs::t");
+    assert!(own.iter().any(|(to, _)| to.ends_with("tests/t.rs::helper")), "{own:?}");
+}

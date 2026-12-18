@@ -1,0 +1,1 @@
+The symbol graph no longer resolves a call into another crate's `tests/`, `benches/`, `examples/` or `build.rs` function (no crate links them), and a call through a function value is judged by the bindings of its own function or closure rather than every same-named binding in the file; both removed false required findings from `frob check`.

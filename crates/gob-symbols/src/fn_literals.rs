@@ -11,6 +11,8 @@
 //! name or no local value at all. A name also bound by a parameter, a pattern, a loop variable or
 //! an assignment of any other value is not listed, so a call through it stays unknown. The test is
 //! by name over the whole file: shadowing can only drop a name from the list, never add one.
+//! [`literal_functions`] is the scoped form: a call is judged by the bindings of its own function,
+//! closure or lambda scopes, so a parameter `f` elsewhere in the file does not undecide a local `f`.
 //! Languages other than Rust, Python and the TypeScript family list nothing.
 
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
@@ -87,6 +89,112 @@ pub fn literal_function_names(language: &str, source: &str) -> BTreeSet<String> 
         .filter(|name| decided(&seen, name, &mut BTreeSet::new()))
         .cloned()
         .collect()
+}
+
+/// The function-like scopes of a file and what each binds: a call through `f` at a line is decided
+/// by the bindings of `f` in the scopes that hold the line, not by every `f` of the file.
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+#[derive(Default)]
+pub struct LiteralFunctions {
+    /// Every binding of the file, the whole-file answer of [`literal_function_names`].
+    file: Bindings,
+    /// Each function, method, closure or lambda: its 1-based line span and its own bindings
+    /// (those of a nested scope belong to the nested one).
+    scopes: Vec<(usize, usize, Bindings)>,
+}
+
+impl LiteralFunctions {
+    /// Whether a call through `name` on 1-based `line` is decided: in the scopes holding the line
+    /// that bind `name`, every binding is a literal or an alias of a decided name; with none of
+    /// them binding it, the whole-file answer.
+    // frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+    #[must_use]
+    pub fn decides(&self, name: &str, line: usize) -> bool {
+        self.decides_at(name, line, &mut BTreeSet::new())
+    }
+
+    fn decides_at<'a>(&'a self, name: &'a str, line: usize, visiting: &mut BTreeSet<&'a str>) -> bool {
+        let mut bound = false;
+        for (_, _, b) in self
+            .scopes
+            .iter()
+            .filter(|(from, to, b)| *from <= line && line <= *to && b.contains_key(name))
+        {
+            bound = true;
+            let s = &b[name];
+            if s.opaque || !visiting.insert(name) {
+                return false;
+            }
+            let all = s
+                .aliases
+                .iter()
+                .all(|root| self.decides_at(root.as_str(), line, visiting));
+            visiting.remove(name);
+            if !all {
+                return false;
+            }
+        }
+        bound || decided(&self.file, name, &mut BTreeSet::new())
+    }
+}
+
+/// Reads the scoped bindings of `source`; empty (nothing decided beyond the whole-file answer,
+/// which is empty too) when the language is not read or the file does not parse.
+// frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+#[must_use]
+pub fn literal_functions(language: &str, source: &str) -> LiteralFunctions {
+    let Some(lang) = parser_language(language) else {
+        return LiteralFunctions::default();
+    };
+    let ParseResult::Parsed(tree) = parse(lang, source, &ParseLimits::default()) else {
+        return LiteralFunctions::default();
+    };
+    let mut out = LiteralFunctions::default();
+    // (node, true when leaving it); `open` indexes the scopes the walk is inside of
+    let mut stack = vec![(tree.root(), false)];
+    let mut open: Vec<usize> = Vec::new();
+    while let Some((n, leaving)) = stack.pop() {
+        if leaving {
+            open.pop();
+            continue;
+        }
+        let scope = is_scope(lang, n.kind());
+        if scope {
+            out.scopes.push((
+                n.start_position().row + 1,
+                n.end_position().row + 1,
+                Bindings::new(),
+            ));
+            open.push(out.scopes.len() - 1);
+            stack.push((n, true));
+        }
+        // the bindings a node introduces belong to the innermost scope holding it
+        bindings_at(lang, &tree.text, n, &mut out.file);
+        if let Some(&i) = open.last() {
+            bindings_at(lang, &tree.text, n, &mut out.scopes[i].2);
+        }
+        let mut c = n.walk();
+        stack.extend(n.children(&mut c).map(|k| (k, false)));
+    }
+    out
+}
+
+/// The node kinds that open a scope no outer binding of a name reaches into.
+fn is_scope(lang: Language, kind: &str) -> bool {
+    match lang {
+        Language::Rust => matches!(kind, "function_item" | "closure_expression"),
+        Language::Python => matches!(kind, "function_definition" | "lambda"),
+        _ => matches!(
+            kind,
+            "function_declaration"
+                | "function_expression"
+                | "function"
+                | "arrow_function"
+                | "method_definition"
+                | "generator_function_declaration"
+                | "generator_function"
+        ),
+    }
 }
 
 /// Whether every binding of `name` is a literal or an alias of a decided name; a name with no
@@ -317,6 +425,26 @@ mod tests {
     fn a_python_alias_of_an_import_or_builtin_is_decided_and_of_a_parameter_is_not() {
         let src = "import os\ndef a(c, p):\n    w = os.system\n    o = open\n    q = p.run\n";
         assert_eq!(names("python", src), ["o", "w"]);
+    }
+
+    // frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+    #[test]
+    fn a_name_is_judged_by_the_scopes_holding_the_call() {
+        let src = "fn a(f: fn()) {\n    f();\n}\nfn b() {\n    let f = || 1;\n    f();\n}\nfn c() {\n    let g = |f: fn()| {\n        f();\n    };\n    g(|| ());\n}\n";
+        let l = literal_functions("rust", src);
+        assert!(!l.decides("f", 2), "a parameter");
+        assert!(l.decides("f", 6), "a closure literal in its own function");
+        assert!(!l.decides("f", 10), "a closure parameter");
+        assert!(l.decides("g", 12));
+    }
+
+    // frob:ticket 01MA3XCEY692ZD9GCT9QWTAZKM
+    #[test]
+    fn an_alias_of_a_parameter_in_the_same_scope_is_not_decided() {
+        let src = "fn a(h: fn()) {\n    let k = h;\n    k();\n}\nfn b() {\n    let k = || 1;\n    k();\n}\n";
+        let l = literal_functions("rust", src);
+        assert!(!l.decides("k", 3));
+        assert!(l.decides("k", 7));
     }
 
     #[test]
