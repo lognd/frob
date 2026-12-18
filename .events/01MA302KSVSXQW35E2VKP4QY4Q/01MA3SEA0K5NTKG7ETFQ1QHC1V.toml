@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["unit NAME = EXPR; parses, formats, and resolves through the table; uses in a quantity position check like the expansion", "UNIT008 with rule page and fixture; waiving it is refused", "Pack-added aliases come through the same table fragments as slice 1"]
+new = ["UNIT008 with rule page and fixture; waiving it is refused", "unit NAME = [N] UNIT; (an alias of a table symbol with an optional exact scale) parses, formats, and resolves through the table; uses in a quantity position check like the expansion"]
+moved = [0, 1, 0]
+at = "2026-12-18T05:19:19Z"
+actor = "lognd"
+rev = 1

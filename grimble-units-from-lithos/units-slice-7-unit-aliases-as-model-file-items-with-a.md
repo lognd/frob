@@ -7,22 +7,18 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:02Z"
-updated = "2026-12-18T04:44:56Z"
+updated = "2026-12-18T05:19:19Z"
 
 [[links]]
 kind = "blocked-by"
 target = "01MA302JQ19H270KM894ZBTHW0"
 
 [[acceptance]]
-text = "unit NAME = EXPR; parses, formats, and resolves through the table; uses in a quantity position check like the expansion"
-bound = false
-
-[[acceptance]]
 text = "UNIT008 with rule page and fixture; waiving it is refused"
 bound = false
 
 [[acceptance]]
-text = "Pack-added aliases come through the same table fragments as slice 1"
+text = "unit NAME = [N] UNIT; (an alias of a table symbol with an optional exact scale) parses, formats, and resolves through the table; uses in a quantity position check like the expansion"
 bound = false
 +++
 
