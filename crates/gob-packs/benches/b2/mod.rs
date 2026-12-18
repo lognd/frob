@@ -20,7 +20,7 @@ use gob_packs::{PlanCache, Source};
 use gob_plan::plan::Plan;
 use gob_trust::MachineKey;
 
-pub use b1::{BenchError, LIMIT, cases, fixture, gate, median, prepare};
+pub use b1::{BenchError, LIMIT, cases, fixture, gate_ratio, median, prepare};
 
 /// A warm cache holding one rule, plus the compiled-in bytes of the same rule.
 pub struct Pair {

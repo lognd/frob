@@ -16,7 +16,7 @@ mod b2;
 use std::process::ExitCode;
 
 use b2::{
-    BenchError, LIMIT, cases, compiled_plan, disk_plan, findings_json, fixture, gate, pair,
+    BenchError, LIMIT, cases, compiled_plan, disk_plan, findings_json, fixture, gate_ratio, pair,
     prepare, ratio,
 };
 
@@ -59,7 +59,7 @@ fn run() -> Result<(), BenchError> {
             "{}: disk/compiled-in ratio {r:.3}x (limit {LIMIT:.2}x)",
             case.id
         );
-        if let Err(e) = gate(case.id, r, LIMIT) {
+        if let Err(e) = gate_ratio(case.id, r, LIMIT) {
             over.get_or_insert(e);
         }
     }

@@ -9,7 +9,8 @@
 mod b2;
 
 use b2::{
-    BenchError, LIMIT, cases, compiled_plan, disk_plan, findings_json, fixture, gate, pair, prepare,
+    BenchError, LIMIT, cases, compiled_plan, disk_plan, findings_json, fixture, gate_ratio, pair,
+    prepare,
 };
 
 /// Small fixture, every rule: the two runs produce identical JSON.
@@ -44,9 +45,9 @@ fn b2_json_identical() {
 /// The gate passes at the limit and fails above it.
 #[test]
 fn b2_gate_fails_above_limit() {
-    assert!(gate("TODO001", LIMIT, LIMIT).is_ok());
+    assert!(gate_ratio("TODO001", LIMIT, LIMIT).is_ok());
     assert!(matches!(
-        gate("TODO001", 1.31, LIMIT),
+        gate_ratio("TODO001", 1.31, LIMIT),
         Err(BenchError::OverBudget { .. })
     ));
 }
