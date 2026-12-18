@@ -31,7 +31,8 @@ comment may precede any item.
 
 ```
 item        = ... | plan_item ;                     (* the item of 4.10, which already names plan_item *)
-plan_item   = system | actor | goal | step | scenario | impl | page ;
+plan_item   = system | actor | goal | step | scenario | impl | page | top_never ;
+top_never   = "never" ref "uses" ref { "," ref } ";" ;   (* an actor, then steps; an actor that resolves to none is MDL006 *)
 body(C)     = "{" { C } "}" | sorry ";" ;           (* a planning body or a hole, 15.3 *)
 
 system      = "system" ( ref ";" | name "{" { sys_member } "}" ) ;   (* marker or declaration, 11.2 *)
@@ -39,29 +40,36 @@ sys_member  = ( item - use ) | on_fault | "non_goal" name ";" | alias_etc
             | verified_by ;                         (* bridged: ignored with MDL012, 11.1; no `use`, D181 *)
 
 actor       = "actor" name ":" ident ( ";" | "{" { actor_cl } "}" ) ;
-actor_cl    = "in" "node" ref ";" | alias_etc ;
+actor_cl    = "in" "node" ref ";" | "never" "uses" ref { "," ref } ";"
+            | "channel" name { "," name } ";" | alias_etc ;   (* channel: the realization kinds this actor may use, PLAN074 *)
 
 goal        = "goal" ref "{" { variant | group | attr_cl } "}" ;   (* attr_cl: the `attr` clause of 4 *)
 group       = "one_of" [ "exclusive" ] "{" { variant } "}" ;
-variant     = name [ "requires" ref { "," ref } ] ( ";" | "{" { common | critical } "}" ) ;
+variant     = name [ "requires" ref { "," ref } ] ( ";" | "{" { common | critical | bound_g | survives } "}" ) ;
+bound_g     = "bound" metric "<=" quantity ";" ;    (* metric: age, rate, latency or size; checked on every scenario that satisfies the goal *)
+survives    = "survives" ref { "," ref } ";" ;
 
-step        = "step" step_name [ ":" outcome_set ] { step_fact } ( ";" | "{" { alias_etc } "}" ) ;
+step        = "step" step_name [ ":" outcome_set ] { step_fact } ( ";" | "{" { alias_etc } "}" )
+            | "step" owner "{" { name [ ":" outcome_set ] { step_fact } ( ";" | "{" { impl_cl | arm_line | in_scenario } "}" ) } "}" ;   (* grouped form: each member is the step OWNER.name *)
+arm_line    = ( name | "idempotent" ) "verified_by" selector { "," selector } ";"
+            | ( name | "idempotent" ) "{" { verified_by } "}" ;   (* evidence for one outcome arm, written once on the step *)
+in_scenario = "in" "scenario" ref "{" { impl_cl } "}" ;       (* an override for one scenario *)
 step_name   = owner "." name ;
 owner       = "system" | ref ;                      (* ref resolves to an actor *)
 outcome_set = [ "closed" | "open" ] "{" outcome_v { "," outcome_v } [ "," ] "}" ;
 outcome_v   = name [ "(" ref ")" ] ;                (* ref resolves to a contract *)
 step_fact   = "idempotent" ;
 
-scenario    = "scenario" name [ "realizes" ref { "," ref } ] [ fails ] body(sc_member) ;
+scenario    = "scenario" name [ "satisfies" ref { "," ref } ] [ fails ] body(sc_member) ;
 fails       = "fails" "with" "{" name { "," name } [ "," ] "}" ;
 sc_member   = chain_stmt | handle | on_fault | critical | common ;
 chain_stmt  = chain ( ";" | (* nothing when the chain ends with "}" *) ) ;
-chain       = { elem link } tail ;
+chain       = { elem [ "via" ref ] link } tail ;   (* via FLOW after a hop adds that flow's declared delay to a latency bound; no such flow is MDL006 *)
 link        = "->" | "-!>" ;
 elem        = step_ref | "include" ref | sorry ;
 step_ref    = [ "::" ] [ "system" "." ] qname ;     (* resolves to a step *)
 tail        = elem "=>" arms | terminal ;
-terminal    = "end" "ok" | "end" "err" "(" name ")" | repeat | sorry ;
+terminal    = ( "end" "ok" | "end" "err" "(" name ")" ) [ "verified_by" selector { "," selector } ] | repeat | sorry ;   (* terminal evidence: no `;` of its own, the chain's ends it *)
 repeat      = "retry" [ step_ref ] [ "max" number ] [ "within" quantity ] [ "else" chain ] ;   (* max required: MDL027 *)
 arms        = "{" { arm } "}" ;
 arm         = pattern "=>" chain_stmt ;
@@ -69,7 +77,7 @@ pattern     = "_" | "unknown" | name | pair ;     (* a variant, or a step-qualif
 pair        = step_ref "." name ;                (* the LAST segment of a dotted pattern is the variant, the rest the step_ref *)
 handle      = "handle" arms ;
 
-impl        = "impl" step_ref "for" ( ref | "*" ) body(impl_cl) ;
+impl        = "impl" step_ref [ "for" ( ref | "*" ) ] body(impl_cl) ;   (* without `for` the impl serves every scenario; `for` is read for one release *)
 impl_cl     = realization | "on" "page" ref ";" | "in" "node" ref ";"
             | "chain" "{" { waypoint } "}" | critical | common ;
 realization = ident [ name ] "=" ( selector | route ) ";" ;   (* the kind decides: route/topic take a name, 14.1 *)
@@ -117,9 +125,10 @@ Notes on the productions.
   P;` for `on page P;`; actor `node N;` for `in node N;`; `verified_by` on
   a `system` (the clause is ignored, a system has no status, 12.8); `goal P
   as K { }` for `goal P { attr dimension = K; }` (11.4). Nothing else is
-  bridged: the pre-cycle-1 waypoint forms (`->` hops, `via FLOW`,
-  `outcome { v <- S; }`) were never parsed, so they are MDL000 like any
-  unknown text. A written retry target equal to the default is not a
+  bridged: the pre-cycle-1 waypoint forms (`outcome { v <- S; }`
+  and the `->` hops of an impl `chain`) were never parsed, so they are MDL000
+  like any unknown text. (`via FLOW` is not among them: it is read after a
+  scenario hop, see 11.6.) A written retry target equal to the default is not a
   deprecated spelling: it is valid, and only `grimble fmt` drops it (9.6).
 
 ### 11.2 system: an entity with an interior
@@ -278,11 +287,11 @@ scenario checkout satisfies customer.place_order {
 | Field | Clause | Required | Meaning |
 |---|---|---|---|
 | name | `scenario NAME` | yes | full name `S.NAME` |
-| realizes | `realizes G, ...` | no | goals this scenario realizes (UML realization of a use case); a scenario that satisfies nothing and that no scenario includes is PLAN010 |
+| satisfies | `satisfies G, ...` | no | goals this scenario satisfies (UML realization of a use case; `realizes` was renamed and is refused); a scenario that satisfies nothing and that no scenario includes is PLAN010 |
 | fails with | `fails with { v, ... }` | no | the declared error set; collected variants listed here propagate to an including scenario instead of being handled (12.4) |
 | main chain | one `chain` statement | yes, exactly one (or the whole-body `sorry`, 15.3) | the main success scenario with its alternates; zero or several are MDL026 and MDL031 |
 | handle | `handle { arms }` | no, at most one | end-of-scenario exhaustive match over the collected set |
-| verified_by | `verified_by SEL [for STEP.VARIANT | for idempotent];` | list | acceptance tests; with `for`, the arm(s) covering that pair (13.2); `for idempotent` on an impl of an idempotent step owes a test that repeats the call (PLAN006) |
+| verified_by | `end ok verified_by SEL, SEL;` | list | acceptance tests written on the terminal the journey ends in. Evidence for one outcome arm of a step is written once, on the step: `ok verified_by SEL;` or `declined { verified_by SEL; }` inside the step's body, and `idempotent verified_by SEL;` for a repeat-the-call test (PLAN006). The older `verified_by SEL for STEP.VARIANT;` and `for idempotent` are still read and are rewritten by `grimble fmt` |
 
 `scenario` is the construct name because `flow` is taken (data movement,
 4.2). A grmb scenario is a USE-CASE-LEVEL flow: one triggering actor step,
@@ -293,6 +302,33 @@ v1's unused `scenario` keyword was a different construct and stays
 dropped.
 
 ### 11.7 impl: a step bound to code
+
+The v3 spelling groups a step with its code and its evidence, and writes
+the evidence for each outcome arm once, on the step (every form below is
+accepted by the parser tests of `lang_v3.rs`):
+
+```
+step charge {
+  pay : { ok, declined } {
+    handler "a.py::pay";
+    ok verified_by "t.py::ok";
+    declined verified_by "t.py::no", "t.py::no2";
+    in scenario sc { handler "b.py::pay"; }
+  }
+  refund;
+}
+impl charge.refund { handler "a.py::refund"; }
+actor customer : human {
+  never uses charge.refund;
+  channel cli, api;
+}
+never customer uses charge.refund;
+```
+
+`grimble fmt` prints this form and rewrites `impl S for *`,
+`impl S for SC` and `verified_by T for S.V;` into it when that loses
+nothing. Evidence for the step properties `atomic`, `within` and
+`compensate` is refused ("not built yet"), not ignored.
 
 ```
 impl system.shows_total for checkout {
@@ -309,7 +345,7 @@ impl customer.submits_cart for * {
 | Field | Clause | Required | Meaning |
 |---|---|---|---|
 | step | `impl STEP` | yes | the step realized |
-| target | `for SCENARIO` or `for *` | yes | one scenario, or every scenario that uses the step; a specific impl wins over `for *` for its scenario |
+| target | `for SCENARIO` or `for *` | no | one scenario, or every scenario that uses the step; written without `for` it serves every scenario (same as `for *`), and a specific impl wins for its scenario. The one-scenario override has the grouped spelling `in scenario SC { ... }` inside the step |
 | realization | `KIND [NAME] = SELECTOR;` | list | KIND from the realization vocabulary: core `ui api cli handler isr driver topic`, plus pack kinds (a page is bound by its own `page` entity, never by a realization kind, D176) (never grammar, as node kinds, D127; never equal to a planning word, 2.6); the right-hand side is a selector (6), so B, SYS004, SYS007, SYS008 and `grimble ack` apply unchanged |
 | chain | `chain { waypoints }` | no | the ordered waypoints from entry to last effect (14) |
 | pages | `on page P;` | list | the step happens on page P (`page` here is the planning word of 2.6, D181); transitive navigation requirement (12.7). `requires` is reserved for goal precedence (D161, E40) |

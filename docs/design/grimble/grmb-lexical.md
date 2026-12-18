@@ -84,8 +84,11 @@ One keyword, one meaning, for the words that appear in several clauses
   because a unit is a type, as in v1; a pack may add an alias for an
   existing unit but not a dimension. A model file may name a unit with
   `unit NAME = [NUMBER] UNIT;` (`unit rps = req/s;`, `unit sprint = 14 d;`,
-  an exact positive decimal scale); a name that is a table symbol is
-  UNIT008.
+  `unit krps = 1000 req/s;`, an exact positive decimal scale); a name that
+  is a table symbol is UNIT008. A quantity also has a kind: the time units
+  are the kind `duration` and a `YYYY-MM-DD` date is an `instant`, and a date
+  where a duration is expected (or the reverse) is UNIT006; a `bound` metric
+  with no registered dimension is UNIT007 (rule pages UNIT001 to UNIT008).
 
 | Dimension | Unit tokens | Notes |
 |---|---|---|
@@ -174,11 +177,13 @@ deprecated evidence spellings (8.3), `excuses` for MDL018 (4.8) and
 in every entity body (8.3). Attribute keys (`because=`, `ticket=`, `until=`, `owner=`,
 `scheme=`, ...) are recognized only before `=` and are never keywords.
 `via` is reserved for the capability grant (`may ... via SELECTOR`, 4.1)
-and the `grimble:binds ... via=` key; it has no planning meaning. `system`
+and the `grimble:binds ... via=` key; in a scenario chain it names the flow
+a hop crosses (`a.step via FLOW -> b.step`), whose declared `attr delay` a
+`bound latency` adds to the sum. `system`
 is an item head at item position and a planning word inside planning
 items, where `system.X` names a reaction step (11.2). Words that left the
 language in cycle 1 with NO bridge (never parsed by P1, so MDL000 like any
-unknown word): `budget` (D158), `outcome` and the waypoint `via` (D152). A pack realization kind or actor kind equal to any word of this
+unknown word): `budget` (D158), `outcome` and the impl-chain waypoint `via` (D152). A pack realization kind or actor kind equal to any word of this
 table is refused when the pack loads (MDL031 on the pack reference),
 because `chain {` and `KIND {` could not otherwise be told apart (E2).
 
