@@ -32,7 +32,7 @@ scenario contract_locks_are_written_by_the_lock_layer satisfies ci.check_across_
      -> system.writes_a_lock_file
      -> system.records_a_contract_lock
      -> end ok;
-  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit";
 }
 
 scenario dev_runner_gates_crunk satisfies ci.check_across_nodes {
@@ -106,7 +106,7 @@ step ci {
   requests_lock_write {
     in node gob;
     handler "crates/gob-lock/src/file.rs";
-    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit";
   }
 
   requests_crunk_document {
@@ -182,14 +182,14 @@ step system {
   writes_a_lock_file {
     in node gob;
     handler "crates/gob-lock/src/file.rs";
-    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit";
   }
 
   /// grimble reads and records its contract lock through it.
   records_a_contract_lock {
     in node grimble;
     handler "crates/grimble-bind/src/ack.rs";
-    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_a_changed_unit_after_an_edit";
   }
 
   /// crunk emits its sibling document.

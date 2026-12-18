@@ -1,0 +1,1 @@
+design/usecases/frob.grmb and design/usecases/grimble.grmb state their scenario evidence in the language v3 spellings: per-arm `OUTCOME verified_by T;` on every step impl and `verified_by T` on the scenario terminals, `land` gains its dirty-worktree test, and a stale `ack` test name is corrected in grimble.grmb and flows.grmb.
