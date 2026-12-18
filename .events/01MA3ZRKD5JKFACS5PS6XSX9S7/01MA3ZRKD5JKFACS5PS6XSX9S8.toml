@@ -1,0 +1,11 @@
+kind = "create"
+title = "Required findings: vocabulary rows for effectful registry crates, narrow grants for the true uses"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MA3XCEY692ZD9GCT9QWTAZKM"
+acceptance = ["core-effects 1.10.0 names the effectful registry crates as vocabulary rows, the true uses are granted narrowly in design/caps, and every change is listed in required-findings-review.md for independent review"]
+at = "2026-12-18T07:09:48Z"
+actor = "lognd"
+rev = 1
