@@ -7,7 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:02Z"
-updated = "2026-12-18T05:19:19Z"
+updated = "2026-12-18T05:19:20Z"
 
 [[links]]
 kind = "blocked-by"

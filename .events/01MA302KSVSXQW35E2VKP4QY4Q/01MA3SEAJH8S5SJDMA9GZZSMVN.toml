@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Criterion 1 amended to the shipped spelling 'unit NAME = [N] UNIT;' with exact Rational scale (commit b975c955d5, UnitTable::add_alias doc: 'unit sprint = 14 d;'), superseding the earlier 'EXPR' form and the 'no scale factor in v1' default. Criterion 3 (pack-added aliases) not shipped; split to 01MA3SDVR2X7SAX1Z7WPJXA2E1."
+at = "2026-12-18T05:19:20Z"
+actor = "lognd"
+rev = 1
