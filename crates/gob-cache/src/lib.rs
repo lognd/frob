@@ -298,6 +298,25 @@ fn open_conn(dir: &Path, config: CacheConfig) -> Result<Connection, String> {
     Ok(conn)
 }
 
+/// Environment variable overriding the shared cache's artifact size cap in bytes; `0` disables the cap.
+pub const ARTIFACT_CAP_ENV: &str = "FROB_CACHE_MAX_ARTIFACT_BYTES";
+
+/// Default cap on the artifact bytes one shared cache keeps: 4 GiB.
+pub const DEFAULT_ARTIFACT_CAP: u64 = 4 * 1024 * 1024 * 1024;
+
+/// The artifact cap in force: [`ARTIFACT_CAP_ENV`] when it parses, else [`DEFAULT_ARTIFACT_CAP`]; `u64::MAX` when disabled.
+// frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+fn artifact_cap() -> u64 {
+    match std::env::var(ARTIFACT_CAP_ENV)
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+    {
+        Some(0) => u64::MAX,
+        Some(n) => n,
+        None => DEFAULT_ARTIFACT_CAP,
+    }
+}
+
 /// Product directory name under the per-user cache base that holds every repository's check cache.
 pub const SHARED_DIR: &str = "frob";
 
@@ -362,7 +381,10 @@ impl Cache {
     pub fn open_shared(root: &Path, state_dir: &str) -> Self {
         if let Some(dir) = shared_dir(root, state_dir) {
             tracing::debug!(dir = ?dir, "shared cache selected");
-            Self::open(&dir)
+            let cache = Self::open(&dir);
+            // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+            cache.evict_artifacts_over(artifact_cap());
+            cache
         } else {
             tracing::warn!(root = ?root, "no per-user cache location; using null cache");
             Self::null()
@@ -542,6 +564,54 @@ impl Cache {
         if done.is_some() {
             tracing::debug!(key = row_key, len = bytes.len(), "artifact stored");
         }
+    }
+
+    /// Evicts the oldest artifacts until the stored artifact bytes fit `max_bytes`; returns the rows deleted.
+    ///
+    /// Artifacts are the large rows (a binding result runs to tens of megabytes and one is stored per
+    /// distinct tree), so they alone are bounded; the small findings rows are left to `prune`. Rows are
+    /// dropped oldest first by `created_at`, ties by key. The null cache evicts nothing.
+    // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+    pub fn evict_artifacts_over(&self, max_bytes: u64) -> u64 {
+        let cap = i64::try_from(max_bytes).unwrap_or(i64::MAX);
+        let evicted = self
+            .with("evict_artifacts", |c| {
+                let mut total: i64 = c.query_row(
+                    "SELECT COALESCE(SUM(length(bytes)), 0) FROM artifacts",
+                    [],
+                    |r| r.get(0),
+                )?;
+                if total <= cap {
+                    return Ok(0_u64);
+                }
+                let mut rows = c.prepare(
+                    "SELECT key, length(bytes) FROM artifacts ORDER BY created_at ASC, key ASC",
+                )?;
+                let mut doomed: Vec<String> = Vec::new();
+                let mut iter = rows.query([])?;
+                while total > cap {
+                    let Some(row) = iter.next()? else { break };
+                    let len: i64 = row.get(1)?;
+                    doomed.push(row.get(0)?);
+                    total -= len;
+                }
+                drop(iter);
+                drop(rows);
+                let mut gone = 0_u64;
+                for key in &doomed {
+                    gone += c.execute("DELETE FROM artifacts WHERE key = ?1", params![key])? as u64;
+                }
+                Ok(gone)
+            })
+            .unwrap_or(0);
+        if evicted > 0 {
+            tracing::info!(
+                max_bytes,
+                evicted,
+                "oldest artifacts evicted over the size cap"
+            );
+        }
+        evicted
     }
 
     /// Looks up per-file findings; any failure reads as a miss.
@@ -833,6 +903,34 @@ mod tests {
         assert_eq!((all.findings, all.artifacts), (1, 1));
         assert_eq!(new.stats().findings, 0);
         assert_eq!(Cache::null().prune(true), Pruned::default());
+    }
+
+    // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+    // frob:tests crates/gob-cache/src/lib.rs::Cache.evict_artifacts_over
+    #[test]
+    fn eviction_drops_the_oldest_artifacts_until_the_cap_fits() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        let key = |d: &str| ArtifactKey {
+            content_digest: d.into(),
+            producer_identity: "p".into(),
+        };
+        for d in ["a", "b", "c"] {
+            cache.put_artifact(&key(d), &[0_u8; 100]);
+            cache.with("age", |c| {
+                c.execute(
+                    "UPDATE artifacts SET created_at = ?1 WHERE key LIKE ?2",
+                    params![i64::from(d.as_bytes()[0]), format!("{d}:%")],
+                )
+            });
+        }
+        assert_eq!(cache.evict_artifacts_over(300), 0);
+        assert_eq!(cache.evict_artifacts_over(250), 1);
+        assert!(cache.get_artifact(&key("a")).is_none(), "oldest goes first");
+        assert!(cache.get_artifact(&key("b")).is_some());
+        assert_eq!(cache.evict_artifacts_over(0), 2);
+        assert_eq!(cache.stats().artifacts, 0);
+        assert_eq!(Cache::null().evict_artifacts_over(0), 0);
     }
 
     // frob:tests crates/gob-cache/src/lib.rs::Cache.prune_older_than

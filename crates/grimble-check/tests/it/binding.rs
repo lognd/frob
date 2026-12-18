@@ -529,3 +529,61 @@ fn a_finding_without_its_required_flag_is_not_decoded() {
     let bytes = serde_json::to_vec(&doc).unwrap();
     assert_eq!(BindSummary::decode(&bytes), None);
 }
+
+// frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+// frob:tests crates/grimble-check/src/bind_cache.rs::BindSummary.decode
+// frob:tests crates/grimble-check/src/bind_cache.rs::digest
+/// A model whose binding reports SYS015 (declared by the model crate) is served from the cache on an unchanged rerun, and a changed file, model or `[grimble]` knob misses.
+#[test]
+fn a_model_with_steps_hits_the_binding_cache_and_any_input_change_misses() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = "grimble = \"2\";\nmodule fw;\n\nsystem thermostat {\n  actor tick : timer;\n  actor temp_sensor : device { node adc; }\n  goal tick as job { control_loop; }\n  step tick.fires;\n  step temp_sensor.signals_sample;\n  step system.computes_duty;\n  scenario control_loop satisfies tick.control_loop {\n    tick.fires -> temp_sensor.signals_sample -> system.computes_duty -> end ok;\n  }\n  impl tick.fires for * { isr \"fw/src/timer.rs::tim2_irq\"; }\n  impl temp_sensor.signals_sample for * { isr \"fw/src/adc.rs::adc_irq\"; }\n  impl system.computes_duty for control_loop {\n    handler \"fw/src/control.rs::compute_duty\";\n    in node core;\n  }\n}\n\nnode adc  : trusted { owns \"fw/src/adc.rs\"; }\nnode core : trusted { owns \"fw/src/control.rs\"; owns \"fw/src/timer.rs\"; }\nflow f_adc_core : adc writes core { sends Internal; }\n";
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(dir.path(), "design/m.grmb", model);
+    write(dir.path(), "fw/src/adc.rs", "pub fn adc_irq() {}\n");
+    write(
+        dir.path(),
+        "fw/src/control.rs",
+        "pub fn compute_duty() {}\n",
+    );
+    write(dir.path(), "fw/src/timer.rs", "pub fn tim2_irq() {}\n");
+    let opts = CheckOptions::default();
+    assert!(!run(dir.path(), &opts).unwrap().bind_cached);
+    assert!(
+        run(dir.path(), &opts).unwrap().bind_cached,
+        "an unchanged repository serves the binding from the cache"
+    );
+    write(
+        dir.path(),
+        "fw/src/adc.rs",
+        "pub fn adc_irq() { let _ = 1; }\n",
+    );
+    assert!(
+        !run(dir.path(), &opts).unwrap().bind_cached,
+        "a changed source file misses"
+    );
+    assert!(run(dir.path(), &opts).unwrap().bind_cached);
+    write(
+        dir.path(),
+        "design/m.grmb",
+        &model.replace("sends Internal", "sends Internal; sends Internal2"),
+    );
+    assert!(
+        !run(dir.path(), &opts).unwrap().bind_cached,
+        "a changed model misses"
+    );
+    assert!(run(dir.path(), &opts).unwrap().bind_cached);
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\nrename_min_tokens = 9\n",
+    );
+    assert!(
+        !run(dir.path(), &opts).unwrap().bind_cached,
+        "a changed [grimble] knob misses"
+    );
+}

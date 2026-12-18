@@ -159,9 +159,12 @@ impl BindSummary {
             return None;
         }
         // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
+        // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+        // Binding also reports rules the model crate declares (PLAN041, SYS015); an id in neither table still fails the decode.
         let rule_of = |s: &str| {
             grimble_bind::rules::METAS
                 .iter()
+                .chain(grimble_model::rules::METAS)
                 .map(|d| d.id)
                 .find(|id| *id == s)
         };
@@ -301,7 +304,12 @@ fn gob_lock_name() -> String {
 
 /// The artifact key of the binding result for `digest` under cache `engine`, scoped to the SYS rule table.
 pub fn key(digest: &str, engine: &str) -> ArtifactKey {
-    key_over(digest, engine, &[grimble_bind::rules::METAS])
+    // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+    key_over(
+        digest,
+        engine,
+        &[grimble_bind::rules::METAS, grimble_model::rules::METAS],
+    )
 }
 
 /// [`key`] over explicit rule `tables`, so a table change can be exercised without editing a rule.
@@ -397,5 +405,28 @@ mod tests {
         ));
         let back = BindSummary::decode(&summary.encode()).expect("decodes");
         assert_eq!(back.findings, summary.findings);
+    }
+
+    // frob:ticket 01MA4SS904F5QZ6DRCWEV5XSD7
+    // frob:tests crates/grimble-check/src/bind_cache.rs::BindSummary.decode
+    /// Rules the model crate declares (PLAN041, SYS015) round-trip, so a model with waypoints is served from the cache; an undeclared rule id fails the decode.
+    #[test]
+    fn model_declared_rules_round_trip_and_an_unknown_rule_does_not() {
+        let mut summary = BindSummary::default();
+        summary.subjects.insert("PLAN041", 3);
+        summary.subjects.insert("SYS015", 1);
+        summary.findings.push(BindFinding::unresolved(
+            "PLAN041",
+            Reason::Vacuous,
+            "m",
+            "a",
+            None,
+        ));
+        let back = BindSummary::decode(&summary.encode()).expect("decodes");
+        assert_eq!(back, summary);
+        let forged = String::from_utf8(summary.encode())
+            .expect("utf8")
+            .replace("SYS015", "NOPE999");
+        assert!(BindSummary::decode(forged.as_bytes()).is_none());
     }
 }
