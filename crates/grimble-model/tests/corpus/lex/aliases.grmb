@@ -1,0 +1,17 @@
+grimble = "2";
+module m;
+
+unit rps = req/s;
+unit krps = 1000 req/s;
+unit sprint = 14 d;
+unit fortnight = 2 week;
+unit week = 7 d;
+unit tiny = 0.5 ms;
+
+node a : trusted { clearance Secret;
+  attr t1 = 5 rps;
+  attr t2 = 3 krps;
+  attr period = 2 sprint;
+  attr delay = 3 tiny;
+  attr t3 = 1 fortnight;
+}

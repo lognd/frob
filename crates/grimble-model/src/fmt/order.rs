@@ -13,6 +13,7 @@ mod sec {
     pub const INCLUDE: u8 = 0;
     pub const PACK: u8 = 1;
     pub const NAMESPACE: u8 = 2;
+    pub const UNIT: u8 = 3;
     pub const NEED: u8 = 10;
     pub const REQ_SPEC: u8 = 11;
     pub const SYS_SPEC: u8 = 12;
@@ -243,6 +244,7 @@ fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
             alpha(n.name.text.clone(), String::new()),
             false,
         ),
+        Item::Unit(u) => (sec::UNIT, alpha(u.name.text.clone(), u.written()), false),
         Item::Entity(e) => entity_place(e, chain),
         Item::Exception(t) => (
             sec::EXCEPTION,

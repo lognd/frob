@@ -804,9 +804,41 @@ pub struct Ceiling {
     pub span: Span,
 }
 
+/// A unit alias (`unit rps = req/s;`, `unit sprint = 14 d;`): a model-file name for a unit
+/// expression, with an optional exact scale (units rank 7).
+// frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct UnitAlias {
+    /// Unique id within the file.
+    pub id: usize,
+    /// The alias name.
+    pub name: Ident,
+    /// The scale as written (`14` in `14 d`), or `None` for a pure alias.
+    pub number: Option<String>,
+    /// The unit expression as written (`d`, `req/s`, `[KiB/(req*s)]`).
+    pub unit: String,
+    /// Whole item span.
+    pub span: Span,
+}
+
+impl UnitAlias {
+    /// The canonical spelling: `unit sprint = 14 d;`, `unit rps = req/s;`.
+    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    pub fn written(&self) -> String {
+        let rhs = match &self.number {
+            None => self.unit.clone(),
+            Some(n) if self.unit.starts_with('%') => format!("{n}{}", self.unit),
+            Some(n) => format!("{n} {}", self.unit),
+        };
+        format!("unit {} = {rhs};", self.name.written())
+    }
+}
+
 /// A file-level item.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Item {
+    /// `unit NAME = [NUMBER] UNIT;`
+    Unit(UnitAlias),
     /// `include "p" [as P] [outside];`
     Include(Include),
     /// `namespace N { ... }`
@@ -834,6 +866,7 @@ impl Item {
     /// The item's whole span.
     pub fn span(&self) -> Span {
         match self {
+            Self::Unit(u) => u.span,
             Self::Include(i) => i.span,
             Self::Namespace(n) => n.span,
             Self::Entity(e) => e.span,
@@ -847,6 +880,7 @@ impl Item {
     /// The comment-attachment id.
     pub fn id(&self) -> usize {
         match self {
+            Self::Unit(u) => u.id,
             Self::Include(i) => i.id,
             Self::Namespace(n) => n.id,
             Self::Entity(e) => e.id,

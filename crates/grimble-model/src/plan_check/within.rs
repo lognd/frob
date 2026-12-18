@@ -13,6 +13,7 @@ use super::{Rec, Tables, Tail, ambient_of, override_of, policy_chain, visit_scen
 use crate::ast::Quantity;
 use crate::quantity_check::quantity_issue;
 use crate::span::Span;
+use crate::units::UnitTable;
 
 /// Every `within` written in the model, with the record it sits under and what it belongs to.
 fn windows<'a>(t: &Tables<'a>) -> Vec<(Rec, &'a Quantity, &'static str)> {
@@ -46,13 +47,13 @@ fn windows<'a>(t: &Tables<'a>) -> Vec<(Rec, &'a Quantity, &'static str)> {
 
 /// UNIT001-UNIT004 for every `within` window: one finding per clause.
 // frob:ticket 01MA3A28P460EHFAKXK4X6FNTQ
-pub(super) fn within_checks(t: &mut Tables<'_>) {
-    let Some(metric) = crate::units::builtin().metric("latency") else {
+pub(super) fn within_checks(t: &mut Tables<'_>, table: &UnitTable) {
+    let Some(metric) = table.metric("latency") else {
         return;
     };
     let mut found: Vec<(&'static str, Rec, Span, String)> = Vec::new();
     for (rec, q, what) in windows(t) {
-        if let Some(i) = quantity_issue(q, metric, what) {
+        if let Some(i) = quantity_issue(q, metric, what, table) {
             tracing::debug!(rule = i.rule, scope = %rec.full, "within unit finding");
             found.push((i.rule, rec, i.span, i.message));
         }

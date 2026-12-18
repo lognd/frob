@@ -585,6 +585,11 @@ impl Folder<'_> {
                     a.children.extend(self.attachments(Some(t.id)));
                     extra.push(a);
                 }
+                Item::Unit(u) => {
+                    self.anchors.insert(u.id, format!("unit/{}", u.name.text));
+                    let rhs = lit("unit", &u.written(), u.span);
+                    out.push(attr("unit", u.span, vec![rhs]).tagged(u.id));
+                }
                 Item::Ceiling(c) => {
                     self.anchors
                         .insert(c.id, format!("ceiling/{}", c.level.text));

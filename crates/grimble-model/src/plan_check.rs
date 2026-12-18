@@ -1244,14 +1244,18 @@ fn arm_ctx(a: &Arm, handle: bool) -> ArmCtx {
 ///
 /// `pack_atoms` are the vocabulary words enabled packs contribute (actor and realization kinds).
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
-pub fn plan_findings(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> Vec<PlanFinding> {
-    analyze_plan(idx, pack_atoms).findings
+pub fn plan_findings(
+    idx: &Index<'_>,
+    pack_atoms: &BTreeSet<String>,
+    table: &crate::units::UnitTable,
+) -> Vec<PlanFinding> {
+    analyze_plan(idx, pack_atoms, table).findings
 }
 
 /// The error set and collected pairs of every typed scenario, by scenario anchor (`scenario/S`).
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn scenario_errors(idx: &Index<'_>) -> BTreeMap<String, ScenarioErrors> {
-    analyze_plan(idx, &BTreeSet::new()).errors
+    analyze_plan(idx, &BTreeSet::new(), crate::units::builtin()).errors
 }
 
 /// The facts the planning graph reads from one planning pass.
@@ -1295,7 +1299,7 @@ struct PlanPass {
 /// The scenario error facts and the repeated steps of the root of `idx`, from one planning pass.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn plan_facts(idx: &Index<'_>) -> PlanFacts {
-    let pass = analyze_plan(idx, &BTreeSet::new());
+    let pass = analyze_plan(idx, &BTreeSet::new(), crate::units::builtin());
     PlanFacts {
         errors: pass.errors,
         repeated: pass.repeated,
@@ -1306,7 +1310,11 @@ pub fn plan_facts(idx: &Index<'_>) -> PlanFacts {
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 // frob:ticket 01MA3A28P460EHFAKXK4X6FNTQ
-fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
+fn analyze_plan(
+    idx: &Index<'_>,
+    pack_atoms: &BTreeSet<String>,
+    table: &crate::units::UnitTable,
+) -> PlanPass {
     let mut t = Tables::default();
     collect_root(&mut t, idx.root);
     structure(&mut t, pack_atoms);
@@ -1339,7 +1347,7 @@ fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
     t.index_includes();
     ambient_checks(&mut t, idx);
     plan_rules(&mut t, &uses, degraded);
-    within::within_checks(&mut t);
+    within::within_checks(&mut t, table);
     plan016(&mut t, &uses);
     let repeated = repeated_steps(&t, &uses);
     outcome_maps(&mut t);

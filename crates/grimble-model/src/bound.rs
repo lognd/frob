@@ -15,7 +15,7 @@ use crate::ast::{ClauseKind, Quantity, RefPath, Value};
 use crate::claim::Verdict;
 use crate::plan_check::{PathNode, ScenarioPaths};
 use crate::text::quantity_text;
-use crate::units::{Exact, Metric, Rational, UnitTable, builtin};
+use crate::units::{Exact, Metric, Rational, UnitTable};
 
 /// The metrics whose quantities add up along a scenario path.
 const ADDITIVE: [&str; 1] = ["latency"];
@@ -117,13 +117,17 @@ fn add(sum: &mut Sum, x: &Exact) -> Result<(), String> {
 
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 /// Sum a step: its declared quantity, or a gap naming it.
-fn sum_step(name: &str, declared: &[(String, Quantity)], metric: &Metric) -> Result<Sum, String> {
+fn sum_step(
+    name: &str,
+    declared: &[(String, Quantity)],
+    (metric, table): (&Metric, &UnitTable),
+) -> Result<Sum, String> {
     let mut sum = Sum {
         total: zero(metric),
         gaps: Vec::new(),
     };
     match step_value(declared, declared_key(metric)) {
-        Some(q) => add(&mut sum, &to_exact(&q, builtin())?)?,
+        Some(q) => add(&mut sum, &to_exact(&q, table)?)?,
         None => sum.gaps.push(format!(
             "step `{name}` declares no `attr {} = ...;`",
             declared_key(metric)
@@ -167,6 +171,7 @@ fn sum_alt(items: &[PathNode], cx: &Walk<'_>) -> Result<Sum, String> {
 /// The fixed inputs of one walk.
 struct Walk<'a> {
     metric: &'a Metric,
+    table: &'a UnitTable,
     paths: &'a ScenarioPaths,
     stack: std::cell::RefCell<Vec<String>>,
 }
@@ -174,7 +179,7 @@ struct Walk<'a> {
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 fn walk(n: &PathNode, cx: &Walk<'_>) -> Result<Sum, String> {
     match n {
-        PathNode::Step { name, declared } => sum_step(name, declared, cx.metric),
+        PathNode::Step { name, declared } => sum_step(name, declared, (cx.metric, cx.table)),
         PathNode::Seq(items) => sum_seq(items, cx),
         PathNode::Alt(items) => sum_alt(items, cx),
         PathNode::Gap(why) => Ok(Sum {
@@ -223,8 +228,13 @@ fn unresolved(text: String) -> Verdict {
 
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
 /// The limit of a claim in base units, if it has the metric's dimension.
-fn limit_of(limit: &Quantity, metric: &Metric, subject: &str) -> Result<Exact, Verdict> {
-    let ex = to_exact(limit, builtin())
+fn limit_of(
+    limit: &Quantity,
+    metric: &Metric,
+    subject: &str,
+    table: &UnitTable,
+) -> Result<Exact, Verdict> {
+    let ex = to_exact(limit, table)
         .map_err(|e| unresolved(format!("`bound {} {subject}`: limit {e}", metric.name)))?;
     if metric.accepts.contains(&ex.dim) {
         return Ok(ex);
@@ -243,8 +253,8 @@ fn judge(
     (metric, subject, limit): (&Metric, &str, &Quantity),
     lim: &Exact,
     (total, gaps): (&Exact, &[String]),
+    table: &UnitTable,
 ) -> Verdict {
-    let table = builtin();
     let head = format!(
         "`bound {} {subject} <= {}`",
         metric.name,
@@ -278,8 +288,9 @@ fn judge(
 pub fn flow_bound(
     (metric, subject, limit): (&Metric, &str, &Quantity),
     declared: Option<&Quantity>,
+    table: &UnitTable,
 ) -> Verdict {
-    let lim = match limit_of(limit, metric, subject) {
+    let lim = match limit_of(limit, metric, subject, table) {
         Ok(l) => l,
         Err(v) => return v,
     };
@@ -291,8 +302,8 @@ pub fn flow_bound(
             eg = metric.example,
         ));
     };
-    match to_exact(q, builtin()) {
-        Ok(x) => judge((metric, subject, limit), &lim, (&x, &[])),
+    match to_exact(q, table) {
+        Ok(x) => judge((metric, subject, limit), &lim, (&x, &[]), table),
         Err(e) => unresolved(format!("`bound {} {subject}`: {e}", metric.name)),
     }
 }
@@ -302,7 +313,7 @@ pub fn flow_bound(
 pub fn scenario_bound(
     (metric, target, limit): (&Metric, &RefPath, &Quantity),
     ctx: &[String],
-    paths: &ScenarioPaths,
+    (paths, table): (&ScenarioPaths, &UnitTable),
 ) -> Option<Verdict> {
     let (key, node) = paths.lookup(ctx, target)?;
     let subject = target.written();
@@ -312,17 +323,18 @@ pub fn scenario_bound(
             metric.name, metric.name
         )));
     }
-    let lim = match limit_of(limit, metric, &subject) {
+    let lim = match limit_of(limit, metric, &subject, table) {
         Ok(l) => l,
         Err(v) => return Some(v),
     };
     let cx = Walk {
         metric,
+        table,
         paths,
         stack: std::cell::RefCell::new(vec![key.clone()]),
     };
     Some(match walk(node, &cx) {
-        Ok(s) => judge((metric, &subject, limit), &lim, (&s.total, &s.gaps)),
+        Ok(s) => judge((metric, &subject, limit), &lim, (&s.total, &s.gaps), table),
         Err(e) => unresolved(format!("`bound {} {subject}`: {e}", metric.name)),
     })
 }

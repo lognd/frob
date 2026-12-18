@@ -179,7 +179,7 @@ const ATOM_WIDE_REFUSED: [&str; 2] = ["process.spawn", "eval"];
 ///
 /// Each maps to the fix the reviewer should ask for instead (audit 16 F3).
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
-pub const GUARD_RULES: [(&str, &str); 7] = [
+pub const GUARD_RULES: [(&str, &str); 8] = [
     (
         "CAP005",
         "have a human attest the grant in grimble.grants.toml",
@@ -196,6 +196,10 @@ pub const GUARD_RULES: [(&str, &str); 7] = [
     ("MDL013", "fix the exception clause"),
     ("MDL016", "name a registered atom"),
     ("SYS003", "fix the binding the message names"),
+    (
+        "UNIT008",
+        "rename the alias to a name that is not a table unit",
+    ),
 ];
 
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
@@ -416,6 +420,18 @@ fn owned_globs(idx: &Index<'_>) -> BTreeMap<String, Option<Vec<gob_walk::Glob>>>
     by_full
 }
 
+/// The unit table of one root: the built-in table plus every file's aliases.
+// frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_alias::Issue>) {
+    let mut decls = Vec::new();
+    for (fi, f) in root.files.iter().enumerate() {
+        if f.parsed.status == FileStatus::Parsed {
+            crate::unit_alias::collect(fi, &f.parsed.items, &mut decls);
+        }
+    }
+    crate::unit_alias::extend(crate::units::builtin(), &decls)
+}
+
 struct Checker<'a> {
     input: &'a ModelFiles,
     root: &'a LoadedRoot,
@@ -440,6 +456,10 @@ struct Checker<'a> {
     plan: Option<crate::plan_index::PlanModel>,
     /// The scenario path trees, built the first time a `bound` claim names a scenario.
     paths: Option<crate::plan_check::ScenarioPaths>,
+    /// The unit table with the model's `unit NAME = ...;` aliases added.
+    table: crate::units::UnitTable,
+    /// Findings about the aliases, raised once by `file_level`.
+    alias_issues: Vec<crate::unit_alias::Issue>,
 }
 
 impl<'a> Checker<'a> {
@@ -465,6 +485,7 @@ impl<'a> Checker<'a> {
                 .or_insert_with(|| pack_id(e.entity).map(str::to_owned));
         }
         let owns_by_full = owned_globs(&idx);
+        let (table, alias_issues) = alias_table(root);
         Self {
             input,
             root,
@@ -480,6 +501,8 @@ impl<'a> Checker<'a> {
             line_starts: BTreeMap::new(),
             plan: None,
             paths: None,
+            table,
+            alias_issues,
         }
     }
 
@@ -540,6 +563,7 @@ impl<'a> Checker<'a> {
 
     fn run(&mut self) {
         self.file_level();
+        self.alias_findings();
         self.duplicates();
         let n = self.idx.entities.len();
         for i in 0..n {
@@ -560,7 +584,7 @@ impl<'a> Checker<'a> {
             .values()
             .flat_map(|p| p.atoms.iter().cloned())
             .collect();
-        for f in crate::plan_check::plan_findings(&self.idx, &atoms) {
+        for f in crate::plan_check::plan_findings(&self.idx, &atoms, &self.table) {
             let sev = f.unresolved.then_some(Severity::Unresolved);
             self.raise(f.rule, sev, f.file, f.span, f.message, &f.anchor);
         }
@@ -735,6 +759,15 @@ impl<'a> Checker<'a> {
 
     /// A misspelt ceiling level would silently bind no node, so it is an error like a misspelt
     /// node trust level.
+    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    /// UNIT008 (and UNIT001 / UNIT004 for a right side the table cannot read) for each alias.
+    fn alias_findings(&mut self) {
+        for i in std::mem::take(&mut self.alias_issues) {
+            let anchor = format!("unit/{}", i.name);
+            self.raise(i.rule, None, i.file, i.span, i.message, &anchor);
+        }
+    }
+
     fn ceiling_levels(&mut self, fi: usize, items: &[Item]) {
         for item in items {
             if let Item::Ceiling(c) = item
@@ -875,7 +908,7 @@ impl<'a> Checker<'a> {
         if self.compound_bare(rec, q, anchor) {
             return;
         }
-        if let Some(i) = crate::quantity_check::quantity_issue(q, metric, what) {
+        if let Some(i) = crate::quantity_check::quantity_issue(q, metric, what, &self.table) {
             self.raise(i.rule, None, rec.file, i.span, i.message, anchor);
         }
     }
@@ -906,7 +939,7 @@ impl<'a> Checker<'a> {
         let Value::Quantity(q) = &v.value else {
             return false;
         };
-        if crate::units::builtin().unit_kind(&q.unit) != Some("duration") {
+        if self.table.unit_kind(&q.unit) != Some("duration") {
             return false;
         }
         let msg = format!(
@@ -951,7 +984,7 @@ impl<'a> Checker<'a> {
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     fn unit_overflow(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
-        if let Some(msg) = crate::quantity_check::overflow_message(q) {
+        if let Some(msg) = crate::quantity_check::overflow_message(q, &self.table) {
             self.raise("UNIT004", None, rec.file, q.span, msg, anchor);
         }
     }
@@ -994,7 +1027,7 @@ impl<'a> Checker<'a> {
             return;
         }
         if !q.unit.is_empty()
-            && let Err(e) = crate::units::builtin().resolve(&q.unit)
+            && let Err(e) = self.table.resolve(&q.unit)
         {
             self.unit_unknown(rec, q, &e, anchor);
         } else if !q.unit.is_empty() {
@@ -2341,10 +2374,19 @@ impl<'a> Checker<'a> {
             && self.idx.kind(i) == EntityKind::Flow
         {
             let declared = crate::bound::flow_declared(self.idx.entities[i].entity, m);
-            return crate::bound::flow_bound((m, &target.written(), limit), declared.as_ref());
+            return crate::bound::flow_bound(
+                (m, &target.written(), limit),
+                declared.as_ref(),
+                &self.table,
+            );
         }
-        crate::bound::scenario_bound((m, target, limit), &rec.ctx, self.scenario_paths())
-            .unwrap_or_else(|| crate::claim::bound_verdict(&metric.text, target))
+        let table = self.table.clone();
+        crate::bound::scenario_bound(
+            (m, target, limit),
+            &rec.ctx,
+            (self.scenario_paths(), &table),
+        )
+        .unwrap_or_else(|| crate::claim::bound_verdict(&metric.text, target))
     }
 
     // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A

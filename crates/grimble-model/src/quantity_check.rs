@@ -8,7 +8,7 @@
 
 use crate::ast::Quantity;
 use crate::span::Span;
-use crate::units::{Dimension, Metric, UnitError, builtin};
+use crate::units::{Dimension, Metric, UnitError, UnitTable, builtin};
 
 /// One unit finding about a quantity: the rule, where, and the message.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -36,8 +36,8 @@ pub fn unknown_message(q: &Quantity, err: &UnitError) -> String {
 /// UNIT004 message when `q` does not fit exact arithmetic, else `None`.
 // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
 #[must_use]
-pub fn overflow_message(q: &Quantity) -> Option<String> {
-    let Err(UnitError::Overflow(_)) = q.to_base(builtin()) else {
+pub fn overflow_message(q: &Quantity, table: &UnitTable) -> Option<String> {
+    let Err(UnitError::Overflow(_)) = q.to_base(table) else {
         return None;
     };
     Some(format!(
@@ -49,14 +49,18 @@ pub fn overflow_message(q: &Quantity) -> Option<String> {
 /// Judges `q` written at `what` against `metric`: the one finding it earns, if any.
 // frob:ticket 01MA3A28P460EHFAKXK4X6FNTQ
 #[must_use]
-pub fn quantity_issue(q: &Quantity, metric: &Metric, what: &str) -> Option<QuantityIssue> {
-    let table = builtin();
+pub fn quantity_issue(
+    q: &Quantity,
+    metric: &Metric,
+    what: &str,
+    table: &UnitTable,
+) -> Option<QuantityIssue> {
     let issue = |rule: &'static str, message: String| QuantityIssue {
         rule,
         span: q.span,
         message,
     };
-    let overflow = || overflow_message(q).map(|m| issue("UNIT004", m));
+    let overflow = || overflow_message(q, table).map(|m| issue("UNIT004", m));
     let base = metric.example.as_str();
     if q.unit.is_empty() {
         if metric.accepts.iter().any(Dimension::is_dimensionless) {
@@ -106,7 +110,7 @@ mod tests {
 
     fn rule(number: &str, unit: &str) -> Option<&'static str> {
         let m = builtin().metric("latency").unwrap();
-        quantity_issue(&q(number, unit), m, "`within`").map(|i| i.rule)
+        quantity_issue(&q(number, unit), m, "`within`", builtin()).map(|i| i.rule)
     }
 
     // frob:tests crates/grimble-model/src/quantity_check.rs::quantity_issue
@@ -134,7 +138,13 @@ mod tests {
     // frob:tests crates/grimble-model/src/quantity_check.rs::overflow_message
     #[test]
     fn overflow_is_only_reported_for_a_number_too_big_for_exact_arithmetic() {
-        assert!(overflow_message(&q("5", "s")).is_none());
-        assert!(overflow_message(&q("999999999999999999999999999999999999999", "Ms")).is_some());
+        assert!(overflow_message(&q("5", "s"), builtin()).is_none());
+        assert!(
+            overflow_message(
+                &q("999999999999999999999999999999999999999", "Ms"),
+                builtin()
+            )
+            .is_some()
+        );
     }
 }

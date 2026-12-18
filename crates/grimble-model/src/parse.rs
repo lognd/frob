@@ -848,6 +848,7 @@ impl Parser<'_> {
                 crate::keywords::renamed_message(w).unwrap_or_default(),
             ),
             "ceiling" => self.ceiling().map(Item::Ceiling),
+            "unit" => self.unit_alias().map(Item::Unit),
             "baseline" => fail(
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",
@@ -1010,6 +1011,50 @@ impl Parser<'_> {
             id,
             level,
             forbids,
+            span,
+        })
+    }
+
+    /// Parses `unit NAME = [NUMBER] UNIT;` (units rank 7). The lexer reads the right side as a
+    /// quantity token whose number is empty when none is written.
+    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    fn unit_alias(&mut self) -> PResult<crate::ast::UnitAlias> {
+        let start = self.bump().span;
+        let name = self.any_ident("an alias name")?;
+        if !name.text.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return fail(
+                name.span,
+                format!(
+                    "`{}` cannot name a unit: a unit symbol is ASCII letters only, so `3 {}` could not be read",
+                    name.text, name.text
+                ),
+            );
+        }
+        self.expect_p(Punct::Eq)?;
+        let (number, unit) = match self.bump() {
+            Token {
+                tok: Tok::Quantity { number, unit },
+                ..
+            } => ((!number.is_empty()).then_some(number), unit),
+            t => {
+                return fail(
+                    t.span,
+                    format!(
+                        "unexpected {}, expected a unit such as `req/s` or a scaled unit such as `14 d`",
+                        t.tok.describe()
+                    ),
+                );
+            }
+        };
+        let semi = self.expect_p(Punct::Semi)?;
+        let id = self.id();
+        let span = start.to(semi.span);
+        self.register(id, span.start, span.end, span.end, None);
+        Ok(crate::ast::UnitAlias {
+            id,
+            name,
+            number,
+            unit,
             span,
         })
     }

@@ -353,6 +353,10 @@ impl Printer<'_> {
                 self.comments(self.f.attachments.of(t.id), indent);
                 self.line(indent, &format!("{};", exception_text(&t.exception)));
             }
+            Item::Unit(u) => {
+                self.comments(self.f.attachments.of(u.id), indent);
+                self.line(indent, &u.written());
+            }
             Item::Ceiling(c) => {
                 self.comments(self.f.attachments.of(c.id), indent);
                 let atoms: Vec<String> = c.forbids.iter().map(crate::ast::Atom::written).collect();

@@ -82,7 +82,10 @@ One keyword, one meaning, for the words that appear in several clauses
   right, `^` takes an integer power, and `grimble fmt` prints no inner
   spaces. The table is closed
   because a unit is a type, as in v1; a pack may add an alias for an
-  existing unit but not a dimension.
+  existing unit but not a dimension. A model file may name a unit with
+  `unit NAME = [NUMBER] UNIT;` (`unit rps = req/s;`, `unit sprint = 14 d;`,
+  an exact positive decimal scale); a name that is a table symbol is
+  UNIT008.
 
 | Dimension | Unit tokens | Notes |
 |---|---|---|

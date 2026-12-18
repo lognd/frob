@@ -202,7 +202,7 @@ Reserved: `UNIT005 unit-compound-bare` (bare compound with `*`, `^` or two `/`).
 
 Steal: `unit NAME = EXPR;` adds no dimension; collisions with table symbols are an error (`R25315 unit_alias_collision`, `3_3_declaration_grammar.md` line 15; S411 line 190).
 
-Grimble already allows pack aliases (`grmb-lexical.md` line 78). Make the alias a model-file item so a team can write `unit rps = req/s;` and `unit sprint = 14 d;` (lithos right side is "a table symbol or a product and quotient of table symbols"; a scaled alias such as `14 d` needs an extension and is an open question). Reserved: `UNIT008 unit-alias-collision`, not waivable, as in lithos.
+Grimble already allows pack aliases (`grmb-lexical.md` line 78). Make the alias a model-file item so a team can write `unit rps = req/s;` and `unit sprint = 14 d;` (lithos right side is "a table symbol or a product and quotient of table symbols"; a scaled alias such as `14 d` needs an extension, and the owner approved it, section 6 q7). Built as slice 7: `unit NAME = [NUMBER] UNIT;`, the number an exact positive decimal, the name ASCII letters that are not a table symbol or a prefixed one; aliases may name each other in any order and the table is built to a fixpoint, so a cycle or a repeated name is an error. `UNIT008 unit-alias-collision` covers collision, repeat, cycle and a zero scale; it is a guard rule (an `accept` for it is refused, as lithos does not allow a waiver). A right side the table cannot read is UNIT001 and an overflowing scale UNIT004. An alias of one duration symbol keeps its kind; any other alias is kind-free.
 
 ### Rank 8. Tolerances and intervals for measured evidence (later)
 
@@ -274,7 +274,7 @@ Staging, each step green on its own: (1) table and `Dim` vector replacing the en
 4. Should a pack be allowed to add a base dimension, or only `def` rows? Today: "a pack may add an alias for an existing unit but not a dimension" (`grmb-lexical.md` line 78). Lithos allows extensible bases per kernel version (S43 line 14), which bumps the language. Recommendation: keep packs to `def` rows.
 5. `latency`, `age`, `timeout`: separate kinds of time, or one `time`? Splitting prevents summing an age into a latency budget but costs an extra table row per use. No bug motivates it yet.
 6. Dates: is a date literal in `until=` a kind-carrying instant (rank 4), or stays a plain validated date with no arithmetic? The first helps ledger age rules, the second is cheaper.
-7. Do scaled aliases (`unit sprint = 14 d;`) belong in v1? Lithos aliases are a product of table symbols with no scale factor (`3_3_declaration_grammar.md` line 15).
+7. Do scaled aliases (`unit sprint = 14 d;`) belong in v1? Lithos aliases are a product of table symbols with no scale factor (`3_3_declaration_grammar.md` line 15). Owner decision 2026-12-17: yes, approved; an alias may carry an exact scale (a pack-defined `krps = 1000 req/s` too), built in slice 7.
 8. Rule-id family name. `UNIT0xx` is reserved here; no existing grimble family uses it. Owner may prefer `QTY`.
 9. Should the check run in `grimble-model` (static, per file, like MDL009 now) or in the bind stage with the kernel (needs cross-file unit tables from packs)? Rank 1 assumes the former with the table loaded at startup; pack fragments argue for the latter.
 10. Spec versus implementation drift: lithos retired `ddegC`, `dPa`, `dbar` in the spec but the shipped table still has them (UT lines 64, 67, 70, 102, 103). For grimble: land the table and the rule text together, with a conformance fixture per rule, so spec and code cannot split.

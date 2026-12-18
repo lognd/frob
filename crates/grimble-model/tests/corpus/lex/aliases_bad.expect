@@ -1,0 +1,9 @@
+# a name that is a table symbol or a prefixed one (`s`, `ms`), a repeated name, a cycle (both
+# members), and a zero scale are UNIT008; a right side the table cannot read is UNIT001
+error: UNIT008
+error: UNIT008
+error: UNIT008
+error: UNIT008
+error: UNIT008
+error: UNIT008
+error: UNIT001

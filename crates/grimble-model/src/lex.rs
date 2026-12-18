@@ -339,6 +339,7 @@ impl Lexer<'_> {
                 b'/' if self.peek(1) == Some(b'/') => self.line_comment(),
                 b'/' if self.peek(1) == Some(b'*') => self.block_comment(),
                 b'"' => self.string(),
+                b'[' | b'%' | b'a'..=b'z' | b'A'..=b'Z' if self.alias_unit() => {}
                 b if b.is_ascii_digit() => self.number(),
                 b'r' if self.peek(1) == Some(b'#') && self.peek(2).is_some_and(is_ident_start) => {
                     self.raw_ident();
@@ -352,6 +353,39 @@ impl Lexer<'_> {
             tok: Tok::Eof,
             span: Span::new(end, end),
         });
+    }
+
+    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    /// The unit after `unit NAME =` at an item start (`unit rps = req/s;`): lexed as a quantity
+    /// token with an empty number, since no number is written. False when this is not that spot.
+    fn alias_unit(&mut self) -> bool {
+        let t = &self.out.tokens;
+        let n = t.len();
+        let head = n >= 3
+            && matches!(&t[n - 3].tok, Tok::Ident(w) if w == "unit")
+            && matches!(t[n - 2].tok, Tok::Ident(_))
+            && t[n - 1].tok == Tok::P(Punct::Eq);
+        let at_item = || n == 3 || matches!(t[n - 4].tok, Tok::P(Punct::Semi | Punct::RBrace));
+        if !(head && at_item()) {
+            return false;
+        }
+        let start = self.pos;
+        let (end, unit) = match self.bracket_unit(start) {
+            Some(b) => b,
+            None => match self.bare_unit_end(start) {
+                Some(end) => (end, self.src[start..end].to_owned()),
+                None => return false,
+            },
+        };
+        self.pos = end;
+        self.push(
+            Tok::Quantity {
+                number: String::new(),
+                unit,
+            },
+            start,
+        );
+        true
     }
 
     fn line_comment(&mut self) {

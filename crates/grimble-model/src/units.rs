@@ -316,7 +316,7 @@ impl Quantity {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Row {
     dim: Dimension,
     scale: Rational,
@@ -361,7 +361,7 @@ pub struct Metric {
 }
 
 /// The loaded table.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct UnitTable {
     bases: Vec<String>,
     rows: BTreeMap<String, Row>,
@@ -491,6 +491,34 @@ impl UnitTable {
                 return Err(UnitError::Duplicate(format!("attr {key}")));
             }
         }
+        Ok(())
+    }
+
+    /// Add a model-file alias (`unit sprint = 14 d;`) as a row that takes no prefixes. The
+    /// alias carries `kind` (an alias of one duration symbol is still a duration).
+    ///
+    /// # Errors
+    /// `Duplicate` when `name` already resolves to a table symbol or an earlier alias.
+    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    pub fn add_alias(
+        &mut self,
+        name: &str,
+        r: Resolved,
+        kind: Option<String>,
+    ) -> Result<(), UnitError> {
+        if self.lookup(name).is_ok() {
+            return Err(UnitError::Duplicate(name.to_string()));
+        }
+        self.rows.insert(
+            name.to_string(),
+            Row {
+                dim: r.dim,
+                scale: r.scale,
+                si: false,
+                binary: false,
+                kind,
+            },
+        );
         Ok(())
     }
 
@@ -1292,5 +1320,27 @@ mod tests {
             UnitTable::load(CORE, &[bad_kind]),
             Err(UnitError::Malformed(_))
         ));
+    }
+
+    // frob:tests crates/grimble-model/src/units.rs::UnitTable.add_alias
+    #[test]
+    fn an_alias_row_resolves_and_never_shadows_a_symbol() {
+        let mut t = builtin().clone();
+        let d = t.resolve("d").unwrap();
+        let sprint = Resolved {
+            scale: d.scale.checked_mul(r(14, 1)).unwrap(),
+            dim: d.dim,
+        };
+        t.add_alias("sprint", sprint.clone(), Some("duration".into()))
+            .unwrap();
+        assert_eq!(t.resolve("sprint").unwrap(), sprint);
+        assert_eq!(t.unit_kind("sprint"), Some("duration"));
+        assert!(t.resolve("ksprint").is_err(), "an alias takes no prefix");
+        for taken in ["sprint", "s", "ms", "KiB"] {
+            assert!(matches!(
+                t.add_alias(taken, sprint.clone(), None),
+                Err(UnitError::Duplicate(_))
+            ));
+        }
     }
 }

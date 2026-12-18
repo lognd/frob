@@ -1,0 +1,15 @@
+grimble = "2";
+module m;
+
+unit s = 14 d;
+unit ms = 2 s;
+unit rps = req/s;
+unit rps = op/s;
+unit ca = cb;
+unit cb = ca;
+unit zero = 0 d;
+unit odd = 3 frob;
+
+node a : trusted { clearance Secret;
+  attr t = 5 rps;
+}
