@@ -1,0 +1,138 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-18T07:09:14Z"
+digest = "30171135e30d50e51046c8166c3ba956b40a2ab92bbe5a0211393487bfc61ca9"
+exit_code = 0
+head = "0a9af345ae5f3462e382b5eaca455d8a178d1589"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling syn v2.0.119
+   Compiling regex-syntax v0.8.11
+   Compiling tracing-attributes v0.1.31
+   Compiling regex-automata v0.4.18
+   Compiling serde v1.0.230
+   Compiling tracing v0.1.44
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling gob-path v0.533.8 (<worktree>\crates\gob-path)
+   Compiling bstr v1.13.1
+   Compiling log v0.4.34
+   Compiling serde_json v1.0.157
+   Compiling globset v0.4.21
+   Compiling walkdir v2.5.0
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling ignore v0.4.33
+   Compiling regex v1.13.1
+   Compiling serde_spanned v1.1.1
+   Compiling tree-sitter v0.27.0
+   Compiling schemars v1.2.2
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling gob-walk v0.533.8 (<worktree>\crates\gob-walk)
+   Compiling gob-caps v0.533.8 (<worktree>\crates\gob-caps)
+   Compiling gob-macros v0.533.8 (<worktree>\crates\gob-macros)
+   Compiling gob-ir v0.533.8 (<worktree>\crates\gob-ir)
+   Compiling gob-languages v0.533.8 (<worktree>\crates\gob-languages)
+   Compiling gob-fs v0.533.8 (<worktree>\crates\gob-fs)
+   Compiling getrandom v0.4.3
+   Compiling anstyle-wincon v3.0.11
+   Compiling anstyle-query v1.1.5
+   Compiling encode_unicode v1.0.0
+   Compiling anstream v1.0.0
+   Compiling tempfile v3.27.0
+   Compiling console v0.16.6
+   Compiling indexmap v2.14.2
+   Compiling similar v2.7.0
+   Compiling insta v1.48.0
+   Compiling gob-rules v0.533.8 (<worktree>\crates\gob-rules)
+   Compiling gob-diagnostics v0.533.8 (<worktree>\crates\gob-diagnostics)
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling gob-mdtest v0.533.8 (<worktree>\crates\gob-mdtest)
+   Compiling gob-fix v0.533.8 (<worktree>\crates\gob-fix)
+   Compiling gob-config v0.533.8 (<worktree>\crates\gob-config)
+    Finished `test` profile [unoptimized] target(s) in 26.03s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 6feac4b6-349d-4e56-9926-64838c1a3955 with nextest profile: default
+    Starting 70 tests across 2 binaries
+        PASS [   0.016s] gob-config layout::tests::layout_host_is_unknown_when_frob_toml_cannot_be_judged
+        PASS [   0.026s] gob-config ledger_dir::tests::the_ledger_branch_is_configurable_defaults_and_rejects_odd_names
+        PASS [   0.032s] gob-config layout::tests::layout_lists_every_old_file
+        PASS [   0.035s] gob-config layout::tests::retired_lists_old_baselines
+        PASS [   0.038s] gob-config layout::tests::layout_reports_an_odd_path_instead_of_reading_it_as_absent
+        PASS [   0.038s] gob-config ledger_dir::tests::an_invalid_configured_dir_falls_back_to_the_default
+        PASS [   0.045s] gob-config layout::tests::layout_host_is_frob_when_frob_toml_exists
+        PASS [   0.048s] gob-config ledger_dir::tests::plain_relative_dirs_validate
+        PASS [   0.058s] gob-config layout::tests::layout_of_an_empty_root_has_no_host_and_nothing_old
+        PASS [   0.060s] gob-config layout::tests::layout_clean_tree_is_empty
+        PASS [   0.069s] gob-config layout::tests::layout_standalone_grimble_is_host
+        PASS [   0.069s] gob-config ledger_dir::tests::each_degenerate_dir_is_rejected
+        PASS [   0.060s] gob-config ledger_dir::tests::the_ledger_dir_is_configurable_and_defaults
+        PASS [   0.056s] gob-config mirror::tests::mirror_table_defaults_and_file_values
+        PASS [   0.054s] gob-config rules::cfg001::tests::the_registry_row_matches_the_declaration
+        PASS [   0.056s] gob-config rules::tests::rules_index_is_fresh
+        PASS [   0.057s] gob-config tables::tests::read_digest_ignores_tables_the_product_does_not_read
+        PASS [   0.062s] gob-config tables::tests::read_digest_ignores_other_products_check_overrides
+        PASS [   0.059s] gob-config tables::tests::unknown_table_is_listed
+        PASS [   0.065s] gob-config ui::tests::ui_table_teach_defaults_to_first_and_reads_file_value
+        PASS [   0.061s] gob-config workspace::tests::a_directory_named_like_the_config_is_not_a_config
+        PASS [   0.065s] gob-config workspace::tests::a_missing_member_has_no_symlink_and_loads_nothing
+        PASS [   0.063s] gob-config workspace::tests::a_repeated_or_root_member_loads_once
+        PASS [   0.069s] gob-config workspace::tests::a_wildcard_lists_real_subdirectories_only
+        PASS [   0.064s] gob-config workspace::tests::an_oversized_root_manifest_is_an_io_error
+        PASS [   0.066s] gob-config workspace::tests::escaping_member_is_rejected
+        PASS [   0.067s] gob-config workspace::tests::listed_member_loads_as_its_own_root
+        PASS [   0.068s] gob-config workspace::tests::unlisted_vendored_config_is_not_loaded
+        PASS [   0.073s] gob-config::it cfg001_corpus::mdtest_corpus
+        PASS [   0.070s] gob-config::it cfg001_fix::complete_file_is_a_no_op
+        PASS [   0.064s] gob-config::it cfg001_fix::every_deterministic_config_rule_has_a_fixture
+        PASS [   0.080s] gob-config::it cfg001_fix::fixed_output_is_a_fixpoint
+        PASS [   0.069s] gob-config::it compute::a_changed_knob_changes_the_digest_and_frob_toml_wins
+        PASS [   0.067s] gob-config::it compute::load_for_reads_grimble_and_the_table_digests_itself
+        PASS [   0.070s] gob-config::it compute::the_default_digest_is_the_pinned_canonical_blake3
+        PASS [   0.067s] gob-config::it config::a_table_schema_is_a_self_contained_object_node
+        PASS [   0.068s] gob-config::it config::an_unknown_key_with_a_location_shows_it
+        PASS [   0.065s] gob-config::it config::check_on_absent_file_flags_everything
+        PASS [   0.080s] gob-config::it config::check_product_table_overrides_and_appends
+        PASS [   0.063s] gob-config::it config::file_beats_default_and_override_beats_file
+        PASS [   0.062s] gob-config::it config::inventory_lists_derived_tables
+        PASS [   0.071s] gob-config::it config::grimble_reads_its_tables_from_frob_toml
+        PASS [   0.071s] gob-config::it config::nested_table_loads
+        PASS [   0.059s] gob-config::it config::render_default_writes_toml_values_and_nothing_for_null
+        PASS [   0.044s] gob-config::it config::schema_ref_links_resolve_to_defs
+        PASS [   0.061s] gob-config::it config::schema_defs_merge_once_and_allow_recursion
+        PASS [   0.034s] gob-config::it config::schema_types_row_columns
+        PASS [   0.038s] gob-config::it config::schema_without_refs_has_no_defs
+        PASS [   0.046s] gob-config::it config::second_config_file_is_an_error
+        PASS [   0.034s] gob-config::it config::standalone_grimble_keeps_its_own_file
+        PASS [   0.080s] gob-config::it config::shipped_schema_types_forbid_import_columns
+        PASS [   0.041s] gob-config::it config::the_read_digest_ignores_tables_the_product_does_not_read
+        PASS [   0.058s] gob-config::it config::table_names_are_unique_across_products
+        PASS [   0.387s] gob-config::it cfg001_fix::empty_file_fires_every_knob_and_converges_in_one_round
+        PASS [   0.097s] gob-config::it config::unknown_table_is_an_error
+        PASS [   0.100s] gob-config::it config::wrong_type_is_invalid
+        PASS [   0.119s] gob-config::it config::unknown_key_without_close_match_has_no_suggestion
+        PASS [   0.416s] gob-config::it cfg001_fix::partial_file_gains_missing_knobs_and_keeps_comments
+        PASS [   0.046s] gob-config::it products::required_key_is_an_error_when_missing_and_blocks_default
+        PASS [   0.058s] gob-config::it products::product_tables_are_isolated_from_the_frob_registry
+        PASS [   0.071s] gob-config::it products::rest_table_accepts_any_key_and_schema_marks_required
+        PASS [   0.421s] gob-config::it config::check_emits_cfg001_per_missing_knob
+        PASS [   0.059s] gob-config::it products::rest_table_accepts_any_key_and_schema_marks_required_part_2
+        PASS [   0.045s] gob-config::it rules_bind::bind_yields_one_rule_per_declared_rule
+        PASS [   0.423s] gob-config::it config::defaults_when_file_absent
+        PASS [   0.415s] gob-config::it config::describe_carries_docs_and_defaults
+        PASS [   0.422s] gob-config::it config::materialize_preserves_comments_and_order
+        PASS [   0.371s] gob-config::it config::schema_has_property_per_table
+        PASS [   0.449s] gob-config::it config::materialize_creates_absent_file
+        PASS [   0.330s] gob-config::it config::unknown_key_suggests_nearest
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.708s] 70 tests run: 70 passed, 0 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-config"
+size = 8542
+status = "measured"
+test_count = 70
+tests_digest = "3ede9ccbb410c18ab6073198b1610fe5791167e7578ae84c3820c855c28fa315"
+at = "2026-12-18T07:09:14Z"
+actor = "lognd"
+rev = 1
