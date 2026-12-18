@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-04T03:12:57Z"
-updated = "2026-12-18T10:45:22Z"
+updated = "2026-12-18T10:45:23Z"
 labels = ["no-criteria"]
 scope = ["crates/crunk-spec"]
 +++
