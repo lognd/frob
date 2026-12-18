@@ -2,12 +2,13 @@
 id = "01MA302JQ19H270KM894ZBTHW0"
 title = "units slice 6: bracket compound unit syntax, UNIT005 unit-compound-bare"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:01Z"
-updated = "2026-12-18T05:19:21Z"
+updated = "2026-12-18T05:19:40Z"
 
 [[acceptance]]
 text = "Lexer and parser accept the bracket form; fmt prints it canonically and idempotently"
