@@ -764,6 +764,20 @@
           },
           "type": "array"
         },
+        "sibling_retry_cap_secs": {
+          "default": 900,
+          "description": "Longest bound in seconds of the one retry of a timed-out sibling run (a bound at or below `sibling_timeout_secs` leaves no retry).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sibling_retry_factor": {
+          "default": 3,
+          "description": "A sibling run killed at `sibling_timeout_secs` is retried once with the bound multiplied by this factor (capped by `sibling_retry_cap_secs`); 0 or 1 turns the retry off. A second timeout, or an unparsable document, still fails the gate.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "sibling_timeout_secs": {
           "default": 120,
           "description": "Wall-clock bound in seconds of one sibling `check --json` run (docs/design/shared/sibling-contract.md section 7).",

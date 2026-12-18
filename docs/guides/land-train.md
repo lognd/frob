@@ -1,5 +1,7 @@
 # Landing one ticket or a batch: `frob land` and `frob train`
 
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
+
 Facts here come from reading the land and train code (`crates/frob-land/src/train*.rs`, `candidate.rs`, `lock.rs`). Anything not read from the code is listed under "Not verified".
 
 ## Two ways to land
