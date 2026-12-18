@@ -279,6 +279,31 @@ pub fn base_findings(
     ledger: &LedgerConfig,
 ) -> Result<Vec<FindingNote>, LandError> {
     let key = cache_key(ledger);
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    // The same commit under the same engine and config: nothing to recompute, no checkout, no lock.
+    let full_path = full_cache_path(wt, oid, &key);
+    if let Some(found) = read_full_cache(&full_path, oid, &key, now_unix()) {
+        tracing::info!(
+            oid,
+            found = found.len(),
+            "land base findings reused for the same base sha"
+        );
+        return Ok(found);
+    }
+    let found = base_findings_by_tree(wt, wt_path, oid, ledger, &key)?;
+    write_full_cache(&full_path, oid, &key, &found, now_unix());
+    Ok(found)
+}
+
+/// The findings at `oid` from the code-tree cache or a fresh run (see [`base_findings`]).
+fn base_findings_by_tree(
+    wt: &Repo,
+    wt_path: &Path,
+    oid: &str,
+    ledger: &LedgerConfig,
+    key: &str,
+) -> Result<Vec<FindingNote>, LandError> {
+    let key = key.to_owned();
     let tree = code_tree_key(wt, wt_path, oid, ledger)?;
     let cache = wt
         .common_dir()
@@ -325,6 +350,78 @@ pub fn base_findings(
         },
     );
     Ok(findings)
+}
+
+/// Directory (under `<common>/frob/`) of the whole-set cache per base commit.
+///
+/// Not prefixed `land-base-`: the garbage collector sweeps that prefix as abandoned checkouts.
+const LAND_FINDINGS_DIR: &str = "land-findings";
+
+/// How long a whole-set cache entry is trusted: ledger findings can depend on the date
+/// (staleness, due dates), so an old entry recomputes.
+const FULL_CACHE_TTL_SECS: i64 = 15 * 60;
+
+/// A whole base set of one commit, with when it was computed.
+// frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+#[derive(Debug, Serialize, Deserialize)]
+struct FullSet {
+    /// The base commit the set belongs to.
+    oid: String,
+    /// Engine and config key it was computed under.
+    key: String,
+    /// Unix seconds when it was computed.
+    created: i64,
+    /// Every finding of the unscoped check at that commit.
+    findings: Vec<FindingNote>,
+}
+
+/// Current unix seconds.
+fn now_unix() -> i64 {
+    use gob_time::Clock as _;
+    gob_time::SystemClock.now().unix()
+}
+
+/// Where the whole set of base commit `oid` under `key` is cached.
+fn full_cache_path(wt: &Repo, oid: &str, key: &str) -> PathBuf {
+    wt.common_dir()
+        .join(gob_cache::SHARED_DIR)
+        .join(LAND_FINDINGS_DIR)
+        .join(format!("{oid}-{key}.json"))
+}
+
+/// Read a whole-set entry; any mismatch, damage, future timestamp or age past the TTL is a miss (fail closed).
+// frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+fn read_full_cache(path: &Path, oid: &str, key: &str, now: i64) -> Option<Vec<FindingNote>> {
+    let text = gob_fs::read_regular_capped(path, MAX_CACHE_BYTES).ok()??;
+    let set: FullSet = serde_json::from_str(&text).ok()?;
+    let age = now.checked_sub(set.created)?;
+    (set.oid == oid && set.key == key && (0..=FULL_CACHE_TTL_SECS).contains(&age))
+        .then_some(set.findings)
+}
+
+/// Replace the whole-set directory's contents with this entry (only the latest base is useful); failures are logged.
+// frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+fn write_full_cache(path: &Path, oid: &str, key: &str, findings: &[FindingNote], now: i64) {
+    let Some(dir) = path.parent() else { return };
+    let set = FullSet {
+        oid: oid.to_owned(),
+        key: key.to_owned(),
+        created: now,
+        findings: findings.to_vec(),
+    };
+    let result = std::fs::create_dir_all(dir).and_then(|()| {
+        let json = serde_json::to_string(&set).map_err(std::io::Error::other)?;
+        gob_fs::write_atomic(path, json.as_bytes())
+    });
+    if let Err(e) = result {
+        tracing::warn!(path = %Shown::of(path), error = %e, "land base findings not cached");
+        return;
+    }
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if e.path() != path {
+            gob_fs::remove_file_if_present(&e.path()).ok();
+        }
+    }
 }
 
 /// The most a cached base set is read from disk.
@@ -600,6 +697,63 @@ fn counts(notes: &[FindingNote]) -> HashMap<&str, usize> {
         *m.entry(n.fingerprint.as_str()).or_insert(0) += 1;
     }
     m
+}
+
+#[cfg(test)]
+mod full_cache_tests {
+    use super::*;
+
+    fn note(f: &str) -> FindingNote {
+        FindingNote {
+            fingerprint: f.to_owned(),
+            rule: "R".to_owned(),
+            path: None,
+            message: String::new(),
+        }
+    }
+
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    // frob:tests crates/frob-land/src/ratchet.rs::read_full_cache
+    #[test]
+    fn a_whole_set_is_reused_for_the_same_commit_and_key_only() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let path = dir.path().join("land-findings").join("a-k.json");
+        write_full_cache(&path, "a", "k", &[note("x")], 1000);
+        assert_eq!(
+            read_full_cache(&path, "a", "k", 1010).expect("hit")[0].fingerprint,
+            "x"
+        );
+        assert!(
+            read_full_cache(&path, "b", "k", 1010).is_none(),
+            "other commit"
+        );
+        assert!(
+            read_full_cache(&path, "a", "k2", 1010).is_none(),
+            "other key"
+        );
+        assert!(
+            read_full_cache(&path, "a", "k", 1000 + FULL_CACHE_TTL_SECS + 1).is_none(),
+            "expired"
+        );
+        assert!(
+            read_full_cache(&path, "a", "k", 900).is_none(),
+            "clock went back"
+        );
+        std::fs::write(&path, "{").expect("damage");
+        assert!(read_full_cache(&path, "a", "k", 1010).is_none(), "damaged");
+    }
+
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    // frob:tests crates/frob-land/src/ratchet.rs::write_full_cache
+    #[test]
+    fn writing_a_new_commit_drops_the_older_entry() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let d = dir.path().join("land-findings");
+        let (a, b) = (d.join("a-k.json"), d.join("b-k.json"));
+        write_full_cache(&a, "a", "k", &[], 1);
+        write_full_cache(&b, "b", "k", &[], 2);
+        assert!(!a.exists() && b.exists());
+    }
 }
 
 #[cfg(test)]
