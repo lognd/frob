@@ -2,12 +2,13 @@
 id = "01MA302KSVSXQW35E2VKP4QY4Q"
 title = "units slice 7: unit aliases as model-file items with a collision rule, UNIT008"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:56:02Z"
-updated = "2026-12-18T05:19:34Z"
+updated = "2026-12-18T05:19:41Z"
 
 [[links]]
 kind = "blocked-by"
