@@ -8,12 +8,8 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:03Z"
-updated = "2026-12-17T19:15:31Z"
+updated = "2026-12-18T07:23:34Z"
 idempotency_key = "e0-slice-T5"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA2PVS45176FH79SPN64H6B6"
 
 [[acceptance]]
 text = "Broken-twin fences fire SYS013/SYS015 and PLAN005"
