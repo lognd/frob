@@ -92,6 +92,8 @@ Result on this repository (`grimble check --only CAP`, sites = unique file, line
 
 No `accept` is drafted for the residue: 234 per-function accepts would each assert, unchecked, that every caller passes a closure whose body is analysed, which is exactly what option A computes and an accept cannot. Rewrites were not reasonable at this count either (the sites are generic callbacks such as `wanted`, `pick`, `fits`, `with_reader`, `f`). The residue stays Unresolved and fail-closed until option A lands.
 
+Residue (decision 2026-12-18): a declared callback bound, `callback PARAM bound ATOMS|none at "PATH::FN" because="..."`, for the functions left after options A and B. Design and soundness in callback-bounds.md (ticket 01MA47BVQD5JWEAD49N429W1R8); every row written for the residue is listed here, and an unverified row needs independent approval.
+
 ## 2. Findings still required after this change (before: 42 in the local run, after the listed rows: see report)
 
 Each needs a design decision or a resolver improvement; none is drafted as an accept because the sites are many and an accept is per site.
