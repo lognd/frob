@@ -5,7 +5,7 @@ status: built
 next: usecases | Say why, as goals
 ---
 
-A flow says that one node depends on another and what crosses between them. The subject depends on the object: `flow f : a writes b` moves data from a to b. The verbs are calls, reads and writes, and a sends line names the clearance of what crosses. Declare it as `flow f : n1 writes n2 { sends Internal; }` beside the two nodes. Without it, a scenario hop between two nodes fails closed, because a hop needs a flow that carries it:
+A flow says that one node depends on another and what crosses between them. The subject depends on the object: `flow f : a writes b` moves data from a to b. The verbs are calls, reads and writes, and a writes flow has a sends line that names the clearance of what crosses. Declare it as `flow f : n1 writes n2 { sends Public; }` beside the two nodes. Without it, a scenario hop from a step in one node to a step in the other is the error SYS015, because a hop needs a flow that carries its data:
 
 ```grmb expect=fire rule=SYS015
 grimble = "2";
@@ -23,4 +23,4 @@ system s {
 }
 ```
 
-Direction matters: a flow that joins the two nodes the wrong way is still reported. Code that imports or calls across two nodes with no flow between them is SYS013. Run `grimble explain SYS015` for the rule page. Stricter flow claims are planned and not taught here.
+Direction matters: a flow that moves data the wrong way between the two nodes is still reported. Code that imports or calls across two nodes with no flow between them is SYS013. Run `grimble explain SYS015` for the rule page. Stricter flow claims are planned and not taught here.

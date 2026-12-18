@@ -5,7 +5,7 @@ status: built
 next: flows | Say which nodes talk
 ---
 
-A use case starts with a system, an actor and a goal. A scenario says how a goal is met in steps, and `verified_by` names the test that proves it. Name the proof with a clause such as `verified_by "tests/t.rs::it_works";` on the goal, the scenario and the step. With no `verified_by` anywhere the check fails closed: a scenario nobody proves is unverified, not fine.
+A use case starts with a system, an actor and a goal. A scenario says how a goal is met in steps, and `verified_by` names the test that proves it. Name the proof with a clause such as `verified_by "tests/t.rs::it_works";` on the scenario and on the impl that carries out each step. A goal directly under an actor may omit it. With no `verified_by` on the scenario or its impl the check reports PLAN005: a scenario nobody proves is unverified, not fine.
 
 ```grmb expect=fire rule=PLAN005
 grimble = "2";
