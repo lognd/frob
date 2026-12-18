@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T20:22:15Z"
-updated = "2026-12-18T07:08:49Z"
+updated = "2026-12-18T07:13:23Z"
 
 [[acceptance]]
 text = "One table-driven test in crates/frob/tests/it/shared_verbs.rs compares shared verbs and flags across frob, grimble and crunk"
