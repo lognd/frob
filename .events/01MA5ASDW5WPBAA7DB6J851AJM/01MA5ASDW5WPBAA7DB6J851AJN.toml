@@ -1,0 +1,12 @@
+kind = "create"
+title = "Drift-lock DL1: [drift.<class>] config tables with fail-closed validation"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob.toml [drift.doc-code|doc-doc|tutorial|generated-pin] parse and validate; unknown class, unknown tier, bad durations, warn_after >= error_after and a tier that lowers a class below its floor are config errors; schema and reference docs regenerated; tests cover each refusal"]
+body = "Standalone: Drift-lock-v2 slice DL1 (config half): [drift.<class>] tables with tier, severity, warn_after, error_after; unknown class or tier fails closed"
+at = "2026-12-18T19:41:44Z"
+actor = "lognd"
+rev = 1
