@@ -370,6 +370,8 @@ pub enum ClaimWhat {
     Reach(RefPath, RefPath),
     /// `never A depends on B;`: no declared dependency path from A to B.
     Depends(RefPath, RefPath),
+    /// `A depends on B only via C[, D];`: every declared dependency path from A to B passes a mediator, and at least one path exists (flows-v2.md 5.3).
+    DependsVia(RefPath, RefPath, Vec<RefPath>),
     /// `never NODE uses ATOM;`: no code the node owns uses `ATOM`, directly or transitively.
     Never {
         /// The node the claim is about.

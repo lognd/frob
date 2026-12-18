@@ -1,0 +1,1 @@
+The claim `A depends on B only via C[, D];` is built: it is decided on the declared dependency graph, refuted by a path that passes no mediator or by no path at all, and Unresolved while the model has holes (flows-v2.md 5.3).

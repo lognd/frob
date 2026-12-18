@@ -985,6 +985,15 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
                 reference(&b.written(), b.span),
             ],
         ),
+        ClaimWhat::DependsVia(a, b, via) => apply(
+            "depends_via",
+            sp,
+            [a, b]
+                .into_iter()
+                .chain(via)
+                .map(|r| reference(&r.written(), r.span))
+                .collect(),
+        ),
         ClaimWhat::Noflow(a, b) => apply(
             "noflow",
             sp,

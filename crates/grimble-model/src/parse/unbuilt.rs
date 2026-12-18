@@ -7,7 +7,7 @@
 // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
 
 use super::{PResult, Parser, fail};
-use crate::ast::{ClauseKind, KeyVal, Unbuilt};
+use crate::ast::{ClaimWhat, ClauseKind, KeyVal, Unbuilt};
 use crate::lex::{Punct, Tok};
 
 impl Parser<'_> {
@@ -178,16 +178,19 @@ impl Parser<'_> {
                 "`N uses A only via U` was respelled; write `never N uses A except via U;` (language-v2.md 3.7)",
             ),
             "depends" => {
-                self.ref_path("a node name")?;
+                let a = self.ref_path("a node name")?;
                 self.expect_kw("depends")?;
                 self.expect_kw("on")?;
-                self.ref_path("a node name")?;
+                let b = self.ref_path("a node name")?;
                 if !self.eat_kw("only") {
                     return self.unexpected("`only via`");
                 }
                 self.expect_kw("via")?;
-                self.ref_list("a mediator node")?;
-                Ok(Some(self.unbuilt(from, "depends only via", "L6")))
+                let mut via = vec![self.ref_path("a mediator node")?];
+                while self.eat_p(Punct::Comma) {
+                    via.push(self.ref_path("a mediator node")?);
+                }
+                Ok(Some(ClauseKind::What(ClaimWhat::DependsVia(a, b, via))))
             }
             "survives" => {
                 self.ref_path("a goal name")?;

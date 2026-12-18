@@ -39,6 +39,16 @@ pub enum Graph {
 /// The shortest declared flow path from node `from` to node `to`, as flow names; `None` when none.
 // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 fn flow_path(idx: &Index<'_>, graph: Graph, from: usize, to: usize) -> Option<Vec<String>> {
+    flow_path_avoiding(idx, graph, (from, to), &[])
+}
+
+/// [`flow_path`] that never enters a node of `avoid`.
+fn flow_path_avoiding(
+    idx: &Index<'_>,
+    graph: Graph,
+    (from, to): (usize, usize),
+    avoid: &[usize],
+) -> Option<Vec<String>> {
     let mut edges: BTreeMap<usize, Vec<(usize, String)>> = BTreeMap::new();
     for rec in idx
         .entities
@@ -67,7 +77,7 @@ fn flow_path(idx: &Index<'_>, graph: Graph, from: usize, to: usize) -> Option<Ve
             break;
         }
         for (next, flow) in edges.get(&n).into_iter().flatten() {
-            if *next != from && !prev.contains_key(next) {
+            if *next != from && !avoid.contains(next) && !prev.contains_key(next) {
                 prev.insert(*next, (n, flow.clone()));
                 queue.push_back(*next);
             }
@@ -125,6 +135,76 @@ pub fn flow_verdict(
         )),
     };
     tracing::debug!(?verdict, reach, ?graph, "flow claim decided");
+    verdict
+}
+
+// frob:ticket 01MA59CRV9S54ATG0RP6FH3J64
+/// Decide `a depends on b only via c, d` on the declared dependency graph, transitively.
+///
+/// Refuted by a path that avoids every mediator, and by no path at all (`vacuous`: write
+/// `never a depends on b`). A path missing from a degraded model could bypass a mediator, so the
+/// "every path passes one" verdict is Unresolved there (flows-v2.md 5.3, 6).
+pub fn depends_via_verdict(
+    idx: &Index<'_>,
+    ctx: &[String],
+    (src, dst, via): (&RefPath, &RefPath, &[RefPath]),
+    degraded: bool,
+) -> Verdict {
+    let mediators: Vec<usize> = via.iter().filter_map(|m| node_of(idx, ctx, m)).collect();
+    let (Some(from), Some(to)) = (node_of(idx, ctx, src), node_of(idx, ctx, dst)) else {
+        return Verdict::Unresolved(format!(
+            "`{} depends on {} only via ...`: an operand resolves to no node, so no verdict can be given",
+            src.written(),
+            dst.written()
+        ));
+    };
+    if mediators.len() != via.len() {
+        return Verdict::Unresolved(format!(
+            "`{} depends on {} only via ...`: a mediator resolves to no node, so no verdict can be given",
+            src.written(),
+            dst.written()
+        ));
+    }
+    let list = via
+        .iter()
+        .map(RefPath::written)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let verdict = if let Some(names) =
+        flow_path_avoiding(idx, Graph::Dependency, (from, to), &mediators)
+    {
+        Verdict::Refuted(format!(
+            "`{} depends on {} only via {list}` is refuted by the declared flow path {}, which passes no mediator",
+            src.written(),
+            dst.written(),
+            names.join(" -> ")
+        ))
+    } else if flow_path(idx, Graph::Dependency, from, to).is_none() {
+        if degraded {
+            Verdict::Unresolved(format!(
+                "no declared flow path from `{}` to `{}`, but the model has holes or unread files that may declare one",
+                src.written(),
+                dst.written()
+            ))
+        } else {
+            Verdict::Refuted(format!(
+                "`{} depends on {} only via {list}` is vacuous: no declared flow path connects them; write `never {} depends on {};`",
+                src.written(),
+                dst.written(),
+                src.written(),
+                dst.written()
+            ))
+        }
+    } else if degraded {
+        Verdict::Unresolved(format!(
+            "every declared path from `{}` to `{}` passes {list}, but the model has holes or unread files that may declare another",
+            src.written(),
+            dst.written()
+        ))
+    } else {
+        Verdict::Satisfied
+    };
+    tracing::debug!(?verdict, "depends-only-via claim decided");
     verdict
 }
 

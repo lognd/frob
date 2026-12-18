@@ -208,7 +208,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Versioning(_) => "versioning",
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
-        ClauseKind::What(ClaimWhat::Depends(..)) => "depends",
+        ClauseKind::What(ClaimWhat::Depends(..) | ClaimWhat::DependsVia(..)) => "depends",
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
@@ -452,6 +452,15 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::What(ClaimWhat::Depends(a, b)) => {
             format!("never {} depends on {}", a.written(), b.written())
         }
+        ClauseKind::What(ClaimWhat::DependsVia(a, b, via)) => format!(
+            "{} depends on {} only via {}",
+            a.written(),
+            b.written(),
+            via.iter()
+                .map(crate::ast::RefPath::written)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         ClauseKind::What(ClaimWhat::Never {
             subject,
             atom,

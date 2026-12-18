@@ -412,3 +412,38 @@ fn a_flow_with_no_declared_latency_or_an_unknown_flow_leaves_the_bound_undecided
         "{got:?}"
     );
 }
+
+const VIA_FLOWS: &str =
+    "flow f1 : a calls b {\n  sends Public;\n}\nflow f2 : b calls c {\n  sends Public;\n}\n";
+
+// frob:ticket 01MA59CRV9S54ATG0RP6FH3J64
+// frob:tests crates/grimble-model/src/claim.rs::depends_via_verdict
+#[test]
+fn depends_only_via_holds_when_every_path_passes_the_mediator() {
+    assert!(claim_findings(VIA_FLOWS, "claim k {\n  a depends on c only via b;\n}\n").is_empty());
+}
+
+// frob:ticket 01MA59CRV9S54ATG0RP6FH3J64
+// frob:tests crates/grimble-model/src/claim.rs::depends_via_verdict
+#[test]
+fn depends_only_via_is_refuted_by_a_path_around_the_mediator() {
+    let flows = format!("{VIA_FLOWS}flow f3 : a calls c {{\n  sends Public;\n}}\n");
+    let got = claim_findings(&flows, "claim k {\n  a depends on c only via b;\n}\n");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(got[0].2.contains("f3"), "{}", got[0].2);
+}
+
+// frob:ticket 01MA59CRV9S54ATG0RP6FH3J64
+// frob:tests crates/grimble-model/src/claim.rs::depends_via_verdict
+#[test]
+fn depends_only_via_with_no_path_is_vacuous_and_says_never() {
+    let got = claim_findings(VIA_FLOWS, "claim k {\n  c depends on a only via b;\n}\n");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "CLAIM001");
+    assert!(
+        got[0].2.contains("write `never c depends on a;`"),
+        "{}",
+        got[0].2
+    );
+}

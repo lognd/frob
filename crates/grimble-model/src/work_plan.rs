@@ -242,7 +242,7 @@ mod tests {
     #[test]
     fn productions_read_the_parser_not_a_list() {
         assert_eq!(production_built("survives"), Some(false));
-        assert_eq!(production_built("depends only via"), Some(false));
+        assert_eq!(production_built("depends only via"), Some(true));
         assert_eq!(production_built("no_such_production"), None);
         for n in production_names() {
             assert!(production_built(n).is_some(), "{n} has a broken fixture");

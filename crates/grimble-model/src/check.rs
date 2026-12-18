@@ -2529,6 +2529,24 @@ impl<'a> Checker<'a> {
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
+            ClaimWhat::DependsVia(a, b, via) => {
+                for r in [a, b].into_iter().chain(via) {
+                    self.resolve_kind(
+                        (rec.file, &rec.ctx),
+                        r,
+                        &[EntityKind::Node],
+                        "MDL006",
+                        anchor,
+                    );
+                }
+                let v = crate::claim::depends_via_verdict(
+                    &self.idx,
+                    &rec.ctx,
+                    (a, b, via),
+                    self.idx.degraded,
+                );
+                self.claim_verdict(rec, a.span, &v, anchor);
+            }
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) | ClaimWhat::Depends(a, b) => {
                 for r in [a, b] {
                     self.resolve_kind(

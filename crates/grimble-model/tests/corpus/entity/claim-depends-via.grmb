@@ -1,0 +1,35 @@
+grimble = "2";
+module m;
+node a : trusted { clearance Secret;
+}
+node b : trusted { clearance Secret;
+}
+node c : trusted { clearance Secret;
+}
+node d : trusted { clearance Secret;
+}
+
+flow f1 : a writes b {
+  sends Public;
+}
+flow f2 : b writes c {
+  sends Public;
+}
+flow f3 : a writes c {
+  sends Public;
+}
+flow f4 : d writes b {
+  sends Public;
+}
+claim clean {
+  d depends on c only via b;
+  verified_by "crates/frob/tests/wiring.rs";
+}
+claim around {
+  a depends on c only via b;
+  verified_by "crates/frob/tests/wiring.rs";
+}
+claim vacuous {
+  c depends on a only via b, c;
+  verified_by "crates/frob/tests/wiring.rs";
+}
