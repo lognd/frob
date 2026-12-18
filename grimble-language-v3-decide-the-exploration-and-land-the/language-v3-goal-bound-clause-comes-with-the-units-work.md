@@ -7,7 +7,7 @@ priority = "medium"
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:55:28Z"
-updated = "2026-12-18T04:44:56Z"
+updated = "2026-12-18T05:18:34Z"
 
 [[links]]
 kind = "relates"
@@ -22,7 +22,7 @@ text = "The quantity is checked through the units table (UNIT001-UNIT003 and UNI
 bound = false
 
 [[acceptance]]
-text = "A rule page and fixtures cover accept and reject cases; a goal bound is Unresolved until evidence exists, like flow bound"
+text = "Fixtures (crates/grimble-model/tests/corpus/plan/goal_bound) cover accept and reject cases; a goal bound is Unresolved (CLAIM003) until evidence exists, like flow bound; it reuses the UNIT001-UNIT004, UNIT007 and CLAIM001/CLAIM003 rules, so no new rule page"
 bound = false
 +++
 

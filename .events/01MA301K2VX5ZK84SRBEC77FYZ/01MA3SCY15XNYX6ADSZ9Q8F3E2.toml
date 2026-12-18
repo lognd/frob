@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Parser and fmt accept a goal 'bound METRIC TARGET OP Q;' with a typed quantity, round-trip tested", "The quantity is checked through the units table (UNIT001-UNIT003 and UNIT007 for an unregistered metric), not MDL009", "A rule page and fixtures cover accept and reject cases; a goal bound is Unresolved until evidence exists, like flow bound"]
+new = ["Parser and fmt accept a goal 'bound METRIC TARGET OP Q;' with a typed quantity, round-trip tested", "The quantity is checked through the units table (UNIT001-UNIT003 and UNIT007 for an unregistered metric), not MDL009", "Fixtures (crates/grimble-model/tests/corpus/plan/goal_bound) cover accept and reject cases; a goal bound is Unresolved (CLAIM003) until evidence exists, like flow bound; it reuses the UNIT001-UNIT004, UNIT007 and CLAIM001/CLAIM003 rules, so no new rule page"]
+moved = [1, 2, 0]
+at = "2026-12-18T05:18:34Z"
+actor = "lognd"
+rev = 1
