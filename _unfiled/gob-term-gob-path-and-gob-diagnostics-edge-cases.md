@@ -2,7 +2,8 @@
 id = "01M90EA6P8XXY1B306V60FE571"
 title = "gob-term, gob-path and gob-diagnostics edge cases"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
