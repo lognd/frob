@@ -95,6 +95,11 @@ fn pclause_text(c: &PClause, step: Option<&RefPath>) -> String {
         PClauseKind::RequiresPage(r) => format!("on page {}", r.written()),
         // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
         PClauseKind::NeverUses(rs) => format!("never uses {}", ref_list_text(rs)),
+        // frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+        PClauseKind::Channel(ks) => {
+            let parts: Vec<&str> = ks.iter().map(|k| k.text.as_str()).collect();
+            format!("channel {}", parts.join(", "))
+        }
         PClauseKind::Survives(rs) => format!("survives {}", ref_list_text(rs)),
         PClauseKind::Hole(_) => unreachable!("a file with a hole is never printed"),
     }
@@ -165,6 +170,7 @@ fn clause_rank(k: &PClauseKind) -> u8 {
         | PClauseKind::NonGoal(_)
         | PClauseKind::Chain(_)
         | PClauseKind::NeverUses(_)
+        | PClauseKind::Channel(_)
         | PClauseKind::Survives(_)
         | PClauseKind::Sorry(_) => 3,
         PClauseKind::Common(_) | PClauseKind::Hole(_) => 5,

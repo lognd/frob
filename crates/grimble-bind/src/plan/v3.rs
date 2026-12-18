@@ -241,3 +241,34 @@ pub(super) fn leaf_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     }
     out
 }
+
+// frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+/// PLAN074 (V3-C01) for an impl of a step owned by an actor that writes `channel KIND, ...;`: a
+/// realization kind outside those channels. An actor with no `channel` clause is PLAN007's.
+pub(super) fn channel_ob(cx: &Cx<'_>, i: &PlanNode) -> Option<Ob> {
+    let step = i.impl_step.as_deref()?;
+    let actor = cx.nodes.get(cx.nodes.get(step)?.owner.as_str())?;
+    let channels = actor.channels.as_ref()?;
+    let mut outside: Vec<&str> = i
+        .clauses
+        .iter()
+        .filter_map(|c| c.realization_kind.as_deref())
+        .filter(|k| !channels.iter().any(|c| c == k))
+        .collect();
+    outside.sort_unstable();
+    outside.dedup();
+    if outside.is_empty() {
+        return None;
+    }
+    Some(Ob::new(
+        "PLAN074",
+        "",
+        i,
+        format!(
+            "realization kind [{}] is outside the channels [{}] of {}",
+            outside.join(", "),
+            channels.join(", "),
+            actor.name
+        ),
+    ))
+}

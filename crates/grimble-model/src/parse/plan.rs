@@ -1602,6 +1602,15 @@ impl Parser<'_> {
                 self.expect_kw("uses")?;
                 PClauseKind::NeverUses(self.ref_list_of("a step")?)
             }
+            // frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+            ("channel", Host::Actor) => {
+                self.bump();
+                let mut kinds = vec![self.name("a channel kind")?];
+                while self.eat_p(Punct::Comma) {
+                    kinds.push(self.name("a channel kind")?);
+                }
+                PClauseKind::Channel(kinds)
+            }
             // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
             ("survives", Host::Variant) => {
                 self.bump();

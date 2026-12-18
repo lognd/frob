@@ -214,3 +214,13 @@ fn v3_examples_format_to_a_fixed_point_with_the_same_model() {
         );
     }
 }
+
+// frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+// frob:tests crates/grimble-model/src/fmt/plan.rs::pclause_text
+#[test]
+fn channel_clause_prints_canonically_and_idempotently() {
+    let src =
+        format!("{HEAD}system s {{\n  actor u : human {{\n    channel   cli ,ui;\n  }}\n}}\n");
+    let once = checked(&src);
+    assert!(once.contains("channel cli, ui;"), "{once}");
+}

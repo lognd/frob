@@ -159,6 +159,8 @@ pub struct PlanNode {
     pub chain_sorry: bool,
     /// Scenario: its terminals in written order, each with the evidence written on it.
     pub leaves: Vec<PlanLeaf>,
+    /// Actor: the kinds of its `channel` clause, `None` when it writes none (the class row of the channel table applies).
+    pub channels: Option<Vec<String>>,
     /// Actor: anchors of the steps `never uses` forbids.
     pub never_uses: Vec<String>,
     /// Actor: `never uses` references that name no step, as written.
@@ -788,6 +790,12 @@ impl Build<'_, '_> {
                             if let Some(x) = n.node.clone() {
                                 self.edge("in_node", &anchor, &x);
                             }
+                        }
+                        // frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+                        PClauseKind::Channel(ks) => {
+                            n.channels
+                                .get_or_insert_with(Vec::new)
+                                .extend(ks.iter().map(|k| k.text.clone()));
                         }
                         // frob:ticket 01MA2YSQ96ZE0F34N962ZQWXDT
                         PClauseKind::NeverUses(ps) => {

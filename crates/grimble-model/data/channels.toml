@@ -1,0 +1,21 @@
+# The class-to-channels table (language v3 row 7). A channel is a realization kind through which an
+# actor of that class reaches the system. PLAN007 reads this table for every actor kind with a row;
+# an actor's `channel KIND, ...;` clause replaces its class row for that actor (V3-C01 then checks
+# its impls). A pack fragment may add a row for a new class or extend a row with more kinds, never
+# remove a kind and never add a rule.
+
+[[class]]
+name = "human"
+channels = ["ui", "cli", "api"]
+
+[[class]]
+name = "external"
+channels = ["handler", "api"]
+
+[[class]]
+name = "device"
+channels = ["isr", "driver"]
+
+[[class]]
+name = "timer"
+channels = ["handler", "isr"]

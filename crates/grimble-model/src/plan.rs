@@ -131,6 +131,10 @@ pub enum PClauseKind {
     /// `never uses STEP, ...;` (actor): no scenario this actor triggers may contain the step (language-v3-exploration.md 4).
     NeverUses(Vec<RefPath>),
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
+    // frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
+    /// `channel KIND, ...;` (actor): the realization kinds the actor is reached through, replacing its class row of the channel table (language-v3-exploration.md 4).
+    Channel(Vec<Ident>),
+    // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// `survives REF, ...;` (goal leaf): the goal is met even when the named units are out (language-v3-exploration.md 5).
     Survives(Vec<RefPath>),
     /// A clause that did not parse (MDL000 already reported).

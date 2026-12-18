@@ -129,6 +129,7 @@ to ship Advisory and graduate by ratchet, C35). Advisory is retired
 | PLAN071 | PLAN-NEVER-USES-VIOLATED | Error | a scenario an actor triggers contains a step the actor `never uses`; Unresolved when a chain of it ends in `sorry` (language-v3-exploration.md 4) | `never_uses_violated` |
 | PLAN072 | PLAN-LEAF-UNVERIFIED | Error | a terminal of a scenario that writes terminal evidence has no evidence of its own where it owes one: `critical`, or `[grimble] composition = false` (the first `end ok` is PLAN005's) | `leaf_unverified` |
 | PLAN073 | PLAN-UNRESOLVED-REF | Error | a `never uses` or `survives` reference that names no step, actor or node | `unresolved_ref` |
+| PLAN074 | PLAN-CHANNEL-OUTSIDE | Error | an impl of a step owned by an actor with a `channel` clause has a realization kind outside it (V3-C01, language-v3-exploration.md 4); the class-to-channels table is `data/channels.toml` | `channel_outside` |
 | PLAN050, PLAN051, PLAN056-PLAN058 | verification rules | Advisory | PLAN050 LEVEL-MISMATCH (13.3), PLAN051 FLOW-UNVERIFIED (a cross-node flow with both ends bound and no OWN EVIDENCE on it or its contract), PLAN056-PLAN058 as specified in notes/research/grmb-r2-verification.md (its PLAN-G07..G09) | - |
 | PLAN052 | PLAN-SUSPECT-EVIDENCE | Advisory | an entity whose semantic digest differs from the lock value recorded when an evidence item's test last changed or was acked (R2 PLAN-G03; reads the lock like PLAN022, so it ships in P3) | - |
 

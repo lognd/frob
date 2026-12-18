@@ -31,6 +31,7 @@ pub mod adapter;
 pub mod args;
 pub mod ast;
 pub mod binding;
+pub mod channels;
 pub mod check;
 pub mod claim;
 pub mod completeness;

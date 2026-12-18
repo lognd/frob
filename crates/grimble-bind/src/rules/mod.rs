@@ -55,6 +55,8 @@ pub mod plan071;
 pub mod plan072;
 /// Rule `PLAN073`.
 pub mod plan073;
+/// Rule `PLAN074`.
+pub mod plan074;
 /// Rule `SYS001`.
 pub mod sys001;
 /// Rule `SYS002`.
@@ -114,6 +116,7 @@ gob_rules::rule_set! {
     plan071 Plan071 Repo,
     plan072 Plan072 Repo,
     plan073 Plan073 Repo,
+    plan074 Plan074 Repo,
     sys001 Sys001 Repo,
     sys002 Sys002 Repo,
     sys003 Sys003 Repo,

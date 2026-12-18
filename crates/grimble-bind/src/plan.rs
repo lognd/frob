@@ -1248,17 +1248,6 @@ enum Trigger {
     Unknown,
 }
 
-/// The realization kinds an impl may use for a step owner kind, when the owner kind has a rule.
-fn affordance(owner: &str) -> Option<&'static [&'static str]> {
-    match owner {
-        "human" => Some(&["ui", "cli", "api"]),
-        "external" => Some(&["handler", "api"]),
-        "device" => Some(&["isr", "driver"]),
-        "timer" => Some(&["handler", "isr"]),
-        _ => None,
-    }
-}
-
 impl<'a> Cx<'a> {
     /// The kind word of a step owner: `system`, an actor kind word, or `None` when unknown.
     fn owner_kind(&self, step: &str) -> Option<&str> {
@@ -1337,6 +1326,7 @@ fn any_kind(kinds: &BTreeSet<&str>, want: &[&str]) -> bool {
     kinds.iter().any(|k| want.contains(k))
 }
 
+// frob:ticket 01MA301J8PJD31S6D6Q8FCPVTG
 /// PLAN007 for an impl: its realization kinds against the affordance rule of the step owner.
 fn affordance_ob(cx: &Cx<'_>, i: &PlanNode) -> Option<Ob> {
     let step = i.impl_step.as_deref()?;
@@ -1378,8 +1368,17 @@ fn affordance_ob(cx: &Cx<'_>, i: &PlanNode) -> Option<Ob> {
         }
         return None;
     }
-    let want = affordance(owner)?;
-    (!any_kind(&kinds, want)).then_some(ob)
+    // an actor's own `channel` clause replaces the class row; V3-C01 judges it instead
+    if cx
+        .nodes
+        .get(cx.nodes.get(step)?.owner.as_str())?
+        .channels
+        .is_some()
+    {
+        return None;
+    }
+    let want = grimble_model::channels::builtin().channels(owner)?;
+    (!kinds.iter().any(|k| want.iter().any(|w| w == k))).then_some(ob)
 }
 
 /// PLAN009 for an impl: the Must owner of a bound realization differs from its `in node`.
@@ -1689,6 +1688,7 @@ fn finding_obligations(cx: &Cx<'_>, owners: &Owners) -> Vec<Ob> {
             }
             "impl" => {
                 out.extend(affordance_ob(cx, n));
+                out.extend(v3::channel_ob(cx, n));
                 out.extend(node_mismatch_ob(cx, owners, n));
                 if let Some(p) = n.pages.iter().find(|p| !reach.contains(p.as_str())) {
                     out.push(Ob::new(
@@ -1888,6 +1888,14 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
                 if n.kind == "impl" {
                     if n.clauses.iter().any(|c| c.realization_kind.is_some()) {
                         *out.subjects.entry("PLAN007").or_default() += 1;
+                        if n.impl_step
+                            .as_deref()
+                            .and_then(|s| cx.nodes.get(s))
+                            .and_then(|s| cx.nodes.get(s.owner.as_str()))
+                            .is_some_and(|a| a.channels.is_some())
+                        {
+                            *out.subjects.entry("PLAN074").or_default() += 1;
+                        }
                     }
                     if n.node.is_some() {
                         *out.subjects.entry("PLAN009").or_default() += 1;

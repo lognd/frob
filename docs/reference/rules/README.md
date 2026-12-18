@@ -470,6 +470,7 @@
 | [PLAN071](PLAN071.md) | plan-never-uses-violated | error | manual | P- | false | A scenario an actor triggers contains a step the actor `never uses`. |
 | [PLAN072](PLAN072.md) | plan-leaf-unverified | error | manual | P- | false | A path of a scenario that writes terminal evidence has none of its own where it owes one. |
 | [PLAN073](PLAN073.md) | plan-unresolved-ref | error | manual | P- | false | A `never uses` or `survives` reference names nothing. |
+| [PLAN074](PLAN074.md) | plan-channel-outside | error | manual | P- | false | An impl realization kind is outside the channels of the actor that owns its step. |
 
 ## PM
 

@@ -1,0 +1,1 @@
+The class-to-channels table that PLAN007 reads moved from Rust to `crates/grimble-model/data/channels.toml` (packs add or extend rows), an actor may write `channel KIND, ...;` to override its class row, and the new PLAN074 plan-channel-outside (V3-C01) fires when an impl of that actor's step uses a realization kind outside its channels.
