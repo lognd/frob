@@ -15,12 +15,12 @@ pub(super) fn top_never_checks(t: &mut Tables<'_>, degraded: bool) {
     if degraded {
         return;
     }
-    let items = std::mem::take(&mut t.top_nevers);
+    let items = std::mem::take(&mut t.top_never_list);
     for (rec, n) in &items {
         if find(&t.actors, &rec.ctx, &n.actor).is_none() {
             let msg = format!("`{}` does not resolve to an actor", n.actor.written());
             t.raise("MDL006", rec, n.actor.span, msg);
         }
     }
-    t.top_nevers = items;
+    t.top_never_list = items;
 }

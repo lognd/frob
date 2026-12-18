@@ -79,21 +79,36 @@ pub fn quantity_issue(
     if metric.accepts.contains(&r.dim) {
         return overflow();
     }
+    Some(issue(
+        "UNIT002",
+        dimension_mismatch_message(q, metric, what, &r.dim, table),
+    ))
+}
+
+/// The UNIT002 message: `q` is the wrong dimension for `metric`, with an example that fits.
+// frob:ticket 01MA3A28P460EHFAKXK4X6FNTQ
+fn dimension_mismatch_message(
+    q: &Quantity,
+    metric: &Metric,
+    what: &str,
+    found: &Dimension,
+    table: &UnitTable,
+) -> String {
+    let base = metric.example.as_str();
     let eg = if base == "1" {
         q.number.clone()
     } else {
         format!("{} {base}", q.number)
     };
-    let msg = format!(
+    format!(
         "{what} needs a {} quantity ({}) but `{}` is {} ({}). Write a {} such as {eg}",
         table.class(&metric.dim),
         table.describe(&metric.dim),
         q.unit,
-        table.class(&r.dim),
-        table.describe(&r.dim),
+        table.class(found),
+        table.describe(found),
         metric.noun,
-    );
-    Some(issue("UNIT002", msg))
+    )
 }
 
 #[cfg(test)]

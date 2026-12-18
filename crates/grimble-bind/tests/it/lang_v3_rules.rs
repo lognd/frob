@@ -76,11 +76,17 @@ const TOP: &str = "  actor customer : human;\n  never customer uses system.pay;\
 // frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
 // frob:tests crates/grimble-bind/src/plan/v3.rs::never_uses_obs
 #[test]
-fn a_top_level_never_uses_fires_plan071_and_is_quiet_when_avoided() {
+fn a_top_level_never_uses_fires_plan071_when_a_scenario_uses_it() {
     let bad = wrap(&format!(
         "{TOP}  scenario sc satisfies customer.buy {{ customer.lands -> system.pay -> end ok; }}\n"
     ));
     assert_eq!(rules(&bind_with(&bad, true), "PLAN071"), 1);
+}
+
+// frob:ticket 01MA3P03QZT2BR5RHHYAQGF7X2
+// frob:tests crates/grimble-bind/src/plan/v3.rs::never_uses_obs
+#[test]
+fn a_top_level_never_uses_is_quiet_when_avoided() {
     let ok = wrap(&format!(
         "{TOP}  scenario sc satisfies customer.buy {{ customer.lands -> end ok; }}\n"
     ));

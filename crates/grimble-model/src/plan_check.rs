@@ -117,7 +117,7 @@ struct Tables<'a> {
     /// Every actor with its record and the node it sits in, if it names one (SYS015).
     actors: BTreeMap<String, (Rec, Option<RefPath>)>,
     /// Every top-level `never ACTOR uses STEP;` with its record.
-    top_nevers: Vec<(Rec, &'a crate::plan::TopNever)>,
+    top_never_list: Vec<(Rec, &'a crate::plan::TopNever)>,
     /// Every declared flow by full name with the `attr KEY = Q;` quantities it declares (`via FLOW` sums).
     flows: BTreeMap<String, Vec<(String, crate::ast::Quantity)>>,
 }
@@ -291,6 +291,7 @@ impl<'a> Tables<'a> {
         });
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn collect_plan(&mut self, file: usize, p: &'a PlanItem, ctx: &mut Vec<String>) {
         match p {
             PlanItem::System(s) => {
@@ -327,7 +328,7 @@ impl<'a> Tables<'a> {
             }
             PlanItem::NeverUses(n) => {
                 let rec = self.rec(file, ctx, &n.actor.dotted());
-                self.top_nevers.push((rec, n));
+                self.top_never_list.push((rec, n));
             }
             PlanItem::Goal(g) => {
                 let rec = self.rec(file, ctx, &g.path.dotted());
