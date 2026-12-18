@@ -18,6 +18,9 @@ use gob_symbols::{CallUse, FnVisibility, ParamSite};
 
 use crate::eval::Cx;
 
+/// How many forwarding functions a parameter is followed through.
+const MAX_HOPS: usize = 4;
+
 /// What the whole tree spells of one function name.
 struct Spelled {
     /// Some spelling is not understood (or a file holding the word did not parse).
@@ -54,15 +57,57 @@ impl ArgFlow {
     /// `path`, is a closure literal or a fn item.
     // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
     pub(super) fn decides(&mut self, cx: &Cx<'_>, path: &str, site: &ParamSite) -> bool {
+        self.decides_via(cx, path, site, &mut Vec::new())
+    }
+
+    /// [`Self::decides`], following an argument that is itself a parameter of the calling
+    /// function: it is good when that parameter is decided too (every caller of the forwarding
+    /// function passes a closure or fn item, and the forwarding function's callers are all seen).
+    /// `chain` holds the parameters being decided, so a cycle adds no new value and anything deeper
+    /// than `MAX_HOPS` is not decided.
+    // frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+    fn decides_via(
+        &mut self,
+        cx: &Cx<'_>,
+        path: &str,
+        site: &ParamSite,
+        chain: &mut Vec<(String, ParamSite)>,
+    ) -> bool {
         if self.unseen(cx, path, site).is_some() {
             return false;
         }
+        let key = (path.to_owned(), site.clone());
+        if chain.contains(&key) {
+            // a cycle adds no value the other callers of this parameter do not already pass
+            return true;
+        }
+        if chain.len() >= MAX_HOPS {
+            return false;
+        }
         let spelled = self.spelled(cx, &site.function);
-        !spelled.blocked
-            && spelled
-                .calls
-                .iter()
-                .all(|(_, c)| argument_for(c, site).is_none_or(|good| good))
+        if spelled.blocked {
+            return false;
+        }
+        // each call: Ok(()) is good as written, Err(Some) forwards a parameter, Err(None) is bad
+        let mut forwarded: Vec<(String, ParamSite)> = Vec::new();
+        for (file, c) in &spelled.calls {
+            let Some(slot) = slot_for(c, site) else {
+                continue;
+            };
+            if c.args.get(slot).copied().unwrap_or(false) {
+                continue;
+            }
+            match c.forwards.get(slot).cloned().flatten() {
+                Some(from) => forwarded.push((file.clone(), from)),
+                None => return false,
+            }
+        }
+        chain.push(key);
+        let all = forwarded
+            .iter()
+            .all(|(file, from)| self.decides_via(cx, file, from, chain));
+        chain.pop();
+        all
     }
 
     /// Why the callers of the function at `site` (defined in `path`) cannot all be seen, `None`
@@ -231,13 +276,6 @@ impl ArgFlow {
     }
 }
 
-/// The verdict for the argument of call `c` that lands on the parameter of `site`; `None` when the
-/// call cannot be a call of the function (a method call of a function with no `self`, or a call
-/// with a different number of arguments, which no overload can make one).
-fn argument_for(c: &CallUse, site: &ParamSite) -> Option<bool> {
-    c.args.get(slot_for(c, site)?).copied()
-}
-
 /// The position among the arguments of `c` that lands on the parameter of `site`; `None` when the
 /// call cannot be a call of the function.
 fn slot_for(c: &CallUse, site: &ParamSite) -> Option<usize> {
@@ -361,6 +399,10 @@ fn word_index(cx: &Cx<'_>) -> WordIndex {
 mod tests {
     use super::*;
 
+    fn argument_for(c: &CallUse, site: &ParamSite) -> Option<bool> {
+        c.args.get(slot_for(c, site)?).copied()
+    }
+
     fn site(has_self: bool, total: usize, index: usize) -> ParamSite {
         ParamSite {
             function: "run".to_owned(),
@@ -379,6 +421,7 @@ mod tests {
             method,
             args: args.to_vec(),
             shapes: Vec::new(),
+            forwards: Vec::new(),
             line: 1,
         };
         assert_eq!(

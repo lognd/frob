@@ -37,7 +37,7 @@ Claim: if no CAP001 finding of the callback family is open, no execution of a bo
 ## 5. Failure modes and known limits
 
 - Ranges are line-granular: another call on the same line as a one-line closure counts against the closure (conservative, never missing an effect).
-- A closure bound to a local and passed by name, and a parameter forwarded to another function, are unverified (`ArgShape::Other`). Forwarding is the common cause of the unverified residue in published crates.
+- A closure bound to a local and passed by name, and a parameter forwarded to another function, are unverified for bound checking (`ArgShape::Other`). For the whole-tree decision (a call through the parameter with no row), a parameter forwarded from another plain parameter is decided when that parameter is itself decided by every caller, up to four hops (ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1); an unseen caller or published `pub` forwarder keeps it opaque-value.
 - Dynamic dispatch inside the callback is judged by the same edges as anywhere else (Unresolved when unproven).
 - A row whose function is renamed becomes a stale row, reported, not a silent pass.
 - An over-wide bound hides nothing from the invoker but over-charges it; the fix is to narrow the row.

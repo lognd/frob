@@ -570,3 +570,61 @@ fn an_include_opens_only_its_crate_and_the_crates_depending_on_it() {
     let m = opaque(&tree("b/src/gen_user.rs"));
     assert!(!m.is_empty(), "an include in a dependent crate stays open");
 }
+
+const FWD_RUN: &str = "fn run(f: fn()) {\n    f();\n}\n";
+
+// frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides_via
+#[test]
+fn a_parameter_forwarded_from_a_decided_parameter_is_decided() {
+    // run <- mid(g) <- top(h) <- closures and fn items only
+    let util = format!(
+        "{FWD_RUN}fn mid(g: fn()) {{\n    run(g);\n}}\nfn top(h: fn()) {{\n    mid(&h);\n}}\nfn helper() {{}}\npub fn go() {{\n    top(|| ());\n    top(helper);\n}}\n"
+    );
+    let m = opaque(&[("Cargo.toml", UNPUBLISHED), ("src/lib.rs", &util)]);
+    assert!(m.is_empty(), "{m:?}");
+    // a recursive forwarder adds no value of its own
+    let rec = format!(
+        "{FWD_RUN}fn walk(n: u8, g: fn()) {{\n    if n > 0 {{\n        walk(n - 1, g);\n    }}\n    run(g);\n}}\npub fn go() {{\n    walk(3, || ());\n}}\n"
+    );
+    let m = opaque(&[("Cargo.toml", UNPUBLISHED), ("src/lib.rs", &rec)]);
+    assert!(m.is_empty(), "{m:?}");
+}
+
+// frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides_via
+#[test]
+fn a_forwarded_parameter_stays_opaque_value_when_any_hop_is_unproven() {
+    let cases: [(&str, String, &str); 4] = [
+        (
+            "the forwarder is pub in a published crate",
+            format!("{FWD_RUN}pub fn mid(g: fn()) {{\n    run(g);\n}}\n"),
+            PUBLISHED,
+        ),
+        (
+            "one caller of the forwarder passes an unknown value",
+            format!(
+                "{FWD_RUN}fn mid(g: fn()) {{\n    run(g);\n}}\npub fn a() {{\n    mid(|| ());\n}}\npub fn b(x: Box<dyn Fn()>) {{\n    mid(&*x);\n}}\n"
+            ),
+            UNPUBLISHED,
+        ),
+        (
+            "the forwarder is used as a value",
+            format!(
+                "{FWD_RUN}fn mid(g: fn()) {{\n    run(g);\n}}\npub fn a() {{\n    mid(|| ());\n    let _p = mid;\n}}\n"
+            ),
+            UNPUBLISHED,
+        ),
+        (
+            "a chain longer than the hop limit",
+            format!(
+                "{FWD_RUN}fn m1(a: fn()) {{ run(a); }}\nfn m2(a: fn()) {{ m1(a); }}\nfn m3(a: fn()) {{ m2(a); }}\nfn m4(a: fn()) {{ m3(a); }}\nfn m5(a: fn()) {{ m4(a); }}\nfn m6(a: fn()) {{ m5(a); }}\npub fn go() {{\n    m6(|| ());\n}}\n"
+            ),
+            UNPUBLISHED,
+        ),
+    ];
+    for (what, src, manifest) in cases {
+        let m = opaque(&[("Cargo.toml", manifest), ("src/lib.rs", &src)]);
+        assert!(!m.is_empty(), "{what}: {m:?}");
+    }
+}

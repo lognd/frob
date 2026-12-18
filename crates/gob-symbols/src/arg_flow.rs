@@ -90,6 +90,11 @@ pub struct CallUse {
     pub args: Vec<bool>,
     /// For each argument, what it is.
     pub shapes: Vec<ArgShape>,
+    /// For each argument, the parameter of the enclosing function it forwards (a plain name or
+    /// `&name` of a judged function's own parameter), so a caller analysis may follow it one more
+    /// hop. `None` for anything else.
+    // frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+    pub forwards: Vec<Option<ParamSite>>,
     /// The 1-based line of the call.
     pub line: usize,
 }
@@ -290,12 +295,28 @@ fn classify(
         .map(|a| is_literal_or_path(src, *a, file))
         .collect();
     let shapes = nodes.iter().map(|a| shape_of(src, *a, file)).collect();
+    let forwards = nodes.iter().map(|a| forward_of(src, *a, file)).collect();
     out.calls.push(CallUse {
         method,
         args: given,
         shapes,
+        forwards,
         line: n.start_position().row + 1,
     });
+}
+
+/// The parameter of the enclosing judged function that argument `a` is (`f` or `&f`), if any.
+// frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+fn forward_of(
+    src: &str,
+    a: Node<'_>,
+    file: &crate::fn_literals::LiteralFunctions,
+) -> Option<ParamSite> {
+    match a.kind() {
+        "reference_expression" => forward_of(src, a.child_by_field_name("value")?, file),
+        "identifier" => file.param_site(text(src, a), a.start_position().row + 1),
+        _ => None,
+    }
 }
 
 /// What argument `a` is: a closure literal with its lines, a bare fn-item name, or other.
@@ -448,6 +469,27 @@ mod tests {
             shape.contains(&(true, vec![false])),
             "a forwarded parameter"
         );
+    }
+
+    // frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+    #[test]
+    fn a_forwarded_parameter_names_the_forwarding_function_parameter() {
+        let src = "fn go(n: u8, g: fn()) {\n    run(g);\n    run(&g);\n    let h = g;\n    run(h);\n    run(|| ());\n}\n";
+        let u = uses(src);
+        let fwd: Vec<Option<(String, usize)>> = u
+            .calls
+            .iter()
+            .map(|c| {
+                c.forwards[0]
+                    .as_ref()
+                    .map(|s| (s.function.clone(), s.index))
+            })
+            .collect();
+        let go = Some(("go".to_owned(), 1));
+        assert_eq!(fwd.iter().filter(|f| **f == go).count(), 2, "{fwd:?}");
+        assert_eq!(fwd.iter().filter(|f| f.is_none()).count(), 2, "{fwd:?}");
+        let shadow = "fn go(g: fn()) {\n    let g = make();\n    run(g);\n}\n";
+        assert!(uses(shadow).calls[0].forwards[0].is_none(), "rebound name");
     }
 
     // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
