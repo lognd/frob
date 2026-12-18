@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI round 5: frob-cli tests and snapshots for evidence.reviewer_agents and LayoutPath"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["The four stale frob-cli tests and their snapshots match the current config schema and doctor output, and the frob-cli it suite passes"]
+body = "Standalone: CI run 50218104975 failed four frob-cli tests after evidence.reviewer_agents and LayoutPath landed"
+at = "2026-12-18T04:24:55Z"
+actor = "lognd"
+rev = 1
