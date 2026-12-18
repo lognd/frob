@@ -1,0 +1,1 @@
+A cited test written on one line (`fn t() { assert_eq!(a, b); }`) is no longer reported as asserting nothing: the assertion detector skipped the whole first line as the signature, so a one-line unit read as empty; it now reads the body after the signature, and a test with no assertion still fires PLAN005.

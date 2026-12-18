@@ -345,11 +345,15 @@ impl Body {
         }
         let mut i = 0;
         while i < self.lines.len() {
-            let code = self.code(&self.lines[i]);
-            // the unit's own signature line (`fn assert_x()`, `def test_assert`) is not a statement
+            let mut code = self.code(&self.lines[i]);
+            // the unit's own signature (`fn assert_x()`, `def test_assert`) is not a statement, but a
+            // one-line unit (`fn t() { assert_eq!(a, b); }`) holds its body after the signature
             if i == 0 && (code.contains("def ") || code.contains("fn ")) {
-                i += 1;
-                continue;
+                code = self.after_signature(&code);
+                if code.trim().is_empty() {
+                    i += 1;
+                    continue;
+                }
             }
             if rx.is_match(&code) {
                 let (mut text, mut end) = (code.trim().to_owned(), i);
@@ -371,6 +375,19 @@ impl Body {
             }
         }
         out
+    }
+
+    /// The text of a unit's first line after its signature: the part after the opening `{` (or the `:` that
+    /// ends a Python `def`); empty when the signature is all the line holds.
+    // frob:ticket 01MA4ZBEFHG1ZM6MNFZQBTQ4QY
+    fn after_signature(&self, code: &str) -> String {
+        let rest = if self.lang == Lang::Py {
+            static DEF_END: LazyLock<Regex> = LazyLock::new(|| re(r"\)\s*(?:->[^:]*)?:(.*)$"));
+            DEF_END.captures(code).map(|c| c[1].to_owned())
+        } else {
+            code.split_once('{').map(|(_, r)| r.to_owned())
+        };
+        rest.unwrap_or_default()
     }
 
     /// The statement starting on `line`, joined across its continuation lines.

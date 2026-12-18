@@ -243,3 +243,36 @@ fn a_kani_proof_that_asserts_is_static_and_counts() {
     assert_eq!(it[0]["kind"], "static", "{it:?}");
     assert_eq!(it[0]["counts"], "yes", "{it:?}");
 }
+
+// frob:ticket 01MA4ZBEFHG1ZM6MNFZQBTQ4QY
+// frob:tests crates/grimble-bind/src/assertions.rs::direct_assertions
+#[test]
+fn a_one_line_rust_test_with_an_assert_counts() {
+    let t = (
+        "tests/t.rs",
+        "#[test]\nfn it_works() { assert_eq!(1 + 1, 2); }\n",
+    );
+    let b = bind("tests/t.rs::it_works", &[t]);
+    assert!(on(&b, "PLAN005", SC).is_empty(), "{:?}", b.findings);
+    assert_eq!(items(&b)[0]["counts"], "yes");
+}
+
+// frob:ticket 01MA4ZBEFHG1ZM6MNFZQBTQ4QY
+// frob:tests crates/grimble-bind/src/assertions.rs::direct_assertions
+#[test]
+fn a_one_line_rust_test_without_an_assert_still_does_not_count() {
+    let t = ("tests/t.rs", "#[test]\nfn it_works() { let _ = 1 + 1; }\n");
+    let b = bind("tests/t.rs::it_works", &[t]);
+    let p = on(&b, "PLAN005", SC);
+    assert_eq!(p.len(), 1, "{:?}", b.findings);
+    assert!(p[0].message.contains("asserts nothing"), "{}", p[0].message);
+}
+
+// frob:ticket 01MA4ZBEFHG1ZM6MNFZQBTQ4QY
+// frob:tests crates/grimble-bind/src/assertions.rs::direct_assertions
+#[test]
+fn a_test_named_for_assert_with_an_empty_one_line_body_does_not_count() {
+    let t = ("tests/t.rs", "#[test]\nfn assert_it() {}\n");
+    let b = bind("tests/t.rs::assert_it", &[t]);
+    assert_eq!(on(&b, "PLAN005", SC).len(), 1, "{:?}", b.findings);
+}
