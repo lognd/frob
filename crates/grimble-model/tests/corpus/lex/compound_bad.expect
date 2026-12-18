@@ -1,0 +1,5 @@
+# a compound with `*`, `^` or a second `/` written bare is UNIT005; the bracket spelling passes
+error: UNIT005
+error: UNIT005
+error: UNIT005
+unresolved: CLAIM003

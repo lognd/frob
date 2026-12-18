@@ -27,7 +27,7 @@ Split from [grmb-spec.md](grmb-spec.md) (ticket 01M962VX1CWZTAKRDFXDBDATY2); the
 ```
 ident      = ( ALPHA | "_" ) { ALPHA | DIGIT | "_" } ;
 number     = DIGIT { DIGIT } [ "." DIGIT { DIGIT } ] ;
-quantity   = number , [ WS ] , unit ;          (* "30 s", "5 req/s", "4KiB" *)
+quantity   = number , [ WS ] , unit ;          (* "30 s", "5 req/s", "4KiB", "3 [KiB/(req*s)]" *)
 date       = DIGIT DIGIT DIGIT DIGIT "-" DIGIT DIGIT "-" DIGIT DIGIT ;
 string     = '"' , { char | escape } , '"' ;
 escape     = "\\" ( '"' | "\\" | "n" | "t" | "r" | "u{" HEX { HEX } "}" ) ;
@@ -74,7 +74,13 @@ One keyword, one meaning, for the words that appear in several clauses
 - A `quantity` is a number followed by a unit from the CLOSED table
   below. The unit may be attached (`30s`) or separated by blanks
   (`30 s`); `grimble fmt` prints one space, except `%` which is
-  attached. A unit outside the table is MDL009. The table is closed
+  attached. A unit outside the table is MDL009. A unit is a table
+  symbol, a bare compound with at most one `/` (`5 req/s`), or the
+  bracket form `[...]` (`5 [req/s]`, `3 [KiB/(req*s)]`): `*`, `^`, a
+  parenthesised group or a second `/` are allowed only inside brackets
+  (a bare one is UNIT005). Inside brackets `*` and `/` read left to
+  right, `^` takes an integer power, and `grimble fmt` prints no inner
+  spaces. The table is closed
   because a unit is a type, as in v1; a pack may add an alias for an
   existing unit but not a dimension.
 

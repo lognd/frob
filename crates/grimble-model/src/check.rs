@@ -872,9 +872,26 @@ impl<'a> Checker<'a> {
         what: &str,
         anchor: &str,
     ) {
+        if self.compound_bare(rec, q, anchor) {
+            return;
+        }
         if let Some(i) = crate::quantity_check::quantity_issue(q, metric, what) {
             self.raise(i.rule, None, rec.file, i.span, i.message, anchor);
         }
+    }
+
+    /// UNIT005 for a compound unit written bare beyond one `/`; true when it fired.
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    fn compound_bare(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) -> bool {
+        if !crate::unit_expr::is_bare_compound(&q.unit) {
+            return false;
+        }
+        let msg = format!(
+            "`{} {}` writes a compound unit bare. A bare unit may have one `/` (`5 req/s`); anything with `*`, `^`, a group or a second `/` goes in brackets, with the denominator grouped: `{} [{}]`",
+            q.number, q.unit, q.number, q.unit
+        );
+        self.raise("UNIT005", None, rec.file, q.span, msg, anchor);
+        true
     }
 
     /// UNIT006 for a duration written where a date is expected; true when it fired.
@@ -973,6 +990,9 @@ impl<'a> Checker<'a> {
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     fn quantity_any(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
+        if self.compound_bare(rec, q, anchor) {
+            return;
+        }
         if !q.unit.is_empty()
             && let Err(e) = crate::units::builtin().resolve(&q.unit)
         {

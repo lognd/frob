@@ -492,6 +492,17 @@ mod tests {
         assert_eq!(fmt(&once), once);
     }
 
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    #[test]
+    fn bracket_units_print_canonically_and_idempotently() {
+        let src = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  attr t = 3[ KiB / ( req * s ) ];\n  attr u = 5 [req/s];\n  attr v = 15 %/d;\n}\n";
+        let once = fmt(src);
+        assert!(once.contains("attr t = 3 [KiB/(req*s)];"), "{once}");
+        assert!(once.contains("attr u = 5 [req/s];"), "{once}");
+        assert!(once.contains("attr v = 15%/d;"), "{once}");
+        assert_eq!(fmt(&once), once);
+    }
+
     #[test]
     fn a_hole_is_never_formatted_away() {
         let f = parse_file(

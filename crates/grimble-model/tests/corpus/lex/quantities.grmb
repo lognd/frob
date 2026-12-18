@@ -8,6 +8,8 @@ node a : trusted { clearance Secret;
   attr t4 = 5 req/s;
   attr t5 = 15%;
   attr t6 = 1.5 h;
+  attr t7 = 5 [req/s];
+  attr t8 = 3 [KiB/(req*s)];
 }
 flow f : a writes a {
   sends Public;

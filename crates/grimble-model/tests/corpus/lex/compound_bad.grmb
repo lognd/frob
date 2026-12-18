@@ -1,0 +1,13 @@
+grimble = "2";
+module m;
+
+node a : trusted { clearance Secret;
+  attr t1 = 3 KiB/req/s;
+  attr t2 = 3 req*s;
+}
+flow f : a writes a {
+  sends Public;
+}
+claim k1 {
+  bound latency f <= 3 s^2;
+}

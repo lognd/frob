@@ -468,6 +468,7 @@ impl Lexer<'_> {
         self.pos - from
     }
 
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
     fn number(&mut self) {
         let start = self.pos;
         let first = self.digits();
@@ -499,28 +500,16 @@ impl Lexer<'_> {
             look += 1;
         }
         let unit_start = look;
-        let ustart = self.bytes.get(look).copied();
-        if ustart == Some(b'%') {
-            look += 1;
-        } else if ustart.is_some_and(|b| b.is_ascii_alphabetic()) {
-            while self.bytes.get(look).is_some_and(u8::is_ascii_alphabetic) {
-                look += 1;
-            }
-        } else {
-            self.push(Tok::Number(number), start);
+        if let Some((end, text)) = self.bracket_unit(look) {
+            self.pos = end;
+            self.push(Tok::Quantity { number, unit: text }, start);
             return;
         }
-        if self.bytes.get(look) == Some(&b'/')
-            && self
-                .bytes
-                .get(look + 1)
-                .is_some_and(u8::is_ascii_alphabetic)
-        {
-            look += 1;
-            while self.bytes.get(look).is_some_and(u8::is_ascii_alphabetic) {
-                look += 1;
-            }
-        }
+        let Some(end) = self.bare_unit_end(look) else {
+            self.push(Tok::Number(number), start);
+            return;
+        };
+        look = end;
         let unit = self.src[unit_start..look].to_owned();
         if unit == "else" || unit == "within" {
             // `retry s max 2 else ...` / `max 3 within 30 s` (grmb-spec 12.5): never units.
@@ -529,6 +518,61 @@ impl Lexer<'_> {
         }
         self.pos = look;
         self.push(Tok::Quantity { number, unit }, start);
+    }
+
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    /// A bracketed compound unit `[req/s]` at `at`: its end and its canonical text (blanks
+    /// dropped, `[` and `]` kept). `None` when it is not a unit expression.
+    fn bracket_unit(&self, at: usize) -> Option<(usize, String)> {
+        if self.bytes.get(at) != Some(&b'[') {
+            return None;
+        }
+        let close = at + self.bytes[at..].iter().position(|&b| b == b']')?;
+        let inner: String = self.src[at + 1..close]
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '\t'))
+            .collect();
+        let starts = inner
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '%' | '('));
+        let clean = inner
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "%/*^()-".contains(c));
+        (starts && clean).then(|| (close + 1, format!("[{inner}]")))
+    }
+
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    /// The end of a bare unit at `at`: a symbol (or `%`) then any `/sym`, `*sym` and `^n` runs
+    /// written without blanks. `None` when no unit starts here.
+    fn bare_unit_end(&self, at: usize) -> Option<usize> {
+        let alpha = |i: usize| self.bytes.get(i).is_some_and(u8::is_ascii_alphabetic);
+        let mut look = at;
+        if self.bytes.get(look) == Some(&b'%') {
+            look += 1;
+        } else if alpha(look) {
+            while alpha(look) {
+                look += 1;
+            }
+        } else {
+            return None;
+        }
+        loop {
+            let op = self.bytes.get(look).copied();
+            if matches!(op, Some(b'/' | b'*')) && alpha(look + 1) {
+                look += 1;
+                while alpha(look) {
+                    look += 1;
+                }
+            } else if op == Some(b'^') && self.bytes.get(look + 1).is_some_and(u8::is_ascii_digit) {
+                look += 1;
+                while self.bytes.get(look).is_some_and(u8::is_ascii_digit) {
+                    look += 1;
+                }
+            } else {
+                return Some(look);
+            }
+        }
     }
 
     fn string(&mut self) {
@@ -710,6 +754,28 @@ mod tests {
                 Tok::Eof
             ]
         );
+    }
+
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    #[test]
+    fn bracket_and_bare_compound_units() {
+        let unit = |src: &str| match toks(src).remove(0) {
+            Tok::Quantity { unit, .. } => unit,
+            t => panic!("{t:?}"),
+        };
+        assert_eq!(unit("5 [req/s]"), "[req/s]");
+        assert_eq!(unit("5[req/s]"), "[req/s]");
+        assert_eq!(unit("3 [ KiB / (req * s) ]"), "[KiB/(req*s)]");
+        assert_eq!(unit("3 KiB/req/s"), "KiB/req/s");
+        assert_eq!(unit("3 req*s"), "req*s");
+        assert_eq!(unit("3 s^2"), "s^2");
+    }
+
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    #[test]
+    fn a_bracket_that_is_not_a_unit_stays_a_number() {
+        assert_eq!(toks("5 [0, 1]")[0], Tok::Number("5".into()));
+        assert_eq!(toks("5 [req/s")[0], Tok::Number("5".into()));
     }
 
     #[test]

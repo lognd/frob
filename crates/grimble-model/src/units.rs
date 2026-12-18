@@ -636,7 +636,8 @@ impl UnitTable {
     /// The kind of a unit as written, or `None` for a kind-free unit (a compound `a/b` is kind-free).
     // frob:ticket 01MA302HQCVSXD6GHY40646PX3
     pub fn unit_kind(&self, unit: &str) -> Option<&str> {
-        if unit.contains('/') {
+        let unit = crate::unit_expr::unbracket(unit);
+        if crate::unit_expr::is_compound(unit) {
             return None;
         }
         if let Some(r) = self.rows.get(unit) {
@@ -789,24 +790,23 @@ impl UnitTable {
             .ok_or_else(|| UnitError::Unknown(symbol.to_string()))
     }
 
-    /// Resolve a unit as written in a quantity: a symbol, or `a/b` of two symbols. A compound
-    /// whose dimension cancels to nothing (`ms/s`) is not a unit.
+    /// Resolve a unit as written in a quantity: a symbol, a compound (`a/b`, or the bracket
+    /// form `[a/(b*c)]`). A compound whose dimension cancels to nothing (`ms/s`) is not a unit.
     ///
     /// # Errors
-    /// `Unknown` for an unresolvable symbol or a cancelled compound.
+    /// `Unknown` for an unresolvable symbol, a malformed compound or a cancelled compound.
     // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
     pub fn resolve(&self, unit: &str) -> Result<Resolved, UnitError> {
         let unknown = || UnitError::Unknown(unit.to_string());
-        let Some((n, d)) = unit.split_once('/') else {
-            return self.lookup(unit);
-        };
-        let (n, d) = (self.lookup(n)?, self.lookup(d)?);
-        let dim = n.dim.div(&d.dim).ok_or_else(unknown)?;
-        let scale = n.scale.checked_div(d.scale).ok_or_else(unknown)?;
-        if dim.is_dimensionless() {
+        if !crate::unit_expr::is_compound(unit) {
+            return self.lookup(crate::unit_expr::unbracket(unit));
+        }
+        let r = crate::unit_expr::resolve_compound(self, unit).ok_or_else(unknown)?;
+        if r.dim.is_dimensionless() {
             return Err(unknown());
         }
-        Ok(Resolved { dim, scale })
+        Ok(r)
     }
 
     /// The coarse family of a dimension, as the checker words it: `Time`, `Size`, `Count`,
