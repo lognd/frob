@@ -124,6 +124,7 @@ pub use shell_uses::spawn_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+mod arg_flow;
 mod fn_literals;
 mod source_model;
 mod stdtypes;
@@ -148,6 +149,7 @@ pub use adapter::{
     ParseStatus, Precision,
 };
 pub use ambient::{AMBIENT_CLASSES, is_ambient_name};
+pub use arg_flow::{CallUse, FnSig, FnVisibility, NameUses, ParamSite, name_uses};
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};

@@ -1,0 +1,380 @@
+//! Argument-flow facts for a call through a function-typed parameter (option A of
+//! required-findings-review.md section 1d, ticket 01MA45A9AK7Y48T6X7KBT9JMYR).
+//!
+//! Two views of Rust source feed the decision of a parameter by its callers across files:
+//!
+//! - [`LiteralFunctions::param_site`] names the function and the parameter position a call through
+//!   `f` belongs to (the function must be a free function, an inherent method or a nested function,
+//!   defined once in its file, with plain attributes only);
+//! - [`name_uses`] lists every spelling of a function name in one file: each is a call with the
+//!   verdict of each argument (a closure literal, or a path no local value roots), an import that
+//!   renames nothing, a definition, or anything else, which blocks the decision. The caller binds
+//!   the arguments of each call to the parameter and combines the files.
+//!
+//! Every spelling that is not understood blocks: a value reference, a macro token tree, a rename,
+//! a field of that name, a file that does not parse.
+
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
+use tree_sitter::Node;
+
+use crate::fn_literals::{
+    PLAIN_ATTRIBUTES, call_of, is_literal_or_path, literal_functions, param_name,
+};
+use crate::tree_text::text;
+
+/// How far a Rust function is visible.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FnVisibility {
+    /// No visibility modifier.
+    Private,
+    /// `pub(crate)`, `pub(super)`, `pub(self)`, `pub(in ..)`: callers are in the same crate.
+    Restricted,
+    /// Plain `pub`: callers may be in any crate that can reach the item.
+    Public,
+}
+
+/// A function whose parameters a caller analysis may judge.
+#[derive(Clone, Debug)]
+pub struct FnSig {
+    /// The function's name.
+    pub name: String,
+    /// How far it is visible.
+    pub visibility: FnVisibility,
+    /// Whether it takes `self`.
+    pub has_self: bool,
+    /// The names of its parameters other than `self`, empty for a pattern.
+    pub params: Vec<String>,
+}
+
+/// The parameter a call through a name belongs to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParamSite {
+    /// The function's name.
+    pub function: String,
+    /// How far it is visible.
+    pub visibility: FnVisibility,
+    /// Whether it takes `self`.
+    pub has_self: bool,
+    /// The number of parameters including `self`.
+    pub total: usize,
+    /// The parameter's position among those other than `self`.
+    pub index: usize,
+}
+
+/// One call spelling the name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CallUse {
+    /// A method call (`x.f(..)`): the receiver is not among the arguments.
+    pub method: bool,
+    /// For each argument, whether it is a closure literal or a path no local value roots.
+    pub args: Vec<bool>,
+}
+
+/// Every spelling of one name in one file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NameUses {
+    /// Some spelling is neither a call, a plain import nor a definition.
+    pub blocked: bool,
+    /// The calls.
+    pub calls: Vec<CallUse>,
+}
+
+/// The signatures of the functions of `root` a caller analysis may judge, by 1-based line span.
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+pub(crate) fn fn_sigs(src: &str, root: Node<'_>) -> Vec<((usize, usize), FnSig)> {
+    let mut fns: Vec<Node<'_>> = Vec::new();
+    let mut stack = vec![root];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "function_item" {
+            fns.push(n);
+        }
+        let mut c = n.walk();
+        stack.extend(n.children(&mut c));
+    }
+    let name_of = |f: &Node<'_>| f.child_by_field_name("name").map(|n| text(src, n));
+    let mut out = Vec::new();
+    for f in &fns {
+        let Some(name) = name_of(f) else { continue };
+        if fns.iter().filter(|g| name_of(g) == Some(name)).count() != 1 {
+            continue;
+        }
+        let Some(visibility) = judged_visibility(src, *f) else {
+            continue;
+        };
+        let Some(params) = f.child_by_field_name("parameters") else {
+            continue;
+        };
+        let mut has_self = false;
+        let mut names = Vec::new();
+        let mut c = params.walk();
+        for p in params.named_children(&mut c) {
+            match p.kind() {
+                "self_parameter" => has_self = true,
+                "parameter" => names.push(
+                    p.child_by_field_name("pattern")
+                        .and_then(|n| param_name(src, n))
+                        .unwrap_or_default()
+                        .to_owned(),
+                ),
+                // a variadic or anything else: not judged
+                "line_comment" | "block_comment" => {}
+                _ => names.push(String::new()),
+            }
+        }
+        out.push((
+            (f.start_position().row + 1, f.end_position().row + 1),
+            FnSig {
+                name: name.to_owned(),
+                visibility,
+                has_self,
+                params: names,
+            },
+        ));
+    }
+    out
+}
+
+/// The visibility of a free function, an inherent method or a nested function with plain
+/// attributes only; `None` for a trait item, an attributed or any other function.
+fn judged_visibility(src: &str, f: Node<'_>) -> Option<FnVisibility> {
+    let mut c = f.walk();
+    let visibility = f
+        .children(&mut c)
+        .find(|k| k.kind() == "visibility_modifier")
+        .map_or(FnVisibility::Private, |m| {
+            if text(src, m).trim() == "pub" {
+                FnVisibility::Public
+            } else {
+                FnVisibility::Restricted
+            }
+        });
+    let mut prev = f.prev_named_sibling();
+    while let Some(p) = prev {
+        match p.kind() {
+            "attribute_item" if !PLAIN_ATTRIBUTES.iter().any(|a| text(src, p).starts_with(a)) => {
+                return None;
+            }
+            "attribute_item" | "line_comment" | "block_comment" => {}
+            _ => break,
+        }
+        prev = p.prev_named_sibling();
+    }
+    let parent = f.parent()?;
+    let ok = match parent.kind() {
+        "source_file" | "block" => true,
+        "declaration_list" => parent.parent().is_some_and(|g| match g.kind() {
+            "mod_item" => true,
+            "impl_item" => g.child_by_field_name("trait").is_none(),
+            _ => false,
+        }),
+        _ => false,
+    };
+    ok.then_some(visibility)
+}
+
+impl crate::fn_literals::LiteralFunctions {
+    /// The function and parameter position a call through `name` on 1-based `line` belongs to:
+    /// exactly one function scope holding the line binds `name`, as a plain parameter that is
+    /// never reassigned from another name or bound by a pattern, and the function is judged
+    /// (see [`FnSig`]). `None` otherwise.
+    // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    #[must_use]
+    pub fn param_site(&self, name: &str, line: usize) -> Option<ParamSite> {
+        let mut hit = None;
+        for (from, to, b) in self.scopes_binding(name, line) {
+            let s = &b[name];
+            if s.opaque || !s.aliases.is_empty() || !s.param || hit.is_some() {
+                return None;
+            }
+            hit = Some((from, to));
+        }
+        let span = hit?;
+        let sig = self
+            .sigs()
+            .iter()
+            .find(|(s, _)| *s == span)
+            .map(|(_, g)| g)?;
+        let index = sig.params.iter().position(|p| p == name)?;
+        Some(ParamSite {
+            function: sig.name.clone(),
+            visibility: sig.visibility,
+            has_self: sig.has_self,
+            total: sig.params.len() + usize::from(sig.has_self),
+            index,
+        })
+    }
+}
+
+/// Every spelling of `name` in Rust `source`; `None` when the file does not parse (fail closed).
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+#[must_use]
+pub fn name_uses(source: &str, name: &str) -> Option<NameUses> {
+    let ParseResult::Parsed(tree) = parse(Language::Rust, source, &ParseLimits::default()) else {
+        return None;
+    };
+    let file = literal_functions("rust", source);
+    let mut out = NameUses::default();
+    let mut stack = vec![tree.root()];
+    while let Some(n) = stack.pop() {
+        if matches!(n.kind(), "identifier" | "field_identifier") && text(&tree.text, n) == name {
+            classify(&tree.text, n, &file, &mut out);
+        }
+        let mut c = n.walk();
+        stack.extend(n.children(&mut c));
+    }
+    Some(out)
+}
+
+/// Files one spelling of the name under the right heading of `out`.
+fn classify(
+    src: &str,
+    n: Node<'_>,
+    file: &crate::fn_literals::LiteralFunctions,
+    out: &mut NameUses,
+) {
+    if let Some(p) = n.parent()
+        && matches!(p.kind(), "function_item" | "function_signature_item")
+        && p.child_by_field_name("name") == Some(n)
+    {
+        return;
+    }
+    match import_of(n) {
+        Some(true) => return,
+        Some(false) => {
+            out.blocked = true;
+            return;
+        }
+        None => {}
+    }
+    let Some((args, method)) = call_of(n) else {
+        out.blocked = true;
+        return;
+    };
+    let mut c = args.walk();
+    let given = args
+        .named_children(&mut c)
+        .filter(|k| !matches!(k.kind(), "line_comment" | "block_comment"))
+        .map(|a| is_literal_or_path(src, a, file))
+        .collect();
+    out.calls.push(CallUse {
+        method,
+        args: given,
+    });
+}
+
+/// `Some(true)` when `n` is the last segment of a plain `use` path (no rename, no visibility
+/// modifier), `Some(false)` when it is in a `use` and is not, `None` outside any `use`.
+fn import_of(n: Node<'_>) -> Option<bool> {
+    let mut cur = n;
+    let mut last_segment = true;
+    loop {
+        let p = cur.parent()?;
+        match p.kind() {
+            "use_declaration" => {
+                let mut c = p.walk();
+                let plain = !p
+                    .children(&mut c)
+                    .any(|k| k.kind() == "visibility_modifier");
+                return Some(plain && last_segment);
+            }
+            "use_as_clause" => return Some(false),
+            "scoped_identifier" | "scoped_use_list" => {
+                // only the `name` of a path ends it; the `path` is a module
+                if p.child_by_field_name("name") != Some(cur)
+                    && p.child_by_field_name("list") != Some(cur)
+                {
+                    last_segment = false;
+                }
+            }
+            "use_list" | "use_wildcard" => {}
+            _ => return None,
+        }
+        cur = p;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn site(src: &str, name: &str, line: usize) -> Option<ParamSite> {
+        literal_functions("rust", src).param_site(name, line)
+    }
+
+    // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    #[test]
+    fn a_parameter_site_names_the_function_and_position() {
+        let src = "pub(crate) fn run(a: u8, f: fn()) {\n    f();\n}\n";
+        let s = site(src, "f", 2).expect("site");
+        assert_eq!(
+            (s.function.as_str(), s.index, s.total, s.has_self),
+            ("run", 1, 2, false)
+        );
+        assert_eq!(s.visibility, FnVisibility::Restricted);
+        let m = "struct S;\nimpl S {\n    pub fn each(&self, f: fn()) {\n        f();\n    }\n}\n";
+        let s = site(m, "f", 4).expect("method");
+        assert_eq!((s.index, s.total, s.has_self), (0, 2, true));
+        assert_eq!(s.visibility, FnVisibility::Public);
+    }
+
+    // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    #[test]
+    fn a_parameter_site_is_refused_for_unjudged_functions() {
+        let attr = "#[cfg(test)]\nfn run(f: fn()) {\n    f();\n}\n";
+        assert!(site(attr, "f", 3).is_none(), "attributed");
+        let twice = "fn run(f: fn()) {\n    f();\n}\nmod m { fn run(g: fn()) { g(); } }\n";
+        assert!(site(twice, "f", 2).is_none(), "defined twice");
+        let tr = "struct S;\ntrait T { fn run(&self, f: fn()); }\nimpl T for S {\n    fn run(&self, f: fn()) {\n        f();\n    }\n}\n";
+        assert!(site(tr, "f", 5).is_none(), "trait impl");
+        let re = "fn run(mut f: fn(), g: fn()) {\n    f = g;\n    f();\n}\n";
+        assert!(site(re, "f", 3).is_none(), "reassigned from a name");
+        let pat = "fn run((f, h): (fn(), u8)) {\n    f();\n}\n";
+        assert!(site(pat, "f", 2).is_none(), "a pattern");
+        let cl = "fn run(f: fn()) {\n    let g = |f: fn()| {\n        f();\n    };\n}\n";
+        assert!(
+            site(cl, "f", 3).is_none(),
+            "shadowed by a closure parameter"
+        );
+    }
+
+    fn uses(src: &str) -> NameUses {
+        name_uses(src, "run").expect("parses")
+    }
+
+    // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    #[test]
+    fn calls_import_and_definition_are_understood() {
+        let src = "use crate::m::run;\nuse crate::n::{self, run as other};\nfn run(f: fn()) {}\nfn a(g: fn()) {\n    run(|| ());\n    m::run(helper);\n    s.run(g);\n    run::<u8>(&|| ());\n}\n";
+        let u = uses(src);
+        assert!(u.blocked, "a rename is blocked");
+        let src = src.replace("use crate::n::{self, run as other};\n", "");
+        let u = uses(&src);
+        assert!(!u.blocked, "{u:?}");
+        let shape: Vec<(bool, Vec<bool>)> =
+            u.calls.iter().map(|c| (c.method, c.args.clone())).collect();
+        assert_eq!(shape.len(), 4);
+        assert!(shape.contains(&(false, vec![true])));
+        assert!(
+            shape.contains(&(true, vec![false])),
+            "a forwarded parameter"
+        );
+    }
+
+    // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    #[test]
+    fn every_other_spelling_blocks() {
+        for body in [
+            "let p = run;",
+            "table(&[run]);",
+            "go!(run);",
+            "x.map(run);",
+            "let o = s.run;",
+            "pub use m::run;",
+            "mod run;",
+            "let run = 1;",
+        ] {
+            let src = format!("fn a() {{ {body} }}\n");
+            assert!(uses(&src).blocked, "{body}");
+        }
+    }
+}

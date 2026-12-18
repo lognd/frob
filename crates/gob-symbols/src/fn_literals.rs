@@ -28,19 +28,19 @@ use crate::tree_text::text;
 
 /// What the bindings of one name seen so far hold.
 #[derive(Default)]
-struct Seen {
+pub(crate) struct Seen {
     /// Some binding is a parameter, a pattern or a value that is neither a literal nor an alias.
-    opaque: bool,
+    pub(crate) opaque: bool,
     /// Some binding is a plain function parameter (`f` of `fn a(f: F)`); decided only by the
     /// parameter rule, never by the whole-file answer.
-    param: bool,
+    pub(crate) param: bool,
     /// The root names of the paths some binding aliases (`g` of `let f = g;`, `std` of
     /// `let f = std::fs::remove_file;`).
-    aliases: BTreeSet<String>,
+    pub(crate) aliases: BTreeSet<String>,
 }
 
 /// The bindings of every name of the file.
-type Bindings = BTreeMap<String, Seen>;
+pub(crate) type Bindings = BTreeMap<String, Seen>;
 
 /// What a binding's value is.
 enum Value {
@@ -115,9 +115,28 @@ pub struct LiteralFunctions {
     /// path: keyed by the function's 1-based line span and the parameter name, holding the
     /// function's name; `None` when some caller defeats the rule.
     params: BTreeMap<(usize, usize, String), Option<String>>,
+    /// The functions a caller analysis may judge, by 1-based line span.
+    sigs: Vec<((usize, usize), crate::arg_flow::FnSig)>,
 }
 
 impl LiteralFunctions {
+    /// The scopes holding 1-based `line` that bind `name`, with their spans and bindings.
+    pub(crate) fn scopes_binding<'a>(
+        &'a self,
+        name: &'a str,
+        line: usize,
+    ) -> impl Iterator<Item = (usize, usize, &'a Bindings)> + 'a {
+        self.scopes
+            .iter()
+            .filter(move |(from, to, b)| *from <= line && line <= *to && b.contains_key(name))
+            .map(|(from, to, b)| (*from, *to, b))
+    }
+
+    /// The functions a caller analysis may judge.
+    pub(crate) fn sigs(&self) -> &[((usize, usize), crate::arg_flow::FnSig)] {
+        &self.sigs
+    }
+
     /// Whether a call through `name` on 1-based `line` is decided: in the scopes holding the line
     /// that bind `name`, every binding is a literal or an alias of a decided name; with none of
     /// them binding it, the whole-file answer.
@@ -222,6 +241,7 @@ pub fn literal_functions(language: &str, source: &str) -> LiteralFunctions {
     }
     if lang == Language::Rust {
         out.params = private_params(&tree.text, tree.root(), &out);
+        out.sigs = crate::arg_flow::fn_sigs(&tree.text, tree.root());
     }
     out
 }
@@ -378,7 +398,7 @@ fn rust_bindings(src: &str, n: Node<'_>, seen: &mut Bindings) {
 }
 
 /// The name a function parameter's pattern binds when it binds exactly one (`f`, `mut f`).
-fn param_name<'s>(src: &'s str, p: Node<'_>) -> Option<&'s str> {
+pub(crate) fn param_name<'s>(src: &'s str, p: Node<'_>) -> Option<&'s str> {
     match p.kind() {
         "identifier" => Some(text(src, p)),
         "mut_pattern" => {
@@ -396,7 +416,7 @@ fn param_name<'s>(src: &'s str, p: Node<'_>) -> Option<&'s str> {
 /// Attribute text prefixes a function may carry and still be decided by its callers: anything else
 /// (`cfg`, `test`, `no_mangle`, `export_name`, macros) could add callers or definitions the file
 /// does not show.
-const PLAIN_ATTRIBUTES: &[&str] = &[
+pub(crate) const PLAIN_ATTRIBUTES: &[&str] = &[
     "#[inline",
     "#[must_use",
     "#[allow",
@@ -564,7 +584,8 @@ fn callers(
 
 /// The argument list of the call whose callee is the name node `u`, and whether it is a method
 /// call (`x.f(..)`); `None` when `u` is anything else.
-fn call_of(u: Node<'_>) -> Option<(Node<'_>, bool)> {
+// frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+pub(crate) fn call_of(u: Node<'_>) -> Option<(Node<'_>, bool)> {
     let mut callee = u;
     let mut method = false;
     let parent = callee.parent()?;
@@ -577,6 +598,7 @@ fn call_of(u: Node<'_>) -> Option<(Node<'_>, bool)> {
             callee = parent;
         }
         "call_expression" => {}
+        "generic_function" if parent.child_by_field_name("function") == Some(callee) => {}
         _ => return None,
     }
     let mut up = callee.parent()?;
@@ -592,7 +614,7 @@ fn call_of(u: Node<'_>) -> Option<(Node<'_>, bool)> {
 /// Whether argument `a` is a closure literal, a name or path (or a reference to either) rooted in no
 /// local value (or one the scopes holding the argument decide without the parameter rule, so a
 /// forwarded parameter is not).
-fn is_literal_or_path(src: &str, a: Node<'_>, file: &LiteralFunctions) -> bool {
+pub(crate) fn is_literal_or_path(src: &str, a: Node<'_>, file: &LiteralFunctions) -> bool {
     match a.kind() {
         "closure_expression" => true,
         "reference_expression" => a
