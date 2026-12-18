@@ -19,6 +19,7 @@
 | `graph` | yes | no | 0 ok, 2 usage, 4 internal | Export the model graph with design status and obligations. |
 | `init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Write grimble.toml knobs, ignore `.grimble/` and seed `design/model.grmb`; safe to repeat. |
 | `matrix` | yes | no | 0 ok, 2 usage, 4 internal | Print the capability matrix and how many cells of each kind it holds. |
+| `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
@@ -73,6 +74,9 @@ Flags a verb declares itself:
 | `config` | `--head <REF>` | diff: the ref to compare (default: the working copy) |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `graph` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
+| `next` | `--all` | List every step, not only the first three |
+| `next` | `--ci` | Print the CI workflow step that runs `frob check` |
+| `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |

@@ -33,6 +33,7 @@
 | `init` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a crunk project in the working directory. |
 | `map` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Inventory every stylesheet and JSX style module by org bucket. |
 | `new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a component, screen, flow or token file under `design`. |
+| `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `outline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return a sparse outline of the design system, or with `--node ID` only that node in full. |
 | `preview` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the design spec as a terminal sheet. |
 | `query` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Ask a question of the project: find, component, dupes, unused, uses, color or violations. |
@@ -131,6 +132,9 @@ Flags a verb declares itself:
 | `init` | `--preset <PRESET>` | Starter design spec to write |
 | `new` | `--dry-run` | Report what would change without changing it |
 | `new` | `--from <FILE|TOKEN>` | Copy an existing design file of the same kind, renamed to NAME, instead of the skeleton; for a token, an existing token path (color.base) makes NAME an alias to it |
+| `next` | `--all` | List every step, not only the first three |
+| `next` | `--ci` | Print the CI workflow step that runs `frob check` |
+| `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
 | `outline` | `--node <ID>` | Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous) |
 | `query` | `--only <RULE>` | violations: keep one rule id or family |
 | `query` | `--path <GLOB>` | violations: keep paths matching this glob |
