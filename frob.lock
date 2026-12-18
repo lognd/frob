@@ -6290,6 +6290,18 @@ acked_at = "2026-12-18T03:59:07.9831592Z"
 reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
 
 [[symbol]]
+identity = "docs/tutorial/grimble/debt.md"
+symref = "docs/tutorial/grimble/debt.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "507453776ecbe6e58664387ed26672434785eca682a7140c7214b23ea5a282e5"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T13:19:35.4728841Z"
+reason = "independent review: claims checked against CAP001, CAP007, MDL013 rule pages, grmb-selectors-exceptions accept cap, grimble CLI reference (exceptions list, baseline adopt/prune, explain exit 2); fences run clean under cargo test -p grimble --test it tutorial; wording fixed (90-day default, gate counts required unresolved)"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/first.md"
 symref = "docs/tutorial/grimble/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
