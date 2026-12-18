@@ -1,0 +1,1 @@
+Tutorial T4: `frob tutorial first` now runs `frob init`, `frob check` and `frob explain`, and the new `tickets` topic teaches `ticket new`, `link`, `show`, `list`, `doable` and `update` plus a refused incomplete ticket, every fence run by the real tool in a temp repository.

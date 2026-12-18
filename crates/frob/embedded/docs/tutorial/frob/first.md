@@ -1,13 +1,18 @@
 ---
 id: first
-title: Read a rule
+title: Your first check
 status: built
+next: tickets | Make and link tickets
 ---
 
-Every frob rule has a page you can read offline. Ask for one by id:
+frob keeps tickets and rule findings in your repository. In a git repository with a commit and a git identity, `frob init` writes `frob.toml` and is safe to repeat. `frob check` prints nothing wrong and exits 0 when the repository holds:
 
 ```sh
+frob init
+frob check --text
 frob explain DOC001 --text
 ```
 
-The page says what the rule flags, why, and the remedy. Run it for any rule id that `frob check` prints.
+Every rule has a page you can read offline: `frob explain RULE` says what it flags, why, and the remedy.
+
+fails closed: a finding you do not understand is a failure, never a pass. Next, make a ticket.

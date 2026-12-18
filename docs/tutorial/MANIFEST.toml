@@ -16,13 +16,19 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "first"
-tokens = 53
+tokens = 127
 status = "built"
 
 [[topic]]
 product = "frob"
 id = "menu"
 tokens = 28
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "tickets"
+tokens = 284
 status = "built"
 
 [[topic]]

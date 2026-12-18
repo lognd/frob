@@ -63,6 +63,41 @@ fn the_topic_directory_matches_the_embedded_table() {
     assert_eq!(on_disk, table);
 }
 
+// frob:ticket 01MA2PVT41V7W4YFDW6DNGVW4G
+/// A fresh git repository with one commit and an identity, where the examples of a topic run.
+fn tutorial_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("tmp");
+    for args in [
+        &["init", "-q"][..],
+        &["config", "user.name", "Tutorial"],
+        &["config", "user.email", "tutorial@example.invalid"],
+        &["commit", "-q", "--allow-empty", "-m", "start"],
+    ] {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(dir.path())
+            .output()
+            .expect("git");
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+    }
+    dir
+}
+
+// frob:ticket 01MA2PVT41V7W4YFDW6DNGVW4G
+// frob:tests crates/frob/src/tutorial_cmd.rs::TOPICS
+#[test]
+fn the_story_type_is_never_taught_as_a_command() {
+    for (id, text) in TOPICS {
+        for (n, line) in text.lines().enumerate() {
+            assert!(
+                !line.contains("--type story") || line.contains("not taught"),
+                "{id}:{}: `--type story` is only legal on a line saying it is not taught",
+                n + 1
+            );
+        }
+    }
+}
+
 // frob:tests crates/gob-cli/src/tutorial_run.rs::run_commands
 #[test]
 fn every_example_fence_runs_under_the_real_tool() {
@@ -72,7 +107,7 @@ fn every_example_fence_runs_under_the_real_tool() {
         let page = parse_page(text).expect("page");
         for fence in fences(&page).iter().filter(|f| f.runnable()) {
             assert_eq!(fence.lang, "sh", "{id}: only command fences are run here");
-            let dir = tempfile::tempdir().expect("tmp");
+            let dir = tutorial_repo();
             gob_cli::run_tutorial_commands(&cli, "frob", &fence.source, dir.path())
                 .unwrap_or_else(|e| panic!("{id}:{}: {e}", fence.line));
             ran += 1;
@@ -84,7 +119,7 @@ fn every_example_fence_runs_under_the_real_tool() {
 // frob:tests crates/gob-cli/src/tutorial_run.rs::run_commands
 #[test]
 fn a_drifted_example_command_fails_when_run() {
-    let dir = tempfile::tempdir().expect("tmp");
+    let dir = tutorial_repo();
     let drifted = "frob explain NOSUCHRULE999 --text";
     let outcome = gob_cli::run_tutorial_commands(&frob_cli::cli(), "frob", drifted, dir.path());
     assert!(outcome.is_err(), "{outcome:?}");
