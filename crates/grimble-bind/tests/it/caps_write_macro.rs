@@ -54,7 +54,7 @@ fn write_macro_on_a_formatter_is_pure() {
 // frob:ticket 01MA4XB1VRE1BVMHM62Y9ZKW2C
 #[test]
 fn write_macro_on_a_string_or_fmt_write_impl_is_pure() {
-    let src = "use std::fmt::Write as _;\npub fn a(s: &mut String) { write!(s, \"x\").ok(); }\npub fn b() -> String { let mut o = String::new(); writeln!(o, \"x\").ok(); o }\npub fn c(w: &mut impl std::fmt::Write) { write!(w, \"x\").ok(); }\npub fn d(w: &mut dyn std::fmt::Write) { write!(w, \"x\").ok(); }\n";
+    let src = "use std::fmt::Write as _;\npub fn a(s: &mut String) { write!(s, \"x\").ok(); }\npub fn b() -> String { let mut o = String::new(); writeln!(o, \"x\").ok(); o }\npub fn e() -> String { let mut o = format!(\"x\"); writeln!(o, \"y\").ok(); o }\npub fn g() -> String { let mut o = String::with_capacity(4); writeln!(o, \"y\").ok(); o }\npub fn c(w: &mut impl std::fmt::Write) { write!(w, \"x\").ok(); }\npub fn d(w: &mut dyn std::fmt::Write) { write!(w, \"x\").ok(); }\n";
     assert_eq!(macro_findings(src), Vec::<String>::new());
 }
 

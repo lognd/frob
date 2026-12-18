@@ -819,6 +819,14 @@ impl<'s> Cx<'s> {
                 self.resolve_type(name, &fx.tcx)
             }
             "call_expression" => self.call_value(e, fx),
+            // frob:ticket 01MA4XB1VRE1BVMHM62Y9ZKW2C
+            // `format!(..)` builds a `String`.
+            "macro_invocation"
+                if e.child_by_field_name("macro")
+                    .is_some_and(|m| matches!(text(self.src, m), "format" | "std::format")) =>
+            {
+                Some(Ty::Path("String".to_owned()))
+            }
             _ => None,
         }
     }
@@ -892,7 +900,9 @@ impl<'s> Cx<'s> {
                     CTORS.contains(&last).then_some(Ty::Local(t))
                 }
             }
-            Ty::Path(p) => CTORS.contains(&last).then_some(Ty::Path(p)),
+            Ty::Path(p) => (CTORS.contains(&last)
+                || (last == "with_capacity" && matches!(p.as_str(), "String" | "Vec")))
+            .then_some(Ty::Path(p)),
             _ => None,
         }
     }
