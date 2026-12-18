@@ -6257,13 +6257,13 @@ reason = "reviewed first: commands run as the page says (init/check exit 0, expl
 identity = "docs/tutorial/frob/menu.md"
 symref = "docs/tutorial/frob/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "fc40aeabda6884ed2e89d6dc9e766ed040b72452b66600cbca7a25ad10b07e1e"
+body = "9fd3b1b4cc6126c693fb666ad6f502e436cea90c203179190da62f55f4a3ed82"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-17T18:18:30.10353Z"
-reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
+acked_at = "2026-12-18T09:12:38.7302085Z"
+reason = "reviewed menu: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/capabilities.md"
