@@ -1,0 +1,12 @@
+kind = "create"
+title = "CAP001: write!/writeln! resolve by the type of their first argument, not by name"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["write!/writeln! on a Formatter, String or fmt::Write impl add no fs.write use; on std::fs::File they add fs.write; an unknown receiver stays unresolved; a glob import no longer turns the macro name into a free write call"]
+body = "Standalone: CAP review: gob and crunk fs.write findings were write! sites"
+at = "2026-12-18T15:46:42Z"
+actor = "lognd"
+rev = 1
