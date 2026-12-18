@@ -1,0 +1,17 @@
+kind = "evidence"
+accepts = [1, 2, 3]
+captured_at = "2026-12-18T05:18:38Z"
+digest = "483d8bb96a738c06a7cf14595a97e150a55d2aaff42177b447107b861d6babfe"
+exit_code = 0
+head = "ca77ecd715a5cae0d0c14d8911a36c19cea2f8aa"
+passed = true
+provider = "nextest"
+ref = "-p grimble-model"
+size = 39630
+status = "measured"
+test_count = 394
+tests_digest = "1d2a41adcff68dd33709fa0318c1d46d77aa5865d29699d186ae6362cf2d7917"
+uri = "dir:.git/frob/artifacts/483d8bb96a738c06a7cf14595a97e150a55d2aaff42177b447107b861d6babfe"
+at = "2026-12-18T05:18:38Z"
+actor = "lognd"
+rev = 1
