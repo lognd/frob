@@ -214,7 +214,8 @@ pub fn median(xs: &[f64]) -> f64 {
 }
 
 /// The gate: passes when `ratio` is at or under `limit`.
-pub fn gate(rule: &'static str, ratio: f64, limit: f64) -> Result<(), BenchError> {
+// frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
+pub fn gate_ratio(rule: &'static str, ratio: f64, limit: f64) -> Result<(), BenchError> {
     if ratio <= limit {
         Ok(())
     } else {

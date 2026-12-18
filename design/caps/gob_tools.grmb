@@ -10,6 +10,7 @@ extend node gob_tools {
   may env.read at "crates/gob-dev/src/**" because="the developer runner finds the workspace root from the working directory (lib.rs:237), reads CI and PATH to decide which checks are mandatory (ci.rs:565, ci.rs:729), the publish token (publish.rs:724), CARGO_TARGET_DIR (wheel.rs:494) and the GitHub step summary (main.rs:583)";
   may fs.read at "crates/gob-dev/src/**" because="the generators and gates read the docs, rule sources, workflows and manifests they render from or verify (render/*.rs, files.rs, ci.rs:430, wheel.rs:173)";
   may fs.write at "crates/gob-dev/src/**" because="the generators write the docs, schemas, embedded copies and scaffolds they render, and gates stage temp trees (files.rs:240, ecosystem/run.rs:123-336, publish.rs:809, test_size.rs:96)";
+  may process.spawn at "crates/gob-dev/src/**" because="the developer runner exists to run tools: git, cargo, uv and the publish and wheel commands, and the `ci` gate steps, each through the gob-exec runner (changes.rs, ci.rs, ecosystem/run.rs, genrun.rs, new_rule.rs, profile*, publish.rs, wheel.rs); it opens no socket itself";
   may stdio.read at "crates/gob-dev/src/main.rs" because="`cargo dev` reads a piece of input from stdin (main.rs:545)";
   may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
   use test_scaffolding;
@@ -17,5 +18,6 @@ extend node gob_tools {
 
 /// Test, bench and example code of the substrate crates that exercise the products built on it.
 extend node gob_tests {
+  may ffi at "crates/gob-product/tests/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read (ensure.rs:161); the tests of baseline_cmd, generic_verbs and partial_flags run adopt, prune and crunk_check::run in process and call no libc themselves. See ticket 01MA35WAHX30X2RM40BBS3QPYB";
   use test_scaffolding;
 }

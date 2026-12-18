@@ -6,14 +6,20 @@ use std::path::Path;
 
 use crate::{Cli, Known};
 
+/// The most a planned-words file may hold; it is a short hand list.
+const MAX_PLANNED_WORDS_BYTES: u64 = 1 << 20;
+
 /// Non-empty, non-comment lines of `docs/tutorial/planned-words.txt` (the shrink-only hand list).
 ///
 /// # Errors
 /// The file cannot be read.
+// frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
 pub fn planned_words(root: &Path) -> Result<BTreeSet<String>, String> {
     let path = root.join("docs/tutorial/planned-words.txt");
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| format!("{}: {e}", gob_path::Shown::of(&path)))?;
+    let shown = || gob_path::Shown::of(&path);
+    let text = gob_fs::read_regular_capped(&path, MAX_PLANNED_WORDS_BYTES)
+        .map_err(|e| format!("{}: {e}", shown()))?
+        .ok_or_else(|| format!("{}: file not found", shown()))?;
     Ok(text
         .lines()
         .map(str::trim)

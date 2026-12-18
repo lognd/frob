@@ -10,7 +10,7 @@ mod b1;
 #[cfg(test)]
 mod tests {
     use super::b1::{
-        BenchError, LIMIT, cases, check_equal, fixture, gate, median, prepare, ratios,
+        BenchError, LIMIT, cases, check_equal, fixture, gate_ratio, median, prepare, ratios,
     };
     /// Small fixture, every rule: the plan and the handwritten form return equal findings.
     // frob:tests crates/gob-plan/benches/b1/hand.rs::todo001
@@ -56,9 +56,9 @@ mod tests {
     /// The gate passes at the limit and fails above it.
     #[test]
     fn b1_gate_fails_above_limit() {
-        assert!(gate("TODO001", LIMIT, LIMIT).is_ok());
+        assert!(gate_ratio("TODO001", LIMIT, LIMIT).is_ok());
         assert!(matches!(
-            gate("TODO001", 1.31, LIMIT),
+            gate_ratio("TODO001", 1.31, LIMIT),
             Err(BenchError::OverBudget { .. })
         ));
         assert!((median(&[3.0, 1.0, 2.0]) - 2.0).abs() < f64::EPSILON);

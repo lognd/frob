@@ -27,6 +27,7 @@ extend node grimble {
   may fs.write at "crates/grimble*/src/**" because="writes the bind cache and the compiled model, the vet advisory cache and formatted or scaffolded model files (grimble-arch dup_index.rs:102, grimble-bind caps.rs:2270, grimble-vet advisory.rs:231, grimble fmt_cmd.rs:139, init.rs:75)";
   // process.spawn
   may process.spawn at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:164), whose pipeline runs git through the gob-exec runner; grimble-check spawns nothing itself";
+  may process.spawn at "crates/grimble/src/agent_review.rs::git_out" because="`grimble approve grants --reviewer-agent` reads the authors and committers of the reviewed files by running `git` through the gob-exec runner (agent_review.rs:178), under the runner's allowlist and a 30 second timeout; it runs nothing else";
   may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:224), which spawns the user's pager with the gob-exec runner";
   // rng
   may rng at "crates/grimble-bind/src/tickets.rs::tests.event_sourced" |

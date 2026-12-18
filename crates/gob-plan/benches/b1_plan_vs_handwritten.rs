@@ -15,8 +15,8 @@ mod b1;
 use std::process::ExitCode;
 
 use b1::{
-    BenchError, Case, LIMIT, Prepared, cases, check_equal, fixture, gate, median, prepare, ratios,
-    run_plan,
+    BenchError, Case, LIMIT, Prepared, cases, check_equal, fixture, gate_ratio, median, prepare,
+    ratios, run_plan,
 };
 use criterion::Criterion;
 
@@ -79,7 +79,7 @@ fn gate_ratios(cases: &[Case], rust: &[Prepared], md: &[Prepared]) -> Result<(),
             "{}: per-file ratio median {med:.2}x worst {worst:.2}x (limit {LIMIT:.2}x)",
             case.id
         );
-        if let Err(e) = gate(case.id, med, LIMIT) {
+        if let Err(e) = gate_ratio(case.id, med, LIMIT) {
             over.get_or_insert(e);
         }
     }

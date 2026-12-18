@@ -54,9 +54,14 @@ fn is_handle(ticket: &str) -> bool {
 }
 
 /// The baseline text at `root`, `None` when the file is absent; a link or an oversized file is refused.
+// frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
 fn read_text(root: &Path, name: &str) -> Result<Option<String>, CliError> {
     let path = root.join(name);
-    if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
+    if gob_fs::entry_metadata(&path)
+        .ok()
+        .flatten()
+        .is_some_and(|m| m.file_type().is_symlink())
+    {
         return Err(CliError::Usage(format!(
             "{name} is a symbolic link; refusing to follow it"
         )));
