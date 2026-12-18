@@ -66,11 +66,12 @@ pub fn check_overdue(ledger: &Ledger, class: Class, handle: &str) -> Result<(), 
     }
 }
 
+// frob:ticket 01MA4SS9KKTJJRGANH0HB7QZ0G
 /// The refusal for starting `handle` outside the active cycle `alias`; `elsewhere` names another open or planned cycle holding it.
 pub fn not_in_cycle_refusal(alias: &str, elsewhere: Option<&str>, handle: &str) -> Refusal {
     let held = elsewhere.map_or_else(String::new, |e| format!(" (it sits in cycle {e})"));
     let msg = format!(
-        "cannot start {handle}: it is not in the active cycle {alias}{held}. Work comes from the sprint backlog"
+        "cannot start {handle}: it is not in the active cycle {alias}{held}. Work comes from the sprint backlog; to start it anyway use `frob work {handle} --unplanned --reason TEXT`"
     );
     let remedy = format!(
         "add it to the cycle with `frob cycle assign {handle}`, or start it as unplanned work with `frob work {handle} --unplanned --reason TEXT` (recorded as an over-commit for the retro); expedite tickets are exempt"
@@ -148,6 +149,11 @@ mod tests {
         assert!(
             hint.contains("cycle assign") && hint.contains("--unplanned"),
             "{hint}"
+        );
+        assert!(
+            r.message.contains("--unplanned --reason"),
+            "the message itself names the escape: {}",
+            r.message
         );
     }
 }
