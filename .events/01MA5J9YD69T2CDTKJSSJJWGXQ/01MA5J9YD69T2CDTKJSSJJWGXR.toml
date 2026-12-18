@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix grimble-check zero-subject test failing for CLAIM003"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["The test passes: CLAIM003 either reports subjects or is exempt where the test's model has no claim; no rule is silenced to pass."]
+body = "Standalone: grimble-check test binding::rules_without_subjects_are_not_applicable_and_never_zero_subject_rows fails on dev-next: CLAIM003 reported zero subjects. Likely from the L11 budgets or L6b claim work, since the L8 builder reproduced it on the base."
+at = "2026-12-18T21:53:05Z"
+actor = "lognd"
+rev = 1
