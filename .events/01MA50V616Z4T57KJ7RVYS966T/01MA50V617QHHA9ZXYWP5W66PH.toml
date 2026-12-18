@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble next and crunk next via shared adoption detectors"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["grimble next and crunk next list their own product's adoption gaps; frob next unchanged"]
+body = "Standalone: AD2 follow-up: grimble next and crunk next via shared adoption code"
+at = "2026-12-18T16:47:56Z"
+actor = "lognd"
+rev = 1
