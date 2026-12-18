@@ -11,6 +11,7 @@
 pub mod baseline_cmd;
 mod check;
 mod doctor;
+pub mod next_cmd;
 mod product;
 pub mod rule_cmd;
 pub mod workspace;
@@ -18,10 +19,12 @@ pub mod workspace;
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
 pub use check::{Check, shared_flags, sibling_check};
 pub use doctor::Doctor;
+pub use gob_check;
 pub use gob_cli;
 /// Re-exported so the `rule_verbs!` macro resolves `gob_plan` without every caller depending on it.
 pub use gob_plan;
 pub use product::{CheckOptions, Product, ProductRun};
+pub use tracing;
 
 use gob_cli::Cli;
 

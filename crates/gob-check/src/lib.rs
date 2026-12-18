@@ -48,6 +48,7 @@
 //! This crate depends on no frob crate (a test enforces it with `cargo
 //! metadata`), so grimble links it without pulling frob in.
 
+pub mod adoption;
 pub mod applicability;
 pub mod base_unknowns;
 pub mod baseline_input;

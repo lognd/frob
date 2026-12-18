@@ -22,6 +22,7 @@ pub mod graph_cmd;
 pub mod init;
 mod links_cmd;
 pub mod matrix_cmd;
+pub mod next_cmd;
 pub mod plan_view;
 pub mod presence;
 pub mod rule_cmd;
@@ -148,6 +149,7 @@ impl Product for GrimbleProduct {
 
     fn register(cli: Cli) -> Cli {
         baseline_cmd::register(cli)
+            .register::<next_cmd::Next>()
             .register::<ack::Ack>()
             .register::<approve::Approve>()
             // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A

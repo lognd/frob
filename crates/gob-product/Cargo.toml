@@ -13,6 +13,7 @@ gob-check = { version = "0.533.8", path = "../gob-check" }
 clap = { version = "4", features = ["derive"] }
 gob-cli = { version = "0.533.8", path = "../gob-cli" }
 gob-fs = { version = "0.533.8", path = "../gob-fs" }
+gob-diagnostics = { version = "0.533.8", path = "../gob-diagnostics" }
 gob-config = { version = "0.533.8", path = "../gob-config" }
 gob-path = { version = "0.533.8", path = "../gob-path" }
 gob-plan = { version = "0.533.8", path = "../gob-plan" }
@@ -26,7 +27,6 @@ tracing = "0.1"
 
 [dev-dependencies]
 crunk-check = { version = "0.533.8", path = "../crunk-check" }
-gob-diagnostics = { version = "0.533.8", path = "../gob-diagnostics" }
 gob-text = { version = "0.533.8", path = "../gob-text" }
 tempfile = "3"
 

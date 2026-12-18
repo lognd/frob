@@ -36,6 +36,7 @@ pub mod guidelines;
 pub mod init;
 pub mod map;
 pub mod new;
+pub mod next_cmd;
 pub mod outline;
 pub mod patch;
 pub mod preview;
@@ -159,7 +160,7 @@ impl Product for CrunkProduct {
     const DOCTOR_SUMMARY: &'static str =
         "Report the crunk version, the repository root and the state of crunk.toml.";
     const REQUIRES_CONFIG: bool = true;
-    const NO_CONFIG_VERBS: &'static [&'static str] = &["init", "tutorial"];
+    const NO_CONFIG_VERBS: &'static [&'static str] = &["init", "next", "tutorial"];
 
     type CheckData = Value;
     type Doctor = doctor::DoctorData;
@@ -277,6 +278,7 @@ impl Product for CrunkProduct {
 
     fn register(cli: Cli) -> Cli {
         baseline_cmd::register(cli)
+            .register::<next_cmd::Next>()
             .register::<fmt_cmd::Fmt>()
             .register::<tokens::Tokens>()
             .register::<tutorial_cmd::Tutorial>()
