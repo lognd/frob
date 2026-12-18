@@ -8,16 +8,16 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:54Z"
-updated = "2026-12-18T07:08:51Z"
+updated = "2026-12-18T07:21:36Z"
 idempotency_key = "e0-slice-V3"
 
 [[acceptance]]
 text = "approve is a shell over the independent-approval reviewer path; accept-review and ack --grants are removed"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "ack has one flag set (--all, --reason; grimble adds --rename) in frob and grimble, and crunk's ack verdict became approve (amended: shipped commit a380f77e80 records that crunk has no ack verb)"
-bound = false
+bound = true
 +++
 
 Slice V3 of docs/design/shared/verb-cohesion.md. Needs: IA reviewer path.
