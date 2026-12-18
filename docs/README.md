@@ -239,7 +239,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (404 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (405 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

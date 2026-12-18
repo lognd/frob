@@ -740,6 +740,7 @@
 | [UNIT002](UNIT002.md) | unit-dimension-mismatch | error | manual | P+ | false | A quantity whose dimension is not the one its clause or bound metric requires. |
 | [UNIT003](UNIT003.md) | unit-bare-number | error | manual | P+ | false | A bare number where a quantity with a unit is required. |
 | [UNIT004](UNIT004.md) | unit-inexact-or-overflow | error | manual | P+ | false | A quantity that does not fit exact arithmetic. |
+| [UNIT006](UNIT006.md) | unit-instant-in-duration-position | error | manual | P+ | false | A date is written where a duration is expected, or a duration where a date is expected. |
 | [UNIT007](UNIT007.md) | unit-metric-unregistered | error | manual | P+ | false | A `bound` names a metric that has no registered dimension. |
 
 ## UNITY

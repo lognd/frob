@@ -1,0 +1,10 @@
+grimble = "2";
+module m;
+
+node a : trusted { clearance Secret;
+  attr period = 2026-12-31;
+  accept SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" owner=lognd until=5 d because="x";
+}
+claim c {
+  assumed "vetted" because="argv only" until=30 d owner=logan;
+}

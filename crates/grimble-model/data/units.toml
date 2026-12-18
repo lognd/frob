@@ -7,6 +7,7 @@
 #                 def  = "<expr>"     product of earlier symbols: `a`, `a*b`, `a/b`, `a^2`, or `1`
 #               scale    exact rational, default "1": value in def units = magnitude * scale
 #               prefixes "none" (default), "si", "binary" or "si,binary"
+#               kind     optional kind name (see [[kind]]); a unit row of one dimension may carry a kind
 # A def may name only rows above it, so the table is acyclic. A duplicate symbol is an error.
 # A whole symbol wins over a prefix split (`min` is never milli-in, `d` is the day).
 # [[metric]] and [[attr]] rows (below the units) register the dimension of each quantity slot.
@@ -65,6 +66,7 @@ scale = "1099511627776"
 [[unit]]
 symbol = "s"
 base = "s"
+kind = "duration"
 prefixes = "si"
 
 [[unit]]
@@ -92,16 +94,19 @@ base = "op"
 [[unit]]
 symbol = "min"
 def = "s"
+kind = "duration"
 scale = "60"
 
 [[unit]]
 symbol = "h"
 def = "s"
+kind = "duration"
 scale = "3600"
 
 [[unit]]
 symbol = "d"
 def = "s"
+kind = "duration"
 scale = "86400"
 
 [[unit]]
@@ -160,3 +165,46 @@ noun = "count"
 [[attr]]
 key = "period"
 metric = "age"
+
+# Kinds (units-from-lithos.md rank 4): what separates quantities of equal dimension. A unit row
+# names its kind; a compound unit is kind-free. `absolute = true` marks a kind that is a position
+# (an instant), not an amount: it may not be added or multiplied unless a [[kind_op]] row allows it.
+# `literal = "date"` makes the YYYY-MM-DD date literal carry this kind. No unit token marks a
+# difference: the kind of a literal comes from its position (`until=` takes a date; `age`,
+# `period` take a duration). latency, age and timeout stay one kind (`duration`).
+
+[[kind]]
+name = "duration"
+
+[[kind]]
+name = "instant"
+absolute = true
+literal = "date"
+
+# Kind arithmetic is a lookup table, not a rule: a, op, b -> result. A pair with no row falls
+# back: an absolute operand is refused; `+` / `-` of one kind keeps it; two kinds in a sum is a
+# mismatch; `*` and `/` yield a kind-free result. A pack adds rows here, never rules.
+
+[[kind_op]]
+a = "instant"
+op = "-"
+b = "instant"
+result = "duration"
+
+[[kind_op]]
+a = "instant"
+op = "+"
+b = "duration"
+result = "instant"
+
+[[kind_op]]
+a = "duration"
+op = "+"
+b = "instant"
+result = "instant"
+
+[[kind_op]]
+a = "instant"
+op = "-"
+b = "duration"
+result = "instant"

@@ -322,6 +322,27 @@ struct Row {
     scale: Rational,
     si: bool,
     binary: bool,
+    kind: Option<String>,
+}
+
+/// A registered kind: what separates quantities of equal dimension.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Kind {
+    /// The kind name, `duration`.
+    pub name: String,
+    /// A position, not an amount: refused in a sum or product unless a `[[kind_op]]` row allows it.
+    pub absolute: bool,
+    /// The literal syntax that carries this kind (`date`), if any.
+    pub literal: Option<String>,
+}
+
+/// Why two kinds do not combine (rule `UNIT006` words the first).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KindError {
+    /// An absolute operand where no table row allows the operation.
+    Absolute(String),
+    /// Two different kinds in a sum.
+    Mismatch(String, String),
 }
 
 /// A registered `bound` / clause metric: the dimension a quantity must have in that slot.
@@ -346,6 +367,8 @@ pub struct UnitTable {
     rows: BTreeMap<String, Row>,
     metrics: BTreeMap<String, Metric>,
     attr_slots: BTreeMap<String, String>,
+    kinds: BTreeMap<String, Kind>,
+    kind_ops: BTreeMap<(String, char, String), String>,
     si: Vec<(String, Rational)>,
     binary: Vec<(String, Rational)>,
 }
@@ -392,6 +415,8 @@ impl UnitTable {
             rows: BTreeMap::new(),
             metrics: BTreeMap::new(),
             attr_slots: BTreeMap::new(),
+            kinds: BTreeMap::new(),
+            kind_ops: BTreeMap::new(),
             si: Vec::new(),
             binary: Vec::new(),
         };
@@ -401,6 +426,7 @@ impl UnitTable {
         t.add_prefixes(&doc)?;
         t.add_units(&doc, true)?;
         t.add_metrics(&doc)?;
+        t.add_kinds(&doc)?;
         for f in fragments {
             let doc: toml::Table = f
                 .parse()
@@ -410,7 +436,9 @@ impl UnitTable {
             }
             t.add_units(&doc, false)?;
             t.add_metrics(&doc)?;
+            t.add_kinds(&doc)?;
         }
+        t.check_kinds()?;
         Ok(t)
     }
 
@@ -538,10 +566,132 @@ impl UnitTable {
                     scale,
                     si,
                     binary,
+                    kind: str_field(u, "kind")?.map(str::to_string),
                 },
             );
         }
         Ok(())
+    }
+
+    /// Add `[[kind]]` rows (`name`, `absolute`, `literal`) and `[[kind_op]]` rows (`a`, `op`, `b`, `result`).
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    fn add_kinds(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
+        for k in rows_of(doc, "kind")? {
+            let name = need(k, "name")?.to_string();
+            let absolute = match k.get("absolute") {
+                None => false,
+                Some(toml::Value::Boolean(b)) => *b,
+                Some(_) => return bad(format!("`absolute` of kind `{name}` must be a boolean")),
+            };
+            let literal = str_field(k, "literal")?.map(str::to_string);
+            let kind = Kind {
+                name: name.clone(),
+                absolute,
+                literal,
+            };
+            if self.kinds.insert(name.clone(), kind).is_some() {
+                return Err(UnitError::Duplicate(format!("kind {name}")));
+            }
+        }
+        for o in rows_of(doc, "kind_op")? {
+            let op = match need(o, "op")? {
+                "+" => '+',
+                "-" => '-',
+                "*" => '*',
+                "/" => '/',
+                other => return bad(format!("kind_op `op` is one of + - * /, found `{other}`")),
+            };
+            let key = (need(o, "a")?.to_string(), op, need(o, "b")?.to_string());
+            let result = need(o, "result")?.to_string();
+            if self.kind_ops.insert(key.clone(), result).is_some() {
+                return Err(UnitError::Duplicate(format!(
+                    "kind_op {} {} {}",
+                    key.0, key.1, key.2
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Every kind a unit row or `[[kind_op]]` row names is a registered kind.
+    fn check_kinds(&self) -> Result<(), UnitError> {
+        let known = |k: &str| self.kinds.contains_key(k);
+        for (sym, r) in &self.rows {
+            if let Some(k) = r.kind.as_deref()
+                && !known(k)
+            {
+                return bad(format!("unit `{sym}` names unregistered kind `{k}`"));
+            }
+        }
+        for ((a, _, b), res) in &self.kind_ops {
+            for k in [a, b, res] {
+                if !known(k) {
+                    return bad(format!("kind_op names unregistered kind `{k}`"));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The kind of a unit as written, or `None` for a kind-free unit (a compound `a/b` is kind-free).
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    pub fn unit_kind(&self, unit: &str) -> Option<&str> {
+        if unit.contains('/') {
+            return None;
+        }
+        if let Some(r) = self.rows.get(unit) {
+            return r.kind.as_deref();
+        }
+        let split = |fam: &[(String, Rational)], want_binary: bool| {
+            fam.iter().find_map(|(p, _)| {
+                let row = self.rows.get(unit.strip_prefix(p.as_str())?)?;
+                (if want_binary { row.binary } else { row.si }).then_some(row.kind.as_deref())
+            })
+        };
+        split(&self.binary, true)
+            .or_else(|| split(&self.si, false))
+            .flatten()
+    }
+
+    /// The kind a literal syntax carries (`date` is `instant`).
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    pub fn literal_kind(&self, literal: &str) -> Option<&str> {
+        self.kinds
+            .values()
+            .find(|k| k.literal.as_deref() == Some(literal))
+            .map(|k| k.name.as_str())
+    }
+
+    /// The kind of `a op b`: a `[[kind_op]]` row first, else the fallback (an absolute operand is
+    /// refused; `+` and `-` of one kind keep it; `*` and `/` are kind-free). `None` is kind-free.
+    ///
+    /// # Errors
+    /// `Absolute` for an absolute operand with no row; `Mismatch` for two kinds in a sum.
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    pub fn kind_op(
+        &self,
+        a: Option<&str>,
+        op: char,
+        b: Option<&str>,
+    ) -> Result<Option<String>, KindError> {
+        if let (Some(x), Some(y)) = (a, b)
+            && let Some(r) = self.kind_ops.get(&(x.to_string(), op, y.to_string()))
+        {
+            return Ok(Some(r.clone()));
+        }
+        for k in [a, b].into_iter().flatten() {
+            if self.kinds.get(k).is_some_and(|d| d.absolute) {
+                return Err(KindError::Absolute(k.to_string()));
+            }
+        }
+        if matches!(op, '*' | '/') {
+            return Ok(None);
+        }
+        match (a, b) {
+            (Some(x), Some(y)) if x != y => Err(KindError::Mismatch(x.to_string(), y.to_string())),
+            (Some(x), _) | (_, Some(x)) => Ok(Some(x.to_string())),
+            (None, None) => Ok(None),
+        }
     }
 
     fn new_base(&mut self, name: &str) -> Dimension {
@@ -1077,5 +1227,46 @@ mod tests {
         );
         let s = t.base_dim("s").unwrap();
         assert_eq!(t.lookup("s2").unwrap().dim, s.mul(&s).unwrap());
+    }
+
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    #[test]
+    fn kind_op_is_table_lookup_then_fallback() {
+        let t = builtin();
+        assert_eq!(t.unit_kind("ms"), Some("duration"));
+        assert_eq!(t.unit_kind("d"), Some("duration"));
+        assert_eq!(t.unit_kind("KiB"), None);
+        assert_eq!(t.unit_kind("req/s"), None);
+        assert_eq!(t.literal_kind("date"), Some("instant"));
+        let (i, d) = (Some("instant"), Some("duration"));
+        assert_eq!(t.kind_op(i, '-', i), Ok(Some("duration".into())));
+        assert_eq!(t.kind_op(i, '+', d), Ok(Some("instant".into())));
+        assert_eq!(t.kind_op(d, '+', i), Ok(Some("instant".into())));
+        assert_eq!(
+            t.kind_op(i, '+', i),
+            Err(KindError::Absolute("instant".into()))
+        );
+        assert_eq!(t.kind_op(d, '+', d), Ok(Some("duration".into())));
+        assert_eq!(t.kind_op(d, '*', None), Ok(None));
+        assert_eq!(
+            t.kind_op(i, '*', None),
+            Err(KindError::Absolute("instant".into()))
+        );
+    }
+
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    #[test]
+    fn a_pack_adds_kind_rows_and_unknown_kinds_are_refused() {
+        let frag = "[[kind]]\nname=\"epoch\"\nabsolute=true\n[[kind_op]]\na=\"epoch\"\nop=\"-\"\nb=\"epoch\"\nresult=\"duration\"\n";
+        let t = UnitTable::load(CORE, &[frag]).unwrap();
+        assert_eq!(
+            t.kind_op(Some("epoch"), '-', Some("epoch")),
+            Ok(Some("duration".into()))
+        );
+        let bad_kind = "[[unit]]\nsymbol=\"x\"\ndef=\"s\"\nkind=\"nope\"\n";
+        assert!(matches!(
+            UnitTable::load(CORE, &[bad_kind]),
+            Err(UnitError::Malformed(_))
+        ));
     }
 }

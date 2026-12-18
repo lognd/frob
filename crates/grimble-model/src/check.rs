@@ -18,7 +18,7 @@ use gob_walk::selector::{Expr, Node};
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
     FlowLabel, Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, Quantity, RefPath, Sel,
-    Value,
+    Spanned, Value,
 };
 use crate::claim::Verdict;
 use crate::fold::{LABELS, TRUST_LEVELS};
@@ -913,6 +913,49 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// UNIT006 for a duration written where a date is expected; true when it fired.
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    fn duration_for_date(
+        &mut self,
+        file: usize,
+        key: &str,
+        v: &Spanned<Value>,
+        anchor: &str,
+    ) -> bool {
+        let Value::Quantity(q) = &v.value else {
+            return false;
+        };
+        if crate::units::builtin().unit_kind(&q.unit) != Some("duration") {
+            return false;
+        }
+        let msg = format!(
+            "`{key}=` needs a date (an instant) but `{} {}` is a duration. Write a calendar date, YYYY-MM-DD; a duration is only for `age`, `period` and `bound`",
+            q.number, q.unit
+        );
+        self.raise("UNIT006", None, file, v.span, msg, anchor);
+        true
+    }
+
+    /// UNIT006 for a date written where a duration is expected.
+    // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    fn date_for_duration(
+        &mut self,
+        rec: &EntityRec<'_>,
+        what: &str,
+        d: &str,
+        metric: &crate::units::Metric,
+        span: Span,
+        anchor: &str,
+    ) {
+        let msg = format!(
+            "{what} needs a {} ({}) but `{d}` is a date (an instant). Write a duration such as 5 {}; `until=` is where a date goes",
+            metric.noun,
+            crate::units::builtin().describe(&metric.dim),
+            metric.example,
+        );
+        self.raise("UNIT006", None, rec.file, span, msg, anchor);
+    }
+
     // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
     fn unit_metric_unregistered(&mut self, rec: &EntityRec<'_>, metric: &Ident, anchor: &str) {
         let table = crate::units::builtin();
@@ -1253,7 +1296,9 @@ impl<'a> Checker<'a> {
     fn grant_window(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
         if let Some(kv) = m.until() {
             let ok = matches!(&kv.value.value, Value::Date(d) if date_ok(d));
-            if !ok {
+            if !ok && self.duration_for_date(rec.file, "until", &kv.value, anchor) {
+                // UNIT006 said it
+            } else if !ok {
                 tracing::debug!(span = %kv.value.span, "malformed grant `until=`");
                 self.raise(
                     "MDL009",
@@ -2130,6 +2175,12 @@ impl<'a> Checker<'a> {
                 (Value::Quantity(qty), Some(slot)) => {
                     self.quantity(rec, qty, slot, &format!("`attr {}`", key.text), anchor);
                 }
+                (Value::Date(d), Some(slot))
+                    if crate::units::builtin().class(&slot.dim) == "Time" =>
+                {
+                    let what = format!("`attr {}`", key.text);
+                    self.date_for_duration(rec, &what, d, slot, v.span, anchor);
+                }
                 _ => self.value_dates(rec, &v.value, v.span, anchor),
             },
             ClauseKind::Version(s) => {
@@ -2239,6 +2290,7 @@ impl<'a> Checker<'a> {
             }
             if matches!(kv.key.text.as_str(), "review" | "until")
                 && !matches!(kv.value.value, Value::Date(_))
+                && !self.duration_for_date(rec.file, &kv.key.text, &kv.value, anchor)
             {
                 self.raise(
                     "MDL009",
@@ -2608,6 +2660,9 @@ impl<'a> Checker<'a> {
                 ("until", Value::Date(d)) => date_ok(d),
                 _ => false,
             };
+            if !ok && k == "until" && self.duration_for_date(file, k, &a.value, anchor) {
+                continue;
+            }
             if !ok {
                 self.raise(
                     "MDL013",

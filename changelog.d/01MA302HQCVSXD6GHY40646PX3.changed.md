@@ -1,0 +1,1 @@
+Kinds in the unit table: unit rows name a kind (the time units are `duration`, the date literal is `instant`), `[[kind_op]]` rows give kind arithmetic by lookup with a fallback (a pack adds rows, never rules), and rule UNIT006 unit-instant-in-duration-position reports a date where a duration is expected (`attr period = 2026-12-31;`) or a duration after `until=`.

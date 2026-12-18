@@ -1,0 +1,6 @@
+# a date where `attr period` wants a duration, and a duration after `until=` (assumed and accept), are UNIT006
+rule: SYS005
+error: UNIT006
+error: UNIT006
+error: UNIT006
+unresolved: CLAIM003
