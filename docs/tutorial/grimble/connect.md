@@ -24,7 +24,7 @@ module model;
 node app : trusted { clearance Public; owns "design/**"; owns "grimble.toml"; owns ".gitignore"; }
 ```
 
-A selector must also match something. A handler that names a symbol that does not exist is SYS004, and so is an `owns` that matches no unit, because a model that describes nothing real makes every check over it vacuous:
+A selector must also match something. A handler that names a symbol that does not exist is SYS004, and so is an `owns` of a symbol that does not exist. A glob that matches no file at all is MDL005 instead. A model that describes nothing real makes every check over it vacuous:
 
 ```grmb expect=fire rule=SYS004
 grimble = "2";
