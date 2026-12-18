@@ -1,0 +1,12 @@
+kind = "create"
+title = "process.signal atom (child of process): map nix kill/killpg to it instead of process.spawn"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["core-effects has a process.signal atom under process; nix kill and killpg map to it; grants for liveness.rs and runner.rs cover it"]
+body = "Standalone: follow-up from the independent caps review"
+at = "2026-12-18T08:14:15Z"
+actor = "lognd"
+rev = 1
