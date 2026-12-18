@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "2026-12-18 build-speed check: sccache hit rate 56.2% (840 hits, 654 misses, 394 non-cacheable) since last restart; cache is at its 40 GiB cap so it is evicting; C: 15.5 GB free, RAM 8.1 GB free. Growing the cache is not affordable at this disk level; SCCACHE_BASEDIRS=C:/t still pending a quiet window (needs server restart). Observed wall times: gen all 5m cold / 1m46 warm, grimble-model clippy 30s, full grimble suite 3m42, CI nextest 12m ubuntu / 25m windows; builds under contention (3 builders) ran 4-8x slower than solo."
+at = "2026-12-18T01:56:29Z"
+actor = "lognd"
+rev = 1
