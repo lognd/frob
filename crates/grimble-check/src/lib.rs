@@ -162,8 +162,7 @@ fn host_tools_are_not_ours(root: &Path) -> bool {
         return false;
     }
     gob_config::ConfigDocument::read(root, PRODUCT)
-        .map(|doc| doc.raw("check.grimble.tool").is_none())
-        .unwrap_or(false)
+        .is_ok_and(|doc| doc.raw("check.grimble.tool").is_none())
 }
 
 /// Run `grimble check` for the repository at `root`.
