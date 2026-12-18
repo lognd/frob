@@ -1,0 +1,10 @@
+kind = "create"
+title = "language v3 row 6: top-level never ACTOR uses STEP form; unknown include in a never-uses path is Unresolved"
+type = "task"
+category = "todo"
+priority = "medium"
+parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
+acceptance = ["never ACTOR uses STEP; parses, formats and is checked like the actor-body clause; an unknown actor or step fails closed; a scenario with an unresolved include is undecided, not clean"]
+at = "2026-12-18T04:19:08Z"
+actor = "lognd"
+rev = 1
