@@ -233,6 +233,7 @@ fn note_unstarted(
 
 /// Judge `state` of `sha` under `cfg`; `override_reason` lets a red or unreadable base through, audited.
 // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+// frob:ticket 01MA4SS9KKTJJRGANH0HB7QZ0G
 pub(crate) fn judge(
     cfg: &LandConfig,
     state: CiState,
@@ -302,8 +303,13 @@ pub(crate) fn judge(
                         "base CI at {short} is red but the land was overridden: {named}"
                     ));
                     gate.red_overridden = true;
+                    let failing = counted
+                        .iter()
+                        .map(|f| f.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ");
                     gate.override_note = Some(format!(
-                        "land overrode a red base CI at {short} ({named}): {reason}"
+                        "land overrode a red base CI (base sha {sha}; failing checks: {failing}; {named}): {reason}"
                     ));
                 } else {
                     tracing::warn!(sha = short, %named, "base CI red; land refused");
@@ -331,7 +337,7 @@ pub(crate) fn judge(
             gate.warnings.push(format!("Unresolved: {msg}"));
             if cfg.block_on_unknown_ci {
                 gate.override_note = override_reason
-                    .map(|r| format!("land overrode an unreadable base CI at {short}: {r}"));
+                    .map(|r| format!("land overrode an unreadable base CI (base sha {sha}; failing checks: unknown, CI could not be read): {r}"));
             }
         }
     }
@@ -692,7 +698,13 @@ mod tests {
             failures: vec![fail("rust (windows-latest)")],
         };
         let g = judge(&cfg(), red, "abcdef0123456789", Some("hotfix")).expect("overridden");
-        assert!(g.override_note.expect("note").contains("hotfix"));
+        let note = g.override_note.expect("note");
+        assert!(note.contains("hotfix"));
+        assert!(note.contains("base sha abcdef0123456789;"), "{note}");
+        assert!(
+            note.contains("failing checks: rust (windows-latest);"),
+            "{note}"
+        );
     }
 }
 
