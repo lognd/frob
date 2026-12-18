@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs_rule_ids sibling fails on ADOPT ids named in adoption.md"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["docs_rule_ids passes: ADOPT000/002/005/006/008/009/010 in adoption.md are listed in docs_rule_ids.allow as planned with a ticket, or get rule pages"]
+body = "Standalone: sibling test fails on dev-next"
+at = "2026-12-18T16:55:41Z"
+actor = "lognd"
+rev = 1
