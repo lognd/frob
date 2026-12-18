@@ -61,6 +61,25 @@ pub struct ParamSite {
     pub index: usize,
 }
 
+/// What one argument of a call is, for checking a declared callback bound at its creation site
+/// (callback-bounds.md).
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ArgShape {
+    /// A closure literal (or `&` of one) written over these 1-based lines, ends included.
+    Closure {
+        /// The first line of the closure.
+        first: usize,
+        /// The last line of the closure.
+        last: usize,
+    },
+    /// A bare name rooted in no local value: a fn item, defined in the file or imported.
+    Item(String),
+    /// Anything else (a local bound to a closure, a forwarded parameter, a path, a computed
+    /// value): its body is not read here.
+    Other,
+}
+
 /// One call spelling the name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CallUse {
@@ -68,6 +87,10 @@ pub struct CallUse {
     pub method: bool,
     /// For each argument, whether it is a closure literal or a path no local value roots.
     pub args: Vec<bool>,
+    /// For each argument, what it is.
+    pub shapes: Vec<ArgShape>,
+    /// The 1-based line of the call.
+    pub line: usize,
 }
 
 /// Every spelling of one name in one file.
@@ -205,6 +228,27 @@ impl crate::fn_literals::LiteralFunctions {
     }
 }
 
+/// The parameter `param` of the function `function` defined in Rust `source`, when the function is
+/// judged (see [`FnSig`]) and `param` is one of its plain parameter names.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[must_use]
+pub fn param_site_of(source: &str, function: &str, param: &str) -> Option<ParamSite> {
+    let file = literal_functions("rust", source);
+    let sig = file
+        .sigs()
+        .iter()
+        .map(|(_, g)| g)
+        .find(|g| g.name == function)?;
+    let index = sig.params.iter().position(|p| p == param)?;
+    Some(ParamSite {
+        function: sig.name.clone(),
+        visibility: sig.visibility,
+        has_self: sig.has_self,
+        total: sig.params.len() + usize::from(sig.has_self),
+        index,
+    })
+}
+
 /// Every spelling of `name` in Rust `source`; `None` when the file does not parse (fail closed).
 // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
 #[must_use]
@@ -251,15 +295,70 @@ fn classify(
         return;
     };
     let mut c = args.walk();
-    let given = args
+    let nodes: Vec<Node<'_>> = args
         .named_children(&mut c)
         .filter(|k| !matches!(k.kind(), "line_comment" | "block_comment"))
-        .map(|a| is_literal_or_path(src, a, file))
         .collect();
+    let given = nodes
+        .iter()
+        .map(|a| is_literal_or_path(src, *a, file))
+        .collect();
+    let shapes = nodes.iter().map(|a| shape_of(src, *a, file)).collect();
     out.calls.push(CallUse {
         method,
         args: given,
+        shapes,
+        line: n.start_position().row + 1,
     });
+}
+
+/// What argument `a` is: a closure literal with its lines, a bare fn-item name, or other.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+fn shape_of(src: &str, a: Node<'_>, file: &crate::fn_literals::LiteralFunctions) -> ArgShape {
+    match a.kind() {
+        "closure_expression" => ArgShape::Closure {
+            first: a.start_position().row + 1,
+            last: a.end_position().row + 1,
+        },
+        "reference_expression" => a
+            .child_by_field_name("value")
+            .map_or(ArgShape::Other, |v| shape_of(src, v, file)),
+        "identifier" => {
+            let name = text(src, a);
+            let line = a.start_position().row + 1;
+            if file.scopes_binding(name, line).next().is_none() {
+                ArgShape::Item(name.to_owned())
+            } else {
+                ArgShape::Other
+            }
+        }
+        _ => ArgShape::Other,
+    }
+}
+
+/// The 1-based line span of the one function named `name` in Rust `source`, whatever its
+/// visibility; `None` when the file does not parse or defines no such function or several.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[must_use]
+pub fn function_span(source: &str, name: &str) -> Option<(usize, usize)> {
+    let ParseResult::Parsed(tree) = parse(Language::Rust, source, &ParseLimits::default()) else {
+        return None;
+    };
+    let mut found = None;
+    let mut stack = vec![tree.root()];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "function_item"
+            && n.child_by_field_name("name").map(|k| text(&tree.text, k)) == Some(name)
+        {
+            if found.is_some() {
+                return None;
+            }
+            found = Some((n.start_position().row + 1, n.end_position().row + 1));
+        }
+        let mut c = n.walk();
+        stack.extend(n.children(&mut c));
+    }
+    found
 }
 
 /// `Some(true)` when `n` is the last segment of a plain `use` path (no rename, no visibility
@@ -376,5 +475,30 @@ mod tests {
             let src = format!("fn a() {{ {body} }}\n");
             assert!(uses(&src).blocked, "{body}");
         }
+    }
+}
+
+#[cfg(test)]
+mod callback_shape_tests {
+    use super::*;
+
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    // frob:tests crates/gob-symbols/src/arg_flow.rs::function_span
+    #[test]
+    fn a_function_span_covers_its_body_lines() {
+        let src = "fn a() {}\nfn writer() {\n    one();\n}\nfn b() {}\n";
+        assert_eq!(function_span(src, "writer"), Some((2, 4)));
+        assert_eq!(function_span(src, "missing"), None);
+    }
+
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    // frob:tests crates/gob-symbols/src/arg_flow.rs::param_site_of
+    #[test]
+    fn a_param_site_names_the_parameter_position() {
+        let src = "pub fn run(n: u8, f: fn()) {\n    f();\n}\n";
+        let site = param_site_of(src, "run", "f").unwrap();
+        assert_eq!(site.index, 1);
+        assert!(param_site_of(src, "run", "g").is_none());
+        assert!(param_site_of(src, "nope", "f").is_none());
     }
 }

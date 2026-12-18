@@ -149,7 +149,10 @@ pub use adapter::{
     ParseStatus, Precision,
 };
 pub use ambient::{AMBIENT_CLASSES, is_ambient_name};
-pub use arg_flow::{CallUse, FnSig, FnVisibility, NameUses, ParamSite, name_uses};
+pub use arg_flow::{
+    ArgShape, CallUse, FnSig, FnVisibility, NameUses, ParamSite, function_span, name_uses,
+    param_site_of,
+};
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};

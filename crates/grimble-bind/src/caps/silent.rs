@@ -18,7 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gob_symbols::{EdgeKind, GapReason, StatusEdge, Target};
 
-use super::{UNBOUNDED_DEPENDENCY, UNBOUNDED_OPAQUE, Use, Uses, owner_of_use, route, seen_uses};
+use super::{
+    CallHop, UNBOUNDED_DEPENDENCY, UNBOUNDED_OPAQUE, Use, Uses, Walk, call_hops, direct_uses,
+    expand_target, owner_of_use, provided_covers, route, seen_uses,
+};
 use crate::eval::Cx;
 
 /// Roots no registry dependency can be: the toolchain crates and the relative heads.
@@ -200,10 +203,12 @@ fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
 /// name the file does not bind only to function literals (C6). Added unless an earlier pass
 /// recorded the same atom on the same line of the same unit.
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+#[allow(clippy::too_many_lines)] // one scan: decided, bounded and opaque call sites together
 pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let mut literals: BTreeMap<String, gob_symbols::LiteralFunctions> = BTreeMap::new();
     let mut flow = super::arg_flow::ArgFlow::default();
+    let bounds = Bounds::of(cx);
     let mut added = 0usize;
     for e in cx
         .graph
@@ -243,6 +248,43 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         let Some(owner) = owner_of_use(cx, &unit, path) else {
             continue;
         };
+        // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+        if code.language == "rust"
+            && let Some(site) = decided.param_site(&name, line)
+            && let Some(row) = bounds.get(path, &site.function, &name)
+        {
+            tracing::debug!(file = path, line = ?e.line, name = %name, function = %site.function, atoms = ?row.atoms, "call through a bounded callback parameter");
+            for atom in &row.atoms {
+                if !seen.insert((unit.clone(), e.line, atom.clone(), true)) {
+                    continue;
+                }
+                route(
+                    uses,
+                    &owner,
+                    Use {
+                        atom: atom.clone(),
+                        file: path.to_owned(),
+                        unit: unit.clone(),
+                        qual: match e.from.target() {
+                            Target::Symbol(segs) => segs.clone(),
+                            _ => Vec::new(),
+                        },
+                        line: e.line,
+                        offset: None,
+                        callee: format!("{name} (callback bound of {})", site.function),
+                        certain: true,
+                        arg: None,
+                    },
+                );
+            }
+            uses.bounds_used
+                .entry((path.to_owned(), site.function.clone(), name.clone()))
+                .or_insert_with(|| UsedBound {
+                    site,
+                    row: row.clone(),
+                });
+            continue;
+        }
         if !seen.insert((unit.clone(), e.line, UNBOUNDED_OPAQUE.to_owned(), false)) {
             continue;
         }
@@ -268,4 +310,265 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         );
     }
     tracing::info!(added, "function-value calls added as opaque-value uses");
+}
+
+/// The callback bounds the model declares, by (file, function, parameter).
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+struct Bounds {
+    rows: BTreeMap<(String, String, String), BoundRow>,
+}
+
+/// One declared bound, the union of the rows that name the same parameter.
+#[derive(Clone, Debug)]
+pub(super) struct BoundRow {
+    /// The atoms a call through the parameter uses; empty for `may none`.
+    pub(super) atoms: BTreeSet<String>,
+    /// The node that declares the row (the first, when several do).
+    anchor: String,
+    /// The .grmb file and byte span of the row.
+    file: String,
+    span: (usize, usize),
+}
+
+/// A bound a call site consumed: the parameter it bounds and the row.
+#[derive(Clone, Debug)]
+pub(super) struct UsedBound {
+    site: gob_symbols::ParamSite,
+    row: BoundRow,
+}
+
+/// An unverified (or unusable) bound, reported once per row as an Unresolved CAP001 finding.
+#[derive(Clone, Debug)]
+pub(super) struct BoundNote {
+    anchor: String,
+    file: String,
+    span: (usize, usize),
+    message: String,
+}
+
+impl Bounds {
+    /// Every `callback` row of every node, rows naming one parameter merged by union.
+    fn of(cx: &Cx<'_>) -> Self {
+        let mut rows: BTreeMap<(String, String, String), BoundRow> = BTreeMap::new();
+        for e in cx.model.entities.values() {
+            for b in &e.callbacks {
+                let key = (b.path.clone(), b.function().to_owned(), b.param.clone());
+                let row = rows.entry(key).or_insert_with(|| BoundRow {
+                    atoms: BTreeSet::new(),
+                    anchor: e.anchor.clone(),
+                    file: b.file.clone(),
+                    span: (b.span.start, b.span.end),
+                });
+                row.atoms.extend(b.atoms.iter().cloned());
+            }
+        }
+        tracing::debug!(rows = rows.len(), "callback bounds read");
+        Self { rows }
+    }
+
+    fn get(&self, path: &str, function: &str, param: &str) -> Option<&BoundRow> {
+        self.rows
+            .get(&(path.to_owned(), function.to_owned(), param.to_owned()))
+    }
+}
+
+/// True when the bound `atoms` cover a use of `atom` (an atom, or its parent).
+fn within(atoms: &BTreeSet<String>, atom: &str) -> bool {
+    atoms.iter().any(|b| provided_covers(b, atom))
+}
+
+/// The lines (inclusive) a creation site spans and the function it must not be confused with.
+struct Creator {
+    file: String,
+    first: usize,
+    last: usize,
+}
+
+/// Verify every bound a call site consumed against the creation sites the checker can see.
+///
+/// A closure literal passed to the parameter, or a fn item named there, is judged by the uses on
+/// its lines (direct and carried across nodes) and by everything its call edges reach. A creator
+/// that uses an atom the bound does not cover becomes a certain use of
+/// `unbounded-effect/callback-bound` in its own unit. Anything the checker cannot see (callers
+/// outside the tree, a value that is not a literal or a name, a row naming no judged parameter)
+/// leaves the row an unverified claim, reported as a note.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
+    if uses.bounds_used.is_empty() {
+        return;
+    }
+    let consumed: Vec<((String, String, String), UsedBound)> =
+        std::mem::take(&mut uses.bounds_used).into_iter().collect();
+    let direct = direct_uses(uses);
+    let mut by_file: BTreeMap<&str, Vec<(usize, &Use)>> = BTreeMap::new();
+    for (i, u) in direct.iter().enumerate() {
+        by_file.entry(u.file.as_str()).or_default().push((i, u));
+    }
+    let hops = call_hops(cx);
+    let mut walk = Walk::default();
+    let mut flow = super::arg_flow::ArgFlow::default();
+    let mut violations: Vec<Use> = Vec::new();
+    let mut notes: Vec<BoundNote> = Vec::new();
+    for ((path, function, param), bound) in &consumed {
+        let mut unverified: Vec<String> = Vec::new();
+        if let Some(why) = flow.unseen(cx, path, &bound.site) {
+            unverified.push(why.to_owned());
+        }
+        for (file, shape) in flow.creators(cx, &bound.site) {
+            let creator = match shape {
+                gob_symbols::ArgShape::Closure { first, last } => Creator { file, first, last },
+                gob_symbols::ArgShape::Item(name) => {
+                    let span = cx
+                        .code
+                        .file(&file)
+                        .and_then(crate::code::CodeFile::source)
+                        .and_then(|src| gob_symbols::function_span(&src, &name));
+                    let Some((first, last)) = span else {
+                        unverified.push(format!(
+                            "`{name}` passed in {file} is not a function defined once in that file"
+                        ));
+                        continue;
+                    };
+                    Creator { file, first, last }
+                }
+                gob_symbols::ArgShape::Other => {
+                    unverified.push(format!(
+                        "a call in {file} passes a value that is not a closure literal or a plain function name (a forwarded parameter, a local or a path)"
+                    ));
+                    continue;
+                }
+            };
+            let exceeded = exceeding(
+                cx, &direct, &by_file, &hops, &mut walk, &creator, function, &bound.row,
+            );
+            if let Some((offender, atoms)) = exceeded {
+                tracing::debug!(file = %creator.file, first = creator.first, function = %function, param = %param, ?atoms, "creator exceeds the declared bound");
+                violations.push(Use {
+                    atom: gob_rules::unbounded::Cause::CallbackBound.atom(),
+                    file: creator.file.clone(),
+                    unit: offender.unit.clone(),
+                    qual: offender.qual.clone(),
+                    line: u32::try_from(creator.first).ok(),
+                    offset: None,
+                    callee: format!(
+                        "callback passed to `{function}` parameter `{param}` exceeds its bound `{}`: it uses {}",
+                        shown(&bound.row.atoms),
+                        atoms.join(", ")
+                    ),
+                    certain: true,
+                    arg: None,
+                });
+            }
+        }
+        if !unverified.is_empty() {
+            unverified.sort();
+            unverified.dedup();
+            notes.push(BoundNote {
+                anchor: bound.row.anchor.clone(),
+                file: bound.row.file.clone(),
+                span: bound.row.span,
+                message: format!(
+                    "unverified callback bound `{param}` of `{function}` in {path} (`bound {}`): the claim holds only if no unseen creator exceeds it, and the checker cannot see: {}",
+                    shown(&bound.row.atoms),
+                    unverified.join("; ")
+                ),
+            });
+        }
+    }
+    drop(by_file);
+    uses.bounds_used = consumed.into_iter().collect();
+    for v in violations {
+        let Some(owner) = owner_of_use(cx, &v.unit, &v.file) else {
+            continue;
+        };
+        route(uses, &owner, v);
+    }
+    uses.bound_notes = notes;
+}
+
+/// The atoms a bound row declares, as written in a message (`none` when empty).
+fn shown(atoms: &BTreeSet<String>) -> String {
+    if atoms.is_empty() {
+        "none".to_owned()
+    } else {
+        atoms.iter().cloned().collect::<Vec<_>>().join(", ")
+    }
+}
+
+/// The first use inside the creator that the bound does not cover, with every uncovered atom.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+#[allow(clippy::too_many_arguments)] // the verification context, passed as the caller built it
+fn exceeding<'u>(
+    cx: &Cx<'_>,
+    direct: &'u [Use],
+    by_file: &BTreeMap<&str, Vec<(usize, &Use)>>,
+    hops: &BTreeMap<String, Vec<CallHop>>,
+    walk: &mut Walk,
+    creator: &Creator,
+    function: &str,
+    row: &BoundRow,
+) -> Option<(&'u Use, Vec<String>)> {
+    let inside = |line: Option<u32>| {
+        line.and_then(|l| usize::try_from(l).ok())
+            .is_some_and(|l| creator.first <= l && l <= creator.last)
+    };
+    // the call of the bounded function itself shares the closure's first line when the closure is
+    // written as its last argument: what the function does is its own, not the callback's
+    let is_self = |text: &str| {
+        let head = text.split(" -> ").next().unwrap_or(text);
+        let name = head.rsplit(['.', ':']).next().unwrap_or(head);
+        name.trim() == function
+    };
+    let mut found: Vec<(&Use, String)> = Vec::new();
+    for u in direct
+        .iter()
+        .filter(|u| u.file == creator.file && inside(u.line))
+        .filter(|u| !is_self(&u.callee))
+    {
+        if !within(&row.atoms, &u.atom) {
+            found.push((u, u.atom.clone()));
+        }
+    }
+    for hop in hops
+        .get(&creator.file)
+        .into_iter()
+        .flatten()
+        .filter(|h| inside(h.line) && !is_self(&h.text))
+    {
+        let reached = walk.closure(&hop.to, hop.proven, &mut |target| {
+            expand_target(cx, by_file, hops, target)
+        });
+        for &(idx, _) in reached.iter() {
+            let u = &direct[idx];
+            if !within(&row.atoms, &u.atom) {
+                found.push((u, u.atom.clone()));
+            }
+        }
+    }
+    let first = found.first()?.0;
+    let mut atoms: Vec<String> = found.into_iter().map(|(_, a)| a).collect();
+    atoms.sort();
+    atoms.dedup();
+    Some((first, atoms))
+}
+
+/// One Unresolved CAP001 finding per unverified or unusable bound row, at the node that wrote it.
+// frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+pub(super) fn emit_bound_notes(cx: &Cx<'_>, uses: &Uses, out: &mut crate::eval::Output) {
+    for n in &uses.bound_notes {
+        let required = cx
+            .model
+            .entities
+            .get(&n.anchor)
+            .is_some_and(|e| cx.unknown_gates(e));
+        super::emit_unresolved(
+            out,
+            required,
+            "CAP001",
+            crate::types::Reason::UnresolvedEdge,
+            &n.message,
+            &n.anchor,
+            Some((n.file.as_str(), n.span)),
+        );
+    }
 }

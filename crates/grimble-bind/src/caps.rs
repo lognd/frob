@@ -222,6 +222,11 @@ struct Uses {
     /// Calls into repository code the graph has no edge for: a literal `import_module` / `getattr`
     /// naming a repository function (ticket 01M9P03Q75Z8W7CCAYVTHZQM5A), by calling file.
     dynamic_hops: Vec<(String, CallHop)>,
+    /// The callback bounds a call through a parameter consumed, by (file, function, parameter).
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    bounds_used: BTreeMap<(String, String, String), silent::UsedBound>,
+    /// The bound rows no creator check could prove, reported once each.
+    bound_notes: Vec<silent::BoundNote>,
 }
 
 /// Why CAP001 and CAP002 have no subject: no node owns code, so no cell exists.
@@ -2145,6 +2150,9 @@ fn observe(cx: &Cx<'_>) -> Uses {
     crate::timed("observe:open-modes", || refine_open_modes(cx, &mut uses));
     crate::timed("observe:args", || attach_args(cx, &mut uses));
     crate::timed("observe:propagate", || propagate_cross_node(cx, &mut uses));
+    crate::timed("observe:callback-bounds", || {
+        silent::verify_bounds(cx, &mut uses);
+    });
     tracing::info!(
         must_nodes = uses.lo.len(),
         may_nodes = uses.hi.len(),
@@ -5670,6 +5678,7 @@ pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let excuses = template_excuses(cx);
     crate::timed("cap001", || cap001(cx, &uses, &excuses, today, out));
     crate::timed("cap001-unowned", || cap001_unowned(cx, &uses, out));
+    silent::emit_bound_notes(cx, &uses, out);
     crate::timed("cap-no-detector", || cap_no_detector(cx, today, out));
     crate::timed("cap-inline-script", || cap_inline_script(cx, today, out));
     crate::timed("cap-unparsed", || cap_unparsed(cx, today, out));

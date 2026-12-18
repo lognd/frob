@@ -22,8 +22,8 @@ use crate::eval::Cx;
 struct Spelled {
     /// Some spelling is not understood (or a file holding the word did not parse).
     blocked: bool,
-    /// Every call of the name in the tree.
-    calls: Vec<CallUse>,
+    /// Every call of the name in the tree, with the file it is written in.
+    calls: Vec<(String, CallUse)>,
 }
 
 /// Per-run state: the word index of the Rust files and the verdicts so far.
@@ -54,21 +54,7 @@ impl ArgFlow {
     /// `path`, is a closure literal or a fn item.
     // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
     pub(super) fn decides(&mut self, cx: &Cx<'_>, path: &str, site: &ParamSite) -> bool {
-        let index = self.index.get_or_insert_with(|| word_index(cx));
-        if index.unreadable || !is_rust(path) {
-            return false;
-        }
-        let dir = crate_dir(cx, path);
-        if site.visibility == FnVisibility::Public {
-            let open = !index.includes.is_empty();
-            if open || !self.unpublished_crate(cx, &dir) {
-                return false;
-            }
-        } else if self
-            .index
-            .as_ref()
-            .is_some_and(|i| i.includes.iter().any(|inc| crate_dir(cx, inc) == dir))
-        {
+        if self.unseen(cx, path, site).is_some() {
             return false;
         }
         let spelled = self.spelled(cx, &site.function);
@@ -76,7 +62,64 @@ impl ArgFlow {
             && spelled
                 .calls
                 .iter()
-                .all(|c| argument_for(c, site).is_none_or(|good| good))
+                .all(|(_, c)| argument_for(c, site).is_none_or(|good| good))
+    }
+
+    /// Why the callers of the function at `site` (defined in `path`) cannot all be seen, `None`
+    /// when every caller is in the walked tree and every spelling of the name is understood.
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    pub(super) fn unseen(
+        &mut self,
+        cx: &Cx<'_>,
+        path: &str,
+        site: &ParamSite,
+    ) -> Option<&'static str> {
+        let index = self.index.get_or_insert_with(|| word_index(cx));
+        if index.unreadable || !is_rust(path) {
+            return Some("a Rust file of the tree could not be read");
+        }
+        let dir = crate_dir(cx, path);
+        let open = !index.includes.is_empty();
+        if site.visibility == FnVisibility::Public {
+            if open || !self.unpublished_crate(cx, &dir) {
+                return Some(
+                    "a plain `pub` function of a published crate has callers outside the tree",
+                );
+            }
+        } else if self
+            .index
+            .as_ref()
+            .is_some_and(|i| i.includes.iter().any(|inc| crate_dir(cx, inc) == dir))
+        {
+            return Some("the crate includes source with `include!`, which is not read");
+        }
+        self.spelled(cx, &site.function)
+            .blocked
+            .then_some("a spelling of the name is a value reference, a macro, a rename, a field or a file that does not parse")
+    }
+
+    /// The calls of the function at `site` in the walked tree, each with the file it is in and the
+    /// argument that lands on the parameter (`None` when the call cannot be a call of it).
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    pub(super) fn creators(
+        &mut self,
+        cx: &Cx<'_>,
+        site: &ParamSite,
+    ) -> Vec<(String, gob_symbols::ArgShape)> {
+        self.spelled(cx, &site.function)
+            .calls
+            .iter()
+            .filter_map(|(file, c)| {
+                let slot = slot_for(c, site)?;
+                Some((
+                    file.clone(),
+                    c.shapes
+                        .get(slot)
+                        .cloned()
+                        .unwrap_or(gob_symbols::ArgShape::Other),
+                ))
+            })
+            .collect()
     }
 
     /// The spellings of `name` across the tree, computed once.
@@ -95,7 +138,8 @@ impl ArgFlow {
                 match src.and_then(|s| gob_symbols::name_uses(&s, name)) {
                     Some(u) => {
                         out.blocked |= u.blocked;
-                        out.calls.extend(u.calls);
+                        out.calls
+                            .extend(u.calls.into_iter().map(|c| (index.files[*at].clone(), c)));
                     }
                     None => out.blocked = true,
                 }
@@ -140,18 +184,23 @@ impl ArgFlow {
 /// call cannot be a call of the function (a method call of a function with no `self`, or a call
 /// with a different number of arguments, which no overload can make one).
 fn argument_for(c: &CallUse, site: &ParamSite) -> Option<bool> {
-    let slot = if c.method {
+    c.args.get(slot_for(c, site)?).copied()
+}
+
+/// The position among the arguments of `c` that lands on the parameter of `site`; `None` when the
+/// call cannot be a call of the function.
+fn slot_for(c: &CallUse, site: &ParamSite) -> Option<usize> {
+    if c.method {
         if !site.has_self || c.args.len() + 1 != site.total {
             return None;
         }
-        site.index
+        Some(site.index)
     } else {
         if c.args.len() != site.total {
             return None;
         }
-        site.index + usize::from(site.has_self)
-    };
-    c.args.get(slot).copied()
+        Some(site.index + usize::from(site.has_self))
+    }
 }
 
 /// Whether manifest `text` has a `publish = false` line.
@@ -252,6 +301,8 @@ mod tests {
         let call = |method, args: &[bool]| CallUse {
             method,
             args: args.to_vec(),
+            shapes: Vec::new(),
+            line: 1,
         };
         assert_eq!(
             argument_for(&call(false, &[false, true]), &free),

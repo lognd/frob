@@ -29,15 +29,20 @@ pub enum Cause {
     UnvouchedDependency,
     /// Code built at run time (`eval`, `exec`, `iex`, a shell body from a value): never acceptable.
     ArbitraryExecution,
+    /// A closure or fn item passed to a callback parameter whose declared bound (`callback f bound
+    /// ...`) its body exceeds: a plain fact about visible code, never acceptable.
+    // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+    CallbackBound,
 }
 
 impl Cause {
     /// Every cause, in the order the specifiers are documented.
-    pub const ALL: [Cause; 4] = [
+    pub const ALL: [Cause; 5] = [
         Cause::BoundedCandidates,
         Cause::OpaqueValue,
         Cause::UnvouchedDependency,
         Cause::ArbitraryExecution,
+        Cause::CallbackBound,
     ];
 
     /// The specifier text (`bounded-candidates`).
@@ -48,6 +53,7 @@ impl Cause {
             Cause::OpaqueValue => "opaque-value",
             Cause::UnvouchedDependency => "unvouched-dependency",
             Cause::ArbitraryExecution => "arbitrary-execution",
+            Cause::CallbackBound => "callback-bound",
         }
     }
 
@@ -66,7 +72,7 @@ impl Cause {
     /// Whether an `accept` may vouch for a site of this cause; `arbitrary-execution` never.
     #[must_use]
     pub const fn acceptable(self) -> bool {
-        !matches!(self, Cause::ArbitraryExecution)
+        !matches!(self, Cause::ArbitraryExecution | Cause::CallbackBound)
     }
 
     /// The cause of an undecidable use reported with the `reason=` code `reason`, `None` for a
@@ -143,7 +149,12 @@ pub fn renamed_atom_message() -> String {
 /// `accept` parks it.
 #[must_use]
 pub fn finding_note(cause: Cause) -> String {
-    if cause.acceptable() {
+    if cause == Cause::CallbackBound {
+        format!(
+            " ({}: never parked by an `accept`; narrow the callback, or widen the declared `callback` bound in a reviewed change)",
+            cause.atom()
+        )
+    } else if cause.acceptable() {
         format!(" ({})", cause.atom())
     } else {
         format!(
@@ -156,6 +167,12 @@ pub fn finding_note(cause: Cause) -> String {
 /// The CAP error for an `accept` that names an `arbitrary-execution` site, `None` for any other atom.
 #[must_use]
 pub fn refused_accept_message(atom: &str) -> Option<String> {
+    if Cause::of_use(atom, None) == Some(Cause::CallbackBound) {
+        return Some(format!(
+            "`accept` cannot cover `{atom}`: the callback's body is visible and exceeds the bound its parameter declares; narrow the callback or widen the `callback` bound in a reviewed change",
+            atom = Cause::CallbackBound.atom()
+        ));
+    }
     (Cause::of_use(atom, None) == Some(Cause::ArbitraryExecution)).then(|| {
         format!(
             "`accept` cannot cover `{atom}`: it is {}, which is never acceptable (the code it runs is built at run time, so no site vouch bounds it); grant `may {EVAL_ATOM}` at a reviewed site, or rewrite the code to a literal",
@@ -178,6 +195,7 @@ mod tests {
                 "unbounded-effect/opaque-value",
                 "unbounded-effect/unvouched-dependency",
                 "unbounded-effect/arbitrary-execution",
+                "unbounded-effect/callback-bound",
             ]
         );
         for c in Cause::ALL {

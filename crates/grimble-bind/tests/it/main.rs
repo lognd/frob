@@ -10,6 +10,7 @@ mod cap_no_detector;
 mod caps;
 mod caps_accept_bypass;
 mod caps_batch;
+mod caps_callback_bound;
 mod caps_cross_node;
 mod caps_db;
 mod caps_db_drivers;
