@@ -13,7 +13,7 @@ expression: v
       "state": "ok"
     },
     "config": {
-      "missing_knobs": 45,
+      "missing_knobs": 46,
       "path": "[path]",
       "present": false
     },
@@ -1181,6 +1181,19 @@ expression: v
       "fix": null,
       "line": null,
       "message": "missing materialized knob `evidence.attesters` in frob.toml (default []); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "9827762b3c210dd2ddfd18718331d1b3a2ebc5b81dc873111bd8ecadabab6b84",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `evidence.reviewer_agents` in frob.toml (default []); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",

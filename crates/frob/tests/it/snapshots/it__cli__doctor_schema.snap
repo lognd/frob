@@ -523,6 +523,10 @@ expression: v
       ],
       "type": "object"
     },
+    "LayoutPath": {
+      "description": "A root-relative path as the layout scan names it: validated as a repo-relative path, and\nwritten with a trailing `/` when it names a directory.",
+      "type": "string"
+    },
     "LeaseInfo": {
       "description": "Lease-file health: unreadable lease files and what `--fix` did about them.",
       "properties": {
@@ -606,8 +610,8 @@ expression: v
           "type": "string"
         },
         "path": {
-          "description": "Path relative to the root, `/`-separated; a directory ends in `/`.",
-          "type": "string"
+          "$ref": "#/$defs/LayoutPath",
+          "description": "Path relative to the root, `/`-separated; a directory ends in `/`."
         },
         "version": {
           "description": "The format version found, for the host's own lock or baseline at an old version.",
@@ -777,8 +781,8 @@ expression: v
       "description": "A path that could not be judged, so it is neither old nor absent.",
       "properties": {
         "path": {
-          "description": "Path relative to the root, `/`-separated.",
-          "type": "string"
+          "$ref": "#/$defs/LayoutPath",
+          "description": "Path relative to the root, `/`-separated."
         },
         "reason": {
           "description": "Why it could not be judged.",
