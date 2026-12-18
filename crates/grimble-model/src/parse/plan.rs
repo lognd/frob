@@ -220,6 +220,8 @@ impl Parser<'_> {
                 })
             } else if self.misplaced_evidence() {
                 Ok(())
+            } else if self.at_misplaced_survives() {
+                self.misplaced_survives()
             } else if self.at_one_of() {
                 self.one_of().map(|g| groups.push(g))
             } else {

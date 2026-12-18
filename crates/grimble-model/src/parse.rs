@@ -862,6 +862,7 @@ impl Parser<'_> {
                 .map(|e| Item::Entity(Box::new(e))),
             w => match EntityKind::from_keyword(w) {
                 Some(k) => self.entity(k).map(|e| Item::Entity(Box::new(e))),
+                None if self.at_misplaced_survives() => self.misplaced_survives(),
                 None => fail(start, format!("unexpected `{w}`, expected an item")),
             },
         };

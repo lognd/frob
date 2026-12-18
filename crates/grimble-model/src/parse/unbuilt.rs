@@ -203,6 +203,36 @@ impl Parser<'_> {
         }
     }
 
+    /// True on a `survives` sentence written where no node body or goal variant holds it: either
+    /// the bare word (`survives a, b;`) or `PATH survives ...`.
+    // frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
+    pub(super) fn at_misplaced_survives(&self) -> bool {
+        let is = |n: usize| matches!(&self.peek_n(n).tok, Tok::Ident(w) if w == "survives");
+        if is(0) {
+            return true;
+        }
+        let mut n = 0;
+        while matches!(self.peek_n(n).tok, Tok::Ident(_)) {
+            if is(n + 1) {
+                return true;
+            }
+            if self.peek_n(n + 1).tok != Tok::P(Punct::Dot) {
+                return false;
+            }
+            n += 2;
+        }
+        false
+    }
+
+    /// The refusal for a misplaced `survives`, cursor on its first token; the recovery skips to `;`.
+    // frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
+    pub(super) fn misplaced_survives<T>(&self) -> PResult<T> {
+        fail(
+            self.peek().span,
+            "`survives` is not built here: the `G survives UNIT, ...;` sentence goes inside a node body (slice L12 reads it) and `survives UNIT, ...;` inside a goal variant, `NAME { survives f.a; }` (language-v2.md 8) [not-built]",
+        )
+    }
+
     /// `except via SEL` after `never N uses A` (cursor on `except`).
     pub(super) fn never_except(&mut self, from: usize) -> PResult<ClauseKind> {
         self.bump();

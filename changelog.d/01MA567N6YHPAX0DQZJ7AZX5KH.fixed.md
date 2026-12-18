@@ -1,0 +1,1 @@
+grimble: `erases LABEL everywhere within Q;` in a system or scenario body is now refused as MDL000 `not-built` (slice L15) like `survives` and `ships with`, and a `survives` sentence at top level or directly in a goal body is refused with a not-built message naming where it goes instead of a generic parse error.

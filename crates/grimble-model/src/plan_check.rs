@@ -275,6 +275,20 @@ impl<'a> Tables<'a> {
         }
     }
 
+    /// MDL000 `not-built` for every body clause that parsed as an unbuilt production (such as
+    /// `erases` inside a scenario, slice L15); unknown fails closed.
+    // frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
+    fn refuse_unbuilt(&mut self, rec: &Rec, clauses: &[crate::plan::PClause]) {
+        for c in clauses {
+            if let PClauseKind::Common(cl) = &c.kind
+                && let crate::ast::ClauseKind::Unbuilt(u) = &cl.kind
+            {
+                let msg = crate::keywords::not_built_message(&format!("`{}`", u.text), u.slice);
+                self.raise("MDL000", rec, c.span, msg);
+            }
+        }
+    }
+
     fn rec(&self, file: usize, ctx: &[String], name: &str) -> Rec {
         Rec {
             file,
@@ -297,6 +311,7 @@ impl<'a> Tables<'a> {
             PlanItem::System(s) => {
                 let rec = self.rec(file, ctx, &s.name.text);
                 self.systems.insert(rec.full.clone());
+                self.refuse_unbuilt(&rec, &s.clauses);
                 match self.system_decls.get(&rec.full) {
                     Some((first, prev)) if prev.braced && s.braced => {
                         let msg = format!(
@@ -325,6 +340,7 @@ impl<'a> Tables<'a> {
                 });
                 self.actors.insert(rec.full.clone(), (rec.clone(), node));
                 self.kind_check(&rec, &a.kind, &a.clauses);
+                self.refuse_unbuilt(&rec, &a.clauses);
             }
             PlanItem::NeverUses(n) => {
                 let rec = self.rec(file, ctx, &n.actor.dotted());
@@ -352,6 +368,7 @@ impl<'a> Tables<'a> {
                         full: vfull.clone(),
                     };
                     self.reserved(&vrec, &v.name, "goal variant");
+                    self.refuse_unbuilt(&vrec, &v.clauses);
                     for r in &v.requires {
                         self.reqs.push((vrec.clone(), vrec.clone(), r.clone()));
                     }
@@ -371,6 +388,7 @@ impl<'a> Tables<'a> {
                     }
                 }
                 outcomes.dedup();
+                self.refuse_unbuilt(&rec, &s.clauses);
                 if let Some(last) = s.target.segments.last() {
                     let id = crate::ast::Ident {
                         text: last.clone(),
@@ -401,6 +419,11 @@ impl<'a> Tables<'a> {
                         self.reserved(&rec, v, "error variant");
                     }
                 }
+                for m in &sc.members {
+                    if let ScMember::Clause(c) = m {
+                        self.refuse_unbuilt(&rec, std::slice::from_ref(c));
+                    }
+                }
                 self.scenarios.insert(rec.full.clone(), ScRec { rec, sc });
             }
             PlanItem::Impl(i) => {
@@ -408,6 +431,7 @@ impl<'a> Tables<'a> {
                 self.pend(&rec, i.step.span, "impl");
                 self.realization_check(&rec, &i.clauses);
                 self.note_body_sorry(&rec, &i.clauses, "impl");
+                self.refuse_unbuilt(&rec, &i.clauses);
                 self.impls.push((rec, i));
             }
             PlanItem::Page(pg) => {
@@ -416,6 +440,7 @@ impl<'a> Tables<'a> {
                 self.reserved(&rec, &pg.name, "page");
                 self.realization_check(&rec, &pg.clauses);
                 self.note_body_sorry(&rec, &pg.clauses, "page");
+                self.refuse_unbuilt(&rec, &pg.clauses);
             }
         }
     }

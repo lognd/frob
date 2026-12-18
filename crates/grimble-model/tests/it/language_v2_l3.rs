@@ -160,3 +160,35 @@ fn hop_via_is_read_and_an_unknown_flow_is_mdl006() {
         "{found:?}"
     );
 }
+
+// frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
+// frob:tests crates/grimble-model/src/plan_check.rs::refuse_unbuilt
+#[test]
+fn erases_in_a_scenario_is_refused_as_not_built() {
+    let src = format!(
+        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  scenario sc satisfies u.buy {{\n    erases pii everywhere within 30d;\n    u.go -> end ok;\n  }}\n}}\n"
+    );
+    let msg = refusals(&src);
+    assert!(
+        msg.contains("erases pii everywhere within 30d")
+            && msg.contains("not-built")
+            && msg.contains("L15"),
+        "{msg}"
+    );
+}
+
+// frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
+// frob:tests crates/grimble-model/src/parse/unbuilt.rs::misplaced_survives
+#[test]
+fn survives_outside_a_node_or_variant_is_a_not_built_refusal() {
+    let top = format!("{HEAD}node b : trusted {{\n  owns \"lib/**\";\n}}\ng survives b;\n");
+    let goal = format!("{HEAD}system s {{\n  goal g {{\n    survives f.a;\n    v;\n  }}\n}}\n");
+    for src in [top, goal] {
+        let parsed = parse_file("design/model.grmb", src.as_bytes());
+        let msg = format!("{:?}", parsed.diags);
+        assert!(
+            parsed.is_damaged() && msg.contains("not-built") && !msg.contains("expected an item"),
+            "{msg}"
+        );
+    }
+}
