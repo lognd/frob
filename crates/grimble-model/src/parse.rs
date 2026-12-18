@@ -1573,14 +1573,18 @@ impl Parser<'_> {
                 self.expect_kw("uses")?;
                 let atom = self.atom()?;
                 let GrantArgs { args, slots } = self.grant_args()?;
-                if self.at_kw("except") {
-                    return self.never_except(from);
-                }
+                // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+                let except_via = if self.at_kw("except") {
+                    Some(self.never_except()?)
+                } else {
+                    None
+                };
                 ClauseKind::What(ClaimWhat::Never {
                     subject,
                     atom,
                     args,
                     slots,
+                    except_via,
                 })
             }
             "bound" => {

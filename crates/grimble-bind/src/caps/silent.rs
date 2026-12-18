@@ -274,6 +274,7 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{name} (callback bound of {})", site.function),
                         certain: true,
                         arg: None,
+                        origin: None,
                     },
                 );
             }
@@ -306,6 +307,7 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
                 callee: format!("{name} (function value)"),
                 certain: false,
                 arg: None,
+                origin: None,
             },
         );
     }
@@ -456,7 +458,7 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
                         atoms.join(", ")
                     ),
                     certain: true,
-                    arg: None,
+                    arg: None, origin: None,
                 });
             }
         }

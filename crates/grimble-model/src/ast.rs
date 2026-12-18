@@ -382,6 +382,10 @@ pub enum ClaimWhat {
         args: Vec<Spanned<String>>,
         /// Named slots as written; empty for positional strings.
         slots: Vec<GrantSlot>,
+        /// `except via SEL`: uses written inside the selected symbols are the allowed route, and
+        /// every other use refutes the claim (language-v2.md 3.3, slice L6).
+        // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+        except_via: Option<Sel>,
     },
     /// `assumed "STATEMENT" [on NODE] because= owner= until=;`: an owner assumes a sentence the kernel cannot decide (debt-forms.md 4.2).
     Assumed {

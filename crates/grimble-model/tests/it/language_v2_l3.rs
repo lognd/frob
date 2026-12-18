@@ -41,7 +41,6 @@ fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),
         ("may fs.write via \"src/a.rs::f\";", "L10"),
-        ("never a uses fs.write except via \"src/a.rs::f\";", "L6"),
         ("g survives all but b;", "L12"),
         ("g survives b, a;", "L12"),
     ];

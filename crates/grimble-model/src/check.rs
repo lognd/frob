@@ -2646,7 +2646,11 @@ impl<'a> Checker<'a> {
                 );
                 self.claim_verdict(rec, a.span, &v, anchor);
             }
-            ClaimWhat::Never { subject, .. } => {
+            ClaimWhat::Never {
+                subject,
+                except_via,
+                ..
+            } => {
                 self.resolve_kind(
                     (rec.file, &rec.ctx),
                     subject,
@@ -2654,6 +2658,9 @@ impl<'a> Checker<'a> {
                     "MDL006",
                     anchor,
                 );
+                if let Some(s) = except_via {
+                    self.selector(rec, s, anchor);
+                }
             }
             ClaimWhat::Assumed {
                 statement,

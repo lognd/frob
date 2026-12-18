@@ -19,6 +19,8 @@ pub mod cap009;
 pub mod claim004;
 /// Rule `CLAIM005`.
 pub mod claim005;
+/// Rule `CLAIM006`.
+pub mod claim006;
 /// Rule `FLOW006`.
 pub mod flow006;
 /// Rule `FLOW007`.
@@ -98,6 +100,7 @@ gob_rules::rule_set! {
     cap009 Cap009 Repo,
     claim004 Claim004 Repo,
     claim005 Claim005 Repo,
+    claim006 Claim006 Repo,
     flow006 Flow006 Repo,
     flow007 Flow007 Repo,
     flow008 Flow008 Repo,

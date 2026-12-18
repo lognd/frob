@@ -219,6 +219,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     flow007(cx, &table, out);
     crate::seam::evaluate(cx, &table, out);
     crate::budget::evaluate(cx, &table, out);
+    crate::dep_claims::evaluate(cx, &table, out);
 }
 
 /// FLOW006 over every flow between two nodes that own code.

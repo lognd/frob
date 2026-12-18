@@ -466,9 +466,17 @@ pub fn clause_text(k: &ClauseKind) -> String {
             atom,
             args,
             slots,
+            except_via,
         }) => {
             let args = grant_args_text(args, slots);
-            format!("never {} uses {}{args}", subject.written(), atom_text(atom))
+            let via = except_via
+                .as_ref()
+                .map_or_else(String::new, |s| format!(" except via {}", selector_text(s)));
+            format!(
+                "never {} uses {}{args}{via}",
+                subject.written(),
+                atom_text(atom)
+            )
         }
         ClauseKind::What(ClaimWhat::Assumed {
             name,

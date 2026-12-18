@@ -14,6 +14,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "CAP009",
     "CLAIM004",
     "CLAIM005",
+    "CLAIM006",
     "MDL000",
     "MDL011",
     "CLAIM001",

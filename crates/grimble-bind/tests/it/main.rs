@@ -37,6 +37,7 @@ mod caps_transitive;
 mod caps_unbounded_effect;
 mod caps_write_macro;
 mod channels;
+mod claim_carve;
 mod claim_never;
 mod corpus;
 mod crlf_spans;

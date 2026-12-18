@@ -489,6 +489,19 @@ pub struct CountBound {
     pub limit: Option<u64>,
 }
 
+/// A dependency claim `never A depends on B` or `A depends on B only via C, D` (language-v2 L6, premise `E1`).
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+#[derive(Clone, Debug)]
+pub struct DepClaim {
+    /// The anchors of the subject and the object, `None` for an operand that resolves to no node.
+    pub ends: (Option<String>, Option<String>),
+    /// The mediator anchors of `only via`; empty for `never ... depends on`. A mediator that
+    /// resolves to no node is `None`, and the claim stays Unresolved.
+    pub via: Vec<Option<String>>,
+    /// The sentence as written, for messages.
+    pub text: String,
+}
+
 /// An entity of the model (binding.md 1.1, the set E).
 #[expect(
     clippy::struct_excessive_bools,
@@ -546,6 +559,13 @@ pub struct Entity {
     /// For a claim `bound fan_out|fan_in|writers|units_used TARGET <= N`: the budget (language-v2 L11).
     // frob:ticket 01MA5DR08428SVB225X3K8SCFH
     pub bound: Option<CountBound>,
+    /// For a claim `never A depends on B` or `A depends on B only via C`: the claim, read by premise `E1`.
+    // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+    pub dep: Option<DepClaim>,
+    /// True when the claim sentence is critical by derivation, not by a written `critical;`:
+    /// every `never` sentence and every `only via` (evidence-strength.md 5, cohesion.md R7).
+    // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+    pub derived_critical: bool,
     /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
     // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
     pub surface: Vec<Selector>,
@@ -570,6 +590,12 @@ pub struct NeverClaim {
     pub written: String,
     /// The `(ARGS)` written after the atom; empty claims every use of the atom.
     pub args: Vec<String>,
+    /// `except via SEL`, parsed: a use written inside the selected symbols is the allowed route.
+    /// A selector that does not parse carves nothing out (unknown fails closed).
+    // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+    pub except_via: Option<Selector>,
+    /// True when `except via` is written, whether or not its selector parsed.
+    pub carved: bool,
 }
 
 /// The contract a flow names and what its `versioning` clause allows skew to be.
@@ -1010,6 +1036,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 never: None,
                 noflow: None,
                 bound: None,
+                dep: None,
+                derived_critical: false,
                 surface: Vec::new(),
                 only: Vec::new(),
                 seam_text: SeamText::default(),
@@ -1028,6 +1056,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 subject,
                 atom,
                 args,
+                except_via,
                 ..
             }) = &c.kind
                 && let Some(node) = node_anchor(&rec.ctx, subject)
@@ -1038,7 +1067,51 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                     atom: canonical_atom(&atom.name),
                     written: atom.name.clone(),
                     args: args.iter().map(|a| a.value.clone()).collect(),
+                    except_via: except_via
+                        .as_ref()
+                        .and_then(|s| s.parsed.as_ref().ok().cloned()),
+                    carved: except_via.is_some(),
                 });
+            }
+            // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+            if let ClauseKind::What(w) = &c.kind {
+                use grimble_model::ast::ClaimWhat;
+                let anchor = |p: &grimble_model::ast::RefPath| node_anchor(&rec.ctx, p);
+                match w {
+                    ClaimWhat::Depends(a, b) => {
+                        ent.dep = Some(DepClaim {
+                            ends: (anchor(a), anchor(b)),
+                            via: Vec::new(),
+                            text: format!("never {} depends on {}", a.written(), b.written()),
+                        });
+                    }
+                    ClaimWhat::DependsVia(a, b, via) => {
+                        ent.dep = Some(DepClaim {
+                            ends: (anchor(a), anchor(b)),
+                            via: via.iter().map(anchor).collect(),
+                            text: format!(
+                                "{} depends on {} only via {}",
+                                a.written(),
+                                b.written(),
+                                via.iter()
+                                    .map(grimble_model::ast::RefPath::written)
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            ),
+                        });
+                    }
+                    _ => {}
+                }
+                if matches!(
+                    w,
+                    ClaimWhat::Never { .. }
+                        | ClaimWhat::Noflow(..)
+                        | ClaimWhat::Depends(..)
+                        | ClaimWhat::DependsVia(..)
+                ) {
+                    ent.derived_critical = true;
+                    ent.critical = true;
+                }
             }
             if let ClauseKind::What(grimble_model::ast::ClaimWhat::Noflow(a, b)) = &c.kind
                 && let (Some(a), Some(b)) = (node_anchor(&rec.ctx, a), node_anchor(&rec.ctx, b))

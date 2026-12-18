@@ -37,6 +37,7 @@ pub mod behaviour;
 pub mod budget;
 pub mod caps;
 pub mod code;
+pub mod dep_claims;
 pub mod directives;
 pub mod drift;
 pub mod edges;
@@ -211,6 +212,7 @@ fn inapplicable_verdicts(
         ("CAP006", caps::cap006_inapplicable(model)),
         ("CLAIM004", caps::claim004_inapplicable(model)),
         ("CLAIM005", caps::taint::claim005_inapplicable(model)),
+        ("CLAIM006", caps::claim006_inapplicable(model)),
         ("CAP007", caps::cap007_inapplicable(model)),
         ("CAP009", caps::cap009_inapplicable(model)),
     ];

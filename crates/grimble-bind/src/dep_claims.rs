@@ -1,0 +1,103 @@
+//! Premise `E1` (edge-closed) of the dependency claims `never A depends on B` and
+//! `A depends on B only via C, D` (flows-v2.md 5.3, language-v2.md 3.4, slice L6).
+//!
+//! The model checker judges these claims on the declared flows only. A claim that holds there is not
+//! known to hold while the code of a node it reads has an edge the model cannot place (a May edge, a
+//! gap, a May-owned end) or a file no adapter reads: that edge could be the path. So the claim is
+//! CLAIM003, Unresolved and required, never a pass. A node reads as "in the read part of the graph"
+//! when the declared dependency graph reaches it from the subject without entering a mediator.
+//!
+//! Not built: the `proven` shortcut (with `E1` the claim owes no class C evidence). The P1 and P2
+//! premises of the certificate have no fact kind here, so a claim that holds on `E1` still owes its
+//! evidence as before.
+
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use grimble_model::ast::EntityKind;
+
+use crate::crossing::{CrossingTable, has_blind_file};
+use crate::eval::{Cx, Output};
+use crate::model::{DepClaim, Entity};
+use crate::types::Reason;
+
+/// The nodes `from` reaches on the declared dependency graph without entering one of `avoid`, itself included.
+fn read_part(
+    edges: &BTreeMap<&str, Vec<&str>>,
+    from: &str,
+    avoid: &BTreeSet<&str>,
+) -> BTreeSet<String> {
+    let mut seen: BTreeSet<String> = BTreeSet::from([from.to_owned()]);
+    let mut queue = VecDeque::from([from]);
+    while let Some(n) = queue.pop_front() {
+        for next in edges.get(n).into_iter().flatten() {
+            if !avoid.contains(next) && seen.insert((*next).to_owned()) {
+                queue.push_back(next);
+            }
+        }
+    }
+    seen
+}
+
+/// Judge `E1` for every dependency claim of the model.
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
+    let mut edges: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for f in cx
+        .model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Flow)
+    {
+        if let Some((Some(a), Some(b))) = &f.ends {
+            edges.entry(a.as_str()).or_default().push(b.as_str());
+        }
+    }
+    let claims: Vec<(&Entity, &DepClaim)> = cx
+        .model
+        .entities
+        .values()
+        .filter_map(|e| e.dep.as_ref().map(|d| (e, d)))
+        .collect();
+    out.count("CLAIM003", claims.len());
+    for (claim, dep) in claims {
+        let (Some(a), Some(b)) = (dep.ends.0.as_deref(), dep.ends.1.as_deref()) else {
+            continue;
+        };
+        // an operand that resolves to no node is already Unresolved in the model checker
+        let Some(via): Option<Vec<&str>> = dep.via.iter().map(|m| m.as_deref()).collect() else {
+            continue;
+        };
+        let avoid: BTreeSet<&str> = via.into_iter().collect();
+        let read = read_part(&edges, a, &avoid);
+        if read.contains(b) {
+            // refuted on the declared graph already: a possible edge adds nothing
+            continue;
+        }
+        let hidden: Vec<&str> = read
+            .iter()
+            .map(String::as_str)
+            .filter(|n| table.may_hide_from(n) || has_blind_file(cx, n))
+            .collect();
+        if hidden.is_empty() {
+            continue;
+        }
+        let names = hidden
+            .iter()
+            .map(|n| n.split_once('/').map_or(*n, |(_, n)| n))
+            .collect::<Vec<_>>()
+            .join(", ");
+        tracing::info!(claim = %claim.anchor, hidden = %names, "dependency claim not edge-closed");
+        out.unresolved_required(
+            "CLAIM003",
+            Reason::UnresolvedEdge,
+            &format!(
+                "`{}`: no declared dependency path breaks it, but an edge or a file of {names} cannot be placed and could be one (premise E1, edge-closed, does not hold), so the claim is not known to hold",
+                dep.text
+            ),
+            &format!("{}|e1", claim.anchor),
+            Some((claim.file.as_str(), (claim.span.start, claim.span.end))),
+        );
+    }
+}

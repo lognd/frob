@@ -7,7 +7,7 @@
 // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
 
 use super::{PResult, Parser, fail};
-use crate::ast::{ClaimWhat, ClauseKind, KeyVal, Unbuilt};
+use crate::ast::{ClaimWhat, ClauseKind, KeyVal, Sel, Unbuilt};
 use crate::lex::{Punct, Tok};
 
 impl Parser<'_> {
@@ -236,12 +236,12 @@ impl Parser<'_> {
         )
     }
 
-    /// `except via SEL` after `never N uses A` (cursor on `except`).
-    pub(super) fn never_except(&mut self, from: usize) -> PResult<ClauseKind> {
+    /// `except via SEL` after `never N uses A` (cursor on `except`); the one carve-out a claim has.
+    // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+    pub(super) fn never_except(&mut self) -> PResult<Sel> {
         self.bump();
         self.expect_kw("via")?;
-        self.selector_to(true)?;
-        Ok(self.unbuilt(from, "never uses except via", "L6"))
+        self.selector_to(true)
     }
 
     /// `for outage|sends|returns [keys]` after a `verified_by` selector (cursor on `for`).

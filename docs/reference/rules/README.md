@@ -102,6 +102,7 @@
 | [CLAIM003](CLAIM003.md) | claim-unresolved | error | manual | P+ | false | A claim cannot be evaluated on this model, so it has no verdict. |
 | [CLAIM004](CLAIM004.md) | claim-never-refuted | error | manual | P+ | false | A `never NODE uses ATOM` claim is refuted by code the node owns. |
 | [CLAIM005](CLAIM005.md) | taint-secret-env | error | manual | P+ | false | A secret environment variable reaches a print, log or HTTP sink without a declassify symbol. |
+| [CLAIM006](CLAIM006.md) | claim-carve-unused | error | manual | P- | false | The `except via` of a `never NODE uses ATOM` claim that no use needs. |
 
 ## COH
 

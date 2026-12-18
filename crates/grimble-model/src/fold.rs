@@ -1014,6 +1014,7 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             subject,
             atom,
             args,
+            except_via,
             ..
         } => {
             let mut operands = vec![
@@ -1021,6 +1022,8 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
                 reference(&atom.written(), atom.span),
             ];
             operands.extend(args.iter().map(|a| lit("string", &a.value, a.span)));
+            // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+            operands.extend(except_via.iter().map(select_t));
             apply("never", sp, operands)
         }
         ClaimWhat::Assumed {

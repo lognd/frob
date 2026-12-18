@@ -486,3 +486,19 @@ fn a_target_the_metric_cannot_count_is_unresolved_never_ok() {
     let on_node = claim_findings(WRITERS, "claim k {\n  bound units_used a <= 1;\n}\n");
     assert!(on_node.iter().any(|f| f.0 == "CLAIM003"), "{on_node:?}");
 }
+
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+// frob:tests crates/grimble-model/src/fmt.rs::format_file
+#[test]
+fn never_uses_except_via_parses_prints_and_checks() {
+    let text = "claim k {\n  never a uses net.connect except via \"src/a.rs::f\";\n}\n";
+    assert!(claim_findings(FLOWS, text).is_empty());
+    let src = format!("{NODES}{text}");
+    let parsed = grimble_model::parse::parse_file("design/model.grmb", src.as_bytes());
+    let printed = grimble_model::fmt::format_file(&parsed).unwrap();
+    assert!(
+        printed.contains("never a uses net.connect except via \"src/a.rs::f\";"),
+        "{printed}"
+    );
+}

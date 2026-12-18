@@ -198,6 +198,10 @@ struct Use {
     /// The statically known argument the call passes (see `attach_args`); `None` when it does not
     /// fold, which an argument-scoped grant can never clear.
     arg: Option<String>,
+    /// For a use carried across a call: the file and unit of the code that does the effect (the
+    /// callee side), which `except via` judges. `None` on a direct use, whose own site is it.
+    // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+    origin: Option<(String, Vec<String>)>,
 }
 
 impl Use {
@@ -275,6 +279,16 @@ pub fn claim004_inapplicable(model: &crate::model::Model) -> Option<&'static str
         .values()
         .any(|e| e.kind == EntityKind::Claim && e.never.is_some());
     (!any).then_some("no `never NODE uses ATOM` claim is declared")
+}
+
+/// Why CLAIM006 has nothing to judge: no `never NODE uses ATOM except via SEL` claim is declared.
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+pub fn claim006_inapplicable(model: &crate::model::Model) -> Option<&'static str> {
+    let any = model
+        .entities
+        .values()
+        .any(|e| e.never.as_ref().is_some_and(|n| n.carved));
+    (!any).then_some("no `never NODE uses ATOM except via SEL` claim is declared")
 }
 
 fn callee_of(text: &str) -> &str {
@@ -1239,6 +1253,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: shown_callee(&pu, &callee),
                             certain,
                             arg: None,
+                            origin: None,
                         },
                     );
                 }
@@ -1336,6 +1351,7 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{kind:?}").to_lowercase(),
                         certain: true,
                         arg: None,
+                        origin: None,
                     },
                 );
             }
@@ -1413,6 +1429,7 @@ fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
                     callee: "unsafe".to_owned(),
                     certain: true,
                     arg: None,
+                    origin: None,
                 },
             );
         }
@@ -1878,6 +1895,7 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: callee.clone(),
                             certain,
                             arg: None,
+                            origin: None,
                         },
                     );
                 }
@@ -1946,6 +1964,7 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{}.{}", call.recv, call.method),
                         certain,
                         arg: None,
+                        origin: None,
                     };
                     if !seen.insert(db::seen_key(&base)) {
                         continue;
@@ -2125,6 +2144,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
                 callee: callee.to_owned(),
                 certain,
                 arg: None,
+                origin: None,
             };
             route(&mut uses, &owner, u);
         }
@@ -2345,6 +2365,11 @@ fn propagate_cross_node(cx: &Cx<'_>, uses: &mut Uses) {
                 }
                 let mut moved = u.clone();
                 moved.callee = format!("{} -> {}", edge.text, u.site());
+                moved.origin = Some(
+                    u.origin
+                        .clone()
+                        .unwrap_or_else(|| (u.file.clone(), u.qual.clone())),
+                );
                 moved.file.clone_from(file);
                 moved.unit.clone_from(&edge.unit);
                 moved.qual.clone_from(&edge.from);
@@ -2618,6 +2643,17 @@ fn callee_unit_text(cx: &Cx<'_>, file: &str, segs: &[String]) -> String {
         }
     }
     gob_symbols::Symref::file(file).to_string()
+}
+
+/// True when the effect of `u` is written inside `sel`: the callee side of a carried use (the code
+/// that does the effect), else the unit the use sits in. A use whose path passes through `sel` but
+/// whose effect is written outside it is not selected (unknown fails closed).
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+fn carved_by(sel: &gob_walk::Selector, u: &Use) -> bool {
+    match &u.origin {
+        Some((file, qual)) => selects_unit_or_enclosing(sel, file, qual),
+        None => selects_use(sel, u),
+    }
 }
 
 /// True when `sel` covers the unit a use sits in, or an enclosing symbol of it.
@@ -5339,6 +5375,16 @@ fn never_arg(packs: &BTreeMap<String, PackPin>, args: &[String], u: &Use) -> Jud
     out
 }
 
+/// Count the claims with a carve-out as the subjects of CLAIM006.
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+fn count_carved(claims: &[&crate::model::Entity], out: &mut Output) {
+    let carved = claims
+        .iter()
+        .filter(|e| e.never.as_ref().is_some_and(|n| n.carved))
+        .count();
+    out.count("CLAIM006", carved);
+}
+
 /// CLAIM004: `claim never NODE uses ATOM` is refuted by an observed use, direct or carried through
 /// callees (the carried use names the call path in its callee). A certain Must-owned use is an
 /// Error; a May-owned or receiver-unresolved use is Unresolved, since absence is not shown.
@@ -5353,11 +5399,14 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
         .filter(|e| e.kind == EntityKind::Claim && e.never.is_some())
         .collect();
     out.count("CLAIM004", claims.len());
+    count_carved(&claims, out);
     // The snapshot's completeness facts are the same for every claim: build them at most once.
     let mut scope: Option<grimble_model::completeness::ScopeFacts> = None;
     for e in claims {
         let Some(nv) = &e.never else { continue };
         let mut hit_any = false;
+        // the uses the `except via` carve-out excuses, split by whether the carve-out surely needs them
+        let (mut needed, mut maybe_needed) = (false, false);
         for (set, must) in [(&uses.lo, true), (&uses.hi, false)] {
             let Some(found) = set.get(&nv.node) else {
                 continue;
@@ -5365,7 +5414,20 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             let mut hits: Vec<&Use> = Vec::new();
             let mut matched = false;
             for u in found.iter().filter(|u| atom_within(&u.atom, &nv.atom)) {
-                match never_arg(cx.packs, &nv.args, u) {
+                let judged = never_arg(cx.packs, &nv.args, u);
+                if judged != Judgement::NoMatch
+                    && nv.except_via.as_ref().is_some_and(|s| carved_by(s, u))
+                {
+                    // allowed route: never a hit, and the carve-out is needed only by a certain,
+                    // surely matching use from Must-owned code
+                    if must && u.certain && judged == Judgement::Match {
+                        needed = true;
+                    } else {
+                        maybe_needed = true;
+                    }
+                    continue;
+                }
+                match judged {
                     Judgement::NoMatch => {}
                     Judgement::Match => {
                         matched |= u.certain;
@@ -5386,8 +5448,13 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                 .map(|u| u.site())
                 .collect::<Vec<_>>()
                 .join("; ");
+            let route = if nv.carved {
+                " outside its `except via` route"
+            } else {
+                ""
+            };
             let what = format!(
-                "`{}` is claimed to never use `{}`, but owned code does: {list}",
+                "`{}` is claimed to never use `{}`{route}, but owned code does: {list}",
                 nv.node, nv.written
             );
             tracing::info!(claim = %e.anchor, node = %nv.node, certain, hits = hits.len(), "never claim refuted");
@@ -5419,6 +5486,9 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                 );
             }
         }
+        if nv.carved && nv.except_via.is_some() && !needed {
+            carve_unused(cx, e, nv, maybe_needed, out);
+        }
         if !hit_any {
             // code-proofs.md section 6: silence is not a proof. The certificate stays open until
             // the slices compute its premises, so the claim owes its evidence as class C.
@@ -5429,6 +5499,46 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             tracing::info!(claim = %e.anchor, node = %nv.node, "{}", cert.observation_note("use"));
             out.never_certs.push((nv.node.clone(), cert));
         }
+    }
+}
+
+/// CLAIM006 (X4 `carve-unused`): the `except via` of `never NODE uses ATOM ...` that no use needs.
+/// Unresolved, never a pass, when a use that could need it is undecided (a May use, an argument that
+/// does not fold) or the node owns a file no adapter reads.
+// frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
+fn carve_unused(
+    cx: &Cx<'_>,
+    e: &crate::model::Entity,
+    nv: &crate::model::NeverClaim,
+    maybe_needed: bool,
+    out: &mut Output,
+) {
+    let what = format!(
+        "`never {} uses {} except via ...`: {}",
+        nv.node,
+        nv.written,
+        if maybe_needed {
+            "a use inside the carve-out is not known to be certain, so the carve-out is not known to be unneeded"
+        } else if crate::crossing::has_blind_file(cx, &nv.node) {
+            "the node owns a file no adapter reads, which could use the atom inside the carve-out, so the carve-out is not known to be unneeded"
+        } else {
+            "no use of the atom sits inside the carve-out; drop `except via` (the claim then says what it means), or point it at the symbols that do the work"
+        }
+    );
+    let anchor = format!("{}/never/carve", e.anchor);
+    tracing::info!(claim = %e.anchor, node = %nv.node, maybe_needed, "never claim carve-out unused");
+    if maybe_needed || crate::crossing::has_blind_file(cx, &nv.node) {
+        emit_unresolved(
+            out,
+            cx.unowned_unknown_gates(),
+            "CLAIM006",
+            Reason::UnresolvedEdge,
+            &what,
+            &anchor,
+            None,
+        );
+    } else {
+        out.fire("CLAIM006", Severity::Error, what, &anchor, None);
     }
 }
 
@@ -6706,6 +6816,7 @@ mod list_tests {
             callee: "get".to_owned(),
             certain: true,
             arg: None,
+            origin: None,
         }
     }
 
