@@ -1,0 +1,12 @@
+kind = "create"
+title = "Clear SYS013 gob-term ownership and FLOW006 gob-dev product edges"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["grimble check --only SYS and --only FLOW report no SYS013 for presenter.rs/render.rs and no FLOW006 for gob_tools_on_crunk/gob_tools_on_grimble"]
+body = "Standalone: model ownership and import form fix"
+at = "2026-12-18T11:49:36Z"
+actor = "lognd"
+rev = 1
