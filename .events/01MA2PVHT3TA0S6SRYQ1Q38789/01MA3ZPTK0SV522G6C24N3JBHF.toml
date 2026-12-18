@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The shared-verb macro serves explain, doctor, status, config and rule in each product; compile, rule show and crunk fix are removed", "rule list and rule words exist and the generated reference matches"]
+new = ["rule list and rule words exist and the generated reference matches", "explain, doctor, status and the rule verbs agree across the products that register them (rule check, rule words in frob and grimble, rule list in crunk); compile, rule show and crunk fix are removed (amended: shipped commit 1640e5f402 delivered this through shared gob-cli helpers (rule_pages, flag_docs), not one macro)"]
+moved = [0, 1]
+at = "2026-12-18T07:08:50Z"
+actor = "lognd"
+rev = 1
