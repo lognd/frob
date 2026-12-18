@@ -1,0 +1,12 @@
+kind = "create"
+title = "Split six COH001 jobs in gob-symbols and cover gob-dev pages::report"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["No COH001 finding in gob-symbols; pages::report is reached by a test"]
+body = "Standalone: repo-wide frob check findings on dev-next"
+at = "2026-12-18T11:34:13Z"
+actor = "lognd"
+rev = 1
