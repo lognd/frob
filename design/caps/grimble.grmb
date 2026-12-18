@@ -42,6 +42,7 @@ extend node grimble {
   may stdio.write at "crates/grimble/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // thread
   may thread at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:171), whose tool start spawns a thread (gob-check tools.rs:1386) and whose runner drains child output on one; grimble-check starts no thread itself";
+  may thread at "crates/grimble/src/agent_review.rs::git_out" because="`grimble approve grants --reviewer-agent` runs git through the gob-exec runner (agent_review.rs:178), which drains the child's output on a reader thread (runner.rs:577); git_out starts no thread itself";
   may thread at "crates/grimble/src/explain_cmd.rs" because="reached through gob_cli::explain (explain_cmd.rs:224), which pages through the gob-exec runner (runner.rs:577); no thread of its own";
   use test_scaffolding;
 }

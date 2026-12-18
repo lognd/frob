@@ -19,6 +19,9 @@ policy test_scaffolding {
       "crates/gob-testsupport/**" because="tests build a throwaway repository in a temp dir and write fixture files into it";
   may process.spawn at "crates/*/src/**::tests.**" | "crates/*/{tests,benches,examples}/**" |
       "crates/gob-testsupport/**" because="tests run git and the built binary against the fixture repository";
+  may rng at "crates/*/src/**::tests.**" | "crates/*/{tests,benches,examples}/**" |
+      "crates/gob-testsupport/**" because="tests mint ticket ids (a ULID reads the clock and a random source) and run property tests, whose runner seeds itself from the OS, so a failing case is reproducible only through its printed seed";
+  may stdio.write at "crates/*/benches/**" because="criterion_main expands to the bench harness entry point, which prints the timing report on stdout";
   may thread at "crates/*/src/**::tests.**" | "crates/*/{tests,benches,examples}/**" |
       "crates/gob-testsupport/**" because="tests start local listener and race threads, and run spawned processes whose output the gob-exec runner drains on a thread";
 }

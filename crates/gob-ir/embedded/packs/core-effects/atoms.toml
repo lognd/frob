@@ -209,7 +209,7 @@ arg_kind = "binary"
 
 [[atom]]
 name = "process.spawn"
-doc = "starts another program or a shell command"
+doc = "starts another program or a shell command, or signals one"
 arg_kind = "binary"
 parent = "process"
 aliases = ["exec"]
@@ -373,6 +373,7 @@ names = [
     "std::path::PathBuf.metadata", "std::path::PathBuf.symlink_metadata",
     "std::path::PathBuf.canonicalize", "std::path::PathBuf.read_link",
     "std::path::PathBuf.try_exists",
+    "which::which", "which::which_in", "which::which_all", "which::which_global", "which::which_re", "walkdir::WalkDir::new", "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "nix::sys::statvfs::statvfs", "gix::discover", "gix::open", "jiff::tz::TimeZone::system", "zip::ZipArchive.extract", "cosmic_text::FontSystem::new", "cosmic_text::fontdb::Database::load_system_fonts", "parley::fontique::Collection::new", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
 ]
 
 [[vocab]]
@@ -384,6 +385,7 @@ names = [
     "fs::remove_dir_all", "fs::rename", "fs::set_permissions", "fs::hard_link", "fs::symlink",
     "fs::symlink_file", "fs::symlink_dir", "fs::soft_link", "tempfile::tempfile",
     "tempfile::tempdir", "NamedTempFile::new", "TempDir::new",
+    "rusqlite::Connection::open", "rusqlite::Connection::open_with_flags", "gix::init", "zip::ZipArchive.extract", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
 ]
 
 [[vocab]]
@@ -392,6 +394,7 @@ class = "env.read"
 names = [
     "env::var", "env::var_os", "env::vars", "env::vars_os", "env::current_dir",
     "env::current_exe",
+    "which::which", "which::which_all", "which::which_global", "which::which_re", "jiff::tz::TimeZone::system", "clap::Command.get_matches", "clap::Parser::parse", "clap::Parser::parse_from", "tracing_subscriber::EnvFilter::from_default_env", "tracing_subscriber::EnvFilter::from_env", "tracing_subscriber::EnvFilter::try_from_default_env", "tracing_subscriber::EnvFilter::try_from_env", "assert_cmd::cargo::cargo_bin", "assert_cmd::Command::cargo_bin", "insta::assert_snapshot", "insta::assert_debug_snapshot", "insta::assert_json_snapshot", "insta::assert_yaml_snapshot", "insta::assert_toml_snapshot", "trybuild::TestCases::new", "criterion::criterion_main", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::new_with_rng", "proptest::test_runner::TestRunner::default",
 ]
 
 [[vocab]]
@@ -421,6 +424,7 @@ lang = "rust"
 class = "clock"
 names = [
     "SystemTime::now", "Instant::now", "thread::sleep", "time::sleep", "Utc::now", "Local::now",
+    "jiff::Timestamp::now", "jiff::Zoned::now", "jiff::tz::TimeZone::system", "ulid::Ulid::generate", "ulid::Ulid::new", "ulid::Generator.generate", "gix::date::Time::now_utc", "criterion::Criterion::default", "criterion::criterion_main",
 ]
 
 [[vocab]]
@@ -438,6 +442,7 @@ class = "rng"
 names = [
     "rand::random", "rand::thread_rng", "rand::rng", "getrandom::getrandom", "Uuid::new_v4",
     "RandomState::new",
+    "ulid::Ulid::generate", "ulid::Ulid::new", "ulid::Generator.generate", "proptest::test_runner::TestRunner::new", "proptest::test_runner::TestRunner::default",
 ]
 
 [[vocab]]
@@ -466,6 +471,7 @@ lang = "rust"
 class = "stdio.write"
 names = [
     "io::stdout", "io::stderr", "println!", "print!", "eprintln!", "eprint!", "dbg!",
+    "tracing_subscriber::fmt", "tracing_subscriber::fmt::init", "clap::Command.get_matches", "clap::Command.get_matches_from", "clap::Parser::parse", "clap::Parser::parse_from", "clap::Error.exit", "criterion::criterion_main",
 ]
 
 [[vocab]]
@@ -480,6 +486,7 @@ lang = "rust"
 class = "exit"
 names = [
     "process::exit", "process::abort",
+    "clap::Command.get_matches", "clap::Command.get_matches_from", "clap::Parser::parse", "clap::Parser::parse_from", "clap::Error.exit",
 ]
 
 [[vocab]]
@@ -495,6 +502,7 @@ class = "process.spawn"
 names = [
     "Command::new", "unistd::execv", "unistd::execve", "unistd::execvp", "unistd::execvpe",
     "unistd::fexecve",
+    "nix::sys::signal::kill", "nix::sys::signal::killpg", "assert_cmd::Command::cargo_bin", "assert_cmd::Command::new", "assert_cmd::cargo::cargo_bin", "trybuild::TestCases::new", "gungraun::main",
 ]
 
 [[vocab]]
@@ -868,3 +876,13 @@ reason = "an XML reader and writer over in-memory text or a reader or writer the
 lang = "rust"
 crate = "inventory"
 reason = "a registry of values submitted by static initialisers; iterating it reads in-memory statics only"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "tree_sitter"
+reason = "an incremental parser over in-memory source text; the only functions that write (the dot-graph writers) take a file descriptor the caller opened, and no code of this workspace calls them"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "libfuzzer_sys"
+reason = "fuzz_target! expands to the harness entry point that libFuzzer calls with an in-memory byte slice; the harness process, its corpus and its reads are the fuzzer's, not an effect of the call site"

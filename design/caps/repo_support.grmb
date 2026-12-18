@@ -48,4 +48,7 @@ extend node repo_support {
   may stdio.write at "packaging/pypi/render.py" because="prints the rendered project's location";
   may stdio.write at "scripts/claude-hooks/frob-suggest.py" because="prints the nudge the harness shows the agent";
   may stdio.write at "tests/crunk-parity/verify.py" because="prints each corpus violation";
+  may stdio.write at "notes/research/text-shaping-spike/src/main.rs::main" because="the research spike installs a tracing subscriber, which writes to stderr (main.rs:69); it prints its timings the same way";
+  may clock at "fuzz/fuzz_targets/ledger.rs" because="the fuzz target mints a ticket id, and a ULID reads the wall clock (ledger.rs, via frob-ledger id.rs:144)";
+  may rng at "fuzz/fuzz_targets/ledger.rs" because="the fuzz target mints a ticket id, and a ULID draws random bits (ledger.rs, via frob-ledger id.rs:144)";
 }

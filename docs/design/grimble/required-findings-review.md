@@ -16,7 +16,60 @@ Mechanism: `[[pure_dependency]]` rows (`lang`, `crate`, `reason`) in `packs/core
 | same | `anstyle`, `taffy` pure | style values and a layout solver over in-memory trees; `taffy` built with default features off |
 | same | `jsonschema` pure | `default-features = false` in the workspace removes the file and network reference resolvers |
 
-Deliberately not listed (real effects): `jiff` (clock), `ulid` (clock and rng), `clap` (argv, env), `which` (PATH, fs), `walkdir` (fs), `nix` (process, signals), `rusqlite` (fs, db), `tracing_subscriber` (stderr), `insta`, `proptest`, `criterion`, `gungraun`, `assert_cmd`, `trybuild`, `gix`, `zip`, `parley`, `cosmic_text`, `tree_sitter` (has dot-graph writers), `libfuzzer_sys`.
+Superseded by section 1b (the real-effect crates below now have honest rows). Formerly not listed: `jiff` (clock), `ulid` (clock and rng), `clap` (argv, env), `which` (PATH, fs), `walkdir` (fs), `nix` (process, signals), `rusqlite` (fs, db), `tracing_subscriber` (stderr), `insta`, `proptest`, `criterion`, `gungraun`, `assert_cmd`, `trybuild`, `gix`, `zip`, `parley`, `cosmic_text`, `tree_sitter` (has dot-graph writers), `libfuzzer_sys`.
+
+## 1b. Effect rows and pure rows (core-effects 1.9.0 to 1.10.0)
+
+Each row names a real API and the atoms it really has; none is a silencing. A call to a vetted crate that is not named is no longer an unvouched dependency, so every name below is a statement a reviewer can check against the crate.
+
+| Crate and name | Atoms added | Why true |
+|---|---|---|
+| `jiff::Timestamp::now`, `Zoned::now` | clock | read the system clock |
+| `jiff::tz::TimeZone::system` | clock, env.read, fs.read | resolves the zone from `TZ`, then `/etc/localtime` or the tz database |
+| `ulid::Ulid::new`, `Ulid::generate`, `Generator.generate` | clock, rng | a ULID is the current millisecond plus random bits |
+| `gix::date::Time::now_utc` | clock | wall clock |
+| `gix::discover`, `gix::open` / `gix::init` | fs.read / fs.write | open or create a repository on disk |
+| `which::which*` | fs.read, env.read | walks `PATH` and stats candidates |
+| `walkdir::WalkDir::new` | fs.read | the walk reads directories |
+| `rusqlite::Connection::open*` | fs.read, fs.write | opens or creates the database file |
+| `nix::sys::statvfs::statvfs` | fs.read | stats a path |
+| `nix::sys::signal::kill`, `killpg` | process.spawn | acts on another process; the atom doc now reads "starts another program or a shell command, or signals one" (a signal is not a spawn, it is the nearest atom; reviewer may prefer a new atom) |
+| `clap::Command.get_matches`, `Parser::parse`, `parse_from`, `Error.exit` | env.read, stdio.write, exit | parse argv and the environment, print help or errors, and exit the process (`get_matches_from` and `parse_from` omit env.read) |
+| `tracing_subscriber::fmt`, `fmt::init` | stdio.write | the default writer is stderr |
+| `tracing_subscriber::EnvFilter::from_env*` | env.read | reads `RUST_LOG` |
+| `assert_cmd::Command::{new,cargo_bin}`, `cargo::cargo_bin` | process.spawn, env.read | runs a binary and locates it through cargo's environment |
+| `insta::assert_*snapshot` | fs.read, fs.write, env.read | reads the snapshot, writes `.snap.new`, reads `INSTA_*` |
+| `trybuild::TestCases::new` | fs.read, fs.write, env.read, process.spawn | compiles and runs fixtures under `target/` |
+| `proptest` `TestRunner::{new,new_with_rng,default}` | rng, fs.read, fs.write, env.read | OS-seeded rng, failure-persistence files, `PROPTEST_*` |
+| `criterion::criterion_main`, `Criterion::default` | clock, env.read, fs.write, stdio.write | times, reads env, writes reports, prints |
+| `gungraun::main` | process.spawn | runs the benchmark under valgrind |
+| `zip::ZipArchive.extract`, `cosmic_text::FontSystem::new`, `fontdb::Database::load_system_fonts`, `parley::fontique::Collection::new` | fs.read (extract also fs.write) | read system fonts, or unpack archives onto disk |
+| `tree_sitter` (pure row) | none | the only writers are the dot-graph functions, which take a caller-opened file descriptor; nothing in the workspace calls them |
+| `libfuzzer_sys` (pure row) | none | `fuzz_target!` expands to the harness entry point and has no effect of its own |
+
+## 1c. New grants
+
+| Finding | Grant | Why true |
+|---|---|---|
+| CAP001 clock, gob_tools | `may clock at crates/gob-dev/src/**` | reached through the gob-exec runner deadline and poll sleep, the gob-git retry sleep and gob-time |
+| CAP001 rng, gob_tools | `may rng at crates/gob-dev/src/{ecosystem/run,profile/fixture}.rs` | git retry jitter (RandomState) via `gob_git::run_git` |
+| CAP001 stdio.write, gob_tools | `may stdio.write at crates/gob-dev/src/main.rs::main` | `gob_log::init` writes to stderr |
+| CAP001 thread, gob_tools | `may thread at crates/gob-dev/src/**` | the gob-exec runner reads child output on a thread |
+| CAP001 stdio.write, gob_tests | `may stdio.write at crates/gob-product/tests/it/{generic_verbs,partial_flags,small_api}.rs` | `run_for_test` prints the envelope |
+| CAP001 thread, grimble | `may thread at crates/grimble/src/agent_review.rs::git_out` | git runs through the gob-exec runner |
+| CAP001 rng and stdio.write in tests (all nodes using the policy) | `test_scaffolding`: `may rng` on tests, benches, examples; `may stdio.write` on benches only | tests mint ULID ticket ids and run proptest; criterion_main prints the report |
+| CAP001 clock, gob | `may clock at crates/gob-git/src/tag.rs::Repo[impl]` | stamps the tagger line with `now_utc` |
+| CAP001 fs.write, gob | `may fs.write at crates/gob-git/src/read.rs::Repo[impl]` | `gix::init` creates a repository |
+| CAP001 env.read, fs.read, gob | `may ... at crates/gob-time/src/wall.rs::local_zone` | jiff resolves the system zone |
+| CAP001 env.read, fs.write, gob | `may ... at crates/gob-plan/src/grl/parse/tests/mod.rs` | insta in a src-tree test |
+| CAP009 x3, crunk | removed three `accept CAP001 for rng` in model.grmb (crunk parity tests) | now covered by the test_scaffolding rng grant; the accepts silence nothing |
+| CAP001 stdio.write, crunk | `may stdio.write at crates/crunk-gallery/tests/it/parity.rs::init_logging` | installs a tracing subscriber |
+| CAP001 clock, rng, repo_support | `fuzz/fuzz_targets/ledger.rs` | mints a ULID ticket id |
+| CAP001 stdio.write, repo_support | `notes/research/text-shaping-spike/src/main.rs::main` | tracing subscriber to stderr |
+
+## 1d. Effect-polymorphism for opaque-value (decision: not sound, nothing implemented)
+
+An opaque call through a function-typed parameter could be attributed to the closures passed in. That is sound only if every value reaching the parameter is a closure literal or fn item whose body is analysed. Values arriving through struct fields, forwarded parameters, return values, fn-pointer tables, trait objects, or callers outside the analysed tree reach the parameter with no creation site. The edge carries no argument facts (`StatusEdge` and `PathUse` hold none), so enumerating call sites needs a new argument-flow fact in gob-symbols. Until then the use stays fail-closed. A negative test therefore has nothing to pin; no code or test was added. Known limitation: `Cli::parse()` through a derive on a repo type (gob-dev main.rs:206, frob-docgen main.rs:37) is not matched by the `clap::Parser::parse` row.
 
 ## 2. Findings still required after this change (before: 42 in the local run, after the listed rows: see report)
 
