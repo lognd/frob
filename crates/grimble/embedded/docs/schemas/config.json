@@ -589,6 +589,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "adoption": {
+      "additionalProperties": false,
+      "description": "The `[adoption]` table of `frob.toml`.",
+      "properties": {
+        "level": {
+          "description": "The highest adoption level this repository holds (0 observe, 1 gate); absent means no ratchet.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "agent": {
       "additionalProperties": false,
       "description": "The agent-neutral manifest `frob agent sync` publishes into each coding agent's home.",

@@ -54,6 +54,12 @@ ticket = "~G6YQBDT"
 
 [[gap]]
 product = "frob"
+rule = "LADDER001"
+kind = "unresolved"
+ticket = "~2VS2NWF"
+
+[[gap]]
+product = "frob"
 rule = "PARSE001"
 kind = "unresolved"
 ticket = "~G6YQBDT"

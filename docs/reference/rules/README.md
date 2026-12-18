@@ -331,6 +331,12 @@
 | [INV001](INV001.md) | invariant-without-anchor | error | manual | P- | false | An invariants document has no `frob:invariant` directive in code. |
 | [INV002](INV002.md) | forbidden-import | error | manual | P+ | false | A file imports something the `[invariants]` table forbids. |
 
+## LADDER
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [LADDER001](LADDER001.md) | adoption-regressed | error | manual | P+ | false | A repository that declared an adoption level and no longer holds it. |
+
 ## LARGE
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

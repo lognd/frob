@@ -41,6 +41,7 @@ mod cov_scope;
 mod filecheck;
 pub mod grl;
 mod host;
+pub mod ladder;
 mod ledger_protection;
 mod memo;
 mod no_detector;
@@ -68,6 +69,7 @@ pub use gob_check::{
     Perf001, PerfTable, Proc001, Proc002, StageTime, Stats, Timing, Tool001, Tool002, ToolParser,
     ToolStage,
 };
+pub use ladder::AdoptionTable;
 pub use ledger_protection::{GithubProbe, branch_verdict};
 pub use memo::FileToolMemo;
 pub use options::CheckOptions;

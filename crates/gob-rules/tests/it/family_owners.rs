@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 /// The one crate that owns each rule family. Adding a family means adding a row here.
 const OWNERS: &[(&str, &str)] = &[
     ("A11Y", "crunk-check"),
+    ("ADOPT", "frob-check"),
     ("AFFECT", "frob-ack"),
     ("AMB", "grimble-model"),
     ("BASE", "gob-rules"),
@@ -51,6 +52,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("I18N", "crunk-rules"),
     ("INV", "frob-obligations"),
     ("LARGE", "grimble-arch"),
+    ("LADDER", "frob-check"),
     ("LAYER", "crunk-rules"),
     ("LAYOUT", "crunk-rules"),
     ("LOG", "grimble-check"),

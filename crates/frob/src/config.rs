@@ -13,7 +13,7 @@ pub use frob_ledger::config::{
 use crate::PRODUCT;
 
 /// `[check]` and `[perf]` are owned by `frob-check`; re-exported for callers of this crate.
-pub use frob_check::{CheckTable, FailOn, PerfTable};
+pub use frob_check::{AdoptionTable, CheckTable, FailOn, PerfTable};
 
 /// Settings of the per-worktree cache.
 #[derive(Debug, Clone, ConfigTable)]
@@ -84,6 +84,9 @@ pub struct FrobConfig {
     pub perf: PerfTable,
     /// `[types]`, owned by `gob-check`.
     pub types: gob_check::TypesTable,
+    // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
+    /// `[adoption]`, owned by `frob-check`: the declared adoption level.
+    pub adoption: AdoptionTable,
     /// `[cache]`.
     pub cache: CacheTable,
     /// `[agent]`.
@@ -144,6 +147,8 @@ impl FrobConfig {
             check: CheckTable::from_document(&doc)?,
             perf: doc.table::<PerfTable>()?.value,
             types: gob_check::TypesTable::from_document(&doc)?,
+            // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
+            adoption: doc.table::<AdoptionTable>()?.value,
             cache: doc.table::<CacheTable>()?.value,
             agent: doc.table::<AgentTable>()?.value,
             git: doc.table::<GitTable>()?.value,

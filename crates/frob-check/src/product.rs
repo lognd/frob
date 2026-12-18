@@ -514,6 +514,12 @@ impl Product for Frob {
                 ledger_rule_metas(),
                 |s: &Snapshot<Self>, _| ledger_findings(&s.inputs),
             ),
+            // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
+            RepoGroup::new("repo:ladder", vec![crate::ladder::Ladder001.meta()], {
+                let base = self.opts.base.clone();
+                move |s: &Snapshot<Self>, files| crate::ladder::findings(s, files, base.as_deref())
+            })
+            .full_only(),
             // frob:ticket 01M5BSTQWD096Z3AKQNNB0YFYT
             RepoGroup::new(
                 "repo:ledger-protection",

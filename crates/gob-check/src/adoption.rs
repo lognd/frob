@@ -138,12 +138,22 @@ impl Facts {
     }
 }
 
+// frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
+/// True when some CI workflow in `workflows` runs `frob check`: the `ci.runs_check` ladder predicate and the absence `ADOPT004` names.
+#[must_use]
+pub fn runs_frob_check(workflows: &[(String, String)]) -> bool {
+    workflows
+        .iter()
+        .any(|(_, text)| text.contains("frob check"))
+}
+
 /// The path and text of every `.yml` or `.yaml` file directly under `.github/workflows`, sorted.
+#[must_use]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the workflow files and frob.toml directly: the gap detectors run beside the walk, not as a rule"
 )]
-fn read_workflows(root: &Path) -> Vec<(String, String)> {
+pub fn read_workflows(root: &Path) -> Vec<(String, String)> {
     let dir = root.join(".github/workflows");
     let Ok(entries) = std::fs::read_dir(&dir) else {
         return Vec::new();
@@ -240,12 +250,7 @@ fn adopt003(facts: &Facts) -> Option<Gap> {
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
 /// `ADOPT004`: CI workflows, and no step that runs `frob check`.
 fn adopt004(facts: &Facts) -> Option<Gap> {
-    if facts.workflows.is_empty()
-        || facts
-            .workflows
-            .iter()
-            .any(|(_, text)| text.contains("frob check"))
-    {
+    if facts.workflows.is_empty() || runs_frob_check(&facts.workflows) {
         return None;
     }
     Some(Gap::new(

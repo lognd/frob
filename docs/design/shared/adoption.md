@@ -160,7 +160,7 @@ Property tests: (a) **heuristic never fails**: for every fixture without `[adopt
 | AD2 | `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro | 5 | AD1 |
 | AD3 | fixture bank and property tests (a) and (b), eleven fixtures | 3 | AD2 |
 | AD4 | footer, `topic` on refusals and `--help` epilogs, CI step summary | 3 | AD2 |
-| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 |
+| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF; `init --level`, levels 2 to 5 and waivers remain) |
 | AD6 | dismissal and waiver rows (`ack adopt:`, `approve adopt:skip:`), `.frob/seen.json` noise state | 3 | AD5, drift-lock DL3, IA reviewer path |
 | AD7 | `init --with` scaffolds, draft model from layout, agent block with digest | 5 | AD2 |
 | AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 |

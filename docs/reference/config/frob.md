@@ -6,6 +6,16 @@
 
 Knobs marked `enforcement` change what the tool enforces. Tables marked materialized must be written out with their defaults in the product config file (`config sync` adds missing knobs; rule CFG001 flags absent ones).
 
+## `[adoption]`
+
+The `[adoption]` table of `frob.toml`.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `level` | `u8` | `` | no | The highest adoption level this repository holds (0 observe, 1 gate); absent means no ratchet. |
+
 ## `[agent]`
 
 The agent-neutral manifest `frob agent sync` publishes into each coding agent's home.
