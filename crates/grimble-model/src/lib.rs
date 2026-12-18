@@ -50,6 +50,7 @@ pub mod plan;
 pub mod plan_check;
 pub mod plan_index;
 pub mod proof;
+pub mod quantity_check;
 pub mod refspec;
 pub mod rules;
 pub mod span;

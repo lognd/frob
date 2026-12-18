@@ -20,6 +20,7 @@ use crate::plan::{
 use crate::span::Span;
 
 mod path;
+mod within;
 pub use path::{PathNode, ScenarioPaths, scenario_paths};
 
 /// Actor kinds that need no pack (grmb-spec 11.3).
@@ -1304,6 +1305,7 @@ pub fn plan_facts(idx: &Index<'_>) -> PlanFacts {
 /// One planning pass: the findings and the per-scenario error facts it computed on the way.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA3FQ1JKD7NAZ1X0RSZS471A
+// frob:ticket 01MA3A28P460EHFAKXK4X6FNTQ
 fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
     let mut t = Tables::default();
     collect_root(&mut t, idx.root);
@@ -1337,6 +1339,7 @@ fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
     t.index_includes();
     ambient_checks(&mut t, idx);
     plan_rules(&mut t, &uses, degraded);
+    within::within_checks(&mut t);
     plan016(&mut t, &uses);
     let repeated = repeated_steps(&t, &uses);
     outcome_maps(&mut t);

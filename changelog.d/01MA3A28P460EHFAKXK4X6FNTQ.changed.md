@@ -1,0 +1,1 @@
+Unit checks now cover `retry .. within` in scenario chains and `on_fault .. within` in system and scenario policies: an unknown unit (UNIT001), a non-duration unit (UNIT002), a bare number (UNIT003) and an overflowing value (UNIT004) are reported once per written window. A `within` is a declared budget and is not added to a `bound latency` sum; only `attr delay` adds up.

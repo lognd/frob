@@ -872,47 +872,8 @@ impl<'a> Checker<'a> {
         what: &str,
         anchor: &str,
     ) {
-        let table = crate::units::builtin();
-        let base = metric.example.as_str();
-        let noun = metric.noun.as_str();
-        let want = table.class(&metric.dim);
-        if q.unit.is_empty() {
-            if metric
-                .accepts
-                .iter()
-                .any(crate::units::Dimension::is_dimensionless)
-            {
-                self.unit_overflow(rec, q, anchor);
-                return;
-            }
-            let msg = format!(
-                "{what} needs a quantity, found bare `{n}`. Write {n} {base}",
-                n = q.number
-            );
-            self.raise("UNIT003", None, rec.file, q.span, msg, anchor);
-            return;
-        }
-        match table.resolve(&q.unit) {
-            Err(e) => self.unit_unknown(rec, q, &e, anchor),
-            Ok(r) => {
-                if metric.accepts.contains(&r.dim) {
-                    self.unit_overflow(rec, q, anchor);
-                } else {
-                    let d = table.class(&r.dim);
-                    let wd = table.describe(&metric.dim);
-                    let eg = if base == "1" {
-                        q.number.clone()
-                    } else {
-                        format!("{} {base}", q.number)
-                    };
-                    let msg = format!(
-                        "{what} needs a {want} quantity ({wd}) but `{}` is {d} ({}). Write a {noun} such as {eg}",
-                        q.unit,
-                        table.describe(&r.dim),
-                    );
-                    self.raise("UNIT002", None, rec.file, q.span, msg, anchor);
-                }
-            }
+        if let Some(i) = crate::quantity_check::quantity_issue(q, metric, what) {
+            self.raise(i.rule, None, rec.file, i.span, i.message, anchor);
         }
     }
 
@@ -973,11 +934,7 @@ impl<'a> Checker<'a> {
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     fn unit_overflow(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
-        if let Err(crate::units::UnitError::Overflow(_)) = q.to_base(crate::units::builtin()) {
-            let msg = format!(
-                "`{} {}` does not fit exact arithmetic (limit about 10^38 in base units), so it is Unknown and any claim on it stays unresolved. Write a smaller number or a larger unit, such as `1 TiB` for `1024 GiB`",
-                q.number, q.unit
-            );
+        if let Some(msg) = crate::quantity_check::overflow_message(q) {
             self.raise("UNIT004", None, rec.file, q.span, msg, anchor);
         }
     }
@@ -990,12 +947,7 @@ impl<'a> Checker<'a> {
         err: &crate::units::UnitError,
         anchor: &str,
     ) {
-        let sym = match err {
-            crate::units::UnitError::Unknown(s) => s.as_str(),
-            _ => q.unit.as_str(),
-        };
-        let near = crate::units::builtin().nearest(sym, 3).join(", ");
-        let msg = format!("`{sym}` is not a unit in the closed table. Nearest: {near}");
+        let msg = crate::quantity_check::unknown_message(q, err);
         self.raise("UNIT001", None, rec.file, q.span, msg, anchor);
     }
 
