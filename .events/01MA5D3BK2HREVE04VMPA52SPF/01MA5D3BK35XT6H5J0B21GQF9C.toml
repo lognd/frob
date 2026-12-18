@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs(tutorial): guarantees page shows the exact MDL000 refusal output"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["page example is a complete model and quotes the exact grimble check text output; MANIFEST token count matches"]
+body = "Standalone: guarantees tutorial page quoted a model that does not parse and paraphrased the MDL000 output"
+at = "2026-12-18T20:22:07Z"
+actor = "lognd"
+rev = 1
