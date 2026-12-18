@@ -435,6 +435,9 @@ fn prepare(
             verify_check(&wt, &wt_path, &site.ledger, &handle, base, opts)
         })?;
         stages.extend(prefixed("check", std::mem::take(&mut ratchet.stages)));
+        // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+        // A tool the check could not run (a timed-out `grimble graph`) is a report line, not only a log.
+        warnings.extend(frob_ledger::design::take_tool_notes());
         // frob:ticket 01M66G70CZQMQ6Y55Y5QJPFKV3
         if let Some(input) = ratchet.prune.take() {
             let base_oid = wt.rev_parse(&base_ref(base))?.to_string();

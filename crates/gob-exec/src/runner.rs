@@ -227,6 +227,8 @@ impl Runner {
         let mut child = cmd.spawn().map_err(ExecError::Spawn)?;
         record(&self.spawned);
         debug!(exe = ?exe, args = ?spec.args, pid = child.id(), "spawned");
+        // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+        let _running = crate::running::RunningGuard::new(&label, &spec.args, child.id());
 
         let exceeded = Arc::new(AtomicBool::new(false));
         let cap = self.output_cap;

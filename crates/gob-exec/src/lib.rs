@@ -21,6 +21,7 @@ mod prereq;
 pub mod proc001;
 mod program;
 mod runner;
+mod running;
 mod semaphore;
 
 pub use cmdline::{Arg, Shell, command_line};
@@ -42,3 +43,4 @@ pub use gob_fs::{
 pub use pack::{PACK_ENV, ProcessPack, digest_file, resolve_pack};
 pub use program::Program;
 pub use runner::{DEFAULT_OUTPUT_CAP, Limits, Outcome, Output, Runner, Spec, set_ambient_env};
+pub use running::{RunningChild, running_children};

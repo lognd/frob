@@ -31,6 +31,7 @@ fn quick(stall_ms: u64) -> LockOptions {
         tick: Duration::from_millis(20),
         on_stall: StallAction::Hook(Arc::new(|_| {})),
         terminate: Arc::new(|_| false),
+        note_every: Duration::ZERO,
     }
 }
 

@@ -112,6 +112,44 @@ pub struct Obligation {
     pub detail: String,
 }
 
+/// Tool failures met while loading graphs, for a caller (a land) to show as report lines.
+// frob:ticket 01MA5508ATAGFPBCYW8558FC21
+static TOOL_NOTES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn note_tool_failure(note: String) {
+    let mut notes = TOOL_NOTES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !notes.contains(&note) {
+        notes.push(note);
+    }
+}
+
+/// The failures of `grimble graph` since the last call (each a ready report line), cleared by reading.
+// frob:ticket 01MA5508ATAGFPBCYW8558FC21
+#[must_use]
+pub fn take_tool_notes() -> Vec<String> {
+    std::mem::take(
+        &mut *TOOL_NOTES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    )
+}
+
+/// The report line for a `grimble graph` that did not exit 0, naming the tool, the bound and how to raise it.
+// frob:ticket 01MA5508ATAGFPBCYW8558FC21
+fn graph_failure_note(status: ExecOutcome, timeout: Duration) -> String {
+    match status {
+        ExecOutcome::TimedOut => format!(
+            "`grimble graph --json` timed out after {}s and was killed (bound: [check] sibling_timeout_secs); the design checks PM037 and PM038 were skipped. Raise [check] sibling_timeout_secs in frob.toml and land again",
+            timeout.as_secs()
+        ),
+        other => format!(
+            "`grimble graph --json` ended with {other:?}; the design checks PM037 and PM038 were skipped"
+        ),
+    }
+}
+
 /// How long [`DesignGraph::load`] lets `grimble graph` run.
 const DEFAULT_GRAPH_TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -290,6 +328,8 @@ impl DesignGraph {
             .map_err(|e| DesignError::Unavailable(format!("cannot run grimble: {e}")))?;
         if out.status != ExecOutcome::Exited(0) {
             tracing::warn!(status = ?out.status, "grimble graph failed");
+            // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+            note_tool_failure(graph_failure_note(out.status, timeout));
             return Err(DesignError::Unavailable(format!(
                 "grimble graph ended with {:?}",
                 out.status
@@ -659,6 +699,26 @@ pub fn judge(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    #[test]
+    fn a_timed_out_graph_is_a_report_line_naming_the_tool_the_bound_and_the_key() {
+        let note = graph_failure_note(ExecOutcome::TimedOut, Duration::from_secs(300));
+        assert!(note.contains("grimble graph"), "{note}");
+        assert!(note.contains("300s"), "{note}");
+        assert!(note.contains("sibling_timeout_secs"), "{note}");
+        note_tool_failure(note.clone());
+        note_tool_failure(note.clone());
+        let taken = take_tool_notes();
+        assert!(
+            taken.iter().filter(|n| **n == note).count() == 1,
+            "{taken:?}"
+        );
+        assert!(
+            !take_tool_notes().contains(&note),
+            "reading clears the notes"
+        );
+    }
 
     const GRAPH: &str = r#"{"data":{"entities":[
       {"anchor":"goal/w.c.place","kind":"goal","name":"place","status":"declared","status_hi":"declared"},

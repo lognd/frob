@@ -22,6 +22,16 @@ Inside a round the driver:
 
 So tickets with disjoint scopes that are queued together land in one round; overlapping or conflicting tickets are serialised or evicted.
 
+## Seeing what a land is doing
+
+`frob train status` (and the lock summary it prints) names the holder, its stage, how long it has held the lock and how long ago the stage last changed, and the tool process it is running right now (for example `grimble graph (pid 4242, started 95s ago)`). "Last stage change" is not "idle": a long `grimble graph` or `cargo test` runs inside one stage. The holder records its tools in the lock sidecar within about five seconds of their start.
+
+A land or train caller blocked on the lock prints a progress line to stderr (never into `--json` output) every 30 seconds: how long it has waited, who holds the lock, the stage and the running tool. The same description is used in `E-LAND-LOCKED`.
+
+When `grimble graph --json` is killed at its bound during a land, the land's warnings carry a line naming the tool, the bound in seconds and the key that raises it (`[check] sibling_timeout_secs`), and say that PM037 and PM038 were skipped. The merge train does not report this line yet.
+
+The gc jail no longer warns when it declines a path outside its roots (another drive, the land checkout); the decision still shows in the gc report.
+
 ## Duplicate lands
 
 A second `frob land` for a ticket whose land is already waiting for the lock or running refuses with `E-LAND-ALREADY-WAITING`. The message names the holder's pid and start time. Wait for that process; do not retry. A registration whose process is gone is treated as stale and replaced.

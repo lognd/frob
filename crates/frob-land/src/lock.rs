@@ -65,6 +65,69 @@ pub struct HolderRecord {
     pub progress: i64,
     /// `debug` or `release`: the profile of the holder's binary.
     pub build: String,
+    /// The tool processes the holder is running right now (`grimble graph`, `cargo test`), oldest first.
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<ChildRecord>,
+}
+
+/// One tool process a lock holder is running, as the sidecar records it.
+// frob:ticket 01MA5508ATAGFPBCYW8558FC21
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ChildRecord {
+    /// The program and its first argument, e.g. `grimble graph`.
+    pub name: String,
+    /// The child's process id.
+    pub pid: u32,
+    /// Unix seconds when it was spawned.
+    pub started: i64,
+}
+
+impl HolderRecord {
+    /// The holder, its stage, ages and the tool it is running, as one line; `now` is unix seconds.
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    fn describe(&self, now: i64, alive: bool) -> String {
+        let ran = if self.children.is_empty() {
+            ", running no tool".to_owned()
+        } else {
+            let tools: Vec<String> = self
+                .children
+                .iter()
+                .map(|c| {
+                    format!(
+                        "{} (pid {}, started {}s ago)",
+                        c.name,
+                        c.pid,
+                        now.saturating_sub(c.started)
+                    )
+                })
+                .collect();
+            format!(", running {}", tools.join(", "))
+        };
+        format!(
+            "{} (pid {}{}, {} build), stage {}, held {}s, last stage change {}s ago{ran}",
+            self.holder,
+            self.pid,
+            if alive { "" } else { ", DEAD" },
+            self.build,
+            self.stage,
+            now.saturating_sub(self.started),
+            now.saturating_sub(self.progress),
+        )
+    }
+}
+
+/// The progress line a caller blocked on the lock prints: who holds it, at which stage, doing what.
+// frob:ticket 01MA5508ATAGFPBCYW8558FC21
+fn wait_note(waited: Duration, record: Option<&HolderRecord>, now: i64) -> String {
+    let who = record.map_or_else(
+        || "an unknown land (no holder record)".to_owned(),
+        |r| r.describe(now, pid_alive(r.pid)),
+    );
+    format!(
+        "still waiting for the land lock after {}s; held by {who}",
+        waited.as_secs()
+    )
 }
 
 /// A read-out of the land lock for `frob train status`.
@@ -117,6 +180,9 @@ pub struct LockOptions {
     pub on_stall: StallAction,
     /// How a waiter ends a stale holder.
     pub terminate: Terminator,
+    /// How often a blocked caller prints a progress line naming the holder (zero: never).
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    pub note_every: Duration,
 }
 
 impl Default for LockOptions {
@@ -130,6 +196,7 @@ impl Default for LockOptions {
             tick: Duration::from_secs(5),
             on_stall: StallAction::ExitProcess,
             terminate: Arc::new(terminate_frob),
+            note_every: Duration::from_secs(30),
         }
     }
 }
@@ -154,6 +221,28 @@ struct Shared {
 }
 
 impl Shared {
+    /// Record the tools this process is running now in the sidecar, when they changed.
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    fn refresh_children(&self) {
+        let unix = SystemClock.now().unix();
+        let now: Vec<ChildRecord> = gob_exec::running_children()
+            .into_iter()
+            .map(|c| ChildRecord {
+                started: unix.saturating_sub(i64::try_from(c.age().as_secs()).unwrap_or(0)),
+                name: c.name,
+                pid: c.pid,
+            })
+            .collect();
+        let mut record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
+        if record.children == now || *self.stalled.lock().unwrap_or_else(PoisonError::into_inner) {
+            return;
+        }
+        record.children = now;
+        if let Err(e) = self.write(&record) {
+            tracing::warn!(error = %e, "land holder sidecar not updated");
+        }
+    }
+
     fn write(&self, record: &HolderRecord) -> Result<(), LandError> {
         write_record(&self.sidecar, record)
     }
@@ -327,12 +416,25 @@ impl LandLock {
         let start = Instant::now();
         let mut last_judged: Option<Instant> = None;
         let mut taken_over: Option<(u32, Instant)> = None;
+        let mut last_note = Instant::now();
         loop {
             match file.try_lock() {
                 Ok(()) => break,
                 Err(TryLockError::WouldBlock) => {
                     if start.elapsed() >= wait {
                         return Err(locked_refusal(&path, &sidecar));
+                    }
+                    if !opts.note_every.is_zero() && last_note.elapsed() >= opts.note_every {
+                        last_note = Instant::now();
+                        // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+                        tracing::warn!(
+                            "{}",
+                            wait_note(
+                                start.elapsed(),
+                                read_record(&sidecar).as_ref(),
+                                SystemClock.now().unix()
+                            )
+                        );
                     }
                     if last_judged.is_none_or(|t| t.elapsed() >= JUDGE_EVERY) {
                         last_judged = Some(Instant::now());
@@ -353,6 +455,7 @@ impl LandLock {
             stage: "acquired".to_owned(),
             progress: now,
             build: build_profile().to_owned(),
+            children: Vec::new(),
         };
         write_record(&sidecar, &record)?;
         tracing::info!(lock = %Shown::of(&path), holder, build = %record.build, "land lock taken");
@@ -400,6 +503,8 @@ impl LandLock {
         if let Err(e) = self.shared.write(&record) {
             tracing::warn!(error = %e, "land holder sidecar not updated");
         }
+        drop(record);
+        self.shared.refresh_children();
     }
 
     /// Read the lock's state without taking it: who holds it, at which stage, for how long.
@@ -441,16 +546,7 @@ impl LandLock {
         });
         let summary = match (&record, held) {
             (_, false) => "the land lock is free".to_owned(),
-            (Some(r), true) => format!(
-                "held by {} (pid {}{}, {} build), stage {}, held {}s, idle {}s",
-                r.holder,
-                r.pid,
-                if alive { "" } else { ", DEAD" },
-                r.build,
-                r.stage,
-                age_secs,
-                idle_secs
-            ),
+            (Some(r), true) => format!("held by {}", r.describe(now, alive)),
             (None, true) => "held by an unknown land (no holder record)".to_owned(),
         };
         Ok(LockStatus {
@@ -539,15 +635,7 @@ fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
                 .flatten()
                 .map_or_else(|| "another land".to_owned(), |s| s.trim().to_owned())
         },
-        |r| {
-            format!(
-                "{} (pid {}, stage {}, idle {}s)",
-                r.holder,
-                r.pid,
-                r.stage,
-                SystemClock.now().unix().saturating_sub(r.progress)
-            )
-        },
+        |r| r.describe(SystemClock.now().unix(), pid_alive(r.pid)),
     );
     tracing::warn!(lock = %Shown::of(path), holder = %who, "land lock is held");
     LandError::Refused(
@@ -822,6 +910,7 @@ fn spawn_watchdog(
                 match rx.recv_timeout(opts.tick) {
                     Err(RecvTimeoutError::Timeout) => {
                         tracing::trace!("land watchdog tick");
+                        shared.refresh_children();
                     }
                     Ok(()) | Err(RecvTimeoutError::Disconnected) => return,
                 }
@@ -927,6 +1016,7 @@ mod tests {
             stage: "check".to_owned(),
             progress: SystemClock.now().unix() - 3_600,
             build: "debug".to_owned(),
+            children: Vec::new(),
         };
         write_record(&sidecar, &record).expect("record");
         let file = open_lock(&dir.join("lock")).expect("lock");
@@ -942,6 +1032,7 @@ mod tests {
                 flag.store(true, Ordering::SeqCst);
                 true
             }),
+            note_every: Duration::ZERO,
         }
     }
 
@@ -991,10 +1082,92 @@ mod tests {
             stage: "check".to_owned(),
             progress: 6,
             build: "debug".to_owned(),
+            children: Vec::new(),
         };
         write_record(&LandLock::sidecar_path(dir.path()), &record).expect("record");
         let status = LandLock::status(dir.path(), &SystemClock::pin()).expect("status");
         assert!(!status.held && !status.alive, "{}", status.summary);
+    }
+
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    // frob:tests crates/frob-land/src/lock.rs::wait_note
+    #[test]
+    fn the_wait_note_names_the_holder_its_stage_and_the_running_tool() {
+        let record = HolderRecord {
+            pid: std::process::id(),
+            holder: "bob landing ~X".to_owned(),
+            started: 100,
+            stage: "check".to_owned(),
+            progress: 150,
+            build: "release".to_owned(),
+            children: vec![ChildRecord {
+                name: "grimble graph".to_owned(),
+                pid: 77,
+                started: 160,
+            }],
+        };
+        let note = wait_note(Duration::from_secs(61), Some(&record), 1_300);
+        for part in [
+            "after 61s",
+            "bob landing ~X",
+            "stage check",
+            "held 1200s",
+            "grimble graph (pid 77, started 1140s ago)",
+        ] {
+            assert!(note.contains(part), "{part} missing from {note}");
+        }
+        assert!(wait_note(Duration::ZERO, None, 0).contains("unknown land"));
+        let idle = HolderRecord {
+            children: Vec::new(),
+            ..record
+        };
+        assert!(wait_note(Duration::ZERO, Some(&idle), 1_300).contains("running no tool"));
+    }
+
+    // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    // frob:tests crates/frob-land/src/lock.rs::LandLock.status
+    #[test]
+    fn the_holder_sidecar_and_status_show_the_tool_the_holder_is_running() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let opts = LockOptions {
+            stall_after: Duration::from_secs(3_600),
+            tick: Duration::from_millis(20),
+            on_stall: StallAction::Hook(Arc::new(|_| {})),
+            terminate: Arc::new(|_| false),
+            note_every: Duration::ZERO,
+        };
+        let lock = LandLock::acquire_with(dir.path(), Duration::ZERO, "me", &opts).expect("lock");
+        lock.progress("check");
+        let spec = gob_exec::Spec {
+            program: gob_exec::Program::Tool {
+                name: if cfg!(windows) { "ping" } else { "sleep" }.to_owned(),
+            },
+            args: if cfg!(windows) {
+                vec!["-n".to_owned(), "4".to_owned(), "127.0.0.1".to_owned()]
+            } else {
+                vec!["3".to_owned()]
+            },
+            cwd: None,
+            env: Vec::new(),
+            timeout: Duration::from_secs(20),
+            capture: true,
+        };
+        let runner = gob_exec::Runner::new(gob_exec::Limits { jobs: 1 });
+        let handle = std::thread::spawn(move || runner.run(&spec));
+        let mut seen = None;
+        for _ in 0..100 {
+            let st = LandLock::status(dir.path(), &SystemClock).expect("status");
+            if st.record.as_ref().is_some_and(|r| !r.children.is_empty()) {
+                seen = Some(st);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        handle.join().expect("join").expect("ran");
+        let st = seen.expect("a child showed up in the sidecar");
+        assert!(st.summary.contains("running"), "{}", st.summary);
+        assert!(st.summary.contains("stage check"), "{}", st.summary);
+        drop(lock);
     }
 
     // frob:tests crates/frob-land/src/lock.rs::terminate_frob

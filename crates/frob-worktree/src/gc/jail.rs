@@ -91,7 +91,11 @@ impl Jail {
         {
             Ok(canon)
         } else {
-            tracing::warn!(path = %Shown::of(path), resolved = %Shown::of(&canon), "gc refused a path outside its roots");
+            // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+            // Not a warning: every caller reports the refusal itself (a kept-because reason, a gc
+            // warning, or the returned error), and a worktree that lives outside gc's roots by
+            // design (another drive, the land checkout) would otherwise warn on every land.
+            tracing::debug!(path = %Shown::of(path), resolved = %Shown::of(&canon), "gc refused a path outside its roots");
             Err(JailError::Outside(path.to_path_buf()))
         }
     }
