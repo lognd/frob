@@ -7,7 +7,7 @@ priority = "medium"
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-17T21:55:56Z"
-updated = "2026-12-17T21:55:56Z"
+updated = "2026-12-18T00:20:07Z"
 
 [[acceptance]]
 text = "check.rs quantity()/dim_of() use the table; the Dim enum and token arrays are gone"
