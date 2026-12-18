@@ -207,11 +207,15 @@ fn take_land_lock(
         return Ok(None);
     }
     let actor = site.ledger.actor()?;
-    let lock = LandLock::acquire(
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    // One land process per ticket: a duplicate refuses instead of queueing behind the first.
+    let waiting = crate::lock::WaitingGuard::register(repo.common_dir(), handle)?;
+    let mut lock = LandLock::acquire(
         repo.common_dir(),
         Duration::from_secs(opts.wait_secs),
         &format!("{actor} landing {handle}"),
     )?;
+    lock.keep_waiting(waiting);
     if crate::lock::is_debug_build() {
         tracing::warn!("this frob is an unoptimized debug build; lands run several times slower");
     }

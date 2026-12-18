@@ -166,9 +166,123 @@ pub struct LandLock {
     shared: Arc<Shared>,
     stop: Option<Sender<()>>,
     watchdog: Option<JoinHandle<()>>,
+    /// The ticket's waiting registration, kept for as long as the lock is held.
+    waiting: Option<WaitingGuard>,
+}
+
+/// Stable code of the refusal when the same ticket already has a land waiting or landing.
+pub const CODE_ALREADY_WAITING: &str = "E-LAND-ALREADY-WAITING";
+
+/// Directory (under `<common>/frob/`) of the per-ticket waiting registrations.
+const WAITING_DIR: &str = "land-waiting";
+
+/// Who is waiting for or holding the land of one ticket.
+#[derive(Debug, Serialize, Deserialize)]
+struct WaitingRecord {
+    /// Process id of the waiting land.
+    pid: u32,
+    /// Unix seconds when it registered.
+    started: i64,
+}
+
+/// A ticket's registration as the one waiting land; removed on drop.
+// frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+#[derive(Debug)]
+pub struct WaitingGuard {
+    path: PathBuf,
+    pid: u32,
+}
+
+impl WaitingGuard {
+    /// Register this process as the land of `ticket`, refusing when another live process is.
+    ///
+    /// # Errors
+    ///
+    /// `E-LAND-ALREADY-WAITING` when a live process already registered `ticket`; I/O failures.
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    pub fn register(common_dir: &Path, ticket: &str) -> Result<Self, LandError> {
+        let common_dir = resolve_common_dir(common_dir);
+        let dir = common_dir.join("frob").join(WAITING_DIR);
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| LandError::io(format!("creating {}", Shown::of(&dir)), e))?;
+        let name: String = ticket
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect();
+        let path = dir.join(format!("{name}.json"));
+        let me = std::process::id();
+        let record = WaitingRecord {
+            pid: me,
+            started: SystemClock.now().unix(),
+        };
+        let text = serde_json::to_string(&record)
+            .map_err(|e| LandError::Config(format!("encoding the waiting record: {e}")))?;
+        for _ in 0..3 {
+            match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(mut f) => {
+                    use std::io::Write as _;
+                    f.write_all(text.as_bytes())
+                        .map_err(|e| LandError::io(format!("writing {}", Shown::of(&path)), e))?;
+                    return Ok(Self { path, pid: me });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let other = gob_fs::read_regular_capped(&path, MAX_SIDECAR_BYTES)
+                        .ok()
+                        .flatten()
+                        .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok());
+                    if let Some(o) = other.filter(|o| o.pid != me && pid_alive(o.pid)) {
+                        return Err(already_waiting(ticket, &o));
+                    }
+                    // Dead, unreadable or ours: a stale registration, replaced.
+                    gob_fs::remove_file_if_present(&path).ok();
+                }
+                Err(e) => {
+                    return Err(LandError::io(format!("opening {}", Shown::of(&path)), e));
+                }
+            }
+        }
+        Err(LandError::Config(format!(
+            "could not register the waiting land at {}",
+            Shown::of(&path)
+        )))
+    }
+}
+
+impl Drop for WaitingGuard {
+    fn drop(&mut self) {
+        let mine = gob_fs::read_regular_capped(&self.path, MAX_SIDECAR_BYTES)
+            .ok()
+            .flatten()
+            .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok())
+            .is_some_and(|r| r.pid == self.pid);
+        if mine {
+            gob_fs::remove_file_if_present(&self.path).ok();
+        }
+    }
+}
+
+/// The refusal for a second land of a ticket whose land is already waiting or running.
+fn already_waiting(ticket: &str, other: &WaitingRecord) -> LandError {
+    let age = SystemClock.now().unix().saturating_sub(other.started);
+    crate::error::needs_action(
+        CODE_ALREADY_WAITING,
+        format!(
+            "a land of {ticket} is already waiting or landing (pid {}, started at unix {}, {age}s ago); a second process would only queue behind it",
+            other.pid, other.started
+        ),
+        format!(
+            "wait for pid {} to finish; do not retry (see frob train status for the queue), and rerun frob land only if that process is gone",
+            other.pid
+        ),
+    )
 }
 
 impl LandLock {
+    /// Keep `guard` registered for as long as the lock is held.
+    pub fn keep_waiting(&mut self, guard: WaitingGuard) {
+        self.waiting = Some(guard);
+    }
+
     /// Path of the lock file below `common_dir`.
     pub fn path(common_dir: &Path) -> PathBuf {
         common_dir.join("frob").join("land.lock")
@@ -256,6 +370,7 @@ impl LandLock {
             shared,
             stop: Some(stop),
             watchdog,
+            waiting: None,
         })
     }
 
@@ -355,6 +470,7 @@ impl Drop for LandLock {
         if let Some(handle) = self.watchdog.take() {
             handle.join().ok();
         }
+        drop(self.waiting.take());
         let stalled = *self
             .shared
             .stalled
@@ -742,6 +858,45 @@ fn spawn_watchdog(
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
+
+    // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+    // frob:tests crates/frob-land/src/lock.rs::register
+    #[test]
+    fn a_second_land_of_a_waiting_ticket_refuses_and_a_dead_registration_is_replaced() {
+        let dir = tempfile::tempdir().expect("tmp");
+        let common = dir.path();
+        let first = WaitingGuard::register(common, "~ABC").expect("first");
+        // Another live process registered: a refusal naming it.
+        #[cfg(windows)]
+        let mut child = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("spawn");
+        #[cfg(not(windows))]
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn");
+        let file = common.join("frob").join(WAITING_DIR).join("_ABC.json");
+        let rec = |pid: u32| format!("{{\"pid\":{pid},\"started\":5}}");
+        std::fs::write(&file, rec(child.id())).expect("write");
+        let err = WaitingGuard::register(common, "~ABC").expect_err("refused");
+        let refusal = err.refusal().expect("a refusal");
+        assert_eq!(refusal.code, CODE_ALREADY_WAITING);
+        assert!(refusal.message.contains(&child.id().to_string()));
+        assert!(
+            WaitingGuard::register(common, "~OTHER").is_ok(),
+            "other ticket"
+        );
+        // The other process is gone: its registration is stale.
+        child.kill().ok();
+        child.wait().ok();
+        let again = WaitingGuard::register(common, "~ABC").expect("stale replaced");
+        drop(again);
+        assert!(!file.exists(), "released");
+        drop(first);
+    }
 
     // frob:ticket 01M9KM67RG482V4Q7MXKBNZ5HD
     // frob:tests crates/frob-land/src/lock.rs::is_frob_exe
