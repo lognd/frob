@@ -1,0 +1,12 @@
+kind = "create"
+title = "Tutorial T5: grimble flows and usecases topics"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["grimble tutorial flows and usecases exist, every fence runs under the real tool, broken twins fire SYS015 and PLAN005"]
+body = "Standalone: tutorial slice T5 per docs/design/shared/tutorial.md"
+at = "2026-12-18T11:16:19Z"
+actor = "lognd"
+rev = 1
