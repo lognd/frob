@@ -2,12 +2,13 @@
 id = "01MA301K2VX5ZK84SRBEC77FYZ"
 title = "language v3: goal bound clause (comes with the units work)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:55:28Z"
-updated = "2026-12-18T05:18:38Z"
+updated = "2026-12-18T05:18:44Z"
 
 [[links]]
 kind = "relates"
