@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI round 6: typos nevers, COH001 splits, ready-ticket points"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["typos clean, COH001 clean, ready tickets sized"]
+body = "Standalone: CI repair round"
+at = "2026-12-18T06:11:03Z"
+actor = "lognd"
+rev = 1
