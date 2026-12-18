@@ -207,6 +207,10 @@ impl Facts {
 }
 
 /// The path and text of every `.yml` or `.yaml` file directly under `.github/workflows`, sorted.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the workflow files and frob.toml directly: the gap detectors run beside the walk, not as a rule"
+)]
 fn read_workflows(root: &Path) -> Vec<(String, String)> {
     let dir = root.join(".github/workflows");
     let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -216,7 +220,9 @@ fn read_workflows(root: &Path) -> Vec<(String, String)> {
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_str()?.to_owned();
-            let is_workflow = name.ends_with(".yml") || name.ends_with(".yaml");
+            let is_workflow = Path::new(&name)
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("yml") || x.eq_ignore_ascii_case("yaml"));
             let text = if is_workflow {
                 std::fs::read_to_string(e.path()).ok()?
             } else {
@@ -356,6 +362,10 @@ pub fn detect_from(facts: &Facts, off: &BTreeSet<String>) -> Vec<Gap> {
 
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
 /// The rule ids `[rules.<ID>] severity = "off"` (or `disabled = true`) switched off in `frob.toml`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the workflow files and frob.toml directly: the gap detectors run beside the walk, not as a rule"
+)]
 fn switched_off(root: &Path) -> BTreeSet<String> {
     std::fs::read_to_string(root.join("frob.toml"))
         .ok()

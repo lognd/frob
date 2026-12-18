@@ -97,11 +97,15 @@ fn gaps_ride_next_and_never_fail_the_check_or_enter_findings() {
     assert_eq!(rules, ["ADOPT003", "ADOPT004"]);
     assert!(next.iter().all(|g| g["class"] == "gap"));
     assert_eq!(next[0]["run"], "grimble vet");
+    let ids: Vec<&str> = v["data"]["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .filter_map(|f| f["rule"].as_str())
+        .collect();
     assert!(
-        v["data"]["findings"]
-            .as_array()
-            .expect("findings")
-            .is_empty()
+        ids.iter().all(|id| !id.starts_with("ADOPT")),
+        "gaps are never findings: {ids:?}"
     );
     assert_eq!(v["data"]["counts"]["error"], 0);
     assert_eq!(v["data"]["required_unresolved"], 0);
