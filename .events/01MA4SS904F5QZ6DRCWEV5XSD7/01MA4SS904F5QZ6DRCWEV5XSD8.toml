@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble check: binding result never hits its cache (about 100 s of 105 s recomputed every run); cache hit on unchanged digest, then incremental/parallel binding, prune the 84 GB cache"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+labels = ["standalone"]
+acceptance = ["An unchanged rerun of grimble check --json on this repo reuses the binding result and takes about 10 s; the log shows a binding cache hit; the shared grimble cache dir is bounded or pruned; a test covers the hit"]
+body = "Standalone: lithos friction digest 2026-12-18: same cache key digest computed and stored each run but never served"
+at = "2026-12-18T14:44:33Z"
+actor = "lognd"
+rev = 1
