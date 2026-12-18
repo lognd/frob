@@ -11,6 +11,7 @@
 )]
 
 // frob:ticket 01M61MM4DYQH99W116AH0NS1CC
+// frob:ticket 01MA58G3GKGST8AMP09K5HY8X2
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -99,6 +100,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("VMOD", "grimble-model"),
     ("VIS", "grimble-arch"),
     ("WAIVE", "crunk-rules"),
+    ("WORK", "grimble-model"),
 ];
 
 /// Families declared in more than one crate today, with the crates that declare them. Each row is
