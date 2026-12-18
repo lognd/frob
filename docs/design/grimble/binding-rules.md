@@ -37,7 +37,7 @@ Severity column: proposed defaults; Warn rules become Error under
 | SYS005 | SYS-UNMODELED | P+ | Warn (strict: Error) | a unit in a `modeled` selector | yes |
 | SYS006 | SYS-CONTRACT-SKEW | retired | - | a flow binds no code, so it has no acked ends (language-v2.md 3.1) | no |
 | SYS007 | SYS-CHANGED | P0 | Error | a lock entry | yes |
-| SYS008 | SYS-RENAMED | P0 over the Body digest, May pairing | Advisory | a Gone anchor with entries | no |
+| SYS008 | SYS-RENAMED | P0 over the Body digest, May pairing | Error | a Gone anchor with entries | no |
 | SYS009 | SYS-FLOW-END-UNBOUND | P- | Warn | a flow end | no |
 | SYS010 | SYS-CLAIM-WITHOUT-EVIDENCE | P- | Warn | a claim above L1 | no |
 | SYS011 | SYS-VMODEL-LINK-BROKEN | P- | Error | a vmodel `ref` or `runnable` | no |
@@ -221,15 +221,15 @@ nothing reads. The text below is the historical design.
 - The exception state `REATTEST` (shared/rules.md) is evaluated by the same
   digest comparison and is not a separate rule.
 
-### 6.8 SYS008 renamed (May heuristic, Advisory)
+### 6.8 SYS008 renamed (May pairing, Error)
 
 - Subject: a Gone anchor with at least one lock entry.
 - Predicate: 5.4: `by_digest(Body, recorded)` over the New identities of the
   same kind and language is non-empty and the Body is not trivial.
-- Fires: Advisory only, with the candidates and the command that accepts one.
-  The pairing is May, so the rule is not P0 in effect: it never changes the
-  state of an entry (SYS007 does not fire for it) and it never blocks a gate
-  at the default `--fail-on`.
+- Fires: an Error, with the candidates and the command that accepts one
+  (`grimble ack --rename OLD NEW`). The pairing is May, so every candidate is
+  listed and none is picked, and SYS007 does not also fire for the entry; the
+  finding blocks at the default `--fail-on` until someone acks the rename.
 - Unresolved: the New set contains a same-language identity whose Body digest
   is Unknown (`opaque-cone`), so a candidate may be hidden; reported once, not
   per anchor.
