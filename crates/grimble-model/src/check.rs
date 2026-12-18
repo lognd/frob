@@ -867,7 +867,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     fn quantity(
         &mut self,
         rec: &EntityRec<'_>,
@@ -894,7 +894,9 @@ impl<'a> Checker<'a> {
             Err(e) => self.unit_unknown(rec, q, &e, anchor),
             Ok(r) => {
                 let d = table.class(&r.dim);
-                if d != format!("{want:?}") {
+                if d == format!("{want:?}") {
+                    self.unit_overflow(rec, q, anchor);
+                } else {
                     let wd = table
                         .resolve(base)
                         .map_or_else(|_| String::new(), |w| table.describe(&w.dim));
@@ -907,6 +909,17 @@ impl<'a> Checker<'a> {
                     self.raise("UNIT002", None, rec.file, q.span, msg, anchor);
                 }
             }
+        }
+    }
+
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    fn unit_overflow(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
+        if let Err(crate::units::UnitError::Overflow(_)) = q.to_base(crate::units::builtin()) {
+            let msg = format!(
+                "`{} {}` does not fit exact arithmetic (limit about 10^38 in base units), so it is Unknown and any claim on it stays unresolved. Write a smaller number or a larger unit, such as `1 TiB` for `1024 GiB`",
+                q.number, q.unit
+            );
+            self.raise("UNIT004", None, rec.file, q.span, msg, anchor);
         }
     }
 
@@ -947,12 +960,14 @@ impl<'a> Checker<'a> {
         }
     }
 
-    // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     fn quantity_any(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) {
         if !q.unit.is_empty()
             && let Err(e) = crate::units::builtin().resolve(&q.unit)
         {
             self.unit_unknown(rec, q, &e, anchor);
+        } else if !q.unit.is_empty() {
+            self.unit_overflow(rec, q, anchor);
         }
     }
 

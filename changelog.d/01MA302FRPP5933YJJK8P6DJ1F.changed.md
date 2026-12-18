@@ -1,0 +1,1 @@
+Quantities now resolve to exact rationals in base units (`Quantity::to_base`), so `1500 ms` and `2 s`, or `100 req/s * 30 s` and `3000 req`, compare exactly with no floats. A magnitude that does not fit 128-bit rational arithmetic is reported as UNIT004 (unit-inexact-or-overflow) and treated as Unknown instead of wrapping.

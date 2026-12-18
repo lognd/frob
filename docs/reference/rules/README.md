@@ -738,6 +738,7 @@
 | [UNIT001](UNIT001.md) | unit-unknown | error | manual | P+ | false | A unit that is not in the closed unit table. |
 | [UNIT002](UNIT002.md) | unit-dimension-mismatch | error | manual | P+ | false | A quantity whose dimension is not the one its clause or bound metric requires. |
 | [UNIT003](UNIT003.md) | unit-bare-number | error | manual | P+ | false | A bare number where a quantity with a unit is required. |
+| [UNIT004](UNIT004.md) | unit-inexact-or-overflow | error | manual | P+ | false | A quantity that does not fit exact arithmetic. |
 
 ## UNITY
 

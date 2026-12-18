@@ -6,10 +6,13 @@
 
 // frob:ticket 01MA302DSKXRE1B3664Y611T7C
 
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use thiserror::Error;
+
+use crate::ast::Quantity;
 
 const CORE: &str = include_str!("../data/units.toml");
 
@@ -80,6 +83,57 @@ impl Rational {
             .checked_mul(o.den)?
             .checked_add(o.num.checked_mul(self.den)?)?;
         Self::new(num, den)
+    }
+
+    /// Parse a decimal as the lexer writes it, `12` or `12.5`, exactly. `None` when the digits
+    /// or the power of ten do not fit `i128`, or the text is not a plain decimal.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn parse_decimal(text: &str) -> Option<Self> {
+        let (int, frac) = text.split_once('.').unwrap_or((text, "0"));
+        if int.is_empty()
+            || frac.is_empty()
+            || !int.bytes().all(|b| b.is_ascii_digit())
+            || !frac.bytes().all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        let num: i128 = format!("{int}{frac}").parse().ok()?;
+        let den = 10_i128.checked_pow(u32::try_from(frac.len()).ok()?)?;
+        Self::new(num, den)
+    }
+
+    /// Checked difference.
+    pub fn checked_sub(self, o: Self) -> Option<Self> {
+        self.checked_add(Self::new(o.num.checked_neg()?, o.den)?)
+    }
+
+    /// Exact order. Never overflows: it compares integer parts, then recurses on the
+    /// reciprocals of the fractional parts (a continued-fraction walk).
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    #[allow(clippy::many_single_char_names)]
+    pub fn exact_cmp(self, o: Self) -> Ordering {
+        let (mut a, mut b, mut c, mut d) = (self.num, self.den, o.num, o.den);
+        let mut flip = false;
+        loop {
+            let (qa, qc) = (a.div_euclid(b), c.div_euclid(d));
+            if qa != qc {
+                let ord = qa.cmp(&qc);
+                return if flip { ord.reverse() } else { ord };
+            }
+            let (ra, rc) = (a.rem_euclid(b), c.rem_euclid(d));
+            let ord = match (ra == 0, rc == 0) {
+                (true, true) => return Ordering::Equal,
+                (true, false) => Ordering::Less,
+                (false, true) => Ordering::Greater,
+                (false, false) => {
+                    // ra/b vs rc/d, both in (0, 1): compare b/ra vs d/rc, order reversed.
+                    (a, b, c, d) = (b, ra, d, rc);
+                    flip = !flip;
+                    continue;
+                }
+            };
+            return if flip { ord.reverse() } else { ord };
+        }
     }
 
     /// Checked product.
@@ -185,6 +239,81 @@ pub enum UnitError {
     /// A symbol is not in the table.
     #[error("`{0}` is not a unit in the closed table")]
     Unknown(String),
+    /// A quantity does not fit exact `i128` rational arithmetic (rule `UNIT004`).
+    #[error("`{0}` does not fit exact arithmetic")]
+    Overflow(String),
+}
+
+/// A quantity resolved to an exact rational in base units and its dimension.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Exact {
+    /// The magnitude in base units.
+    pub value: Rational,
+    /// The dimension.
+    pub dim: Dimension,
+}
+
+impl Exact {
+    /// Product: magnitudes multiply, dimensions add. `None` on overflow.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn checked_mul(&self, o: &Self) -> Option<Self> {
+        Some(Self {
+            value: self.value.checked_mul(o.value)?,
+            dim: self.dim.mul(&o.dim)?,
+        })
+    }
+
+    /// Quotient: magnitudes divide, dimensions subtract. `None` on overflow or a zero divisor.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn checked_div(&self, o: &Self) -> Option<Self> {
+        Some(Self {
+            value: self.value.checked_div(o.value)?,
+            dim: self.dim.div(&o.dim)?,
+        })
+    }
+
+    /// Sum; `None` on overflow or when the dimensions differ.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn checked_add(&self, o: &Self) -> Option<Self> {
+        (self.dim == o.dim).then_some(())?;
+        Some(Self {
+            value: self.value.checked_add(o.value)?,
+            dim: self.dim.clone(),
+        })
+    }
+
+    /// Exact comparison. `None` (Unknown) when the dimensions differ; never a float, never
+    /// wrong on overflow.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn compare(&self, o: &Self) -> Option<Ordering> {
+        (self.dim == o.dim).then(|| self.value.exact_cmp(o.value))
+    }
+}
+
+impl Quantity {
+    /// Resolve to an exact magnitude in base units and a dimension. A bare number is
+    /// dimensionless at scale one.
+    ///
+    /// # Errors
+    /// `Unknown` for an unresolvable unit; `Overflow` when the number or its product with the
+    /// unit scale does not fit `i128` rationals, so the caller reports `UNIT004` and treats the
+    /// value as Unknown.
+    // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
+    pub fn to_base(&self, table: &UnitTable) -> Result<Exact, UnitError> {
+        let overflow = || UnitError::Overflow(format!("{} {}", self.number, self.unit));
+        let n = Rational::parse_decimal(&self.number).ok_or_else(overflow)?;
+        if self.unit.is_empty() {
+            return Ok(Exact {
+                value: n,
+                dim: Dimension::zero(table.bases().len()),
+            });
+        }
+        let r = table.resolve(&self.unit)?;
+        Ok(Exact {
+            value: n.checked_mul(r.scale).ok_or_else(overflow)?,
+            dim: r.dim,
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -579,6 +708,130 @@ mod tests {
         assert_eq!(Rational::parse("1/1000"), Some(r(1, 1000)));
         assert_eq!(Rational::parse("x"), None);
         assert_eq!(r(i128::MAX, 1).checked_mul(r(2, 1)), None);
+    }
+
+    fn q(number: &str, unit: &str) -> Exact {
+        let span = crate::span::Span::default();
+        Quantity {
+            number: number.into(),
+            unit: unit.into(),
+            span,
+        }
+        .to_base(builtin())
+        .unwrap()
+    }
+
+    #[test]
+    fn exact_comparison_without_floats() {
+        use Ordering::*;
+        assert_eq!(q("1500", "ms").compare(&q("2", "s")), Some(Less));
+        assert_eq!(q("1000", "ms").compare(&q("1", "s")), Some(Equal));
+        assert_eq!(q("0.1", "s").compare(&q("100", "ms")), Some(Equal));
+        assert_eq!(q("2", "s").compare(&q("1", "KiB")), None);
+        let rate = q("100", "req/s");
+        let got = rate.checked_mul(&q("30", "s")).unwrap();
+        assert_eq!(got.value, r(3000, 1));
+        assert_eq!(got.dim, builtin().base_dim("req").unwrap());
+        assert_eq!(got.compare(&q("3000", "req")), Some(Equal));
+        assert_eq!(
+            q("1", "h").checked_add(&q("30", "min")).unwrap().value,
+            r(5400, 1)
+        );
+        assert!(q("1", "s").checked_add(&q("1", "B")).is_none());
+        // 0.1 + 0.2 == 0.3 exactly, which no binary float gives.
+        let sum = q("0.1", "s").checked_add(&q("0.2", "s")).unwrap();
+        assert_eq!(sum.compare(&q("0.3", "s")), Some(Equal));
+        assert_eq!(q("1", "s").checked_div(&q("0", "s")), None);
+    }
+
+    #[test]
+    fn overflow_is_an_error_not_a_panic() {
+        let big = "9".repeat(60);
+        let span = crate::span::Span::default();
+        let mk = |n: &str, u: &str| Quantity {
+            number: n.into(),
+            unit: u.into(),
+            span,
+        };
+        assert!(matches!(
+            mk(&big, "s").to_base(builtin()),
+            Err(UnitError::Overflow(_))
+        ));
+        // 10^38 fits i128 as a number but not once scaled by a tebi.
+        let near = format!("1{}", "0".repeat(38));
+        assert!(matches!(
+            mk(&near, "TiB").to_base(builtin()),
+            Err(UnitError::Overflow(_))
+        ));
+        assert!(matches!(
+            mk("1.", "s").to_base(builtin()),
+            Err(UnitError::Overflow(_))
+        ));
+        assert!(matches!(
+            mk("5", "parsec").to_base(builtin()),
+            Err(UnitError::Unknown(_))
+        ));
+        let huge = Exact {
+            value: r(i128::MAX, 1),
+            dim: builtin().base_dim("s").unwrap(),
+        };
+        assert!(huge.checked_mul(&huge).is_none());
+        assert!(huge.checked_add(&huge).is_none());
+    }
+
+    #[test]
+    fn decimals_parse_exactly() {
+        assert_eq!(Rational::parse_decimal("12.5"), Some(r(25, 2)));
+        assert_eq!(Rational::parse_decimal("0.001"), Some(r(1, 1000)));
+        assert_eq!(Rational::parse_decimal("7"), Some(r(7, 1)));
+        assert_eq!(Rational::parse_decimal(""), None);
+        assert_eq!(Rational::parse_decimal("-1"), None);
+        assert_eq!(Rational::parse_decimal("1e3"), None);
+    }
+
+    proptest::proptest! {
+        #[test]
+        fn rational_round_trips(n in -1_000_000_i64..1_000_000, d in 1_i64..1_000_000) {
+            let a = r(i128::from(n), i128::from(d));
+            let b = r(7, 13);
+            let sum = a.checked_add(b).unwrap();
+            proptest::prop_assert_eq!(sum.checked_sub(b), Some(a));
+            if !b.is_zero() {
+                proptest::prop_assert_eq!(a.checked_mul(b).unwrap().checked_div(b), Some(a));
+            }
+            proptest::prop_assert_eq!(Rational::parse(&format!("{}/{}", a.num(), a.den())), Some(a));
+        }
+
+        #[test]
+        fn decimal_round_trips(i in 0_u64..1_000_000_000, f in 0_u32..1_000_000) {
+            let text = format!("{i}.{f:06}");
+            let v = Rational::parse_decimal(&text).unwrap();
+            let back = v.checked_mul(r(1_000_000, 1)).unwrap();
+            proptest::prop_assert_eq!(back.den(), 1);
+            proptest::prop_assert_eq!(back.num(), i128::from(i) * 1_000_000 + i128::from(f));
+        }
+
+        #[test]
+        fn order_matches_cross_multiplication(
+            a in -1_000_000_i64..1_000_000, b in 1_i64..100_000,
+            c in -1_000_000_i64..1_000_000, d in 1_i64..100_000,
+        ) {
+            let (x, y) = (r(i128::from(a), i128::from(b)), r(i128::from(c), i128::from(d)));
+            let want = (i128::from(a) * i128::from(d)).cmp(&(i128::from(c) * i128::from(b)));
+            proptest::prop_assert_eq!(x.exact_cmp(y), want);
+            proptest::prop_assert_eq!(y.exact_cmp(x), want.reverse());
+        }
+
+        #[test]
+        fn order_never_panics_at_the_extremes(
+            a in proptest::num::i128::ANY, b in 1_i128..=i128::MAX,
+            c in proptest::num::i128::ANY, d in 1_i128..=i128::MAX,
+        ) {
+            if let (Some(x), Some(y)) = (Rational::new(a, b), Rational::new(c, d)) {
+                proptest::prop_assert_eq!(x.exact_cmp(y), y.exact_cmp(x).reverse());
+                proptest::prop_assert_eq!(x.exact_cmp(x), Ordering::Equal);
+            }
+        }
     }
 
     #[test]
