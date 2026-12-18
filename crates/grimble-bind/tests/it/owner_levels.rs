@@ -110,6 +110,7 @@ system s {{
             read: &read,
             default_status: NodeStatus::Accepted,
             task_id_pattern: None,
+            narrow_via_children: false,
         })
     }
 }

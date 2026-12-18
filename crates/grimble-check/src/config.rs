@@ -233,6 +233,9 @@ pub struct VmodelTable {
     /// A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only.
     #[config(default = String::new())]
     pub task_id_pattern: String,
+    /// Only a `requirements`-level owner takes its children's state; a spec or design node with no evidence of its own is `missing`. Off by default: `status --view vmodel` lists every row that would flip.
+    #[config(default = false)]
+    pub narrow_via_children: bool,
 }
 
 impl VmodelTable {

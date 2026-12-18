@@ -326,3 +326,52 @@ fn a_cited_test_that_asserts_nothing_is_missing_not_bound() {
     // tests/t.rs::it_works asserts: the same shape of row is bound.
     assert_eq!(node(&v, "req_f")["own"], "bound");
 }
+
+// frob:ticket 01MA546EEC2WNJP572DX5JAHSV
+fn with_spec_over_verified_child() -> tempfile::TempDir {
+    let dir = corpus();
+    let m = dir.path().join("design/m.grmb");
+    let mut text = std::fs::read_to_string(&m).unwrap();
+    text.push_str(
+        "\nartifact sys_z : system_spec { satisfies need_b; }\n\
+         artifact des_z : system_design { satisfies sys_z; verified_by \"tests/t.rs::it_works\"; }\n",
+    );
+    std::fs::write(&m, text).unwrap();
+    dir
+}
+
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::takes_children
+#[test]
+fn narrowing_is_off_by_default_and_the_view_lists_what_would_flip() {
+    let dir = with_spec_over_verified_child();
+    let v = report(dir.path());
+    assert_eq!(node(&v, "sys_z")["state"], "bound");
+    assert_eq!(node(&v, "sys_z")["via_children"], true);
+    let flips = v["would_flip"].as_array().unwrap();
+    assert!(
+        flips
+            .iter()
+            .any(|f| f["node"] == "sys_z" && f["from"] == "bound" && f["to"] == "missing"),
+        "{flips:?}"
+    );
+    // The need above follows its weaker child.
+    assert!(flips.iter().any(|f| f["node"] == "need_b"), "{flips:?}");
+}
+
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::settle
+#[test]
+fn with_narrowing_on_a_spec_with_verified_children_and_no_evidence_is_missing() {
+    let dir = with_spec_over_verified_child();
+    let toml = dir.path().join("grimble.toml");
+    let mut t = std::fs::read_to_string(&toml).unwrap();
+    t.push_str("\n[vmodel]\nnarrow_via_children = true\n");
+    std::fs::write(&toml, t).unwrap();
+    let v = report(dir.path());
+    let z = node(&v, "sys_z");
+    assert_eq!(z["state"], "missing");
+    assert_eq!(z["via_children"], false);
+    assert_eq!(z["children_state"], "bound");
+    assert!(v["would_flip"].as_array().unwrap().is_empty());
+    // The need above still reads its children (it owes nothing of its own).
+    assert_eq!(node(&v, "need_b")["via_children"], true);
+}

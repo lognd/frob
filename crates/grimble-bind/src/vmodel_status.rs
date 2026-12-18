@@ -237,6 +237,19 @@ pub struct VReport {
     pub needs: Vec<NeedRow>,
     /// Advisory findings, by node.
     pub findings: Vec<VFinding>,
+    /// With narrowing off: every node that would change state if `narrow_via_children` were on.
+    pub flips: Vec<Flip>,
+}
+
+/// A node whose state would change under `[vmodel] narrow_via_children`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flip {
+    /// The node.
+    pub node: String,
+    /// Its state now.
+    pub from: EvState,
+    /// Its state with narrowing on.
+    pub to: EvState,
 }
 
 /// What the report reads from outside the model.
@@ -253,6 +266,9 @@ pub struct VInput<'a> {
     pub default_status: NodeStatus,
     /// `[vmodel] task_id_pattern`: a regex a whole `ticket=` value may match besides a ticket id.
     pub task_id_pattern: Option<&'a str>,
+    /// `[vmodel] narrow_via_children`: only a `requirements`-level owner takes its children's
+    /// state; any other node with no evidence of its own is `missing` (evidence-strength.md slice 6b).
+    pub narrow_via_children: bool,
 }
 
 /// Check a `[vmodel] task_id_pattern` value; the error names what is wrong with the regex.
@@ -530,12 +546,20 @@ impl Builder<'_> {
     }
 }
 
+/// True when `n` may take its children's state with no evidence of its own under narrowing: only a
+/// `requirements`-level owner does (evidence-strength.md slice 6b).
+// frob:ticket 01MA546EEC2WNJP572DX5JAHSV
+fn takes_children(n: &VNode) -> bool {
+    n.owed.level == "requirements"
+}
+
 /// Resolve the state of `id`, memoised; a cycle contributes nothing on its second visit.
 fn settle(
     id: &str,
     nodes: &BTreeMap<String, VNode>,
     memo: &mut BTreeMap<String, EvState>,
     open: &mut BTreeSet<String>,
+    narrow: bool,
 ) -> EvState {
     if let Some(s) = memo.get(id) {
         return *s;
@@ -545,13 +569,14 @@ fn settle(
     let mut kids: Vec<EvState> = Vec::new();
     for c in &n.children {
         if !open.contains(c) {
-            kids.push(settle(c, nodes, memo, open));
+            kids.push(settle(c, nodes, memo, open, narrow));
         }
     }
     open.remove(id);
     let own = weakest(n.evidence.iter().map(|e| e.state));
     let state = match (own, weakest(kids.into_iter())) {
         (Some(a), Some(b)) => a.min(b),
+        (None, Some(_)) if narrow && !takes_children(n) => EvState::Missing,
         (Some(a), None) | (None, Some(a)) => a,
         (None, None) => EvState::Missing,
     };
@@ -604,8 +629,30 @@ pub fn report(input: &VInput<'_>) -> VReport {
     let mut memo = BTreeMap::new();
     let ids: Vec<String> = nodes.keys().cloned().collect();
     for id in &ids {
-        settle(id, &nodes, &mut memo, &mut BTreeSet::new());
+        settle(
+            id,
+            &nodes,
+            &mut memo,
+            &mut BTreeSet::new(),
+            input.narrow_via_children,
+        );
     }
+    let flips = if input.narrow_via_children {
+        Vec::new()
+    } else {
+        let mut narrowed = BTreeMap::new();
+        for id in &ids {
+            settle(id, &nodes, &mut narrowed, &mut BTreeSet::new(), true);
+        }
+        ids.iter()
+            .filter(|id| memo[*id] != narrowed[*id])
+            .map(|id| Flip {
+                node: id.clone(),
+                from: memo[id],
+                to: narrowed[id],
+            })
+            .collect()
+    };
     let mut nodes = nodes;
     for (id, n) in &mut nodes {
         n.own = weakest(n.evidence.iter().map(|e| e.state));
@@ -615,7 +662,9 @@ pub fn report(input: &VInput<'_>) -> VReport {
         nodes.iter().map(|(k, n)| (k.clone(), n.state)).collect();
     for n in nodes.values_mut() {
         n.children_state = weakest(n.children.iter().filter_map(|c| states.get(c).copied()));
-        n.via_children = n.own.is_none() && n.children_state.is_some();
+        n.via_children = n.own.is_none()
+            && n.children_state.is_some()
+            && (!input.narrow_via_children || takes_children(n));
         n.parents.sort();
         n.children.sort();
     }
@@ -625,6 +674,7 @@ pub fn report(input: &VInput<'_>) -> VReport {
         nodes: nodes.into_values().collect(),
         needs,
         findings,
+        flips,
     }
 }
 

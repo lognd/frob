@@ -2112,6 +2112,11 @@
           "description": "The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported).",
           "type": "string"
         },
+        "narrow_via_children": {
+          "default": false,
+          "description": "Only a `requirements`-level owner takes its children's state; a spec or design node with no evidence of its own is `missing`. Off by default: `status --view vmodel` lists every row that would flip.",
+          "type": "boolean"
+        },
         "task_id_pattern": {
           "default": "",
           "description": "A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only.",

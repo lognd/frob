@@ -526,6 +526,7 @@ Materialized: no.
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `default_status` | `String` | `"accepted"` | no | The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported). |
+| `narrow_via_children` | `bool` | `false` | no | Only a `requirements`-level owner takes its children's state; a spec or design node with no evidence of its own is `missing`. Off by default: `status --view vmodel` lists every row that would flip. |
 | `task_id_pattern` | `String` | `""` | no | A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only. |
 
 ## `[worktree]`

@@ -1,0 +1,1 @@
+New `[vmodel] narrow_via_children` (default off): when on, only a `requirements`-level owner takes its children's state and a spec or design node with no evidence of its own is `missing`, so VMOD004 fires on it. While off, `grimble status --view vmodel` lists every node that would flip (`would_flip`). (~X5JAHSV, 01MA546EEC2WNJP572DX5JAHSV)

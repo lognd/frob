@@ -39,6 +39,12 @@ status = "built"
 
 [[topic]]
 product = "grimble"
+id = "connect"
+tokens = 479
+status = "built"
+
+[[topic]]
+product = "grimble"
 id = "debt"
 tokens = 378
 status = "built"
@@ -77,10 +83,4 @@ status = "built"
 product = "grimble"
 id = "vmodel"
 tokens = 432
-status = "built"
-
-[[topic]]
-product = "grimble"
-id = "connect"
-tokens = 479
 status = "built"

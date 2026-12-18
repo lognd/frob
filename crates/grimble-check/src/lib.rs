@@ -451,6 +451,7 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         read: &read,
         default_status,
         task_id_pattern: (!pattern.is_empty()).then_some(pattern),
+        narrow_via_children: vtable.narrow_via_children,
     }))
 }
 

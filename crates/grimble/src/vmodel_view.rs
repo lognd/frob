@@ -17,6 +17,19 @@ pub struct VmodelData {
     pub nodes: Vec<VmodelNode>,
     /// Advisory findings (VMOD001, VMOD004); they never fail a run.
     pub findings: Vec<VmodelFindingRow>,
+    /// With `[vmodel] narrow_via_children` off: the nodes that would change state if it were on.
+    pub would_flip: Vec<VmodelFlip>,
+}
+
+/// A node whose state `[vmodel] narrow_via_children` would change.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelFlip {
+    /// The node.
+    pub node: String,
+    /// Its state now.
+    pub from: String,
+    /// Its state with narrowing on.
+    pub to: String,
 }
 
 /// The coverage row of one need.
@@ -180,6 +193,15 @@ pub fn data(r: &VReport) -> VmodelData {
                 message: f.message.clone(),
             })
             .collect(),
+        would_flip: r
+            .flips
+            .iter()
+            .map(|f| VmodelFlip {
+                node: f.node.clone(),
+                from: f.from.as_str().to_owned(),
+                to: f.to.as_str().to_owned(),
+            })
+            .collect(),
     }
 }
 
@@ -210,6 +232,12 @@ pub fn render(v: &VmodelData) -> Vec<String> {
     for f in &v.findings {
         out.push(format!("advisory {}: {}", f.rule, f.message));
     }
+    for f in &v.would_flip {
+        out.push(format!(
+            "would flip with narrow_via_children: {} {} -> {}",
+            f.node, f.from, f.to
+        ));
+    }
     out
 }
 
@@ -224,6 +252,7 @@ mod tests {
             needs: Vec::new(),
             nodes: Vec::new(),
             findings: Vec::new(),
+            would_flip: Vec::new(),
         };
         let lines = render(&v);
         assert!(lines[0].starts_with("need"));
