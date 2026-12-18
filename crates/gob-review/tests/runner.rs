@@ -89,12 +89,16 @@ fn fixture() -> PathBuf {
         "fixture"
     };
     let p = dir.join(name);
-    assert!(p.exists(), "{} is built by cargo test", p.display());
+    assert!(
+        p.exists(),
+        "{} is built by cargo test",
+        gob_path::Shown::of(&p).as_str()
+    );
     p
 }
 
 fn launcher(dir: &Path, mode: &[&str], timeout: Duration, cap: usize) -> CommandReviewer {
-    let mut argv = vec![fixture().to_string_lossy().into_owned()];
+    let mut argv = vec![gob_path::exact_text(&fixture()).unwrap().to_owned()];
     argv.extend(mode.iter().map(|s| (*s).to_owned()));
     CommandReviewer {
         argv,
@@ -105,7 +109,7 @@ fn launcher(dir: &Path, mode: &[&str], timeout: Duration, cap: usize) -> Command
 }
 
 fn code(r: Result<gob_review::Approved, gob_lock::ReviewRefusal>) -> &'static str {
-    r.map(|_| "approved").unwrap_or_else(|e| e.code)
+    r.map_or_else(|e| e.code, |_| "approved")
 }
 
 // frob:tests crates/gob-review/src/runner.rs::judge_document
@@ -163,7 +167,7 @@ fn the_launcher_matrix() {
     let p = packet();
     let template = d.join("v.json");
     std::fs::write(&template, verdict("{DIGEST}", "approved")).unwrap();
-    let t = template.to_string_lossy().into_owned();
+    let t = gob_path::exact_text(&template).unwrap().to_owned();
     let long = Duration::from_secs(60);
     let run =
         |mode: &[&str], timeout, cap| run_review(&p, &launcher(d, mode, timeout, cap), &read_a);
@@ -222,7 +226,10 @@ fn the_runner_sees_a_scrubbed_environment_and_a_read_only_export_without_git() {
         std::env::var("CARGO_MANIFEST_DIR").is_ok(),
         "cargo sets this for the test"
     );
-    let mode = ["env".to_owned(), out.to_string_lossy().into_owned()];
+    let mode = [
+        "env".to_owned(),
+        gob_path::exact_text(&out).unwrap().to_owned(),
+    ];
     let r = launcher(
         &checkout.path(),
         &[&mode[0], &mode[1]],
@@ -278,9 +285,9 @@ fn no_runner_is_refused_and_independence_is_checked_before_anything_runs() {
     std::fs::write(&template, verdict("{DIGEST}", "approved")).unwrap();
     let cfg = ReviewConfig {
         runner: vec![
-            fixture().to_string_lossy().into_owned(),
+            gob_path::exact_text(&fixture()).unwrap().to_owned(),
             "echo".into(),
-            template.to_string_lossy().into_owned(),
+            gob_path::exact_text(&template).unwrap().to_owned(),
         ],
         reviewer: Some("rev-a".into()),
         ..ReviewConfig::default()

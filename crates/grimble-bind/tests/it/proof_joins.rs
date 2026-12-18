@@ -220,7 +220,7 @@ fn a_claim_no_check_reached_reads_unresolved() {
     let (r2, v2) = derived(
         "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nclaim other { never a flows to a; }\nclaim lone { satisfies req; }\nartifact req : requirement_spec { ref \"docs/a.md#req\"; }\n",
     );
-    assert!(v2.get("claim/lone").is_none(), "{v2:?}");
+    assert!(!v2.contains_key("claim/lone"), "{v2:?}");
     assert_eq!(state_of(&r2, "proof/claim/lone"), EvState::Missing);
     assert_eq!(
         r2.nodes
@@ -247,5 +247,5 @@ artifact req : requirement_spec { ref \"docs/a.md#req\"; }
         "boundary bd endorse f : foreign -> trusted",
         "boundary bd endorse f : foreign -> authenticated",
     ));
-    assert!(v2.get("boundary/bd").is_some());
+    assert!(v2.contains_key("boundary/bd"));
 }

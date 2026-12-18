@@ -2,7 +2,13 @@
 
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
 
+use std::fmt::Write as _;
 use std::io::{Read, Write};
+
+/// Write `text` to stdout (the runner protocol is stdout text).
+fn say(text: &str) {
+    let _ = std::io::stdout().write_all(text.as_bytes());
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -15,7 +21,7 @@ fn main() {
     match args.get(1).map(String::as_str) {
         Some("echo") => {
             let doc = std::fs::read_to_string(&args[2]).unwrap_or_default();
-            print!("{}", doc.replace("{DIGEST}", digest));
+            say(&doc.replace("{DIGEST}", digest));
         }
         Some("exit3") => std::process::exit(3),
         Some("sleep") => std::thread::sleep(std::time::Duration::from_secs(60)),
@@ -31,21 +37,25 @@ fn main() {
         Some("env") => {
             let mut text = String::new();
             for (k, v) in std::env::vars() {
-                text.push_str(&format!("{k}={v}\n"));
+                let _ = writeln!(text, "{k}={v}");
             }
             let here = std::env::var("FROB_REVIEW_CHECKOUT").unwrap_or_default();
             let mut names: Vec<String> = std::fs::read_dir(&here)
                 .map(|rd| {
                     rd.flatten()
-                        .map(|e| e.file_name().to_string_lossy().into_owned())
+                        .map(|e| {
+                            gob_path::Shown::of(e.file_name().as_ref())
+                                .as_str()
+                                .to_owned()
+                        })
                         .collect()
                 })
                 .unwrap_or_default();
             names.sort();
-            text.push_str(&format!("LS={}\n", names.join(",")));
+            let _ = writeln!(text, "LS={}", names.join(","));
             let _ = std::fs::write(&args[2], text);
-            print!("{{}}");
+            say("{}");
         }
-        _ => print!("not json"),
+        _ => say("not json"),
     }
 }

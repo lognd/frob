@@ -20,7 +20,9 @@ use grimble_bind::grant_ack;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::agent_review::{AgentReview, Judged, authorize_agent, judge_grants, target_digest};
+use crate::agent_review::{
+    AgentReview, Granted, Judged, authorize_agent, judge_grants, target_digest,
+};
 use crate::presence::authorize;
 use crate::workspace::{check_error, locate_root};
 use gob_cli::Presence;
@@ -181,6 +183,39 @@ pub fn ack_grants(
     ack_grants_with(root, presence, agent, None, reason, at, dry_run)
 }
 
+/// The digest of the pending grants, empty when none are pending.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+fn pending_digest(root: &Path, pending: &[grant_ack::Pending]) -> Result<String, CliError> {
+    if pending.is_empty() {
+        Ok(String::new())
+    } else {
+        target_digest(root, pending)
+    }
+}
+
+/// The commit message of a grants ack.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+fn grants_message(data: &AckData, reason: &str) -> String {
+    match &data.reviewer_agent {
+        Some(name) => format!(
+            "ack: {} grants (reviewer agent {name}, digest {})\n\n{reason}",
+            data.grants.len(),
+            data.digest
+        ),
+        None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
+    }
+}
+
+/// The verdict documents a judged ack commits beside the ledger.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+fn verdict_files(granted: Option<&Granted>) -> Vec<(String, Vec<u8>)> {
+    granted
+        .iter()
+        .flat_map(|g| g.docs.iter())
+        .map(|(d, doc)| (gob_review::verdict_path(d), doc.clone().into_bytes()))
+        .collect()
+}
+
 /// [`ack_grants`] with the runner-judged path (`--review`, `--reviewer`, `--verdict`): the same
 /// approval, a row only when [`judge_grants`] approves, and the verdict stored beside the ledger.
 ///
@@ -212,11 +247,7 @@ pub fn ack_grants_with(
     };
     let binding = bind_root(root)?;
     let pending = &binding.grants.pending;
-    let digest = if pending.is_empty() {
-        String::new()
-    } else {
-        target_digest(root, pending)?
-    };
+    let digest = pending_digest(root, pending)?;
     let mut granted = None;
     let who = match (person, agent, judged) {
         (Some(p), _, _) => p,
@@ -235,11 +266,7 @@ pub fn ack_grants_with(
         (None, None, Some(j)) => {
             let fresh = || {
                 let b = bind_root(root)?;
-                let d = if b.grants.pending.is_empty() {
-                    String::new()
-                } else {
-                    target_digest(root, &b.grants.pending)?
-                };
+                let d = pending_digest(root, &b.grants.pending)?;
                 Ok((b.grants.pending, d))
             };
             let g = judge_grants(root, j, reason, pending, &digest, &fresh)?;
@@ -274,11 +301,7 @@ pub fn ack_grants_with(
         reason,
         at,
     );
-    let extra: Vec<(String, Vec<u8>)> = granted
-        .iter()
-        .flat_map(|g| g.docs.iter())
-        .map(|(d, doc)| (gob_review::verdict_path(d), doc.clone().into_bytes()))
-        .collect();
+    let extra = verdict_files(granted.as_ref());
     let grants: Vec<String> = binding
         .grants
         .pending
@@ -301,14 +324,7 @@ pub fn ack_grants_with(
     };
     let changed = next != existing;
     if !dry_run && changed {
-        let message = match &data.reviewer_agent {
-            Some(name) => format!(
-                "ack: {} grants (reviewer agent {name}, digest {})\n\n{reason}",
-                data.grants.len(),
-                data.digest
-            ),
-            None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
-        };
+        let message = grants_message(&data, reason);
         let bytes = grant_ack::render(&next).into_bytes();
         let (commit, branch) = write_lock(root, grant_ack::LEDGER_FILE, bytes, &extra, &message)?;
         data.commit = commit;

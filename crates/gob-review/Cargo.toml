@@ -9,6 +9,7 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
+gob-path = { version = "0.533.8", path = "../gob-path" }
 gob-git = { version = "0.533.8", path = "../gob-git" }
 gob-lock = { version = "0.533.8", path = "../gob-lock" }
 blake3 = "1"

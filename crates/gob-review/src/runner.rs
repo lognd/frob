@@ -305,7 +305,10 @@ pub fn review_packets(
         let text = std::fs::read_to_string(file).map_err(|e| {
             refusal(
                 "E-REVIEW-VERDICT-VOID",
-                format!("cannot read the verdict file {}: {e}", file.display()),
+                format!(
+                    "cannot read the verdict file {}: {e}",
+                    gob_path::Shown::of(file).as_str()
+                ),
                 "pass the reviewer's verdict document",
             )
         })?;

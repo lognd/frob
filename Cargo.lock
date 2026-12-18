@@ -3183,6 +3183,7 @@ dependencies = [
  "blake3",
  "gob-git",
  "gob-lock",
+ "gob-path",
  "serde_json",
  "tar",
  "tempfile",
