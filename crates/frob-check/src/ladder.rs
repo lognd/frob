@@ -5,10 +5,12 @@
 //! removed against the `[check] base` ref, so the ratchet only goes up. A repository without the
 //! key is never judged: a heuristic never fails a build, only an opt-in does.
 //!
-//! Only the levels whose predicates are cheap, deterministic facts are evaluable; a higher level
-//! is refused (an Error naming the highest) rather than trusted, so the file never lies.
+//! Only the levels whose predicates are cheap, deterministic facts are evaluable (0 to 2); a higher
+//! level is refused (an Error naming the highest) rather than trusted, so the file never lies. A
+//! predicate that cannot be evaluated (a git failure, an unreadable ledger config) counts as unmet.
 
 // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
+// frob:ticket 01MA5HPV1SY00HT06BKTEWB76D
 
 use std::path::Path;
 
@@ -19,28 +21,30 @@ use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::product::Frob;
 
-/// The highest level whose predicates are evaluated today (`Observe` and `Gate`).
-pub const MAX_LEVEL: u8 = 1;
+/// The highest level whose predicates are evaluated today (`Observe`, `Gate` and `Track`).
+pub const MAX_LEVEL: u8 = 2;
 
 /// The `[adoption]` table of `frob.toml`.
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "adoption")]
 pub struct AdoptionTable {
-    /// The highest adoption level this repository holds (0 observe, 1 gate); absent means no ratchet.
+    /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track); absent means no ratchet.
     pub level: Option<u8>,
 }
 
 /// A repository that declared an adoption level and no longer holds it.
 ///
 /// With `[adoption] level = N` set, the rule fires once per predicate of levels 0 to N that no
-/// longer holds (level 1 needs a CI workflow that runs `frob check`), and when the level is lower
+/// longer holds (level 1 needs a CI workflow that runs `frob check`; level 2 needs the tickets branch
+/// and a commit on the base ref that names a ticket), and when the level is lower
 /// at the working tree than at the `[check] base` ref, or removed. A level this frob cannot yet
 /// evaluate fires too, so the declared level is never taken on trust. A repository with no
 /// `[adoption]` level is never judged.
 ///
 /// ## Remedy
 ///
-/// Restore the named predicate with the command in the message. Raising the level is free; there
+/// Restore the named predicate with the command in the message. A predicate that cannot be
+/// evaluated counts as unmet. Raising the level is free; there
 /// is no waiver yet, so a deliberate lowering waits for the approval path of the adoption design.
 #[derive(Debug, Clone, Copy, Default, Rule)]
 #[rule(
@@ -62,6 +66,10 @@ pub enum Predicate {
     ConfigParses,
     /// Some workflow under `.github/workflows` runs `frob check`.
     CiRunsCheck,
+    /// The tickets branch exists, locally or as the `origin` remote-tracking twin.
+    TicketsBranch,
+    /// Some recent commit on the base ref names a ticket (`frob land` is the landing path).
+    LandUsed,
 }
 
 impl Predicate {
@@ -71,6 +79,8 @@ impl Predicate {
         match self {
             Self::ConfigParses => "config.parses",
             Self::CiRunsCheck => "ci.runs_check",
+            Self::TicketsBranch => "tickets.branch",
+            Self::LandUsed => "land.used",
         }
     }
 
@@ -84,14 +94,22 @@ impl Predicate {
             Self::CiRunsCheck => {
                 "no CI workflow under .github/workflows runs `frob check`; `frob next --ci` prints the step to add"
             }
+            Self::TicketsBranch => {
+                "the tickets branch is missing or unreadable; `frob ticket branch init` creates or adopts it"
+            }
+            Self::LandUsed => {
+                "no recent commit on the base ref names a ticket; land work with `frob land <ticket>` so the history records it"
+            }
         }
     }
 
-    /// Whether the predicate holds given the CI `workflows` (path, text).
-    fn holds(self, workflows: &[(String, String)]) -> bool {
+    /// Whether the predicate holds given the repository facts; one that cannot be evaluated does not hold.
+    fn holds(self, facts: &Facts<'_>) -> bool {
         match self {
             Self::ConfigParses => true,
-            Self::CiRunsCheck => gob_check::adoption::runs_frob_check(workflows),
+            Self::CiRunsCheck => gob_check::adoption::runs_frob_check(facts.workflows),
+            Self::TicketsBranch => facts.tickets_branch,
+            Self::LandUsed => facts.land_used,
         }
     }
 }
@@ -103,7 +121,99 @@ pub fn predicates(level: u8) -> Vec<Predicate> {
     if level >= 1 {
         out.push(Predicate::CiRunsCheck);
     }
+    if level >= 2 {
+        out.push(Predicate::TicketsBranch);
+        out.push(Predicate::LandUsed);
+    }
     out
+}
+
+/// The repository facts the predicates read, gathered once.
+struct Facts<'a> {
+    /// The CI workflow files (path, text).
+    workflows: &'a [(String, String)],
+    /// `tickets.branch`.
+    tickets_branch: bool,
+    /// `land.used`.
+    land_used: bool,
+}
+
+/// Most base-ref commits `land.used` looks through.
+const LAND_SCAN_LIMIT: usize = 500;
+
+/// Length of a ULID.
+const ULID_LEN: usize = 26;
+
+/// Whether `word` is a whole ULID (Crockford base32, uppercase).
+fn is_ulid(word: &str) -> bool {
+    word.len() == ULID_LEN
+        && word.chars().all(|c| {
+            c.is_ascii_digit() || (c.is_ascii_uppercase() && !matches!(c, 'I' | 'L' | 'O' | 'U'))
+        })
+}
+
+/// Whether a commit `message` names a ticket: a ULID right after `ticket ` (any case, so `Frob-Ticket:` matches) or `~`.
+fn names_ticket(message: &str) -> bool {
+    let mut prev = "";
+    let mut rest = message;
+    while let Some(start) = rest.find(|c: char| c.is_ascii_alphanumeric()) {
+        let sep = &rest[..start];
+        let tail = &rest[start..];
+        let end = tail
+            .find(|c: char| !c.is_ascii_alphanumeric())
+            .unwrap_or(tail.len());
+        let word = &tail[..end];
+        if is_ulid(word) && (prev.eq_ignore_ascii_case("ticket") || sep.ends_with('~')) {
+            return true;
+        }
+        prev = word;
+        rest = &tail[end..];
+    }
+    false
+}
+
+/// `tickets.branch`: the ledger ref resolves locally or as its `origin` twin; unreadable config or git is unmet.
+fn tickets_branch_exists(root: &Path) -> bool {
+    let Ok(repo) = gob_git::Repo::discover_shared(root) else {
+        return false;
+    };
+    let Ok(cfg) = frob_ledger::config::load_ledger_config(root) else {
+        return false;
+    };
+    let ledger =
+        frob_ledger::Ledger::open(repo, cfg, std::sync::Arc::new(gob_time::SystemClock::pin()));
+    if ledger.ledger_ref().is_ok() {
+        return true;
+    }
+    let configured = match ledger.config().mode {
+        frob_ledger::RefMode::Orphan => ledger.config().branch.clone(),
+        _ => ledger.config().ref_name.clone(),
+    };
+    let short = configured
+        .strip_prefix("refs/heads/")
+        .unwrap_or(&configured);
+    ledger
+        .repo()
+        .rev_parse(&format!("refs/remotes/origin/{short}"))
+        .is_ok()
+}
+
+/// `land.used`: a commit among the newest [`LAND_SCAN_LIMIT`] of `base_ref` names a ticket; a git failure is unmet.
+fn land_used(root: &Path, base_ref: &str) -> bool {
+    let Ok(repo) = gob_git::Repo::discover_shared(root) else {
+        return false;
+    };
+    let max = format!("--max-count={LAND_SCAN_LIMIT}");
+    let cwd = repo.work_dir().unwrap_or_else(|| repo.common_dir());
+    let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(30));
+    let Ok(run) = repo.git(
+        cwd,
+        &["log", "--no-color", &max, "--format=%B%x1e", base_ref],
+        &opts,
+    ) else {
+        return false;
+    };
+    run.ok() && run.stdout.split('\u{1e}').any(names_ticket)
 }
 
 /// The `[adoption] level` in a `frob.toml` text, `None` when absent or not a small integer.
@@ -137,8 +247,8 @@ fn rule_id() -> RuleId {
 
 /// The messages of every way the repository at `root` falls short of its declared level.
 ///
-/// `head` is the working-tree level, `base` the level at the base ref, `workflows` the CI files.
-fn problems(head: Option<u8>, base: Option<u8>, workflows: &[(String, String)]) -> Vec<String> {
+/// `head` is the working-tree level, `base` the level at the base ref, `facts` what the predicates read.
+fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(was) = base
         && head.is_none_or(|now| now < was)
@@ -158,7 +268,7 @@ fn problems(head: Option<u8>, base: Option<u8>, workflows: &[(String, String)]) 
         return out;
     }
     for p in predicates(level) {
-        if !p.holds(workflows) {
+        if !p.holds(facts) {
             out.push(format!(
                 "`[adoption] level = {level}` is declared but `{}` no longer holds: {}",
                 p.name(),
@@ -189,10 +299,16 @@ pub(crate) fn findings(
     );
     let base = base_level(root, &base_ref);
     let workflows = gob_check::adoption::read_workflows(root);
+    let level = head.unwrap_or(0);
+    let facts = Facts {
+        workflows: &workflows,
+        tickets_branch: level < 2 || tickets_branch_exists(root),
+        land_used: level < 2 || land_used(root, &base_ref),
+    };
     tracing::debug!(?head, ?base, base_ref, "ladder judged");
     let file = files.intern("frob.toml");
     let span = Span::new(file, TextRange::empty(TextSize::new(0)));
-    problems(head, base, &workflows)
+    problems(head, base, &facts)
         .into_iter()
         .map(|msg| {
             Finding::new(
@@ -214,6 +330,14 @@ mod tests {
         vec![(".github/workflows/ci.yml".to_owned(), text.to_owned())]
     }
 
+    fn facts(workflows: &[(String, String)], tickets_branch: bool, land_used: bool) -> Facts<'_> {
+        Facts {
+            workflows,
+            tickets_branch,
+            land_used,
+        }
+    }
+
     // frob:tests crates/frob-check/src/ladder.rs::level_in
     #[test]
     fn the_level_is_read_from_the_adoption_table() {
@@ -226,23 +350,24 @@ mod tests {
     // frob:tests crates/frob-check/src/ladder.rs::problems
     #[test]
     fn a_repository_without_a_level_is_never_judged() {
-        assert!(problems(None, None, &[]).is_empty());
+        assert!(problems(None, None, &facts(&[], false, false)).is_empty());
     }
 
     // frob:tests crates/frob-check/src/ladder.rs::problems
     #[test]
     fn level_zero_holds_without_ci_and_level_one_needs_the_check_step() {
-        assert!(problems(Some(0), None, &[]).is_empty());
-        let missing = problems(Some(1), None, &ci("run: cargo test"));
+        assert!(problems(Some(0), None, &facts(&[], false, false)).is_empty());
+        let missing = problems(Some(1), None, &facts(&ci("run: cargo test"), false, false));
         assert_eq!(missing.len(), 1);
         assert!(missing[0].contains("ci.runs_check"), "{missing:?}");
-        assert!(problems(Some(1), None, &ci("run: frob check")).is_empty());
+        assert!(problems(Some(1), None, &facts(&ci("run: frob check"), false, false)).is_empty());
     }
 
     // frob:tests crates/frob-check/src/ladder.rs::problems
     #[test]
     fn lowering_or_removing_the_level_against_the_base_is_a_regression() {
-        let green = ci("run: frob check");
+        let green_ci = ci("run: frob check");
+        let green = facts(&green_ci, false, false);
         assert_eq!(problems(Some(0), Some(1), &green).len(), 1);
         assert_eq!(problems(None, Some(0), &green).len(), 1);
         assert!(problems(Some(1), Some(0), &green).is_empty());
@@ -252,8 +377,35 @@ mod tests {
     // frob:tests crates/frob-check/src/ladder.rs::problems
     #[test]
     fn a_level_this_frob_cannot_evaluate_is_refused() {
-        let found = problems(Some(3), None, &ci("run: frob check"));
+        let found = problems(Some(3), None, &facts(&ci("run: frob check"), true, true));
         assert_eq!(found.len(), 1);
         assert!(found[0].contains("does not evaluate"), "{found:?}");
+    }
+
+    // frob:tests crates/frob-check/src/ladder.rs::problems
+    #[test]
+    fn level_two_needs_the_tickets_branch_and_a_landed_ticket() {
+        let wf = ci("run: frob check");
+        assert!(problems(Some(2), None, &facts(&wf, true, true)).is_empty());
+        let no_branch = problems(Some(2), None, &facts(&wf, false, true));
+        assert_eq!(no_branch.len(), 1);
+        assert!(no_branch[0].contains("tickets.branch"), "{no_branch:?}");
+        let no_land = problems(Some(2), None, &facts(&wf, true, false));
+        assert_eq!(no_land.len(), 1);
+        assert!(no_land[0].contains("land.used"), "{no_land:?}");
+        // Level 2 includes the level 1 predicate.
+        assert_eq!(problems(Some(2), None, &facts(&[], true, true)).len(), 1);
+    }
+
+    // frob:tests crates/frob-check/src/ladder.rs::names_ticket
+    #[test]
+    fn a_commit_names_a_ticket_by_ulid_after_ticket_or_tilde() {
+        let id = "01MA567V9PQ0KZY3ARC2VS2NWF";
+        assert!(names_ticket(&format!("feat: x (ticket {id})")));
+        assert!(names_ticket(&format!("x\n\nFrob-Ticket: {id}")));
+        assert!(names_ticket(&format!("x ~{id}")));
+        assert!(!names_ticket(&format!("x {id}")));
+        assert!(!names_ticket("ticket 123"));
+        assert!(!names_ticket("fix: plain commit"));
     }
 }

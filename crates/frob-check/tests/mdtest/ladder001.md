@@ -71,3 +71,74 @@ jobs:
     steps:
       - run: cargo test
 ```
+
+## Level 2 without a tickets branch fires
+
+```text expect=fire
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+```
+
+## Level 2 with a tickets branch but no landed ticket fires
+
+```text expect=fire
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git plain commit
+=== branch frob-tickets
+```
+
+## Level 2 with the tickets branch and a landed ticket is clean
+
+```text expect=clean
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```
+
+## Level 3 is not evaluated and fires
+
+```text expect=fire
+=== frob.toml
+[adoption]
+level = 3
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```

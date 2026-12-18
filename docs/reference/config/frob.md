@@ -14,7 +14,7 @@ Materialized: no.
 
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
-| `level` | `u8` | `` | no | The highest adoption level this repository holds (0 observe, 1 gate); absent means no ratchet. |
+| `level` | `u8` | `` | no | The highest adoption level this repository holds (0 observe, 1 gate, 2 track); absent means no ratchet. |
 
 ## `[agent]`
 

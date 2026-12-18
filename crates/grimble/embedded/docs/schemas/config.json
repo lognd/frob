@@ -639,7 +639,7 @@
       "description": "The `[adoption]` table of `frob.toml`.",
       "properties": {
         "level": {
-          "description": "The highest adoption level this repository holds (0 observe, 1 gate); absent means no ratchet.",
+          "description": "The highest adoption level this repository holds (0 observe, 1 gate, 2 track); absent means no ratchet.",
           "format": "uint8",
           "maximum": 255,
           "minimum": 0,

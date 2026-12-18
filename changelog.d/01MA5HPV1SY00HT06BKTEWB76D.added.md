@@ -1,0 +1,1 @@
+`[adoption] level = 2` (Track) is now evaluated: the predicates `tickets.branch` (the tickets branch exists locally or as its `origin` twin) and `land.used` (a recent commit on the `[check] base` ref names a ticket) fail `LADDER001` when unmet, and a predicate that cannot be evaluated counts as unmet. Levels 3 to 5 still fire as not evaluable.

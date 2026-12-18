@@ -160,7 +160,7 @@ Property tests: (a) **heuristic never fails**: for every fixture without `[adopt
 | AD2 | `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro | 5 | AD1 |
 | AD3 | fixture bank and property tests (a) and (b), eleven fixtures | 3 | AD2 |
 | AD4 | footer, `topic` on refusals and `--help` epilogs, CI step summary | 3 | AD2 |
-| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF; `init --level`, levels 2 to 5 and waivers remain) |
+| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF, level 2 under 01MA5HPV1SY00HT06BKTEWB76D; `init --level`, levels 3 to 5 and waivers remain) |
 | AD6 | dismissal and waiver rows (`ack adopt:`, `approve adopt:skip:`), `.frob/seen.json` noise state | 3 | AD5, drift-lock DL3, IA reviewer path |
 | AD7 | `init --with` scaffolds, draft model from layout, agent block with digest | 5 | AD2 |
 | AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 |
@@ -168,6 +168,12 @@ Property tests: (a) **heuristic never fails**: for every fixture without `[adopt
 Total 34. **Cheapest cut: AD1 + AD2 + AD3 (13 points)**: four detectors, `frob next`, the fixtures; read-only, nothing can fail a build, and it already answers "the user did not know". AD4 (3) is the next cut because it puts the hint where users look. Everything that can fail a build (AD5, ADOPT-CLAIM) waits until the gaps have been seen in real use.
 
 ## 11. Owner decisions (with defaults)
+
+Evaluation decisions for levels 2 and 3 (2026-12-18, ticket 01MA5HPV1SY00HT06BKTEWB76D). A predicate that cannot be evaluated (git fails, the ledger config is unreadable) counts as unmet, so the finding fires rather than the level being trusted.
+
+- `tickets.branch` holds when the ledger ref (`[tickets] branch` in orphan mode, else the configured ref) resolves locally or as its `origin` remote-tracking twin. A clone that has fetched neither fails it.
+- `land.used` is read as "the history shows the landing path was used": a commit among the newest 500 of the `[check] base` ref names a ticket (a ULID after `ticket ` or `~`, which includes a `Frob-Ticket:` trailer). Safest reading: the doc does not say how `frob land` leaves a trace, and a ticket-less history never satisfies it; it does not prove every change had a ticket (that stays a PM-rule fact).
+- Level 3 stays refused as not evaluable: `model.owns_all` ("every top-level source dir") and `grimble.check_clean` are not fully specified from existing facts (what counts as a source dir is undefined) and need the sibling product, which `frob check` does not run. Levels 3 to 5 therefore fire LADDER001 (fail closed) until they are specified.
 
 | # | Decision | Default |
 |---|---|---|

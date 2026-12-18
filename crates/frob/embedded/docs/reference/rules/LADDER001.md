@@ -20,14 +20,16 @@
 A repository that declared an adoption level and no longer holds it.
 
 With `[adoption] level = N` set, the rule fires once per predicate of levels 0 to N that no
-longer holds (level 1 needs a CI workflow that runs `frob check`), and when the level is lower
+longer holds (level 1 needs a CI workflow that runs `frob check`; level 2 needs the tickets branch
+and a commit on the base ref that names a ticket), and when the level is lower
 at the working tree than at the `[check] base` ref, or removed. A level this frob cannot yet
 evaluate fires too, so the declared level is never taken on trust. A repository with no
 `[adoption]` level is never judged.
 
 ## Remedy
 
-Restore the named predicate with the command in the message. Raising the level is free; there
+Restore the named predicate with the command in the message. A predicate that cannot be
+evaluated counts as unmet. Raising the level is free; there
 is no waiver yet, so a deliberate lowering waits for the approval path of the adoption design.
 
 ## Examples
@@ -98,4 +100,75 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: cargo test
+```
+
+### LADDER001 adoption-regressed / Level 2 without a tickets branch fires #5 (line 77) (fire)
+
+```text
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+```
+
+### LADDER001 adoption-regressed / Level 2 with a tickets branch but no landed ticket fires #6 (line 94) (fire)
+
+```text
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git plain commit
+=== branch frob-tickets
+```
+
+### LADDER001 adoption-regressed / Level 2 with the tickets branch and a landed ticket is clean #7 (line 112) (clean)
+
+```text
+=== frob.toml
+[adoption]
+level = 2
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```
+
+### LADDER001 adoption-regressed / Level 3 is not evaluated and fires #8 (line 130) (fire)
+
+```text
+=== frob.toml
+[adoption]
+level = 3
+=== .github/workflows/ci.yml
+name: ci
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
 ```

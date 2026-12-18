@@ -2,7 +2,7 @@
 //!
 //! The repository-rule corpora (`DRIFT*`, `EXC005`, `PERF001`, `PROC001`, `READ001`, `SCOPE001`,
 //! `SIB001`, `TEST001`) build a small repository from the block. A line `=== path` starts a file
-//! section (text up to the next `===` line); `=== git` commits the tree so far to `main`;
+//! section (text up to the next `===` line); `=== git [message]` commits the tree so far to `main`; `=== branch <name>` branches there;
 //! `=== ack <symref>...` records an ack; `=== binary <path>` writes a non-UTF-8 file the graph cannot read; a later
 //! section for a path overwrites the file.
 //!
@@ -90,8 +90,10 @@ fn ci_runner(case: &Case) -> Vec<Finding> {
 enum Step {
     /// Write `text` to `path`.
     File(String, String),
-    /// Commit everything so far to `main`.
-    Git,
+    /// Commit everything so far to `main` with the message (`corpus` unless the header names one).
+    Git(String),
+    /// Create the branch at the current commit.
+    Branch(String),
     /// Ack the symrefs.
     Ack(Vec<String>),
     /// Write `path` with bytes that are not UTF-8, so the graph build cannot read it.
@@ -114,7 +116,11 @@ fn steps(case: &Case) -> Vec<Step> {
             flush(&mut current, &mut out);
             let head = head.trim();
             if head == "git" {
-                out.push(Step::Git);
+                out.push(Step::Git("corpus".to_owned()));
+            } else if let Some(msg) = head.strip_prefix("git ") {
+                out.push(Step::Git(msg.trim().to_owned()));
+            } else if let Some(name) = head.strip_prefix("branch ") {
+                out.push(Step::Branch(name.trim().to_owned()));
             } else if let Some(path) = head.strip_prefix("binary ") {
                 out.push(Step::Binary(path.trim().to_owned()));
             } else if let Some(rest) = head.strip_prefix("ack ") {
@@ -183,7 +189,7 @@ fn repo_runner(case: &Case) -> Vec<Finding> {
             Step::Binary(path) => {
                 write_bytes(root, &path, &[0xff_u8, 0xfe, b'\n']);
             }
-            Step::Git => {
+            Step::Git(message) => {
                 git(root, &["init", "-q"]);
                 git(root, &["symbolic-ref", "HEAD", "refs/heads/main"]);
                 git(root, &["config", "user.name", "Test User"]);
@@ -191,8 +197,9 @@ fn repo_runner(case: &Case) -> Vec<Finding> {
                 git(root, &["config", "core.autocrlf", "false"]);
                 write_file(root, ".gitignore", ".frob/\n");
                 git(root, &["add", "-A"]);
-                git(root, &["commit", "-q", "-m", "corpus"]);
+                git(root, &["commit", "-q", "-m", &message]);
             }
+            Step::Branch(name) => git(root, &["branch", &name]),
             Step::Ack(targets) => {
                 frob_ack::ack(
                     root,
