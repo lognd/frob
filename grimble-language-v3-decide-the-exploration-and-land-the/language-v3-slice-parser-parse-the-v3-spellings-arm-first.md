@@ -2,7 +2,8 @@
 id = "01MA2YSN7BRXCCZRNF6W2E3V5N"
 title = "language v3 slice parser: Parse the v3 spellings (arm-first evidence, step body, goal clauses, channel, assumed, on_fault) in grimble-parse with round-trip tests"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
