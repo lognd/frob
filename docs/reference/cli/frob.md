@@ -65,6 +65,7 @@
 | `mirror recreate` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Replace the issue the tracker deleted (a 410) with a new one; a person runs this at a terminal. |
 | `mirror render` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `mirror run` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call). |
+| `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
 | `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness. |
@@ -254,6 +255,9 @@ Flags a verb declares itself:
 | `milestone new` | `--goal <TEXT>` | One-line goal of the release |
 | `milestone new` | `--target <TEXT>` | Target date, YYYY-MM-DD (default unscheduled) |
 | `mirror recreate` | `--repo <OWNER/NAME>` | `owner/name` of the GitHub repository; defaults to the `origin` remote |
+| `next` | `--all` | List every step, not only the first three |
+| `next` | `--ci` | Print the CI workflow step that runs `frob check` |
+| `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
 | `plan` | `--apply` | Create the tickets (default: only propose them) |
 | `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
 | `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
