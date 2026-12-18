@@ -8,9 +8,9 @@ points = 3
 parent = "01M7EXWGBSCZVX1GTJYFJDDGRC"
 reporter = "lognd"
 created = "2026-12-18T02:29:20Z"
-updated = "2026-12-18T02:29:20Z"
+updated = "2026-12-18T04:39:24Z"
 
 [[acceptance]]
 text = "bound latency over a flow or scenario is decided from declared attr delay quantities with exact units; CLAIM003 message names the missing declaration"
-bound = false
+bound = true
 +++
