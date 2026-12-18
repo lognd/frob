@@ -46,7 +46,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "flows"
-tokens = 327
+tokens = 321
 status = "built"
 
 [[topic]]
@@ -58,5 +58,5 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "usecases"
-tokens = 282
+tokens = 258
 status = "built"
