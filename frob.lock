@@ -6341,13 +6341,13 @@ reason = "independent review: claims checked against CAP001, CAP007, MDL013 rule
 identity = "docs/tutorial/grimble/menu.md"
 symref = "docs/tutorial/grimble/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
-body = "a4a19143aa9c7bbdd3018f82c85a8156049eaef550783ba08fb267a1e9626a1c"
+body = "dd76908447757a0046c2c1c8dbedf2ee95269086a523ac84b0d4cf8d409413b5"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-18T13:20:13.056867Z"
-reason = "independent review: menu lists the six topics that exist (first, capabilities, flows, usecases, debt, loop), matching the topic directory test"
+acked_at = "2026-12-18T14:03:23.475301Z"
+reason = "Independent review: menu lists exactly the seven existing topic pages (first, capabilities, flows, usecases, debt, loop, vmodel)"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/usecases.md"
