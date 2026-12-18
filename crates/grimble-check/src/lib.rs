@@ -151,6 +151,21 @@ pub struct GrimbleRun {
     pub warnings: Vec<String>,
 }
 
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+/// True when grimble reads the host `frob.toml` and that file declares `[[check.tool]]` stages.
+///
+/// Those stages (fmt, clippy, generators) are `frob check`'s: grimble read them once it shared the
+/// host config and ran cargo on every `check`, `graph`, `matrix` and `exceptions list`. A host
+/// that wants a tool under grimble declares it under `[check.grimble]`.
+fn host_tools_are_not_ours(root: &Path) -> bool {
+    if gob_config::config_file_name(root, PRODUCT) != "frob.toml" {
+        return false;
+    }
+    gob_config::ConfigDocument::read(root, PRODUCT)
+        .map(|doc| doc.raw("check.grimble.tool").is_none())
+        .unwrap_or(false)
+}
+
 /// Run `grimble check` for the repository at `root`.
 ///
 /// # Errors
@@ -166,6 +181,7 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
         only: opts.only.clone(),
         fail_on: opts.fail_on,
         skip_telemetry: opts.skip_telemetry,
+        skip_tools: host_tools_are_not_ours(root),
         ..gob_check::RunOptions::default()
     };
     let report = gob_check::run(&product, root, &run_opts)?;
@@ -469,4 +485,23 @@ pub fn survey(root: &Path) -> Result<Survey, CheckError> {
     }
     out.models.sort();
     Ok(out)
+}
+
+#[cfg(test)]
+mod host_tool_tests {
+    use super::host_tools_are_not_ours;
+
+    // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+    // frob:tests crates/grimble-check/src/lib.rs::host_tools_are_not_ours
+    /// The host `frob.toml` tool stages are frob's; a `[check.grimble]` tool or a `grimble.toml` keeps them.
+    #[test]
+    fn host_tool_stages_belong_to_frob_unless_grimble_declares_its_own() {
+        let tool = "[[check.tool]]\nname = \"t\"\ncommand = \"true\"\n";
+        let host = tempfile::tempdir().unwrap();
+        std::fs::write(host.path().join("frob.toml"), tool).unwrap();
+        assert!(host_tools_are_not_ours(host.path()));
+        let own = tempfile::tempdir().unwrap();
+        std::fs::write(own.path().join("grimble.toml"), tool).unwrap();
+        assert!(!host_tools_are_not_ours(own.path()));
+    }
 }

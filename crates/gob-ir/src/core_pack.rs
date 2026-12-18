@@ -358,14 +358,12 @@ pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
     }
     lang == "rust"
         && !rooted_in_non_process_crate(callee)
-        && names
-            .iter()
-            .any(|n| {
-                n.contains("::")
-                    && callee
-                        .strip_suffix(n)
-                        .is_some_and(|head| head.ends_with("::"))
-            })
+        && names.iter().any(|n| {
+            n.contains("::")
+                && callee
+                    .strip_suffix(n)
+                    .is_some_and(|head| head.ends_with("::"))
+        })
 }
 
 /// The prefix a wildcard vocabulary name covers (`libc::*` -> `libc::`, `A.B.*` -> `A.B.`).

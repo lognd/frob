@@ -392,7 +392,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         })
         .collect();
     let expand = expand_files(&rel, &modeled, &code);
-    let owners = timed("owners", || owner::build(&model.owner_inputs(), &code, &rel, &expand));
+    let owners = timed("owners", || {
+        owner::build(&model.owner_inputs(), &code, &rel, &expand)
+    });
     for r in &mut rel.rows {
         if r.role == Role::Owns
             && let Some(uo) = r.identity.as_ref().and_then(|i| owners.units.get(i))
@@ -466,7 +468,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         component: input.model.component_reach,
         composition: !input.model.composition_off,
     };
-    for (anchor, items) in timed("plan-evidence", || plan::evidence_items(&model, &rel, reach)) {
+    for (anchor, items) in timed("plan-evidence", || {
+        plan::evidence_items(&model, &rel, reach)
+    }) {
         if let Some(fields) = plan.fields.get_mut(&anchor) {
             // The entity's open `plan` payload carries it; the entity itself is closed.
             let slot = fields
@@ -494,7 +498,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         out.count(rule, n);
     }
     let no_ledger = grant_ledger.is_none();
-    let grants = timed("grants", || grants_state(input.root, &model, &code, grant_ledger));
+    let grants = timed("grants", || {
+        grants_state(input.root, &model, &code, grant_ledger)
+    });
     note_ungated_grants(&grants, no_ledger);
     Binding {
         plan,

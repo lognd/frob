@@ -2129,9 +2129,15 @@ fn observe(cx: &Cx<'_>) -> Uses {
     );
     crate::timed("observe:resolved", || scan_resolved(cx, &mut uses));
     drop_shadowed_guesses(&mut uses);
-    crate::timed("observe:function-values", || silent::scan_function_values(cx, &mut uses));
-    crate::timed("observe:typed-receivers", || scan_typed_receivers(cx, &mut uses));
-    crate::timed("observe:python-receivers", || scan_python_receivers(cx, &mut uses));
+    crate::timed("observe:function-values", || {
+        silent::scan_function_values(cx, &mut uses)
+    });
+    crate::timed("observe:typed-receivers", || {
+        scan_typed_receivers(cx, &mut uses)
+    });
+    crate::timed("observe:python-receivers", || {
+        scan_python_receivers(cx, &mut uses)
+    });
     crate::timed("observe:db", || db::scan_drivers(cx, &mut uses));
     crate::timed("observe:structural", || scan_structural(cx, &mut uses));
     crate::timed("observe:rust-unsafe", || scan_rust_unsafe(cx, &mut uses));
