@@ -36,6 +36,8 @@ enum Task {
         #[arg(long)]
         root: Option<PathBuf>,
     },
+    /// Report the design page register against the files and headers (WORK020, read-only; never fails).
+    Pages,
     /// Run locally exactly the checks `.github/workflows/ci.yml` runs (all, or the named steps).
     Ci {
         /// Run only this step (repeatable); `ci.yml` runs one step per workflow step.
@@ -286,6 +288,7 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
         } => {
             new_rule_task(id, slug, prove, universal, lang, scope, needs, krate, host).map(|()| ok)
         }
+        Task::Pages => pages_task().map(|()| ok),
         Task::Changes { base } => changes_task(base.as_deref()).map(|()| ok),
         Task::Wheel {
             out,
@@ -316,6 +319,22 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
             .map(|()| ok)
             .map_err(Failed),
     }
+}
+
+// frob:ticket 01MA4C4TRWFJAX0SK67A8S2DC5
+/// Print the design page register findings; they are a report and never fail the run.
+fn pages_task() -> Result<(), Failed> {
+    let fail = |e: &dyn std::fmt::Display| {
+        tracing::error!(error = %e, "pages report failed");
+        Failed(format!("error: {e}"))
+    };
+    let root = workspace_root().map_err(|e| fail(&e))?;
+    let found = gob_dev::pages::report(&root).map_err(|e| fail(&e))?;
+    for f in &found {
+        emit(&f.to_string());
+    }
+    emit(&format!("{} design page finding(s)", found.len()));
+    Ok(())
 }
 
 // frob:ticket 01M47QV23EAN5DE6DDV9HS3VP7

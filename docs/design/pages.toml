@@ -1,0 +1,659 @@
+# Design page register (work-truth.md section 5.1, slice W2). Read by `cargo dev pages`; a page not listed here is WORK020.
+
+[[page]]
+id = "README"
+path = "README.md"
+kind = "reference"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "crunk/crunk"
+path = "crunk/crunk.md"
+kind = "design"
+owner = "crunk"
+status = "draft"
+
+[[page]]
+id = "dup"
+path = "dup.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "frob/distributed-tickets"
+path = "frob/distributed-tickets.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "frob/migration"
+path = "frob/migration.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "frob/output"
+path = "frob/output.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "frob/pm-and-releases"
+path = "frob/pm-and-releases.md"
+kind = "design"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "frob/tickets"
+path = "frob/tickets.md"
+kind = "design"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "frob/update"
+path = "frob/update.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "grimble/LANGUAGE"
+path = "grimble/LANGUAGE.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/README"
+path = "grimble/README.md"
+kind = "reference"
+owner = "grimble"
+status = "current"
+
+[[page]]
+id = "grimble/SOURCE-OF-TRUTH-CHECKLIST"
+path = "grimble/SOURCE-OF-TRUTH-CHECKLIST.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/authoring-surface"
+path = "grimble/authoring-surface.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding-capability-matrix"
+path = "grimble/binding-capability-matrix.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding-corpus-and-open"
+path = "grimble/binding-corpus-and-open.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding-identity"
+path = "grimble/binding-identity.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding-rules"
+path = "grimble/binding-rules.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding-sources"
+path = "grimble/binding-sources.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/binding"
+path = "grimble/binding.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/boundaries"
+path = "grimble/boundaries.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/callback-bounds"
+path = "grimble/callback-bounds.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/capabilities"
+path = "grimble/capabilities.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/capability-narrowing-audit"
+path = "grimble/capability-narrowing-audit.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/code-proofs"
+path = "grimble/code-proofs.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/cohesion"
+path = "grimble/cohesion.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/concurrency"
+path = "grimble/concurrency.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/conformance"
+path = "grimble/conformance.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/debt-forms"
+path = "grimble/debt-forms.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/design-guarantees"
+path = "grimble/design-guarantees.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/distributed-stacks"
+path = "grimble/distributed-stacks.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/evidence-foundations"
+path = "grimble/evidence-foundations.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/evidence-judge-notes"
+path = "grimble/evidence-judge-notes.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/evidence-strength"
+path = "grimble/evidence-strength.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/flows-v2"
+path = "grimble/flows-v2.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/fmt-canonical"
+path = "grimble/fmt-canonical.md"
+kind = "design"
+owner = "grimble"
+status = "current"
+
+[[page]]
+id = "grimble/grmb-entities"
+path = "grimble/grmb-entities.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-grammar-scoping"
+path = "grimble/grmb-grammar-scoping.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-lexical"
+path = "grimble/grmb-lexical.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-model-substrate"
+path = "grimble/grmb-model-substrate.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-planning-grammar"
+path = "grimble/grmb-planning-grammar.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-rules"
+path = "grimble/grmb-rules.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-selectors-exceptions"
+path = "grimble/grmb-selectors-exceptions.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/grmb-spec"
+path = "grimble/grmb-spec.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/independent-approval"
+path = "grimble/independent-approval.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/keyword-renames"
+path = "grimble/keyword-renames.md"
+kind = "design"
+owner = "grimble"
+status = "current"
+
+[[page]]
+id = "grimble/language-audit"
+path = "grimble/language-audit.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/language-expansion-grammars"
+path = "grimble/language-expansion-grammars.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/language-expansion"
+path = "grimble/language-expansion.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/language-v2"
+path = "grimble/language-v2.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/language-v3-exploration"
+path = "grimble/language-v3-exploration.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/link-staleness-opinion"
+path = "grimble/link-staleness-opinion.md"
+kind = "design"
+owner = "grimble"
+status = "superseded-by links.md"
+
+[[page]]
+id = "grimble/links"
+path = "grimble/links.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/lint-classification"
+path = "grimble/lint-classification.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/model-caps-review"
+path = "grimble/model-caps-review.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/output-atoms-languages"
+path = "grimble/output-atoms-languages.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/output-atoms"
+path = "grimble/output-atoms.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/pilot-code-illion"
+path = "grimble/pilot-code-illion.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/planning-ambient-faults"
+path = "grimble/planning-ambient-faults.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/planning-binding-and-chains"
+path = "grimble/planning-binding-and-chains.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/planning-semantics"
+path = "grimble/planning-semantics.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/reach-rules"
+path = "grimble/reach-rules.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/required-findings-review"
+path = "grimble/required-findings-review.md"
+kind = "design"
+owner = "grimble"
+status = "invalid"
+
+[[page]]
+id = "grimble/reserved-words"
+path = "grimble/reserved-words.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/rule-families-ci"
+path = "grimble/rule-families-ci.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/rule-families-coh"
+path = "grimble/rule-families-coh.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/rule-families-neat"
+path = "grimble/rule-families-neat.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/rule-families"
+path = "grimble/rule-families.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/step-properties"
+path = "grimble/step-properties.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/system-requirements"
+path = "grimble/system-requirements.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/test-scope"
+path = "grimble/test-scope.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/units-from-lithos"
+path = "grimble/units-from-lithos.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/unknown-callee"
+path = "grimble/unknown-callee.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/use-case-modeling"
+path = "grimble/use-case-modeling.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/vmodel-v2"
+path = "grimble/vmodel-v2.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/work-truth"
+path = "grimble/work-truth.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "library-reuse-audit"
+path = "library-reuse-audit.md"
+kind = "audit"
+owner = "frob"
+status = "historical"
+
+[[page]]
+id = "mirror/model"
+path = "mirror/model.md"
+kind = "design"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "shared/adoption"
+path = "shared/adoption.md"
+kind = "design"
+owner = "gob"
+status = "draft"
+
+[[page]]
+id = "shared/architecture"
+path = "shared/architecture.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/build-test-ci"
+path = "shared/build-test-ci.md"
+kind = "design"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "shared/charter"
+path = "shared/charter.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/cli-contract"
+path = "shared/cli-contract.md"
+kind = "design"
+owner = "frob"
+status = "current"
+
+[[page]]
+id = "shared/code-model"
+path = "shared/code-model.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/config-consolidation"
+path = "shared/config-consolidation.md"
+kind = "design"
+owner = "gob"
+status = "draft"
+
+[[page]]
+id = "shared/documentation"
+path = "shared/documentation.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/drift-lock-v2"
+path = "shared/drift-lock-v2.md"
+kind = "design"
+owner = "gob"
+status = "draft"
+
+[[page]]
+id = "shared/grl-spec"
+path = "shared/grl-spec.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "shared/packs-and-plugins"
+path = "shared/packs-and-plugins.md"
+kind = "design"
+owner = "gob"
+status = "draft"
+
+[[page]]
+id = "shared/rules"
+path = "shared/rules.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/security"
+path = "shared/security.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/sibling-contract"
+path = "shared/sibling-contract.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/tutorial"
+path = "shared/tutorial.md"
+kind = "design"
+owner = "gob"
+status = "draft"
+
+[[page]]
+id = "shared/universal-model"
+path = "shared/universal-model.md"
+kind = "design"
+owner = "gob"
+status = "current"
+
+[[page]]
+id = "shared/verb-cohesion"
+path = "shared/verb-cohesion.md"
+kind = "design"
+owner = "gob"
+status = "draft"

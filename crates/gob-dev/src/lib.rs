@@ -21,6 +21,7 @@ pub mod isolation;
 pub mod new_rule;
 pub mod out;
 pub mod package_includes;
+pub mod pages;
 pub mod products;
 pub mod profile;
 pub mod publish;
