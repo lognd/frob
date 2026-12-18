@@ -29,6 +29,7 @@ mod approval;
 mod diff;
 mod file;
 mod plan;
+mod review;
 
 pub use approval::{
     ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Distinct, Facts, LeaseFact, NotLive,
@@ -41,3 +42,7 @@ pub use file::{
     LockError, LockFile, LockTarget, ReadyEntry, Reattest, ReviewEntry, ReviewVerdict, file_name,
 };
 pub use plan::{Current, CurrentFlow, CurrentSymbol, FacetSet, Plan, PlanError, PlanOptions, plan};
+pub use review::{
+    Answer, Cite, Decision, Judged, Packet, Probe, Reply, Reviewer, ScriptedReviewer, Verdict,
+    Void, judge, required_questions,
+};
