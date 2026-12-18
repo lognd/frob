@@ -812,11 +812,14 @@ fn assemble(
             .map(|(p, i)| (p.to_owned(), i.clone()))
             .collect(),
     };
+    let (drift, now) = Inputs::drift_view(root);
     Ok(Collected {
         shared,
         inputs: FrobInputs {
             root: root.clone(),
             ack: Inputs {
+                drift,
+                now,
                 graph,
                 lock,
                 docs,

@@ -18,6 +18,8 @@ use crate::rules::drift002::Drift002;
 use crate::rules::drift003::Drift003;
 use crate::rules::drift004::Drift004;
 use crate::rules::drift005::Drift005;
+use crate::rules::drift006::Drift006;
+use crate::tier::{class_of, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.
 const LISTED_DEPENDENTS: usize = 5;
@@ -63,13 +65,14 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 6] {
+fn rules() -> [(&'static RuleDef, RuleFn); 7] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
         (Drift003::DEF, drift003),
         (Drift004::DEF, drift004),
         (Drift005::DEF, drift005),
+        (Drift006::DEF, drift006),
         (Affect001::DEF, affect001),
     ]
 }
@@ -200,6 +203,66 @@ pub(crate) fn drift005(inputs: &Inputs) -> Vec<Raw> {
             )
         })
         .collect()
+}
+
+// frob:ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF
+/// DRIFT006: each row of a configured class judged by `row_meets_tier`; an unreadable policy fires once.
+pub(crate) fn drift006(inputs: &Inputs) -> Vec<Raw> {
+    let meta = Drift006::DEF;
+    if inputs.lock.is_stale() {
+        return Vec::new();
+    }
+    let policy = match &inputs.drift {
+        Ok(p) => p,
+        Err(e) => {
+            return vec![Raw::new(
+                meta,
+                None,
+                format!(
+                    "the drift tiers cannot be read ({e}); no row can be shown to meet its tier, so fix `[drift.*]` in frob.toml"
+                ),
+                &"drift-config",
+            )];
+        }
+    };
+    let now = inputs.now.parse::<jiff::Timestamp>().ok();
+    let mut out = Vec::new();
+    for (key, entry) in &inputs.lock.entries {
+        let class = class_of(key);
+        let Some(setting) = policy
+            .class(class)
+            .filter(|_| policy.configured.contains(&class))
+        else {
+            continue;
+        };
+        let tier = policy.tier(class);
+        let Err(why) = row_meets_tier(entry, tier, &policy.reviewer_agents) else {
+            continue;
+        };
+        let age = now
+            .zip(entry.acked_at.parse::<jiff::Timestamp>().ok())
+            .map(|(n, a)| u64::try_from(n.as_second() - a.as_second()).unwrap_or(0));
+        let mut raw = Raw::new(
+            meta,
+            None,
+            format!(
+                "lock row `{key}` (class {class}) does not meet tier `{}`: {why}; run `frob ack {key} --reason \"...\"` with the approval the tier needs",
+                tier.as_str()
+            ),
+            &key,
+        );
+        let aged = setting.error_after_secs.is_some();
+        // An unreadable time or a row past `error_after` is an error; a younger row under an age ladder, or a `warn` class, is Unresolved (the rule system has no warning level).
+        let error = !aged
+            || setting
+                .error_after_secs
+                .is_none_or(|e| age.is_none_or(|a| a >= e));
+        if setting.severity == gob_config::DriftSeverity::Warn || !error {
+            raw.severity = Severity::Unresolved;
+        }
+        out.push(raw);
+    }
+    out
 }
 
 /// The heading slugs of every markdown file, grouped by path.

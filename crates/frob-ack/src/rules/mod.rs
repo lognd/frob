@@ -13,6 +13,8 @@ pub mod drift003;
 pub mod drift004;
 /// Rule `DRIFT005`.
 pub mod drift005;
+/// Rule `DRIFT006`.
+pub mod drift006;
 
 gob_rules::rule_set! {
     affect001 Affect001 Relay,
@@ -21,6 +23,7 @@ gob_rules::rule_set! {
     drift003 Drift003 Relay,
     drift004 Drift004 Relay,
     drift005 Drift005 Relay,
+    drift006 Drift006 Relay,
 }
 
 gob_rules::rule_crate!(&[], &[]);

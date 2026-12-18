@@ -15,6 +15,7 @@ use gob_walk::{ContentReader, ContentSource, FileEntry, Roles, WalkConfig, walk}
 use serde::{Deserialize, Serialize};
 
 use crate::error::AckError;
+use crate::tier::{Policy, policy};
 use frob_doc::MovedMap;
 
 /// The product this crate acks for; names `frob.lock` and `.frob/`.
@@ -155,6 +156,10 @@ pub struct Inputs {
     pub files: FileInterner,
     /// The `docs/MOVED.toml` relocation map (empty when absent); diagnostics name new places from it.
     pub moved: MovedMap,
+    /// The drift tiers, reviewer list and ages DRIFT006 judges against (`Err` when they cannot be read).
+    pub drift: Result<Policy, String>,
+    /// The time ages are measured to (RFC 3339), taken once at collection.
+    pub now: String,
 }
 
 /// The digest recorded for a markdown section: blake3 over its sig and body digests.
@@ -217,6 +222,7 @@ impl Inputs {
             }
         });
         let lock = LockFile::load(&root.join(file_name(PRODUCT)))?;
+        let (drift, now) = Self::drift_view(root);
         tracing::info!(
             symbols = graph.node_count(),
             docs = docs.len(),
@@ -229,7 +235,19 @@ impl Inputs {
             docs,
             files,
             moved: MovedMap::load(root),
+            // frob:ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF
+            drift,
+            now,
         })
+    }
+
+    /// The drift policy of the repository at `root` and the time ages are measured to; `Err` when the
+    /// `[drift.*]` tables cannot be read (DRIFT006 then fires, never passes).
+    pub fn drift_view(root: &Path) -> (Result<Policy, String>, String) {
+        (
+            policy(root, None).map_err(|e| e.to_string()),
+            gob_time::Clock::now(&gob_time::SystemClock).to_string(),
+        )
     }
 
     /// Digest of everything the rules read: the repo-rule cache key component.
@@ -253,6 +271,16 @@ impl Inputs {
         }
         // The lock's Debug form is deterministic (sorted maps) and covers header, entries and flows.
         h.update(format!("{:?}", self.lock).as_bytes());
+        // DRIFT006 reads the tiers, and the age of a row only when an age is configured.
+        h.update(format!("{:?}", self.drift).as_bytes());
+        if self.drift.as_ref().is_ok_and(|p| {
+            p.configured.iter().any(|c| {
+                p.class(c)
+                    .is_some_and(|c| c.error_after_secs.is_some() || c.warn_after_secs.is_some())
+            })
+        }) {
+            h.update(self.now.get(..10).unwrap_or_default().as_bytes());
+        }
         h.finalize().to_hex().to_string()
     }
 }

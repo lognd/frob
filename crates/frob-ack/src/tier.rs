@@ -12,7 +12,9 @@
 
 use std::path::Path;
 
-use gob_config::{ConfigDocument, DriftConfig, DriftTier};
+use gob_config::{
+    ConfigDocument, DriftClassPolicy, DriftConfig, DriftSeverity, DriftTier, drift_table_key,
+};
 use gob_git::Repo;
 use gob_lock::LockEntry;
 
@@ -69,9 +71,19 @@ pub struct Policy {
     pub downgrades: Vec<Downgrade>,
     /// The ref the base side was read from; `None` when none resolved (built-in tiers apply).
     pub base_ref: Option<String>,
+    /// The classes whose `[drift.<class>]` table the working tree or the base ref sets; only these are judged by DRIFT006.
+    pub configured: Vec<&'static str>,
+    /// Severity and ages per class, the stricter of the working tree and the base ref.
+    classes: Vec<DriftClassPolicy>,
 }
 
 impl Policy {
+    /// The merged severity and age setting of `class` (the built-in one for an unknown class).
+    #[must_use]
+    pub fn class(&self, class: &str) -> Option<&DriftClassPolicy> {
+        self.classes.iter().find(|c| c.class == class)
+    }
+
     /// The tier a row of `class` must meet.
     #[must_use]
     pub fn tier(&self, class: &str) -> DriftTier {
@@ -162,8 +174,15 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
         }
         Err(_) => None,
     };
+    let mut base_set: Vec<&'static str> = Vec::new();
     let (base_cfg, reviewer_agents, used) = if let Some((name, blob)) = resolved {
         let blob = blob.unwrap_or_default();
+        if let Ok(d) = ConfigDocument::parse(&blob, Path::new("frob.toml")) {
+            base_set = gob_config::DRIFT_CLASSES
+                .into_iter()
+                .filter(|c| d.raw(&format!("drift.{}", drift_table_key(c))).is_some())
+                .collect();
+        }
         let cfg = parse_config(&blob, "frob.toml at the base ref").unwrap_or_else(|e| {
             tracing::warn!(%e, base = %name, "base ref `[drift.*]` invalid; built-in tiers apply");
             DriftConfig::default()
@@ -178,7 +197,22 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
     };
     let mut tiers = Vec::new();
     let mut downgrades = Vec::new();
+    let mut classes = Vec::new();
+    let mut configured = Vec::new();
     for h in &head.classes {
+        if base_set.contains(&h.class)
+            || doc
+                .raw(&format!("drift.{}", drift_table_key(h.class)))
+                .is_some()
+        {
+            configured.push(h.class);
+        }
+        classes.push(strictest(
+            h,
+            base_cfg
+                .class(h.class)
+                .filter(|_| base_set.contains(&h.class)),
+        ));
         let b = base_cfg
             .class(h.class)
             .map_or(DriftTier::Review, |c| c.tier);
@@ -196,7 +230,32 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
         reviewer_agents,
         downgrades,
         base_ref: used,
+        configured,
+        classes,
     })
+}
+
+/// The stricter reading of a class: `error` beats `warn`, the shorter age wins.
+fn strictest(head: &DriftClassPolicy, base: Option<&DriftClassPolicy>) -> DriftClassPolicy {
+    let Some(base) = base else {
+        return head.clone();
+    };
+    let shorter = |a: Option<u64>, b: Option<u64>| match (a, b) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    DriftClassPolicy {
+        class: head.class,
+        tier: head.tier.max(base.tier),
+        severity: if head.severity == DriftSeverity::Error || base.severity == DriftSeverity::Error
+        {
+            DriftSeverity::Error
+        } else {
+            DriftSeverity::Warn
+        },
+        warn_after_secs: shorter(head.warn_after_secs, base.warn_after_secs),
+        error_after_secs: shorter(head.error_after_secs, base.error_after_secs),
+    }
 }
 
 /// Whether `row` carries the approval `tier` demands, given the listed reviewer agents.

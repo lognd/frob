@@ -316,7 +316,7 @@ pub fn temporary_applies(meta: &RuleMeta) -> Applies {
     // frob:ticket 01M3ZX86MA30ABW915Z943BQYB
     match meta.id {
         "TODO001" | "REF001" | "TICK006" | "TEST001" | "INV001" | "DRIFT001" | "DRIFT002"
-        | "DRIFT003" | "DRIFT004" | "DRIFT005" => TEXT,
+        | "DRIFT003" | "DRIFT004" | "DRIFT005" | "DRIFT006" => TEXT,
         "DOC001" | "INV002" => SYMBOLS,
         "DOC002" => MARKDOWN_LINKS,
         "COV001" | "AFFECT001" => REACH,
