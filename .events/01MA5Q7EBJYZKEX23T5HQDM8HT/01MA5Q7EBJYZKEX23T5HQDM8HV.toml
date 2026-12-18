@@ -1,0 +1,12 @@
+kind = "create"
+title = "L12 survives: outage claims, FLOW012, explain outage"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["survives / survives all but parse, fold, format and check; CLAIM001/CLAIM003 outage forms, FLOW008 outage, FLOW012, explain outage; fixtures pass"]
+body = "Standalone: Slice L12 of l9-l12.md: survives claims decided against the crossing"
+at = "2026-12-18T23:19:06Z"
+actor = "lognd"
+rev = 1
