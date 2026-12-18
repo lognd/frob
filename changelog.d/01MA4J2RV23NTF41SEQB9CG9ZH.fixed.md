@@ -1,0 +1,1 @@
+The gob_tools node no longer reports clock findings from untyped `get` and `insert` receivers in gob-dev, and grants render/std_rules.rs::generate_pack the parse-timeout clock it reaches through gob-languages; repo_support drops its stale grant for gob-term's caps.rs.

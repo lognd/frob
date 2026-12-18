@@ -98,9 +98,11 @@ fn sort_keys(value: &mut serde_json::Value) {
     }
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Pretty JSON with a `$comment` header field and a trailing newline, keys sorted.
 pub fn json_file(kind: &str, mut value: serde_json::Value) -> String {
-    if let Some(obj) = value.as_object_mut() {
+    let object: Option<&mut serde_json::Map<String, serde_json::Value>> = value.as_object_mut();
+    if let Some(obj) = object {
         obj.insert("$comment".to_owned(), marker_text(kind).into());
     }
     sort_keys(&mut value);

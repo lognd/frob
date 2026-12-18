@@ -272,9 +272,13 @@ pub fn inside(crate_dir: &str, target: &str) -> bool {
 }
 
 // frob:ticket 01M952AJ8D77AQX2TT3MHASA18
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Whether a crate manifest publishes to crates.io (`publish = false` or an empty list does not).
 pub fn is_publishable(manifest: &toml::Table) -> bool {
-    match manifest.get("package").and_then(|p| p.get("publish")) {
+    match manifest
+        .get("package")
+        .and_then(|p: &toml::Value| p.get("publish"))
+    {
         Some(toml::Value::Boolean(false)) => false,
         Some(toml::Value::Array(registries)) => !registries.is_empty(),
         _ => true,

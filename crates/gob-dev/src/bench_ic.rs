@@ -93,6 +93,7 @@ fn metric_value(v: &Value) -> Option<u64> {
     }
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Name and total `Ir` of the Callgrind profile in one gungraun `summary.json` text, if it has one.
 ///
 /// # Errors
@@ -111,8 +112,8 @@ pub fn parse_summary(text: &str) -> Result<Option<(String, u64)>, serde_json::Er
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|p| p.get("tool").and_then(Value::as_str) == Some("Callgrind"))
-        .find_map(|p| {
+        .filter(|p: &&Value| p.get("tool").and_then(Value::as_str) == Some("Callgrind"))
+        .find_map(|p: &Value| {
             let ir = p.pointer("/data/total/metrics/Ir/values/new")?;
             metric_value(ir)
         });
@@ -131,12 +132,13 @@ fn load_summary(path: &Path) -> Result<Option<(String, u64)>, BenchIcError> {
     })
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Read every `summary.json` under `dir` (recursively) into one count per benchmark.
 ///
 /// # Errors
 /// [`BenchIcError`] when a directory or summary cannot be read or parsed.
 pub fn collect(dir: &Path) -> Result<Counts, BenchIcError> {
-    let mut counts = Counts::new();
+    let mut counts: BTreeMap<String, u64> = BTreeMap::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
         let io = |source| BenchIcError::Io {
@@ -168,9 +170,10 @@ fn percent(base: u64, head: u64) -> f64 {
     }
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Line the base counts up against the head counts, sorted by benchmark name.
 #[must_use]
-pub fn compare(base: &Counts, head: &Counts) -> Vec<Delta> {
+pub fn compare(base: &BTreeMap<String, u64>, head: &BTreeMap<String, u64>) -> Vec<Delta> {
     let names: std::collections::BTreeSet<&String> = base.keys().chain(head.keys()).collect();
     names
         .into_iter()

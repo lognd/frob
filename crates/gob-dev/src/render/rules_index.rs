@@ -62,15 +62,21 @@ fn rule_crates(root: &Path, out: &mut Vec<PathBuf>) -> Result<(), RulesIndexErro
     Ok(())
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
+/// The `key` entry of a manifest value, typed so the receiver resolves.
+fn child<'a>(value: &'a toml::Value, key: &str) -> Option<&'a toml::Value> {
+    value.get(key)
+}
+
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// The families a crate declares it owns, if its manifest says.
 pub(crate) fn owned_families(crate_dir: &Path) -> Option<(PathBuf, Vec<String>)> {
     let manifest = crate_dir.join("Cargo.toml");
     let table: toml::Table = std::fs::read_to_string(&manifest).ok()?.parse().ok()?;
-    let families = table
-        .get("package")?
-        .get("metadata")?
-        .get("gob")?
-        .get("families")?
+    let package = table.get("package")?;
+    let metadata = child(package, "metadata")?;
+    let gob = child(metadata, "gob")?;
+    let families = child(gob, "families")?
         .as_array()?
         .iter()
         .filter_map(|v| v.as_str().map(str::to_owned))

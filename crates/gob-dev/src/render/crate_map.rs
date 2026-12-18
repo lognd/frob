@@ -56,11 +56,12 @@ fn first_doc_line(text: &str) -> Option<String> {
         .filter(|d| !d.is_empty())
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// The description of the crate in `dir` whose manifest is `manifest`.
 fn describe(dir: &Path, manifest: &toml::Table) -> String {
     let declared = manifest
         .get("package")
-        .and_then(|p| p.get("description"))
+        .and_then(|p: &toml::Value| p.get("description"))
         .and_then(toml::Value::as_str)
         .map(|d| d.trim().to_owned())
         .filter(|d| !d.is_empty());
@@ -90,6 +91,7 @@ fn crate_dirs(crates_dir: &Path) -> Result<Vec<PathBuf>, CrateMapError> {
     Ok(dirs)
 }
 
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
 /// Every crate under `crates_dir`, sorted by name.
 fn collect(crates_dir: &Path) -> Result<Vec<Krate>, CrateMapError> {
     let io = |path: &Path| {
@@ -105,15 +107,15 @@ fn collect(crates_dir: &Path) -> Result<Vec<Krate>, CrateMapError> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(source) => return Err(io(&manifest_path)(source)),
         };
-        let manifest = text
-            .parse::<toml::Table>()
-            .map_err(|source| CrateMapError::Parse {
-                path: manifest_path.clone(),
-                source,
-            })?;
+        let manifest: toml::Table =
+            text.parse::<toml::Table>()
+                .map_err(|source| CrateMapError::Parse {
+                    path: manifest_path.clone(),
+                    source,
+                })?;
         let Some(name) = manifest
             .get("package")
-            .and_then(|p| p.get("name"))
+            .and_then(|p: &toml::Value| p.get("name"))
             .and_then(toml::Value::as_str)
         else {
             tracing::debug!(dir = ?dir, "manifest without a package name skipped");
