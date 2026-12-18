@@ -1,0 +1,12 @@
+kind = "create"
+title = "Adoption AD3: fixture bank and property tests"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["fixture repos under crates/frob/tests/fixtures/adoption with expect.next.json; tests prove next output per fixture, check exit unchanged with every ADOPT rule off, and byte-equal next across two runs"]
+body = "Standalone: adoption design slice AD3: fixture bank and property tests over frob next and frob check"
+at = "2026-12-18T17:03:48Z"
+actor = "lognd"
+rev = 1
