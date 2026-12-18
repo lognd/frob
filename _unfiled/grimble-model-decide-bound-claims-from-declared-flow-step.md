@@ -2,7 +2,8 @@
 id = "01M7EXV13KRR0GC1AX0XRZXC2Z"
 title = "grimble-model: decide bound claims from declared flow/step quantities; fix CLAIM003 message"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
