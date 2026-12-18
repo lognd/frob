@@ -1,0 +1,3 @@
+# two plan items claim `delivers rule FLOW006`; the later one is reported
+root: design/model.grmb
+error: WORK004

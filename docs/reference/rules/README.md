@@ -819,3 +819,9 @@
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
 | [WAIVE001](WAIVE001.md) | waiver-without-reason | error | manual | P+ | false | A `crunk:waive RULE reason="..."` comment silences one rule at one declaration. Without the reason |
+
+## WORK
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [WORK004](WORK004.md) | two-claims | error | manual | P+ | false | Two plan items claim the same deliverable. |

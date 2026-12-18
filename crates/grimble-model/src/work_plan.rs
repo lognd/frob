@@ -3,9 +3,13 @@
 
 // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
 
-use crate::ast::{ClauseKind, Entity, Evidence, Header, Item, LinkKind};
+use crate::ast::{ClauseKind, Entity, Evidence, Header, Item, LinkKind, ParsedFile};
 use crate::model::ModelFiles;
 use crate::parse::{PLAN_FACT_SLICE, parse_file};
+use crate::span::Span;
+
+/// Where the plan files live.
+pub const PLAN_DIR: &str = "design/plan/";
 
 /// One deliverable of a plan file.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -30,6 +34,8 @@ pub struct WorkItem {
     pub lane: Vec<String>,
     /// How many `verified_by` obligations it states.
     pub evidence: usize,
+    /// The span of the item name.
+    pub span: Span,
 }
 
 /// The deliverables declared in the model files whose path starts with `prefix`, in file then source order.
@@ -39,12 +45,40 @@ pub fn work_items(files: &ModelFiles, prefix: &str) -> Vec<WorkItem> {
         if !path.starts_with(prefix) {
             continue;
         }
-        let parsed = parse_file(path, bytes);
-        for item in &parsed.items {
-            if let Item::Entity(e) = item
-                && let Header::Artifact { level } = &e.header
-            {
-                out.push(item_of(e, &level.text, path));
+        out.extend(items_in(&parse_file(path, bytes)));
+    }
+    out
+}
+
+/// The deliverables (`artifact` items) of one parsed file, in source order.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+pub fn items_in(parsed: &ParsedFile) -> Vec<WorkItem> {
+    let mut out = Vec::new();
+    for item in &parsed.items {
+        if let Item::Entity(e) = item
+            && let Header::Artifact { level } = &e.header
+        {
+            out.push(item_of(e, &level.text, &parsed.path));
+        }
+    }
+    out
+}
+
+/// Each `delivers` that a later item repeats: `(first claimer, the later item, (KIND, NAME))`.
+/// An item repeating its own claim is not a second claimer. WORK004 (work-truth.md 3.3) reads this.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+pub fn double_claims(items: &[WorkItem]) -> Vec<(String, &WorkItem, (String, String))> {
+    let mut seen: std::collections::BTreeMap<&(String, String), &str> =
+        std::collections::BTreeMap::new();
+    let mut out = Vec::new();
+    for it in items {
+        for d in &it.delivers {
+            match seen.get(d) {
+                Some(first) if *first != it.name => out.push(((*first).to_owned(), it, d.clone())),
+                Some(_) => {}
+                None => {
+                    seen.insert(d, &it.name);
+                }
             }
         }
     }
@@ -54,6 +88,7 @@ pub fn work_items(files: &ModelFiles, prefix: &str) -> Vec<WorkItem> {
 fn item_of(e: &Entity, level: &str, file: &str) -> WorkItem {
     let mut it = WorkItem {
         name: e.name.text.clone(),
+        span: e.name.span,
         level: level.to_owned(),
         file: file.to_owned(),
         ..WorkItem::default()
@@ -82,6 +117,51 @@ fn item_of(e: &Entity, level: &str, file: &str) -> WorkItem {
         }
     }
     it
+}
+
+/// The productions a plan may `delivers production NAME`, each with one node-body line that
+/// parses as it. A production is built when its line no longer parses as a refused (`not-built`)
+/// clause: the parser's own answer, no second list (work-truth.md 3.1).
+const PRODUCTIONS: &[(&str, &str)] = &[
+    ("key", "key \"k1\";"),
+    ("ships_with", "ships with b;"),
+    ("only_slot", "only a.x, (slot=\"v\");"),
+    ("offers", "offers latency = 5;"),
+    ("needs", "needs latency <= 5;"),
+    ("may_via", "may fs.write via \"src/a.rs::f\";"),
+    ("depends_only_via", "a depends on b only via c, d;"),
+    (
+        "never_uses_except_via",
+        "never a uses fs.write except via \"src/a.rs::f\";",
+    ),
+    ("survives", "g survives all but b;"),
+];
+
+/// Whether the grammar builds production `name` (spaces read as `_`): `Some(true)` when its
+/// fixture parses and check does not refuse it as `not-built`, `Some(false)` when check does,
+/// `None` for a production this table has no fixture for.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+pub fn production_built(name: &str) -> Option<bool> {
+    let key = name.replace(' ', "_");
+    let (_, body) = PRODUCTIONS.iter().find(|(n, _)| *n == key)?;
+    let src = format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {body}\n}}\nnode b : trusted {{\n  owns \"lib/**\";\n}}\n"
+    );
+    if parse_file("design/model.grmb", src.as_bytes()).is_damaged() {
+        return None;
+    }
+    let model = ModelFiles::new()
+        .with_file("design/model.grmb", src.as_bytes())
+        .with_root("design/model.grmb");
+    let refused = crate::check::check_model(&model)
+        .iter()
+        .any(|f| f.rule.to_string() == "MDL000" && f.message.contains("not-built"));
+    Some(!refused)
+}
+
+/// The production names [`production_built`] can answer.
+pub fn production_names() -> impl Iterator<Item = &'static str> {
+    PRODUCTIONS.iter().map(|(n, _)| *n)
 }
 
 #[cfg(test)]
@@ -143,6 +223,30 @@ mod tests {
         let bad = SRC.replace("delivers rule", "delivers widget");
         let parsed = parse_file("design/plan/m.grmb", bad.as_bytes());
         assert!(parsed.holes > 0 || !parsed.diags.is_empty());
+    }
+
+    // frob:tests crates/grimble-model/src/work_plan.rs::double_claims
+    // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+    #[test]
+    fn a_name_claimed_twice_is_found_once_per_later_claimer() {
+        let src = "grimble = \"2\";\nmodule m;\nartifact a : component_design {\n  delivers rule X1;\n  delivers rule X1;\n}\nartifact b : component_design {\n  delivers rule X1;\n  delivers keyword k;\n}\n";
+        let items = work_items(&files(src), "design/plan/");
+        let d = double_claims(&items);
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert_eq!((d[0].0.as_str(), d[0].1.name.as_str()), ("a", "b"));
+        assert_eq!(d[0].2, ("rule".to_owned(), "X1".to_owned()));
+    }
+
+    // frob:tests crates/grimble-model/src/work_plan.rs::production_built
+    // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+    #[test]
+    fn productions_read_the_parser_not_a_list() {
+        assert_eq!(production_built("survives"), Some(false));
+        assert_eq!(production_built("depends only via"), Some(false));
+        assert_eq!(production_built("no_such_production"), None);
+        for n in production_names() {
+            assert!(production_built(n).is_some(), "{n} has a broken fixture");
+        }
     }
 
     // frob:tests crates/grimble-model/src/work_plan.rs::work_items

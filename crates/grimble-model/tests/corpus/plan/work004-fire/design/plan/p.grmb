@@ -1,0 +1,24 @@
+grimble = "2";
+part of m;
+
+artifact need_p : requirements {
+  ref "x.md";
+}
+
+artifact req_p : requirement_spec {
+  ref "x.md";
+  satisfies need_p;
+}
+
+artifact slice_a : component_design {
+  ref "x.md";
+  satisfies req_p;
+  delivers rule FLOW006;
+  delivers keyword surface;
+}
+
+artifact slice_b : component_design {
+  ref "x.md";
+  satisfies req_p;
+  delivers rule FLOW006;
+}

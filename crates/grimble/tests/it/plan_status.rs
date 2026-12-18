@@ -6,7 +6,7 @@ use gob_cli::run_for_test;
 use serde_json::Value;
 
 const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nuse \"plan/*.grmb\";\n";
-const PLAN: &str = "grimble = \"2\";\npart of m;\n\nartifact s_a : component_design {\n  ref \"x.md\";\n  delivers rule FLOW006;\n  delivers keyword surface;\n  size S;\n  lane E;\n}\n\nartifact s_b : component_design {\n  ref \"x.md\";\n  after s_a;\n  delivers rule NOPE999;\n  delivers verb \"frob stale\";\n}\n\nartifact s_c : component_design {\n  ref \"x.md\";\n  after s_b;\n}\n";
+const PLAN: &str = "grimble = \"2\";\npart of m;\n\nartifact s_a : component_design {\n  ref \"x.md\";\n  delivers rule FLOW006;\n  delivers keyword surface;\n  size S;\n  lane E;\n}\n\nartifact s_b : component_design {\n  ref \"x.md\";\n  after s_a;\n  delivers rule NOPE999;\n  delivers verb \"frob stale\";\n}\n\nartifact s_c : component_design {\n  ref \"x.md\";\n  after s_b;\n}\n\nartifact s_d : component_design {\n  ref \"x.md\";\n  delivers verb \"grimble status\";\n  delivers config_key \"grimble.accept_max_days\";\n  delivers production survives;\n}\n";
 
 // frob:tests crates/grimble/tests/it/plan_status.rs::the_plan_view_reports_probes_and_build_order
 #[test]
@@ -34,4 +34,23 @@ fn the_plan_view_reports_probes_and_build_order() {
     assert_eq!(state("s_b")["waiting_on"].as_array().unwrap().len(), 0);
     assert_eq!(state("s_c")["state"], "no-delivers");
     assert_eq!(state("s_c")["waiting_on"][0], "s_b");
+    // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+    assert_eq!(state("s_d")["state"], "planned");
+    let probes: Vec<&str> = state("s_d")["probes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        probes,
+        [
+            "verb grimble status: found",
+            "config_key grimble.accept_max_days: found",
+            "production survives: absent"
+        ]
+    );
+    let advice = doc["data"]["plan"]["advisories"].as_array().unwrap();
+    assert_eq!(advice.len(), 1, "{advice:?}");
+    assert!(advice[0].as_str().unwrap().contains("s_c"));
 }

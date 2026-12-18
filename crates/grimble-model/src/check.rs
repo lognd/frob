@@ -572,6 +572,7 @@ impl<'a> Checker<'a> {
 
     fn run(&mut self) {
         self.file_level();
+        self.plan_claims();
         self.alias_findings();
         self.duplicates();
         let n = self.idx.entities.len();
@@ -766,8 +767,37 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// A misspelt ceiling level would silently bind no node, so it is an error like a misspelt
-    /// node trust level.
+    /// WORK004: two deliverables of the plan files claim the same `delivers KIND NAME`.
+    // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+    fn plan_claims(&mut self) {
+        let mut items = Vec::new();
+        for f in &self.root.files {
+            if f.parsed.status == FileStatus::Parsed
+                && f.parsed.path.starts_with(crate::work_plan::PLAN_DIR)
+            {
+                items.extend(crate::work_plan::items_in(&f.parsed));
+            }
+        }
+        let found: Vec<(usize, Span, String, String)> = crate::work_plan::double_claims(&items)
+            .into_iter()
+            .filter_map(|(first, later, (kind, name))| {
+                let fi = self
+                    .root
+                    .files
+                    .iter()
+                    .position(|f| f.parsed.path == later.file)?;
+                let msg = format!(
+                    "work-truth WORK004 two-claims: `{first}` and `{}` both deliver {kind} {name}; one item owns a deliverable, so drop the clause from one of them",
+                    later.name
+                );
+                Some((fi, later.span, msg, format!("plan/{}", later.name)))
+            })
+            .collect();
+        for (fi, span, msg, anchor) in found {
+            self.raise("WORK004", None, fi, span, msg, &anchor);
+        }
+    }
+
     // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
     /// UNIT008 (and UNIT001 / UNIT004 for a right side the table cannot read) for each alias.
     fn alias_findings(&mut self) {
@@ -777,6 +807,8 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// A misspelt ceiling level would silently bind no node, so it is an error like a misspelt
+    /// node trust level.
     fn ceiling_levels(&mut self, fi: usize, items: &[Item]) {
         for item in items {
             if let Item::Ceiling(c) = item

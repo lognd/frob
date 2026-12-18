@@ -12,7 +12,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 /// Where the plan files live.
-pub const PLAN_DIR: &str = "design/plan/";
+pub use grimble_model::work_plan::PLAN_DIR;
 
 /// The plan report (`status --view plan`).
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -21,6 +21,8 @@ pub struct PlanData {
     pub items: Vec<PlanRow>,
     /// Deliverables per state word.
     pub by_state: BTreeMap<String, usize>,
+    /// Advisory findings of the plan itself (WORK003); they never fail the view.
+    pub advisories: Vec<String>,
 }
 
 /// One deliverable and its probes.
@@ -28,7 +30,7 @@ pub struct PlanData {
 pub struct PlanRow {
     /// The item name.
     pub item: String,
-    /// `built` (every probe found), `planned` (a probe absent), `unprobed` (nothing absent, a kind W4 probes) or `no-delivers`.
+    /// `built` (every probe found), `planned` (a probe absent), `unprobed` (nothing absent, a probe the binary cannot answer) or `no-delivers`.
     pub state: String,
     /// `size` clause.
     pub size: Option<String>,
@@ -53,7 +55,7 @@ fn probe(kind: &str, name: &str, exists: &dyn Fn(&str, &str) -> Option<bool>) ->
     }
 }
 
-/// The report over `items`; `exists(kind, name)` is `None` for a kind W3 does not probe.
+/// The report over `items`; `exists(kind, name)` is `None` for a probe the binary cannot answer.
 // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
 pub fn data(items: &[WorkItem], exists: &dyn Fn(&str, &str) -> Option<bool>) -> PlanData {
     let mut rows: Vec<PlanRow> = items
@@ -97,10 +99,29 @@ pub fn data(items: &[WorkItem], exists: &dyn Fn(&str, &str) -> Option<bool>) -> 
     for r in &rows {
         *by_state.entry(r.state.clone()).or_insert(0) += 1;
     }
+    let advisories = delivers_nothing(items);
     PlanData {
         items: rows,
         by_state,
+        advisories,
     }
+}
+
+/// WORK003 delivers-nothing (advisory): a `component_design` deliverable with no `delivers` and no
+/// `verified_by` is a plan nobody can check (work-truth.md 3.3). Advisory only: the check rules are
+/// all Error, so the finding stays in this view until the family has an advisory tier.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+fn delivers_nothing(items: &[WorkItem]) -> Vec<String> {
+    items
+        .iter()
+        .filter(|it| it.level == "component_design" && it.delivers.is_empty() && it.evidence == 0)
+        .map(|it| {
+            format!(
+                "WORK003 delivers-nothing: {} has no `delivers` and no `verified_by`",
+                it.name
+            )
+        })
+        .collect()
 }
 
 /// The table: one line per item, then the totals.
@@ -126,6 +147,7 @@ pub fn render(d: &PlanData) -> Vec<String> {
         out.push(line);
     }
     let totals: Vec<String> = d.by_state.iter().map(|(k, v)| format!("{v} {k}")).collect();
+    out.extend(d.advisories.iter().cloned());
     out.push(format!(
         "{} deliverables: {}",
         d.items.len(),
@@ -138,13 +160,46 @@ pub fn render(d: &PlanData) -> Vec<String> {
     out
 }
 
-/// What the binary contains: rules by id, keywords by word; other kinds wait for slice W4.
+/// What the binary contains: rules by id, keywords by word, productions by parsing their fixture,
+/// `grimble` verbs by the command tree and config keys by the registered tables. `None` is "this
+/// binary cannot say" (a `frob` verb, a table of a product it does not link, a pack).
 pub fn binary_has(kind: &str, name: &str) -> Option<bool> {
     match kind {
         "rule" => Some(grimble_check::knows_rule(name)),
         "keyword" => Some(grimble_model::keywords::is_keyword(name)),
+        "production" => grimble_model::work_plan::production_built(name),
+        "verb" => verb_exists(&crate::cli(), name),
+        "config_key" => config_key_exists(name),
         _ => None,
     }
+}
+
+/// `grimble VERB PATH` (the `grimble` word is optional): `None` for another product's verb.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+fn verb_exists(cli: &gob_cli::Cli, name: &str) -> Option<bool> {
+    let path = match name.split_once(' ') {
+        Some(("grimble", rest)) => rest,
+        Some(("frob" | "crunk", _)) => return None,
+        _ => name,
+    };
+    let table = cli.verb_flags();
+    let group = format!("{path} ");
+    Some(table.contains_key(path) || table.keys().any(|k| k.starts_with(&group)))
+}
+
+/// `TABLE.KEY` (`grimble.accept_max_days`): found when a linked table has the key, absent when the
+/// table is linked and lacks it, `None` when no linked table has that name.
+// frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+fn config_key_exists(name: &str) -> Option<bool> {
+    let (table, key) = name.rsplit_once('.')?;
+    let mut linked = false;
+    for t in gob_config::all_tables().filter(|t| t.table == table) {
+        linked = true;
+        if t.fields.iter().any(|f| f.key == key) {
+            return Some(true);
+        }
+    }
+    linked.then_some(false)
 }
 
 #[cfg(test)]
@@ -189,10 +244,40 @@ mod tests {
     // frob:tests crates/grimble/src/plan_view.rs::binary_has
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     #[test]
-    fn the_binary_probes_rules_and_keywords_only() {
+    fn the_binary_probes_rules_keywords_productions_verbs_and_config_keys() {
         assert_eq!(binary_has("rule", "FLOW006"), Some(true));
         assert_eq!(binary_has("rule", "FLOW999"), Some(false));
         assert_eq!(binary_has("keyword", "surface"), Some(true));
         assert_eq!(binary_has("verb", "frob stale"), None);
+        assert_eq!(binary_has("verb", "grimble status"), Some(true));
+        assert_eq!(binary_has("verb", "status"), Some(true));
+        assert_eq!(binary_has("verb", "grimble nonesuch"), Some(false));
+        assert_eq!(binary_has("production", "survives"), Some(false));
+        assert_eq!(binary_has("production", "nonesuch"), None);
+        assert_eq!(
+            binary_has("config_key", "grimble.accept_max_days"),
+            Some(true)
+        );
+        assert_eq!(binary_has("config_key", "grimble.nonesuch"), Some(false));
+        assert_eq!(binary_has("config_key", "nonesuch.key"), None);
+        assert_eq!(binary_has("pack", "x"), None);
+    }
+
+    // frob:tests crates/grimble/src/plan_view.rs::delivers_nothing
+    // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+    #[test]
+    fn a_slice_that_delivers_and_proves_nothing_is_advised() {
+        let mut bare = item("bare", &[], &[]);
+        bare.level = "component_design".to_owned();
+        let mut proved = item("proved", &[], &[]);
+        proved.level = "component_design".to_owned();
+        proved.evidence = 1;
+        let need = item("need", &[], &[]);
+        let mut full = item("full", &[], &[("rule", "X")]);
+        full.level = "component_design".to_owned();
+        let d = data(&[bare, proved, need, full], &|_, _| Some(true));
+        assert_eq!(d.advisories.len(), 1, "{:?}", d.advisories);
+        assert!(d.advisories[0].starts_with("WORK003") && d.advisories[0].contains("bare"));
+        assert!(render(&d).iter().any(|l| l.starts_with("WORK003")));
     }
 }
