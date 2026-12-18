@@ -2,7 +2,8 @@
 id = "01M906T8SDXGGSWHCCJH0FTE3D"
 title = "LOG001 misses output when a local shadows a macro, a method shares a builtin name, or a stored handle is locked"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
