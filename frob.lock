@@ -6266,6 +6266,18 @@ acked_at = "2026-12-17T18:18:30.10353Z"
 reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
 
 [[symbol]]
+identity = "docs/tutorial/grimble/capabilities.md"
+symref = "docs/tutorial/grimble/capabilities.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "771d02ff53df4e44bf8a57ab132a507a83e085b93da597b6e8f96a8745ca1101"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-18T03:59:07.9831592Z"
+reason = "Tutorial T3 (ticket 01MA2PVS45176FH79SPN64H6B6): grimble first runs init and check; new capabilities topic; every fence run by the real tool. Needs independent review."
+
+[[symbol]]
 identity = "docs/tutorial/grimble/first.md"
 symref = "docs/tutorial/grimble/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
