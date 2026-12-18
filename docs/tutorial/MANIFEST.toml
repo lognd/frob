@@ -72,3 +72,9 @@ product = "grimble"
 id = "usecases"
 tokens = 258
 status = "built"
+
+[[topic]]
+product = "grimble"
+id = "vmodel"
+tokens = 411
+status = "built"
