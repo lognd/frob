@@ -1,0 +1,23 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-18T04:51:23Z"
+digest = "07d95ad1e102d140ca5ee33b5893a1e7227ba80c9c74edf6643ea3f8f0f8780b"
+exit_code = 101
+head = "9fd50b02f1c07b6798f20e96fbacac07cbb1826a"
+inline = '''
+   Compiling frob-cli v0.533.8 (<worktree>\crates\frob)
+error: failed to remove file `C:/t/b217\debug\frob.exe`
+
+Caused by:
+  Access is denied. (os error 5)
+warning: build failed, waiting for other jobs to finish...
+error: command `'~\.rustup\toolchains\1.98.0-x86_64-pc-windows-msvc\bin\cargo.exe' '--color=never' test --no-run '--message-format=json-render-diagnostics' '--package=frob-cli'` exited with code 101
+'''
+passed = false
+provider = "nextest"
+ref = "-p frob-cli"
+size = 415
+status = "measured"
+at = "2026-12-18T04:51:23Z"
+actor = "lognd"
+rev = 1
