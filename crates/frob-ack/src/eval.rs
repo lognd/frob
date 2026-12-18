@@ -19,7 +19,7 @@ use crate::rules::drift003::Drift003;
 use crate::rules::drift004::Drift004;
 use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
-use crate::tier::{class_of, row_meets_tier};
+use crate::tier::{class_of, reader, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.
 const LISTED_DEPENDENTS: usize = 5;
@@ -236,7 +236,13 @@ pub(crate) fn drift006(inputs: &Inputs) -> Vec<Raw> {
             continue;
         };
         let tier = policy.tier(class);
-        let Err(why) = row_meets_tier(entry, tier, &policy.reviewer_agents) else {
+        let Err(why) = row_meets_tier(
+            entry,
+            tier,
+            &policy.reviewer_agents,
+            policy.review.require_verdict,
+            &reader(&inputs.root),
+        ) else {
             continue;
         };
         let age = now

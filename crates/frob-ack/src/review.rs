@@ -1,11 +1,10 @@
 //! The reviewer path of `frob ack` (drift-lock-v2.md 3.4, 4.2 and slice DL4): the review packet of a
 //! selection and the checks a named reviewer agent must pass before its name goes on a lock row.
 //!
-//! The packet is the one of [`gob_lock::review`] (class `symbol`); its digest is what
-//! `--reviewed-digest` must equal, so an agent that did not see the packet cannot name it. The
-//! checks mirror `grimble approve grants --reviewer-agent`: the name is well formed and listed at
-//! the base ref, the digest is the current one, the reason says something, and the name is none of
-//! the authors of the files under review. Every doubt refuses.
+//! The packet is the one of [`gob_lock::review`] (class `symbol`). The checks are the shared ones of
+//! [`gob_review`], the same `grimble approve grants --review` runs: the name is well formed and
+//! listed at the base ref, the reason says something, the name is none of the authors of the files
+//! under review, and the verdict is judged. Every doubt refuses.
 
 // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
 
@@ -13,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use gob_lock::{CurrentSymbol, LockEntry, Packet, ReviewCheck, ReviewRefusal};
+use gob_lock::{CurrentSymbol, LockEntry, Packet, ReviewRefusal};
 
 use crate::ack::AckOptions;
 use crate::error::AckError;
@@ -75,7 +74,7 @@ pub fn packet(
     }
 }
 
-/// The digest `--reviewed-digest` must equal for `packets` (keyed by anchor): the packet's own digest
+/// The digest of `packets` (keyed by anchor): the packet's own digest
 /// for one anchor, else a digest of the sorted `(anchor, packet digest)` list.
 #[must_use]
 pub fn selection_digest(packets: &BTreeMap<String, Packet>) -> String {
@@ -127,35 +126,6 @@ pub fn files_under_review(
     files
 }
 
-/// The principal (`agent:NAME`) to record for `name`, or the refusal that says why `name` may not review.
-///
-/// # Errors
-///
-/// `E-REVIEW-REASON`, `E-REVIEW-NOT-LISTED` (the list is the base ref's), `E-REVIEW-DIGEST`,
-/// `E-REVIEW-AUTHOR-UNKNOWN` or `E-REVIEW-SELF`.
-// frob:ticket 01MA5JVHJQ807ZJ4Y8KKPKAMBM
-pub fn authorize(
-    root: &Path,
-    policy: &Policy,
-    name: &str,
-    quoted: Option<&str>,
-    expected: &str,
-    reason: Option<&str>,
-    files: &BTreeSet<String>,
-) -> Result<String, AckError> {
-    let check = ReviewCheck {
-        name,
-        reason,
-        listed: &policy.reviewer_agents,
-        base_ref: policy.base_ref.as_deref(),
-        quoted,
-        expected,
-        noun: "review packet",
-        extra_stock: &[],
-    };
-    gob_lock::authorize(&check, || gob_review::authors_of(root, files)).map_err(refused)
-}
-
 fn refused(r: ReviewRefusal) -> AckError {
     AckError::Tier {
         code: r.code,
@@ -189,13 +159,6 @@ pub fn run_reviews(
     reason: Option<&str>,
     fresh: &dyn Fn() -> Result<BTreeMap<String, String>, AckError>,
 ) -> Result<gob_review::Reviewed, AckError> {
-    if opts.reviewer_agent.is_some() || opts.reviewed_digest.is_some() {
-        return Err(refused(ReviewRefusal::new(
-            "E-REVIEW-DIGEST",
-            "--review/--verdict do not combine with --reviewer-agent/--reviewed-digest",
-            "use one review path",
-        )));
-    }
     let req = gob_review::Request {
         root,
         cfg: &policy.review,

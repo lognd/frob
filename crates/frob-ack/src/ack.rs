@@ -134,10 +134,6 @@ fn actor_of(repo: Option<&Repo>) -> String {
 /// How an ack is reviewed: who vouches for it and which base ref fixes the tiers.
 #[derive(Debug, Clone, Default)]
 pub struct AckOptions {
-    /// `--reviewer-agent`: the listed agent that reviewed the packet.
-    pub reviewer_agent: Option<String>,
-    /// `--reviewed-digest`: the packet digest the reviewer quotes.
-    pub reviewed_digest: Option<String>,
     // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
     /// `--review`: launch the base ref's `[review] runner` and record its approving verdict.
     pub review: bool,
@@ -156,7 +152,7 @@ pub struct AckOptions {
 pub struct AckPlan {
     /// The new lock and the keys it changes.
     pub plan: Plan,
-    /// The digest `--reviewed-digest` must equal; `None` when nothing needs writing.
+    /// The digest of the review packets a reviewer reads (`--dry-run --json` `data.review_packet`); `None` when nothing needs writing.
     pub digest: Option<String>,
     /// The rendered review packets, one per key to write.
     pub packet: Option<String>,
@@ -183,19 +179,17 @@ fn tier_refusal(code: &'static str, message: String, remedy: &str) -> AckError {
     }
 }
 
-/// The reviewer principal for `work` after the tier and reviewer checks (`None` for a self-ack).
+/// The reviewer principal for `work` after the tier checks (`None` for a self-ack).
 ///
 /// Without `opts.enforce` nothing is refused: a named reviewer is shown as it would be recorded.
+/// An enforced ack of a row that needs `review` is refused unless it is judged (`--review` or
+/// `--reviewer NAME --verdict FILE`); the verdict path itself is [`review::run_reviews`].
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 fn reviewer_for(
-    root: &Path,
     policy: &tier::Policy,
     opts: &AckOptions,
     work: &BTreeSet<String>,
-    current: &Current,
-    digest: Option<&str>,
-    reason: Option<&str>,
 ) -> Result<Option<String>, AckError> {
-    let mut reviewer = None;
     if opts.enforce && !work.is_empty() {
         let strict = |k: &String| policy.tier(tier::class_of(k));
         if let Some(k) = work
@@ -212,51 +206,29 @@ fn reviewer_for(
                 "approve it through the approvals ledger (`frob approve`), or ask the owner to set the tier to `review` on the base branch",
             ));
         }
-        let needs_review = work.iter().find(|k| strict(k) >= DriftTier::Review);
-        if opts.reviewer_agent.is_none() && !opts.judged() {
-            if let Some(k) = needs_review {
-                return Err(tier_refusal(
-                    "E-ACK-TIER",
-                    format!(
-                        "`{k}` is class `{}` at tier `review`: a self-ack does not meet it, and a reviewer agent must approve{}",
-                        tier::class_of(k),
-                        if policy.downgrades.is_empty() {
-                            ""
-                        } else {
-                            " (a lower tier in the working tree frob.toml is ignored)"
-                        }
-                    ),
-                    "run `frob ack ... --dry-run --json` and have a listed reviewer agent read data.review_packet, then rerun with --reviewer-agent NAME --reviewed-digest DIGEST --reason TEXT",
-                ));
-            }
-            if opts.reviewed_digest.is_some() {
-                return Err(tier_refusal(
-                    "E-ACK-TIER",
-                    "--reviewed-digest without --reviewer-agent names no reviewer".to_owned(),
-                    "pass --reviewer-agent NAME with it, or drop --reviewed-digest",
-                ));
-            }
+        if !opts.judged()
+            && let Some(k) = work.iter().find(|k| strict(k) >= DriftTier::Review)
+        {
+            return Err(tier_refusal(
+                "E-ACK-TIER",
+                format!(
+                    "`{k}` is class `{}` at tier `review`: a self-ack does not meet it, and a reviewer agent must approve{}",
+                    tier::class_of(k),
+                    if policy.downgrades.is_empty() {
+                        ""
+                    } else {
+                        " (a lower tier in the working tree frob.toml is ignored)"
+                    }
+                ),
+                "rerun with --review (the base ref's [review] runner), or --reviewer NAME --verdict FILE with a verdict from a listed reviewer, and --reason TEXT",
+            ));
         }
-        if let (Some(name), Some(expected)) = (opts.reviewer_agent.as_deref(), digest) {
-            let files = review::files_under_review(work, &current.symbols);
-            reviewer = Some(review::authorize(
-                root,
-                policy,
-                name,
-                opts.reviewed_digest.as_deref(),
-                expected,
-                reason,
-                &files,
-            )?);
-        }
-    } else if opts.judged() {
-        reviewer =
-            review::reviewer_name(policy, opts).map(|n| format!("{}{n}", tier::AGENT_PREFIX));
-    } else if let Some(name) = opts.reviewer_agent.as_deref() {
-        // A dry run shows the rows as the named reviewer would leave them; nothing is authorized.
-        reviewer = Some(format!("{}{name}", tier::AGENT_PREFIX));
     }
-    Ok(reviewer)
+    Ok(opts
+        .judged()
+        .then(|| review::reviewer_name(policy, opts))
+        .flatten()
+        .map(|n| format!("{}{n}", tier::AGENT_PREFIX)))
 }
 
 /// The subject digest of each of `keys` as the tree stands now (the recheck after a review).
@@ -297,8 +269,8 @@ pub fn plan_ack(
 /// Works out the new lock for an ack and, when `opts.enforce`, refuses what the class tiers forbid.
 ///
 /// Resolution (symrefs, paths, `--all` doc bindings) happens here; the decision is
-/// [`gob_lock::plan`]. A row of a class whose tier is `review` or above is written only with a
-/// listed `--reviewer-agent` that quotes the packet digest and is no author of the change.
+/// [`gob_lock::plan`]. A row of a class whose tier is `review` or above is written only when a
+/// listed reviewer's approving verdict (`--review`, `--verdict`) is judged and the reviewer is no author of the change.
 ///
 /// # Errors
 ///
@@ -361,7 +333,14 @@ pub fn plan_ack_with(
     for k in &keys {
         let tier = policy.tier(tier::class_of(k));
         if let Some(row) = inputs.lock.entries.get(k)
-            && tier::row_meets_tier(row, tier, &policy.reviewer_agents).is_err()
+            && tier::row_meets_tier(
+                row,
+                tier,
+                &policy.reviewer_agents,
+                policy.review.require_verdict,
+                &tier::reader(root),
+            )
+            .is_err()
         {
             work.insert(k.clone());
         }
@@ -378,15 +357,7 @@ pub fn plan_ack_with(
     }
     let digest = (!packets.is_empty()).then(|| review::selection_digest(&packets));
     let packet = (!packets.is_empty()).then(|| review::render_all(&packets));
-    let mut reviewer = reviewer_for(
-        root,
-        &policy,
-        opts,
-        &work,
-        &current,
-        digest.as_deref(),
-        reason,
-    )?;
+    let mut reviewer = reviewer_for(&policy, opts, &work)?;
     let mut verdicts = BTreeMap::new();
     if opts.judged() && opts.enforce && !packets.is_empty() {
         let files = review::files_under_review(&work, &current.symbols);

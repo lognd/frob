@@ -253,8 +253,8 @@ impl Command for Status {
         );
         add_coverage(&mut data, &zones, gating);
         data.agent_approved = grant_ack::agent_approved(
+            &root,
             &grant_ack::load(&root).ok().flatten().unwrap_or_default(),
-            &grant_ack::reviewer_agents(&root),
         );
         Ok(Payload::new(data.clone()).with_rendered(render(&data)))
     }

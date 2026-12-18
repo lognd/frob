@@ -30,7 +30,7 @@ pub struct EvidenceTable {
     #[config(default = Vec::<String>::new(), enforcement)]
     pub attesters: Vec<String>,
     // frob:ticket 01MA35WAHX30X2RM40BBS3QPYB
-    /// Names of separate reviewer agents that may run `grimble approve grants --reviewer-agent NAME`; only the committed file counts, and an empty list means no agent may.
+    /// Names of separate reviewer agents that may record a review (`frob ack --review`, `grimble approve grants --review`); only the committed file counts, and an empty list means no agent may.
     #[config(default = Vec::<String>::new(), enforcement)]
     pub reviewer_agents: Vec<String>,
     /// Value for `cargo nextest run --profile`; empty leaves nextest's own default.
@@ -59,8 +59,8 @@ pub struct ReviewTable {
     /// Output cap in bytes for one review; more output kills the runner and counts as no verdict.
     #[config(default = 262_144)]
     pub max_output_bytes: u64,
-    /// When true, a row with a reviewer and no stored verdict does not meet the `review` tier (the default flips to true in a later slice).
-    #[config(default = false)]
+    /// When true, a row with a reviewer and no stored verdict does not meet the `review` tier (default true: a legacy digest-only review row stops meeting `review`; re-ack it with `--review`).
+    #[config(default = true)]
     pub require_verdict: bool,
 }
 

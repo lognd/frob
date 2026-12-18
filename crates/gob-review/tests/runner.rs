@@ -329,7 +329,7 @@ fn the_runner_comes_from_the_base_ref_and_a_branch_edit_is_ignored() {
     assert_eq!(cfg.runner, ["ok", "-x"]);
     assert_eq!(
         (cfg.timeout_secs, cfg.max_output_bytes, cfg.require_verdict),
-        (9, 77, false)
+        (9, 77, true)
     );
     git(d, &["checkout", "-q", "-b", "feature"]);
     std::fs::write(

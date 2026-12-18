@@ -211,14 +211,14 @@ reads every project language.
 
 ## Approval by a reviewer agent
 
-A person at a terminal is not the only approver of capability grants. A **separate reviewer agent** may run `grimble approve grants` when all of these hold; any doubt refuses, and without the flag the person-only rules above apply unchanged.
+A person at a terminal is not the only approver of capability grants. A **separate reviewer agent** may run `grimble approve grants` when all of these hold; any doubt refuses, and without `--review` or `--verdict` the person-only rules above apply unchanged.
 
 1. The owner lists its name under `[evidence] reviewer_agents` in `frob.toml`. Only the committed file counts, so an uncommitted edit lists nobody (`E-REVIEW-NOT-LISTED`).
-2. It runs `grimble approve grants --dry-run --json` to read the pending grants and their `digest`, then approves with `grimble approve grants --reviewer-agent NAME --reviewed-digest DIGEST --reason "..."`. A missing or stale digest is `E-REVIEW-DIGEST`.
+2. The grants are judged by one shared review: `grimble approve grants --review --reason "..."` launches the base ref's `[review] runner`, or `--reviewer NAME --verdict FILE` takes a verdict document from an external reviewer (`--dry-run --json` prints the packet to review). A verdict of another state is void (`E-REVIEW-VERDICT-VOID`), a rejection is `E-REVIEW-REJECTED`, and the verdict is stored under `frob.reviews/`.
 3. It is not an author: NAME may not equal the name, address or address prefix of any git author or committer of the grant source files, any `Co-Authored-By`, `Authored-By`, `Agent` or `Builder` trailer on their commits, or the git user of the checkout running the command (`E-REVIEW-SELF`). Uncommitted or history-less sources cannot show an author, so they refuse (`E-REVIEW-AUTHOR-UNKNOWN`).
 4. The reason says what was checked: at least 20 characters and three words that are not stock phrases such as "lgtm" or "reviewed and approved" (`E-REVIEW-REASON`).
 
-The ledger row is `attester = "agent:NAME"` with the `reviewed_digest`. `grimble status` lists each such row ("approved by a reviewer agent, not a person") so a person can audit it; deleting the row, or removing NAME from `reviewer_agents`, revokes it. A name cannot be proven: a builder that picks a listed name is not stopped by this check, which is why the list belongs to the owner and why the status line stays.
+The ledger row is `reviewer = "agent:NAME"` with `reviewed` (the digest of what it read) and `verdict` (the stored verdict). A row with no `verdict` (a digest-only review, or an old `attester = "agent:NAME"` row, which is read as one) does not count while `[review] require_verdict` is true, the default; re-approve with `--review`, which rewrites the row. `grimble status` lists each such row ("approved by a reviewer agent, not a person") so a person can audit it; deleting the row, or removing NAME from `reviewer_agents`, revokes it. A name cannot be proven: a builder that picks a listed name is not stopped by this check, which is why the list belongs to the owner and why the status line stays.
 
 ## When something is refused
 

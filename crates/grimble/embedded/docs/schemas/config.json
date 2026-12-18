@@ -93,36 +93,6 @@
         }
       ]
     },
-    "DriftTier": {
-      "description": "Who must approve a stale link of a class (`none < self < review < dual < human`).",
-      "oneOf": [
-        {
-          "const": "none",
-          "description": "Derived: regeneration equality (GEN001) is the gate and nothing is approved.",
-          "type": "string"
-        },
-        {
-          "const": "self",
-          "description": "Any principal that is not forbidden, with a reason.",
-          "type": "string"
-        },
-        {
-          "const": "review",
-          "description": "An independent human or listed reviewer agent that is not an author of the change.",
-          "type": "string"
-        },
-        {
-          "const": "dual",
-          "description": "One independent human, or two distinct independent reviewer principals.",
-          "type": "string"
-        },
-        {
-          "const": "human",
-          "description": "One independent human.",
-          "type": "string"
-        }
-      ]
-    },
     "EvictKnob": {
       "description": "Whether `frob work --next` may evict idle claims on its own (`[claims] evict_agent`).",
       "oneOf": [
@@ -342,6 +312,36 @@
         {
           "const": "custom",
           "description": "A repo-declared type.",
+          "type": "string"
+        }
+      ]
+    },
+    "Tier": {
+      "description": "How much approval a subject needs; `None < SelfAck < Review < Dual < Human`. The one tier enum of\nthe approval ledger and of the `[drift.<class>]` tables of frob.toml (`gob-config` re-exports it\nas `DriftTier`).",
+      "oneOf": [
+        {
+          "const": "none",
+          "description": "Nothing; the subject is only counted (a derived class: regeneration equality is the gate).",
+          "type": "string"
+        },
+        {
+          "const": "self",
+          "description": "Any principal that is not forbidden, with a reason: the actor's own ack meets it.",
+          "type": "string"
+        },
+        {
+          "const": "review",
+          "description": "One independent principal of any class.",
+          "type": "string"
+        },
+        {
+          "const": "dual",
+          "description": "One independent human, or two distinct independent reviewer/ci principals.",
+          "type": "string"
+        },
+        {
+          "const": "human",
+          "description": "One independent human.",
           "type": "string"
         }
       ]
@@ -1138,7 +1138,7 @@
               "description": "How a stale link is reported: `error` (default) or `warn`."
             },
             "tier": {
-              "$ref": "#/$defs/DriftTier",
+              "$ref": "#/$defs/Tier",
               "default": "self",
               "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
             },
@@ -1165,7 +1165,7 @@
               "description": "How a stale link is reported: `error` (default) or `warn`."
             },
             "tier": {
-              "$ref": "#/$defs/DriftTier",
+              "$ref": "#/$defs/Tier",
               "default": "self",
               "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
             },
@@ -1192,7 +1192,7 @@
               "description": "How a stale link is reported: `error` (default) or `warn`."
             },
             "tier": {
-              "$ref": "#/$defs/DriftTier",
+              "$ref": "#/$defs/Tier",
               "default": "none",
               "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
             },
@@ -1219,7 +1219,7 @@
               "description": "How a stale link is reported: `error` (default) or `warn`."
             },
             "tier": {
-              "$ref": "#/$defs/DriftTier",
+              "$ref": "#/$defs/Tier",
               "default": "review",
               "description": "Approval a stale link of this class needs: `self`, `review`, `dual` or `human`; `generated-pin` is always `none`."
             },
@@ -1296,7 +1296,7 @@
         },
         "reviewer_agents": {
           "default": [],
-          "description": "Names of separate reviewer agents that may run `grimble approve grants --reviewer-agent NAME`; only the committed file counts, and an empty list means no agent may.",
+          "description": "Names of separate reviewer agents that may record a review (`frob ack --review`, `grimble approve grants --review`); only the committed file counts, and an empty list means no agent may.",
           "items": {
             "type": "string"
           },
@@ -2053,8 +2053,8 @@
           "type": "integer"
         },
         "require_verdict": {
-          "default": false,
-          "description": "When true, a row with a reviewer and no stored verdict does not meet the `review` tier (the default flips to true in a later slice).",
+          "default": true,
+          "description": "When true, a row with a reviewer and no stored verdict does not meet the `review` tier (default true: a legacy digest-only review row stops meeting `review`; re-ack it with `--review`).",
           "type": "boolean"
         },
         "reviewer": {

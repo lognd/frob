@@ -269,6 +269,8 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
         approvals: Vec::new(),
         attesters: grant_ack::attesters(root),
         reviewer_agents: grant_ack::reviewer_agents(root),
+        require_verdict: gob_review::review_at_base(root).require_verdict,
+        root: root.to_path_buf(),
         removed,
         problem,
     };
@@ -339,6 +341,8 @@ fn grants_state(
         approvals: Vec::new(),
         attesters: grant_ack::attesters(root),
         reviewer_agents: grant_ack::reviewer_agents(root),
+        require_verdict: gob_review::review_at_base(root).require_verdict,
+        root: root.to_path_buf(),
         removed: false,
         problem: None,
     });

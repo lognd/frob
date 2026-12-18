@@ -141,7 +141,7 @@ branch = "frob-tickets"
 allowed_tools = ["cargo", "cargo-deny", "cargo-shear", "git", "goway", "grimble", "pytest", "python3", "typos"]
 # Identities (git `user.email`) that may attest a criterion; `frob init` and `config sync` write the repository owner's email, and an empty list means nobody may.
 attesters = ["logan@logand.app"]
-# Separate reviewer agents that may record independent approvals (`grimble approve grants --reviewer-agent NAME`); each approval is audited with this name and a reason. Listing a name is the owner-authorised standing rule that a separate capable agent may approve.
+# Separate reviewer agents that may record independent approvals (`frob ack --review`, `grimble approve grants --review`); each approval is audited with this name and a reason. Listing a name is the owner-authorised standing rule that a separate capable agent may approve.
 reviewer_agents = ["independent-reviewer"]
 
 [coverage]

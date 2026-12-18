@@ -207,15 +207,15 @@ pub fn build_row(
         class: subject.class.clone(),
         fingerprint: subject.fingerprint.clone(),
         claim: subject.claim.clone(),
-        packet: None,
-        verdict: ApprovalVerdict::Approved,
+        reviewed: None,
+        decision: ApprovalVerdict::Approved,
         tier,
         authors: subject.authors.iter().cloned().collect(),
         approved_by: principal.key(),
         model: None,
         session: None,
         assurance: Assurance::Claimed,
-        document: None,
+        verdict: None,
         attempts: 1,
         at: at.to_owned(),
         sig: None,
@@ -596,7 +596,7 @@ mod tests {
             Some("solo".into()),
         );
         assert_eq!(row.approved_by, "human:me");
-        assert_eq!(row.verdict, ApprovalVerdict::Approved);
+        assert_eq!(row.decision, ApprovalVerdict::Approved);
         assert_eq!(row.self_override.as_deref(), Some("solo"));
         assert!(
             build_row(&subject(&[]), &me, Tier::Review, "t", None)

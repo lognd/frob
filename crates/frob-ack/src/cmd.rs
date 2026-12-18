@@ -48,7 +48,7 @@ pub struct AckData {
     // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
     /// The reviewer principal recorded on the rows (`agent:NAME`); absent for a self-ack.
     pub reviewer: Option<String>,
-    /// The digest of the review packet: what `--reviewed-digest` must quote, and what the rows record.
+    /// The digest of the review packet: what the rows record.
     pub review_digest: Option<String>,
     /// The packet a reviewer reads, present on `--dry-run` when rows would be written.
     pub review_packet: Option<String>,
@@ -68,8 +68,6 @@ pub struct Ack {
     targets: Vec<String>,
     all: bool,
     reason: Option<String>,
-    reviewer_agent: Option<String>,
-    reviewed_digest: Option<String>,
     review: bool,
     reviewer: Option<String>,
     verdict: Option<PathBuf>,
@@ -94,18 +92,6 @@ struct AckArgs {
         help = "Why the current state is acknowledged"
     )]
     reason: Option<String>,
-    #[arg(
-        long,
-        value_name = "NAME",
-        help = "A listed reviewer agent that read the review packet (needed for tiers review and up)"
-    )]
-    reviewer_agent: Option<String>,
-    #[arg(
-        long,
-        value_name = "DIGEST",
-        help = "The review packet digest the reviewer read (printed by --dry-run)"
-    )]
-    reviewed_digest: Option<String>,
     // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
     #[arg(
         long,
@@ -145,8 +131,6 @@ impl Command for Ack {
             targets: a.targets,
             all: a.all,
             reason: a.reason,
-            reviewer_agent: a.reviewer_agent,
-            reviewed_digest: a.reviewed_digest,
             review: a.review,
             reviewer: a.reviewer,
             verdict: a.verdict,
@@ -157,8 +141,6 @@ impl Command for Ack {
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
         let opts = AckOptions {
-            reviewer_agent: self.reviewer_agent.clone(),
-            reviewed_digest: self.reviewed_digest.clone(),
             review: self.review,
             reviewer: self.reviewer.clone(),
             verdict_file: self.verdict.clone(),

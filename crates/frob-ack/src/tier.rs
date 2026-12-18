@@ -122,7 +122,7 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
         .map_err(|e| AckError::Config(format!("frob.toml `[drift.*]`: {e}")))?;
     let doc = ConfigDocument::parse(&text, Path::new("frob.toml"))
         .map_err(|e| AckError::Config(e.to_string()))?;
-    let base_name = gob_review::base_name(&text, base_ref);
+    let base_name = gob_review::base_name(root, base_ref);
     let resolved =
         gob_review::read_base(root, &base_name, base_ref.is_some()).map_err(AckError::Config)?;
     let mut base_set: Vec<&'static str> = Vec::new();
@@ -219,36 +219,32 @@ fn strictest(head: &DriftClassPolicy, base: Option<&DriftClassPolicy>) -> DriftC
 
 /// Whether `row` carries the approval `tier` demands, given the listed reviewer agents.
 ///
-/// `none` and `self` are met by any row. `review` needs an `agent:NAME` principal that is listed
-/// and the digest it quoted; a self-ack never meets it. `dual` and `human` need an approver a
-/// symbol row cannot record, so no row meets them.
+/// `none` and `self` are met by any row. `review` is judged by the one shared check
+/// ([`gob_review::row_meets_review`]): an `agent:NAME` principal that is listed, the subject digest
+/// it reviewed and, with `require_verdict`, a stored approving verdict. `dual` and `human` need an
+/// approver a symbol row cannot record, so no row meets them. `read` reads a repo-relative file.
 ///
 /// # Errors
 ///
 /// What is missing, for a message.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 pub fn row_meets_tier(
     row: &LockEntry,
     tier: DriftTier,
     reviewer_agents: &[String],
+    require_verdict: bool,
+    read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<(), String> {
     match tier {
         DriftTier::None | DriftTier::SelfAck => Ok(()),
-        DriftTier::Review => {
-            let name = row
-                .reviewer
-                .as_deref()
-                .and_then(|r| r.strip_prefix(AGENT_PREFIX))
-                .ok_or_else(|| {
-                    "the row records no reviewer: a self-ack does not meet tier `review`".to_owned()
-                })?;
-            if !reviewer_agents.iter().any(|n| n == name) {
-                return Err(format!("`{name}` is not a listed reviewer agent"));
-            }
-            if row.reviewed.as_deref().is_none_or(str::is_empty) {
-                return Err("the row records no reviewed digest".to_owned());
-            }
-            Ok(())
-        }
+        DriftTier::Review => gob_review::row_meets_review(
+            row.reviewer.as_deref(),
+            row.reviewed.as_deref(),
+            row.verdict.as_deref(),
+            reviewer_agents,
+            require_verdict,
+            read,
+        ),
         DriftTier::Dual | DriftTier::Human => Err(format!(
             "tier `{}` needs an approver a lock row cannot record",
             tier.as_str()
@@ -256,14 +252,21 @@ pub fn row_meets_tier(
     }
 }
 
+/// A reader of repo-relative files under `root` (the stored verdicts).
+#[must_use]
+pub fn reader(root: &Path) -> impl Fn(&str) -> Option<String> + '_ {
+    move |rel| std::fs::read_to_string(root.join(rel)).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn row(who: Option<&str>, digest: Option<&str>) -> LockEntry {
+    fn row(who: Option<&str>, digest: Option<&str>, verdict: Option<&str>) -> LockEntry {
         let mut e = LockEntry::new("s", "b", "d", "me", "2026-12-18T00:00:00Z");
         e.reviewer = who.map(str::to_owned);
         e.reviewed = digest.map(str::to_owned);
+        e.verdict = verdict.map(str::to_owned);
         e
     }
 
@@ -271,28 +274,24 @@ mod tests {
     #[test]
     fn a_self_ack_never_meets_review_and_nothing_meets_dual_or_human() {
         let listed = vec!["rev".to_owned()];
-        assert!(row_meets_tier(&row(None, None), DriftTier::SelfAck, &listed).is_ok());
-        assert!(row_meets_tier(&row(None, None), DriftTier::Review, &listed).is_err());
-        assert!(row_meets_tier(&row(Some("me"), Some("d")), DriftTier::Review, &listed).is_err());
-        assert!(
-            row_meets_tier(
-                &row(Some("agent:other"), Some("d")),
-                DriftTier::Review,
-                &listed
-            )
-            .is_err()
-        );
-        assert!(row_meets_tier(&row(Some("agent:rev"), None), DriftTier::Review, &listed).is_err());
-        assert!(
-            row_meets_tier(
-                &row(Some("agent:rev"), Some("d")),
-                DriftTier::Review,
-                &listed
-            )
-            .is_ok()
-        );
+        let doc = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
+        let v = gob_review::verdict_digest(doc);
+        let read = |p: &str| (p == gob_review::verdict_path(&v)).then(|| doc.to_owned());
+        let meets = |r: &LockEntry, t, req| row_meets_tier(r, t, &listed, req, &read);
+        assert!(meets(&row(None, None, None), DriftTier::SelfAck, true).is_ok());
+        assert!(meets(&row(None, None, None), DriftTier::Review, true).is_err());
+        assert!(meets(&row(Some("me"), Some("d"), Some(&v)), DriftTier::Review, true).is_err());
+        let other = row(Some("agent:other"), Some("d"), Some(&v));
+        assert!(meets(&other, DriftTier::Review, true).is_err());
+        assert!(meets(&row(Some("agent:rev"), None, Some(&v)), DriftTier::Review, true).is_err());
+        let good = row(Some("agent:rev"), Some("d"), Some(&v));
+        assert!(meets(&good, DriftTier::Review, true).is_ok());
+        // A legacy digest-only row meets `review` only while `require_verdict` is off.
+        let legacy = row(Some("agent:rev"), Some("d"), None);
+        assert!(meets(&legacy, DriftTier::Review, true).is_err());
+        assert!(meets(&legacy, DriftTier::Review, false).is_ok());
         for t in [DriftTier::Dual, DriftTier::Human] {
-            assert!(row_meets_tier(&row(Some("agent:rev"), Some("d")), t, &listed).is_err());
+            assert!(meets(&good, t, true).is_err());
         }
     }
 

@@ -34,7 +34,7 @@ A tier is a promise that someone other than the author read the change. A row wr
 
 ## Remedy
 
-Have a listed reviewer agent read the packet and re-ack: `frob ack KEY --reason "..." --reviewer-agent NAME --reviewed-digest D` (`--dry-run --json` prints the digest). For `dual` and `human` record the approval in the approvals ledger, or lower the tier in a reviewed change to the base branch.
+Have a listed reviewer review the packet and re-ack: `frob ack KEY --reason "..." --review` (the base ref's `[review] runner`), or `--reviewer NAME --verdict FILE` with a verdict from a listed reviewer (`--dry-run --json` prints the packet). A row that records a reviewer but no stored verdict (a digest-only review) does not meet `review`; re-ack it the same way. For `dual` and `human` record the approval in the approvals ledger, or lower the tier in a reviewed change to the base branch.
 
 ## Examples
 

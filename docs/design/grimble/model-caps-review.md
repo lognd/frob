@@ -17,7 +17,7 @@ Grants live in `design/caps/*.grmb` (the finding is reported at the node in `des
 ## CAP001, node/grimble, process.spawn (agent_review.rs:178)
 
 - Fix: grant `may process.spawn at "crates/grimble/src/agent_review.rs::git_out"` in
-  `design/caps/grimble.grmb`. A real use: `grimble approve grants --reviewer-agent` runs git through the
+  `design/caps/grimble.grmb`. A real use: `grimble approve grants --review` runs git through the
   gob-exec runner to read authors. A code fix is not cheap (the git call is the feature).
 - Risk: low; a symbol-level pin, git only, 30 second timeout, runner allowlist.
 - Approval: `grimble approve grants` for the new grimble grant.

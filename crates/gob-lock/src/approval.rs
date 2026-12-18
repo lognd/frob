@@ -18,12 +18,30 @@ use crate::file::{ReviewEntry, ReviewVerdict};
 /// The author wildcard: provenance was lost, so only a `human` principal is independent of it.
 pub const WILDCARD_AGENT: &str = "agent:*";
 
-/// How much independent approval a subject needs; `None < Review < Dual < Human`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+/// How much approval a subject needs; `None < SelfAck < Review < Dual < Human`. The one tier enum of
+/// the approval ledger and of the `[drift.<class>]` tables of frob.toml (`gob-config` re-exports it
+/// as `DriftTier`).
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Tier {
-    /// Nothing; the subject is only counted.
+    /// Nothing; the subject is only counted (a derived class: regeneration equality is the gate).
     None,
+    /// Any principal that is not forbidden, with a reason: the actor's own ack meets it.
+    #[serde(rename = "self")]
+    SelfAck,
     /// One independent principal of any class.
     Review,
     /// One independent human, or two distinct independent reviewer/ci principals.
@@ -37,6 +55,7 @@ impl Tier {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::None => "none",
+            Self::SelfAck => "self",
             Self::Review => "review",
             Self::Dual => "dual",
             Self::Human => "human",
@@ -47,6 +66,7 @@ impl Tier {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "none" => Some(Self::None),
+            "self" => Some(Self::SelfAck),
             "review" => Some(Self::Review),
             "dual" => Some(Self::Dual),
             "human" => Some(Self::Human),
@@ -364,11 +384,11 @@ pub struct ApprovalEntry {
     pub fingerprint: String,
     /// The digest of the claim text approved.
     pub claim: String,
-    /// What the approver was shown (digest), when a packet existed.
+    /// What the approver was shown (the subject digest), when a packet existed (the one schema's `reviewed`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub packet: Option<String>,
+    pub reviewed: Option<String>,
     /// The decision.
-    pub verdict: ApprovalVerdict,
+    pub decision: ApprovalVerdict,
     /// The tier policy required when this was recorded.
     pub tier: Tier,
     /// The authors computed at record time (`human:EMAIL`, `agent:ID`).
@@ -384,9 +404,9 @@ pub struct ApprovalEntry {
     pub session: Option<String>,
     /// How the approver's identity was established.
     pub assurance: Assurance,
-    /// The structured verdict document digest.
+    /// The structured verdict document digest (the one schema's `verdict`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub document: Option<String>,
+    pub verdict: Option<String>,
     /// How many tries this (subject, fingerprint, claim) has had.
     #[serde(default = "one")]
     pub attempts: u32,
@@ -463,8 +483,8 @@ pub fn independent(principal: &Principal, authors: &BTreeSet<String>) -> bool {
 ///
 /// The first reason the row does not count, as [`NotLive`].
 pub fn live(row: &ApprovalEntry, facts: &Facts, policy: &Policy) -> Result<(), NotLive> {
-    if row.verdict != ApprovalVerdict::Approved {
-        return Err(NotLive::NotApproved(row.verdict));
+    if row.decision != ApprovalVerdict::Approved {
+        return Err(NotLive::NotApproved(row.decision));
     }
     if row.fingerprint != facts.fingerprint || row.claim != facts.claim {
         return Err(NotLive::Stale);
@@ -513,7 +533,7 @@ fn live_rows<'a>(
     rows.iter()
         .filter(|r| {
             let revoked = rows.iter().any(|v| {
-                v.verdict == ApprovalVerdict::Revoked
+                v.decision == ApprovalVerdict::Revoked
                     && v.fingerprint == r.fingerprint
                     && v.claim == r.claim
                     && v.at >= r.at
@@ -553,7 +573,7 @@ pub fn standing(rows: &[ApprovalEntry], facts: &Facts, policy: &Policy) -> Stand
     let human_live = live.iter().any(is_human);
     let sticky = rows.iter().any(|r| {
         matches!(
-            r.verdict,
+            r.decision,
             ApprovalVerdict::Rejected | ApprovalVerdict::Escalate
         ) && r.fingerprint == facts.fingerprint
             && r.claim == facts.claim
@@ -562,7 +582,7 @@ pub fn standing(rows: &[ApprovalEntry], facts: &Facts, policy: &Policy) -> Stand
         return Standing::Rejected;
     }
     let satisfied = match required {
-        Tier::None => true,
+        Tier::None | Tier::SelfAck => true,
         Tier::Review => !live.is_empty(),
         Tier::Human => human_live,
         Tier::Dual => {
@@ -607,8 +627,8 @@ pub fn approval_from_review(
         class: class.to_owned(),
         fingerprint: review.digest.clone(),
         claim: claim.to_owned(),
-        packet: None,
-        verdict: match review.verdict {
+        reviewed: None,
+        decision: match review.verdict {
             ReviewVerdict::Approved => ApprovalVerdict::Approved,
             ReviewVerdict::Rejected => ApprovalVerdict::Rejected,
         },
@@ -622,7 +642,7 @@ pub fn approval_from_review(
         } else {
             Assurance::Process
         },
-        document: None,
+        verdict: None,
         attempts: 1,
         at: review.at.clone(),
         sig: None,
@@ -695,11 +715,11 @@ mod tests {
         assert_eq!(a.approved_by, "human:ann@x");
         assert_eq!(a.tier, Tier::Human);
         assert_eq!(a.assurance, Assurance::Process);
-        assert_eq!(a.verdict, ApprovalVerdict::Approved);
+        assert_eq!(a.decision, ApprovalVerdict::Approved);
         r.verdict = ReviewVerdict::Rejected;
         r.non_interactive = true;
         let a = approval_from_review("screen:home", "attestation", "c", &r);
-        assert_eq!(a.verdict, ApprovalVerdict::Rejected);
+        assert_eq!(a.decision, ApprovalVerdict::Rejected);
         assert_eq!(a.assurance, Assurance::Claimed);
     }
 
@@ -727,15 +747,15 @@ mod tests {
             class: "link".to_owned(),
             fingerprint: "f1".to_owned(),
             claim: "c1".to_owned(),
-            packet: None,
-            verdict: ApprovalVerdict::Approved,
+            reviewed: None,
+            decision: ApprovalVerdict::Approved,
             tier: Tier::Review,
             authors: Vec::new(),
             approved_by: by.to_owned(),
             model: model.map(str::to_owned),
             session: None,
             assurance,
-            document: None,
+            verdict: None,
             attempts: 1,
             at: "2026-12-15T10:00:00Z".to_owned(),
             sig: None,
@@ -949,7 +969,7 @@ model = "m1"
         let f = facts("link", &[]);
         let mut r = row("reviewer:rev", Assurance::Process, Some("m"));
         assert_eq!(live(&r, &f, &pol), Ok(()));
-        r.verdict = ApprovalVerdict::Rejected;
+        r.decision = ApprovalVerdict::Rejected;
         assert_eq!(
             live(&r, &f, &pol),
             Err(NotLive::NotApproved(ApprovalVerdict::Rejected))
@@ -1077,7 +1097,7 @@ model = "m1"
         let f = facts("link", &[]);
         let ok = row("reviewer:a", Assurance::Process, Some("m1"));
         let mut no = row("reviewer:b", Assurance::Process, Some("m2"));
-        no.verdict = ApprovalVerdict::Rejected;
+        no.decision = ApprovalVerdict::Rejected;
         assert_eq!(
             standing(&[no.clone(), ok.clone()], &f, &pol),
             Standing::Rejected
@@ -1088,7 +1108,7 @@ model = "m1"
             Standing::Satisfied
         );
         let mut rev = row("human:h", Assurance::Claimed, None);
-        rev.verdict = ApprovalVerdict::Revoked;
+        rev.decision = ApprovalVerdict::Revoked;
         rev.at = "2026-12-15T11:00:00Z".to_owned();
         assert_eq!(
             standing(&[ok.clone(), rev.clone()], &f, &pol),

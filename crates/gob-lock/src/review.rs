@@ -475,7 +475,7 @@ const AUTHOR_TRAILERS: &[&str] = &[
 /// product maps it onto its own error type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewRefusal {
-    /// `E-REVIEW-REASON`, `-NOT-LISTED`, `-DIGEST`, `-AUTHOR-UNKNOWN` or `-SELF`.
+    /// `E-REVIEW-REASON`, `-NOT-LISTED`, `-AUTHOR-UNKNOWN` or `-SELF`.
     pub code: &'static str,
     /// What is wrong.
     pub message: String,
@@ -516,12 +516,6 @@ pub struct ReviewCheck<'a> {
     pub listed: &'a [String],
     /// The ref the list was read from; `None` when none resolved.
     pub base_ref: Option<&'a str>,
-    /// The digest the reviewer quoted.
-    pub quoted: Option<&'a str>,
-    /// The digest it had to quote.
-    pub expected: &'a str,
-    /// What the digest covers, for the message (`review packet`, `pending grants`).
-    pub noun: &'a str,
     /// Words beyond the stock list that carry no review in this class (`grant`).
     pub extra_stock: &'a [&'a str],
 }
@@ -583,7 +577,7 @@ pub fn check_listed(c: &ReviewCheck<'_>) -> Result<(), ReviewRefusal> {
 ///
 /// # Errors
 ///
-/// `E-REVIEW-REASON`, `-NOT-LISTED`, `-DIGEST`, what `authors` returns, or `-SELF`.
+/// `E-REVIEW-REASON`, `-NOT-LISTED`, what `authors` returns, or `-SELF`.
 pub fn authorize(
     c: &ReviewCheck<'_>,
     authors: impl FnOnce() -> Result<BTreeSet<String>, ReviewRefusal>,
@@ -591,18 +585,6 @@ pub fn authorize(
     check_reason(c.reason, c.extra_stock)?;
     check_listed(c)?;
     let name = c.name.trim();
-    if c.quoted != Some(c.expected) {
-        return Err(ReviewRefusal::new(
-            "E-REVIEW-DIGEST",
-            format!(
-                "--reviewed-digest {} does not match the {} (digest {})",
-                c.quoted.unwrap_or("(none)"),
-                c.noun,
-                c.expected
-            ),
-            "read the packet with --dry-run, then pass the digest it prints as --reviewed-digest",
-        ));
-    }
     if authors()?.contains(&name.to_lowercase()) {
         return Err(ReviewRefusal::new(
             "E-REVIEW-SELF",
@@ -649,19 +631,12 @@ pub fn trailer_tokens(body: &str, out: &mut BTreeSet<String>) {
 mod authorize_tests {
     use super::*;
 
-    fn check<'a>(
-        listed: &'a [String],
-        reason: &'a str,
-        quoted: Option<&'a str>,
-    ) -> ReviewCheck<'a> {
+    fn check<'a>(listed: &'a [String], reason: &'a str) -> ReviewCheck<'a> {
         ReviewCheck {
             name: "rev-a",
             reason: Some(reason),
             listed,
             base_ref: Some("main"),
-            quoted,
-            expected: "d1",
-            noun: "review packet",
             extra_stock: &[],
         }
     }
@@ -677,35 +652,27 @@ mod authorize_tests {
     fn each_refusal_has_its_code_and_a_clean_review_is_recorded() {
         let listed = vec!["rev-a".to_owned()];
         let nobody = || Ok(BTreeSet::new());
-        let ok = authorize(&check(&listed, GOOD, Some("d1")), nobody).unwrap();
+        let ok = authorize(&check(&listed, GOOD), nobody).unwrap();
         assert_eq!(ok, "agent:rev-a");
         assert_eq!(
-            code(authorize(&check(&listed, "lgtm", Some("d1")), nobody)),
+            code(authorize(&check(&listed, "lgtm"), nobody)),
             "E-REVIEW-REASON"
         );
         assert_eq!(
-            code(authorize(&check(&[], GOOD, Some("d1")), nobody)),
+            code(authorize(&check(&[], GOOD), nobody)),
             "E-REVIEW-NOT-LISTED"
         );
-        let mut c = check(&listed, GOOD, Some("d1"));
+        let mut c = check(&listed, GOOD);
         c.name = "bad name";
         assert_eq!(code(authorize(&c, nobody)), "E-REVIEW-NOT-LISTED");
-        assert_eq!(
-            code(authorize(&check(&listed, GOOD, Some("x")), nobody)),
-            "E-REVIEW-DIGEST"
-        );
-        assert_eq!(
-            code(authorize(&check(&listed, GOOD, None), nobody)),
-            "E-REVIEW-DIGEST"
-        );
         let me = || Ok(BTreeSet::from(["rev-a".to_owned()]));
         assert_eq!(
-            code(authorize(&check(&listed, GOOD, Some("d1")), me)),
+            code(authorize(&check(&listed, GOOD), me)),
             "E-REVIEW-SELF"
         );
         let unknown = || Err(ReviewRefusal::author_unknown("x"));
         assert_eq!(
-            code(authorize(&check(&listed, GOOD, Some("d1")), unknown)),
+            code(authorize(&check(&listed, GOOD), unknown)),
             "E-REVIEW-AUTHOR-UNKNOWN"
         );
     }

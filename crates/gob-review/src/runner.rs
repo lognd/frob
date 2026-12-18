@@ -268,9 +268,6 @@ pub fn review_packets(
         reason: req.reason,
         listed: req.listed,
         base_ref: req.base_ref,
-        quoted: Some("-"),
-        expected: "-",
-        noun: "review packet",
         extra_stock: req.extra_stock,
     };
     let principal = gob_lock::authorize(&check, || authors_of(req.root, req.files))?;

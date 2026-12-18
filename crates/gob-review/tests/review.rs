@@ -104,7 +104,7 @@ fn an_unresolvable_base_lists_nobody_and_a_non_repository_too() {
 
 // frob:tests crates/gob-review/src/policy.rs::read_base
 #[test]
-fn an_explicit_base_must_resolve_and_the_working_trees_check_base_names_the_implicit_one() {
+fn an_explicit_base_must_resolve_and_the_default_branchs_check_base_names_the_implicit_one() {
     let dir = repo(LISTED);
     let d = dir.path();
     assert!(read_base(d, "no-such", true).is_err());
@@ -114,9 +114,13 @@ fn an_explicit_base_must_resolve_and_the_working_trees_check_base_names_the_impl
     let at = read_base(d, "main", true).unwrap().unwrap();
     assert_eq!(at.git_ref, "main");
     assert_eq!(reviewers_in(at.text.as_deref().unwrap()), ["rev-a"]);
-    assert_eq!(base_name("[check]\nbase = \"trunk\"\n", None), "trunk");
-    assert_eq!(base_name("[check]\nbase = \"trunk\"\n", Some("x")), "x");
-    assert_eq!(base_name("", None), "main");
+    // The working tree's own `[check] base` names nothing; the default branch's committed file does.
+    std::fs::write(d.join("frob.toml"), "[check]\nbase = \"trunk\"\n").unwrap();
+    assert_eq!(base_name(d, None), "main");
+    assert_eq!(base_name(d, Some("x")), "x");
+    git(d, &["commit", "-qam", "name the base", "--no-verify"]);
+    assert_eq!(base_name(d, None), "trunk");
+    assert_eq!(base_name(plain.path(), None), "main");
 }
 
 // frob:tests crates/gob-review/src/policy.rs::reviewers_in
@@ -126,4 +130,34 @@ fn a_malformed_list_lists_nobody() {
     assert!(reviewers_in("[evidence]\nreviewer_agents = [\"a\", 1]\n").is_empty());
     assert!(reviewers_in("not toml [").is_empty());
     assert!(reviewers_in("").is_empty());
+}
+
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:tests crates/gob-review/src/policy.rs::reviewers_at_base
+#[test]
+fn no_crate_but_gob_review_reads_the_reviewer_list_out_of_frob_toml() {
+    fn rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                rs_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut files = Vec::new();
+    for c in std::fs::read_dir(&crates).unwrap().flatten() {
+        if c.file_name() != "gob-review" && c.path().join("src").is_dir() {
+            rs_files(&c.path().join("src"), &mut files);
+        }
+    }
+    assert!(files.len() > 100, "the walk found the workspace");
+    let needle = ["\"reviewer", "_agents\""].concat();
+    let readers: Vec<_> = files
+        .iter()
+        .filter(|f| std::fs::read_to_string(f).is_ok_and(|t| t.contains(&needle)))
+        .collect();
+    assert!(readers.is_empty(), "read the list through gob_review: {readers:?}");
 }

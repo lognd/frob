@@ -1,7 +1,7 @@
 //! The `approve` verb: an independent approval of pending capability grants.
 //!
 //! `approve grants` is what `ack --grants` was: a person who is an `[evidence]` attester, or a
-//! separate reviewer agent quoting the digest of what it read, records the new or widened `may`
+//! separate listed reviewer whose verdict is judged (`--review`, `--verdict`), records the new or widened `may`
 //! grants in `grimble.grants.toml`. `ack` stays "I looked" (the self tier); this verb is the
 //! independent one (verb-cohesion D3).
 
@@ -10,8 +10,7 @@
 use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 
-use crate::ack::{AckData, ack_grants_with};
-use crate::agent_review::{AgentReview, Judged};
+use crate::ack::{AckData, Judged, ack_grants};
 use crate::workspace::locate_root;
 use gob_cli::Presence;
 
@@ -26,8 +25,6 @@ use gob_cli::Presence;
 pub struct Approve {
     subject: String,
     reason: Option<String>,
-    reviewer_agent: Option<String>,
-    reviewed_digest: Option<String>,
     review: bool,
     reviewer: Option<String>,
     verdict: Option<std::path::PathBuf>,
@@ -49,19 +46,6 @@ struct ApproveArgs {
         help = "Why the grants are approved (required)"
     )]
     reason: Option<String>,
-    #[arg(
-        long = "reviewer-agent",
-        value_name = "NAME",
-        help = "Approve as this reviewer agent: it must be listed under [evidence] reviewer_agents, must not be an author of the grants, and quotes --reviewed-digest"
-    )]
-    reviewer_agent: Option<String>,
-    #[arg(
-        long = "reviewed-digest",
-        value_name = "HEX",
-        requires = "reviewer_agent",
-        help = "The digest `grimble approve grants --dry-run` printed for the grants the reviewer agent read"
-    )]
-    reviewed_digest: Option<String>,
     // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
     #[arg(
         long,
@@ -94,8 +78,6 @@ impl Command for Approve {
         Ok(Self {
             subject: a.subject,
             reason: a.reason,
-            reviewer_agent: a.reviewer_agent,
-            reviewed_digest: a.reviewed_digest,
             review: a.review,
             reviewer: a.reviewer,
             verdict: a.verdict,
@@ -112,19 +94,14 @@ impl Command for Approve {
         }
         tracing::info!(subject = %self.subject, "approve");
         let root = locate_root(&ctx.cwd);
-        let agent = self.reviewer_agent.as_ref().map(|name| AgentReview {
-            name: name.clone(),
-            digest: self.reviewed_digest.clone(),
-        });
         let judged = (self.review || self.verdict.is_some()).then(|| Judged {
             review: self.review,
             reviewer: self.reviewer.clone(),
             verdict_file: self.verdict.clone(),
         });
-        let data = ack_grants_with(
+        let data = ack_grants(
             &root,
             &Presence::detect(),
-            agent.as_ref(),
             judged.as_ref(),
             reason,
             &ctx.clock.now().precise(),

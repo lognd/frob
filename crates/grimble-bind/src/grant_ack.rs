@@ -60,16 +60,17 @@ pub struct Approval {
     /// The selector texts approved: the `at` text, or the node's `owns` texts for a whole-node grant;
     /// empty for an exception that is not restricted by `at=`.
     pub selectors: Vec<String>,
-    /// The attester identity (an email of `[evidence] attesters`).
+    /// The attester identity (an email of `[evidence] attesters`); empty for a reviewer agent's row.
     pub attester: String,
     /// Why the grant was approved.
     pub reason: String,
     /// When it was approved (RFC 3339, as the caller supplies).
     pub at: String,
-    /// The digest of the pending grants and their sources a reviewer agent reviewed; empty for a
-    /// person's row. A row whose attester is `agent:NAME` is valid only with a digest.
-    pub reviewed_digest: String,
-    // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+    // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+    /// The reviewer agent principal (`agent:NAME`); empty for a person's row.
+    pub reviewer: String,
+    /// The subject digest the reviewer reviewed (the one schema's `reviewed`); empty for a person's row.
+    pub reviewed: String,
     /// The digest of the stored verdict document (`frob.reviews/<digest>.json`) that approved this row; empty for a person's row and a legacy digest-only review.
     pub verdict: String,
 }
@@ -111,8 +112,8 @@ impl Approval {
             class: "grant".to_owned(),
             fingerprint: self.fingerprint(),
             claim: self.reason.clone(),
-            packet: None,
-            verdict: gob_lock::ApprovalVerdict::Approved,
+            reviewed: (!self.reviewed.is_empty()).then(|| self.reviewed.clone()),
+            decision: gob_lock::ApprovalVerdict::Approved,
             tier: gob_lock::Tier::Human,
             authors: Vec::new(),
             approved_by: match self.reviewer_agent() {
@@ -122,7 +123,7 @@ impl Approval {
             model: None,
             session: None,
             assurance: gob_lock::Assurance::Claimed,
-            document: (!self.reviewed_digest.is_empty()).then(|| self.reviewed_digest.clone()),
+            verdict: (!self.verdict.is_empty()).then(|| self.verdict.clone()),
             attempts: 1,
             at: self.at.clone(),
             sig: None,
@@ -133,7 +134,7 @@ impl Approval {
     /// The reviewer agent's name when a reviewer agent approved this row.
     #[must_use]
     pub fn reviewer_agent(&self) -> Option<&str> {
-        self.attester.strip_prefix(AGENT_PREFIX)
+        self.reviewer.strip_prefix(AGENT_PREFIX)
     }
 
     fn key(&self) -> Identity {
@@ -155,6 +156,10 @@ pub struct Ledger {
     pub attesters: Vec<String>,
     /// `[evidence] reviewer_agents` of frob.toml as committed: the names an approval by a reviewer agent may carry.
     pub reviewer_agents: Vec<String>,
+    /// `[review] require_verdict` at the base ref: a reviewer row without a stored verdict then counts for nothing.
+    pub require_verdict: bool,
+    /// The repository root, where a reviewer row's stored verdict is read from.
+    pub root: std::path::PathBuf,
     /// The ledger file is gone though git history shows it existed.
     pub removed: bool,
     /// The ledger is unreadable, or required by `[grimble] require_ledger` yet absent: the reason, reported by CAP005.
@@ -189,8 +194,20 @@ fn str_list(v: Option<&toml::Value>) -> Option<Vec<String>> {
         .collect()
 }
 
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 fn parse_approval(t: &toml::Table) -> Option<Approval> {
     let text = |k: &str| t.get(k)?.as_str().map(str::to_owned);
+    // The legacy spelling: `attester = "agent:N"` and `reviewed_digest` are the reviewer's `reviewer`
+    // and `reviewed`. Such a row has no `verdict` and is rewritten in the one schema on the next approval.
+    let old = text("attester").unwrap_or_default();
+    let (attester, reviewer) = match text("reviewer") {
+        Some(r) => (old, r),
+        None if old.starts_with(AGENT_PREFIX) => (String::new(), old),
+        None => (old, String::new()),
+    };
+    if attester.is_empty() && reviewer.is_empty() {
+        return None;
+    }
     Some(Approval {
         node: text("node")?,
         atom: text("atom")?,
@@ -199,10 +216,13 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
         until: text("until").unwrap_or_default(),
         profiles: str_list(t.get("profile")).unwrap_or_default(),
         selectors: str_list(t.get("selectors"))?,
-        attester: text("attester")?,
+        attester,
+        reviewer,
         reason: text("reason")?,
         at: text("at")?,
-        reviewed_digest: text("reviewed_digest").unwrap_or_default(),
+        reviewed: text("reviewed")
+            .or_else(|| text("reviewed_digest"))
+            .unwrap_or_default(),
         verdict: text("verdict").unwrap_or_default(),
     })
 }
@@ -265,11 +285,16 @@ pub fn render(approvals: &[Approval]) -> String {
                 t.insert("profile".into(), strs(&a.profiles));
             }
             t.insert("selectors".into(), strs(&a.selectors));
-            t.insert("attester".into(), a.attester.clone().into());
+            if !a.attester.is_empty() {
+                t.insert("attester".into(), a.attester.clone().into());
+            }
+            if !a.reviewer.is_empty() {
+                t.insert("reviewer".into(), a.reviewer.clone().into());
+            }
             t.insert("reason".into(), a.reason.clone().into());
             t.insert("at".into(), a.at.clone().into());
-            if !a.reviewed_digest.is_empty() {
-                t.insert("reviewed_digest".into(), a.reviewed_digest.clone().into());
+            if !a.reviewed.is_empty() {
+                t.insert("reviewed".into(), a.reviewed.clone().into());
             }
             if !a.verdict.is_empty() {
                 t.insert("verdict".into(), a.verdict.clone().into());
@@ -421,15 +446,26 @@ struct Approvals<'a> {
 }
 
 /// True when `row` approves anything: a person's row needs its attester listed; a reviewer agent's
-/// row needs its name listed under `reviewer_agents` and the digest it reviewed. An `agent:` row
-/// never counts through the attesters list.
+/// row is judged by the one shared check ([`gob_review::row_meets_review`]): listed, the subject it
+/// reviewed and, when the base ref requires one, a stored approving verdict. A reviewer row never
+/// counts through the attesters list.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 fn counts(ledger: &Ledger, row: &Approval) -> bool {
-    match row.reviewer_agent() {
-        Some(name) => {
-            !row.reviewed_digest.is_empty() && ledger.reviewer_agents.iter().any(|n| n == name)
-        }
-        None => ledger.attesters.contains(&row.attester),
+    if row.reviewer_agent().is_none() {
+        return row.reviewer.is_empty() && ledger.attesters.contains(&row.attester);
     }
+    fn some(s: &str) -> Option<&str> {
+        (!s.is_empty()).then_some(s)
+    }
+    gob_review::row_meets_review(
+        some(&row.reviewer),
+        some(&row.reviewed),
+        some(&row.verdict),
+        &ledger.reviewer_agents,
+        ledger.require_verdict,
+        &|rel| std::fs::read_to_string(ledger.root.join(rel)).ok(),
+    )
+    .is_ok()
 }
 
 impl<'a> Approvals<'a> {
@@ -637,24 +673,24 @@ pub fn state(model: &Model, walk: &WalkResult, ledger: &Ledger) -> GrantState {
     }
 }
 
-/// The ledger after `attester` approves every pending grant, and drops approvals of gone grants.
+/// The ledger after a person (`attester`) approves every pending grant, and drops approvals of gone grants.
 pub fn approve(
     state: &GrantState,
     ledger: &[Approval],
     attester: &str,
-    reviewed_digest: &str,
     reason: &str,
     at: &str,
 ) -> Vec<Approval> {
-    approve_with(state, ledger, attester, (reviewed_digest, ""), reason, at)
+    approve_with(state, ledger, (attester, ""), ("", ""), reason, at)
 }
 
-/// [`approve`] recording a stored verdict too: `reviewed` is `(reviewed digest, verdict digest)`.
-// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+/// [`approve`] by a reviewer agent: `who` is `(attester, reviewer)` and `reviewed` is `(reviewed
+/// subject digest, stored verdict digest)`.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 pub fn approve_with(
     state: &GrantState,
     ledger: &[Approval],
-    attester: &str,
+    who: (&str, &str),
     reviewed: (&str, &str),
     reason: &str,
     at: &str,
@@ -693,10 +729,11 @@ pub fn approve_with(
             until: p.until.clone(),
             profiles: p.profiles.clone(),
             selectors: p.approval_scope.clone(),
-            attester: attester.to_owned(),
+            attester: who.0.to_owned(),
+            reviewer: who.1.to_owned(),
             reason: reason.to_owned(),
             at: at.to_owned(),
-            reviewed_digest: reviewed.0.to_owned(),
+            reviewed: reviewed.0.to_owned(),
             verdict: reviewed.1.to_owned(),
         };
         if have.insert(row.clone()) {
@@ -707,10 +744,12 @@ pub fn approve_with(
 }
 
 /// The rows of `approvals` a reviewer agent recorded and that still count (its name is listed and
-/// it quotes a digest), as `node: atom by agent:NAME (digest D)`, for `grimble status`.
-pub fn agent_approved(approvals: &[Approval], reviewer_agents: &[String]) -> Vec<String> {
+/// it stands), as `node: atom by agent:NAME (digest D)`, for `grimble status`.
+pub fn agent_approved(root: &Path, approvals: &[Approval]) -> Vec<String> {
     let ledger = Ledger {
-        reviewer_agents: reviewer_agents.to_vec(),
+        reviewer_agents: reviewer_agents(root),
+        require_verdict: gob_review::review_at_base(root).require_verdict,
+        root: root.to_path_buf(),
         ..Ledger::default()
     };
     approvals
@@ -718,8 +757,8 @@ pub fn agent_approved(approvals: &[Approval], reviewer_agents: &[String]) -> Vec
         .filter(|a| a.reviewer_agent().is_some() && counts(&ledger, a))
         .map(|a| {
             format!(
-                "{}: {} by {} (digest {})",
-                a.node, a.atom, a.attester, a.reviewed_digest
+                "{}: {} by {} (reviewed {})",
+                a.node, a.atom, a.reviewer, a.reviewed
             )
         })
         .collect()
@@ -790,4 +829,52 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
         );
     }
     tracing::info!(pending = pending.len(), "CAP005 evaluated");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DOC: &str = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
+
+    fn row(reviewer: &str, verdict: &str) -> Approval {
+        Approval {
+            node: "n".into(),
+            atom: "fs.read".into(),
+            args: Vec::new(),
+            rule: String::new(),
+            until: String::new(),
+            profiles: Vec::new(),
+            selectors: Vec::new(),
+            attester: String::new(),
+            reviewer: reviewer.into(),
+            reason: "r".into(),
+            at: "t".into(),
+            reviewed: "subject".into(),
+            verdict: verdict.into(),
+        }
+    }
+
+    // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+    // frob:tests crates/grimble-bind/src/grant_ack.rs::counts
+    #[test]
+    fn a_legacy_reviewer_row_stops_counting_once_a_verdict_is_required() {
+        let dir = tempfile::tempdir().unwrap();
+        let v = gob_review::verdict_digest(DOC);
+        let path = dir.path().join(gob_review::verdict_path(&v));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, DOC).unwrap();
+        let ledger = |require_verdict| Ledger {
+            reviewer_agents: vec!["rev".to_owned()],
+            require_verdict,
+            root: dir.path().to_path_buf(),
+            ..Ledger::default()
+        };
+        let (legacy, judged) = (row("agent:rev", ""), row("agent:rev", &v));
+        assert!(counts(&ledger(false), &legacy));
+        assert!(!counts(&ledger(true), &legacy));
+        assert!(counts(&ledger(true), &judged));
+        assert!(!counts(&ledger(true), &row("agent:other", &v)));
+        assert!(!counts(&ledger(true), &row("agent:rev", "0000")));
+    }
 }

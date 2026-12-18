@@ -72,12 +72,15 @@ acked_at = "2026-12-18T00:00:00Z"
 reason = "read it"
 ```
 
-## A reviewed row by a listed agent is clean
+## A digest-only row by a listed agent is clean while verdicts are not required
 
 ```text expect=clean
 === frob.toml
 [drift.tutorial]
 tier = "review"
+
+[review]
+require_verdict = false
 
 [evidence]
 reviewer_agents = ["rev"]

@@ -29,36 +29,68 @@ fn fixture(frob_toml: Option<&str>) -> Fixture {
     fx
 }
 
-fn opts(agent: Option<&str>, digest: Option<&str>) -> AckOptions {
+fn opts() -> AckOptions {
     AckOptions {
-        reviewer_agent: agent.map(str::to_owned),
-        reviewed_digest: digest.map(str::to_owned),
         base_ref: None,
         enforce: true,
         ..AckOptions::default()
     }
 }
 
-fn now() -> gob_time::Stamp {
-    gob_time::Clock::now(&gob_time::SystemClock)
+/// `--reviewer who --verdict file`.
+fn by(who: &str, file: &std::path::Path) -> AckOptions {
+    AckOptions {
+        verdict_file: Some(file.to_path_buf()),
+        reviewer: Some(who.into()),
+        ..opts()
+    }
 }
 
-fn digest_of(fx: &Fixture) -> String {
-    let dry = AckOptions {
-        enforce: false,
-        ..opts(None, None)
-    };
-    plan_ack_with(
+/// An approving verdict for the packet of the fixture's tutorial topic, written beside the repo.
+fn verdict_file(fx: &Fixture) -> std::path::PathBuf {
+    let plan = plan_ack_with(
         fx.root(),
         &[TOPIC.to_owned()],
         false,
         Some(REASON),
         now(),
-        &dry,
+        &AckOptions {
+            enforce: false,
+            ..opts()
+        },
     )
-    .unwrap()
-    .digest
-    .expect("a digest for a row to write")
+    .unwrap();
+    let d = plan
+        .packet
+        .expect("a packet to review")
+        .lines()
+        .find_map(|l| l.strip_prefix("digest: ").map(str::to_owned))
+        .expect("digest line");
+    let answers = [
+        ("q1_addressed", "no"),
+        ("q2_cheaper_fix", "no"),
+        ("symbol.reason_describes_diff", "yes"),
+        ("symbol.dependents_covered", "yes"),
+    ]
+    .map(|(q, a)| {
+        format!(
+            r#"{{"question":"{q}","reply":"{a}","cite":{{"file":"{TOPIC}","line":3,"text":"run frob check"}}}}"#
+        )
+    })
+    .join(",");
+    let file = fx.root().join("verdict.json");
+    std::fs::write(
+        &file,
+        format!(
+            r#"{{"packet":"{d}","restated":"acks the first tutorial topic","decision":"approved","answers":[{answers}],"probes":{{}},"reasons":"read it"}}"#
+        ),
+    )
+    .unwrap();
+    file
+}
+
+fn now() -> gob_time::Stamp {
+    gob_time::Clock::now(&gob_time::SystemClock)
 }
 
 fn run_ack(fx: &Fixture, o: &AckOptions) -> Result<frob_ack::AckOutcome, AckError> {
@@ -85,39 +117,41 @@ const LISTED: &str = "[evidence]\nreviewer_agents = [\"independent-reviewer\"]\n
 #[test]
 fn a_self_ack_never_meets_the_default_review_tier() {
     let fx = fixture(Some(LISTED));
-    let e = run_ack(&fx, &opts(None, None)).unwrap_err();
+    let e = run_ack(&fx, &opts()).unwrap_err();
     assert_eq!(code(&e), "E-ACK-TIER");
     assert!(!fx.root().join("frob.lock").exists(), "nothing was written");
 }
 
-// frob:tests crates/frob-ack/src/review.rs::authorize
+// frob:tests crates/frob-ack/src/tier.rs::row_meets_tier
 #[test]
-fn a_listed_reviewer_that_quotes_the_digest_is_recorded_on_the_row() {
+fn a_judged_verdict_meets_review_and_the_same_ack_is_then_a_no_op() {
     let fx = fixture(Some(LISTED));
-    let d = digest_of(&fx);
-    let out = run_ack(&fx, &opts(Some("independent-reviewer"), Some(&d))).unwrap();
+    let f = verdict_file(&fx);
+    let out = run_ack(&fx, &by("independent-reviewer", &f)).unwrap();
     assert_eq!(out.acked, [TOPIC]);
-    assert_eq!(out.reviewer.as_deref(), Some("agent:independent-reviewer"));
     let lock = LockFile::load(&fx.root().join("frob.lock")).unwrap();
     let row = &lock.entries[TOPIC];
-    assert_eq!(row.reviewer.as_deref(), Some("agent:independent-reviewer"));
-    assert_eq!(row.reviewed.as_deref(), Some(d.as_str()));
     let p = policy(fx.root(), None).unwrap();
-    assert!(row_meets_tier(row, DriftTier::Review, &p.reviewer_agents).is_ok());
-    // Acked at review, the same ack is now a no-op.
-    let again = run_ack(&fx, &opts(Some("independent-reviewer"), Some(&d))).unwrap();
+    assert!(p.review.require_verdict, "the default requires a verdict");
+    let read = frob_ack::tier::reader(fx.root());
+    let meets =
+        |r: &gob_lock::LockEntry, req| row_meets_tier(r, DriftTier::Review, &p.reviewer_agents, req, &read);
+    assert!(meets(row, true).is_ok());
+    // A legacy digest-only row (no verdict) stops meeting `review` once a verdict is required.
+    let mut legacy = row.clone();
+    legacy.verdict = None;
+    assert!(meets(&legacy, true).is_err());
+    assert!(meets(&legacy, false).is_ok());
+    let again = run_ack(&fx, &by("independent-reviewer", &f)).unwrap();
     assert!(again.acked.is_empty(), "{again:?}");
 }
 
+// frob:tests crates/frob-ack/src/review.rs::run_reviews
 #[test]
-fn a_wrong_digest_an_unlisted_agent_and_a_stock_reason_are_refused() {
+fn an_unlisted_reviewer_and_a_stock_reason_are_refused() {
     let fx = fixture(Some(LISTED));
-    let d = digest_of(&fx);
-    let e = run_ack(&fx, &opts(Some("independent-reviewer"), Some("deadbeef"))).unwrap_err();
-    assert_eq!(code(&e), "E-REVIEW-DIGEST");
-    let e = run_ack(&fx, &opts(Some("independent-reviewer"), None)).unwrap_err();
-    assert_eq!(code(&e), "E-REVIEW-DIGEST");
-    let e = run_ack(&fx, &opts(Some("someone-else"), Some(&d))).unwrap_err();
+    let f = verdict_file(&fx);
+    let e = run_ack(&fx, &by("someone-else", &f)).unwrap_err();
     assert_eq!(code(&e), "E-REVIEW-NOT-LISTED");
     let e = ack_with(
         fx.root(),
@@ -125,7 +159,7 @@ fn a_wrong_digest_an_unlisted_agent_and_a_stock_reason_are_refused() {
         false,
         Some("lgtm"),
         now(),
-        &opts(Some("independent-reviewer"), Some(&d)),
+        &by("independent-reviewer", &f),
     )
     .unwrap_err();
     assert_eq!(code(&e), "E-REVIEW-REASON");
@@ -136,8 +170,8 @@ fn a_wrong_digest_an_unlisted_agent_and_a_stock_reason_are_refused() {
 fn an_author_of_the_change_cannot_review_it() {
     // The fixture's commits are by `Test User <test@example.com>`: the local part `test` names them.
     let fx = fixture(Some("[evidence]\nreviewer_agents = [\"test\"]\n"));
-    let d = digest_of(&fx);
-    let e = run_ack(&fx, &opts(Some("test"), Some(&d))).unwrap_err();
+    let f = verdict_file(&fx);
+    let e = run_ack(&fx, &by("test", &f)).unwrap_err();
     assert_eq!(code(&e), "E-REVIEW-SELF");
 }
 
@@ -154,11 +188,11 @@ fn a_tier_downgrade_in_the_branch_is_ignored_and_flagged() {
     let p = policy(fx.root(), None).unwrap();
     assert_eq!(p.tier("tutorial"), DriftTier::Review);
     assert_eq!(p.downgrades.len(), 1, "{:?}", p.downgrades);
-    let e = run_ack(&fx, &opts(None, None)).unwrap_err();
+    let e = run_ack(&fx, &opts()).unwrap_err();
     assert_eq!(code(&e), "E-ACK-TIER");
     let dry = AckOptions {
         enforce: false,
-        ..opts(None, None)
+        ..opts()
     };
     let plan = plan_ack_with(
         fx.root(),
@@ -178,15 +212,15 @@ fn a_reviewer_listed_only_in_the_branch_is_not_honoured() {
     git(fx.root(), &["switch", "-q", "-c", "feat"]);
     std::fs::write(fx.root().join("frob.toml"), LISTED).unwrap();
     fx.commit_all("list my own reviewer");
-    let d = digest_of(&fx);
-    let e = run_ack(&fx, &opts(Some("independent-reviewer"), Some(&d))).unwrap_err();
+    let f = verdict_file(&fx);
+    let e = run_ack(&fx, &by("independent-reviewer", &f)).unwrap_err();
     assert_eq!(code(&e), "E-REVIEW-NOT-LISTED");
 }
 
 #[test]
 fn tiers_a_lock_row_cannot_record_are_refused() {
     let fx = fixture(Some("[drift.tutorial]\ntier = \"human\"\n"));
-    let e = run_ack(&fx, &opts(None, None)).unwrap_err();
+    let e = run_ack(&fx, &opts()).unwrap_err();
     assert_eq!(code(&e), "E-ACK-TIER-UNSUPPORTED");
 }
 
@@ -202,34 +236,29 @@ fn an_unknown_base_ref_is_an_error_and_a_broken_manifest_never_lowers_a_tier() {
     assert!(policy(fx.root(), None).is_err());
 }
 
-// frob:tests crates/frob-ack/src/review.rs::authorize
+// frob:tests crates/frob-ack/src/review.rs::run_reviews
 #[test]
 fn frob_ack_refuses_the_shared_review_cases_with_the_codes_grimble_uses() {
-    // The same three inputs are in `grimble` tests/it/ack_grants.rs (`grimble_refuses_...`).
+    // The same inputs are in `grimble` tests/it/ack_grants.rs (`grimble_refuses_...`).
     let fx = fixture(Some(LISTED));
-    let d = digest_of(&fx);
-    let ack = |who: &str, digest: &str, reason: &str| {
-        let o = opts(Some(who), Some(digest));
+    let f = verdict_file(&fx);
+    let ack = |who: &str, reason: &str| {
         ack_with(
             fx.root(),
             &[TOPIC.to_owned()],
             false,
             Some(reason),
             now(),
-            &o,
+            &by(who, &f),
         )
         .unwrap_err()
     };
     let got = [
-        ack("nobody", &d, REASON),
-        ack("independent-reviewer", &d, "lgtm"),
-        ack("independent-reviewer", "not-the-digest", REASON),
+        ack("nobody", REASON),
+        ack("independent-reviewer", "lgtm"),
     ];
     let codes: Vec<&str> = got.iter().map(code).collect();
-    assert_eq!(
-        codes,
-        ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON", "E-REVIEW-DIGEST"]
-    );
+    assert_eq!(codes, ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON"]);
 }
 
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
@@ -245,7 +274,7 @@ fn a_verdict_file_is_judged_stored_beside_the_lock_and_a_bad_one_writes_nothing(
         now(),
         &AckOptions {
             enforce: false,
-            ..opts(None, None)
+            ..opts()
         },
     )
     .unwrap();
@@ -276,14 +305,14 @@ fn a_verdict_file_is_judged_stored_beside_the_lock_and_a_bad_one_writes_nothing(
     let review = |f: &std::path::Path| AckOptions {
         verdict_file: Some(f.to_path_buf()),
         reviewer: Some("independent-reviewer".into()),
-        ..opts(None, None)
+        ..opts()
     };
     let none = run_ack(
         &fx,
         &AckOptions {
             review: true,
             reviewer: Some("independent-reviewer".into()),
-            ..opts(None, None)
+            ..opts()
         },
     )
     .unwrap_err();

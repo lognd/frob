@@ -1,6 +1,6 @@
 //! The inputs every rule and verb reads: graph, directives and lock.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use gob_cache::{ArtifactKey, Cache};
 use gob_directives::frob::{Describes, Doc};
@@ -160,6 +160,8 @@ pub struct Inputs {
     pub drift: Result<Policy, String>,
     /// The time ages are measured to (RFC 3339), taken once at collection.
     pub now: String,
+    /// The repository root, where the stored verdicts a row names are read from.
+    pub root: PathBuf,
 }
 
 /// The digest recorded for a markdown section: blake3 over its sig and body digests.
@@ -238,6 +240,7 @@ impl Inputs {
             // frob:ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF
             drift,
             now,
+            root: root.to_path_buf(),
         })
     }
 
@@ -273,6 +276,12 @@ impl Inputs {
         h.update(format!("{:?}", self.lock).as_bytes());
         // DRIFT006 reads the tiers, and the age of a row only when an age is configured.
         h.update(format!("{:?}", self.drift).as_bytes());
+        // A row's stored verdict is read by the tier check, so its bytes are part of the key.
+        for v in self.lock.entries.values().filter_map(|e| e.verdict.as_deref()) {
+            let doc = std::fs::read(self.root.join(gob_review::verdict_path(v))).ok();
+            h.update(v.as_bytes());
+            h.update(blake3::hash(&doc.unwrap_or_default()).as_bytes());
+        }
         if self.drift.as_ref().is_ok_and(|p| {
             p.configured.iter().any(|c| {
                 p.class(c)

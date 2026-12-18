@@ -21,38 +21,9 @@ pub fn drift_table_key(class: &str) -> String {
     class.replace('-', "_")
 }
 
-/// Who must approve a stale link of a class (`none < self < review < dual < human`).
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
-)]
-#[serde(rename_all = "lowercase")]
-pub enum DriftTier {
-    /// Derived: regeneration equality (GEN001) is the gate and nothing is approved.
-    None,
-    /// Any principal that is not forbidden, with a reason.
-    #[serde(rename = "self")]
-    SelfAck,
-    /// An independent human or listed reviewer agent that is not an author of the change.
-    Review,
-    /// One independent human, or two distinct independent reviewer principals.
-    Dual,
-    /// One independent human.
-    Human,
-}
-
-impl DriftTier {
-    /// The spelling used in `frob.toml`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::SelfAck => "self",
-            Self::Review => "review",
-            Self::Dual => "dual",
-            Self::Human => "human",
-        }
-    }
-}
+/// Who must approve a stale link of a class (`none < self < review < dual < human`): the one tier enum of `gob_lock`, shared with the approval ledger.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+pub use gob_lock::Tier as DriftTier;
 
 /// How a stale link of a class is reported before any age ladder applies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

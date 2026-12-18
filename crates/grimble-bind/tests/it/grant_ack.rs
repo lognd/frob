@@ -71,7 +71,7 @@ fn cap005(b: &Binding) -> Vec<String> {
 fn ack(root: &Path, who: &str) {
     let b = bind(root);
     let old = grant_ack::load(root).expect("load").unwrap_or_default();
-    let next = grant_ack::approve(&b.grants, &old, who, "", "reviewed", AT);
+    let next = grant_ack::approve(&b.grants, &old, who, "reviewed", AT);
     write(root, grant_ack::LEDGER_FILE, &grant_ack::render(&next));
 }
 
@@ -206,7 +206,8 @@ fn the_ledger_round_trips() {
         attester: ME.into(),
         reason: "why \"quoted\"".into(),
         at: AT.into(),
-        reviewed_digest: String::new(),
+        reviewer: String::new(),
+        reviewed: String::new(),
         verdict: String::new(),
     }];
     write(
@@ -496,7 +497,8 @@ fn a_grant_row_reads_as_a_human_tier_approval_row() {
         attester: ME.into(),
         reason: "needed".into(),
         at: AT.into(),
-        reviewed_digest: String::new(),
+        reviewer: String::new(),
+        reviewed: String::new(),
         verdict: String::new(),
     };
     let row = a.to_approval_entry();
@@ -506,4 +508,25 @@ fn a_grant_row_reads_as_a_human_tier_approval_row() {
     assert_eq!(row.tier, gob_lock::Tier::Human);
     assert_eq!(row.fingerprint, a.fingerprint());
     assert_eq!(row.at, AT);
+}
+
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:tests crates/grimble-bind/src/grant_ack.rs::parse_approval
+#[test]
+fn an_old_name_grant_row_reads_as_legacy_and_is_rewritten_in_the_one_schema() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = "[[grant]]\nnode = \"n\"\natom = \"fs.read\"\nargs = [\"x\"]\nselectors = [\"s\"]\nattester = \"agent:rev\"\nreason = \"r\"\nat = \"t\"\nreviewed_digest = \"abc\"\n";
+    write(dir.path(), grant_ack::LEDGER_FILE, old);
+    let rows = grant_ack::load(dir.path()).unwrap().unwrap();
+    let row = &rows[0];
+    assert_eq!(
+        (row.attester.as_str(), row.reviewer.as_str(), row.reviewed.as_str()),
+        ("", "agent:rev", "abc")
+    );
+    assert!(row.verdict.is_empty(), "a legacy row carries no verdict");
+    let text = grant_ack::render(&rows);
+    assert!(text.contains("reviewer = \"agent:rev\"") && text.contains("reviewed = \"abc\""));
+    assert!(!text.contains("reviewed_digest") && !text.contains("attester"), "{text}");
+    write(dir.path(), grant_ack::LEDGER_FILE, &text);
+    assert_eq!(grant_ack::load(dir.path()).unwrap().unwrap(), rows);
 }

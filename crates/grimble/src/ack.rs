@@ -7,22 +7,20 @@
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
 // frob:ticket 01M4D6NMS0EQA0B6NB9KEBHDRN
 
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use gob_cli::clap::{ArgAction, ArgMatches};
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
 use gob_diagnostics::RemedyCommand;
 use gob_git::{CommitOptions, RelPath, Repo};
-use gob_lock::PlanError;
+use gob_lock::{Packet, PlanError, ReviewRefusal};
 use grimble_bind::PRODUCT;
 use grimble_bind::ack::{AckError, AckRequest, plan_ack};
-use grimble_bind::grant_ack;
+use grimble_bind::grant_ack::{self, Pending};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::agent_review::{
-    AgentReview, Granted, Judged, authorize_agent, judge_grants, target_digest,
-};
 use crate::presence::authorize;
 use crate::workspace::{check_error, locate_root};
 use gob_cli::Presence;
@@ -48,11 +46,13 @@ pub struct AckData {
     pub lock_file: String,
     /// True when nothing was written because of `--dry-run`.
     pub dry_run: bool,
-    /// Under `approve grants`: the digest of the pending grants and their sources, which a reviewer agent
-    /// quotes as `--reviewed-digest`; empty when nothing is pending.
+    /// Under `approve grants`: the digest of the pending grants and their sources (the review packet's
+    /// fingerprint); empty when nothing is pending.
     pub digest: String,
     /// The reviewer agent that approved, when the approval is an agent's rather than a person's.
     pub reviewer_agent: Option<String>,
+    /// The packet a reviewer reads, present on `--dry-run` when grants are pending.
+    pub review_packet: Option<String>,
 }
 
 /// Acknowledge flows and symbols: record their digests in grimble.lock and commit it on the current branch.
@@ -163,8 +163,10 @@ fn write_lock(
 
 // frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 // frob:ticket 01MA0G55T476Y9B63SQ63D9BSC
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 /// Approve every pending grant under `root`: as the git user when `presence` is a listed attester,
-/// or as the named reviewer agent when `agent` is given and passes [`authorize_agent`].
+/// or as a reviewer agent when `judged` is given (`--review`, `--reviewer`, `--verdict`): a row is
+/// written only when [`judge_grants`] approves, and the verdict is stored beside the ledger.
 /// A dry run writes nothing, so it needs no attester and lists the pending grants and their digest to an agent too.
 ///
 /// # Errors
@@ -175,58 +177,6 @@ fn write_lock(
 pub fn ack_grants(
     root: &Path,
     presence: &Presence,
-    agent: Option<&AgentReview>,
-    reason: &str,
-    at: &str,
-    dry_run: bool,
-) -> Result<AckData, CliError> {
-    ack_grants_with(root, presence, agent, None, reason, at, dry_run)
-}
-
-/// The digest of the pending grants, empty when none are pending.
-// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
-fn pending_digest(root: &Path, pending: &[grant_ack::Pending]) -> Result<String, CliError> {
-    if pending.is_empty() {
-        Ok(String::new())
-    } else {
-        target_digest(root, pending)
-    }
-}
-
-/// The commit message of a grants ack.
-// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
-fn grants_message(data: &AckData, reason: &str) -> String {
-    match &data.reviewer_agent {
-        Some(name) => format!(
-            "ack: {} grants (reviewer agent {name}, digest {})\n\n{reason}",
-            data.grants.len(),
-            data.digest
-        ),
-        None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
-    }
-}
-
-/// The verdict documents a judged ack commits beside the ledger.
-// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
-fn verdict_files(granted: Option<&Granted>) -> Vec<(String, Vec<u8>)> {
-    granted
-        .iter()
-        .flat_map(|g| g.docs.iter())
-        .map(|(d, doc)| (gob_review::verdict_path(d), doc.clone().into_bytes()))
-        .collect()
-}
-
-/// [`ack_grants`] with the runner-judged path (`--review`, `--reviewer`, `--verdict`): the same
-/// approval, a row only when [`judge_grants`] approves, and the verdict stored beside the ledger.
-///
-/// # Errors
-///
-/// As [`ack_grants`], and an `E-REVIEW-*` refusal from the judged path.
-// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
-pub fn ack_grants_with(
-    root: &Path,
-    presence: &Presence,
-    agent: Option<&AgentReview>,
     judged: Option<&Judged>,
     reason: &str,
     at: &str,
@@ -236,7 +186,7 @@ pub fn ack_grants_with(
         .ok()
         .and_then(|r| r.config_user())
         .map(|(_, email)| email);
-    let person = if dry_run || agent.is_some() || judged.is_some() {
+    let person = if dry_run || judged.is_some() {
         None
     } else {
         Some(authorize(
@@ -247,26 +197,29 @@ pub fn ack_grants_with(
     };
     let binding = bind_root(root)?;
     let pending = &binding.grants.pending;
-    let digest = pending_digest(root, pending)?;
+    let digest = if pending.is_empty() {
+        String::new()
+    } else {
+        target_digest(root, pending)?
+    };
     let mut granted = None;
-    let who = match (person, agent, judged) {
-        (Some(p), _, _) => p,
-        (None, _, _) if dry_run => "dry-run".to_owned(),
-        (None, Some(_), Some(_)) => {
-            return Err(CliError::Usage(
-                "--review/--verdict do not combine with --reviewer-agent".to_owned(),
-            ));
-        }
-        (None, None, Some(j)) if pending.is_empty() => {
+    let who = match (person, judged) {
+        (Some(p), _) => p,
+        (None, _) if dry_run => "dry-run".to_owned(),
+        (None, Some(j)) if pending.is_empty() => {
             return Err(CliError::Usage(format!(
                 "nothing is pending, so {} has nothing to review",
                 if j.review { "--review" } else { "--verdict" }
             )));
         }
-        (None, None, Some(j)) => {
+        (None, Some(j)) => {
             let fresh = || {
                 let b = bind_root(root)?;
-                let d = pending_digest(root, &b.grants.pending)?;
+                let d = if b.grants.pending.is_empty() {
+                    String::new()
+                } else {
+                    target_digest(root, &b.grants.pending)?
+                };
                 Ok((b.grants.pending, d))
             };
             let g = judge_grants(root, j, reason, pending, &digest, &fresh)?;
@@ -274,21 +227,21 @@ pub fn ack_grants_with(
             granted = Some(g);
             who
         }
-        (None, Some(a), None) => authorize_agent(root, a, reason, pending, &digest)?,
-        (None, None, None) => return Err(CliError::internal("no approver was resolved")),
+        (None, None) => return Err(CliError::internal("no approver was resolved")),
     };
-    let reviewer_agent = agent
-        .map(|a| a.name.clone())
-        .or_else(|| {
-            granted
-                .as_ref()
-                .map(|g| g.who.trim_start_matches(gob_lock::AGENT_PREFIX).to_owned())
-        })
+    let reviewer_agent = granted
+        .as_ref()
+        .map(|g| g.who.trim_start_matches(gob_lock::AGENT_PREFIX).to_owned())
         .filter(|_| !dry_run);
     let (reviewed, verdict) = match &granted {
         Some(g) => (g.reviewed.as_str(), g.verdict.as_str()),
-        None if reviewer_agent.is_some() => (digest.as_str(), ""),
         None => ("", ""),
+    };
+    // A person's row names the attester; a reviewer's row names `agent:NAME` as its `reviewer`.
+    let who_row = if granted.is_some() {
+        ("", who.as_str())
+    } else {
+        (who.as_str(), "")
     };
     let existing = grant_ack::load(root)
         .map_err(|e| CliError::Usage(e.to_string()))?
@@ -296,12 +249,16 @@ pub fn ack_grants_with(
     let next = grant_ack::approve_with(
         &binding.grants,
         &existing,
-        &who,
+        who_row,
         (reviewed, verdict),
         reason,
         at,
     );
-    let extra = verdict_files(granted.as_ref());
+    let extra: Vec<(String, Vec<u8>)> = granted
+        .iter()
+        .flat_map(|g| g.docs.iter())
+        .map(|(d, doc)| (gob_review::verdict_path(d), doc.clone().into_bytes()))
+        .collect();
     let grants: Vec<String> = binding
         .grants
         .pending
@@ -319,12 +276,21 @@ pub fn ack_grants_with(
         grants,
         lock_file: grant_ack::LEDGER_FILE.to_owned(),
         dry_run,
+        review_packet: (dry_run && !pending.is_empty())
+            .then(|| grant_packet(pending, &digest, reason).render()),
         digest,
         reviewer_agent,
     };
     let changed = next != existing;
     if !dry_run && changed {
-        let message = grants_message(&data, reason);
+        let message = match &data.reviewer_agent {
+            Some(name) => format!(
+                "ack: {} grants (reviewer agent {name}, reviewed {})\n\n{reason}",
+                data.grants.len(),
+                reviewed
+            ),
+            None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
+        };
         let bytes = grant_ack::render(&next).into_bytes();
         let (commit, branch) = write_lock(root, grant_ack::LEDGER_FILE, bytes, &extra, &message)?;
         data.commit = commit;
@@ -441,6 +407,7 @@ impl Command for Ack {
             dry_run: ctx.dry_run,
             digest: String::new(),
             reviewer_agent: None,
+            review_packet: None,
         };
         let already = data.acked.is_empty() && data.reattested.is_empty();
         if !ctx.dry_run && !already {
@@ -461,6 +428,137 @@ impl Command for Ack {
         }
         Ok(Payload::new(data).with_already(already))
     }
+}
+
+/// The digest of exactly what a reviewer is asked to approve: each pending grant and the bytes of
+/// the source file it is stated in.
+///
+/// # Errors
+///
+/// An internal error when a source file cannot be read.
+pub fn target_digest(root: &Path, pending: &[Pending]) -> Result<String, CliError> {
+    let mut rows: Vec<String> = pending
+        .iter()
+        .map(|p| format!("{}\0{}\0{:?}\0{}", p.node, p.name, p.kind, p.site.0))
+        .collect();
+    rows.sort();
+    let files: BTreeSet<&str> = pending.iter().map(|p| p.site.0.as_str()).collect();
+    let mut hasher = blake3::Hasher::new();
+    for r in &rows {
+        hasher.update(r.as_bytes());
+        hasher.update(b"\n");
+    }
+    for f in files {
+        let bytes = std::fs::read(root.join(f)).map_err(CliError::internal)?;
+        hasher.update(f.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(&bytes);
+    }
+    Ok(hasher.finalize().to_hex().to_string())
+}
+
+/// `--review`, `--reviewer` and `--verdict` of `grimble approve grants`: the runner-judged path.
+#[derive(Debug, Clone, Default)]
+pub struct Judged {
+    /// Launch the base ref's `[review] runner`.
+    pub review: bool,
+    /// The listed reviewer the verdict is from (default `[review] reviewer`).
+    pub reviewer: Option<String>,
+    /// A verdict document from an external reviewer.
+    pub verdict_file: Option<PathBuf>,
+}
+
+/// What a judged approval records on each grant row.
+#[derive(Debug, Clone)]
+pub struct Granted {
+    /// The principal (`agent:NAME`).
+    pub who: String,
+    /// The subject digest (`reviewed`).
+    pub reviewed: String,
+    /// The stored verdict's digest.
+    pub verdict: String,
+    /// The verdict documents to commit, by digest.
+    pub docs: BTreeMap<String, String>,
+}
+
+const KEY: &str = "grants";
+
+/// The packet of the pending grants: one packet, class `grant`, fingerprinted by the target digest.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+#[must_use]
+pub fn grant_packet(pending: &[Pending], digest: &str, reason: &str) -> Packet {
+    let mut diff: Vec<String> = pending
+        .iter()
+        .map(|p| format!("{:?} {}: {} in {}", p.kind, p.node, p.name, p.site.0))
+        .collect();
+    diff.sort();
+    Packet {
+        class: "grant".to_owned(),
+        subject: "pending grants".to_owned(),
+        fingerprint: digest.to_owned(),
+        claim: BTreeMap::from([("reason".to_owned(), reason.to_owned())]),
+        derived: BTreeMap::from([("count".to_owned(), pending.len().to_string())]),
+        diff: diff.join("\n"),
+        history: Vec::new(),
+        probes: Vec::new(),
+    }
+}
+
+/// Judge the pending grants through the one review path of [`gob_review`], then recheck (`fresh`
+/// re-binds and returns the current pending grants) that nothing moved while it was under review.
+///
+/// # Errors
+///
+/// An `E-REVIEW-*` refusal; nothing is written.
+// frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+pub fn judge_grants(
+    root: &Path,
+    j: &Judged,
+    reason: &str,
+    pending: &[Pending],
+    digest: &str,
+    fresh: &dyn Fn() -> Result<(Vec<Pending>, String), CliError>,
+) -> Result<Granted, CliError> {
+    let refuse = |r: ReviewRefusal| {
+        CliError::from(
+            Refusal::new(
+                r.code,
+                RefusalClass::GuardNeedsAction,
+                format!("{}: {}", r.code, r.message),
+            )
+            .with_remedy(r.remedy),
+        )
+    };
+    let cfg = gob_review::review_at_base(root);
+    let reviewers = gob_review::reviewers_at_base(root);
+    let files: BTreeSet<String> = pending.iter().map(|p| p.site.0.clone()).collect();
+    let packets = BTreeMap::from([(KEY.to_owned(), grant_packet(pending, digest, reason))]);
+    let req = gob_review::Request {
+        root,
+        name: j.reviewer.clone().or_else(|| cfg.reviewer.clone()),
+        cfg: &cfg,
+        listed: &reviewers.names,
+        base_ref: reviewers.base_ref.as_deref(),
+        review: j.review,
+        verdict_file: j.verdict_file.as_deref(),
+        reason: Some(reason),
+        files: &files,
+        extra_stock: &["grant", "grants"],
+    };
+    let done = gob_review::review_packets(&req, &packets).map_err(refuse)?;
+    let (now_pending, now_digest) = fresh()?;
+    let now = BTreeMap::from([(
+        KEY.to_owned(),
+        grant_packet(&now_pending, &now_digest, reason).subject_digest(),
+    )]);
+    gob_review::recheck(&packets, &now).map_err(refuse)?;
+    let (reviewed, verdict) = done.marks.get(KEY).cloned().unwrap_or_default();
+    Ok(Granted {
+        who: done.principal,
+        reviewed,
+        verdict,
+        docs: done.docs,
+    })
 }
 
 #[cfg(test)]

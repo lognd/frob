@@ -17,3 +17,108 @@ pub fn digest(document: &str) -> String {
 pub fn rel_path(digest: &str) -> String {
     format!("{DIR}/{digest}.json")
 }
+
+/// Why the stored verdict named by `verdict` does not stand, or `Ok` when it does: the document is
+/// kept at [`rel_path`], hashes to `verdict`, parses as a verdict (no unknown field) and approves.
+/// `read` reads a repo-relative file of the tree being judged.
+///
+/// Full re-judgement (cites, probes against a re-exported checkout) is the audit lane, not part of
+/// every check; the packet digest a verdict echoes is not the row's `reviewed` subject digest, so
+/// the binding to the subject is the row, which a changed subject stales (DRIFT001/CAP005).
+///
+/// # Errors
+///
+/// What is missing or wrong, for a message.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+pub fn verdict_stands(
+    verdict: &str,
+    read: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), String> {
+    let doc = read(&rel_path(verdict))
+        .ok_or_else(|| format!("the stored verdict {} is missing", rel_path(verdict)))?;
+    if digest(doc.trim()) != verdict && digest(&doc) != verdict {
+        return Err(format!(
+            "{} does not hash to the verdict digest the row names",
+            rel_path(verdict)
+        ));
+    }
+    let parsed = gob_lock::Verdict::from_json(&doc)
+        .map_err(|e| format!("the stored verdict is not a verdict document: {e}"))?;
+    if parsed.decision != gob_lock::Decision::Approved {
+        return Err("the stored verdict does not approve".to_owned());
+    }
+    Ok(())
+}
+
+/// Whether a row meets tier `review` by an agent: the one liveness check frob-ack (DRIFT006), grimble
+/// (CAP005) and `frob land` (through the check) share.
+///
+/// `reviewer` must be `agent:NAME` with NAME in `listed` (the base ref's list), `reviewed` must be
+/// set, and `verdict` must name a stored approving document. With `require_verdict` off, a row with
+/// no `verdict` is the legacy digest-only row and still meets the tier.
+///
+/// # Errors
+///
+/// What is missing, for a message.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+pub fn row_meets_review(
+    reviewer: Option<&str>,
+    reviewed: Option<&str>,
+    verdict: Option<&str>,
+    listed: &[String],
+    require_verdict: bool,
+    read: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), String> {
+    let name = reviewer
+        .and_then(|r| r.strip_prefix(gob_lock::AGENT_PREFIX))
+        .ok_or_else(|| {
+            "the row records no reviewer: a self-ack does not meet tier `review`".to_owned()
+        })?;
+    if !listed.iter().any(|n| n == name) {
+        return Err(format!("`{name}` is not a listed reviewer agent"));
+    }
+    if reviewed.is_none_or(str::is_empty) {
+        return Err("the row records no reviewed digest".to_owned());
+    }
+    match verdict.filter(|v| !v.is_empty()) {
+        Some(v) => verdict_stands(v, read),
+        None if require_verdict => Err(
+            "the row has no stored verdict (a digest-only review); rerun `frob ack ... --review` or `--reviewer NAME --verdict FILE`"
+                .to_owned(),
+        ),
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DOC: &str = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
+
+    // frob:tests crates/gob-review/src/store.rs::row_meets_review
+    #[test]
+    fn a_verdict_row_meets_review_and_a_digest_only_row_does_not_when_required() {
+        let listed = vec!["rev".to_owned()];
+        let d = digest(DOC);
+        let read = |p: &str| (p == rel_path(&d)).then(|| DOC.to_owned());
+        let none = |_: &str| None;
+        let ok = |v: Option<&str>, req, r: &dyn Fn(&str) -> Option<String>| {
+            row_meets_review(Some("agent:rev"), Some("s"), v, &listed, req, r)
+        };
+        assert!(ok(Some(&d), true, &read).is_ok());
+        assert!(ok(None, true, &read).is_err());
+        assert!(ok(None, false, &read).is_ok());
+        assert!(ok(Some(&d), true, &none).is_err());
+        assert!(ok(Some("0000"), true, &read).is_err());
+        let rejected = DOC.replace("approved", "rejected");
+        let rd = digest(&rejected);
+        let rread = |p: &str| (p == rel_path(&rd)).then(|| rejected.clone());
+        assert!(ok(Some(&rd), true, &rread).is_err());
+        assert!(row_meets_review(None, Some("s"), Some(&d), &listed, true, &read).is_err());
+        assert!(
+            row_meets_review(Some("agent:other"), Some("s"), Some(&d), &listed, true, &read)
+                .is_err()
+        );
+    }
+}

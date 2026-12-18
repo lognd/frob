@@ -44,21 +44,41 @@ pub fn reviewers_in(text: &str) -> Vec<String> {
     string_list(text, "evidence", "reviewer_agents").unwrap_or_default()
 }
 
-/// The base branch: `explicit`, else `[check] base` of `head_text` (the working tree's `frob.toml`), else `main`.
+/// `[check] base` of a `frob.toml` text.
 #[must_use]
-pub fn base_name(head_text: &str, explicit: Option<&str>) -> String {
-    explicit
+pub fn check_base_in(text: &str) -> Option<String> {
+    text.parse::<toml::Table>()
+        .ok()?
+        .get("check")?
+        .get("base")?
+        .as_str()
         .map(str::to_owned)
-        .or_else(|| {
-            head_text
-                .parse::<toml::Table>()
-                .ok()?
-                .get("check")?
-                .get("base")?
-                .as_str()
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| DEFAULT_BASE.to_owned())
+}
+
+/// The base branch: `explicit`, else `[check] base` of the `frob.toml` committed on the default
+/// branch (`origin/main`, then `main`), else `main`. Never the working tree's own file, so a
+/// branch cannot name itself as its base.
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+#[must_use]
+pub fn base_name(root: &Path, explicit: Option<&str>) -> String {
+    if let Some(e) = explicit {
+        return e.to_owned();
+    }
+    if let Ok(repo) = Repo::discover(root) {
+        for cand in [format!("origin/{DEFAULT_BASE}"), DEFAULT_BASE.to_owned()] {
+            if repo.rev_parse(&cand).is_err() {
+                continue;
+            }
+            let named = repo
+                .read_blob_at(&cand, "frob.toml")
+                .ok()
+                .flatten()
+                .and_then(|b| String::from_utf8(b).ok())
+                .and_then(|t| check_base_in(&t));
+            return named.unwrap_or_else(|| DEFAULT_BASE.to_owned());
+        }
+    }
+    DEFAULT_BASE.to_owned()
 }
 
 /// `frob.toml` at the first of `origin/<base>` and `<base>` that resolves (only `<base>` when `explicit`).
@@ -96,12 +116,11 @@ pub fn read_base(root: &Path, base: &str, explicit: bool) -> Result<Option<BaseF
     Ok(None)
 }
 
-/// The reviewer list of the repository at `root`, read at the base ref named by the working tree's
-/// `[check] base` (default `main`). Nobody is listed when no base resolves.
+/// The reviewer list of the repository at `root`, read at the base ref named by the base side's
+/// `[check] base` committed on the default branch (see [`base_name`]). Nobody is listed when no base resolves.
 #[must_use]
 pub fn reviewers_at_base(root: &Path) -> Reviewers {
-    let head = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
-    if let Ok(Some(base)) = read_base(root, &base_name(&head, None), false) {
+    if let Ok(Some(base)) = read_base(root, &base_name(root, None), false) {
         return Reviewers {
             names: base.text.as_deref().map(reviewers_in).unwrap_or_default(),
             base_ref: Some(base.git_ref),
@@ -123,7 +142,7 @@ pub struct ReviewConfig {
     pub timeout_secs: u64,
     /// Output cap for one review.
     pub max_output_bytes: usize,
-    /// Whether a row with a reviewer and no stored verdict fails the `review` tier (read by A3a-3).
+    /// Whether a row with a reviewer and no stored verdict fails the `review` tier (default true; a legacy digest-only row then stops meeting `review`).
     pub require_verdict: bool,
 }
 
@@ -134,7 +153,7 @@ impl Default for ReviewConfig {
             runner: Vec::new(),
             timeout_secs: 300,
             max_output_bytes: 262_144,
-            require_verdict: false,
+            require_verdict: true,
         }
     }
 }
@@ -165,7 +184,7 @@ pub fn review_in(text: &str) -> ReviewConfig {
     c.require_verdict = t
         .get("require_verdict")
         .and_then(toml::Value::as_bool)
-        .unwrap_or(false);
+        .unwrap_or(true);
     c
 }
 
@@ -173,8 +192,7 @@ pub fn review_in(text: &str) -> ReviewConfig {
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
 #[must_use]
 pub fn review_at_base(root: &Path) -> ReviewConfig {
-    let head = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
-    match read_base(root, &base_name(&head, None), false) {
+    match read_base(root, &base_name(root, None), false) {
         Ok(Some(base)) => base.text.as_deref().map(review_in).unwrap_or_default(),
         _ => ReviewConfig::default(),
     }

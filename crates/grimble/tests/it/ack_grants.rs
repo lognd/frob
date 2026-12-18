@@ -209,7 +209,7 @@ fn detect_reads_the_real_streams_and_environment() {
 
 // ---- reviewer agent approvals (ticket 01MA0G55T476Y9B63SQ63D9BSC) ----
 
-use grimble::agent_review::AgentReview;
+use grimble::ack::Judged;
 
 const GOOD_REASON: &str =
     "fs.read at src/lib.rs is needed by the loader in parse.rs and the selector is the narrowest";
@@ -249,36 +249,66 @@ fn agent_repo(author_name: &str, author_email: &str, listed: &[&str]) -> tempfil
     dir
 }
 
-fn digest_of(d: &Path) -> String {
+/// The packet digest of the pending grants, from a dry run (what an external reviewer reads).
+fn packet_digest(d: &Path, reason: &str) -> String {
     let dry = ack_grants(
         d,
         &Presence::from_parts(false, false, |_| None),
         None,
-        "r",
+        reason,
         "t",
         true,
     )
     .unwrap();
-    assert!(!dry.digest.is_empty());
-    dry.digest
+    dry.review_packet
+        .expect("a packet to review")
+        .lines()
+        .find_map(|l| l.strip_prefix("digest: ").map(str::to_owned))
+        .expect("digest line")
 }
 
-fn review(name: &str, digest: &str) -> AgentReview {
-    AgentReview {
-        name: name.to_owned(),
-        digest: Some(digest.to_owned()),
-    }
+/// An approving verdict for `packet`, answering every grant question with a cite into `src/lib.rs`.
+fn verdict_file(d: &Path, packet: &str) -> std::path::PathBuf {
+    let answers = [
+        ("q1_addressed", "no"),
+        ("q2_cheaper_fix", "no"),
+        ("grant.new_files", "yes"),
+        ("grant.use_site", "yes"),
+        ("grant.narrowest_selector", "yes"),
+        ("grant.same_change_adds_use", "yes"),
+    ]
+    .map(|(q, a)| {
+        format!(
+            r#"{{"question":"{q}","reply":"{a}","cite":{{"file":"src/lib.rs","line":1,"text":"pub fn f() {{}}"}}}}"#
+        )
+    })
+    .join(",");
+    let f = d.join("verdict.json");
+    std::fs::write(
+        &f,
+        format!(
+            r#"{{"packet":"{packet}","restated":"grants fs.read to the loader","decision":"approved","answers":[{answers}],"probes":{{}},"reasons":"read it"}}"#
+        ),
+    )
+    .unwrap();
+    f
 }
 
 fn run_agent(
     d: &Path,
-    a: &AgentReview,
+    who: &str,
+    packet: &str,
     reason: &str,
 ) -> Result<grimble::ack::AckData, gob_cli::CliError> {
+    let j = Judged {
+        review: false,
+        reviewer: Some(who.to_owned()),
+        verdict_file: Some(verdict_file(d, packet)),
+    };
     ack_grants(
         d,
         &Presence::from_parts(false, false, |_| None),
-        Some(a),
+        Some(&j),
         reason,
         "2026-12-17T00:00:00Z",
         false,
@@ -289,85 +319,97 @@ fn code(e: &gob_cli::CliError) -> String {
     e.to_string()
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:tests crates/grimble/src/ack.rs::ack_grants
 #[test]
-fn a_listed_independent_reviewer_agent_approves_and_is_marked_in_check_and_the_ledger() {
+fn a_listed_independent_reviewer_approves_and_is_marked_in_check_and_the_ledger() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
-    let digest = digest_of(d);
-    let data = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap();
+    let p = packet_digest(d, GOOD_REASON);
+    let data = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap();
     assert_eq!(data.reviewer_agent.as_deref(), Some("rev-a"));
     assert!(data.commit.is_some());
     let ledger = std::fs::read_to_string(d.join("grimble.grants.toml")).unwrap();
-    assert!(ledger.contains("attester = \"agent:rev-a\""), "{ledger}");
-    assert!(
-        ledger.contains(&format!("reviewed_digest = \"{digest}\"")),
-        "{ledger}"
-    );
+    assert!(ledger.contains("reviewer = \"agent:rev-a\""), "{ledger}");
+    assert!(ledger.contains("reviewed = ") && ledger.contains("verdict = "), "{ledger}");
+    assert!(!ledger.contains("attester") && !ledger.contains("reviewed_digest"), "{ledger}");
     assert!(cap005(d).is_empty(), "the approval counts");
     let (_, out, _) = run_for_test(&grimble::cli(), &["status", "--json"], d);
-    assert!(out.contains("by agent:rev-a (digest "), "{out}");
+    assert!(out.contains("by agent:rev-a (reviewed "), "{out}");
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:tests crates/grimble-bind/src/grant_ack.rs::counts
 #[test]
-fn without_the_flag_an_agent_is_still_refused_as_not_human() {
+fn a_legacy_digest_only_reviewer_row_no_longer_counts_with_the_default_policy() {
+    let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
+    let d = dir.path();
+    let p = packet_digest(d, GOOD_REASON);
+    run_agent(d, "rev-a", &p, GOOD_REASON).unwrap();
+    assert!(cap005(d).is_empty());
+    // Strip the verdict (and use the old names): the row is the digest-only review of before.
+    let ledger = std::fs::read_to_string(d.join("grimble.grants.toml")).unwrap();
+    let legacy: String = ledger
+        .lines()
+        .filter(|l| !l.starts_with("verdict = "))
+        .map(|l| {
+            l.replace("reviewer = ", "attester = ")
+                .replace("reviewed = ", "reviewed_digest = ")
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    write(d, "grimble.grants.toml", &legacy);
+    git(d, &["commit", "-q", "-am", "legacy ledger"]);
+    assert_eq!(cap005(d).len(), 1, "a digest-only row no longer meets review");
+}
+
+// frob:tests crates/grimble/src/ack.rs::ack_grants
+#[test]
+fn without_a_verdict_an_agent_is_still_refused_as_not_human() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let agent = Presence::from_parts(false, false, |_| None);
     let err = ack_grants(dir.path(), &agent, None, GOOD_REASON, "t", false).unwrap_err();
     assert!(code(&err).contains("E-ATTEST-NOT-HUMAN"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
 fn an_unlisted_reviewer_name_is_refused() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("rev-z", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "rev-z", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-NOT-LISTED"));
     assert!(!d.join("grimble.grants.toml").exists());
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
 fn a_name_listed_only_in_an_uncommitted_frob_toml_is_refused() {
     let dir = agent_repo("Builder", "builder@example.com", &[]);
     let d = dir.path();
-    let digest = digest_of(d);
+    let p = packet_digest(d, GOOD_REASON);
     write(
         d,
         "frob.toml",
         "[grimble]\nmodels = [\"design/m.grmb\"]\n[evidence]\nreviewer_agents = [\"rev-a\"]\n",
     );
-    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    let err = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-NOT-LISTED"));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
-fn a_missing_or_wrong_digest_is_refused() {
+fn a_verdict_of_an_earlier_state_is_void_after_the_grants_change() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
-    let missing = AgentReview {
-        name: "rev-a".into(),
-        digest: None,
-    };
-    assert!(code(&run_agent(d, &missing, GOOD_REASON).unwrap_err()).contains("E-REVIEW-DIGEST"));
-    let wrong = review("rev-a", "00ff");
-    assert!(code(&run_agent(d, &wrong, GOOD_REASON).unwrap_err()).contains("E-REVIEW-DIGEST"));
-}
-
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
-#[test]
-fn a_digest_of_an_earlier_state_is_refused_after_the_grants_change() {
-    let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
-    let d = dir.path();
-    let old = digest_of(d);
+    let old = packet_digest(d, GOOD_REASON);
     write(d, "design/m.grmb", MODEL_WIDE);
     git(d, &["commit", "-q", "-am", "widen"]);
-    let err = run_agent(d, &review("rev-a", &old), GOOD_REASON).unwrap_err();
-    assert!(code(&err).contains("E-REVIEW-DIGEST"));
+    let err = run_agent(d, "rev-a", &old, GOOD_REASON).unwrap_err();
+    assert!(code(&err).contains("E-REVIEW-VERDICT-VOID"), "{}", code(&err));
+    let err = run_agent(d, "rev-a", "00ff", GOOD_REASON).unwrap_err();
+    assert!(code(&err).contains("E-REVIEW-VERDICT-VOID"), "{}", code(&err));
 }
 
 // frob:tests crates/gob-lock/src/review.rs::check_reason
@@ -375,21 +417,21 @@ fn a_digest_of_an_earlier_state_is_refused_after_the_grants_change() {
 fn a_stock_or_empty_reason_is_refused() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
-    let digest = digest_of(d);
+    let p = packet_digest(d, GOOD_REASON);
     for r in ["", "lgtm", "looks good to me", "reviewed and approved"] {
-        let err = run_agent(d, &review("rev-a", &digest), r).unwrap_err();
+        let err = run_agent(d, "rev-a", &p, r).unwrap_err();
         assert!(code(&err).contains("E-REVIEW-REASON"), "{r}");
     }
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
 fn the_author_cannot_review_its_own_change() {
     // The commit author is named rev-a, matching the reviewer.
     let dir = agent_repo("rev-a", "rev-a@example.com", &["rev-a"]);
     let d = dir.path();
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
@@ -408,8 +450,8 @@ fn a_co_author_trailer_makes_the_reviewer_an_author() {
             "widen\n\nCo-Authored-By: rev-a <noreply@example.com>",
         ],
     );
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
@@ -418,8 +460,8 @@ fn a_co_author_trailer_makes_the_reviewer_an_author() {
 fn the_session_identity_cannot_review_what_it_runs_against() {
     let dir = agent_repo("Builder", "builder@example.com", &["Session"]);
     let d = dir.path();
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("Session", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "Session", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-SELF"));
 }
 
@@ -429,8 +471,8 @@ fn uncommitted_grant_sources_fail_closed() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
     write(d, "design/m.grmb", MODEL_WIDE);
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-AUTHOR-UNKNOWN"));
 }
 
@@ -446,44 +488,39 @@ fn a_directory_that_is_not_a_repository_cannot_name_an_author() {
     );
     write(d, "design/m.grmb", MODEL_NARROW);
     write(d, "src/lib.rs", "pub fn f() {}\n");
-    let digest = digest_of(d);
+    let p = packet_digest(d, GOOD_REASON);
     // Not a repository: the committed list is empty, so the agent is refused as unlisted first.
-    assert!(run_agent(d, &review("rev-a", &digest), GOOD_REASON).is_err());
+    assert!(run_agent(d, "rev-a", &p, GOOD_REASON).is_err());
 }
 
 // frob:tests crates/grimble/src/approve.rs::Approve
 #[test]
-fn the_cli_requires_grants_for_the_reviewer_flags() {
+fn the_removed_reviewer_agent_flags_are_unknown_to_the_cli() {
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
-    let output = assert_cmd::Command::cargo_bin("grimble")
-        .unwrap()
-        .args([
-            "ack",
-            "--reviewer-agent",
-            "rev-a",
-            "--reason",
-            "x",
-            "--json",
-        ])
-        .current_dir(dir.path())
-        .output()
-        .unwrap();
-    assert_ne!(output.status.code(), Some(0));
+    for flags in [["--reviewer-agent", "rev-a"], ["--reviewed-digest", "ab"]] {
+        let output = assert_cmd::Command::cargo_bin("grimble")
+            .unwrap()
+            .args(["approve", "grants", flags[0], flags[1], "--reason", GOOD_REASON, "--json"])
+            .current_dir(dir.path())
+            .output()
+            .unwrap();
+        assert_ne!(output.status.code(), Some(0), "{flags:?}");
+    }
 }
 
 // frob:tests crates/grimble/src/approve.rs::Approve
 #[test]
-fn the_cli_refuses_an_agent_without_a_listed_name() {
+fn the_cli_refuses_a_reviewer_without_a_listed_name() {
     let dir = agent_repo("Builder", "builder@example.com", &[]);
     let output = assert_cmd::Command::cargo_bin("grimble")
         .unwrap()
         .args([
             "approve",
             "grants",
-            "--reviewer-agent",
+            "--reviewer",
             "rev-a",
-            "--reviewed-digest",
-            "ab",
+            "--verdict",
+            "verdict.json",
             "--reason",
             GOOD_REASON,
             "--json",
@@ -500,7 +537,7 @@ fn the_cli_refuses_an_agent_without_a_listed_name() {
     assert!(text.contains("E-REVIEW-NOT-LISTED"), "{text}");
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
 fn a_reviewer_listed_only_by_a_branch_commit_is_refused() {
     let dir = agent_repo("Builder", "builder@example.com", &[]);
@@ -512,27 +549,23 @@ fn a_reviewer_listed_only_by_a_branch_commit_is_refused() {
         "[grimble]\nmodels = [\"design/m.grmb\"]\n[evidence]\nattesters = [\"me@example.com\"]\nreviewer_agents = [\"rev-a\"]\n",
     );
     git(d, &["commit", "-q", "-am", "list my own reviewer"]);
-    let digest = digest_of(d);
-    let err = run_agent(d, &review("rev-a", &digest), GOOD_REASON).unwrap_err();
+    let p = packet_digest(d, GOOD_REASON);
+    let err = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
     assert!(code(&err).contains("E-REVIEW-NOT-LISTED"), "{}", code(&err));
 }
 
-// frob:tests crates/grimble/src/agent_review.rs::authorize_agent
+// frob:tests crates/grimble/src/ack.rs::judge_grants
 #[test]
 fn grimble_refuses_the_shared_review_cases_with_the_codes_frob_ack_uses() {
-    // The same four inputs are in `frob-ack` tests/it/review.rs (`frob_ack_refuses_...`).
+    // The same inputs are in `frob-ack` tests/it/review.rs (`frob_ack_refuses_...`).
     let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
     let d = dir.path();
-    let digest = digest_of(d);
-    let cases = [
-        (review("nobody", &digest), GOOD_REASON),
-        (review("rev-a", &digest), "lgtm"),
-        (review("rev-a", "not-the-digest"), GOOD_REASON),
-    ];
+    let p = packet_digest(d, GOOD_REASON);
+    let cases = [("nobody", GOOD_REASON), ("rev-a", "lgtm")];
     let got: Vec<String> = cases
         .iter()
-        .map(|(a, r)| {
-            let e = run_agent(d, a, r).unwrap_err().to_string();
+        .map(|(who, r)| {
+            let e = run_agent(d, who, &p, r).unwrap_err().to_string();
             e.split_whitespace()
                 .find(|w| w.starts_with("E-REVIEW-"))
                 .unwrap_or("?")
@@ -540,8 +573,5 @@ fn grimble_refuses_the_shared_review_cases_with_the_codes_frob_ack_uses() {
                 .to_owned()
         })
         .collect();
-    assert_eq!(
-        got,
-        ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON", "E-REVIEW-DIGEST"]
-    );
+    assert_eq!(got, ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON"]);
 }
