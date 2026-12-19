@@ -68,7 +68,7 @@ mod tests {
         let mut names: Vec<String> = files_under(dir.path())
             .expect("list")
             .iter()
-            .filter_map(|p| p.file_name()?.to_str().map(str::to_owned))
+            .filter_map(|p| gob_path::exact_text(p.file_name()?).map(str::to_owned))
             .collect();
         names.sort();
         assert_eq!(names, ["deep", "top"]);

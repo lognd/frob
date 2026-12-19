@@ -48,7 +48,7 @@ impl CommandReviewer {
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn spec(&self) -> Result<Spec, String> {
         let (program, args) = self.argv.split_first().ok_or("no runner argv")?;
-        let bare = !program.contains(['/', '\\']) && !(cfg!(windows) && program.contains(':'));
+        let bare = !(program.contains(['/', '\\']) || cfg!(windows) && program.contains(':'));
         let program = if bare {
             Program::Tool {
                 name: program.clone(),

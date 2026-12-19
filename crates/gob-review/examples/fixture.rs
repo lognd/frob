@@ -63,11 +63,12 @@ fn listing(dir: &str) -> io::Result<Vec<String>> {
 /// Write the environment and the checkout's listing to `out`, then print an empty document.
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 fn env_report(out: &str) -> io::Result<()> {
-    let mut text: String = std::env::vars()
-        .map(|(k, v)| format!("{k}={v}\n"))
-        .collect();
     let here = std::env::var("FROB_REVIEW_CHECKOUT").unwrap_or_default();
-    text.push_str(&format!("LS={}\n", listing(&here)?.join(",")));
+    let ls = format!("LS={}\n", listing(&here)?.join(","));
+    let text: String = std::env::vars()
+        .map(|(k, v)| format!("{k}={v}\n"))
+        .chain([ls])
+        .collect();
     std::fs::write(out, text)?;
     say("{}")
 }

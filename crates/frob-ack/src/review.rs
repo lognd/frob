@@ -31,7 +31,7 @@ pub fn packet(
     let mut targets = cur.targets.clone();
     targets.sort_by(|a, b| a.target.cmp(&b.target));
     let mut fingerprint = blake3::Hasher::new();
-    let mut diff = String::new();
+    let mut diff: Vec<String> = Vec::new();
     let was = |pick: fn(&LockEntry) -> &String| old.map_or("(no row)", |o| pick(o).as_str());
     for (name, now, before) in [
         ("sig", &f.sig, was(|o| &o.sig)),
@@ -42,7 +42,7 @@ pub fn packet(
     ] {
         fingerprint.update(format!("{name}={now}\n").as_bytes());
         let mark = if now == before { "same" } else { "CHANGED" };
-        diff.push_str(&format!("{name} {mark}: {before} -> {now}\n"));
+        diff.push(format!("{name} {mark}: {before} -> {now}\n"));
     }
     for t in &targets {
         fingerprint.update(format!("target {}={}\n", t.target, t.digest).as_bytes());
@@ -54,7 +54,7 @@ pub fn packet(
         } else {
             "CHANGED"
         };
-        diff.push_str(&format!(
+        diff.push(format!(
             "target {} {mark}: {before} -> {}\n",
             t.target, t.digest
         ));
@@ -68,7 +68,7 @@ pub fn packet(
             ("drift_class".to_owned(), class_of(key).to_owned()),
             ("tier".to_owned(), tier.to_owned()),
         ]),
-        diff,
+        diff: diff.concat(),
         history: old
             .map(|o| format!("acked by {} at {}", o.acked_by, o.acked_at))
             .into_iter()
