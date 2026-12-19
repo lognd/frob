@@ -9,7 +9,6 @@ use frob_ledger::Ledger;
 use frob_ledger::index::ListFilter;
 use frob_ledger::model::Category;
 use gob_walk::FileEntry;
-use grimble_model::ast::{ClauseKind, Item};
 
 use crate::refactor_pins::{MANUAL, Pin, REWRITE, line_at};
 use crate::refactor_target::Target;
@@ -68,28 +67,56 @@ fn quoted(text: &str) -> impl Iterator<Item = &str> {
 }
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
-/// Pins a `.grmb` clause holds: an `owns` glob covering the target, or an accept or grant string naming it.
-fn clause_pins(
-    file: &str,
-    text: &str,
-    kind: &ClauseKind,
-    span: (usize, usize),
-    target: &Target,
-) -> Vec<Pin> {
-    let slice = text.get(span.0..span.1).unwrap_or_default();
-    let line = line_at(text, span.0);
-    match kind {
-        ClauseKind::Owns(sel) if target.hits_glob(sel.text.trim_matches('"')) => vec![
-            Pin::new(6, "owns", file, sel.text.trim_matches('"'), MANUAL, "after the move the new path must match exactly one `owns` glob; widening one is a reviewed decision, never an automatic edit")
-                .at(line)
-                .run("grimble check"),
-        ],
-        ClauseKind::Exception(_) if quoted(slice).any(|q| target.hits_key(q)) => vec![
-            Pin::new(7, "accept", file, slice.lines().next().unwrap_or_default().trim(), REWRITE, "edit the `at \"path::symbol\"` string to the new address; the accept's approval is judged again at the new site")
+/// The clauses of a `.grmb` text as `(byte offset, clause text)`: split at `;`, `{` and `}` outside quotes and `//` comments.
+fn clauses(text: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let (mut start, mut in_str, mut in_comment) = (0, false, false);
+    let mut chars = text.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if in_comment {
+            in_comment = c != '\n';
+            if !in_comment {
+                start = i + 1;
+            }
+        } else if in_str {
+            in_str = c != '"';
+        } else if c == '"' {
+            in_str = true;
+        } else if c == '/' && chars.peek().is_some_and(|&(_, n)| n == '/') {
+            in_comment = true;
+            out.push((start, &text[start..i]));
+        } else if matches!(c, ';' | '{' | '}') {
+            out.push((start, &text[start..i]));
+            start = i + 1;
+        }
+    }
+    out.push((start, &text[start..]));
+    out
+}
+
+// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+/// Pins one `.grmb` clause holds: an `owns` glob covering the target, or an accept or grant string naming it.
+fn clause_pins(file: &str, text: &str, at: usize, clause: &str, target: &Target) -> Vec<Pin> {
+    let body = clause.trim_start();
+    let line = line_at(text, at + (clause.len() - body.len()));
+    let head = body.lines().next().unwrap_or_default().trim();
+    let word = body.split_whitespace().next().unwrap_or_default();
+    match word {
+        "owns" => quoted(body)
+            .find(|q| target.hits_glob(q))
+            .map(|glob| {
+                Pin::new(6, "owns", file, glob, MANUAL, "after the move the new path must match exactly one `owns` glob; widening one is a reviewed decision, never an automatic edit")
+                    .at(line)
+                    .run("grimble check")
+            })
+            .into_iter()
+            .collect(),
+        "accept" if quoted(body).any(|q| target.hits_key(q)) => vec![
+            Pin::new(7, "accept", file, head, REWRITE, "edit the `at \"path::symbol\"` string to the new address; the accept's approval is judged again at the new site")
                 .at(line),
         ],
-        ClauseKind::May(_) if quoted(slice).any(|q| target.hits_key(q) || target.hits_glob(q)) => vec![
-            Pin::new(7, "grant", file, slice.lines().next().unwrap_or_default().trim(), MANUAL, "a grant naming the path is never edited automatically: widening needs a reviewed decision")
+        "may" if quoted(body).any(|q| target.hits_key(q) || target.hits_glob(q)) => vec![
+            Pin::new(7, "grant", file, head, MANUAL, "a grant naming the path is never edited automatically: widening needs a reviewed decision")
                 .at(line),
         ],
         _ => Vec::new(),
@@ -97,49 +124,16 @@ fn clause_pins(
 }
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
-/// The pins of every item of a parsed `.grmb` file, namespaces included.
-fn item_pins(file: &str, text: &str, items: &[Item], target: &Target) -> Vec<Pin> {
-    let mut out = Vec::new();
-    for item in items {
-        match item {
-            Item::Namespace(ns) => out.extend(item_pins(file, text, &ns.items, target)),
-            Item::Entity(e) => {
-                for c in &e.clauses {
-                    out.extend(clause_pins(
-                        file,
-                        text,
-                        &c.kind,
-                        (c.span.start, c.span.end),
-                        target,
-                    ));
-                }
-            }
-            Item::Exception(top) => {
-                let kind = ClauseKind::Exception(top.exception.clone());
-                out.extend(clause_pins(
-                    file,
-                    text,
-                    &kind,
-                    (top.span.start, top.span.end),
-                    target,
-                ));
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
-/// Rows 6 and 7: `owns` globs, accepts and grants of every `.grmb` file in `files`.
+/// Rows 6 and 7: `owns` globs, accepts and grants of every `.grmb` file in `files`, read as text so the frob product needs no grimble crate.
 pub fn grmb_pins(root: &Path, files: &[FileEntry], target: &Target) -> Vec<Pin> {
     let mut out = Vec::new();
     for entry in files.iter().filter(|f| has_ext(&f.path, "grmb")) {
-        let Ok(bytes) = std::fs::read(root.join(&entry.path)) else {
+        let Ok(text) = std::fs::read_to_string(root.join(&entry.path)) else {
             continue;
         };
-        let parsed = grimble_model::parse_file(&entry.path, &bytes);
-        out.extend(item_pins(&entry.path, &parsed.text, &parsed.items, target));
+        for (at, clause) in clauses(&text) {
+            out.extend(clause_pins(&entry.path, &text, at, clause, target));
+        }
     }
     out
 }
@@ -191,5 +185,15 @@ mod tests {
     fn quoted_yields_the_strings_between_quotes() {
         let all: Vec<&str> = quoted(r#"accept X at "a/b.rs::f" because="why";"#).collect();
         assert_eq!(all, ["a/b.rs::f", "why"]);
+    }
+
+    // frob:tests crates/frob/src/refactor_text.rs::clauses
+    #[test]
+    fn clauses_split_at_semicolons_and_braces_but_not_inside_quotes() {
+        let all: Vec<&str> = clauses("node n {\n  owns \"a;b\"; // x;\n  may e;\n}")
+            .into_iter()
+            .map(|(_, c)| c.trim())
+            .collect();
+        assert_eq!(all, ["node n", "owns \"a;b\"", "", "may e", "", ""]);
     }
 }
