@@ -3,7 +3,7 @@
 //! remedy is built from (docs/design/shared/discoverability.md section 6, slice DS9).
 //!
 //! A product declares each code once as a `const` [`ErrorDoc`], submits it with
-//! [`error_docs!`](crate::error_docs), and builds the refusal's command from
+//! [`error_docs!`](crate::error_docs!), and builds the refusal's command from
 //! [`ErrorDoc::command`]; `Cli::crumb_problems` proves every `next` and `topic` resolves.
 // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
 
@@ -49,7 +49,7 @@ impl ErrorDoc {
     }
 }
 
-/// An inventory record of one [`ErrorDoc`], submitted by [`error_docs!`](crate::error_docs).
+/// An inventory record of one [`ErrorDoc`], submitted by [`error_docs!`](crate::error_docs!).
 pub struct ErrorEntry {
     doc: &'static ErrorDoc,
 }
