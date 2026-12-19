@@ -51,9 +51,12 @@ Every verb, every time:
 - The envelope is `gob_diagnostics::Envelope` (`ok`, `data`,
   `findings`, `warnings`, `error`, `schema_version`); `gob-cli` wraps it
   with two fields in front, `verb` (the dotted verb path) and `already`.
-  The fields `next`, `elapsed_ms`, `retry_after_ms` and `holder` shown
-  in earlier drafts are not modelled yet; frob-lease adds the holder and
-  retry hint, and `next` and `elapsed_ms` are Milestone 2 or later (D36).
+  A success may carry `next_command` (a `RemedyCommand`, set with
+  `Payload::with_next`), omitted when absent; the text view prints it as
+  one final `next: <command>` line, in place of the product presenter's
+  line. The fields `elapsed_ms`, `retry_after_ms` and `holder` shown in
+  earlier drafts are not modelled yet; frob-lease adds the holder and
+  retry hint, and `elapsed_ms` is Milestone 2 or later (D36).
 - Output is chosen by `--format json|text|auto`; `auto` (the default) is
   JSON when stdout is not a TTY and text when it is. `--json` and
   `--text` are aliases of `--format json` and `--format text`. Text
@@ -162,16 +165,26 @@ An interactive excuse prompt is not implemented yet.
   clap tree with arguments optional when argv carries `--schema`), so
   `frob work --schema` prints the schema and exits 0.
 - Every error names the exact corrected command in `remedy`.
-- When the remedy is a command, the error also carries it as data in
-  `error.command` (a `gob_diagnostics::RemedyCommand`: `product`, `verb`
-  words, `flags` as `{name, value}` with `value` null for a switch, and
-  `args`); `remedy` is its rendering (`product verb args --flag value`).
-  `command` is omitted from the JSON when the remedy is prose.
+- Every error carries the command to run next as data in
+  `error.next_command` (a `gob_diagnostics::RemedyCommand`: `product`,
+  `verb` words, `flags` as `{name, value}` with `value` null for a
+  switch, and `args`). When the remedy is a command, `remedy` is its
+  rendering (`product verb args --flag value`). A usage error with no
+  did-you-mean verb gets the verb's (or verb group's) registry `example`
+  as `next_command`, and its text as `error.example`; any other error
+  that names no command gets `<product> next`. `next_command` is omitted
+  only when `requires_human` is set (an agent stops there) or the
+  product has no `next` verb. The human text prints `example:` for a
+  usage error and `next:` when there is no `remedy` line.
   `Cli::check_remedy` validates a `RemedyCommand` against `verb_flags()`:
   the verb path must exist and accept every flag it names, so a test can
   prove a quoted remedy is runnable.
 - No prefix abbreviation of flags (clap `infer_long_args = false`);
-  did-you-mean on unknown verbs and flags.
+  did-you-mean on unknown verbs and flags. A did-you-mean verb becomes
+  the remedy only when it is within one edit per four typed characters
+  (plus one) of the word typed, so a far match (`next` -> `export`) is
+  never offered as the command to run; it is placed under the verb group
+  it was typed in (`ticket shw` -> `ticket show`).
 - A verb path may have any number of words (`ticket show`, `graph why`,
   `ticket evidence add`): the `gob-cli` command tree nests one clap
   subcommand per word. `ticket evidence add|list|fetch` are three real
@@ -570,8 +583,8 @@ a `RemedyCommand` (`Refusal::with_command`), not only as a string. It
 holds the `product`, the `verb` path words, `flags` (long names without
 `--`, each with an optional value; `<placeholders>` allowed) and
 positional `args`. `with_command` sets the text `remedy` to its
-rendering, and the envelope `error` gains an optional `command` field,
-omitted from JSON when empty. Tests and agents check the data instead of
+rendering, and the envelope `error` carries it as `next_command`
+(section 1.2 says how errors without one are filled in). Tests and agents check the data instead of
 parsing prose; `Cli::check_remedy` rejects an unknown verb path or a flag
 the verb does not accept.
 

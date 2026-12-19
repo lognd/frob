@@ -73,8 +73,11 @@ pub struct Refusal {
     pub message: String,
     /// The exact corrected command, when one exists.
     pub remedy: Option<String>,
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
     /// The remedy as structured data, when it is a command; `remedy` holds its rendering.
-    pub command: Option<Box<RemedyCommand>>,
+    pub next_command: Option<Box<RemedyCommand>>,
+    /// A usage error's typical invocation (the verb's registry `example`, product word included).
+    pub example: Option<String>,
     /// True when only a person at a terminal can act; `remedy` is then prose, not a command.
     pub requires_human: bool,
 }
@@ -87,7 +90,8 @@ impl Refusal {
             class,
             message: message.into(),
             remedy: None,
-            command: None,
+            next_command: None,
+            example: None,
             requires_human: false,
         };
         tracing::debug!(code = %r.code, ?class, "refusal built");
@@ -121,7 +125,19 @@ impl Refusal {
     #[must_use]
     pub fn with_command(mut self, command: RemedyCommand) -> Self {
         self.remedy = Some(command.render());
-        self.command = Some(Box::new(command));
+        self.next_command = Some(Box::new(command));
+        self
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// Attach a usage error's example invocation: its text, and its structure as the next command
+    /// unless the refusal already names one (a did-you-mean verb is a closer fix than an example).
+    #[must_use]
+    pub fn with_example(mut self, text: String, command: Option<RemedyCommand>) -> Self {
+        self.example = Some(text);
+        if self.next_command.is_none() {
+            self.next_command = command.map(Box::new);
+        }
         self
     }
 
@@ -146,7 +162,8 @@ impl From<&Refusal> for EnvelopeError {
             // frob:ticket 01M4S1YMTPRCGNHN585C78QET8
             message_origin: TextOrigin::Host,
             remedy: r.remedy.clone(),
-            command: r.command.as_deref().cloned(),
+            next_command: r.next_command.as_deref().cloned(),
+            example: r.example.clone(),
             retryable: r.class.retryable(),
             requires_human: r.requires_human,
         }

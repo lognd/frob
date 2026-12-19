@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::command::Erased;
 use crate::error::{CliError, FindingsFailure};
+use crate::next_command::{FailureCrumbs, fill};
 
 /// The finished result of one invocation, not yet written anywhere.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,7 +159,9 @@ pub(crate) fn success(
             .iter()
             .map(|f| FindingRecord::from_finding_for(f, &sources, registry, audience))
             .collect();
-        let mut envelope = Envelope::success(erased.data, records).with_freshness(erased.freshness);
+        let mut envelope = Envelope::success(erased.data, records)
+            .with_freshness(erased.freshness)
+            .with_next_command(erased.next_command);
         envelope.warnings = erased.warnings;
         let wire = Wire {
             verb: Some(verb),
@@ -205,28 +208,43 @@ pub(crate) fn success(
             },
         ));
     }
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    if let Some(next) = &erased.next_command {
+        append_line(&mut out, &format!("next: {}", escape_text(&next.render())));
+    }
     Execution::out(out)
 }
 
-/// Render a failure: JSON envelope on stdout, plain text on stderr.
-pub(crate) fn failure(verb: Option<&str>, err: &CliError, json: bool) -> Execution {
+/// Render a failure: JSON envelope on stdout, plain text on stderr; `crumbs` fill in `next_command`.
+pub(crate) fn failure(
+    verb: Option<&str>,
+    err: &CliError,
+    json: bool,
+    crumbs: &FailureCrumbs,
+) -> Execution {
     let style = if json {
         Style::plain()
     } else {
         Style::for_stream(Stream::Stderr)
     };
-    failure_styled(verb, err, json, &style)
+    failure_styled(verb, err, json, &style, crumbs)
 }
 
 /// [`failure`] with an explicit style, so the layout is testable without a terminal.
-fn failure_styled(verb: Option<&str>, err: &CliError, json: bool, style: &Style) -> Execution {
+fn failure_styled(
+    verb: Option<&str>,
+    err: &CliError,
+    json: bool,
+    style: &Style,
+    crumbs: &FailureCrumbs,
+) -> Execution {
     let exit = err.exit_code().code();
     if let (CliError::Gate { data, warnings, .. }, true) = (err, json) {
         let mut envelope = Envelope::success(data.clone(), Vec::new());
         envelope.warnings.clone_from(warnings);
         return json_execution(verb, envelope, exit);
     }
-    let body = envelope_error(err);
+    let body = envelope_error(err, crumbs);
     if json {
         json_failure(verb, err, body, exit)
     } else {
@@ -306,6 +324,10 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
     if let Some(remedy) = &body.remedy {
         writeln!(text, "  remedy: {}", escape_text(remedy)).ok();
     }
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    if let Some(line) = next_line(body) {
+        writeln!(text, "  {line}").ok();
+    }
     if body.requires_human {
         text.push_str(
             "  requires_human: a person must do this; an agent must stop and tell the user\n",
@@ -319,17 +341,31 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
     }
 }
 
+// frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+/// The text failure's pointer beyond `remedy`: a usage error's `example:`, else `next:` when the
+/// error has a next command but no remedy text already naming it.
+fn next_line(body: &EnvelopeError) -> Option<String> {
+    if let Some(example) = &body.example {
+        return Some(format!("example: {}", escape_text(example)));
+    }
+    let next = body
+        .next_command
+        .as_ref()
+        .filter(|_| body.remedy.is_none())?;
+    Some(format!("next: {}", escape_text(&next.render())))
+}
+
 // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
 /// The agent view of a text failure: one `code, next command, topic` line, then a one-line `why:`.
 ///
 /// No paragraph and no human-only advice: the next command is the structured remedy, else the
 /// remedy text, else `<product> next` (the verb that never fails); a step only a person can take
 /// says so instead of naming a command. Findings detail is kept on its stream, since it is data.
-pub(crate) fn agent_failure(product: &str, err: &CliError) -> Execution {
-    let body = envelope_error(err);
+pub(crate) fn agent_failure(product: &str, err: &CliError, crumbs: &FailureCrumbs) -> Execution {
+    let body = envelope_error(err, crumbs);
     let next = if body.requires_human {
         "none: a person must act; stop and tell the user".to_owned()
-    } else if let Some(c) = &body.command {
+    } else if let Some(c) = &body.next_command {
         c.render()
     } else {
         body.remedy
@@ -365,14 +401,26 @@ pub(crate) fn agent_failure(product: &str, err: &CliError) -> Execution {
     }
 }
 
-/// The envelope error body for any [`CliError`].
-pub(crate) fn envelope_error(err: &CliError) -> EnvelopeError {
-    match err {
+/// The envelope error body for any [`CliError`], its `next_command` filled in from `crumbs`.
+pub(crate) fn envelope_error(err: &CliError, crumbs: &FailureCrumbs) -> EnvelopeError {
+    let mut body = match err {
         CliError::Refusal(r) => EnvelopeError::from(r),
         CliError::Usage(m) => plain("E-USAGE", m.clone()),
         CliError::Negative(m) | CliError::Gate { message: m, .. } => plain("E-NEGATIVE", m.clone()),
         CliError::Findings(f) => plain("E-NEGATIVE", f.summary.clone()),
         CliError::Internal(e) => plain("E-INTERNAL", e.to_string()),
+    };
+    fill(&mut body, is_usage(err), crumbs);
+    body
+}
+
+// frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+/// True for a usage error: bad flags or input, whose next command is the verb's example.
+pub(crate) fn is_usage(err: &CliError) -> bool {
+    match err {
+        CliError::Usage(_) => true,
+        CliError::Refusal(r) => r.class == gob_diagnostics::RefusalClass::UsageError,
+        _ => false,
     }
 }
 
@@ -383,7 +431,8 @@ fn plain(code: &str, message: String) -> EnvelopeError {
         // frob:ticket 01M4S1YMTPRCGNHN585C78QET8
         message_origin: TextOrigin::Host,
         remedy: None,
-        command: None,
+        next_command: None,
+        example: None,
         retryable: false,
         requires_human: false,
     }
@@ -516,9 +565,21 @@ mod tests {
     #[test]
     fn a_colour_terminal_styles_the_error_code_and_plain_is_byte_identical() {
         let err = CliError::Negative("nope".to_owned());
-        let plain = failure_styled(Some("v"), &err, false, &Style::plain());
+        let plain = failure_styled(
+            Some("v"),
+            &err,
+            false,
+            &Style::plain(),
+            &FailureCrumbs::NONE,
+        );
         assert_eq!(plain.stderr, "error[E-NEGATIVE]: nope\n");
-        let colour = failure_styled(Some("v"), &err, false, &Style::colored());
+        let colour = failure_styled(
+            Some("v"),
+            &err,
+            false,
+            &Style::colored(),
+            &FailureCrumbs::NONE,
+        );
         assert!(colour.stderr.contains("\x1b["), "{:?}", colour.stderr);
         assert!(colour.stderr.contains("error[E-NEGATIVE]"));
         assert_eq!(colour.exit, plain.exit);
@@ -577,6 +638,7 @@ mod tests {
             already: false,
             rendered: Some(vec!["a  b".to_owned(), "c".to_owned()]),
             freshness: None,
+            next_command: None,
         };
         let text = success(
             "v",
@@ -616,6 +678,7 @@ mod tests {
                 already: false,
                 rendered: None,
                 freshness: None,
+                next_command: None,
             };
             let out = success("v", e, true, false, ColorChoice::Never, audience);
             let v: Value = serde_json::from_str(&out.stdout).unwrap();
@@ -654,13 +717,13 @@ mod tests {
             data: serde_json::json!({"answer": 42}),
             warnings: vec!["w".to_owned()],
         };
-        let exec = failure(Some("check"), &err, true);
+        let exec = failure(Some("check"), &err, true, &FailureCrumbs::NONE);
         assert_eq!(exec.exit, 1);
         let v: Value = serde_json::from_str(&exec.stdout).unwrap();
         assert_eq!(v["ok"], true);
         assert_eq!(v["data"]["answer"], 42);
         assert_eq!(v["warnings"][0], "w");
-        let text = failure(Some("check"), &err, false);
+        let text = failure(Some("check"), &err, false, &FailureCrumbs::NONE);
         assert_eq!(text.exit, 1);
         assert!(text.stderr.contains("1 error"));
         assert!(text.stderr.contains("warning: w"), "{}", text.stderr);
@@ -686,7 +749,7 @@ mod tests {
             findings: vec![record],
             warnings: Vec::new(),
         }));
-        let exec = failure(Some("check"), &err, true);
+        let exec = failure(Some("check"), &err, true, &FailureCrumbs::NONE);
         assert_eq!(exec.exit, 1);
         let v: Value = serde_json::from_str(&exec.stdout).unwrap();
         assert_eq!(v["ok"], false);
@@ -694,7 +757,7 @@ mod tests {
         assert_eq!(v["findings"][0]["rule"], "TICK001");
         assert_eq!(v["error"]["message"], "1 error(s)");
         assert_eq!(v["data"]["n"], 1);
-        let text = failure(Some("check"), &err, false);
+        let text = failure(Some("check"), &err, false, &FailureCrumbs::NONE);
         assert!(text.stderr.contains("TICK001 bad"));
     }
     /// Hostile text: a title rewrite, a clear-screen CSI and a bell.
@@ -721,7 +784,13 @@ mod tests {
     #[test]
     fn a_failure_message_never_prints_terminal_control_bytes() {
         let err = CliError::Negative(HOSTILE.to_owned());
-        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        let exec = failure_styled(
+            Some("v"),
+            &err,
+            false,
+            &Style::plain(),
+            &FailureCrumbs::NONE,
+        );
         assert_no_raw_terminal_bytes(&exec.stderr);
     }
 
@@ -729,7 +798,13 @@ mod tests {
     #[test]
     fn a_failure_detail_never_prints_terminal_control_bytes() {
         let err = findings_failure(&format!("line one\n{HOSTILE}"), Vec::new());
-        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        let exec = failure_styled(
+            Some("v"),
+            &err,
+            false,
+            &Style::plain(),
+            &FailureCrumbs::NONE,
+        );
         assert_no_raw_terminal_bytes(&exec.stderr);
         assert!(exec.stderr.contains("line one\n"), "{:?}", exec.stderr);
     }
@@ -738,7 +813,13 @@ mod tests {
     #[test]
     fn a_failure_warning_never_prints_terminal_control_bytes() {
         let err = findings_failure("d", vec![HOSTILE.to_owned()]);
-        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        let exec = failure_styled(
+            Some("v"),
+            &err,
+            false,
+            &Style::plain(),
+            &FailureCrumbs::NONE,
+        );
         assert_no_raw_terminal_bytes(&exec.stderr);
     }
 
@@ -751,6 +832,7 @@ mod tests {
             &CliError::Refusal(refusal),
             false,
             &Style::plain(),
+            &FailureCrumbs::NONE,
         );
         assert_no_raw_terminal_bytes(&exec.stderr);
     }
@@ -766,13 +848,17 @@ mod tests {
             "no frob.toml\nlong paragraph",
         )
         .with_command(command);
-        let exec = agent_failure("frob", &CliError::Refusal(refusal));
+        let exec = agent_failure("frob", &CliError::Refusal(refusal), &FailureCrumbs::NONE);
         assert_eq!(
             exec.stderr,
             "E-NO-CONFIG, frob init, frob tutorial first\nwhy: no frob.toml\n"
         );
         assert_eq!(exec.exit, 3);
-        let bare = agent_failure("grimble", &CliError::Negative("1 error".to_owned()));
+        let bare = agent_failure(
+            "grimble",
+            &CliError::Negative("1 error".to_owned()),
+            &FailureCrumbs::NONE,
+        );
         assert!(
             bare.stderr
                 .starts_with("E-NEGATIVE, grimble next, grimble tutorial first\n"),
@@ -782,7 +868,7 @@ mod tests {
         let human = Refusal::new("E-TRUST", RefusalClass::GuardNeedsAction, "m")
             .with_remedy("run it yourself")
             .requiring_human();
-        let line = agent_failure("frob", &CliError::Refusal(human)).stderr;
+        let line = agent_failure("frob", &CliError::Refusal(human), &FailureCrumbs::NONE).stderr;
         assert!(
             line.starts_with("E-TRUST, none: a person must act"),
             "{line}"
@@ -793,7 +879,7 @@ mod tests {
     #[test]
     fn a_json_failure_keeps_the_exact_message() {
         let err = CliError::Negative(HOSTILE.to_owned());
-        let exec = failure_styled(Some("v"), &err, true, &Style::plain());
+        let exec = failure_styled(Some("v"), &err, true, &Style::plain(), &FailureCrumbs::NONE);
         let v: Value = serde_json::from_str(&exec.stdout).unwrap();
         assert_eq!(v["error"]["message"], HOSTILE);
     }

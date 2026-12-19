@@ -283,7 +283,7 @@ mod tests {
         }
         .to_refusal()
         .expect("refusal");
-        assert_eq!(nf.command.expect("command").verb_path(), "ticket list");
+        assert_eq!(nf.next_command.expect("command").verb_path(), "ticket list");
     }
 
     #[test]
@@ -293,7 +293,7 @@ mod tests {
         }
         .to_refusal()
         .expect("refusal");
-        let c = t.command.expect("command");
+        let c = t.next_command.expect("command");
         assert_eq!(c.verb_path(), "ticket reopen");
         assert_eq!(
             t.remedy.as_deref(),

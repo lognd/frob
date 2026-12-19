@@ -10,9 +10,10 @@ use gob_rules::Audience;
 
 use crate::command::{Command, Registered};
 use crate::context::{ColorMode, Context, FormatChoice};
-use crate::crumbs::{GroupDoc, with_epilogue};
+use crate::crumbs::{Crumbs, GroupDoc, with_epilogue};
 use crate::env::Env;
 use crate::error::CliError;
+use crate::next_command::{Example, FailureCrumbs, close_enough, example_command};
 use crate::render::{self, Execution};
 use crate::schema_cmd::SchemaCmd;
 use crate::serve::ServeCmd;
@@ -209,7 +210,9 @@ impl Cli {
     /// Report a failure that happened before dispatch (exit 4) and return the code.
     pub fn fail_startup(&self, error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> i32 {
         let argv: Vec<OsString> = std::env::args_os().collect();
-        let exec = render::failure(None, &CliError::internal(error), sniff_json(&argv));
+        let err = CliError::internal(error);
+        let crumbs = self.failure_crumbs(None, &err);
+        let exec = render::failure(None, &err, sniff_json(&argv), &crumbs);
         render::emit(&exec);
         exec.exit
     }
@@ -335,11 +338,14 @@ impl Cli {
         let (path, leaf) = leaf_of(&matches);
         let ctx = match self.context(leaf, default_cwd, log, env) {
             Ok(c) => c,
-            Err(err) => return render::failure(None, &err, sniff_json(&full)),
+            Err(err) => {
+                let crumbs = self.failure_crumbs(Some(&path), &err);
+                return render::failure(None, &err, sniff_json(&full), &crumbs);
+            }
         };
         let Some(verb) = self.verbs.iter().find(|v| v.meta.verb == path) else {
             let err = CliError::internal(format!("verb `{path}` parsed but not registered"));
-            return render::failure(None, &err, ctx.json);
+            return render::failure(None, &err, ctx.json, &self.failure_crumbs(None, &err));
         };
         let dotted = path.replace(' ', ".");
         if path == ServeCmd::VERB && !leaf.get_flag("schema") {
@@ -361,7 +367,12 @@ impl Cli {
                     supported.join(", ")
                 }
             ));
-            return render::failure(Some(&dotted), &err, false);
+            return render::failure(
+                Some(&dotted),
+                &err,
+                false,
+                &self.failure_crumbs(Some(&path), &err),
+            );
         }
         let span = tracing::info_span!("cli.verb", verb = %dotted);
         let _enter = span.enter();
@@ -369,7 +380,7 @@ impl Cli {
             && let Err(err) = guard(&path, &ctx)
         {
             tracing::debug!(error = %err, "guard refused the verb");
-            return self.fail(Some(&dotted), &err, &ctx);
+            return self.fail((&dotted, &path), &err, &ctx);
         }
         let mut exec = self.run_verb(verb, leaf, &ctx, &dotted);
         if let Some(note) = verb.meta.deprecation_note(self.product) {
@@ -395,9 +406,12 @@ impl Cli {
                     already = erased.already,
                     "verb ok"
                 );
+                // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+                // A verb that names its own next command prints it; the presenter's line would repeat it.
                 let step = self
                     .presenter
                     .filter(|_| !ctx.json && !ctx.quiet && !ctx.markdown())
+                    .filter(|_| erased.next_command.is_none())
                     .and_then(|p| (p.next_step)(dotted, &erased.data, ctx));
                 let mut exec =
                     render::success(dotted, erased, ctx.json, ctx.quiet, ctx.color, ctx.audience);
@@ -409,7 +423,7 @@ impl Cli {
             }
             Err(err) => {
                 tracing::debug!(error = %err, "verb failed");
-                let mut exec = self.fail(Some(dotted), &err, ctx);
+                let mut exec = self.fail((dotted, verb.meta.verb), &err, ctx);
                 if !ctx.json && ctx.audience == Audience::Human && wants_failure_help(&err) {
                     self.add_failure_help(&mut exec, &ctx.cwd);
                 }
@@ -419,12 +433,56 @@ impl Cli {
     }
 
     // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
     /// Render a verb's failure: the agent line in agent text mode, else the usual envelope or text.
-    fn fail(&self, verb: Option<&str>, err: &CliError, ctx: &Context) -> Execution {
+    ///
+    /// `verb` is the `(dotted name, verb path)` pair: the envelope names the first, crumbs use the second.
+    fn fail(&self, verb: (&str, &str), err: &CliError, ctx: &Context) -> Execution {
+        let crumbs = self.failure_crumbs(Some(verb.1), err);
         if !ctx.json && ctx.audience == Audience::Agent {
-            return render::agent_failure(self.product, err);
+            return render::agent_failure(self.product, err, &crumbs);
         }
-        render::failure(verb, err, ctx.json)
+        render::failure(Some(verb.0), err, ctx.json, &crumbs)
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// What a failure of the verb (or verb group) at `path` is rendered with: the product's `next`
+    /// as the fill-in command, and for a usage error the path's registry example.
+    fn failure_crumbs(&self, path: Option<&str>, err: &CliError) -> FailureCrumbs {
+        let fallback = self
+            .verbs
+            .iter()
+            .any(|v| v.meta.verb == "next")
+            .then(|| gob_diagnostics::RemedyCommand::new(self.product, "next"));
+        let example = path
+            .filter(|_| render::is_usage(err))
+            .and_then(|p| self.example_of(p));
+        FailureCrumbs { fallback, example }
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// The registry example of the verb or verb group at `path`, with the product word, and its structure.
+    fn example_of(&self, path: &str) -> Option<Example> {
+        let text = self.crumbs_of(path)?.example?;
+        let command = example_command(&self.build(false), self.product, text);
+        Some(Example {
+            text: format!("{} {text}", self.product),
+            command,
+        })
+    }
+
+    /// The breadcrumbs declared for the verb at `path`, else for the verb group there.
+    fn crumbs_of(&self, path: &str) -> Option<Crumbs> {
+        self.verbs
+            .iter()
+            .find(|v| v.meta.verb == path)
+            .map(|v| v.meta.crumbs)
+            .or_else(|| {
+                self.groups
+                    .iter()
+                    .find(|g| g.path == path)
+                    .map(|g| g.crumbs)
+            })
     }
 
     /// Append the presenter's failure help to a text failure's stderr.
@@ -552,12 +610,14 @@ impl Cli {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
         }
-        if is_front_door(e, &self.build(false), argv) {
+        let root = self.build(false);
+        if is_front_door(e, &root, argv) {
             return self.front_door_failure(argv, agent);
         }
+        let path = deepest(&root, argv).1.join(" ");
         let (message, remedy, command) = usage_parts(
             e,
-            self.product,
+            (self.product, &path),
             &self.group_subcommands(e, argv),
             &self.valid_options(e, argv),
         );
@@ -573,10 +633,12 @@ impl Cli {
             err = err.with_remedy(r);
         }
         let json = sniff_json(argv);
+        let err = CliError::Refusal(err);
+        let crumbs = self.failure_crumbs((!path.is_empty()).then_some(path.as_str()), &err);
         if agent && !json {
-            return render::agent_failure(self.product, &CliError::Refusal(err));
+            return render::agent_failure(self.product, &err, &crumbs);
         }
-        render::failure(None, &CliError::Refusal(err), json)
+        render::failure(None, &err, json, &crumbs)
     }
 
     // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
@@ -594,10 +656,11 @@ impl Cli {
         .with_command(gob_diagnostics::RemedyCommand::new(self.product, "next"));
         tracing::debug!(product = self.product, "front door: no verb given");
         let json = sniff_json(argv);
+        let err = CliError::Refusal(err);
         if agent && !json {
-            return render::agent_failure(self.product, &CliError::Refusal(err));
+            return render::agent_failure(self.product, &err, &FailureCrumbs::NONE);
         }
-        let mut exec = render::failure(None, &CliError::Refusal(err), json);
+        let mut exec = render::failure(None, &err, json, &FailureCrumbs::NONE);
         if !json {
             render::append_line(&mut exec.stderr, &front_door_lines(self.product));
         }
@@ -631,15 +694,27 @@ fn is_front_door(e: &clap::Error, root: &clap::Command, argv: &[OsString]) -> bo
 
 /// The deepest command the words of `argv` name, skipping flags (the root when none match).
 fn deepest_command<'a>(root: &'a clap::Command, argv: &[OsString]) -> &'a clap::Command {
+    deepest(root, argv).0
+}
+
+/// [`deepest_command`] and the verb-path words that lead to it (empty for the root).
+fn deepest<'a, 'w>(
+    root: &'a clap::Command,
+    argv: &'w [OsString],
+) -> (&'a clap::Command, Vec<&'w str>) {
     let mut group = root;
+    let mut path = Vec::new();
     for word in argv.iter().skip(1).filter_map(gob_path::exact_text) {
         match group.find_subcommand(word) {
-            Some(next) => group = next,
+            Some(next) => {
+                group = next;
+                path.push(word);
+            }
             None if word.starts_with('-') => {}
             None => break,
         }
     }
-    group
+    (group, path)
 }
 
 /// Strings held by a clap context entry, whether it carries one value or a list.
@@ -662,9 +737,11 @@ fn quoted(names: &[String]) -> String {
 }
 
 /// Build the one-line usage message and its remedy from clap's structured error, not its rendering.
+///
+/// `at` is `(product, verb path the typed words reached)`: a suggested verb is placed under that path.
 fn usage_parts(
     e: &clap::Error,
-    product: &str,
+    at: (&str, &str),
     group_subs: &[String],
     valid_options: &[String],
 ) -> (
@@ -673,18 +750,33 @@ fn usage_parts(
     Option<gob_diagnostics::RemedyCommand>,
 ) {
     let message = usage_message(e);
-    if let Some(command) = suggested_command(e, product) {
+    if let Some(command) = suggested_command(e, at) {
         return (message, Some(command.render()), Some(command));
     }
     (message, hint_remedy(e, group_subs, valid_options), None)
 }
 
-/// A suggested verb is itself the remedy: the exact command to run instead.
-fn suggested_command(e: &clap::Error, product: &str) -> Option<gob_diagnostics::RemedyCommand> {
+// frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+/// A suggested verb close to the typed word is itself the remedy: the exact command to run instead,
+/// under the group it was typed in. A far one (clap offers `export` for `next`) is no remedy.
+fn suggested_command(
+    e: &clap::Error,
+    (product, group): (&str, &str),
+) -> Option<gob_diagnostics::RemedyCommand> {
     // clap lists suggestions by ascending similarity, so the closest one is last.
     let subs = context_strings(e, ContextKind::SuggestedSubcommand);
-    subs.last()
-        .map(|s| gob_diagnostics::RemedyCommand::new(product, s))
+    let best = subs.last()?;
+    let typed = context_strings(e, ContextKind::InvalidSubcommand);
+    if !typed.first().is_some_and(|t| close_enough(t, best)) {
+        tracing::debug!(suggested = %best, ?typed, "did-you-mean too far; dropped");
+        return None;
+    }
+    let path = if group.is_empty() {
+        best.clone()
+    } else {
+        format!("{group} {best}")
+    };
+    Some(gob_diagnostics::RemedyCommand::new(product, &path))
 }
 
 /// The `;`-joined hints (did-you-mean, usage line, valid subcommands), if any apply.

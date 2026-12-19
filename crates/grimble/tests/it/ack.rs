@@ -304,6 +304,6 @@ fn ack_on_a_detached_head_names_git_switch_as_a_structured_command() {
     let e = &env["error"];
     assert_eq!(e["code"], "E-ACK-DETACHED", "{env}");
     assert_eq!(e["remedy"], "git switch <branch>", "{env}");
-    assert_eq!(e["command"]["product"], "git", "{env}");
-    assert_eq!(e["command"]["verb"][0], "switch", "{env}");
+    assert_eq!(e["next_command"]["product"], "git", "{env}");
+    assert_eq!(e["next_command"]["verb"][0], "switch", "{env}");
 }

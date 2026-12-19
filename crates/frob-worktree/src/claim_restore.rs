@@ -168,7 +168,7 @@ mod tests {
         };
         let remedy = r.remedy.clone().unwrap_or_default();
         assert!(remedy.contains("frob requeue ~X --reason"), "{remedy}");
-        assert!(r.command.is_some());
+        assert!(r.next_command.is_some());
         assert!(r.message.contains("frob claim restore ~X"), "{}", r.message);
         assert!(!remedy.contains("--from"), "{remedy}");
     }

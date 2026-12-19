@@ -163,7 +163,7 @@ pub(crate) fn resolve(table: &Table, product: &str, text: &str) -> Result<(), St
 }
 
 /// Split a command on whitespace; a double-quoted run is one word, quotes dropped.
-fn command_words(text: &str) -> Vec<String> {
+pub(crate) fn command_words(text: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut word = String::new();
     let mut quoted = false;

@@ -81,6 +81,7 @@ pub(crate) struct Erased {
     pub already: bool,
     pub rendered: Option<Vec<String>>,
     pub freshness: Option<gob_diagnostics::EnvelopeFreshness>,
+    pub next_command: Option<gob_diagnostics::RemedyCommand>,
 }
 
 /// One registered verb with its type-erased entry points.
@@ -115,6 +116,7 @@ impl Registered {
                     already: payload.already,
                     rendered: payload.rendered,
                     freshness: payload.freshness,
+                    next_command: payload.next_command,
                 })
             },
             schema: || {

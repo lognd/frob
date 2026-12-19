@@ -23,6 +23,7 @@ mod error;
 mod explain;
 mod flag_docs;
 mod meta;
+mod next_command;
 mod presence;
 mod render;
 mod schema_cmd;

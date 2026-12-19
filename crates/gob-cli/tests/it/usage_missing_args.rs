@@ -117,7 +117,7 @@ fn a_bare_product_points_at_next_and_the_tutorial() {
     let e = failure(&[]);
     assert_eq!(e["code"], "E-USAGE");
     assert_eq!(e["remedy"], "usagetest next", "{e}");
-    assert_eq!(e["command"]["verb"][0], "next", "{e}");
+    assert_eq!(e["next_command"]["verb"][0], "next", "{e}");
     let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
     let human = gob_cli::Env::process().without_agent_markers();
     let (exit, _, err) =
@@ -144,7 +144,7 @@ fn top_level_help_ends_with_the_front_door_lines_and_a_group_keeps_its_usage() {
         "{out}"
     );
     let group = failure(&["grp"]);
-    assert!(group["command"].is_null(), "{group}");
+    assert!(group["next_command"].is_null(), "{group}");
 }
 
 // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
@@ -179,16 +179,13 @@ fn check_remedy_accepts_real_paths_and_flags_and_rejects_bad_ones() {
     assert!(cli.check_remedy(&bad_verb).is_err());
 }
 
-// frob:tests crates/gob-cli/src/cli.rs::usage_parts
+// frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+// frob:tests crates/gob-cli/src/cli.rs::suggested_command
 #[test]
-fn suggested_subcommand_is_carried_as_a_structured_command() {
+fn suggested_subcommand_is_carried_as_a_structured_command_under_its_group() {
     let e = failure(&["grp", "pu"]);
-    let text = e["remedy"].as_str().unwrap_or_default();
-    // Whatever clap suggests, text and data agree and the command validates.
-    if let Some(c) = e.get("command").filter(|c| !c.is_null()) {
-        assert_eq!(c["product"], "usagetest");
-        assert!(text.starts_with("usagetest "), "{text}");
-    }
+    assert_eq!(e["remedy"], "usagetest grp put", "{e}");
+    assert_eq!(e["next_command"]["verb"], serde_json::json!(["grp", "put"]));
 }
 
 // frob:tests crates/gob-cli/src/cli.rs::Cli.valid_options

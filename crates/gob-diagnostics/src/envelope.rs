@@ -22,9 +22,15 @@ pub struct EnvelopeError {
     /// The exact corrected command, when one exists.
     pub remedy: Option<String>,
     // frob:ticket 01M4118NGH127F6DGVGS4GVE49
-    /// The remedy as data (verb path, flags, placeholders), when it is a command.
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// The command to run next, as data (verb path, flags, placeholders): the remedy when it is a
+    /// command, a usage error's verb example, else the product's `next`; absent when a person must act.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<RemedyCommand>,
+    pub next_command: Option<RemedyCommand>,
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// A usage error's typical invocation of the verb, from its registry `example`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
     /// True when the same argv may succeed later with no caller action.
     pub retryable: bool,
     /// True when `remedy` is prose for a person, never a command an agent may run (security.md 2.3).
@@ -60,6 +66,10 @@ pub struct Envelope<T> {
     /// Freshness of the shared ticket view; absent for verbs that do not read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freshness: Option<EnvelopeFreshness>,
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// The command usually run after this success; the text view prints it as one `next:` line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_command: Option<RemedyCommand>,
 }
 
 impl<T> Envelope<T> {
@@ -73,7 +83,16 @@ impl<T> Envelope<T> {
             error: None,
             schema_version: SCHEMA_VERSION,
             freshness: None,
+            next_command: None,
         }
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// Attach the command to run after this success.
+    #[must_use]
+    pub fn with_next_command(mut self, next: Option<RemedyCommand>) -> Self {
+        self.next_command = next;
+        self
     }
 
     /// Attach the freshness of the shared ticket view.
@@ -94,6 +113,7 @@ impl<T> Envelope<T> {
             error: Some(error),
             schema_version: SCHEMA_VERSION,
             freshness: None,
+            next_command: None,
         }
     }
 }
@@ -136,5 +156,19 @@ mod tests {
         }));
         let wire = render_json(&env);
         assert!(wire.contains(r#""freshness":{"state":"stale","age_secs":90}"#));
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    // frob:tests crates/gob-diagnostics/src/envelope.rs::Envelope.with_next_command
+    #[test]
+    fn a_success_next_command_is_omitted_until_attached() {
+        assert!(!render_json(&Envelope::success(1, Vec::new())).contains("next_command"));
+        let env = Envelope::success(1, Vec::new())
+            .with_next_command(Some(RemedyCommand::new("frob", "check")));
+        let wire = render_json(&env);
+        assert!(
+            wire.contains(r#""next_command":{"product":"frob","verb":["check"]"#),
+            "{wire}"
+        );
     }
 }

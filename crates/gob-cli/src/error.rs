@@ -1,6 +1,6 @@
 //! Verb outcomes: the payload on success and [`CliError`] on failure.
 
-use gob_diagnostics::{EnvelopeFreshness, ExitCode, FindingRecord, Refusal};
+use gob_diagnostics::{EnvelopeFreshness, ExitCode, FindingRecord, Refusal, RemedyCommand};
 use gob_rules::Finding;
 
 /// Everything a successful verb returns besides process exit state.
@@ -18,6 +18,9 @@ pub struct Payload<T> {
     pub rendered: Option<Vec<String>>,
     /// Freshness of the shared ticket view, copied to the envelope `freshness` field.
     pub freshness: Option<EnvelopeFreshness>,
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// The command usually run after this success: the envelope `next_command`, a `next:` text line.
+    pub next_command: Option<RemedyCommand>,
 }
 
 impl<T> Payload<T> {
@@ -30,7 +33,16 @@ impl<T> Payload<T> {
             already: false,
             rendered: None,
             freshness: None,
+            next_command: None,
         }
+    }
+
+    // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+    /// Name the command to run after this success (envelope `next_command`, text `next:` line).
+    #[must_use]
+    pub fn with_next(mut self, command: RemedyCommand) -> Self {
+        self.next_command = Some(command);
+        self
     }
 
     /// Record the freshness of the ticket view this verb read (envelope `freshness`).

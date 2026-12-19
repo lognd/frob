@@ -5,6 +5,7 @@ mod env;
 mod envelope_ok;
 mod flag_docs;
 mod flags_declared_once;
+mod next_command;
 mod presenter;
 mod root;
 mod serve;

@@ -2905,7 +2905,7 @@ mod tests {
         assert!(r.class.retryable());
         let remedy = r.remedy.expect("remedy");
         assert_eq!(remedy, "frob land T-1");
-        assert!(r.command.is_some());
+        assert!(r.next_command.is_some());
         assert!(r.message.contains("re-run") && r.message.contains("timeout_secs"));
     }
 
