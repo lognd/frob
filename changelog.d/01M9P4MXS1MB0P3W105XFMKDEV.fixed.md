@@ -1,0 +1,1 @@
+PLAN015 docs now say Error (the severity model has no release-profile level) and name `grimble status --view sorry`, the flag that exists, instead of `status --sorry`. Regenerate the embedded rule docs.

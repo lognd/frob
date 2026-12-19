@@ -64,11 +64,11 @@ So the tool can never say "the claim is true". It can say exactly one thing: **"
 
 ## 3. One debt vocabulary
 
-The language already has the forms; the evidence design must add none. `sorry` is the Lean-style hole (planning-ambient-faults 15.3, D180, the 2026-10-09 owner decision): it checks with PLAN015 (Warn; Error under a release profile), taints every dependent, and `grimble status --sorry` lists what rests on it. All forms share one key set (`because`, `until`, `ticket`, `owner`).
+The language already has the forms; the evidence design must add none. `sorry` is the Lean-style hole (planning-ambient-faults 15.3, D180, the 2026-10-09 owner decision): it checks with PLAN015 (reported as Error: the severity model has no profile-dependent level), taints every dependent, and `grimble status --view sorry` lists what rests on it. All forms share one key set (`because`, `until`, `ticket`, `owner`).
 
 | Form | Means | Use in evidence | Does the item count? | Gate |
 |---|---|---|---|---|
-| `sorry` | owed, not there | a written evidence hole (`verified_by sorry`: the test is not written yet); **derived**: a skipped or `xfail` test, bound to that test (7); an expired or failed assumption | no | PLAN015: Warn, Error at release |
+| `sorry` | owed, not there | a written evidence hole (`verified_by sorry`: the test is not written yet); **derived**: a skipped or `xfail` test, bound to that test (7); an expired or failed assumption | no | PLAN015: Error |
 | `assumed` | a fact the tool cannot check, asserted by an owner until a date (on a `link` the date is optional, decision 2) and approved independently (IA 4) | a `link` (4); a `double` whose conformance cannot be run (6.2) | yes for normal; for critical only with an `accept` | none when normal; VMOD022 when critical |
 | `accept` | a **decided** finding stands and an owner carries it until a date; an Unresolved one only with a `reason=` code (decision 10, EXC016) | VMOD022 for one item; any decided evidence finding | unchanged: an accept never makes an item count | parks that one finding, once a live independent approval at its class's tier exists (IA 4) |
 | `defer`, `hotfix` | a decided finding parked on a ticket | unchanged, and **refused on missing-evidence rules** (PLAN005, PLAN006, VMOD004, VMOD021: MDL013 "write `verified_by sorry`"), since they carry no taint | unchanged | as EXC rules |

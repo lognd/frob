@@ -5,7 +5,7 @@ A `sorry` hole stands in for a scenario tail.
 
 ## What it does
 
-Every `sorry` is flagged once, at the keyword, naming the scenarios that include the enclosing scenario and so inherit the debt.
+Every `sorry` is flagged once, at the keyword, naming the scenarios that include the enclosing scenario and so inherit the debt. Reported as Error at every gate: the severity model has no release-profile level. To list every sorry, written and derived from skipped tests, run `grimble status --view sorry`.
 
 ## Why it matters
 
