@@ -2,12 +2,13 @@
 id = "01MA545JD6NAMJENFNB0Y3M9M5"
 title = "gob-cache: bound small tables and vacuum after eviction"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T17:46:02Z"
-updated = "2026-12-19T00:31:01Z"
+updated = "2026-12-19T00:31:47Z"
 labels = ["standalone"]
 
 [[acceptance]]
