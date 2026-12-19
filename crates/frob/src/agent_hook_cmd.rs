@@ -4,10 +4,15 @@
 //! the hook as `frob --text agent hook <event>`; the default piped format is the verb envelope). The
 //! handlers never block the agent by accident: a payload or repository problem is logged as a
 //! warning on stderr, and answered with the empty reply `{}`.
+//!
+//! `session-start` opens with the step `frob next` names first, so a new session knows what to do;
+//! in a repository without `frob.toml` that step is `frob init` and the reply is only that line.
 
 // frob:ticket 01M4P2N1D8ZJN8A3EDD9T7ZT21
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
 
 use std::io::{IsTerminal, Read};
+use std::path::Path;
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
@@ -174,7 +179,11 @@ fn respond(event: Event, input: &HookInput, ctx: &Context, warnings: &mut Vec<St
             }
             reply
         }
-        Event::SessionStart | Event::PreCompact | Event::UserPrompt | Event::Stop => {
+        Event::SessionStart => root.map_or_else(
+            |_| hook::allow(),
+            |r| session_start(ctx, &r, &cfg, warnings),
+        ),
+        Event::PreCompact | Event::UserPrompt | Event::Stop => {
             let Ok(root) = root else {
                 return hook::allow();
             };
@@ -190,29 +199,59 @@ fn respond(event: Event, input: &HookInput, ctx: &Context, warnings: &mut Vec<St
     }
 }
 
-/// The reply for a session-shaped event built from the gathered brief facts.
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// The step `frob next` names first in the repository at `root`, as one line.
+fn next_line(root: &Path) -> String {
+    let gaps = gob_product::next_cmd::gaps(root, &["frob.toml"], None);
+    let data = gob_product::next_cmd::build(gaps, false, false, crate::PRODUCT);
+    data.steps.first().map_or_else(
+        || format!("frob next: nothing to do; gate: {}", data.next_command),
+        |s| format!("frob next: {}  ({}: {})", s.run, s.id, s.fact),
+    )
+}
+
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// The `SessionStart` reply: the top `next` step, then the brief when `frob.toml` exists.
+fn session_start(
+    ctx: &Context,
+    root: &Path,
+    cfg: &FrobConfig,
+    warnings: &mut Vec<String>,
+) -> Value {
+    let next = next_line(root);
+    if !root.join("frob.toml").is_file() {
+        tracing::info!("hook: no frob.toml; session start names the setup step only");
+        return hook::context("SessionStart", &next);
+    }
+    let facts = match crate::agent_cmd::gather(ctx, root, cfg, warnings) {
+        Ok(facts) => facts,
+        Err(e) => {
+            tracing::warn!(error = %e, "hook: brief unavailable; next step only");
+            warnings.push(format!("brief unavailable: {e}"));
+            return hook::context("SessionStart", &next);
+        }
+    };
+    let max = usize::try_from(cfg.agent.brief_max_bytes).unwrap_or(usize::MAX);
+    let mut lines = vec![next];
+    lines.extend(brief::lines(&facts));
+    hook::context("SessionStart", &brief::cap(&lines, max).0)
+}
+
+/// The reply for a mid-session event built from the gathered brief facts.
 fn session_reply(event: Event, facts: &BriefInput, cfg: &FrobConfig, input: &HookInput) -> Value {
     let max = usize::try_from(cfg.agent.brief_max_bytes).unwrap_or(usize::MAX);
     let Some(active) = &facts.ticket else {
-        return match event {
-            Event::SessionStart => {
-                hook::context("SessionStart", &brief::cap(&brief::lines(facts), max).0)
-            }
-            _ => hook::allow(),
-        };
+        return hook::allow();
     };
     let one_line = format!("frob: working on {} {}", active.handle, active.title);
     match event {
-        Event::SessionStart => {
-            hook::context("SessionStart", &brief::cap(&brief::lines(facts), max).0)
-        }
         Event::PreCompact => hook::message(&brief::cap(&brief::lines(facts), max).0),
         Event::UserPrompt => hook::context("UserPromptSubmit", &one_line),
         Event::Stop if input.stop_hook_active => hook::allow(),
         Event::Stop => hook::message(&format!(
             "{one_line} is still leased; run `frob check --ticket` and `frob land` when done"
         )),
-        Event::PreBash | Event::PreRead => hook::allow(),
+        Event::SessionStart | Event::PreBash | Event::PreRead => hook::allow(),
     }
 }
 

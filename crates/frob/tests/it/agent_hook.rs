@@ -126,3 +126,49 @@ fn every_hook_guard_logs_bytes_avoided_to_telemetry() {
     assert_eq!(rows[0]["basis"], "file_size");
     assert_eq!(rows[1]["basis"], "unmeasured");
 }
+
+/// The `additionalContext` of a `SessionStart` reply printed on `out`.
+fn session_context(out: &str) -> String {
+    let v: Value = serde_json::from_str(out.trim()).expect("reply json");
+    v["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .expect("additional context")
+        .to_owned()
+}
+
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// With no `frob.toml` the hook answers (exit 0) with the `frob init` step instead of refusing.
+// frob:tests crates/frob/src/agent_hook_cmd.rs::AgentHook
+#[test]
+fn session_start_without_config_names_frob_init_and_exits_zero() {
+    let dir = common::git_repo();
+    common::commit_all(dir.path());
+    let (code, out, err) = hook(dir.path(), "session-start", "{}");
+    assert_eq!(code, Some(0), "{err}");
+    let text = session_context(&out);
+    assert!(text.starts_with("frob next: frob init"), "{text}");
+}
+
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// In a set-up repository the context opens with the step `frob next` names first.
+// frob:tests crates/frob/src/agent_hook_cmd.rs::AgentHook
+#[test]
+fn session_start_opens_with_the_top_next_step() {
+    let dir = repo();
+    let (code, out, _) = hook(dir.path(), "session-start", "{}");
+    assert_eq!(code, Some(0));
+    let text = session_context(&out);
+    assert!(text.starts_with("frob next: "), "{text}");
+    assert!(text.contains("Active ticket"), "the brief follows: {text}");
+}
+
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// The default standing rules carry no house rule of frob's own repository.
+// frob:tests crates/frob/src/config.rs::AgentTable
+#[test]
+fn session_start_brief_has_no_frob_house_rule_by_default() {
+    let dir = repo();
+    let (_, out, _) = hook(dir.path(), "session-start", "{}");
+    let text = session_context(&out);
+    assert!(!text.contains("Log with tracing"), "{text}");
+}

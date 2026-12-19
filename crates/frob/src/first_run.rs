@@ -29,6 +29,9 @@ gob_cli::error_docs!(NO_CONFIG);
 
 /// Verbs that work without a `frob.toml` (they create it, read nothing from it, or are read-only).
 const NO_CONFIG_VERBS: &[&str] = &[
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // A harness runs the hooks in every session; without frob.toml they answer, never refuse.
+    "agent hook",
     "doctor",
     "explain",
     "init",
