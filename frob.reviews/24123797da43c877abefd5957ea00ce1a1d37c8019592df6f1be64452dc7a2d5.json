@@ -1,0 +1,13 @@
+{
+  "packet": "8a8d2d25ffacf4f895c937876b2167cff6d56b94867267c83e0356f707637edf",
+  "restated": "profile_commands changed only in how it calls the profiler (renamed run_profile, a named say_line function in place of a closure); the COH002 accept on the GITHUB_STEP_SUMMARY sink still describes the code.",
+  "decision": "approved",
+  "answers": [
+    {"question": "q1_addressed", "reply": "no", "cite": {"file": "crates/gob-dev/src/main.rs", "line": 670, "text": "frob:accept COH002 because=\"the step summary is appended only when CI exports its path, so the environment picks the sink\""}},
+    {"question": "q2_cheaper_fix", "reply": "no", "cite": {"file": "crates/gob-dev/src/main.rs", "line": 671, "text": "if let Some(summary) = std::env::var_os(\"GITHUB_STEP_SUMMARY\") {"}},
+    {"question": "symbol.reason_describes_diff", "reply": "yes", "cite": {"file": "crates/gob-dev/src/main.rs", "line": 655, "text": "let report = profile::run_profile(opts, &mut say_line).map_err(|e| fail(&e))?;"}},
+    {"question": "symbol.dependents_covered", "reply": "yes", "cite": {"file": "crates/gob-dev/src/profile.rs", "line": 207, "text": "pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileError> {"}}
+  ],
+  "probes": {},
+  "reasons": "Evidence read: diff of fn profile_commands between 45f0437108 (the commit that added the COH002 accept, acked 2026-12-08T04:30Z) and HEAD: exactly one line, profile::run(opts, &mut |line| emit(line)) -> profile::run_profile(opts, &mut say_line); commit 6da5242ff7 shows profile.rs only renamed run to run_profile with the same signature; say_line (main.rs:707) just calls emit. The accepted decision site (main.rs:670-673, env var picks the step-summary sink) is byte-identical. sig/doc/attr/contract unchanged, so no dependent is affected. The accept is still true and still needed (COH002 fires on the env-chosen sink); no cheaper fix."
+}
