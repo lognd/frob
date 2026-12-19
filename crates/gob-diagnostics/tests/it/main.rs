@@ -2,4 +2,5 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod contract;
 mod cov_unresolved;
+mod refusal_example;
 mod state_tracked;
