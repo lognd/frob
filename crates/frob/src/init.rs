@@ -13,6 +13,7 @@ use gob_git::Repo;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+mod agent_setup;
 pub(crate) mod detect;
 mod freshness_hooks;
 mod workflow_yaml;
@@ -114,7 +115,7 @@ pub struct Init {
     ledger_ref: Option<String>,
     /// Remove the freshness git hooks instead of installing them.
     remove_hooks: bool,
-    /// Also write the project's `.claude/settings.json` (frob MCP server, read-verb allowlist).
+    /// Also write the project's `.claude/settings.json` (frob MCP server, read-verb allowlist) and the agent block in `AGENTS.md` and `CLAUDE.md`.
     agent: bool,
     /// Repair setup: run the garbage-collection pass now and quarantine corrupt lease files.
     fix: bool,
@@ -176,6 +177,9 @@ pub struct InitData {
     pub freshness_hooks: Step,
     /// The project `.claude/settings.json` (only with `--agent`).
     pub agent_settings: Option<Step>,
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    /// The agent block in `AGENTS.md` and `CLAUDE.md` (only with `--agent`; empty otherwise).
+    pub agent_files: Vec<Step>,
     /// What `--fix` repaired.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repair: Option<Repair>,
@@ -969,7 +973,7 @@ struct InitArgs {
     remove_hooks: bool,
     #[arg(
         long = "agent",
-        help = "Also write .claude/settings.json: the frob MCP server and an allowlist for read verbs"
+        help = "Also write .claude/settings.json (the frob MCP server, an allowlist for read verbs) and the frob block in AGENTS.md and CLAUDE.md"
     )]
     agent: bool,
     #[arg(
@@ -1061,17 +1065,12 @@ impl Command for Init {
             changed: true,
         });
         let freshness = ensure_freshness_hooks(repo, self.remove_hooks, ctx.dry_run)?;
-        let agent_settings = if self.agent {
-            let changed = crate::agent::project::configure(root, ctx.dry_run)
-                .map_err(|e| crate::agent_cmd::agent_refusal(&e))?;
-            Some(Step {
-                target: gob_path::forward_slashes(
-                    &root.join(crate::agent::project::PROJECT_SETTINGS),
-                ),
-                changed,
-            })
+        // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+        let (agent_settings, agent_files) = if self.agent {
+            let setup = agent_setup::ensure(root, ctx.dry_run)?;
+            (Some(setup.settings), setup.files)
         } else {
-            None
+            (None, Vec::new())
         };
         let repair = (self.fix && !ctx.dry_run).then(|| Repair {
             gc: crate::doctor::gc_info(&located, &cfg, true, false, &ctx.clock),
@@ -1092,6 +1091,7 @@ impl Command for Init {
             && !merge_driver.changed
             && !gitattributes.changed
             && !agent_settings.as_ref().is_some_and(|s| s.changed)
+            && !agent_files.iter().any(|s| s.changed)
             && repair.is_none()
             && with.is_empty();
         tracing::info!(already, dry_run = ctx.dry_run, "init finished");
@@ -1106,6 +1106,7 @@ impl Command for Init {
             ticket_branch,
             freshness_hooks: freshness,
             agent_settings,
+            agent_files,
             repair,
             with,
             detected_summary: detect::summary_lines(&detected),
@@ -1113,7 +1114,11 @@ impl Command for Init {
         })
         .with_already(already)
         // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
-        .with_next(crate::next_steps::after_init());
+        .with_next(if self.agent {
+            agent_setup::next_command()
+        } else {
+            crate::next_steps::after_init()
+        });
         Ok(match driver_warning {
             Some(w) => payload.with_warning(w),
             None => payload,

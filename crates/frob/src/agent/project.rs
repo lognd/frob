@@ -1,11 +1,16 @@
 //! Project-scope Claude Code settings: `<repo>/.claude/settings.json` gains the frob MCP server and a
 //! permission allowlist for frob's read-only verbs.
 //!
+//! The server command is the one `frob init --agent` resolved: bare `frob` when `PATH` finds the
+//! running frob, else its absolute path, so the harness can start it. The `.frob-bak` copy the
+//! settings writer leaves beside the file is removed again: the repository's history is the backup.
+//!
 //! Merge-only by construction: unrelated keys are preserved, an existing `mcpServers.frob` entry is the
 //! user's and is kept, allowlist entries are appended only when absent, and a file that is not valid JSON
 //! (or has the wrong shape) is an error that leaves it untouched.
 
 // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
 
 use std::path::Path;
 
@@ -13,6 +18,7 @@ use serde_json::{Value, json};
 
 use super::AgentError;
 use super::claude::{load_settings, write_settings};
+use super::engine::{BACKUP_SUFFIX, io};
 
 /// Repository-relative path of the project settings file.
 pub const PROJECT_SETTINGS: &str = ".claude/settings.json";
@@ -33,6 +39,8 @@ pub const READ_ALLOWLIST: &[&str] = &[
     "Bash(frob explain:*)",
     "Bash(frob config show:*)",
     "Bash(frob agent status:*)",
+    "Bash(frob next:*)",
+    "Bash(frob tutorial:*)",
 ];
 
 fn shape(path: &Path, detail: &str) -> AgentError {
@@ -57,14 +65,14 @@ fn object_at<'a>(
         .ok_or_else(|| shape(path, &format!("`{key}` is not an object")))
 }
 
-/// Merge the frob MCP server and read allowlist into `settings`; true when anything was added.
-fn merge(path: &Path, settings: &mut Value) -> Result<bool, AgentError> {
+/// Merge the frob MCP server (started as `program serve`) and read allowlist into `settings`; true when anything was added.
+fn merge(path: &Path, settings: &mut Value, program: &str) -> Result<bool, AgentError> {
     let mut changed = false;
     let servers = object_at(path, settings, "mcpServers")?;
     if !servers.contains_key(SERVER) {
         servers.insert(
             SERVER.to_owned(),
-            json!({"command": "frob", "args": ["serve"]}),
+            json!({"command": program, "args": ["serve"]}),
         );
         changed = true;
         tracing::info!("frob MCP server added to project settings");
@@ -85,20 +93,39 @@ fn merge(path: &Path, settings: &mut Value) -> Result<bool, AgentError> {
     Ok(changed)
 }
 
+/// Remove the `.frob-bak` copy beside `path` unless `dry_run`; true when one was there.
+fn drop_backup(path: &Path, dry_run: bool) -> Result<bool, AgentError> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(BACKUP_SUFFIX);
+    let bak = path.with_file_name(name);
+    if !bak.is_file() {
+        return Ok(false);
+    }
+    if !dry_run {
+        gob_fs::remove_file_if_present(&bak).map_err(|e| io(&bak, e))?;
+        tracing::info!(backup = %gob_path::Shown::of(&bak), "settings backup removed");
+    }
+    Ok(true)
+}
+
 // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
-/// Write the frob MCP server and read-verb allowlist into `<root>/.claude/settings.json`; true when the file changed (or would).
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// Write the frob MCP server (`program serve`) and read-verb allowlist into `<root>/.claude/settings.json`
+/// and remove the `.frob-bak` copy beside it; true when anything changed (or would).
 ///
 /// # Errors
 /// [`AgentError::Json`] for a file that is not valid JSON and [`AgentError::Shape`] for one whose
 /// `mcpServers`, `permissions` or `permissions.allow` has the wrong type; the file is left untouched.
-pub fn configure(root: &Path, dry_run: bool) -> Result<bool, AgentError> {
+pub fn configure(root: &Path, program: &str, dry_run: bool) -> Result<bool, AgentError> {
     let path = root.join(PROJECT_SETTINGS);
     let mut settings = load_settings(&path)?;
-    if !merge(&path, &mut settings)? {
+    let wrote = if merge(&path, &mut settings, program)? {
+        write_settings(&path, &settings, dry_run)?
+    } else {
         tracing::debug!(path = %gob_path::Shown::of(&path), "project settings already configured");
-        return Ok(false);
-    }
-    write_settings(&path, &settings, dry_run)
+        false
+    };
+    Ok(drop_backup(&path, dry_run)? || wrote)
 }
 
 #[cfg(test)]
@@ -128,7 +155,7 @@ mod tests {
     #[test]
     fn a_missing_claude_dir_is_created_with_the_server_and_allowlist() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(configure(dir.path(), false).unwrap());
+        assert!(configure(dir.path(), "frob", false).unwrap());
         let v = read(dir.path());
         assert_eq!(v["mcpServers"]["frob"]["args"], json!(["serve"]));
         assert_eq!(allow(&v), READ_ALLOWLIST);
@@ -139,9 +166,9 @@ mod tests {
     #[test]
     fn running_twice_changes_nothing_and_duplicates_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        configure(dir.path(), false).unwrap();
+        configure(dir.path(), "frob", false).unwrap();
         let first = std::fs::read(dir.path().join(PROJECT_SETTINGS)).unwrap();
-        assert!(!configure(dir.path(), false).unwrap());
+        assert!(!configure(dir.path(), "frob", false).unwrap());
         assert_eq!(
             std::fs::read(dir.path().join(PROJECT_SETTINGS)).unwrap(),
             first
@@ -158,7 +185,7 @@ mod tests {
             r#"{"model":"x","mcpServers":{"other":{"command":"o"}},
                 "permissions":{"deny":["Bash(rm:*)"],"allow":["Bash(ls:*)","Bash(frob board:*)"]}}"#,
         );
-        assert!(configure(dir.path(), false).unwrap());
+        assert!(configure(dir.path(), "frob", false).unwrap());
         let v = read(dir.path());
         assert_eq!(v["model"], "x");
         assert_eq!(v["mcpServers"]["other"]["command"], "o");
@@ -167,7 +194,48 @@ mod tests {
         assert_eq!(a[0], "Bash(ls:*)");
         assert_eq!(a.iter().filter(|e| **e == "Bash(frob board:*)").count(), 1);
         assert_eq!(a.len(), READ_ALLOWLIST.len() + 1);
-        assert!(dir.path().join(".claude/settings.json.frob-bak").exists());
+        assert!(!dir.path().join(".claude/settings.json.frob-bak").exists());
+    }
+
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // frob:tests crates/frob/src/agent/project.rs::configure
+    #[test]
+    fn the_server_is_started_by_the_program_given() {
+        let dir = tempfile::tempdir().unwrap();
+        configure(dir.path(), "C:/tools/frob.exe", false).unwrap();
+        assert_eq!(
+            read(dir.path())["mcpServers"]["frob"]["command"],
+            "C:/tools/frob.exe"
+        );
+    }
+
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // frob:tests crates/frob/src/agent/project.rs::configure
+    #[test]
+    fn a_leftover_backup_is_removed_even_when_the_settings_are_current() {
+        let dir = tempfile::tempdir().unwrap();
+        configure(dir.path(), "frob", false).unwrap();
+        let bak = dir.path().join(".claude/settings.json.frob-bak");
+        std::fs::write(&bak, "{}").unwrap();
+        assert!(configure(dir.path(), "frob", false).unwrap());
+        assert!(!bak.exists());
+        assert!(!configure(dir.path(), "frob", false).unwrap());
+    }
+
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // frob:tests crates/frob/src/agent/project.rs::configure
+    #[test]
+    fn the_allowlist_admits_next_tutorial_and_explain() {
+        let dir = tempfile::tempdir().unwrap();
+        configure(dir.path(), "frob", false).unwrap();
+        let v = read(dir.path());
+        for rule in [
+            "Bash(frob next:*)",
+            "Bash(frob tutorial:*)",
+            "Bash(frob explain:*)",
+        ] {
+            assert!(allow(&v).contains(&rule), "{rule}");
+        }
     }
 
     // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
@@ -179,7 +247,7 @@ mod tests {
             dir.path(),
             r#"{"mcpServers":{"frob":{"command":"/opt/frob"}}}"#,
         );
-        configure(dir.path(), false).unwrap();
+        configure(dir.path(), "frob", false).unwrap();
         assert_eq!(
             read(dir.path())["mcpServers"]["frob"]["command"],
             "/opt/frob"
@@ -192,7 +260,7 @@ mod tests {
     fn malformed_json_is_an_error_and_the_file_is_untouched() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), "{ not json");
-        let e = configure(dir.path(), false).unwrap_err();
+        let e = configure(dir.path(), "frob", false).unwrap_err();
         assert!(matches!(e, AgentError::Json { .. }), "{e}");
         assert_eq!(
             std::fs::read_to_string(dir.path().join(PROJECT_SETTINGS)).unwrap(),
@@ -212,7 +280,7 @@ mod tests {
         ] {
             let dir = tempfile::tempdir().unwrap();
             write(dir.path(), bad);
-            let e = configure(dir.path(), false).unwrap_err();
+            let e = configure(dir.path(), "frob", false).unwrap_err();
             assert!(matches!(e, AgentError::Shape { .. }), "{bad}: {e}");
             assert_eq!(
                 std::fs::read_to_string(dir.path().join(PROJECT_SETTINGS)).unwrap(),
@@ -226,7 +294,7 @@ mod tests {
     #[test]
     fn a_dry_run_reports_the_change_without_writing() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(configure(dir.path(), true).unwrap());
+        assert!(configure(dir.path(), "frob", true).unwrap());
         assert!(!dir.path().join(PROJECT_SETTINGS).exists());
     }
 
@@ -236,7 +304,7 @@ mod tests {
     fn an_empty_file_counts_as_an_empty_object() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), "  \n");
-        assert!(configure(dir.path(), false).unwrap());
+        assert!(configure(dir.path(), "frob", false).unwrap());
         assert_eq!(allow(&read(dir.path())), READ_ALLOWLIST);
     }
 }
