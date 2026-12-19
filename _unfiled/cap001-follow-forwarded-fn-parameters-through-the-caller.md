@@ -2,12 +2,13 @@
 id = "01MA5A6GTQ8MVW4ZAF24K3ZWR1"
 title = "CAP001: follow forwarded fn parameters through the caller chain"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T19:31:24Z"
-updated = "2026-12-19T00:56:50Z"
+updated = "2026-12-19T00:57:43Z"
 labels = ["standalone"]
 
 [[acceptance]]
