@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T16:21:09Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:37:55Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "connect tutorial page landed and acked by a separate reviewer"
-bound = false
+bound = true
 +++
 
 Standalone: tutorial page needs a real ticket for its changelog fragment
