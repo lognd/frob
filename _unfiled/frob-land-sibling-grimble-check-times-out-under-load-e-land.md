@@ -2,12 +2,13 @@
 id = "01MA4SS8BBT2ZRPPB94RQ8ZQV6"
 title = "frob land: sibling grimble check times out under load (E-LAND-BASE-SIBLING); scale or retry once with longer bound, and let --override-base-ci cover it"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T14:44:33Z"
-updated = "2026-12-19T01:29:34Z"
+updated = "2026-12-19T01:43:04Z"
 labels = ["standalone"]
 
 [[acceptance]]
