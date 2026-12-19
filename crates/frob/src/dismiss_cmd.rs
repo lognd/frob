@@ -55,7 +55,7 @@ struct DismissArgs {
 #[command(
     verb = "dismiss",
     next = "check",
-    topic = "menu",
+    topic = "ratchet",
     example = "dismiss <rule> <fingerprint> --reason \"<why>\"",
     product = "frob",
     exits(ok, refused, usage, internal)

@@ -220,7 +220,7 @@ fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
     let agent = frob_in(dir.path(), &["next", "--for", "agent", "--text"]);
     let text = String::from_utf8_lossy(&agent.stdout);
     assert!(
-        text.contains("ADOPT004, frob next --ci, frob tutorial first"),
+        text.contains("ADOPT004, frob next --ci, frob tutorial ci"),
         "{text}"
     );
 

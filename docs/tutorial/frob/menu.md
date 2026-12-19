@@ -3,6 +3,11 @@ id: menu
 title: frob tutorial
 topic: first
 topic: tickets
+topic: land
+topic: ratchet
+topic: ci
+topic: agents
+topic: release
 ---
 
 Pick a topic. Each one is short, offline, and every example in it is run by the real tool in the test suite.

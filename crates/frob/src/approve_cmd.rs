@@ -367,7 +367,7 @@ struct ApproveArgs {
 #[command(
     verb = "approve",
     next = "check",
-    topic = "menu",
+    topic = "ratchet",
     example = "approve <subject>",
     product = "frob",
     exits(ok, refused, usage, internal)

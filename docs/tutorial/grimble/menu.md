@@ -7,6 +7,7 @@ topic: flows
 topic: claims
 topic: usecases
 topic: debt
+topic: vet
 topic: loop
 topic: vmodel
 topic: connect

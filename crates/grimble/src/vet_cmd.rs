@@ -37,7 +37,7 @@ const REFRESH_COMMAND: &str = "grimble vet refresh <advisory-db-checkout>";
 #[command(
     verb = "vet",
     next = "vet refresh",
-    topic = "menu",
+    topic = "vet",
     example = "vet --base main",
     product = "grimble",
     dry_run,

@@ -419,7 +419,7 @@ struct RequeueArgs {
 #[command(
     verb = "work",
     next = "check --ticket <ticket>",
-    topic = "tickets",
+    topic = "land",
     example = "work <ticket>",
     product = "frob",
     idempotent = true,

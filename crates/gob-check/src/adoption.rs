@@ -346,6 +346,7 @@ fn adopt001(facts: &Facts) -> Option<Gap> {
 }
 
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
+// frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
 /// `ADOPT003`: a lockfile, and no vet request or snapshot.
 fn adopt003(facts: &Facts) -> Option<Gap> {
     let lock = LOCKFILES.iter().find(|l| facts.has_file(l))?;
@@ -357,12 +358,13 @@ fn adopt003(facts: &Facts) -> Option<Gap> {
         format!("{lock} is present and no dependency vetting is recorded"),
         RemedyCommand::new("grimble", "vet"),
         "grimble",
-        "first",
+        "vet",
     ))
 }
 
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
 // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+// frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
 /// `ADOPT004`: CI workflows, and no step that runs `frob check`; `frob next --ci` prints the step to add.
 fn adopt004(facts: &Facts) -> Option<Gap> {
     if facts.workflows.is_empty() || runs_frob_check(&facts.workflows) {
@@ -376,7 +378,7 @@ fn adopt004(facts: &Facts) -> Option<Gap> {
         ),
         RemedyCommand::new("frob", "next").switch("ci"),
         "frob",
-        "first",
+        "ci",
     ))
 }
 

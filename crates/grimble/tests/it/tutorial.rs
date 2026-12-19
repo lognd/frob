@@ -83,6 +83,16 @@ fn project(model: &str) -> tempfile::TempDir {
     dir
 }
 
+// frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
+/// A one-package `Cargo.lock`, so the `vet` topic has a lockfile to read.
+fn write_lockfile(root: &Path) {
+    std::fs::write(
+        root.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.200\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aa\"\n",
+    )
+    .expect("lockfile");
+}
+
 // frob:tests crates/gob-cli/src/tutorial_run.rs::run_commands
 #[test]
 fn every_example_fence_runs_under_the_real_tool() {
@@ -106,6 +116,7 @@ fn every_example_fence_runs_under_the_real_tool() {
                 }
                 "sh" => {
                     let dir = project("grimble = \"2\";\nmodule model;\n");
+                    write_lockfile(dir.path());
                     gob_cli::run_tutorial_commands(&cli, "grimble", &fence.source, dir.path())
                         .unwrap_or_else(|e| panic!("{id}:{}: {e}", fence.line));
                 }

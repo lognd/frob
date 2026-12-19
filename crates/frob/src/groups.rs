@@ -3,6 +3,7 @@
 //! A group is a path word that only holds deeper verbs, so it has no `#[command]` of its own; the
 //! breadcrumb test (`Cli::crumb_problems`) fails when a group lacks a row here or a row is stale.
 // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+// frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
 
 use gob_cli::GroupDoc;
 
@@ -12,14 +13,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "agent",
         "Use when a coding agent works in this repository: `agent install` registers its hooks, `agent brief` prints the leased ticket.",
         "agent install",
-        "menu",
+        "agents",
         "agent brief",
     ),
     GroupDoc::new(
         "baseline",
         "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
         "check",
-        "menu",
+        "ratchet",
         "baseline prune",
     ),
     GroupDoc::new(
@@ -110,7 +111,7 @@ pub const GROUPS: &[GroupDoc] = &[
         "release",
         "Use before cutting a version: `release status` says what blocks it, `release cut` makes it.",
         "release status",
-        "menu",
+        "release",
         "release status",
     ),
     GroupDoc::new(

@@ -20,7 +20,7 @@ use crate::train::{
 #[command(
     verb = "land",
     next = "next",
-    topic = "tickets",
+    topic = "land",
     example = "land <ticket> --dry-run",
     product = "frob",
     idempotent = true,

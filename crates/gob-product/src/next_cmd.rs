@@ -365,7 +365,7 @@ mod tests {
     fn agent_rows_are_bare_lines_and_an_empty_human_view_says_nothing_to_do() {
         let d = build(loud(), false, false, "frob");
         let agent = rows(&d, true, "frob");
-        assert_eq!(agent[0], "ADOPT004, frob next --ci, frob tutorial first");
+        assert_eq!(agent[0], "ADOPT004, frob next --ci, frob tutorial ci");
         assert!(agent.iter().all(|r| r.matches(", ").count() == 2));
     }
 

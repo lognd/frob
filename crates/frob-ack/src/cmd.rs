@@ -61,7 +61,7 @@ pub struct AckData {
 #[command(
     verb = "ack",
     next = "check",
-    topic = "menu",
+    topic = "ratchet",
     example = "ack <symref> --reason \"<why>\"",
     product = "frob",
     dry_run,
