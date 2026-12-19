@@ -31,7 +31,7 @@ fn read(path: &str) -> Option<String> {
 
 fn good(p: &Packet) -> Verdict {
     let cite = Cite {
-        file: "src/a.rs".into(),
+        file: gob_path::RelPath::new("src/a.rs").unwrap(),
         line: 2,
         text: "let x = 1;".into(),
     };
@@ -96,7 +96,7 @@ fn wrong_cite_voids() {
         Judged::Void(Void::BadCite(_))
     ));
     let mut v = good(&p);
-    v.answers[0].cite.as_mut().unwrap().file = "src/missing.rs".into();
+    v.answers[0].cite.as_mut().unwrap().file = gob_path::RelPath::new("src/missing.rs").unwrap();
     assert!(matches!(
         judge(&p, &v, &read),
         Judged::Void(Void::BadCite(_))

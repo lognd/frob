@@ -166,8 +166,9 @@ pub enum Reply {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cite {
-    /// Path as the checkout reader knows it.
-    pub file: String,
+    /// Repo-relative path of the cited file, validated on read so a verdict never carries a host path.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    pub file: gob_path::RelPath,
     /// One-based line.
     pub line: usize,
     /// Text that must occur on that line, byte for byte.
@@ -332,7 +333,7 @@ pub fn judge(packet: &Packet, verdict: &Verdict, read: &dyn Fn(&str) -> Option<S
         let ok = !c.text.is_empty()
             && !c.text.contains('\n')
             && c.line >= 1
-            && read(&c.file)
+            && read(c.file.as_str())
                 .and_then(|t| {
                     t.lines()
                         .nth(c.line - 1)
