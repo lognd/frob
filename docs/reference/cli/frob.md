@@ -217,7 +217,7 @@ Flags a verb declares itself:
 | `doc remap` | `--dry-run` | Report what would change without changing it |
 | `doctor` | `--gc-plan` | Also run the dry-run garbage-collection plan (slower): what a pass would reclaim |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
-| `init` | `--agent` | Also write .claude/settings.json: the frob MCP server and an allowlist for read verbs |
+| `init` | `--agent` | Also write .claude/settings.json (the frob MCP server, an allowlist for read verbs) and the frob block in AGENTS.md and CLAUDE.md |
 | `init` | `--driver-command <TEXT>` | Write this exact merge driver command instead of the resolved one |
 | `init` | `--dry-run` | Report what would change without changing it |
 | `init` | `--fix` | Repair setup: run the garbage-collection pass now and quarantine corrupt lease files |

@@ -662,10 +662,9 @@
         "brief_rules": {
           "default": [
             "Edit only files inside the lease scope; widen it with `frob lease widen`.",
-            "Verify with `frob check --ticket` before landing.",
-            "Log with tracing, never print; ASCII only."
+            "Verify with `frob check --ticket` before landing."
           ],
-          "description": "Standing rules `frob agent brief` prints, one line each.",
+          "description": "Standing rules `frob agent brief` prints, one line each; a repository adds its own house rules here.",
           "items": {
             "type": "string"
           },
