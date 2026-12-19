@@ -25,7 +25,7 @@ use std::time::Duration;
 use clap::{Arg, ArgAction, ArgMatches};
 use gob_serve::{
     CODE_INTERNAL, CODE_INVALID_PARAMS, CODE_METHOD_NOT_FOUND, MAX_OUTPUT_BYTES, Request,
-    clip_text, negotiate_protocol, parse_request, rpc_error,
+    clip_text, initialize_result, parse_request, rpc_error,
 };
 use serde_json::{Map, Value, json};
 
@@ -177,6 +177,27 @@ impl Tool {
 /// The tool name of a verb: product and verb words joined by underscores.
 fn tool_name(product: &str, verb: &str) -> String {
     format!("{product}_{}", verb.replace([' ', '-'], "_"))
+}
+
+/// The MCP `instructions` for `product`: start with its `next` tool, learn with its `tutorial`
+/// tool, each named only when `tools` offers it, so the text never points at a missing tool.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+fn mcp_instructions(product: &str, tools: &[Tool]) -> String {
+    let offered = |verb: &str| {
+        let name = tool_name(product, verb);
+        tools.iter().any(|t| t.name == name).then_some(name)
+    };
+    let parts: Vec<String> = [
+        offered("next").map(|n| format!("start with `{n}`")),
+        offered("tutorial").map(|n| format!("learn with `{n}`")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if parts.is_empty() {
+        return String::new();
+    }
+    format!("{product}: {}.", parts.join("; "))
 }
 
 /// How an argument is named: (schema key, long flag, short flag, positional index).
@@ -455,13 +476,12 @@ impl Cli {
         tracing::debug!(method, "mcp request");
         let id = id?;
         let result = match method.as_str() {
-            "initialize" => json!({
-                "protocolVersion": negotiate_protocol(
-                    params.get("protocolVersion").and_then(Value::as_str),
-                ),
-                "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": self.product, "version": self.version },
-            }),
+            "initialize" => initialize_result(
+                &params,
+                self.product,
+                self.version,
+                &mcp_instructions(self.product, tools),
+            ),
             "ping" => json!({}),
             "tools/list" => json!({ "tools": tools.iter().map(Tool::listing).collect::<Vec<_>>() }),
             "tools/call" => {

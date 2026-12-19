@@ -403,6 +403,17 @@ fn the_handshake_and_notifications_follow_mcp() {
     assert_eq!(replies[2]["error"]["code"], -32601);
 }
 
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+fn a_product_without_next_or_tutorial_tools_gets_no_instructions() {
+    let replies = talk(&[json!({"jsonrpc":"2.0","id":1,"method":"initialize"})]);
+    assert!(
+        replies[0]["result"].get("instructions").is_none(),
+        "{replies:?}"
+    );
+}
+
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
 fn garbage_gets_a_parse_error() {

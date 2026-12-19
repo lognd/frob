@@ -204,3 +204,22 @@ fn serve_lists_outline_guidelines_search_and_map_as_read_only_tools() {
         assert_eq!(tool["annotations"]["readOnlyHint"], true, "{name}");
     }
 }
+
+/// Given a standard MCP client, when it sends `initialize` to `crunk serve`, then the
+/// instructions name `crunk_next` and `crunk_tutorial`.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+#[test]
+fn serve_initialize_points_at_crunk_next_and_crunk_tutorial() {
+    let dir = project();
+    let req = json!({"jsonrpc":"2.0","id":1,"method":"initialize"});
+    let mut out = Vec::new();
+    crunk::cli()
+        .serve_mcp(Cursor::new(format!("{req}\n")), &mut out, dir.path())
+        .expect("serve");
+    let reply: Value = serde_json::from_slice(&out).expect("json reply");
+    assert_eq!(
+        reply["result"]["instructions"],
+        "crunk: start with `crunk_next`; learn with `crunk_tutorial`."
+    );
+}

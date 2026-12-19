@@ -82,6 +82,30 @@ fn call(dir: &Path, name: &str, arguments: &Value) -> (Value, bool) {
     )
 }
 
+/// Given a standard MCP client, when it sends `initialize`, then the instructions name the
+/// `frob_next` and `frob_tutorial` tools, which the server offers.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+#[test]
+fn initialize_tells_the_agent_to_start_with_next_and_learn_with_tutorial() {
+    let dir = repo();
+    let replies = mcp(
+        dir.path(),
+        &[
+            json!({"jsonrpc":"2.0","id":1,"method":"initialize"}),
+            json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
+        ],
+    );
+    assert_eq!(
+        replies[0]["result"]["instructions"],
+        "frob: start with `frob_next`; learn with `frob_tutorial`."
+    );
+    let tools = replies[1]["result"]["tools"].as_array().expect("tools");
+    for name in ["frob_next", "frob_tutorial"] {
+        assert!(tools.iter().any(|t| t["name"] == name), "{name}");
+    }
+}
+
 // frob:tests crates/frob/src/ticket/read.rs::Show
 // frob:tests crates/frob/src/ticket/read.rs::List
 // frob:tests crates/frob/src/ticket/read.rs::Doable

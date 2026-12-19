@@ -486,11 +486,17 @@ stdin and stdout and lists one tool per live verb declared
   the requested protocol revision only when it is one of 2025-06-18,
   2025-03-26 or 2024-11-05. A running verb is not preempted, so there is
   no per-call timeout.
-- Token (D29): the per-launch token gate belongs to `grimble serve` (every
-  spelling, including `--cwd DIR serve`), which presents it in
-  `params._meta.token`; the generic stdio `serve` of `frob` and `crunk`
-  has no token, because stdio is a private pipe to the launching client,
-  and D29's Origin and Host checks belong to the future HTTP transport.
+- Token (D29): stdio is a private pipe to the launching client, so no
+  stdio `serve` asks for a token by default: not the generic `serve` of
+  `frob` and `crunk`, and not `grimble serve` (every spelling, including
+  `--cwd DIR serve`), which requires one in `params._meta.token` only when
+  the harness set `GOB_SERVE_TOKEN`. A network transport has no tokenless
+  form (`gob_serve::Server::new`), and D29's Origin and Host checks belong
+  to the future HTTP transport.
+- `initialize` returns `instructions`: `<p>_next` to start and
+  `<p>_tutorial` to learn, named only when the server offers them
+  (`grimble serve` names its `check` tool and the `grimble next` and
+  `grimble tutorial` commands).
 - Server-side work happens only inside a call. Between calls the process
   blocks on stdin, so idle CPU is zero; EOF on stdin exits 0.
 - Tools run in the directory `serve` was started in; point the client
