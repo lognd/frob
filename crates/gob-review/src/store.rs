@@ -47,6 +47,21 @@ pub fn verdict_stands(verdict: &str, read: &dyn Fn(&str) -> Option<String>) -> R
     Ok(())
 }
 
+/// The decision of the stored verdict named by `verdict`, when it is kept, hashes to `verdict` and
+/// parses; `None` otherwise. A `dual` subject reads a stored rejection as a vote against.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[must_use]
+pub fn stored_decision(
+    verdict: &str,
+    read: &dyn Fn(&str) -> Option<String>,
+) -> Option<gob_lock::Decision> {
+    let doc = read(&rel_path(verdict))?;
+    if digest(doc.trim()) != verdict && digest(&doc) != verdict {
+        return None;
+    }
+    gob_lock::Verdict::from_json(&doc).ok().map(|v| v.decision)
+}
+
 /// Whether a row meets tier `review` by an agent: the one liveness check frob-ack (DRIFT006), grimble
 /// (CAP005) and `frob land` (through the check) share.
 ///
@@ -118,6 +133,20 @@ mod tests {
         assert!(meets(None, false, &read));
         assert!(!meets(Some(&d), true, &|_: &str| None));
         assert!(!meets(Some("0000"), true, &read));
+    }
+
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    // frob:tests crates/gob-review/src/store.rs::stored_decision
+    #[test]
+    fn a_stored_decision_is_read_only_from_a_document_that_hashes_to_its_name() {
+        let rejected = DOC.replace("approved", "rejected");
+        let d = digest(&rejected);
+        assert_eq!(
+            stored_decision(&d, &stored(&rejected)),
+            Some(gob_lock::Decision::Rejected)
+        );
+        assert_eq!(stored_decision(&d, &stored(DOC)), None);
+        assert_eq!(stored_decision(&d, &|_: &str| None), None);
     }
 
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9

@@ -64,6 +64,10 @@ pub struct Policy {
     pub reviewer_agents: Vec<String>,
     /// `[review]` as committed at the base ref (the default, no runner, when it cannot be read).
     pub review: gob_review::ReviewConfig,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// `[approval]` as committed at the base ref (`distinct`, floors, models of record) for tier
+    /// `dual`; the strict default when it cannot be read.
+    pub approval: gob_lock::Policy,
     /// Tier downgrades the working tree asked for and that were ignored.
     pub downgrades: Vec<Downgrade>,
     /// The ref the base side was read from; `None` when none resolved (built-in tiers apply).
@@ -126,8 +130,8 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
     let resolved =
         gob_review::read_base(root, &base_name, base_ref.is_some()).map_err(AckError::Config)?;
     let mut base_set: Vec<&'static str> = Vec::new();
-    let (base_cfg, reviewer_agents, review, used) = if let Some(base) = resolved {
-        let (name, blob) = (base.git_ref, base.text.unwrap_or_default());
+    let (base_cfg, reviewer_agents, review, used) = if let Some(base) = &resolved {
+        let (name, blob) = (base.git_ref.clone(), base.text.clone().unwrap_or_default());
         if let Ok(d) = ConfigDocument::parse(&blob, Path::new("frob.toml")) {
             base_set = gob_config::DRIFT_CLASSES
                 .into_iter()
@@ -153,6 +157,10 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
             None,
         )
     };
+    let approval = resolved
+        .and_then(|b| b.text)
+        .map(|t| gob_review::approval_in(&t))
+        .unwrap_or_default();
     let mut tiers = Vec::new();
     let mut downgrades = Vec::new();
     let mut classes = Vec::new();
@@ -187,6 +195,7 @@ pub fn policy(root: &Path, base_ref: Option<&str>) -> Result<Policy, AckError> {
         tiers,
         reviewer_agents,
         review,
+        approval,
         downgrades,
         base_ref: used,
         configured,
@@ -221,34 +230,113 @@ fn strictest(head: &DriftClassPolicy, base: Option<&DriftClassPolicy>) -> DriftC
 ///
 /// `none` and `self` are met by any row. `review` is judged by the one shared check
 /// ([`gob_review::row_meets_review`]): an `agent:NAME` principal that is listed, the subject digest
-/// it reviewed and, with `require_verdict`, a stored approving verdict. `dual` and `human` need an
-/// approver a symbol row cannot record, so no row meets them. `read` reads a repo-relative file.
+/// it reviewed and, with `require_verdict`, a stored approving verdict. `dual` needs that twice, from
+/// two reviewers distinct under the base ref's `[approval]` (see [`dual_row`]). `human` needs an
+/// approver a symbol row cannot record, so no row meets it. `read` reads a repo-relative file.
 ///
 /// # Errors
 ///
 /// What is missing, for a message.
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 pub fn row_meets_tier(
     row: &LockEntry,
     tier: DriftTier,
     reviewer_agents: &[String],
     require_verdict: bool,
+    approval: &gob_lock::Policy,
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<(), String> {
-    match tier {
-        DriftTier::None | DriftTier::SelfAck => Ok(()),
-        DriftTier::Review => gob_review::row_meets_review(
-            row.reviewer.as_deref(),
-            row.reviewed.as_deref(),
-            row.verdict.as_deref(),
+    let one = |who: Option<&str>, reviewed: Option<&str>, verdict: Option<&str>| {
+        gob_review::row_meets_review(
+            who,
+            reviewed,
+            verdict,
             reviewer_agents,
             require_verdict,
             read,
+        )
+    };
+    match tier {
+        DriftTier::None | DriftTier::SelfAck => Ok(()),
+        DriftTier::Review => one(
+            row.reviewer.as_deref(),
+            row.reviewed.as_deref(),
+            row.verdict.as_deref(),
         ),
-        DriftTier::Dual | DriftTier::Human => Err(format!(
-            "tier `{}` needs an approver a lock row cannot record",
-            tier.as_str()
+        DriftTier::Dual => dual_row(
+            &row_votes(row, reviewer_agents, approval, &one, read),
+            approval,
+        ),
+        DriftTier::Human => {
+            Err("tier `human` needs a person's approval, which a lock row cannot record".to_owned())
+        }
+    }
+}
+
+/// The meets-review check of one reviewer mark (principal, reviewed digest, verdict digest).
+type MarkCheck<'a> = dyn Fn(Option<&str>, Option<&str>, Option<&str>) -> Result<(), String> + 'a;
+
+/// The votes the two reviewer marks of `row` cast: a mark that meets `review` approves; a listed
+/// reviewer's mark whose stored verdict rejects or escalates is a vote against.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[must_use]
+pub fn row_votes(
+    row: &LockEntry,
+    reviewer_agents: &[String],
+    approval: &gob_lock::Policy,
+    meets: &MarkCheck<'_>,
+    read: &dyn Fn(&str) -> Option<String>,
+) -> Vec<gob_lock::Vote> {
+    let second = row.second_review.as_ref();
+    let marks = [
+        (
+            row.reviewer.as_deref(),
+            row.reviewed.as_deref(),
+            row.verdict.as_deref(),
+        ),
+        (
+            second.map(|s| s.reviewer.as_str()),
+            second.map(|s| s.reviewed.as_str()),
+            second.map(|s| s.verdict.as_str()),
+        ),
+    ];
+    let mut out = Vec::new();
+    for (who, reviewed, verdict) in marks {
+        let Some(name) = who.and_then(|w| w.strip_prefix(AGENT_PREFIX)) else {
+            continue;
+        };
+        if meets(who, reviewed, verdict).is_ok() {
+            out.push(gob_lock::Vote::reviewer(name, approval, true));
+        } else if reviewer_agents.iter().any(|n| n == name)
+            && verdict
+                .and_then(|v| gob_review::stored_decision(v, read))
+                .is_some_and(|d| d != gob_lock::Decision::Approved)
+        {
+            out.push(gob_lock::Vote::reviewer(name, approval, false));
+        }
+    }
+    out
+}
+
+/// Whether the votes of a row meet tier `dual`.
+///
+/// # Errors
+///
+/// Why not, with what to do next.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+pub fn dual_row(votes: &[gob_lock::Vote], approval: &gob_lock::Policy) -> Result<(), String> {
+    match gob_lock::dual_standing(votes, approval) {
+        gob_lock::DualStanding::Satisfied => Ok(()),
+        gob_lock::DualStanding::UnderTier(why) => Err(format!(
+            "under-tier: {why}; a second listed reviewer with a different model runs `frob ack KEY --review --reviewer NAME --reason \"...\"`"
         )),
+        gob_lock::DualStanding::Escalated => Err(
+            "escalated: the two reviewers disagree (an approval and a rejection), so a person decides; another reviewer cannot outvote a rejection".to_owned(),
+        ),
+        gob_lock::DualStanding::Pending => Err(
+            "tier `dual` needs two listed reviewers with different models (`frob ack KEY --review`, then again with `--reviewer OTHER`)".to_owned(),
+        ),
     }
 }
 
@@ -276,7 +364,8 @@ mod tests {
         let doc = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
         let v = gob_review::verdict_digest(doc);
         let read = |p: &str| (p == gob_review::verdict_path(&v)).then(|| doc.to_owned());
-        let meets = |r: &LockEntry, t, req| row_meets_tier(r, t, &listed, req, &read);
+        let pol = gob_lock::Policy::default();
+        let meets = |r: &LockEntry, t, req| row_meets_tier(r, t, &listed, req, &pol, &read);
         assert!(meets(&row(None, None, None), DriftTier::SelfAck, true).is_ok());
         assert!(meets(&row(None, None, None), DriftTier::Review, true).is_err());
         assert!(

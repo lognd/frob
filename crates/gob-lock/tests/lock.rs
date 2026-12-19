@@ -546,3 +546,28 @@ fn a_lock_with_no_approvals_writes_no_approval_table_and_clearing_them_keeps_the
     assert_eq!(cleared.to_toml().unwrap(), without);
     assert_eq!(cleared.entries, lock.entries);
 }
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[test]
+fn a_second_review_round_trips_and_is_absent_when_unset() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("frob.lock");
+    let mut lock = LockFile::default();
+    let mut e = entry("1");
+    e.reviewer = Some("agent:rev-a".to_owned());
+    e.reviewed = Some("s".to_owned());
+    e.verdict = Some("v1".to_owned());
+    e.second_review = Some(gob_lock::SecondReview {
+        reviewer: "agent:rev-b".to_owned(),
+        reviewed: "s".to_owned(),
+        verdict: "v2".to_owned(),
+    });
+    lock.entries.insert("a.rs::a".to_owned(), e.clone());
+    lock.entries.insert("b.rs::b".to_owned(), entry("2"));
+    lock.save(&path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(text.matches("second_review").count(), 1, "{text}");
+    let back = LockFile::load(&path).unwrap();
+    assert_eq!(back.entries["a.rs::a"], e);
+    assert!(back.entries["b.rs::b"].second_review.is_none());
+}

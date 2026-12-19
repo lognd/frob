@@ -60,7 +60,7 @@ struct ApproveArgs {
     #[arg(
         long,
         value_name = "NAME",
-        help = "The listed reviewer the verdict is from (default: [review] reviewer)"
+        help = "The listed reviewer the verdict is from (default: [review] reviewer); a grant-high item (tier dual) needs a second run by another listed reviewer whose model of record differs"
     )]
     reviewer: Option<String>,
     #[arg(

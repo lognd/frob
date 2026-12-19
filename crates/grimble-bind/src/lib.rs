@@ -281,6 +281,7 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
         reviewer_agents: grant_ack::reviewer_agents(root),
         require_verdict: gob_review::review_at_base(root).require_verdict,
         root: root.to_path_buf(),
+        approval: gob_review::approval_at_base(root),
         removed,
         problem,
     };
@@ -364,6 +365,7 @@ fn grants_state(
         reviewer_agents: grant_ack::reviewer_agents(root),
         require_verdict: gob_review::review_at_base(root).require_verdict,
         root: root.to_path_buf(),
+        approval: gob_review::approval_at_base(root),
         removed: false,
         problem: None,
     });

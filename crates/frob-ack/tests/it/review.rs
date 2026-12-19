@@ -154,7 +154,14 @@ fn a_judged_verdict_meets_review_and_the_same_ack_is_then_a_no_op() {
     assert!(p.review.require_verdict, "the default requires a verdict");
     let read = frob_ack::tier::reader(fx.root());
     let meets = |r: &gob_lock::LockEntry, req| {
-        row_meets_tier(r, DriftTier::Review, &p.reviewer_agents, req, &read)
+        row_meets_tier(
+            r,
+            DriftTier::Review,
+            &p.reviewer_agents,
+            req,
+            &p.approval,
+            &read,
+        )
     };
     assert!(meets(row, true).is_ok());
     // A legacy digest-only row (no verdict) stops meeting `review` once a verdict is required.
@@ -350,4 +357,137 @@ fn a_verdict_file_is_judged_stored_beside_the_lock_and_a_bad_one_writes_nothing(
     assert!(row.reviewed.is_some());
     let stored = std::fs::read_to_string(fx.root().join(gob_review::verdict_path(&v))).unwrap();
     assert_eq!(gob_review::verdict_digest(&stored), v);
+}
+
+// ---- tier `dual` (l9-l12.md slice L9b) ----
+
+/// Three listed reviewers: rev-a and rev-c share model m1, rev-b is m2; the tutorial class is `dual`.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn dual_toml(process_floor: bool) -> String {
+    let mut t = String::from(
+        "[drift.tutorial]\ntier = \"dual\"\n[evidence]\nreviewer_agents = [\"rev-a\", \"rev-b\", \"rev-c\"]\n[approval]\n",
+    );
+    if process_floor {
+        t.push_str("assurance = { dual = \"process\" }\n");
+    }
+    for (n, m) in [("rev-a", "m1"), ("rev-b", "m2"), ("rev-c", "m1")] {
+        t.push_str(&dual_principal(n, m));
+    }
+    t
+}
+
+/// `--reviewer who --verdict FILE` with a verdict of `decision` for the packet as it stands now.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn vote(fx: &Fixture, who: &str, decision: &str) -> Result<frob_ack::AckOutcome, AckError> {
+    let f = verdict_file(fx);
+    let text = std::fs::read_to_string(&f)
+        .unwrap()
+        .replace(
+            "\"decision\":\"approved\"",
+            &format!("\"decision\":\"{decision}\""),
+        )
+        .replace(
+            "\"reasons\":\"read it\"",
+            &format!("\"reasons\":\"read by {who}\""),
+        );
+    std::fs::write(&f, text).unwrap();
+    run_ack(fx, &by(who, &f))
+}
+
+/// Whether the topic's row meets tier `dual` now, and why not.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn meets_dual(fx: &Fixture) -> Result<(), String> {
+    let lock = LockFile::load(&fx.root().join("frob.lock")).unwrap();
+    let p = policy(fx.root(), None).unwrap();
+    row_meets_tier(
+        &lock.entries[TOPIC],
+        DriftTier::Dual,
+        &p.reviewer_agents,
+        p.review.require_verdict,
+        &p.approval,
+        &frob_ack::tier::reader(fx.root()),
+    )
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/frob-ack/src/dual.rs::stack
+// frob:tests crates/frob-ack/src/dual.rs::same_state
+// frob:tests crates/frob-ack/src/tier.rs::row_votes
+// frob:tests crates/frob-ack/src/tier.rs::dual_row
+#[test]
+fn a_second_reviewer_with_another_model_is_recorded_on_top_and_meets_dual() {
+    let fx = fixture(Some(&dual_toml(true)));
+    vote(&fx, "rev-a", "approved").unwrap();
+    let why = meets_dual(&fx).unwrap_err();
+    assert!(why.contains("under-tier"), "{why}");
+    vote(&fx, "rev-b", "approved").unwrap();
+    let lock = LockFile::load(&fx.root().join("frob.lock")).unwrap();
+    let row = &lock.entries[TOPIC];
+    assert_eq!(
+        row.reviewer.as_deref(),
+        Some("agent:rev-a"),
+        "the first stays"
+    );
+    assert_eq!(
+        row.second_review.as_ref().map(|s| s.reviewer.as_str()),
+        Some("agent:rev-b")
+    );
+    assert_eq!(meets_dual(&fx), Ok(()));
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/frob-ack/src/dual.rs::gate
+#[test]
+fn two_sessions_of_one_model_and_one_principal_twice_do_not_meet_dual() {
+    let fx = fixture(Some(&dual_toml(true)));
+    vote(&fx, "rev-a", "approved").unwrap();
+    assert_eq!(
+        code(&vote(&fx, "rev-c", "approved").unwrap_err()),
+        "E-REVIEW-SAME-MODEL"
+    );
+    assert_eq!(
+        code(&vote(&fx, "rev-a", "approved").unwrap_err()),
+        "E-REVIEW-SAME-PRINCIPAL"
+    );
+    assert!(meets_dual(&fx).is_err());
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/frob-ack/src/dual.rs::gate
+#[test]
+fn the_default_key_floor_makes_dual_unreachable_for_reviewers() {
+    let fx = fixture(Some(&dual_toml(false)));
+    assert_eq!(
+        code(&vote(&fx, "rev-a", "approved").unwrap_err()),
+        "E-REVIEW-DUAL-UNREACHABLE"
+    );
+    assert!(!fx.root().join("frob.lock").exists(), "nothing was written");
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/frob-ack/src/dual.rs::disagree
+#[test]
+fn a_rejection_after_a_first_approval_is_a_disagreement_and_approves_nothing() {
+    let fx = fixture(Some(&dual_toml(true)));
+    vote(&fx, "rev-a", "approved").unwrap();
+    let before = std::fs::read_to_string(fx.root().join("frob.lock")).unwrap();
+    assert_eq!(
+        code(&vote(&fx, "rev-b", "rejected").unwrap_err()),
+        "E-REVIEW-DISAGREE"
+    );
+    let after = std::fs::read_to_string(fx.root().join("frob.lock")).unwrap();
+    assert_eq!(before, after, "nothing was written");
+    assert!(meets_dual(&fx).is_err());
+}
+
+/// One `[[approval.principal]]` table naming reviewer `n` with model `m`.
+fn dual_principal(n: &str, m: &str) -> String {
+    [
+        "[[approval.principal]]\nid = \"",
+        n,
+        "\"\nclass = \"reviewer\"\nmodel = \"",
+        m,
+        "\"\n",
+    ]
+    .concat()
 }

@@ -241,6 +241,7 @@ pub(crate) fn drift006(inputs: &Inputs) -> Vec<Raw> {
             tier,
             &policy.reviewer_agents,
             policy.review.require_verdict,
+            &policy.approval,
             &reader(&inputs.root),
         ) else {
             continue;

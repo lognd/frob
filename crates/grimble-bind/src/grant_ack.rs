@@ -73,10 +73,27 @@ pub struct Approval {
     pub reviewed: String,
     /// The digest of the stored verdict document (`frob.reviews/<digest>.json`) that approved this row; empty for a person's row and a legacy digest-only review.
     pub verdict: String,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// The reviewer's model of record when the row was written (from the base ref's
+    /// `[[approval.principal]]`), kept for the audit; `dual` reads the base ref's, never this one. Empty for a person.
+    pub model: String,
 }
 
 /// The attester prefix of a reviewer agent's row (`agent:NAME`).
 pub use gob_lock::AGENT_PREFIX;
+
+/// The fingerprint an approval of these selectors, `until` and profiles covers.
+fn fingerprint_of(selectors: &[String], until: &str, profiles: &[String]) -> String {
+    format!(
+        "selectors={};until={};profile={}",
+        selectors.join("|"),
+        until,
+        profiles.join("|")
+    )
+}
+
+/// What one ledger row votes on: the grant identity and the fingerprint it approved.
+type Ballot = (Identity, String);
 
 impl Approval {
     /// The canonical subject of this grant or exception as an `[[approval]]` subject:
@@ -95,12 +112,7 @@ impl Approval {
     /// The fingerprint the approval covers: the approved selectors, `until` and profiles.
     #[must_use]
     pub fn fingerprint(&self) -> String {
-        format!(
-            "selectors={};until={};profile={}",
-            self.selectors.join("|"),
-            self.until,
-            self.profiles.join("|")
-        )
+        fingerprint_of(&self.selectors, &self.until, &self.profiles)
     }
 
     /// This ledger row read as an `[[approval]]` row (migration, design section 10): a human
@@ -160,6 +172,9 @@ pub struct Ledger {
     pub require_verdict: bool,
     /// The repository root, where a reviewer row's stored verdict is read from.
     pub root: std::path::PathBuf,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// `[approval]` at the base ref: `distinct`, the assurance floors and each reviewer's model of record, for tier `dual`.
+    pub approval: gob_lock::Policy,
     /// The ledger file is gone though git history shows it existed.
     pub removed: bool,
     /// The ledger is unreadable, or required by `[grimble] require_ledger` yet absent: the reason, reported by CAP005.
@@ -224,6 +239,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
             .or_else(|| text("reviewed_digest"))
             .unwrap_or_default(),
         verdict: text("verdict").unwrap_or_default(),
+        model: text("model").unwrap_or_default(),
     })
 }
 
@@ -298,6 +314,9 @@ pub fn render(approvals: &[Approval]) -> String {
             }
             if !a.verdict.is_empty() {
                 t.insert("verdict".into(), a.verdict.clone().into());
+            }
+            if !a.model.is_empty() {
+                t.insert("model".into(), a.model.clone().into());
             }
             toml::Value::Table(t)
         })
@@ -391,6 +410,13 @@ pub struct Pending {
     /// (tier `dual`, which no reviewer agent alone meets until dual review is built).
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     pub class: &'static str,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// For a `grant-high` item, where its `dual` approval stands (under-tier after one reviewer,
+    /// escalated on disagreement); `None` for a `review` item.
+    pub dual: Option<gob_lock::DualStanding>,
+    /// For a `grant-high` item, the votes already recorded on its current ballot (the first of
+    /// the two a `dual` needs, or a rejection); empty for a `review` item.
+    pub votes: Vec<gob_lock::Vote>,
 }
 
 impl Pending {
@@ -398,6 +424,23 @@ impl Pending {
     #[must_use]
     pub fn high(&self) -> bool {
         self.class == "grant-high"
+    }
+
+    /// The identity this item would be approved under.
+    #[must_use]
+    pub fn identity(&self) -> (String, String, String, Vec<String>) {
+        (
+            self.node.clone(),
+            self.rule.clone(),
+            self.atom.clone(),
+            self.args.clone(),
+        )
+    }
+
+    /// The fingerprint an approval of this item records.
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        fingerprint_of(&self.approval_scope, &self.until, &self.profiles)
     }
 }
 
@@ -409,12 +452,36 @@ fn narrows_open_host(atom: &str, approved: &[String]) -> bool {
     atom == "net.connect" && approved.iter().any(|a| a == "*")
 }
 
-/// True when `row` can meet the tier of `class`: a person's (attester) row meets every tier up to
-/// `human`; a reviewer agent's row meets `review` only, so it never approves a `grant-high`
-/// (tier `dual`) item until two-reviewer approval is built (l9-l12.md D6, slice L9b).
-// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
-fn meets_tier(class: &str, row: &Approval) -> bool {
-    class != "grant-high" || row.reviewer_agent().is_none()
+/// The vote `row` casts on its ballot, if any: a listed attester's row approves as a human; a
+/// reviewer agent's row that counts approves; a listed reviewer's row whose stored verdict rejects
+/// or escalates is a vote against (a disagreement under `dual`).
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn vote_of(ledger: &Ledger, row: &Approval) -> Option<gob_lock::Vote> {
+    let Some(name) = row.reviewer_agent() else {
+        return (row.reviewer.is_empty() && ledger.attesters.contains(&row.attester))
+            .then(|| gob_lock::Vote::human(&row.attester));
+    };
+    if counts(ledger, row) {
+        return Some(gob_lock::Vote::reviewer(name, &ledger.approval, true));
+    }
+    let read = |rel: &str| std::fs::read_to_string(ledger.root.join(rel)).ok();
+    let listed = ledger.reviewer_agents.iter().any(|n| n == name) && !row.reviewed.is_empty();
+    let against = some(&row.verdict)
+        .and_then(|v| gob_review::stored_decision(v, &read))
+        .is_some_and(|d| d != gob_lock::Decision::Approved);
+    (listed && against).then(|| gob_lock::Vote::reviewer(name, &ledger.approval, false))
+}
+
+/// The votes of the ledger, by ballot.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn ballots(ledger: &Ledger) -> HashMap<Ballot, Vec<gob_lock::Vote>> {
+    let mut votes: HashMap<Ballot, Vec<gob_lock::Vote>> = HashMap::new();
+    for a in &ledger.approvals {
+        if let Some(v) = vote_of(ledger, a) {
+            votes.entry((a.key(), a.fingerprint())).or_default().push(v);
+        }
+    }
+    votes
 }
 
 fn scope_texts(e: &Entity, g: &Grant) -> Vec<String> {
@@ -471,6 +538,8 @@ struct Approvals<'a> {
     by_node: HashMap<&'a str, Vec<usize>>,
     all: &'a [Approval],
     files: Vec<OnceCell<BTreeSet<String>>>,
+    votes: HashMap<Ballot, Vec<gob_lock::Vote>>,
+    policy: &'a gob_lock::Policy,
 }
 
 /// `s` unless it is empty (a row's unset text field).
@@ -511,7 +580,29 @@ impl<'a> Approvals<'a> {
             by_node,
             all: &ledger.approvals,
             files: ledger.approvals.iter().map(|_| OnceCell::new()).collect(),
+            votes: ballots(ledger),
+            policy: &ledger.approval,
         }
+    }
+
+    /// The votes recorded on `ballot`.
+    fn votes_on(&self, ballot: &Ballot) -> &[gob_lock::Vote] {
+        self.votes.get(ballot).map_or(&[], Vec::as_slice)
+    }
+
+    /// Where the ballot `(identity, fingerprint)` stands under `dual` (`Pending` with no vote).
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    fn standing(&self, ballot: &Ballot) -> gob_lock::DualStanding {
+        gob_lock::dual_standing(self.votes_on(ballot), self.policy)
+    }
+
+    /// True when `row` can meet the tier of `class`: any counting row meets `review`; a
+    /// `grant-high` (tier `dual`) item is met only by a row whose ballot is satisfied (a human, or
+    /// two distinct reviewers at the floor, with no disagreement).
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    fn meets_tier(&self, class: &str, row: &Approval) -> bool {
+        class != "grant-high"
+            || self.standing(&(row.key(), row.fingerprint())) == gob_lock::DualStanding::Satisfied
     }
 
     /// The attested approvals of `node` passing `keep`, as indices into the ledger.
@@ -567,7 +658,7 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
                 a.rule.is_empty()
                     && canonical_atom(&a.atom) == written
                     && (a.args == g.args || narrows_open_host(&written, &a.args))
-                    && meets_tier(class, a)
+                    && approvals.meets_tier(class, a)
             });
             // An approval counts only when it holds for at least the grant's window and profiles.
             let covering: Vec<usize> = candidates
@@ -598,9 +689,16 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
                 profiles: g.profiles.clone(),
                 site: (g.file.clone(), (g.span.start, g.span.end)),
                 class,
+                dual: None,
+                votes: Vec::new(),
             });
         }
         pending_exceptions(e, &approvals, walk, &mut out);
+    }
+    for p in out.iter_mut().filter(|p| p.high()) {
+        let ballot = (p.identity(), p.fingerprint());
+        p.dual = Some(approvals.standing(&ballot));
+        p.votes = approvals.votes_on(&ballot).to_vec();
     }
     tracing::debug!(pending = out.len(), "pending grant approvals computed");
     out
@@ -631,7 +729,7 @@ fn pending_exceptions(
         let until = x.until.clone().unwrap_or_default();
         let class = gob_lock::grant_class(&x.atom, &[], e.trust.as_deref());
         let candidates = approvals.of_node(&e.anchor, |a| {
-            a.rule == x.rule && canonical_atom(&a.atom) == x.atom && meets_tier(class, a)
+            a.rule == x.rule && canonical_atom(&a.atom) == x.atom && approvals.meets_tier(class, a)
         });
         let covering: Vec<usize> = candidates
             .iter()
@@ -667,6 +765,8 @@ fn pending_exceptions(
             profiles: Vec::new(),
             site: (x.file.clone(), (x.span.start, x.span.end)),
             class,
+            dual: None,
+            votes: Vec::new(),
         });
     }
 }
@@ -720,17 +820,19 @@ pub fn approve(
     reason: &str,
     at: &str,
 ) -> Vec<Approval> {
-    approve_with(state, ledger, (attester, ""), ("", ""), reason, at)
+    approve_with(state, ledger, (attester, "", ""), ("", ""), reason, at)
 }
 
-/// [`approve`] by a reviewer agent: `who` is `(attester, reviewer)` and `reviewed` is `(reviewed
-/// subject digest, stored verdict digest)`.
+/// [`approve`] by a reviewer agent: `who` is `(attester, reviewer, model of record)` and
+/// `reviewed` is `(reviewed subject digest, stored verdict digest)`. Another approver's row on the
+/// same ballot of a `grant-high` item is kept: it is the first vote of the two a `dual` needs.
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 pub fn approve_with(
     state: &GrantState,
     ledger: &[Approval],
-    who: (&str, &str),
+    who: (&str, &str, &str),
     reviewed: (&str, &str),
     reason: &str,
     at: &str,
@@ -757,13 +859,22 @@ pub fn approve_with(
                 .keys()
                 .any(|(n, r, atom, _)| n == &a.node && r.is_empty() && atom == "net.connect")
     };
+    let votes: HashSet<Ballot> = pending
+        .iter()
+        .filter(|p| p.high())
+        .map(|p| (p.identity(), p.fingerprint()))
+        .collect();
+    let other_vote = |a: &Approval| {
+        (a.attester != who.0 || a.reviewer != who.1) && votes.contains(&(a.key(), a.fingerprint()))
+    };
     let mut out: Vec<Approval> = ledger
         .iter()
         .filter(|a| live.contains_key(&a.key()) || narrowed(a))
         .filter(|a| {
-            redone
-                .get(&a.key())
-                .is_none_or(|n| live.get(&a.key()) != Some(n))
+            other_vote(a)
+                || redone
+                    .get(&a.key())
+                    .is_none_or(|n| live.get(&a.key()) != Some(n))
         })
         .cloned()
         .collect();
@@ -783,6 +894,7 @@ pub fn approve_with(
             at: at.to_owned(),
             reviewed: reviewed.0.to_owned(),
             verdict: reviewed.1.to_owned(),
+            model: who.2.to_owned(),
         };
         if have.insert(row.clone()) {
             out.push(row);
@@ -810,6 +922,23 @@ pub fn agent_approved(root: &Path, approvals: &[Approval]) -> Vec<String> {
             )
         })
         .collect()
+}
+
+/// What a `grant-high` (tier `dual`) item needs next, from where its approval stands.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn dual_next(standing: &gob_lock::DualStanding) -> String {
+    let human = "a human attester runs `grimble approve grants --reason \"...\"`";
+    match standing {
+        gob_lock::DualStanding::UnderTier(why) => format!(
+            "class grant-high, tier dual, under-tier: {why}; next: a second listed reviewer with a different model runs `grimble approve grants --review --reviewer NAME --reason \"...\"`, or {human}"
+        ),
+        gob_lock::DualStanding::Escalated => format!(
+            "class grant-high, tier dual, escalated: the reviewers disagree (an approval and a rejection), so only a person decides: {human}"
+        ),
+        gob_lock::DualStanding::Pending | gob_lock::DualStanding::Satisfied => format!(
+            "class grant-high, tier dual: {human}, or two listed reviewers with different models each run `grimble approve grants --review --reviewer NAME --reason \"...\"` (see `grimble explain CAP005`)"
+        ),
+    }
 }
 
 /// Count one CAP005 subject per grant and capability exception of every node.
@@ -866,11 +995,10 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
                 format!("cap/{}/exception/{}/{}", p.node, p.rule, p.atom),
             )
         };
-        let who = if p.high() {
-            "class grant-high, tier dual: a human attester must run `grimble approve grants --reason \"...\"` (a single reviewer agent does not meet `dual`, E-ACK-TIER-UNSUPPORTED, until dual review is built)"
-        } else {
-            "class grant, tier review: a human, or an independent reviewer agent, must run `grimble approve grants --reason \"...\"`"
-        };
+        let who = p.dual.as_ref().map_or_else(
+            || "class grant, tier review: a human, or an independent reviewer agent, must run `grimble approve grants --reason \"...\"`".to_owned(),
+            dual_next,
+        );
         out.fire(
             "CAP005",
             Severity::Error,
@@ -903,6 +1031,7 @@ mod tests {
             at: "t".into(),
             reviewed: "subject".into(),
             verdict: verdict.into(),
+            model: String::new(),
         }
     }
 

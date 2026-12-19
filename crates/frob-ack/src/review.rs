@@ -173,6 +173,7 @@ pub fn run_reviews(
         reason,
         files,
         extra_stock: &[],
+        keep_rejected: false,
     };
     let done = gob_review::review_packets(&req, packets).map_err(refused)?;
     gob_review::recheck(packets, &fresh()?).map_err(refused)?;

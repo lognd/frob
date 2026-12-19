@@ -108,8 +108,24 @@ pub struct LockEntry {
     // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
     /// The digest of the stored verdict document (`frob.reviews/<digest>.json`) that approved this row; `None` for a self-ack and for a legacy digest-only review.
     pub verdict: Option<String>,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// The second independent verdict of a class at tier `dual`, recorded on top of the first
+    /// (`reviewer`) when both reviewed the facets this row holds; `None` otherwise.
+    pub second_review: Option<SecondReview>,
     /// Doc sections bound to the symbol, sorted by `target`.
     pub targets: Vec<LockTarget>,
+}
+
+/// The second reviewer's mark on a `[[symbol]]` row (tier `dual`): the same three fields as the first.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecondReview {
+    /// The second reviewer principal (`agent:NAME`).
+    pub reviewer: String,
+    /// The subject digest it reviewed.
+    pub reviewed: String,
+    /// The digest of its stored verdict document (approving, or a rejection: a disagreement).
+    pub verdict: String,
 }
 
 impl LockEntry {
@@ -128,6 +144,7 @@ impl LockEntry {
             reviewer: None,
             reviewed: None,
             verdict: None,
+            second_review: None,
             targets: Vec::new(),
         }
     }
@@ -397,6 +414,8 @@ struct SymbolRow {
     reviewed: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     verdict: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    second_review: Option<SecondReview>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     targets: Vec<LockTarget>,
 }
@@ -502,6 +521,7 @@ impl LockFile {
                 reviewer: r.reviewer,
                 reviewed: r.reviewed,
                 verdict: r.verdict,
+                second_review: r.second_review,
                 targets: r.targets,
             };
             if lock.entries.insert(r.symref.clone(), e).is_some() {
@@ -544,6 +564,7 @@ impl LockFile {
                     reviewer: e.reviewer.clone(),
                     reviewed: e.reviewed.clone(),
                     verdict: e.verdict.clone(),
+                    second_review: e.second_review.clone(),
                     targets: e.targets.clone(),
                 })
                 .collect(),

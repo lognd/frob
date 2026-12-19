@@ -24,6 +24,7 @@
 
 mod ack;
 mod cmd;
+pub mod dual;
 mod error;
 mod eval;
 mod host;

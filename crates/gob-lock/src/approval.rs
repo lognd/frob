@@ -543,6 +543,8 @@ pub enum Standing {
     Pending,
     /// A sticky rejection or escalation stands for this fingerprint and claim.
     Rejected,
+    /// Under `dual`, an approval and a rejection disagree: not approved, a human decides.
+    Escalated,
 }
 
 /// The rows of one subject that are live, with later `revoked` rows applied.
@@ -565,21 +567,16 @@ fn live_rows<'a>(
 }
 
 /// Whether two non-human approvers count as two opinions under `distinct`.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 fn distinct_pair(a: &ApprovalEntry, b: &ApprovalEntry, policy: &Policy) -> bool {
-    if a.approved_by == b.approved_by {
-        return false;
-    }
-    let provider = |m: &str| m.split('/').next().unwrap_or(m).to_owned();
-    match policy.distinct {
-        Distinct::Principal => true,
-        Distinct::Model => matches!((&a.model, &b.model), (Some(x), Some(y)) if x != y),
-        Distinct::Provider => {
-            matches!((&a.model, &b.model), (Some(x), Some(y)) if provider(x) != provider(y))
-        }
-    }
+    a.approved_by != b.approved_by
+        && crate::dual::models_distinct(a.model.as_deref(), b.model.as_deref(), policy.distinct)
 }
 
-/// Judges a subject's whole row set against its tier. `rows` are the rows of one subject.
+/// Judges a subject's whole row set against its tier. `rows` are the rows of one subject. An
+/// approval recorded at a lower tier (`under-tier`) still counts as one of the two a `dual` needs;
+/// under `dual`, a live approval next to a sticky rejection is [`Standing::Escalated`].
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 pub fn standing(rows: &[ApprovalEntry], facts: &Facts, policy: &Policy) -> Standing {
     let required = policy.required_tier(&facts.class);
     if required == Tier::None {
@@ -600,7 +597,11 @@ pub fn standing(rows: &[ApprovalEntry], facts: &Facts, policy: &Policy) -> Stand
             && r.claim == facts.claim
     });
     if sticky && !human_live {
-        return Standing::Rejected;
+        return if required == Tier::Dual && !live.is_empty() {
+            Standing::Escalated
+        } else {
+            Standing::Rejected
+        };
     }
     let satisfied = match required {
         Tier::None | Tier::SelfAck => true,
@@ -1128,6 +1129,41 @@ model = "m1"
             Standing::UnderTier
         );
         assert_eq!(standing(&[person], &fx, &pol), Standing::Satisfied);
+    }
+
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    // frob:tests crates/gob-lock/src/approval.rs::standing
+    #[test]
+    fn an_under_tier_approval_is_one_of_two_and_disagreement_under_dual_escalates() {
+        let pol = policy(vec![
+            human("h", "h@x"),
+            reviewer("a", "m1"),
+            reviewer("b", "m2"),
+        ]);
+        let fx = facts("grant-high", &[]);
+        // recorded when the subject was only `review`: it reads under-tier now
+        let first = row("reviewer:a", Assurance::Key, Some("m1"));
+        assert_eq!(first.tier, Tier::Review);
+        assert_eq!(
+            standing(std::slice::from_ref(&first), &fx, &pol),
+            Standing::UnderTier
+        );
+        let second = row("reviewer:b", Assurance::Key, Some("m2"));
+        assert_eq!(
+            standing(&[first.clone(), second.clone()], &fx, &pol),
+            Standing::Satisfied
+        );
+        let mut no = second;
+        no.decision = ApprovalVerdict::Rejected;
+        assert_eq!(
+            standing(&[first.clone(), no.clone()], &fx, &pol),
+            Standing::Escalated
+        );
+        let person = row("human:h", Assurance::Claimed, None);
+        assert_eq!(
+            standing(&[first, no, person], &fx, &pol),
+            Standing::Satisfied
+        );
     }
 
     // frob:tests crates/gob-lock/src/approval.rs::standing

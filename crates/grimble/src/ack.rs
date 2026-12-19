@@ -174,41 +174,176 @@ fn pending_digest(root: &Path, pending: &[Pending]) -> Result<String, CliError> 
     }
 }
 
-/// Drop the `grant-high` items (tier `dual`) from what a reviewer agent approves: one reviewer
-/// does not meet `dual` until two-reviewer approval is built (l9-l12.md D6, slice L9b), so they
-/// stay pending for a person.
+/// A `[review]`-style refusal as a CLI refusal with its remedy.
+fn review_refusal(r: ReviewRefusal) -> CliError {
+    CliError::from(
+        Refusal::new(
+            r.code,
+            RefusalClass::GuardNeedsAction,
+            format!("{}: {}", r.code, r.message),
+        )
+        .with_remedy(r.remedy),
+    )
+}
+
+/// What a reviewer's vote on a `grant-high` (tier `dual`) item is judged against: the base ref's
+/// `[approval]` policy, its reviewer list and the reviewer about to vote.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[derive(Debug, Clone)]
+pub struct DualGate {
+    /// `[approval]` at the base ref (distinct, floors, models of record).
+    pub policy: gob_lock::Policy,
+    /// `[evidence] reviewer_agents` at the base ref.
+    pub listed: Vec<String>,
+    /// The reviewer about to vote (`--reviewer`, else `[review] reviewer`).
+    pub name: Option<String>,
+}
+
+impl DualGate {
+    /// The gate for `j` in the repository at `root`.
+    #[must_use]
+    pub fn at_base(root: &Path, j: &Judged) -> Self {
+        Self {
+            policy: gob_review::approval_at_base(root),
+            listed: gob_review::reviewers_at_base(root).names,
+            name: j
+                .reviewer
+                .clone()
+                .or_else(|| gob_review::review_at_base(root).reviewer),
+        }
+    }
+
+    /// Why this reviewer may not vote on the `grant-high` item `p` now, or `Ok` when it may.
+    ///
+    /// # Errors
+    ///
+    /// `E-REVIEW-DUAL-UNREACHABLE` (the floor or the reviewer list rules a pair out) and
+    /// `E-REVIEW-ESCALATED` (a reviewer rejected it: only a person decides) drop the item;
+    /// `E-REVIEW-SAME-PRINCIPAL`, `-SAME-MODEL` and `-MODEL-UNKNOWN` (not a second opinion)
+    /// refuse the whole run, in [`Self::second`].
+    fn droppable(&self, p: &Pending) -> Result<(), ReviewRefusal> {
+        gob_lock::dual_reachable(&self.policy, &self.listed)?;
+        if p.dual == Some(gob_lock::DualStanding::Escalated) {
+            return Err(ReviewRefusal::new(
+                "E-REVIEW-ESCALATED",
+                format!(
+                    "{}: {} has a reviewer's rejection on record next to its approval (or alone); under tier `dual` a disagreement goes to a person",
+                    p.node, p.name
+                ),
+                "a human attester runs `grimble approve grants --reason \"...\"`; another reviewer cannot outvote a rejection",
+            ));
+        }
+        Ok(())
+    }
+
+    /// `E-REVIEW-SAME-*` unless this reviewer's vote is a second opinion to the votes `p` holds.
+    fn second(&self, p: &Pending) -> Result<(), ReviewRefusal> {
+        let Some(name) = &self.name else {
+            return Ok(());
+        };
+        let next = gob_lock::Vote::reviewer(name, &self.policy, true);
+        gob_lock::check_second(&p.votes, &next, &self.policy)
+    }
+}
+
+/// Keep in `state.pending` what the reviewer of `gate` may vote on. A `grant-high` item (tier
+/// `dual`) is reviewable when two listed reviewers could ever meet `dual` and no rejection stands on
+/// it; the reviewer must then be a second opinion to any first approval (l9-l12.md slice L9b).
 ///
 /// # Errors
 ///
-/// `E-ACK-TIER-UNSUPPORTED` when everything pending is `grant-high`.
-// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
-fn reviewable(state: &mut grant_ack::GrantState) -> Result<(), CliError> {
-    let high: Vec<String> = state
+/// The first reason when nothing is left, or a not-a-second-opinion refusal.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn reviewable(state: &mut grant_ack::GrantState, gate: &DualGate) -> Result<(), CliError> {
+    let mut dropped: Vec<(usize, ReviewRefusal)> = Vec::new();
+    for (i, p) in state.pending.iter().enumerate().filter(|(_, p)| p.high()) {
+        match gate.droppable(p) {
+            Err(r) => dropped.push((i, r)),
+            Ok(()) => gate.second(p).map_err(review_refusal)?,
+        }
+    }
+    if dropped.len() == state.pending.len()
+        && let Some((_, first)) = dropped.first()
+    {
+        return Err(review_refusal(first.clone()));
+    }
+    for (_, r) in &dropped {
+        tracing::warn!(code = r.code, why = %r.message, "a grant-high item stays pending");
+    }
+    let drop: BTreeSet<usize> = dropped.iter().map(|(i, _)| *i).collect();
+    let mut i = 0;
+    state.pending.retain(|_| {
+        i += 1;
+        !drop.contains(&(i - 1))
+    });
+    Ok(())
+}
+
+/// Record a reviewer's rejection of the pending `grant-high` items as votes against (under tier
+/// `dual` a rejection is sticky: only a person decides now), commit it, and return the refusal that
+/// says so. The `review` items it covered are left as they were: nothing approves them.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn record_rejection(
+    root: &Path,
+    state: &mut grant_ack::GrantState,
+    g: &Granted,
+    why: &str,
+    reason: &str,
+    at: &str,
+) -> CliError {
+    state.pending.retain(Pending::high);
+    let disagree = state
         .pending
         .iter()
-        .filter(|p| p.high())
-        .map(|p| format!("{}: {}", p.node, p.name))
-        .collect();
-    if !high.is_empty() && high.len() == state.pending.len() {
-        return Err(Refusal::new(
-            "E-ACK-TIER-UNSUPPORTED",
-            RefusalClass::GuardNeedsAction,
-            format!(
-                "E-ACK-TIER-UNSUPPORTED: {} is class `grant-high` at tier `dual`, which one reviewer agent cannot meet until dual review is built",
-                high.join("; ")
-            ),
-        )
-        .with_remedy("a person who is an [evidence] attester runs `grimble approve grants --reason \"...\"`; otherwise it stays unresolved")
-        .into());
-    }
-    if !high.is_empty() {
-        tracing::warn!(
-            ?high,
-            "grant-high items stay pending: a reviewer agent does not meet tier dual"
-        );
-    }
-    state.pending.retain(|p| !p.high());
-    Ok(())
+        .any(|p| p.votes.iter().any(|v| v.approves));
+    let existing = match grant_ack::load(root) {
+        Ok(rows) => rows.unwrap_or_default(),
+        Err(e) => return CliError::Usage(e.to_string()),
+    };
+    let next = grant_ack::approve_with(
+        state,
+        &existing,
+        ("", &g.who, &g.model),
+        (&g.reviewed, &g.verdict),
+        reason,
+        at,
+    );
+    let message = format!(
+        "review: {} rejected {} grant-high items (verdict {})\n\n{why}",
+        g.who,
+        state.pending.len(),
+        g.verdict
+    );
+    let bytes = grant_ack::render(&next).into_bytes();
+    let commit = match write_lock(
+        root,
+        grant_ack::LEDGER_FILE,
+        bytes,
+        &verdict_files(Some(g)),
+        &message,
+    ) {
+        Ok((c, _)) => c.unwrap_or_else(|| "(not a repository)".to_owned()),
+        Err(e) => return e,
+    };
+    let code = if disagree {
+        "E-REVIEW-DISAGREE"
+    } else {
+        "E-REVIEW-REJECTED"
+    };
+    review_refusal(ReviewRefusal::new(
+        code,
+        format!(
+            "{} did not approve ({why}); under tier `dual` the rejection is recorded on {} grant-high items in {commit}{}, and nothing was approved",
+            g.who,
+            state.pending.len(),
+            if disagree {
+                " next to an earlier approval: the reviewers disagree"
+            } else {
+                ""
+            }
+        ),
+        "fix what the reviewer found (a changed grant is a new subject), or a human attester runs `grimble approve grants --reason \"...\"`",
+    ))
 }
 
 /// The commit message of a grants ack.
@@ -233,6 +368,32 @@ fn verdict_files(granted: Option<&Granted>) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
+/// The listed attester running this command (the git user at a terminal).
+fn person_at(root: &Path, presence: &Presence) -> Result<String, CliError> {
+    let identity = Repo::discover(root)
+        .ok()
+        .and_then(|r| r.config_user())
+        .map(|(_, email)| email);
+    authorize(presence, identity.as_deref(), &grant_ack::attesters(root))
+}
+
+/// What the new rows carry: `(attester, reviewer, model)` and `(reviewed, verdict)`. A person's row
+/// names the attester; a reviewer's row names `agent:NAME` as its `reviewer` and the model of record
+/// the base ref gives it.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+fn row_marks<'a>(
+    granted: Option<&'a Granted>,
+    who: &'a str,
+) -> ((&'a str, &'a str, &'a str), (&'a str, &'a str)) {
+    match granted {
+        Some(g) => (
+            ("", who, g.model.as_str()),
+            (g.reviewed.as_str(), g.verdict.as_str()),
+        ),
+        None => ((who, "", ""), ("", "")),
+    }
+}
+
 // frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 // frob:ticket 01MA0G55T476Y9B63SQ63D9BSC
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
@@ -254,22 +415,15 @@ pub fn ack_grants(
     at: &str,
     dry_run: bool,
 ) -> Result<AckData, CliError> {
-    let identity = Repo::discover(root)
-        .ok()
-        .and_then(|r| r.config_user())
-        .map(|(_, email)| email);
     let person = if dry_run || judged.is_some() {
         None
     } else {
-        Some(authorize(
-            presence,
-            identity.as_deref(),
-            &grant_ack::attesters(root),
-        )?)
+        Some(person_at(root, presence)?)
     };
     let mut binding = bind_root(root)?;
-    if judged.is_some() && !dry_run {
-        reviewable(&mut binding.grants)?;
+    let gate = judged.map(|j| DualGate::at_base(root, j));
+    if let Some(g) = gate.as_ref().filter(|_| !dry_run) {
+        reviewable(&mut binding.grants, g)?;
     }
     let pending = &binding.grants.pending;
     let digest = pending_digest(root, pending)?;
@@ -284,13 +438,26 @@ pub fn ack_grants(
             )));
         }
         (None, Some(j)) => {
+            let gate = gate
+                .as_ref()
+                .ok_or_else(|| CliError::internal("no dual gate"))?;
             let fresh = || {
                 let mut b = bind_root(root)?;
-                reviewable(&mut b.grants)?;
+                reviewable(&mut b.grants, gate)?;
                 let d = pending_digest(root, &b.grants.pending)?;
                 Ok((b.grants.pending, d))
             };
             let g = judge_grants(root, j, reason, pending, &digest, &fresh)?;
+            if let Some(why) = &g.rejected {
+                return Err(record_rejection(
+                    root,
+                    &mut binding.grants,
+                    &g,
+                    why,
+                    reason,
+                    at,
+                ));
+            }
             let who = g.who.clone();
             granted = Some(g);
             who
@@ -301,16 +468,7 @@ pub fn ack_grants(
         .as_ref()
         .map(|g| g.who.trim_start_matches(gob_lock::AGENT_PREFIX).to_owned())
         .filter(|_| !dry_run);
-    let (reviewed, verdict) = match &granted {
-        Some(g) => (g.reviewed.as_str(), g.verdict.as_str()),
-        None => ("", ""),
-    };
-    // A person's row names the attester; a reviewer's row names `agent:NAME` as its `reviewer`.
-    let who_row = if granted.is_some() {
-        ("", who.as_str())
-    } else {
-        (who.as_str(), "")
-    };
+    let (who_row, (reviewed, verdict)) = row_marks(granted.as_ref(), &who);
     let existing = grant_ack::load(root)
         .map_err(|e| CliError::Usage(e.to_string()))?
         .unwrap_or_default();
@@ -536,6 +694,12 @@ pub struct Granted {
     pub verdict: String,
     /// The verdict documents to commit, by digest.
     pub docs: BTreeMap<String, String>,
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    /// The reviewer's model of record at the base ref (empty when it has none).
+    pub model: String,
+    /// Why the verdict did not approve, when it rejected or escalated a `grant-high` item; the
+    /// marks then name the rejecting verdict, recorded as a vote against.
+    pub rejected: Option<String>,
 }
 
 const KEY: &str = "grants";
@@ -576,16 +740,7 @@ pub fn judge_grants(
     digest: &str,
     fresh: &dyn Fn() -> Result<(Vec<Pending>, String), CliError>,
 ) -> Result<Granted, CliError> {
-    let refuse = |r: ReviewRefusal| {
-        CliError::from(
-            Refusal::new(
-                r.code,
-                RefusalClass::GuardNeedsAction,
-                format!("{}: {}", r.code, r.message),
-            )
-            .with_remedy(r.remedy),
-        )
-    };
+    let refuse = review_refusal;
     let cfg = gob_review::review_at_base(root);
     let reviewers = gob_review::reviewers_at_base(root);
     let files: BTreeSet<String> = pending.iter().map(|p| p.site.0.clone()).collect();
@@ -601,6 +756,7 @@ pub fn judge_grants(
         reason: Some(reason),
         files: &files,
         extra_stock: &["grant", "grants"],
+        keep_rejected: pending.iter().any(Pending::high),
     };
     let done = gob_review::review_packets(&req, &packets).map_err(refuse)?;
     let (now_pending, now_digest) = fresh()?;
@@ -609,12 +765,23 @@ pub fn judge_grants(
         grant_packet(&now_pending, &now_digest, reason).subject_digest(),
     )]);
     gob_review::recheck(&packets, &now).map_err(refuse)?;
-    let (reviewed, verdict) = done.marks.get(KEY).cloned().unwrap_or_default();
+    let rejected = done.rejected.get(KEY).cloned();
+    let ((reviewed, verdict), why) = match rejected {
+        Some((marks, why)) => (marks, Some(why)),
+        None => (done.marks.get(KEY).cloned().unwrap_or_default(), None),
+    };
+    let model = req
+        .name
+        .as_deref()
+        .and_then(|n| gob_lock::model_of(&gob_review::approval_at_base(root), n))
+        .unwrap_or_default();
     Ok(Granted {
         who: done.principal,
         reviewed,
         verdict,
         docs: done.docs,
+        model,
+        rejected: why,
     })
 }
 

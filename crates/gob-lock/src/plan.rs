@@ -123,6 +123,7 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
             .map(|m| m.0.clone())
             .or_else(|| opts.reviewer.as_ref().and(opts.reviewed.clone())),
         verdict: mark.map(|m| m.1.clone()),
+        second_review: None,
         targets,
     }
 }

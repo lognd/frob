@@ -209,6 +209,7 @@ fn the_ledger_round_trips() {
         reviewer: String::new(),
         reviewed: String::new(),
         verdict: String::new(),
+        model: String::new(),
     }];
     write(
         dir.path(),
@@ -500,6 +501,7 @@ fn a_grant_row_reads_as_a_human_tier_approval_row() {
         reviewer: String::new(),
         reviewed: String::new(),
         verdict: String::new(),
+        model: String::new(),
     };
     let row = a.to_approval_entry();
     assert_eq!(row.subject, "grant:node/a::process.spawn(x,y)");

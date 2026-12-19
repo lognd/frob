@@ -133,6 +133,51 @@ fn refusal(code: &'static str, message: String, remedy: &str) -> ReviewRefusal {
     ReviewRefusal::new(code, message, remedy)
 }
 
+/// Judge one verdict document against `packet`: the judged document with `None` when it approves,
+/// or with the reason when it rejects or escalates. `read` reads the exported checkout.
+///
+/// # Errors
+///
+/// `E-REVIEW-VERDICT-VOID` (not one whole verdict, or `judge` voided it).
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+pub fn judge_verdict(
+    packet: &Packet,
+    document: &str,
+    read: &dyn Fn(&str) -> Option<String>,
+) -> Result<(Approved, Option<String>), ReviewRefusal> {
+    let document = document.trim();
+    let verdict = Verdict::from_json(document).map_err(|e| {
+        refusal(
+            "E-REVIEW-VERDICT-VOID",
+            format!("the reply is not exactly one verdict document: {e}"),
+            "have the reviewer print one JSON verdict and nothing else",
+        )
+    })?;
+    let kept = Approved {
+        document: document.to_owned(),
+        verdict: store::digest(document),
+        reviewed: packet.subject_digest(),
+    };
+    match judge(packet, &verdict, read) {
+        Judged::Approved => Ok((kept, None)),
+        Judged::Void(v) => Err(refusal(
+            "E-REVIEW-VERDICT-VOID",
+            format!("the verdict counts for nothing ({v:?}); nothing was written"),
+            "answer every question with a true cite and every probe",
+        )),
+        Judged::Rejected(why) | Judged::Escalate(why) => Ok((kept, Some(why))),
+    }
+}
+
+/// The refusal of a review that did not approve.
+fn rejected(why: &str) -> ReviewRefusal {
+    refusal(
+        "E-REVIEW-REJECTED",
+        format!("the review did not approve: {why}; nothing was written"),
+        "fix what the reviewer found, or take it to a human",
+    )
+}
+
 /// Judge one verdict document against `packet`; `read` reads the exported checkout.
 ///
 /// # Errors
@@ -144,31 +189,21 @@ pub fn judge_document(
     document: &str,
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Approved, ReviewRefusal> {
-    let document = document.trim();
-    let verdict = Verdict::from_json(document).map_err(|e| {
-        refusal(
-            "E-REVIEW-VERDICT-VOID",
-            format!("the reply is not exactly one verdict document: {e}"),
-            "have the reviewer print one JSON verdict and nothing else",
-        )
-    })?;
-    match judge(packet, &verdict, read) {
-        Judged::Approved => Ok(Approved {
-            document: document.to_owned(),
-            verdict: store::digest(document),
-            reviewed: packet.subject_digest(),
-        }),
-        Judged::Void(v) => Err(refusal(
-            "E-REVIEW-VERDICT-VOID",
-            format!("the verdict counts for nothing ({v:?}); nothing was written"),
-            "answer every question with a true cite and every probe",
-        )),
-        Judged::Rejected(why) | Judged::Escalate(why) => Err(refusal(
-            "E-REVIEW-REJECTED",
-            format!("the review did not approve: {why}; nothing was written"),
-            "fix what the reviewer found, or take it to a human",
-        )),
+    match judge_verdict(packet, document, read)? {
+        (a, None) => Ok(a),
+        (_, Some(why)) => Err(rejected(&why)),
     }
+}
+
+/// The verdict text `reviewer` gives for `packet`.
+fn runner_text(packet: &Packet, reviewer: &dyn TryReviewer) -> Result<String, ReviewRefusal> {
+    reviewer.try_review(&packet.render()).map_err(|why| {
+        refusal(
+            "E-REVIEW-RUNNER-FAILED",
+            format!("the review runner failed: {why}; nothing was written"),
+            "run the configured [review] runner by hand and fix it",
+        )
+    })
 }
 
 /// Show `packet` to `reviewer` and judge the one verdict it returns.
@@ -182,14 +217,7 @@ pub fn run_review(
     reviewer: &dyn TryReviewer,
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Approved, ReviewRefusal> {
-    let text = reviewer.try_review(&packet.render()).map_err(|why| {
-        refusal(
-            "E-REVIEW-RUNNER-FAILED",
-            format!("the review runner failed: {why}; nothing was written"),
-            "run the configured [review] runner by hand and fix it",
-        )
-    })?;
-    judge_document(packet, &text, read)
+    judge_document(packet, &runner_text(packet, reviewer)?, read)
 }
 
 /// Who asks for which packets to be reviewed, and by whom.
@@ -215,6 +243,9 @@ pub struct Request<'a> {
     pub files: &'a BTreeSet<String>,
     /// Words that carry no review in this product, besides the stock ones.
     pub extra_stock: &'a [&'a str],
+    /// Keep a judged rejection or escalation in [`Reviewed::rejected`] instead of refusing, so a
+    /// `dual` subject can record the disagreement (a void verdict still refuses).
+    pub keep_rejected: bool,
 }
 
 /// What an approving review leaves for the rows and the commit.
@@ -226,6 +257,9 @@ pub struct Reviewed {
     pub marks: BTreeMap<String, (String, String)>,
     /// The verdict documents to store, by digest.
     pub docs: BTreeMap<String, String>,
+    /// Per packet key, with `keep_rejected`: the marks of a judged verdict that did not approve,
+    /// and why (its document is in `docs` too).
+    pub rejected: BTreeMap<String, ((String, String), String)>,
 }
 
 /// The one review path: authorize the reviewer, get a verdict per packet (runner or file), judge it.
@@ -275,11 +309,6 @@ pub fn review_packets(
         principal,
         ..Reviewed::default()
     };
-    let mut approve = |key: &str, a: Approved| {
-        out.marks
-            .insert(key.to_owned(), (a.reviewed, a.verdict.clone()));
-        out.docs.insert(a.verdict, a.document);
-    };
     if let Some(file) = req.verdict_file {
         let [(key, packet)] = packets.iter().collect::<Vec<_>>()[..] else {
             return Err(refusal(
@@ -291,20 +320,8 @@ pub fn review_packets(
                 "ack one subject at a time with --verdict, or use --review",
             ));
         };
-        let unreadable = |why: String| {
-            refusal(
-                "E-REVIEW-VERDICT-VOID",
-                format!(
-                    "cannot read the verdict file {}: {why}",
-                    gob_path::Shown::of(file).as_str()
-                ),
-                "pass the reviewer's verdict document",
-            )
-        };
-        let text = gob_fs::read_regular_capped(file, MAX_VERDICT_BYTES)
-            .map_err(|e| unreadable(e.to_string()))?
-            .ok_or_else(|| unreadable("no such file".to_owned()))?;
-        approve(key, judge_document(packet, &text, &read)?);
+        let text = verdict_file_text(file)?;
+        keep(&mut out, key, judge_verdict(packet, &text, &read)?, req)?;
     } else {
         let runner = CommandReviewer {
             argv: cfg.runner.clone(),
@@ -313,10 +330,52 @@ pub fn review_packets(
             checkout: checkout.path(),
         };
         for (key, packet) in packets {
-            approve(key, run_review(packet, &runner, &read)?);
+            let text = runner_text(packet, &runner)?;
+            keep(&mut out, key, judge_verdict(packet, &text, &read)?, req)?;
         }
     }
     Ok(out)
+}
+
+/// Record one judged verdict in `out`: an approval in `marks`, a rejection in `rejected` when the
+/// request keeps them; otherwise a rejection refuses.
+fn keep(
+    out: &mut Reviewed,
+    key: &str,
+    judged: (Approved, Option<String>),
+    req: &Request<'_>,
+) -> Result<(), ReviewRefusal> {
+    let (a, why) = judged;
+    match why {
+        None => {
+            out.marks
+                .insert(key.to_owned(), (a.reviewed, a.verdict.clone()));
+        }
+        Some(why) if req.keep_rejected => {
+            out.rejected
+                .insert(key.to_owned(), ((a.reviewed, a.verdict.clone()), why));
+        }
+        Some(why) => return Err(rejected(&why)),
+    }
+    out.docs.insert(a.verdict, a.document);
+    Ok(())
+}
+
+/// The text of a `--verdict` file, capped.
+fn verdict_file_text(file: &Path) -> Result<String, ReviewRefusal> {
+    let unreadable = |why: String| {
+        refusal(
+            "E-REVIEW-VERDICT-VOID",
+            format!(
+                "cannot read the verdict file {}: {why}",
+                gob_path::Shown::of(file).as_str()
+            ),
+            "pass the reviewer's verdict document",
+        )
+    };
+    gob_fs::read_regular_capped(file, MAX_VERDICT_BYTES)
+        .map_err(|e| unreadable(e.to_string()))?
+        .ok_or_else(|| unreadable("no such file".to_owned()))
 }
 
 /// `E-REVIEW-STALE` unless every packet's subject digest still equals `now` (recomputed after the verdict).

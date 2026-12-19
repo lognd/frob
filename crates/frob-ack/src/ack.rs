@@ -13,7 +13,7 @@ use gob_symbols::{SymbolRecord, Symref};
 use crate::error::AckError;
 use crate::inputs::{DocDirective, Inputs, PRODUCT, section_digest};
 use crate::pins::is_topic_path;
-use crate::{review, tier};
+use crate::{dual, review, tier};
 
 /// What [`ack`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -194,18 +194,15 @@ fn reviewer_for(
 ) -> Result<Option<String>, AckError> {
     if opts.enforce && !work.is_empty() {
         let strict = |k: &String| policy.tier(tier::class_of(k));
-        if let Some(k) = work
-            .iter()
-            .find(|k| matches!(strict(k), DriftTier::Dual | DriftTier::Human))
-        {
+        // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+        if let Some(k) = work.iter().find(|k| strict(k) == DriftTier::Human) {
             return Err(tier_refusal(
                 "E-ACK-TIER-UNSUPPORTED",
                 format!(
-                    "`{k}` is class `{}` at tier `{}`, which `frob ack` cannot satisfy: a lock row records one approver and no human attestation",
+                    "`{k}` is class `{}` at tier `human`, which `frob ack` cannot satisfy: a lock row records reviewer verdicts and no human attestation",
                     tier::class_of(k),
-                    strict(k).as_str()
                 ),
-                "approve it through the approvals ledger (`frob approve`), or ask the owner to set the tier to `review` on the base branch",
+                "approve it through the approvals ledger (`frob approve`), or ask the owner to set the tier to `dual` or `review` on the base branch",
             ));
         }
         if !opts.judged()
@@ -214,8 +211,9 @@ fn reviewer_for(
             return Err(tier_refusal(
                 "E-ACK-TIER",
                 format!(
-                    "`{k}` is class `{}` at tier `review`: a self-ack does not meet it, and a reviewer agent must approve{}",
+                    "`{k}` is class `{}` at tier `{}`: a self-ack does not meet it, and a reviewer agent must approve{}",
                     tier::class_of(k),
+                    strict(k).as_str(),
                     if policy.downgrades.is_empty() {
                         ""
                     } else {
@@ -251,6 +249,36 @@ fn subject_digests(
         }
     }
     Ok(out)
+}
+
+/// The rows an ack must write: what the plain plan changes, and selected rows whose recorded
+/// approval does not meet their class tier (a self-ack under `review`, a forged reviewer, the one
+/// reviewer of a `dual` row).
+fn rows_to_write(
+    root: &Path,
+    policy: &tier::Policy,
+    plain: &Plan,
+    keys: &[String],
+    lock: &LockFile,
+) -> BTreeSet<String> {
+    let mut work: BTreeSet<String> = plain.acked.iter().cloned().collect();
+    for k in keys {
+        let tier = policy.tier(tier::class_of(k));
+        if let Some(row) = lock.entries.get(k)
+            && tier::row_meets_tier(
+                row,
+                tier,
+                &policy.reviewer_agents,
+                policy.review.require_verdict,
+                &policy.approval,
+                &tier::reader(root),
+            )
+            .is_err()
+        {
+            work.insert(k.clone());
+        }
+    }
+    work
 }
 
 /// Works out the new lock for an ack without writing anything or checking reviewers.
@@ -329,24 +357,7 @@ pub fn plan_ack_with(
         .iter()
         .map(tier::Downgrade::describe)
         .collect();
-    // The rows this ack must write: what the plain plan changes, and selected rows whose recorded
-    // approval does not meet their class tier (a self-ack under `review`, a forged reviewer).
-    let mut work: BTreeSet<String> = plain.acked.iter().cloned().collect();
-    for k in &keys {
-        let tier = policy.tier(tier::class_of(k));
-        if let Some(row) = inputs.lock.entries.get(k)
-            && tier::row_meets_tier(
-                row,
-                tier,
-                &policy.reviewer_agents,
-                policy.review.require_verdict,
-                &tier::reader(root),
-            )
-            .is_err()
-        {
-            work.insert(k.clone());
-        }
-    }
+    let work = rows_to_write(root, &policy, &plain, &keys, &inputs.lock);
     let mut packets = BTreeMap::new();
     for k in &work {
         if let Some(cur) = current.symbols.get(k) {
@@ -360,11 +371,13 @@ pub fn plan_ack_with(
     let digest = (!packets.is_empty()).then(|| review::selection_digest(&packets));
     let packet = (!packets.is_empty()).then(|| review::render_all(&packets));
     let mut reviewer = reviewer_for(&policy, opts, &work)?;
+    let seconds = dual::gate(&policy, opts, &work, &inputs.lock, &current.symbols, root)?;
     let mut verdicts = BTreeMap::new();
     if opts.judged() && opts.enforce && !packets.is_empty() {
         let files = review::files_under_review(&work, &current.symbols);
         let fresh = || subject_digests(root, &work, reason);
-        let done = review::run_reviews(root, &policy, opts, &packets, &files, reason, &fresh)?;
+        let done = review::run_reviews(root, &policy, opts, &packets, &files, reason, &fresh)
+            .map_err(|e| dual::disagree(e, &seconds))?;
         reviewer = Some(done.principal);
         options.marks = done.marks;
         verdicts = done.docs;
@@ -372,7 +385,9 @@ pub fn plan_ack_with(
     let planned = if let (Some(r), Some(d)) = (reviewer.clone(), digest.clone()) {
         options.reviewer = Some(r);
         options.reviewed = Some(d);
-        gob_lock::plan(&inputs.lock, &current, &keys, &options)?
+        let mut p = gob_lock::plan(&inputs.lock, &current, &keys, &options)?;
+        dual::stack(&mut p, &inputs.lock, &seconds);
+        p
     } else {
         plain
     };

@@ -75,6 +75,7 @@ fn judged(
         reason: Some(reason),
         files: &files,
         extra_stock: &["flow", "flows"],
+        keep_rejected: false,
     };
     let done = gob_review::review_packets(&req, &shown).map_err(refuse)?;
     let now: BTreeMap<String, String> = packets(&bind_root(root)?.flows)

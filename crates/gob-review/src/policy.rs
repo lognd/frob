@@ -197,3 +197,56 @@ pub fn review_at_base(root: &Path) -> ReviewConfig {
         _ => ReviewConfig::default(),
     }
 }
+
+/// `[approval]` of a `frob.toml` text as a [`gob_lock::Policy`] (tiers, `distinct`, assurance
+/// floors and principals with their models of record). Absent: the default policy. Malformed: the
+/// default too, which is the strict one (`dual` needs `key`), so a broken table can never lower a floor.
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[must_use]
+pub fn approval_in(text: &str) -> gob_lock::Policy {
+    let Some(table) = text
+        .parse::<toml::Table>()
+        .ok()
+        .and_then(|t| t.get("approval").and_then(toml::Value::as_table).cloned())
+    else {
+        return gob_lock::Policy::default();
+    };
+    gob_lock::Policy::from_table(&table).unwrap_or_else(|e| {
+        tracing::warn!(%e, "base ref [approval] is malformed; the default policy applies");
+        gob_lock::Policy::default()
+    })
+}
+
+/// `[approval]` at the base ref of the repository at `root` (the default policy when no base resolves).
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+#[must_use]
+pub fn approval_at_base(root: &Path) -> gob_lock::Policy {
+    match read_base(root, &base_name(root, None), false) {
+        Ok(Some(base)) => base.text.as_deref().map(approval_in).unwrap_or_default(),
+        _ => gob_lock::Policy::default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+    // frob:tests crates/gob-review/src/policy.rs::approval_in
+    #[test]
+    fn the_approval_table_gives_models_of_record_and_a_broken_one_stays_strict() {
+        let text = "[approval]\ndistinct = \"model\"\nassurance = { dual = \"process\" }\n[[approval.principal]]\nid = \"rev-a\"\nclass = \"reviewer\"\nmodel = \"m1\"\n";
+        let p = approval_in(text);
+        assert_eq!(gob_lock::model_of(&p, "rev-a").as_deref(), Some("m1"));
+        assert_eq!(
+            p.floor_for(gob_lock::PrincipalClass::Reviewer, gob_lock::Tier::Dual),
+            gob_lock::Assurance::Process
+        );
+        let broken = approval_in("[approval]\nassurance = { dual = \"loose\" }\n");
+        assert_eq!(
+            broken.floor_for(gob_lock::PrincipalClass::Reviewer, gob_lock::Tier::Dual),
+            gob_lock::Assurance::Key
+        );
+        assert_eq!(approval_in(""), gob_lock::Policy::default());
+    }
+}

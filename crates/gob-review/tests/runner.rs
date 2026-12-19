@@ -9,8 +9,9 @@ use std::time::Duration;
 
 use gob_lock::{Packet, Probe, ScriptedReviewer};
 use gob_review::{
-    CommandReviewer, Request, ReviewConfig, TryReviewer, export_head, judge_document, recheck,
-    review_at_base, review_in, review_packets, run_review, verdict_digest, verdict_path,
+    CommandReviewer, Request, ReviewConfig, TryReviewer, approval_at_base, export_head,
+    judge_document, judge_verdict, recheck, review_at_base, review_in, review_packets, run_review,
+    verdict_digest, verdict_path,
 };
 
 fn git(dir: &Path, args: &[&str]) {
@@ -261,6 +262,7 @@ fn request<'a>(
         reason: Some("checked the rename against every caller"),
         files,
         extra_stock: &[],
+        keep_rejected: false,
     }
 }
 
@@ -344,4 +346,42 @@ fn the_runner_comes_from_the_base_ref_and_a_branch_edit_is_ignored() {
         ReviewConfig::default()
     );
     assert_eq!(review_in("nonsense ["), ReviewConfig::default());
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/gob-review/src/runner.rs::judge_verdict
+#[test]
+fn a_judged_rejection_is_kept_with_its_document_and_a_void_verdict_still_refuses() {
+    let p = packet();
+    let (kept, why) = judge_verdict(&p, &verdict(&p.digest(), "rejected"), &read_a).unwrap();
+    assert!(why.is_some(), "a rejection says why");
+    assert_eq!(kept.verdict, verdict_digest(&kept.document));
+    assert_eq!(kept.reviewed, p.subject_digest());
+    let (_, why) = judge_verdict(&p, &verdict(&p.digest(), "approved"), &read_a).unwrap();
+    assert!(why.is_none());
+    let void = judge_verdict(&p, &verdict("other", "rejected"), &read_a).unwrap_err();
+    assert_eq!(void.code, "E-REVIEW-VERDICT-VOID");
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/gob-review/src/policy.rs::approval_at_base
+#[test]
+fn the_dual_floor_and_models_come_from_the_base_ref_and_a_branch_edit_is_ignored() {
+    let base = "[approval]\nassurance = { dual = \"process\" }\n[[approval.principal]]\nid = \"rev-a\"\nclass = \"reviewer\"\nmodel = \"m1\"\n";
+    let repo = repo(base);
+    let d = repo.path();
+    let at_base = approval_at_base(d);
+    assert_eq!(gob_lock::model_of(&at_base, "rev-a").as_deref(), Some("m1"));
+    git(d, &["checkout", "-q", "-b", "feature"]);
+    std::fs::write(
+        d.join("frob.toml"),
+        "[approval]\n[[approval.principal]]\nid = \"rev-a\"\nclass = \"reviewer\"\nmodel = \"m9\"\n",
+    )
+    .unwrap();
+    git(d, &["commit", "-qam", "branch edit"]);
+    assert_eq!(
+        approval_at_base(d),
+        at_base,
+        "the branch's own [approval] is not read"
+    );
 }

@@ -15,14 +15,14 @@ mod store;
 pub use authors::authors_of;
 pub use export::{Checkout, export_head};
 pub use policy::{
-    BaseFile, ReviewConfig, Reviewers, base_name, check_base_in, read_base, review_at_base,
-    review_in, reviewers_at_base, reviewers_in,
+    BaseFile, ReviewConfig, Reviewers, approval_at_base, approval_in, base_name, check_base_in,
+    read_base, review_at_base, review_in, reviewers_at_base, reviewers_in,
 };
 pub use runner::{
-    Approved, CommandReviewer, Request, Reviewed, TryReviewer, judge_document, recheck,
-    review_packets, run_review,
+    Approved, CommandReviewer, Request, Reviewed, TryReviewer, judge_document, judge_verdict,
+    recheck, review_packets, run_review,
 };
 pub use store::{
     DIR as VERDICT_DIR, digest as verdict_digest, rel_path as verdict_path, row_meets_review,
-    verdict_stands,
+    stored_decision, verdict_stands,
 };

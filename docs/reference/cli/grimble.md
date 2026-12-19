@@ -61,7 +61,7 @@ Flags a verb declares itself:
 | `approve` | `--dry-run` | Report what would change without changing it |
 | `approve` | `--reason <TEXT>` | Why the grants are approved (required) |
 | `approve` | `--review` | Have the [review] runner of the base ref's frob.toml review the grants; a row is written only on an approving verdict |
-| `approve` | `--reviewer <NAME>` | The listed reviewer the verdict is from (default: [review] reviewer) |
+| `approve` | `--reviewer <NAME>` | The listed reviewer the verdict is from (default: [review] reviewer); a grant-high item (tier dual) needs a second run by another listed reviewer whose model of record differs |
 | `approve` | `--verdict <FILE>` | A verdict document from an external reviewer, judged like the runner's |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket handle that owns paying it down |

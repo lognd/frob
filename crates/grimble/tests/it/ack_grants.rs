@@ -604,20 +604,165 @@ fn grimble_refuses_the_shared_review_cases_with_the_codes_frob_ack_uses() {
     assert_eq!(got, ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON"]);
 }
 
-// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 // frob:tests crates/grimble/src/ack.rs::reviewable
 #[test]
-fn a_reviewer_agent_cannot_approve_a_grant_high_item_alone() {
-    let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
+fn under_the_default_key_floor_no_reviewer_pair_can_meet_dual() {
+    let dir = dual_repo(&[("rev-a", "m1"), ("rev-b", "m2")], false);
     let d = dir.path();
+    let p = packet_digest(d, GOOD_REASON);
+    let e = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
+    assert!(code(&e).contains("E-REVIEW-DUAL-UNREACHABLE"), "{e}");
+    assert!(code(&e).contains("`key`"), "{e}");
+    assert!(!d.join("grimble.grants.toml").exists(), "nothing written");
+}
+
+/// `agent_repo` whose node `a` is `trusted` (so its grant is grant-high, tier `dual`), listing each
+/// `(reviewer, model)` as a reviewer agent and an `[[approval.principal]]`; `process_floor` lowers
+/// the `dual` assurance floor to `process` on the base branch.
+fn dual_repo(reviewers: &[(&str, &str)], process_floor: bool) -> tempfile::TempDir {
+    let names: Vec<&str> = reviewers.iter().map(|(n, _)| *n).collect();
+    let dir = agent_repo("Builder", "builder@example.com", &names);
+    let d = dir.path();
+    let mut toml = std::fs::read_to_string(d.join("frob.toml")).unwrap();
+    toml.push_str("[approval]\n");
+    if process_floor {
+        toml.push_str("assurance = { dual = \"process\" }\n");
+    }
+    for (n, m) in reviewers {
+        toml.push_str(&dual_principal(n, m));
+    }
+    write(d, "frob.toml", &toml);
     write(
         d,
         "design/m.grmb",
         &MODEL_NARROW.replace("node a : authenticated", "node a : trusted"),
     );
-    git(d, &["commit", "-q", "-am", "trusted"]);
+    git(d, &["commit", "-q", "-am", "trusted node, dual policy"]);
+    dir
+}
+
+/// A verdict for `packet` from `who` with `decision`, at `verdict.json`.
+fn vote(d: &Path, who: &str, decision: &str) -> grimble::ack::Judged {
     let p = packet_digest(d, GOOD_REASON);
-    let e = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
-    assert!(code(&e).contains("E-ACK-TIER-UNSUPPORTED"), "{e}");
-    assert!(!d.join("grimble.grants.toml").exists(), "nothing written");
+    let f = verdict_file(d, &p);
+    let text = std::fs::read_to_string(&f)
+        .unwrap()
+        .replace(
+            "\"decision\":\"approved\"",
+            &format!("\"decision\":\"{decision}\""),
+        )
+        .replace(
+            "\"reasons\":\"read it\"",
+            &format!("\"reasons\":\"read by {who}\""),
+        );
+    std::fs::write(&f, text).unwrap();
+    Judged {
+        review: false,
+        reviewer: Some(who.to_owned()),
+        verdict_file: Some(f),
+    }
+}
+
+fn cast(d: &Path, who: &str, decision: &str) -> Result<grimble::ack::AckData, gob_cli::CliError> {
+    let j = vote(d, who, decision);
+    ack_grants(
+        d,
+        &Presence::from_parts(false, false, |_| None),
+        Some(&j),
+        GOOD_REASON,
+        "2026-12-19T00:00:00Z",
+        false,
+    )
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/grimble/src/ack.rs::ack_grants
+// frob:tests crates/grimble-bind/src/grant_ack.rs::Pending.identity
+// frob:tests crates/grimble-bind/src/grant_ack.rs::Pending.fingerprint
+// frob:tests crates/grimble-bind/src/grant_ack.rs::approve_with
+#[test]
+fn two_reviewers_with_different_models_meet_dual_and_the_first_reads_under_tier() {
+    let dir = dual_repo(&[("rev-a", "m1"), ("rev-b", "m2")], true);
+    let d = dir.path();
+    cast(d, "rev-a", "approved").unwrap();
+    let ledger = std::fs::read_to_string(d.join("grimble.grants.toml")).unwrap();
+    assert!(ledger.contains("model = \"m1\""), "{ledger}");
+    let found = cap005(d);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("under-tier"), "{found:?}");
+    assert!(
+        found[0].contains("--reviewer NAME"),
+        "a next command: {found:?}"
+    );
+    cast(d, "rev-b", "approved").unwrap();
+    let ledger = std::fs::read_to_string(d.join("grimble.grants.toml")).unwrap();
+    assert!(
+        ledger.contains("agent:rev-a") && ledger.contains("agent:rev-b"),
+        "the first vote is kept: {ledger}"
+    );
+    assert!(cap005(d).is_empty(), "dual is met");
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/grimble/src/ack.rs::reviewable
+// frob:tests crates/grimble/src/ack.rs::DualGate
+#[test]
+fn two_sessions_of_one_model_do_not_meet_dual() {
+    let dir = dual_repo(&[("rev-a", "m1"), ("rev-b", "m2"), ("rev-c", "m1")], true);
+    let d = dir.path();
+    cast(d, "rev-a", "approved").unwrap();
+    let e = cast(d, "rev-c", "approved").unwrap_err();
+    assert!(code(&e).contains("E-REVIEW-SAME-MODEL"), "{e}");
+    let e = cast(d, "rev-a", "approved").unwrap_err();
+    assert!(code(&e).contains("E-REVIEW-SAME-PRINCIPAL"), "{e}");
+    let found = cap005(d);
+    assert!(
+        found.len() == 1 && found[0].contains("under-tier"),
+        "{found:?}"
+    );
+}
+
+// frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:tests crates/grimble/src/ack.rs::record_rejection
+#[test]
+fn disagreement_is_recorded_and_only_a_human_resolves_it() {
+    let dir = dual_repo(&[("rev-a", "m1"), ("rev-b", "m2"), ("rev-c", "m3")], true);
+    let d = dir.path();
+    cast(d, "rev-a", "approved").unwrap();
+    let e = cast(d, "rev-b", "rejected").unwrap_err();
+    assert!(code(&e).contains("E-REVIEW-DISAGREE"), "{e}");
+    let found = cap005(d);
+    assert!(
+        found.len() == 1 && found[0].contains("escalated"),
+        "{found:?}"
+    );
+    let e = cast(d, "rev-c", "approved").unwrap_err();
+    assert!(
+        code(&e).contains("E-REVIEW-ESCALATED"),
+        "a third reviewer cannot outvote: {e}"
+    );
+    git(d, &["config", "user.email", "me@example.com"]);
+    ack_grants(
+        d,
+        &Presence::interactive(),
+        None,
+        GOOD_REASON,
+        "2026-12-19T01:00:00Z",
+        false,
+    )
+    .unwrap();
+    assert!(cap005(d).is_empty(), "a human meets dual");
+}
+
+/// One `[[approval.principal]]` table naming reviewer `n` with model `m`.
+fn dual_principal(n: &str, m: &str) -> String {
+    [
+        "[[approval.principal]]\nid = \"",
+        n,
+        "\"\nclass = \"reviewer\"\nmodel = \"",
+        m,
+        "\"\n",
+    ]
+    .concat()
 }

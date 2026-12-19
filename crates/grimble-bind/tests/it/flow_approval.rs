@@ -383,6 +383,7 @@ fn grant_pending(body: &str, trust: &str, agent: bool) -> Vec<grimble_bind::gran
             at: "t".to_owned(),
             reviewed: "s".to_owned(),
             verdict: String::new(),
+            model: String::new(),
         })
         .collect();
     let ledger = Ledger {
@@ -443,6 +444,7 @@ fn narrowing_an_open_host_to_a_named_host_needs_no_approval() {
             at: "t".to_owned(),
             reviewed: String::new(),
             verdict: String::new(),
+            model: String::new(),
         }],
         attesters: vec!["me@x".to_owned()],
         root: dir.path().to_path_buf(),

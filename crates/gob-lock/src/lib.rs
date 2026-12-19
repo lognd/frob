@@ -27,6 +27,7 @@
 
 mod approval;
 mod diff;
+mod dual;
 mod file;
 mod plan;
 mod review;
@@ -38,9 +39,14 @@ pub use approval::{
     standing,
 };
 pub use diff::{Facet, LockDiff, diff};
+pub use dual::{
+    DualStanding, Vote, assurance_word, check_second, dual_reachable, dual_standing, model_of,
+    models_distinct, votes_distinct,
+};
 pub use file::{
     AckLogEntry, AckLogKind, DIGEST_SCHEME, EntryKind, FlowEnd, FlowEntry, LOCK_VERSION, LockEntry,
-    LockError, LockFile, LockTarget, ReadyEntry, Reattest, ReviewEntry, ReviewVerdict, file_name,
+    LockError, LockFile, LockTarget, ReadyEntry, Reattest, ReviewEntry, ReviewVerdict,
+    SecondReview, file_name,
 };
 pub use plan::{Current, CurrentFlow, CurrentSymbol, FacetSet, Plan, PlanError, PlanOptions, plan};
 pub use review::{
