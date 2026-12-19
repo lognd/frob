@@ -2,12 +2,13 @@
 id = "01MA546EEC2WNJP572DX5JAHSV"
 title = "vmodel slice 6b: narrow via-children, off by default, flip list in status --view vmodel"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T17:46:31Z"
-updated = "2026-12-19T01:04:29Z"
+updated = "2026-12-19T01:08:03Z"
 labels = ["standalone"]
 
 [[acceptance]]
