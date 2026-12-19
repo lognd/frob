@@ -190,27 +190,38 @@ mod tests {
         assert_eq!(allow(&v), READ_ALLOWLIST);
     }
 
-    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
-    // frob:tests crates/frob/src/agent/project.rs::configure_servers
-    #[test]
-    fn every_server_given_is_registered_and_a_users_entry_is_kept() {
-        let dir = tempfile::tempdir().unwrap();
-        write(dir.path(), r#"{"mcpServers":{"crunk":{"command":"mine"}}}"#);
+    fn three_servers() -> [McpServer; 3] {
         let server = |name: &str, program: &str| McpServer {
             name: name.to_owned(),
             program: program.to_owned(),
         };
-        let servers = [
+        [
             server("frob", "frob"),
             server("grimble", "tools/grimble.exe"),
             server("crunk", "crunk"),
-        ];
-        assert!(configure_servers(dir.path(), &servers, false).unwrap());
+        ]
+    }
+
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    // frob:tests crates/frob/src/agent/project.rs::configure_servers
+    #[test]
+    fn every_server_given_is_registered_with_its_program() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(configure_servers(dir.path(), &three_servers(), false).unwrap());
         let v = read(dir.path());
         assert_eq!(v["mcpServers"]["grimble"]["command"], "tools/grimble.exe");
         assert_eq!(v["mcpServers"]["grimble"]["args"], json!(["serve"]));
-        assert_eq!(v["mcpServers"]["crunk"]["command"], "mine");
-        assert!(!configure_servers(dir.path(), &servers, false).unwrap());
+    }
+
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    // frob:tests crates/frob/src/agent/project.rs::configure_servers
+    #[test]
+    fn a_users_own_server_entry_is_kept_and_a_second_run_changes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), r#"{"mcpServers":{"crunk":{"command":"mine"}}}"#);
+        assert!(configure_servers(dir.path(), &three_servers(), false).unwrap());
+        assert_eq!(read(dir.path())["mcpServers"]["crunk"]["command"], "mine");
+        assert!(!configure_servers(dir.path(), &three_servers(), false).unwrap());
     }
 
     // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A

@@ -97,6 +97,7 @@ const STANDARD_CLIENT: &str = concat!(
 // frob:ticket 01MA5Z14BW21CHE88V079BX05T
 // frob:tests crates/grimble/src/serve_mcp.rs::run
 // frob:tests crates/grimble/src/serve_tools.rs::launch
+// frob:tests crates/gob-serve/src/lib.rs::Server.serve_stdio
 #[test]
 fn a_standard_client_on_stdio_lists_the_tools_without_a_token() {
     let dir = tempfile::tempdir().expect("dir");
