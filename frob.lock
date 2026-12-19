@@ -6255,6 +6255,21 @@ acked_at = "2026-12-17T18:18:30.10353Z"
 reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
 
 [[symbol]]
+identity = "docs/tutorial/frob/ci.md"
+symref = "docs/tutorial/frob/ci.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "8967c380ad4f7e5b3ad79a7dd39ef3f91862da21f7c71a25f8611f217b666a07"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T10:57:16.7568672Z"
+reason = "independent review: frob next --ci prints the workflow step shown, exit codes and fail_on default match, ADOPT004 and LADDER001 level-1 CI predicate checked against source, no bypass advised"
+reviewer = "agent:independent-reviewer"
+reviewed = "f1bf6457e27aaaa973587182b69f78eaec4bbc968b81ffbd9cdcb6b08c99300f"
+verdict = "6797a2c5d89fc66e5da13013758eaf32ef1f68a4b156681880570289927ce82d"
+
+[[symbol]]
 identity = "docs/tutorial/frob/first.md"
 symref = "docs/tutorial/frob/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
