@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "duplicate"
+reason = "created twice by a retried command; keep 01MA7AMSRH4ZSHW60EV5C77QRA"
+at = "2026-12-19T14:18:00Z"
+actor = "lognd"
+rev = 1
