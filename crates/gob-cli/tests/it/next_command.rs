@@ -167,11 +167,23 @@ fn a_usage_error_carries_the_verbs_example_as_its_next_command() {
     );
     assert_eq!(e["next_command"]["flags"][0]["name"], "as", "{v}");
     assert_eq!(e["next_command"]["flags"][0]["value"], "md", "{v}");
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::Cli.failure_crumbs
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn a_usage_error_prints_the_verbs_example_in_text() {
     let (_, _, _, text) = run(&["--text", "show"]);
     assert!(
         text.contains("  example: nctest show <id> --as md\n"),
         "{text}"
     );
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::Cli.check_remedy
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn the_verbs_example_is_a_runnable_remedy() {
     let command: RemedyCommand = RemedyCommand::new("nctest", "show")
         .arg("<id>")
         .flag("as", "md");
@@ -180,10 +192,16 @@ fn a_usage_error_carries_the_verbs_example_as_its_next_command() {
 
 // frob:tests crates/gob-cli/src/cli.rs::suggested_command
 #[test]
-fn a_far_did_you_mean_is_not_the_remedy() {
+fn a_close_did_you_mean_is_the_remedy() {
     // clap offers `export` for `exprt` (close) and would for `nxt`-like words that are far.
     let (_, close, _, _) = run(&["--json", "exprt"]);
     assert_eq!(close["error"]["remedy"], "nctest export", "{close}");
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::suggested_command
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn a_far_did_you_mean_is_not_the_remedy() {
     let (exit, far, _, _) = run(&["--json", "expound"]);
     assert_eq!(exit, 2);
     let e = &far["error"];
@@ -199,6 +217,12 @@ fn a_far_did_you_mean_is_not_the_remedy() {
         serde_json::json!(["next"]),
         "{far}"
     );
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::suggested_command
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn a_product_without_next_never_sends_next_to_a_far_verb() {
     // The audit's case: a product without `next` must not send `next` to `export`.
     let no_next = gob_cli::register_verbs!(Cli::new("nctest", "1.0.0"), ShowCmd, ExportCmd);
     let (exit, out, _) = run_for_test(&no_next, &["--json", "next"], &std::env::temp_dir());
@@ -227,9 +251,10 @@ fn a_verbs_own_next_command_replaces_the_presenter_line() {
     assert!(out.contains("next: from the presenter"), "{out}");
 }
 
-// frob:tests crates/gob-cli/src/render.rs::success
+// frob:tests crates/gob-cli/src/error.rs::Payload.with_next
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 #[test]
-fn a_success_next_command_is_in_the_envelope_and_a_text_next_line() {
+fn a_success_next_command_is_in_the_envelope() {
     let (exit, v, _, _) = run(&["--json", "export"]);
     assert_eq!(exit, 0);
     assert_eq!(
@@ -237,8 +262,19 @@ fn a_success_next_command_is_in_the_envelope_and_a_text_next_line() {
         serde_json::json!(["show"]),
         "{v}"
     );
+}
+
+// frob:tests crates/gob-cli/src/render.rs::success
+#[test]
+fn a_success_next_command_is_a_text_next_line() {
     let (_, _, out, _) = run(&["--text", "export"]);
     assert!(out.ends_with("next: nctest show <id>\n"), "{out}");
+}
+
+// frob:tests crates/gob-cli/src/render.rs::success
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn a_success_without_a_next_command_omits_it() {
     let (_, plain, _, _) = run(&["--json", "next"]);
     assert!(plain.get("next_command").is_none(), "{plain}");
 }

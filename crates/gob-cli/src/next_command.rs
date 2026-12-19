@@ -168,6 +168,12 @@ mod tests {
             .expect("parses");
         assert_eq!(c.verb_path(), "ticket show");
         assert_eq!(c.render(), "p ticket show <ticket> --events --as md --json");
+    }
+
+    // frob:tests crates/gob-cli/src/next_command.rs::example_command
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn a_flag_written_with_an_equals_sign_keeps_its_value() {
         let eq = example_command(&root(), "p", "ticket show --as=md").expect("parses");
         assert_eq!(eq.flags[0].value.as_deref(), Some("md"));
     }
@@ -225,7 +231,7 @@ mod tests {
 
     // frob:tests crates/gob-cli/src/next_command.rs::fill
     #[test]
-    fn a_usage_error_takes_the_example_and_any_other_error_the_fallback() {
+    fn a_usage_error_takes_the_example() {
         let mut usage = body(false);
         fill(&mut usage, true, &crumbs());
         assert_eq!(usage.example.as_deref(), Some("p ticket show <ticket>"));
@@ -233,6 +239,12 @@ mod tests {
             usage.next_command.map(|c| c.render()).as_deref(),
             Some("p ticket show <ticket>")
         );
+    }
+
+    // frob:tests crates/gob-cli/src/next_command.rs::fill
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn any_other_error_takes_the_fallback() {
         let mut other = body(false);
         fill(&mut other, false, &crumbs());
         assert_eq!(other.example, None);
