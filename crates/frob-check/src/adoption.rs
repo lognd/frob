@@ -17,6 +17,26 @@ pub fn detect(root: &Path) -> Vec<Gap> {
     gob_check::adoption::detect(root, &["frob.toml"])
 }
 
+/// The repository is not ready for frob yet: no git repository, no commit identity, no commit or no `frob.toml`.
+///
+/// A gap, not a finding, and offered only by `frob next` (`frob check` refuses with `E-NO-CONFIG`
+/// before any gap could be reported). It names one missing piece at a time, in the order the later
+/// ones need the earlier: `git init`, `git config user.name`, `git config user.email`, a first
+/// commit, then `frob init`. Each command moves the answer on, so following `next` never loops.
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT000",
+    slug = "not-set-up",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt000;
+
 /// No `.grmb` model and no `grimble.toml`, though the repository holds code.
 ///
 /// A gap, not a finding: the owner may use only frob, so a missing model never fails a build.

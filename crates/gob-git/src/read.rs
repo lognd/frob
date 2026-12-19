@@ -516,6 +516,16 @@ impl Repo {
         url
     }
 
+    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+    /// The value of config `key` (such as `user.name`) as git resolves it, or `None` when unset or empty.
+    pub fn config_value(&self, key: &str) -> Option<String> {
+        self.gix
+            .config_snapshot()
+            .string(key)
+            .map(|v| v.to_str_lossy().into_owned())
+            .filter(|v| !v.trim().is_empty())
+    }
+
     /// The identity git would commit as, when both parts are known.
     ///
     /// Resolved the way git does: `GIT_AUTHOR_*` then `GIT_COMMITTER_*` from the environment, then

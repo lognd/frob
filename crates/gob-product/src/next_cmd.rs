@@ -15,17 +15,21 @@ use serde::Serialize;
 /// Steps shown without `--all`.
 const DEFAULT_STEPS: usize = 3;
 
-/// The order steps are offered in: the cheapest, most widely useful first.
-const PRIORITY: [&str; 4] = ["ADOPT004", "ADOPT001", "ADOPT003", "ADOPT007"];
+/// The order steps are offered in: setup first, then the cheapest, most widely useful.
+const PRIORITY: [&str; 5] = ["ADOPT000", "ADOPT004", "ADOPT001", "ADOPT003", "ADOPT007"];
 
 /// The GitHub Actions step `--ci` prints.
 pub const CI_STEP: &str = "- name: frob check\n  run: frob check";
 
-/// Keep only the gaps whose command runs in `product` (`None` keeps all).
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+/// Keep only the gaps about `product`, judged by the product whose tutorial teaches them (`None` keeps all).
+///
+/// The topic, not the command, decides: `frob init --with grimble` is a frob command that sets up
+/// grimble, so `grimble next` still offers it.
 #[must_use]
 pub fn only_product(mut gaps: Vec<Gap>, product: Option<&str>) -> Vec<Gap> {
     if let Some(p) = product {
-        gaps.retain(|g| g.command.product == p);
+        gaps.retain(|g| g.topic.product == p);
     }
     gaps
 }
@@ -65,6 +69,8 @@ pub struct NextData {
     /// The CI step to add, with `--ci`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ci_step: Option<String>,
+    /// The one command to run now: the first step's, or the gate (`<product> check`) when no step is left.
+    pub next_command: String,
 }
 
 /// Define and register the `next` verb of one product.
@@ -131,6 +137,7 @@ macro_rules! next_verb {
             }
 
             // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+            // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
             fn run(&self, ctx: &Context) -> Outcome<NextData> {
                 let root = $root(&ctx.cwd);
                 let agent = match self.who.as_deref() {
@@ -138,8 +145,10 @@ macro_rules! next_verb {
                     Some(_) => false,
                     None => ctx.audience == Audience::Agent,
                 };
-                let gaps = only_product($crate::gob_check::adoption::detect(&root, $configs), $only);
-                let data = build(gaps, self.all, self.ci);
+                let setup = $crate::gob_check::adoption::Setup::read(&root);
+                let mut gaps: Vec<_> = $crate::gob_check::adoption::setup_gap(&setup).into_iter().collect();
+                gaps.extend($crate::gob_check::adoption::detect(&root, $configs));
+                let data = build(only_product(gaps, $only), self.all, self.ci, $product);
                 $crate::tracing::info!(product = $product, steps = data.steps.len(), more = data.more, agent, "next");
                 let rows = rows(&data, agent, $product);
                 Ok($render(Payload::new(data), rows))
@@ -148,8 +157,9 @@ macro_rules! next_verb {
     };
 }
 
-/// The document for `gaps`: ordered, capped unless `all`, or only the CI step when `ci`.
-pub fn build(mut gaps: Vec<Gap>, all: bool, ci: bool) -> NextData {
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+/// The document for `gaps` as `product` offers it: ordered, capped unless `all`, or only the CI step when `ci`.
+pub fn build(mut gaps: Vec<Gap>, all: bool, ci: bool, product: &str) -> NextData {
     gaps.sort_by_key(|g| {
         PRIORITY
             .iter()
@@ -162,7 +172,10 @@ pub fn build(mut gaps: Vec<Gap>, all: bool, ci: bool) -> NextData {
     }
     let total = gaps.len();
     let shown = if all { total } else { DEFAULT_STEPS.min(total) };
-    let steps = gaps.into_iter().take(shown).map(step).collect();
+    let steps: Vec<NextStep> = gaps.into_iter().take(shown).map(step).collect();
+    let next_command = steps
+        .first()
+        .map_or_else(|| gate(product), |s| s.run.clone());
     NextData {
         steps,
         more: total - shown,
@@ -170,7 +183,13 @@ pub fn build(mut gaps: Vec<Gap>, all: bool, ci: bool) -> NextData {
         waived: Vec::new(),
         dismissed: Vec::new(),
         ci_step,
+        next_command,
     }
+}
+
+/// The gate command of `product`: what to run when nothing is left to set up.
+fn gate(product: &str) -> String {
+    format!("{product} check")
 }
 
 /// One gap as a step.
@@ -190,7 +209,11 @@ fn step(gap: Gap) -> NextStep {
     }
 }
 
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
 /// The text view of `product next`: prose for a human, bare `id, command, topic` lines for an agent.
+///
+/// Never empty: with no step left a human reads `nothing to do; gate: <product> check` and an agent
+/// reads the one line `none, <product> check, <product> tutorial first`.
 pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
     if agent {
         let mut out: Vec<String> = data
@@ -198,11 +221,17 @@ pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
             .iter()
             .map(|s| format!("{}, {}, {}", s.id, s.run, s.topic))
             .collect();
+        if out.is_empty() && data.ci_step.is_none() {
+            out.push(format!(
+                "none, {}, {product} tutorial first",
+                gate(product)
+            ));
+        }
         out.extend(data.ci_step.clone());
         return out;
     }
-    if data.steps.is_empty() {
-        return vec!["nothing to do".to_owned()];
+    if data.steps.is_empty() && data.ci_step.is_none() {
+        return vec![format!("nothing to do; gate: {}", gate(product))];
     }
     let mut out = vec![format!("{} step(s), nothing failing", data.steps.len())];
     for (i, s) in data.steps.iter().enumerate() {
@@ -248,11 +277,11 @@ mod tests {
     // frob:tests crates/gob-product/src/next_cmd.rs::build
     #[test]
     fn three_steps_by_priority_and_the_rest_counted_then_all_lists_them() {
-        let d = build(loud(), false, false);
+        let d = build(loud(), false, false, "frob");
         let ids: Vec<&str> = d.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids, ["ADOPT004", "ADOPT001", "ADOPT003"]);
         assert_eq!(d.more, 1);
-        let all = build(loud(), true, false);
+        let all = build(loud(), true, false, "frob");
         assert_eq!(all.steps.len(), 4);
         assert_eq!(all.more, 0);
     }
@@ -261,23 +290,55 @@ mod tests {
     // frob:tests crates/gob-product/src/next_cmd.rs::build
     #[test]
     fn ci_keeps_only_the_check_step_and_prints_the_snippet() {
-        let d = build(loud(), false, true);
+        let d = build(loud(), false, true, "frob");
         assert_eq!(d.steps.len(), 1);
         assert_eq!(d.ci_step.as_deref(), Some(CI_STEP));
-        assert!(build(Vec::new(), false, true).ci_step.is_none());
+        assert!(build(Vec::new(), false, true, "frob").ci_step.is_none());
     }
 
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
     // frob:tests crates/gob-product/src/next_cmd.rs::rows
     #[test]
     fn agent_rows_are_bare_lines_and_an_empty_human_view_says_nothing_to_do() {
-        let d = build(loud(), false, false);
+        let d = build(loud(), false, false, "frob");
         let agent = rows(&d, true, "frob");
         assert_eq!(agent[0], "ADOPT004, frob check, frob tutorial first");
         assert!(agent.iter().all(|r| r.matches(", ").count() == 2));
-        let empty = build(Vec::new(), false, false);
-        assert_eq!(rows(&empty, false, "frob"), ["nothing to do"]);
-        assert!(rows(&empty, true, "frob").is_empty());
+    }
+
+    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+    // frob:tests crates/gob-product/src/next_cmd.rs::rows
+    #[test]
+    fn with_no_step_left_both_views_name_the_gate_and_next_command_is_it() {
+        let empty = build(Vec::new(), false, false, "grimble");
+        assert_eq!(empty.next_command, "grimble check");
+        assert_eq!(
+            rows(&empty, false, "grimble"),
+            ["nothing to do; gate: grimble check"]
+        );
+        assert_eq!(
+            rows(&empty, true, "grimble"),
+            ["none, grimble check, grimble tutorial first"]
+        );
+        assert_eq!(build(loud(), false, false, "frob").next_command, "frob check");
+    }
+
+    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+    // frob:tests crates/gob-product/src/next_cmd.rs::build
+    #[test]
+    fn the_setup_step_comes_first_and_only_frob_offers_it() {
+        let setup = gob_check::adoption::setup_gap(&gob_check::adoption::Setup::default())
+            .expect("a bare directory needs setup");
+        let mut gaps = loud();
+        gaps.push(setup);
+        let d = build(gaps.clone(), false, false, "frob");
+        assert_eq!(d.steps[0].id, "ADOPT000");
+        assert_eq!(d.next_command, "git init");
+        assert!(
+            only_product(gaps, Some("grimble"))
+                .iter()
+                .all(|g| g.rule != "ADOPT000")
+        );
     }
 
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ

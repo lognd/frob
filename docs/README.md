@@ -185,6 +185,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/cli-contract.md](design/shared/cli-contract.md) | CLI contract, diagnostics and GUI | current | frob |
 | [design/shared/code-model.md](design/shared/code-model.md) | Code model, symbolic binding, and the directive DSL | current | gob |
 | [design/shared/config-consolidation.md](design/shared/config-consolidation.md) | Config consolidation: one authored file, one lock, one baseline | draft | gob |
+| [design/shared/discoverability.md](design/shared/discoverability.md) | Discoverability: every feature reachable from `--help` by breadcrumbs | draft | gob |
 | [design/shared/documentation.md](design/shared/documentation.md) | Documentation: what is written, what is generated, and where rationale lives | current | gob |
 | [design/shared/drift-lock-v2.md](design/shared/drift-lock-v2.md) | Drift lock v2: one lock model for every doc, code and generated link | draft | gob |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
@@ -244,7 +245,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (419 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (420 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

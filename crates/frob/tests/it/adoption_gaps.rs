@@ -24,30 +24,75 @@ fn loud_facts() -> Facts {
     }
 }
 
+/// Every setup gap `ADOPT000` can raise, one per missing piece.
+fn setup_gaps() -> Vec<frob_check::adoption::Gap> {
+    use gob_check::adoption::{Setup, setup_gap};
+    let full = Setup {
+        repo: true,
+        identity: true,
+        name: true,
+        commit: true,
+        config: false,
+    };
+    [
+        Setup::default(),
+        Setup {
+            repo: true,
+            ..Setup::default()
+        },
+        Setup {
+            repo: true,
+            name: true,
+            ..Setup::default()
+        },
+        Setup {
+            commit: false,
+            ..full
+        },
+        full,
+    ]
+    .iter()
+    .filter_map(setup_gap)
+    .collect()
+}
+
+/// The CLI and tutorial topics of `product`.
+fn product_of(product: &str) -> (gob_cli::Cli, &'static [gob_cli::TopicFile]) {
+    match product {
+        "frob" => (frob_cli::cli(), frob_cli::tutorial_cmd::TOPICS),
+        "grimble" => (grimble::cli(), grimble::tutorial_cmd::TOPICS),
+        "crunk" => (crunk::cli(), crunk::tutorial_cmd::TOPICS),
+        other => panic!("unknown product {other}"),
+    }
+}
+
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
 // frob:tests Cli.check_remedy
 #[test]
 fn every_gap_command_names_a_real_verb_and_flag_and_every_topic_exists() {
     let gaps = detect_from(&loud_facts(), &BTreeSet::new());
     let ids: Vec<&str> = gaps.iter().map(|g| g.rule.as_str()).collect();
     assert_eq!(ids, ["ADOPT001", "ADOPT003", "ADOPT004", "ADOPT007"]);
+    let setup = setup_gaps();
+    assert_eq!(setup.len(), 5, "one setup gap per missing piece");
     let registry = gob_rules::Registry::global();
-    for gap in &gaps {
+    for gap in gaps.iter().chain(&setup) {
         assert_eq!(gap.class, GAP_CLASS);
-        let (cli, topics) = match gap.command.product.as_str() {
-            "frob" => (frob_cli::cli(), frob_cli::tutorial_cmd::TOPICS),
-            "grimble" => (grimble::cli(), grimble::tutorial_cmd::TOPICS),
-            "crunk" => (crunk::cli(), crunk::tutorial_cmd::TOPICS),
-            other => panic!("{}: unknown product {other}", gap.rule),
-        };
-        cli.check_remedy(&gap.command)
-            .unwrap_or_else(|why| panic!("{}: `{}`: {why}", gap.rule, gap.run));
+        if gap.command.product == "git" {
+            // git is not ours to check; its commands are fixed strings proved by the journey test.
+            assert!(gap.run.starts_with("git "), "{}", gap.run);
+        } else {
+            let (cli, _) = product_of(&gap.command.product);
+            cli.check_remedy(&gap.command)
+                .unwrap_or_else(|why| panic!("{}: `{}`: {why}", gap.rule, gap.run));
+        }
+        let (_, topics) = product_of(&gap.topic.product);
         let topic_cli_ok = topics.iter().any(|(id, _)| *id == gap.topic.id);
         assert!(
             topic_cli_ok,
             "{}: no tutorial topic `{}`",
             gap.rule, gap.run
         );
-        assert_eq!(gap.topic.product, gap.command.product);
         assert!(
             registry.by_id(&gap.rule).is_some(),
             "{} has no rule page",
@@ -126,6 +171,7 @@ fn a_rule_switched_off_in_frob_toml_is_not_detected() {
 }
 
 // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
 #[test]
 fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
     let dir = gap_repo("");
@@ -134,8 +180,11 @@ fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
     let v: Value = serde_json::from_slice(&out.stdout).expect("json");
     let steps = v["data"]["steps"].as_array().expect("steps");
     let ids: Vec<&str> = steps.iter().filter_map(|s| s["id"].as_str()).collect();
-    assert_eq!(ids, ["ADOPT004", "ADOPT003"]);
-    assert_eq!(steps[1]["run"], "grimble vet");
+    // The repository has no commit (and maybe no identity on this machine): setup comes first.
+    assert_eq!(ids, ["ADOPT000", "ADOPT004", "ADOPT003"]);
+    assert!(steps[0]["run"].as_str().is_some_and(|r| r.starts_with("git ")));
+    assert_eq!(v["data"]["next_command"], steps[0]["run"]);
+    assert_eq!(steps[2]["run"], "grimble vet");
     assert_eq!(v["data"]["more"], 0);
     assert_eq!(v["data"]["regressions"], serde_json::json!([]));
     let again = frob_in(dir.path(), &["next", "--json"]);

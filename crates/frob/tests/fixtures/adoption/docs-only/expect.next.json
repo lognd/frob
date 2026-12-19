@@ -1,4 +1,10 @@
 {
   "check_exit": 3,
-  "steps": []
+  "steps": [
+    {
+      "id": "ADOPT000",
+      "run": "git commit --allow-empty --message start",
+      "topic": "frob tutorial first"
+    }
+  ]
 }

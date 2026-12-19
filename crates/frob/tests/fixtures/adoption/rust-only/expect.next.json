@@ -2,6 +2,11 @@
   "check_exit": 0,
   "steps": [
     {
+      "id": "ADOPT000",
+      "run": "git commit --allow-empty --message start",
+      "topic": "frob tutorial first"
+    },
+    {
       "id": "ADOPT001",
       "run": "grimble init",
       "topic": "grimble tutorial first"

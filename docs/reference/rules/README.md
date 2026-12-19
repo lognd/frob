@@ -16,6 +16,7 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
+| [ADOPT000](ADOPT000.md) | not-set-up | none (gap) | manual | P+ | false | The repository is not ready for frob yet: no git repository, no commit identity, no commit or no `frob.toml`. |
 | [ADOPT001](ADOPT001.md) | no-model | none (gap) | manual | P+ | false | No `.grmb` model and no `grimble.toml`, though the repository holds code. |
 | [ADOPT003](ADOPT003.md) | no-dependency-vetting | none (gap) | manual | P+ | false | A lockfile exists but no dependency vetting was requested or recorded. |
 | [ADOPT004](ADOPT004.md) | ci-without-check | none (gap) | manual | P+ | false | A CI workflow exists but no step runs `frob check`. |
