@@ -104,7 +104,7 @@ fn an_unresolvable_base_lists_nobody_and_a_non_repository_too() {
 
 // frob:tests crates/gob-review/src/policy.rs::read_base
 #[test]
-fn an_explicit_base_must_resolve_and_the_default_branchs_check_base_names_the_implicit_one() {
+fn an_explicit_base_must_resolve_and_the_default_branches_check_base_names_the_implicit_one() {
     let dir = repo(LISTED);
     let d = dir.path();
     assert!(read_base(d, "no-such", true).is_err());

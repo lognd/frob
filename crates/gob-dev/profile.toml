@@ -98,6 +98,12 @@ budget_ms = 500
 [scenario."frob refresh"]
 skip = "rebuilds the derived caches, which writes the working copy and is not safe to time against the repo fixture; refresh status is the read-only scenario"
 
+[scenario."frob next"]
+args = ["next"]
+readonly = true
+exit = [0, 3]
+budget_ms = 1500
+
 [scenario."frob board"]
 args = ["board"]
 readonly = true
@@ -473,6 +479,12 @@ readonly = true
 exit = [0, 3]
 budget_ms = 1300
 
+[scenario."grimble next"]
+args = ["next"]
+readonly = true
+exit = [0, 3]
+budget_ms = 1500
+
 [scenario."grimble init"]
 args = ["init"]
 fixture = "tmp"
@@ -527,6 +539,12 @@ budget_ms = 500
 
 [scenario."crunk cache prune"]
 skip = "deletes cache rows no run of this build can reach from the per-user cache, so it mutates state outside the repo fixture; covered by crates/crunk/tests/int"
+
+[scenario."crunk next"]
+args = ["next"]
+readonly = true
+exit = [0, 3]
+budget_ms = 800
 
 [scenario."crunk doctor"]
 args = ["doctor"]
