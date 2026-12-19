@@ -27,6 +27,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [tutorial.md](shared/tutorial.md) | draft: the `tutorial` verb for all three products: choose-your-own-adventure topics, one shared engine in gob-cli, drift locks |
 | [drift-lock-v2.md](shared/drift-lock-v2.md) | draft: audit of every drift mechanism (frob:doc, ack, GEN001, mirrors, tutorial manifest) and one lock model with reviewer identity, name-level anchors, `frob stale`, batch and revoke; test bank |
 | [verb-cohesion.md](shared/verb-cohesion.md) | draft: audit of every verb and flag of the three products, one verb grammar (shared head, `noun verb`, one flag vocabulary), rename and move table, slices |
+| [discoverability.md](shared/discoverability.md) | draft: audit, run against the binaries, of whether every frob, grimble and crunk feature is reachable from `--help` by breadcrumbs; journeys, a breadcrumb contract and its walk test, slices DS1 to DS17 |
 | [adoption.md](shared/adoption.md) | draft: capability discovery for downstream users: gap findings (non-violation class), `frob next`, adoption ladder in frob.toml, when to fail closed, init scaffolds, fixture bank |
 | [sibling-contract.md](shared/sibling-contract.md) | the sibling `--json` contract (`gob.sibling/1`, `grimble.graph/1`), see also [schemas/sibling.json](../schemas/sibling.json) |
 | [build-test-ci.md](shared/build-test-ci.md) | build locality, test kinds, generated artifacts, CI budget, release and CI across the products |
