@@ -99,15 +99,22 @@ fn sort_keys(value: &mut serde_json::Value) {
 }
 
 // frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
-/// Pretty JSON with a `$comment` header field and a trailing newline, keys sorted.
-pub fn json_file(kind: &str, mut value: serde_json::Value) -> String {
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+/// `value` with a `$comment` header field (when it is an object) and every key sorted.
+fn with_marker(kind: &str, mut value: serde_json::Value) -> serde_json::Value {
     let object: Option<&mut serde_json::Map<String, serde_json::Value>> = value.as_object_mut();
     if let Some(obj) = object {
         obj.insert("$comment".to_owned(), marker_text(kind).into());
     }
     sort_keys(&mut value);
-    let mut text = serde_json::to_string_pretty(&value)
+    value
+}
+
+// frob:ticket 01MA4J2RV23NTF41SEQB9CG9ZH
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+/// Pretty JSON with a `$comment` header field and a trailing newline, keys sorted.
+pub fn json_file(kind: &str, value: serde_json::Value) -> String {
+    let text = serde_json::to_string_pretty(&with_marker(kind, value))
         .unwrap_or_else(|_| unreachable!("a serde_json Value always serializes"));
-    text.push('\n');
-    text
+    format!("{text}\n")
 }

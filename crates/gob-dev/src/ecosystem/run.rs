@@ -293,7 +293,7 @@ mod tests {
         ));
     }
 
-    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run
+    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run_corpus
     #[test]
     fn a_head_crash_is_reported_not_hidden() {
         let root = tempfile::tempdir().unwrap();
@@ -318,7 +318,7 @@ mod tests {
         assert!(md.contains("panicked"), "{md}");
     }
 
-    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run
+    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run_corpus
     #[test]
     fn findings_diff_across_both_builds() {
         let root = tempfile::tempdir().unwrap();
@@ -334,7 +334,7 @@ mod tests {
         assert!(report.head_crashes().is_empty());
     }
 
-    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run
+    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run_corpus
     #[test]
     fn a_missing_binary_is_a_crash_and_an_unfetchable_project_is_recorded() {
         let root = tempfile::tempdir().unwrap();

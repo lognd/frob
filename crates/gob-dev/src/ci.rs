@@ -1203,11 +1203,23 @@ fn nextest_report_lines(root: &Path) -> Vec<String> {
     lines
 }
 
+/// Say the local nextest report's summary lines when `report` is set.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn say_nextest_report(root: &Path, report: bool, say: &mut dyn FnMut(&str)) {
+    if !report {
+        return;
+    }
+    for line in nextest_report_lines(root) {
+        say(&line);
+    }
+}
+
 /// Run `selected` in order through `exec`, stopping at the first failure unless `keep_going`.
 ///
 /// `linux` says whether linux-only steps run; they are reported as skipped otherwise. Steps
 /// after a stop are not listed.
 // frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn run_steps(
     root: &Path,
     selected: &[Step],
@@ -1256,11 +1268,8 @@ pub fn run_steps(
             StepStatus::Failed(_) | StepStatus::GowayFailed(_) | StepStatus::HostPrerequisite(_)
         );
         // The junit report stays on a remote host; reading the local copy would show a stale run.
-        if step.name == "nextest" && status == StepStatus::Passed && remote.is_none() {
-            for line in nextest_report_lines(root) {
-                say(&line);
-            }
-        }
+        let report = step.name == "nextest" && status == StepStatus::Passed && remote.is_none();
+        say_nextest_report(root, report, say);
         results.push(StepResult {
             name: step.name,
             status,

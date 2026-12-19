@@ -345,6 +345,24 @@ mod tests {
         assert!(check_coverage(&leaves, &file(&["frob a", "frob hidden"])).is_ok());
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/profile.rs::run_profile
+    #[test]
+    fn a_missing_binary_directory_fails_before_anything_runs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let opts = Options {
+            root: tmp.path().to_path_buf(),
+            runs: 1,
+            budget_factor: 1.0,
+            only: Vec::new(),
+            bin_dir: Some(tmp.path().join("no-such-dir")),
+        };
+        let mut said = Vec::new();
+        let err = run_profile(&opts, &mut |s: &str| said.push(s.to_owned())).unwrap_err();
+        assert!(matches!(err, ProfileError::Io(_)), "{err}");
+        assert!(said.is_empty(), "nothing was built or run: {said:?}");
+    }
+
     // frob:tests crates/gob-dev/src/profile.rs::write_report
     #[test]
     fn report_round_trips() {
