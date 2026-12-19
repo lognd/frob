@@ -19,7 +19,7 @@ use tree_sitter::Node;
 
 use crate::fn_literals::{
     call_of, has_plain_attributes, in_plain_scope, is_literal_or_path, literal_functions,
-    param_name,
+    names_something_else, param_name,
 };
 use crate::tree_text::text;
 
@@ -249,15 +249,93 @@ pub fn name_uses(source: &str, name: &str) -> Option<NameUses> {
     };
     let file = literal_functions("rust", source);
     let mut out = NameUses::default();
-    let mut stack = vec![tree.root()];
+    scan_spellings(&tree.text, tree.root(), name, &file, &mut out);
+    Some(out)
+}
+
+/// Files every spelling of `name` under `root` (of `src`) under the right heading of `out`. A
+/// macro whose arguments are plain expressions is read as the tuple of them.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn scan_spellings(
+    src: &str,
+    root: Node<'_>,
+    name: &str,
+    file: &crate::fn_literals::LiteralFunctions,
+    out: &mut NameUses,
+) {
+    let mut stack = vec![root];
     while let Some(n) = stack.pop() {
-        if matches!(n.kind(), "identifier" | "field_identifier") && text(&tree.text, n) == name {
-            classify(&tree.text, n, &file, &mut out);
+        if n.kind() == "macro_invocation" && expression_macro(src, n) {
+            scan_macro_args(src, n, name, file, out);
+            continue;
+        }
+        if matches!(n.kind(), "identifier" | "field_identifier") && text(src, n) == name {
+            classify(src, n, file, out);
         }
         let mut c = n.walk();
         stack.extend(n.children(&mut c));
     }
-    Some(out)
+}
+
+/// Macros whose arguments are comma-separated expressions, so `m!(a, b)` reads as `(a, b)`.
+const EXPRESSION_MACROS: &[&str] = &[
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "debug_assert_eq",
+    "debug_assert_ne",
+    "format",
+    "print",
+    "println",
+    "eprint",
+    "eprintln",
+    "write",
+    "writeln",
+    "panic",
+    "vec",
+];
+
+/// Whether `m` invokes one of [`EXPRESSION_MACROS`] by its plain name.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn expression_macro(src: &str, m: Node<'_>) -> bool {
+    m.child_by_field_name("macro")
+        .filter(|k| k.kind() == "identifier")
+        .is_some_and(|k| EXPRESSION_MACROS.contains(&text(src, k)))
+}
+
+/// Files the spellings of `name` inside the arguments of expression macro `m`: the argument text
+/// is parsed as a tuple placed on the same lines, so every line number stays the real one. An
+/// argument list that does not parse that way (`vec![x; n]`, a named format argument) blocks.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn scan_macro_args(
+    src: &str,
+    m: Node<'_>,
+    name: &str,
+    file: &crate::fn_literals::LiteralFunctions,
+    out: &mut NameUses,
+) {
+    let mut c = m.walk();
+    let Some(tokens) = m.children(&mut c).find(|k| k.kind() == "token_tree") else {
+        return;
+    };
+    let whole = text(src, tokens);
+    if !whole.contains(name) {
+        return;
+    }
+    let inner = whole
+        .get(1..whole.len().saturating_sub(1))
+        .unwrap_or_default();
+    let synthetic = format!(
+        "{}fn __m() {{ let _ = ({inner}); }}",
+        "\n".repeat(tokens.start_position().row)
+    );
+    match parse(Language::Rust, &synthetic, &ParseLimits::default()) {
+        ParseResult::Parsed(tree) if !tree.root().has_error() => {
+            scan_spellings(&tree.text, tree.root(), name, file, out);
+        }
+        _ => out.blocked = true,
+    }
 }
 
 /// Files one spelling of the name under the right heading of `out`.
@@ -271,6 +349,9 @@ fn classify(
         && matches!(p.kind(), "function_item" | "function_signature_item")
         && p.child_by_field_name("name") == Some(n)
     {
+        return;
+    }
+    if names_something_else(src, n, file) {
         return;
     }
     match import_of(n) {
@@ -502,12 +583,52 @@ mod tests {
             "x.map(run);",
             "let o = s.run;",
             "pub use m::run;",
-            "mod run;",
-            "let run = 1;",
         ] {
             let src = format!("fn a() {{ {body} }}\n");
             assert!(uses(&src).blocked, "{body}");
         }
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn a_name_that_cannot_be_the_function_does_not_block() {
+        for body in [
+            "let run = 1; use_it(run);",
+            "match x { Some(run) => use_it(run), None => {} }",
+            "let s = S { run: 1 };",
+            "run::go();",
+        ] {
+            let src = format!("fn a() {{ {body} }}\nmod run;\nstruct S {{ run: u8 }}\n");
+            let u = uses(&src);
+            assert!(!u.blocked, "{body}");
+            assert!(u.calls.is_empty(), "{body}");
+        }
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn a_pattern_path_binds_nothing() {
+        let src = "fn run(f: fn()) {\n    f();\n}\nfn go(o: Option<u8>) {\n    match o { Some(v) => v, None => 0 };\n    run(Operator::hole);\n    run(Some);\n}\n";
+        let u = uses(src);
+        assert!(!u.blocked);
+        assert!(u.calls.iter().all(|c| c.args == [true]), "{:?}", u.calls);
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn a_call_inside_an_expression_macro_is_seen() {
+        let src = "fn run(f: fn()) {\n    f();\n}\nfn go() {\n    assert!(run(|| ()).is_none(), \"x {}\", run(|| ()));\n}\n";
+        let u = uses(src);
+        assert!(!u.blocked);
+        assert_eq!(u.calls.len(), 2, "{:?}", u.calls);
+        assert!(u.calls.iter().all(|c| c.args == [true]), "{:?}", u.calls);
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn an_unparseable_macro_argument_list_blocks() {
+        let src = "fn run(f: fn()) {\n    f();\n}\nfn go() {\n    let _ = vec![run(|| ()); 3];\n}\n";
+        assert!(uses(src).blocked);
     }
 }
 

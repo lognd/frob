@@ -319,12 +319,27 @@ fn bind(seen: &mut Bindings, name: &str, value: Value) {
 fn bind_all_opaque(src: &str, n: Node<'_>, seen: &mut Bindings) {
     let mut stack = vec![n];
     while let Some(x) = stack.pop() {
+        if is_path_position(x) {
+            continue;
+        }
         if x.kind() == "identifier" {
             bind(seen, text(src, x), Value::Opaque);
         }
         let mut c = x.walk();
         stack.extend(x.children(&mut c));
     }
+}
+
+/// Whether `x` names a path or a variant inside a pattern, so it reads a name instead of binding
+/// one: a `scoped_identifier` (`Operator::Hole`) or the type of a tuple-struct or struct pattern
+/// (`Some` of `Some(v)`). Only the identifiers inside the parentheses or braces bind.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn is_path_position(x: Node<'_>) -> bool {
+    x.kind() == "scoped_identifier"
+        || x.parent().is_some_and(|p| {
+            matches!(p.kind(), "tuple_struct_pattern" | "struct_pattern")
+                && p.child_by_field_name("type") == Some(x)
+        })
 }
 
 /// What `value` is under the language's `kinds`; a path's root is its leftmost identifier.
@@ -446,6 +461,7 @@ fn private_params(
     while let Some(n) = stack.pop() {
         match n.kind() {
             "function_item" => fns.push(n),
+            "identifier" | "field_identifier" if names_something_else(src, n, file) => {}
             "identifier" | "field_identifier" => spelled.entry(text(src, n)).or_default().push(n),
             _ => {}
         }
@@ -595,6 +611,31 @@ fn callers(
             .map(|((n, _), ok)| (n, ok))
             .collect(),
     )
+}
+
+/// Whether the identifier `n` spells its text without naming a function item: a module or path
+/// qualifier (`bind::Binding`), a field declaration or initializer, or a name some scope holding
+/// the line binds (a local, parameter or pattern variable that merely shares the function's name).
+/// Such a spelling can neither call the function nor hand it on.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+pub(crate) fn names_something_else(src: &str, n: Node<'_>, file: &LiteralFunctions) -> bool {
+    let Some(p) = n.parent() else {
+        return false;
+    };
+    match p.kind() {
+        "mod_item" => p.child_by_field_name("name") == Some(n),
+        "field_declaration" | "field_initializer" => n.kind() == "field_identifier",
+        "scoped_identifier" | "scoped_type_identifier" | "scoped_use_list" => {
+            p.child_by_field_name("path") == Some(n)
+        }
+        _ => {
+            n.kind() == "identifier"
+                && file
+                    .scopes_binding(text(src, n), n.start_position().row + 1)
+                    .next()
+                    .is_some()
+        }
+    }
 }
 
 /// The argument list of the call whose callee is the name node `u`, and whether it is a method

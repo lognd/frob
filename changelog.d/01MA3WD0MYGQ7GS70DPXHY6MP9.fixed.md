@@ -1,1 +1,1 @@
-CI repair: the typos check no longer trips on a plural identifier, two COH001 do-two-jobs functions are split, and ready tickets are sized.
+The opaque-value capability check no longer counts a pattern path, a struct field, a module or a path qualifier as a spelling of a function name, and reads calls inside assert, format, write and vec style macros, so more function-value parameters are decided from their callers instead of staying unresolved.
