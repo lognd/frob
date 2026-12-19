@@ -1,0 +1,12 @@
+kind = "create"
+title = "Evidence reuse across tickets at the same head (throughput b2)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["an evidence run keyed by cone tree digest, ref, toolchain and provider binds to every leased ticket at that head that asks for it"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md b2"
+at = "2026-12-19T03:49:14Z"
+actor = "lognd"
+rev = 1
