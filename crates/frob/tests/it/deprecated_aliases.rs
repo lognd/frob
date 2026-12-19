@@ -173,8 +173,12 @@ fn aliases_are_hidden_from_help() {
         String::from_utf8_lossy(&out.stdout).into_owned()
     };
     let top = help(&[]);
+    // The `start` alias is hidden; the front-door line `start here: frob next` is not a verb row.
     assert!(
-        !top.lines().any(|l| l.trim_start().starts_with("start ")),
+        !top.lines().any(|l| {
+            let l = l.trim_start();
+            l.starts_with("start ") && !l.starts_with("start here:")
+        }),
         "{top}"
     );
     assert!(top.contains("work"), "{top}");

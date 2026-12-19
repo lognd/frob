@@ -243,10 +243,11 @@ impl Cli {
         ]
     }
 
+    // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
     /// Build the clap tree: global flags, one nested subcommand per verb-path word.
     ///
     /// `relaxed` drops every verb argument's `required`, so `--schema` can be
-    /// answered without the verb's positionals.
+    /// answered without the verb's positionals. The top-level help ends with the front-door lines.
     pub(crate) fn build(&self, relaxed: bool) -> clap::Command {
         let mut root = clap::Command::new(self.product)
             .version(self.version)
@@ -255,6 +256,7 @@ impl Cli {
             .infer_subcommands(false)
             .subcommand_required(true)
             .arg_required_else_help(true)
+            .after_help(front_door_lines(self.product))
             .args(Self::global_args());
         let mut tree = Node::default();
         for v in &self.verbs {
@@ -493,10 +495,17 @@ impl Cli {
             .collect()
     }
 
+    // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
     /// Map a clap parse error: help/version succeed, everything else is usage.
+    ///
+    /// A bare `<product>` (no verb) is the front door: its remedy is `<product> next`, and the text
+    /// view adds the `start here` and `learn` lines instead of the full verb list.
     fn parse_failure(&self, e: &clap::Error, argv: &[OsString]) -> Execution {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
+        }
+        if is_front_door(e, &self.build(false), argv) {
+            return self.front_door_failure(argv);
         }
         let (message, remedy, command) = usage_parts(
             e,
@@ -517,6 +526,42 @@ impl Cli {
         }
         render::failure(None, &CliError::Refusal(err), sniff_json(argv))
     }
+
+    // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+    /// The refusal for a bare `<product>`: exit 2, remedy `<product> next`, and in text the front-door lines.
+    fn front_door_failure(&self, argv: &[OsString]) -> Execution {
+        let err = gob_diagnostics::Refusal::new(
+            "E-USAGE",
+            gob_diagnostics::RefusalClass::UsageError,
+            format!(
+                "a subcommand is required (`{} --help` lists them)",
+                self.product
+            ),
+        )
+        .with_command(gob_diagnostics::RemedyCommand::new(self.product, "next"));
+        tracing::debug!(product = self.product, "front door: no verb given");
+        let json = sniff_json(argv);
+        let mut exec = render::failure(None, &CliError::Refusal(err), json);
+        if !json {
+            render::append_line(&mut exec.stderr, &front_door_lines(self.product));
+        }
+        exec
+    }
+}
+
+// frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+/// The two lines that point a newcomer at the entry verb and the tutorial menu.
+pub(crate) fn front_door_lines(product: &str) -> String {
+    format!("start here: {product} next\nlearn: {product} tutorial")
+}
+
+// frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+/// True when `e` is a missing verb at the root (a bare `<product>`, flags aside), not inside a verb group.
+fn is_front_door(e: &clap::Error, root: &clap::Command, argv: &[OsString]) -> bool {
+    matches!(
+        e.kind(),
+        ErrorKind::MissingSubcommand | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+    ) && std::ptr::eq(deepest_command(root, argv), root)
 }
 
 /// The deepest command the words of `argv` name, skipping flags (the root when none match).

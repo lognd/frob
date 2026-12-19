@@ -110,6 +110,38 @@ fn missing_subcommand_is_one_complete_line() {
     assert!(e["remedy"].as_str().unwrap().contains("usage:"), "{e}");
 }
 
+// frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+// frob:tests crates/gob-cli/src/cli.rs::Cli.front_door_failure
+#[test]
+fn a_bare_product_points_at_next_and_the_tutorial() {
+    let e = failure(&[]);
+    assert_eq!(e["code"], "E-USAGE");
+    assert_eq!(e["remedy"], "usagetest next", "{e}");
+    assert_eq!(e["command"]["verb"][0], "next", "{e}");
+    let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
+    let (exit, _, err) = run_for_test(&cli, &["--text"], &std::env::temp_dir());
+    assert_eq!(exit, 2);
+    assert!(err.contains("start here: usagetest next\n"), "{err}");
+    assert!(err.contains("learn: usagetest tutorial\n"), "{err}");
+    assert!(!err.contains("subcommands:"), "{err}");
+}
+
+// frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+// frob:tests crates/gob-cli/src/cli.rs::front_door_lines
+#[test]
+fn top_level_help_ends_with_the_front_door_lines_and_a_group_keeps_its_usage() {
+    let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
+    let (exit, out, _) = run_for_test(&cli, &["--help"], &std::env::temp_dir());
+    assert_eq!(exit, 0);
+    assert!(
+        out.trim_end()
+            .ends_with("start here: usagetest next\nlearn: usagetest tutorial"),
+        "{out}"
+    );
+    let group = failure(&["grp"]);
+    assert!(group["command"].is_null(), "{group}");
+}
+
 // frob:tests crates/gob-cli/src/cli.rs::check_remedy
 #[test]
 fn check_remedy_accepts_real_paths_and_flags_and_rejects_bad_ones() {

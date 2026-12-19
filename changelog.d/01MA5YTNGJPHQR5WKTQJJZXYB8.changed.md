@@ -1,0 +1,1 @@
+Running `frob`, `grimble` or `crunk` with no verb no longer answers with a bare list of every verb: it refuses (exit 2, `E-USAGE`) with `<product> next` as the structured remedy, and the text view prints `start here: <product> next` and `learn: <product> tutorial`. Top-level `--help` ends with the same two lines.
