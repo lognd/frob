@@ -2,12 +2,13 @@
 id = "01MA4T7T57BW9Z2EF2W737YJBP"
 title = "SYS013/SYS014/FLOW006 residual: integration-test helpers of different crates no longer share one name scope; model flows declared truthfully"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T14:52:30Z"
-updated = "2026-12-19T00:33:13Z"
+updated = "2026-12-19T00:34:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
