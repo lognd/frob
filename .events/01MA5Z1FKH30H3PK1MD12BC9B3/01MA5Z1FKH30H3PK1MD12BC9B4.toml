@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS17: journey test following next_command to a fixed point"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Fails on a loop or dead end in five fixtures"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:39Z"
+actor = "lognd"
+rev = 1

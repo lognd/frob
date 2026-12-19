@@ -1,0 +1,18 @@
++++
+id = "01MA5Z1FKH30H3PK1MD12BC9B3"
+title = "Discoverability DS17: journey test following next_command to a fixed point"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-19T01:35:39Z"
+updated = "2026-12-19T01:35:39Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "Fails on a loop or dead end in five fixtures"
+bound = false
++++
+
+Standalone: Discoverability slice from docs/design/shared/discoverability.md
