@@ -143,7 +143,10 @@ fn bare(anchor: &str) -> &str {
 
 /// Does the arm pattern `p` take `variant` of `step`?
 fn takes(p: &str, step: &str, variant: &str) -> bool {
-    p == "_" || p == variant || p == format!("{step}.{variant}") || p.ends_with(&format!(".{variant}"))
+    p == "_"
+        || p == variant
+        || p == format!("{step}.{variant}")
+        || p.ends_with(&format!(".{variant}"))
 }
 
 /// Where `variant` of the step used as `u` ends: the arm written on the use, else the scenario's
@@ -344,7 +347,12 @@ impl<'m> Ctx<'_, 'm> {
             return if decided.is_some() {
                 Loss::Survives(format!("{what}; {arms}"))
             } else {
-                Loss::Possible("variant-undecided", format!("{what}; every arm ends ok, but the variant set is not decided: {arms}"))
+                Loss::Possible(
+                    "variant-undecided",
+                    format!(
+                        "{what}; every arm ends ok, but the variant set is not decided: {arms}"
+                    ),
+                )
             };
         }
         if any(|e| matches!(e, ArmEnd::Ok)) {
@@ -353,7 +361,10 @@ impl<'m> Ctx<'_, 'm> {
         if certain {
             Loss::Lost(format!("{what}; {arms}"))
         } else {
-            Loss::Possible("edge", format!("{what}; every arm fails, but the crossing is only possible: {arms}"))
+            Loss::Possible(
+                "edge",
+                format!("{what}; every arm fails, but the crossing is only possible: {arms}"),
+            )
         }
     }
 }
@@ -370,20 +381,24 @@ fn actor_node<'m>(nodes: &BTreeMap<&'m str, &'m PlanNode>, step: &str) -> Option
         .as_deref()
 }
 
-/// Analyse every scenario of the model against every unit it crosses into.
+/// The adjacency, the plan nodes, the waypoint error facts and the impls of `cx`.
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
-pub(crate) fn analyze(
-    cx: &Cx<'_>,
-    table: &CrossingTable,
+fn context<'a, 'm>(
+    cx: &'a Cx<'m>,
+    table: &'a CrossingTable,
     facts: &BTreeMap<String, ErrorFacts>,
-) -> Analysis {
+) -> Ctx<'a, 'm> {
     let mut succ: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
-    for e in cx.graph.edges_with_status().iter().filter(|e| is_subject(e)) {
+    for e in cx
+        .graph
+        .edges_with_status()
+        .iter()
+        .filter(|e| is_subject(e))
+    {
         if let Some(to) = &e.to {
-            succ.entry(e.from.to_string()).or_default().push((
-                to.to_string(),
-                e.status == gob_symbols::Status::Must,
-            ));
+            succ.entry(e.from.to_string())
+                .or_default()
+                .push((to.to_string(), e.status == gob_symbols::Status::Must));
         }
     }
     let nodes: BTreeMap<&str, &PlanNode> = cx
@@ -401,7 +416,7 @@ pub(crate) fn analyze(
                 .push(n);
         }
     }
-    let k = Ctx {
+    Ctx {
         cx,
         table,
         succ,
@@ -411,14 +426,23 @@ pub(crate) fn analyze(
             .map(|w| (w.anchor.clone(), w))
             .collect(),
         impls,
-    };
-    let mut a = Analysis::default();
+    }
+}
+
+/// The crossings every step of every scenario makes; returns the units on a Must path and, per scenario,
+/// the nodes it has code in.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+fn step_crossings<'k>(
+    k: &Ctx<'_, '_>,
+    scenarios: &[&'k PlanNode],
+    a: &mut Analysis,
+) -> (BTreeSet<String>, BTreeMap<&'k str, BTreeSet<String>>) {
+    let (cx, table) = (k.cx, k.table);
     // every unit some waypoint reaches over Must edges (a crossing outside them runs at start)
     let mut on_path: BTreeSet<String> = BTreeSet::new();
     // the nodes each scenario has code in, for `at-start`
     let mut in_nodes: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
-    let scenarios: Vec<&PlanNode> = k.nodes.values().filter(|n| n.kind == "scenario").copied().collect();
-    for sc in &scenarios {
+    for sc in scenarios {
         for (home, u) in k.uses(sc) {
             for imp in k.impls_of(&u.step, &home.anchor) {
                 for wp in &imp.waypoints {
@@ -427,7 +451,10 @@ pub(crate) fn analyze(
                     on_path.extend(must);
                     for unit in &units {
                         if let End::Node(n) = end_of(cx, unit) {
-                            in_nodes.entry(sc.anchor.as_str()).or_default().insert(n.clone());
+                            in_nodes
+                                .entry(sc.anchor.as_str())
+                                .or_default()
+                                .insert(n.clone());
                             if table.may_hide_from(&n) || has_blind_file(cx, &n) {
                                 for to in declared_objects(cx.model, &n) {
                                     a.put(&sc.anchor, &to, Loss::Possible("edge", format!("an edge or a file of `{}` cannot be placed and could cross into `{}`", bare(&n), bare(&to))));
@@ -446,6 +473,25 @@ pub(crate) fn analyze(
             }
         }
     }
+    (on_path, in_nodes)
+}
+
+/// Analyse every scenario of the model against every unit it crosses into.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+pub(crate) fn analyze(
+    cx: &Cx<'_>,
+    table: &CrossingTable,
+    facts: &BTreeMap<String, ErrorFacts>,
+) -> Analysis {
+    let k = context(cx, table, facts);
+    let mut a = Analysis::default();
+    let scenarios: Vec<&PlanNode> = k
+        .nodes
+        .values()
+        .filter(|n| n.kind == "scenario")
+        .copied()
+        .collect();
+    let (on_path, in_nodes) = step_crossings(&k, &scenarios, &mut a);
     for sc in &scenarios {
         // at-start: a crossing no waypoint reaches runs when its unit loads
         for e in &table.edges {
@@ -454,7 +500,12 @@ pub(crate) fn analyze(
                 .entities
                 .get(&e.from_owner)
                 .is_some_and(|n| n.test_node);
-            if test || on_path.contains(&e.from) || !in_nodes.get(sc.anchor.as_str()).is_some_and(|s| s.contains(&e.from_owner)) {
+            if test
+                || on_path.contains(&e.from)
+                || !in_nodes
+                    .get(sc.anchor.as_str())
+                    .is_some_and(|s| s.contains(&e.from_owner))
+            {
                 continue;
             }
             let loss = if e.must {
@@ -465,7 +516,10 @@ pub(crate) fn analyze(
                     e.site
                 ))
             } else {
-                Loss::Possible("edge", format!("at-start: a possible crossing at {}", e.site))
+                Loss::Possible(
+                    "edge",
+                    format!("at-start: a possible crossing at {}", e.site),
+                )
             };
             a.put(&sc.anchor, &e.to_owner, loss);
         }
@@ -513,7 +567,11 @@ fn lean(model: &Model, a: &mut Analysis, scenario: &str) {
         .collect();
     let mut seen: BTreeSet<String> = queue.iter().cloned().collect();
     while let Some(x) = queue.pop_front() {
-        for f in model.entities.values().filter(|f| f.kind == EntityKind::Flow) {
+        for f in model
+            .entities
+            .values()
+            .filter(|f| f.kind == EntityKind::Flow)
+        {
             let Some((Some(from), Some(to))) = &f.ends else {
                 continue;
             };
@@ -528,7 +586,13 @@ fn lean(model: &Model, a: &mut Analysis, scenario: &str) {
             a.put(
                 scenario,
                 to,
-                Loss::Lost(format!("leans-on {}: `{}` needs `{}` ({})", bare(&x), bare(&x), bare(to), f.anchor)),
+                Loss::Lost(format!(
+                    "leans-on {}: `{}` needs `{}` ({})",
+                    bare(&x),
+                    bare(&x),
+                    bare(to),
+                    f.anchor
+                )),
             );
             queue.push_back(to.clone());
         }
@@ -597,7 +661,10 @@ fn scenarios_of<'m>(model: &'m Model, subject: &PlanNode) -> Vec<&'m PlanNode> {
 }
 
 /// The units `scenarios` need (certainly) and might need, with the first reason for each.
-fn needs(a: &Analysis, scenarios: &[&PlanNode]) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+fn needs(
+    a: &Analysis,
+    scenarios: &[&PlanNode],
+) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
     let (mut lost, mut maybe) = (BTreeMap::new(), BTreeMap::new());
     for sc in scenarios {
         for (b, l) in a.by_scenario.get(&sc.anchor).into_iter().flatten() {
@@ -619,8 +686,195 @@ fn needs(a: &Analysis, scenarios: &[&PlanNode]) -> (BTreeMap<String, String>, BT
     (lost, maybe)
 }
 
-fn site(e: &Entity) -> Option<(&str, (usize, usize))> {
-    Some((e.file.as_str(), (e.span.start, e.span.end)))
+/// Judge one `survives` claim against the analysis: refuted, not known, or slack.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+fn judge_claim(
+    cx: &Cx<'_>,
+    a: &Analysis,
+    claim: &Entity,
+    c: &SurvivesClaim,
+    owed: &mut BTreeMap<&str, (&PlanNode, usize)>,
+    out: &mut Output,
+) {
+    out.count("CLAIM001", 1);
+    out.count("CLAIM003", 1);
+    let at = Some((claim.file.as_str(), (claim.span.start, claim.span.end)));
+    let anchor = |b: &str| format!("{}|outage|{b}", claim.anchor);
+    let Some(subject) = subject_of(cx.model, c) else {
+        out.unresolved_required(
+            "CLAIM003",
+            Reason::UnseenRemainder,
+            &format!("`{}`: the subject names no goal or scenario, so nothing is known about what it survives", c.text),
+            &anchor("subject"),
+            at,
+        );
+        return;
+    };
+    if let Some(o) = owed.get_mut(subject.anchor.as_str()) {
+        o.1 += usize::from(c.all_but);
+    }
+    let scenarios = scenarios_of(cx.model, subject);
+    if scenarios.is_empty() {
+        out.unresolved_required(
+            "CLAIM003",
+            Reason::UnseenRemainder,
+            &format!(
+                "`{}`: no scenario realizes `{}`, so no path is known",
+                c.text,
+                bare(&subject.anchor)
+            ),
+            &anchor("scenarios"),
+            at,
+        );
+        return;
+    }
+    let (lost, maybe) = needs(a, &scenarios);
+    let listed: BTreeSet<&str> = c.units.iter().filter_map(|(_, u)| u.as_deref()).collect();
+    let unresolved_entry = c.units.iter().any(|(_, u)| u.is_none());
+    let judged: Vec<&String> = if c.all_but {
+        lost.keys()
+            .filter(|b| !listed.contains(b.as_str()))
+            .collect()
+    } else {
+        lost.keys()
+            .filter(|b| listed.contains(b.as_str()))
+            .collect()
+    };
+    for b in judged {
+        out.fire(
+            "CLAIM001",
+            Severity::Error,
+            format!(
+                "`{}` is refuted: an outage of `{}` is not survived. {}",
+                c.text,
+                bare(b),
+                lost[b]
+            ),
+            &anchor(b),
+            at,
+        );
+    }
+    let possible: Vec<&String> = if c.all_but {
+        maybe
+            .keys()
+            .filter(|b| !listed.contains(b.as_str()))
+            .collect()
+    } else {
+        maybe
+            .keys()
+            .filter(|b| listed.contains(b.as_str()))
+            .collect()
+    };
+    for b in possible {
+        out.unresolved_required(
+            "CLAIM003",
+            Reason::UnseenRemainder,
+            &format!(
+                "`{}`: an outage of `{}` is not known to be survived. {}",
+                c.text,
+                bare(b),
+                maybe[b]
+            ),
+            &anchor(b),
+            at,
+        );
+    }
+    if unresolved_entry {
+        out.unresolved_required(
+            "CLAIM003",
+            Reason::UnseenRemainder,
+            &format!("`{}`: a named unit resolves to no node", c.text),
+            &anchor("unit"),
+            at,
+        );
+    }
+    if c.all_but {
+        slack_entries(claim, c, &subject.anchor, (&lost, &maybe), at, out);
+    }
+}
+
+/// FLOW008 `outage`: a `survives all but` entry no scenario needs is slack.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+fn slack_entries(
+    claim: &Entity,
+    c: &SurvivesClaim,
+    subject: &str,
+    (lost, maybe): (&BTreeMap<String, String>, &BTreeMap<String, String>),
+    at: Option<(&str, (usize, usize))>,
+    out: &mut Output,
+) {
+    for (written, unit) in &c.units {
+        let Some(b) = unit.as_deref() else { continue };
+        if lost.contains_key(b) {
+            continue;
+        }
+        if let Some(why) = maybe.get(b) {
+            out.unresolved(
+                "FLOW008",
+                Reason::UnresolvedEdge,
+                &format!("`{}` lists `{written}` (outage): no scenario is known to need it, but a possible edge could. {why}", c.text),
+                &format!("{}|outage-slack|{b}", claim.anchor),
+                at,
+            );
+        } else {
+            out.fire(
+                "FLOW008",
+                Severity::Error,
+                format!(
+                    "`{}` lists `{written}`, but no scenario of `{}` needs it (outage): the list is slack; remove `{written}`",
+                    c.text,
+                    bare(subject)
+                ),
+                &format!("{}|outage-slack|{b}", claim.anchor),
+                at,
+            );
+        }
+    }
+}
+
+/// FLOW012: a critical goal owes exactly one `survives all but` claim.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+fn owed_claims(
+    cx: &Cx<'_>,
+    a: &Analysis,
+    owed: BTreeMap<&str, (&PlanNode, usize)>,
+    out: &mut Output,
+) {
+    for (anchor, (goal, claims)) in owed {
+        out.count("FLOW012", 1);
+        if claims == 1 {
+            continue;
+        }
+        let scenarios = scenarios_of(cx.model, goal);
+        let (lost, _) = needs(a, &scenarios);
+        let names = lost.keys().map(|b| bare(b)).collect::<Vec<_>>().join(", ");
+        let (file, span) = cx
+            .model
+            .plan
+            .iter()
+            .find(|p| p.node.anchor == anchor)
+            .map_or((None, None), |p| {
+                (
+                    Some(p.file.as_str()),
+                    Some((p.node.span.start, p.node.span.end)),
+                )
+            });
+        let sentence = if names.is_empty() {
+            format!("{} survives all but ;", bare(anchor))
+        } else {
+            format!("{} survives all but {names};", bare(anchor))
+        };
+        out.fire(
+            "FLOW012",
+            Severity::Error,
+            format!(
+                "goal `{}` is `critical;` and owes exactly one `survives all but` claim, found {claims}; write `{sentence}`",
+                bare(anchor)
+            ),
+            anchor,
+            file.zip(span),
+        );
+    }
 }
 
 /// Judge every outage claim and every critical goal of the model; returns the rows of `explain outage`.
@@ -640,145 +894,10 @@ pub(crate) fn evaluate(
         .map(|p| (p.node.anchor.as_str(), (&p.node, 0)))
         .collect();
     for claim in cx.model.entities.values() {
-        let Some(c) = &claim.survives else { continue };
-        out.count("CLAIM001", 1);
-        out.count("CLAIM003", 1);
-        let anchor = |b: &str| format!("{}|outage|{b}", claim.anchor);
-        let Some(subject) = subject_of(cx.model, c) else {
-            out.unresolved_required(
-                "CLAIM003",
-                Reason::UnseenRemainder,
-                &format!("`{}`: the subject names no goal or scenario, so nothing is known about what it survives", c.text),
-                &anchor("subject"),
-                site(claim),
-            );
-            continue;
-        };
-        if let Some(o) = owed.get_mut(subject.anchor.as_str()) {
-            o.1 += usize::from(c.all_but);
-        }
-        let scenarios = scenarios_of(cx.model, subject);
-        if scenarios.is_empty() {
-            out.unresolved_required(
-                "CLAIM003",
-                Reason::UnseenRemainder,
-                &format!("`{}`: no scenario realizes `{}`, so no path is known", c.text, bare(&subject.anchor)),
-                &anchor("scenarios"),
-                site(claim),
-            );
-            continue;
-        }
-        let (lost, maybe) = needs(&a, &scenarios);
-        let listed: BTreeSet<&str> = c.units.iter().filter_map(|(_, u)| u.as_deref()).collect();
-        let unresolved_entry = c.units.iter().any(|(_, u)| u.is_none());
-        let judged: Vec<&String> = if c.all_but {
-            lost.keys().filter(|b| !listed.contains(b.as_str())).collect()
-        } else {
-            lost.keys().filter(|b| listed.contains(b.as_str())).collect()
-        };
-        for b in judged {
-            out.fire(
-                "CLAIM001",
-                Severity::Error,
-                format!(
-                    "`{}` is refuted: an outage of `{}` is not survived. {}",
-                    c.text,
-                    bare(b),
-                    lost[b]
-                ),
-                &anchor(b),
-                site(claim),
-            );
-        }
-        let possible: Vec<&String> = if c.all_but {
-            maybe.keys().filter(|b| !listed.contains(b.as_str())).collect()
-        } else {
-            maybe.keys().filter(|b| listed.contains(b.as_str())).collect()
-        };
-        for b in possible {
-            out.unresolved_required(
-                "CLAIM003",
-                Reason::UnseenRemainder,
-                &format!(
-                    "`{}`: an outage of `{}` is not known to be survived. {}",
-                    c.text,
-                    bare(b),
-                    maybe[b]
-                ),
-                &anchor(b),
-                site(claim),
-            );
-        }
-        if unresolved_entry {
-            out.unresolved_required(
-                "CLAIM003",
-                Reason::UnseenRemainder,
-                &format!("`{}`: a named unit resolves to no node", c.text),
-                &anchor("unit"),
-                site(claim),
-            );
-        }
-        if c.all_but {
-            for (written, unit) in &c.units {
-                let Some(b) = unit.as_deref() else { continue };
-                if lost.contains_key(b) {
-                    continue;
-                }
-                if let Some(why) = maybe.get(b) {
-                    out.unresolved(
-                        "FLOW008",
-                        Reason::UnresolvedEdge,
-                        &format!("`{}` lists `{written}` (outage): no scenario is known to need it, but a possible edge could. {why}", c.text),
-                        &format!("{}|outage-slack|{b}", claim.anchor),
-                        site(claim),
-                    );
-                } else {
-                    out.fire(
-                        "FLOW008",
-                        Severity::Error,
-                        format!(
-                            "`{}` lists `{written}`, but no scenario of `{}` needs it (outage): the list is slack; remove `{written}`",
-                            c.text,
-                            bare(&subject.anchor)
-                        ),
-                        &format!("{}|outage-slack|{b}", claim.anchor),
-                        site(claim),
-                    );
-                }
-            }
+        if let Some(c) = &claim.survives {
+            judge_claim(cx, &a, claim, c, &mut owed, out);
         }
     }
-    for (anchor, (goal, claims)) in owed {
-        out.count("FLOW012", 1);
-        if claims == 1 {
-            continue;
-        }
-        let scenarios = scenarios_of(cx.model, goal);
-        let (lost, _) = needs(&a, &scenarios);
-        let names = lost.keys().map(|b| bare(b)).collect::<Vec<_>>().join(", ");
-        let (file, span) = cx
-            .model
-            .plan
-            .iter()
-            .find(|p| p.node.anchor == anchor)
-            .map_or((None, None), |p| {
-                (Some(p.file.as_str()), Some((p.node.span.start, p.node.span.end)))
-            });
-        let sentence = if names.is_empty() {
-            format!("{} survives all but ;", bare(anchor))
-        } else {
-            format!("{} survives all but {names};", bare(anchor))
-        };
-        out.fire(
-            "FLOW012",
-            Severity::Error,
-            format!(
-                "goal `{}` is `critical;` and owes exactly one `survives all but` claim, found {claims}; write `{sentence}`",
-                bare(anchor)
-            ),
-            anchor,
-            file.zip(span),
-        );
-    }
+    owed_claims(cx, &a, owed, out);
     a.rows()
 }

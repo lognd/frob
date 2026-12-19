@@ -194,12 +194,15 @@ acked_at = "2026-12-18T00:00:00Z"
 reason = "read it"
 ```
 
-### DRIFT006 tier not met / A reviewed row by a listed agent is clean #4 (line 77) (clean)
+### DRIFT006 tier not met / A digest-only row by a listed agent is clean while verdicts are not required #4 (line 77) (clean)
 
 ```text
 === frob.toml
 [drift.tutorial]
 tier = "review"
+
+[review]
+require_verdict = false
 
 [evidence]
 reviewer_agents = ["rev"]
@@ -223,7 +226,7 @@ acked_at = "2026-12-18T00:00:00Z"
 reason = "read it"
 ```
 
-### DRIFT006 tier not met / Tier human is never met by a row #5 (line 106) (fire)
+### DRIFT006 tier not met / Tier human is never met by a row #5 (line 109) (fire)
 
 ```text
 === frob.toml

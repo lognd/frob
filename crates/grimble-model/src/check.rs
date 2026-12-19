@@ -2671,6 +2671,64 @@ impl<'a> Checker<'a> {
             .get_or_insert_with(|| crate::plan_check::scenario_paths(idx))
     }
 
+    /// A `never` claim: its subject is a node and its `except via` a selector; CLAIM004 judges it.
+    fn never_claim(
+        &mut self,
+        rec: &EntityRec<'_>,
+        subject: &RefPath,
+        except_via: Option<&Sel>,
+        anchor: &str,
+    ) {
+        self.resolve_kind(
+            (rec.file, &rec.ctx),
+            subject,
+            &[EntityKind::Node],
+            "MDL006",
+            anchor,
+        );
+        if let Some(s) = except_via {
+            self.selector(rec, s, anchor);
+        }
+        self.facts.deferred.push((anchor.to_owned(), "CLAIM004"));
+    }
+
+    /// An outage claim: each unit is a node and an outage unit (MDL006, MDL009); the verdict is bind's.
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    fn survives_claim(
+        &mut self,
+        rec: &EntityRec<'_>,
+        subject: &RefPath,
+        units: &[RefPath],
+        anchor: &str,
+    ) {
+        for u in units {
+            let hit = self.resolve_kind(
+                (rec.file, &rec.ctx),
+                u,
+                &[EntityKind::Node],
+                "MDL006",
+                anchor,
+            );
+            if let Some(n) = hit
+                && !crate::claim::is_outage_unit(&self.idx, n)
+            {
+                self.raise(
+                        "MDL009",
+                        None,
+                        rec.file,
+                        u.span,
+                        format!(
+                            "`{}` is not an outage unit (not-an-outage-unit): it is no flow's object and its kind is not store, queue, cache, external or service, so it cannot be out alone",
+                            u.written()
+                        ),
+                        anchor,
+                    );
+            }
+        }
+        self.facts.deferred.push((anchor.to_owned(), "CLAIM001"));
+        self.claim_verdict(rec, subject.span, &Verdict::Satisfied, anchor);
+    }
+
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
@@ -2693,34 +2751,8 @@ impl<'a> Checker<'a> {
                 );
                 self.claim_verdict(rec, a.span, &v, anchor);
             }
-            // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
             ClaimWhat::Survives { units, subject, .. } => {
-                for u in units {
-                    let hit = self.resolve_kind(
-                        (rec.file, &rec.ctx),
-                        u,
-                        &[EntityKind::Node],
-                        "MDL006",
-                        anchor,
-                    );
-                    if let Some(n) = hit
-                        && !crate::claim::is_outage_unit(&self.idx, n)
-                    {
-                        self.raise(
-                            "MDL009",
-                            None,
-                            rec.file,
-                            u.span,
-                            format!(
-                                "`{}` is not an outage unit (not-an-outage-unit): it is no flow's object and its kind is not store, queue, cache, external or service, so it cannot be out alone",
-                                u.written()
-                            ),
-                            anchor,
-                        );
-                    }
-                }
-                self.facts.deferred.push((anchor.to_owned(), "CLAIM001"));
-                self.claim_verdict(rec, subject.span, &Verdict::Satisfied, anchor);
+                self.survives_claim(rec, subject, units, anchor);
             }
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) | ClaimWhat::Depends(a, b) => {
                 for r in [a, b] {
@@ -2754,19 +2786,7 @@ impl<'a> Checker<'a> {
                 subject,
                 except_via,
                 ..
-            } => {
-                self.resolve_kind(
-                    (rec.file, &rec.ctx),
-                    subject,
-                    &[EntityKind::Node],
-                    "MDL006",
-                    anchor,
-                );
-                if let Some(s) = except_via {
-                    self.selector(rec, s, anchor);
-                }
-                self.facts.deferred.push((anchor.to_owned(), "CLAIM004"));
-            }
+            } => self.never_claim(rec, subject, except_via.as_ref(), anchor),
             ClaimWhat::Assumed {
                 statement,
                 on,

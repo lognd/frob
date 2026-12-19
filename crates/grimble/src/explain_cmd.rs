@@ -222,7 +222,10 @@ struct Args {
         help = "The rule id to explain, for example TODO001; or `links`, `layers`, `flow NAME`, `outage NODE`"
     )]
     rule: String,
-    #[arg(value_name = "NAME", help = "The flow or node to explain, after `flow` or `outage`")]
+    #[arg(
+        value_name = "NAME",
+        help = "The flow or node to explain, after `flow` or `outage`"
+    )]
     name: Option<String>,
 }
 
@@ -271,7 +274,9 @@ impl Command for Explain {
                 .map(|r| format!("{}  {}  {}", r.scenario, r.status, r.text))
                 .collect();
             let rows = if rows.is_empty() {
-                vec![format!("no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal")]
+                vec![format!(
+                    "no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal"
+                )]
             } else {
                 rows
             };

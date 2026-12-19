@@ -27,7 +27,7 @@ fn run(model: &str, decided: &[&str]) -> Binding {
         let p = dir.path().join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, text).unwrap();
-        if rel.ends_with(".grmb") {
+        if rel.rsplit_once('.').is_some_and(|(_, e)| e == "grmb") {
             mf = mf.with_file(rel, text.as_bytes().to_vec());
         }
     }
@@ -81,7 +81,10 @@ const OK: &str = "      ok => end ok;\n      declined => end ok;";
 #[test]
 // frob:tests crates/grimble-bind/src/outage.rs::evaluate
 fn uniformly_failing_arms_over_a_certain_crossing_refute() {
-    let b = run(&model(FAIL, "s.customer.buy survives api;", ""), &["Declined"]);
+    let b = run(
+        &model(FAIL, "s.customer.buy survives api;", ""),
+        &["Declined"],
+    );
     assert!(!of(&b, "CLAIM001").is_empty(), "{:#?}", b.findings);
 }
 
@@ -96,7 +99,10 @@ fn production_facts_are_undecided_so_all_ok_arms_never_pass() {
 #[test]
 // frob:tests crates/grimble-bind/src/outage.rs::judge
 fn decided_set_with_ok_arms_holds() {
-    let b = run(&model(OK, "s.customer.buy survives api;", ""), &["Declined"]);
+    let b = run(
+        &model(OK, "s.customer.buy survives api;", ""),
+        &["Declined"],
+    );
     assert!(of(&b, "CLAIM001").is_empty(), "{:#?}", b.findings);
     assert!(of(&b, "CLAIM003").is_empty(), "{:#?}", b.findings);
 }
@@ -115,7 +121,11 @@ fn critical_goal_without_a_claim_is_flow012_with_the_fix_line() {
     let b = run(&model(FAIL, "", "critical;"), &["Declined"]);
     let hits = of(&b, "FLOW012");
     assert_eq!(hits.len(), 1, "{:#?}", b.findings);
-    assert!(hits[0].message.contains("survives all but"), "{:?}", hits[0]);
+    assert!(
+        hits[0].message.contains("survives all but"),
+        "{:?}",
+        hits[0]
+    );
 }
 
 #[test]
@@ -126,7 +136,9 @@ fn stale_all_but_entry_is_flow008_outage() {
         &["Declined"],
     );
     assert!(
-        of(&b, "FLOW008").iter().any(|f| f.message.contains("outage")),
+        of(&b, "FLOW008")
+            .iter()
+            .any(|f| f.message.contains("outage")),
         "{:#?}",
         b.findings
     );
@@ -136,10 +148,15 @@ fn stale_all_but_entry_is_flow008_outage() {
 // frob:tests crates/grimble-bind/src/outage.rs::judge
 fn arms_that_differ_over_a_decided_set_are_claim003_variant_mixed() {
     let arms = "      ok => end ok;\n      declined => end ok;\n      _ => end err(declined);";
-    let b = run(&model(arms, "s.customer.buy survives api;", ""), &["Declined", "Other"]);
+    let b = run(
+        &model(arms, "s.customer.buy survives api;", ""),
+        &["Declined", "Other"],
+    );
     assert!(of(&b, "CLAIM001").is_empty(), "{:#?}", b.findings);
     assert!(
-        of(&b, "CLAIM003").iter().any(|f| f.message.contains("variant-mixed")),
+        of(&b, "CLAIM003")
+            .iter()
+            .any(|f| f.message.contains("variant-mixed")),
         "{:#?}",
         b.findings
     );
@@ -148,16 +165,24 @@ fn arms_that_differ_over_a_decided_set_are_claim003_variant_mixed() {
 #[test]
 // frob:tests crates/grimble-bind/src/outage.rs::evaluate
 fn a_unit_the_scenario_never_crosses_into_survives() {
-    let b = run(&model(FAIL, "s.customer.buy survives web;", ""), &["Declined"]);
+    let b = run(
+        &model(FAIL, "s.customer.buy survives web;", ""),
+        &["Declined"],
+    );
     assert!(of(&b, "CLAIM001").is_empty(), "{:#?}", b.findings);
 }
 
 #[test]
 // frob:tests crates/grimble-bind/src/outage.rs::evaluate
 fn explain_rows_list_the_unit_a_scenario_does_not_survive() {
-    let b = run(&model(FAIL, "s.customer.buy survives api;", ""), &["Declined"]);
+    let b = run(
+        &model(FAIL, "s.customer.buy survives api;", ""),
+        &["Declined"],
+    );
     assert!(
-        b.outage.iter().any(|r| r.unit == "node/api" && r.status == "lost"),
+        b.outage
+            .iter()
+            .any(|r| r.unit == "node/api" && r.status == "lost"),
         "{:?}",
         b.outage
     );

@@ -362,10 +362,6 @@ fn grants_state(
 ///
 /// Returns an empty [`Binding`] when the model declares no entity: with nothing to bind there
 /// is no subject, and every file reading as unowned would be noise.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
-)]
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
@@ -377,6 +373,10 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
 ///
 /// Production has none yet, so every variant set of an outage claim is undecided there; a caller that
 /// has them (a test, a code-level analysis) decides the sets with this entry.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
+)]
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
 pub fn bind_with_error_facts(
     input: &BindInput<'_>,
@@ -525,13 +525,7 @@ pub fn bind_with_error_facts(
         }
     }
     let lifted = timed("plan-lift", || {
-        plan::findings_with_evidence(
-            &model,
-            &rel,
-            &owners,
-            error_facts,
-            Some(reach),
-        )
+        plan::findings_with_evidence(&model, &rel, &owners, error_facts, Some(reach))
     });
     out.findings.extend(lifted.findings);
     for (rule, n) in lifted.subjects {

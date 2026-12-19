@@ -410,7 +410,11 @@ fn plan_waypoint(anchor: String, w: &crate::plan::Waypoint) -> PlanWaypoint {
         maps: w
             .maps
             .iter()
-            .flat_map(|m| m.sources.iter().map(|s| (s.value.clone(), m.target.text.clone())))
+            .flat_map(|m| {
+                m.sources
+                    .iter()
+                    .map(|s| (s.value.clone(), m.target.text.clone()))
+            })
             .collect(),
     }
 }
@@ -589,7 +593,9 @@ impl Walk<'_> {
                 }
             }
             Tail::Open(e) => push(e, Vec::new()),
-            Tail::Retry { otherwise: Some(o), .. } => self.step_uses(o, out),
+            Tail::Retry {
+                otherwise: Some(o), ..
+            } => self.step_uses(o, out),
             _ => {}
         }
     }
@@ -641,7 +647,7 @@ fn chain_end(c: &Chain) -> ArmEnd {
             .iter()
             .find(|a| {
                 let p = a.pattern.written();
-                p == "_" || p == "ok" || p.ends_with(".ok")
+                p == "_" || p == "ok" || p.rsplit_once('.').is_some_and(|(_, v)| v == "ok")
             })
             .map_or_else(
                 || ArmEnd::Unknown("the nested match has no `ok` arm".to_owned()),
@@ -797,7 +803,8 @@ impl Build<'_, '_> {
                 ScMember::Chain(_, c) => w.step_uses(c, &mut n.step_uses),
                 ScMember::Handle(h) => {
                     for arm in &h.arms {
-                        n.handle_arms.push((arm.pattern.written(), chain_end(&arm.chain)));
+                        n.handle_arms
+                            .push((arm.pattern.written(), chain_end(&arm.chain)));
                         w.step_uses(&arm.chain, &mut n.step_uses);
                     }
                 }

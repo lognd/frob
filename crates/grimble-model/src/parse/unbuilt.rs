@@ -156,10 +156,7 @@ impl Parser<'_> {
 
     /// The sentence clauses that start with a name: `A depends on B only via C`, `G survives ...`,
     /// and the removed `A reaches B` and `N uses A only via U` (cursor on the first name).
-    pub(super) fn relation_clause(
-        &mut self,
-        word: &str,
-    ) -> PResult<Option<ClauseKind>> {
+    pub(super) fn relation_clause(&mut self, word: &str) -> PResult<Option<ClauseKind>> {
         // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
         // a goal path (`s.customer.buy survives ...`) has dots between the name and the verb
         let mut n = 1;
@@ -212,8 +209,8 @@ impl Parser<'_> {
     fn survives_clause(&mut self) -> PResult<Option<ClauseKind>> {
         let subject = self.ref_path("a goal name")?;
         self.expect_kw("survives")?;
-        let all_but = self.at_kw("all")
-            && matches!(&self.peek_n(1).tok, Tok::Ident(b) if b == "but");
+        let all_but =
+            self.at_kw("all") && matches!(&self.peek_n(1).tok, Tok::Ident(b) if b == "but");
         if all_but {
             self.bump();
             self.bump();

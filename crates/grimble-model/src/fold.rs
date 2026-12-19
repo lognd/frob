@@ -990,7 +990,11 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             all_but,
             units,
         } => apply(
-            if *all_but { "survives_all_but" } else { "survives" },
+            if *all_but {
+                "survives_all_but"
+            } else {
+                "survives"
+            },
             sp,
             std::iter::once(subject)
                 .chain(units)
