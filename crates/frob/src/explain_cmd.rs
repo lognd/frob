@@ -4,7 +4,7 @@
 // frob:ticket 01M5NFNV870VQSGDJAT79HY9GP
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
-use gob_cli::{CliError, Command, Context, ExplainArgs, ExplainData, Outcome, Page};
+use gob_cli::{CliError, Command, Context, ExplainArgs, ExplainData, Outcome, Page, RefusalClass};
 
 /// Every `frob` rule page (`docs/reference/rules/<ID>.md`), embedded at build time.
 static PAGES: &[Page] = gob_cli::rule_pages![
@@ -104,7 +104,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DOC007",
 ];
 
-/// Print the full page of one rule offline; an unknown id exits 2 with the closest ids.
+/// When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
@@ -117,7 +117,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     exits(ok, usage, internal)
 )]
 pub struct Explain {
-    rule: String,
+    id: String,
 }
 
 impl Command for Explain {
@@ -129,23 +129,28 @@ impl Command for Explain {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<ExplainArgs>(m)?;
-        Ok(Self { rule: a.rule })
+        Ok(Self { id: a.joined() })
     }
 
     // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
-        gob_cli::explain(ctx, PAGES, &self.rule).map_err(with_sibling_hint)
+        crate::cli()
+            .explain(ctx, PAGES, &self.id)
+            .map_err(with_sibling_hint)
     }
 }
 
 /// An unknown-rule refusal, plus where the sibling products' rules are explained.
 // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
 fn with_sibling_hint(err: CliError) -> CliError {
+    let hint = frob_check::sibling_explain_hint();
     match err {
-        CliError::Usage(message) => CliError::Usage(format!(
-            "{message} ({})",
-            frob_check::sibling_explain_hint()
-        )),
+        CliError::Usage(message) => CliError::Usage(format!("{message} ({hint})")),
+        CliError::Refusal(mut r) if r.class == RefusalClass::UsageError => {
+            r.message = format!("{} ({hint})", r.message);
+            CliError::Refusal(r)
+        }
         other => other,
     }
 }
@@ -158,12 +163,12 @@ mod tests {
     // frob:tests crates/frob/src/explain_cmd.rs::with_sibling_hint
     #[test]
     fn an_id_of_a_sibling_product_is_refused_with_the_tool_that_explains_it() {
-        let err = gob_cli::find(PAGES, "LOG001").expect_err("LOG001 is not a frob rule");
-        let CliError::Usage(message) = with_sibling_hint(err) else {
-            panic!("still a usage error");
+        let err = crate::cli().unknown_id("LOG001", &[]);
+        let CliError::Refusal(r) = with_sibling_hint(err) else {
+            panic!("still a usage refusal");
         };
-        assert!(message.contains("grimble explain RULE"), "{message}");
-        assert!(message.contains("crunk explain RULE"), "{message}");
+        assert!(r.message.contains("grimble explain RULE"), "{}", r.message);
+        assert!(r.message.contains("crunk explain RULE"), "{}", r.message);
     }
 
     // frob:tests crates/frob/src/explain_cmd.rs::PAGES

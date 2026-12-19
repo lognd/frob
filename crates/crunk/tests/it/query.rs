@@ -310,3 +310,49 @@ fn uses_of_a_defined_but_unused_token_prints_zero_uses() {
     assert_eq!(code, 0, "{out} {err}");
     assert!(!out.contains("0 uses"), "{out}");
 }
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/crunk/src/explain.rs::Explain.shared_or_entry
+#[test]
+fn explain_resolves_the_shared_ladder_page_without_a_crunk_toml() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (code, out, err) = crunk(dir.path(), &["explain", "LADDER001", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let entry = json(&out)["data"]["entry"].clone();
+    assert_eq!(entry["id"], "LADDER001", "{out}");
+    assert!(
+        entry["page"].as_str().unwrap().contains("# LADDER001"),
+        "{out}"
+    );
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/crunk/src/explain.rs::Explain.shared_or_entry
+#[test]
+fn explain_of_the_no_config_code_names_crunk_init() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (code, out, err) = crunk(dir.path(), &["explain", "E-NO-CONFIG", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert_eq!(json(&out)["next_command"]["verb"][0], "init", "{out}");
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/crunk/src/explain.rs::Explain.words
+#[test]
+fn explain_of_a_two_word_verb_prints_its_breadcrumbs() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (code, out, err) = crunk(dir.path(), &["explain", "cache", "ls", "--text"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(out.starts_with("crunk cache ls: "), "{out}");
+    assert!(out.contains("\nNext: crunk "), "{out}");
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/crunk/src/explain.rs::Explain.explain_token
+#[test]
+fn explain_of_a_token_without_a_crunk_toml_is_the_no_config_refusal() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (code, out, err) = crunk(dir.path(), &["explain", "color-ink", "--json"]);
+    assert_eq!(code, 3, "{out} {err}");
+    assert_eq!(json(&out)["error"]["code"], "E-NO-CONFIG", "{out}");
+}

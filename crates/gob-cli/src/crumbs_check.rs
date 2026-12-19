@@ -19,7 +19,8 @@ const WHEN_CUES: [&str; 3] = ["when ", "before ", "after "];
 
 impl Cli {
     /// Every breadcrumb problem of this CLI, one sentence each; empty when every live verb and every
-    /// verb group carries a `next`, `topic` and `example` that resolve, and each group a when-line.
+    /// verb group carries a `next`, `topic` and `example` that resolve, each group a when-line, and
+    /// each error code the product raises a `next` and `topic` that resolve.
     ///
     /// `topics` is the product's embedded tutorial table; only `built` topics count.
     pub fn crumb_problems(&self, topics: &[TopicFile]) -> Vec<String> {
@@ -36,6 +37,7 @@ impl Cli {
             ));
         }
         problems.extend(self.group_problems(&table, &built));
+        problems.extend(error_problems(&table, &built, self.product));
         tracing::debug!(problems = problems.len(), "breadcrumbs checked");
         problems
     }
@@ -70,6 +72,24 @@ impl Cli {
             .filter(|p| !verbs.contains(p.as_str()))
             .collect()
     }
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+/// Problems of the error codes `product` raises: each `next` resolves and each `topic` is built.
+fn error_problems(table: &Table, built: &BTreeSet<&str>, product: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for doc in crate::error_doc::error_docs(product) {
+        if let Err(why) = resolve(table, product, doc.next) {
+            problems.push(format!("error `{}` next `{}`: {why}", doc.code, doc.next));
+        }
+        if !built.contains(doc.topic) {
+            problems.push(format!(
+                "error `{}` topic `{}` is not a built `{product} tutorial` topic",
+                doc.code, doc.topic
+            ));
+        }
+    }
+    problems
 }
 
 /// The ids of the topics in `topics` whose page parses and claims `built`.

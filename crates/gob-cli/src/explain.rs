@@ -3,7 +3,8 @@
 //! The pages are the generated `docs/reference/rules/<ID>.md` files, embedded in each product's
 //! binary through [`rule_pages!`]; one source feeds the web reference, the terminal and the JSON
 //! `data` (docs/design/shared/cli-contract.md section 1, 5.1 and 6). A product registers a thin verb that calls
-//! [`explain`] with its own page table.
+//! [`Cli::explain`](crate::Cli::explain) with its own page table; error codes and verb paths are
+//! answered from the registry (`explain_entry`).
 // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
@@ -15,7 +16,7 @@ use gob_exec::{Limits, Program, Runner, Spec};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::{CliError, Context, FormatChoice, Outcome, Payload};
+use crate::{CliError, Context, FormatChoice, Payload};
 
 /// How many near ids an unknown-id error offers.
 const SUGGESTIONS: usize = 3;
@@ -46,16 +47,26 @@ macro_rules! rule_pages {
     };
 }
 
-/// The positional id every product's `explain` verb takes.
+/// The positional id every product's `explain` verb takes: one or more words.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 pub struct ExplainArgs {
-    /// The rule id to explain, for example `TODO001`.
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    /// A rule id (`TODO001`), an error code (`E-NO-CONFIG`) or a verb path (`land`, `ticket new`).
     #[arg(
-        value_name = "RULE",
-        help = "The rule id to explain, for example TODO001"
+        value_name = "ID",
+        required = true,
+        num_args = 1..,
+        help = "A rule id (TODO001), an error code (E-NO-CONFIG) or a verb path (land, ticket new)"
     )]
-    pub rule: String,
+    pub id: Vec<String>,
+}
+
+impl ExplainArgs {
+    /// The words of the id joined by single spaces (`ticket new`).
+    pub fn joined(&self) -> String {
+        self.id.join(" ")
+    }
 }
 
 /// Output of `explain`: the rule id and its full page.
@@ -70,18 +81,32 @@ pub struct ExplainData {
 /// The ids of `pages` closest to `wanted` (upper-case), best first, at most `SUGGESTIONS`.
 // frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 pub fn closest(pages: &[Page], wanted: &str) -> Vec<&'static str> {
-    let mut scored: Vec<(usize, &'static str)> = pages
+    let ids: Vec<&'static str> = pages.iter().map(|(id, _)| *id).collect();
+    near_ids(&ids, wanted)
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+/// The ids of `known` closest to `wanted`, compared upper-case, best first, at most `SUGGESTIONS`.
+///
+/// A near miss is within `NEAR` edits and one edit per three typed characters plus one, so a
+/// short word is not matched to every short verb; a prefix either way counts as one edit.
+pub fn near_ids(known: &[&'static str], wanted: &str) -> Vec<&'static str> {
+    let wanted = wanted.trim().to_ascii_uppercase();
+    let limit = NEAR.min(1 + wanted.chars().count() / 3);
+    let mut scored: Vec<(usize, &'static str)> = known
         .iter()
-        .map(|(id, _)| {
-            let mut d = gob_text::edit_distance(id, wanted);
-            if id.starts_with(wanted) || wanted.starts_with(id) {
+        .map(|id| {
+            let upper = id.to_ascii_uppercase();
+            let mut d = gob_text::edit_distance(&upper, &wanted);
+            if upper.starts_with(&wanted) || wanted.starts_with(&upper) {
                 d = d.min(1);
             }
             (d, *id)
         })
-        .filter(|(d, _)| *d <= NEAR)
+        .filter(|(d, _)| *d <= limit)
         .collect();
     scored.sort_unstable();
+    scored.dedup_by_key(|(_, id)| *id);
     scored
         .into_iter()
         .take(SUGGESTIONS)
@@ -160,15 +185,9 @@ fn page_it(id: &str, page: &str) -> bool {
     }
 }
 
-/// Run `explain RULE` against a product's page table.
-///
-/// JSON carries the page in `data`; text prints it plainly, or through the pager on a terminal.
-///
-/// # Errors
-///
-/// `CliError::Usage` (exit 2) when `rule` names no page.
-pub fn explain(ctx: &Context, pages: &[Page], rule: &str) -> Outcome<ExplainData> {
-    let (id, page) = find(pages, rule)?;
+/// The payload of rule page `page` of `id`: JSON carries it in `data`; text prints it plainly,
+/// or through the pager on a terminal (then nothing is printed).
+pub(crate) fn rule_payload(ctx: &Context, id: &str, page: &str) -> Payload<ExplainData> {
     let data = ExplainData {
         id: id.to_owned(),
         page: page.to_owned(),
@@ -176,11 +195,11 @@ pub fn explain(ctx: &Context, pages: &[Page], rule: &str) -> Outcome<ExplainData
     let on_tty = ctx.format == FormatChoice::Text && std::io::stdout().is_terminal();
     if !ctx.json && !ctx.quiet && on_tty && page_it(id, page) {
         tracing::debug!(id, "explain: paged");
-        return Ok(Payload::new(data).with_rendered(Vec::new()));
+        return Payload::new(data).with_rendered(Vec::new());
     }
     tracing::debug!(id, "explain: printed");
     let rows = vec![page.trim_end_matches('\n').to_owned()];
-    Ok(Payload::new(data).with_rendered(rows))
+    Payload::new(data).with_rendered(rows)
 }
 
 #[cfg(test)]
@@ -214,6 +233,13 @@ mod tests {
     fn a_far_id_gets_no_suggestion() {
         let text = find(PAGES, "ZZZZZZZZ").expect_err("unknown").to_string();
         assert!(!text.contains("did you mean"), "{text}");
+    }
+
+    // frob:tests crates/gob-cli/src/explain.rs::near_ids
+    #[test]
+    fn a_short_word_is_not_matched_to_every_short_verb() {
+        assert_eq!(near_ids(&["land", "ack", "init"], "lnd"), ["land"]);
+        assert!(near_ids(&["ack", "init"], "zz").is_empty());
     }
 
     // frob:tests crates/gob-cli/src/explain.rs::pager_command

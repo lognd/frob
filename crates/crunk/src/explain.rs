@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use crate::query::load;
 
-/// Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list) or, when the argument is not a rule id, a token (value, group, where defined, every use site and utilities).
+/// Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list), an error code or verb (when, next step, topic, example) or, when the argument is none of these, a token (value, group, where defined, every use site and utilities).
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
@@ -23,6 +23,8 @@ use crate::query::load;
 )]
 pub struct Explain {
     name: String,
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    more: Vec<String>,
 }
 
 /// Output of `explain`.
@@ -37,6 +39,10 @@ pub struct ExplainData {
     /// For a rule id: the rule's documentation page (absent for a token).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule: Option<crate::rule::RuleDoc>,
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    /// For a shared rule (`ADOPT`, `LADDER`), an error code or a verb: its id and page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<gob_cli::ExplainData>,
 }
 
 // frob:ticket 01M9GPDZR03GDE8MAX5C6GYP9M
@@ -47,9 +53,15 @@ struct ExplainArgs {
     #[arg(
         value_name = "NAME",
         allow_hyphen_values = true,
-        help = "A rule id (TOKEN004) or a token name, with or without the leading --"
+        help = "A rule id (TOKEN004), an error code (E-NO-CONFIG), a verb path (cache ls) or a token name, with or without the leading --"
     )]
     name: String,
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    #[arg(
+        value_name = "WORD",
+        help = "The further words of a verb path (`ls` in `cache ls`)"
+    )]
+    more: Vec<String>,
 }
 
 impl Explain {
@@ -79,6 +91,7 @@ impl Explain {
             results: Vec::new(),
             tells,
             rule: Some(doc),
+            entry: None,
         })
         .with_rendered(lines)
     }
@@ -107,14 +120,55 @@ impl Command for Explain {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<ExplainArgs>(m)?;
-        Ok(Self { name: a.name })
+        Ok(Self {
+            name: a.name,
+            more: a.more,
+        })
     }
 
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
+        let cli = crate::cli();
         // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
         if let Some(doc) = crate::rule::rule_doc(&self.name) {
-            return Ok(Self::explain_rule(ctx, doc));
+            return Ok(cli.with_explain_next(Self::explain_rule(ctx, doc)));
         }
+        if let Some(payload) = self.shared_or_entry(&cli, ctx) {
+            return Ok(entry_payload(payload));
+        }
+        self.explain_token(ctx).map(|p| cli.with_explain_next(p))
+    }
+}
+
+impl Explain {
+    /// The id as typed: the name, then the further words of a verb path.
+    fn words(&self) -> String {
+        std::iter::once(self.name.as_str())
+            .chain(self.more.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    /// A shared rule page (`ADOPT`, `LADDER`), else an error code or verb path from the registry.
+    fn shared_or_entry(
+        &self,
+        cli: &gob_cli::Cli,
+        ctx: &Context,
+    ) -> Option<Payload<gob_cli::ExplainData>> {
+        if let Ok((id, page)) = gob_cli::find(gob_product::SHARED_PAGES, &self.name) {
+            return Some(cli.explain_rule(ctx, id, page));
+        }
+        cli.explain_entry(&self.words())
+    }
+
+    /// A token: its tell list when it names a rule with one, else its value, group and use sites.
+    ///
+    /// # Errors
+    /// `E-NO-CONFIG` without a crunk.toml; usage when no exported token has the name.
+    fn explain_token(&self, ctx: &Context) -> Outcome<ExplainData> {
+        // Tokens live in crunk.toml: refuse with the shared no-config code, as every crunk verb that reads it does.
+        gob_product::workspace::require_config::<crate::CrunkProduct>("explain token", ctx)?;
         let loaded = load("explain", ctx)?;
         if crunk_spec::tells::has_list(&self.name) {
             let list = crunk_spec::tells::TellList::load(&self.name, &loaded.spec.root)
@@ -129,6 +183,7 @@ impl Command for Explain {
                 results: Vec::new(),
                 tells,
                 rule: None,
+                entry: None,
             })
             .with_rendered(list.provenance_lines()));
         }
@@ -154,7 +209,22 @@ impl Command for Explain {
             results: vec![row],
             tells: Vec::new(),
             rule: None,
+            entry: None,
         })
         .with_rendered(lines))
     }
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+/// A shared page or registry entry as crunk's `explain` data, its rows and next step kept.
+fn entry_payload(entry: Payload<gob_cli::ExplainData>) -> Payload<ExplainData> {
+    let mut payload = Payload::new(ExplainData {
+        results: Vec::new(),
+        tells: Vec::new(),
+        rule: None,
+        entry: Some(entry.data),
+    });
+    payload.rendered = entry.rendered;
+    payload.next_command = entry.next_command;
+    payload
 }

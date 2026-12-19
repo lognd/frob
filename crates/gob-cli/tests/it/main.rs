@@ -3,6 +3,7 @@
 mod crumbs;
 mod env;
 mod envelope_ok;
+mod explain_entry;
 mod flag_docs;
 mod flags_declared_once;
 mod next_command;

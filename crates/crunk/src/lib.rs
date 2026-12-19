@@ -155,13 +155,26 @@ fn parse_tier(args: Option<&GateArgs>) -> crunk_check::Tier {
     args.and_then(|a| a.tier.parse().ok()).unwrap_or_default()
 }
 
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+/// The registry entry of `E-NO-CONFIG` as crunk raises it: `crunk explain E-NO-CONFIG` prints it.
+pub const NO_CONFIG: gob_cli::ErrorDoc = gob_cli::ErrorDoc {
+    code: gob_product::workspace::CODE_NO_CONFIG,
+    product: Some(PRODUCT),
+    summary: "A verb that reads crunk.toml ran in a project without one.",
+    next: "init",
+    topic: "first",
+};
+
+gob_cli::error_docs!(NO_CONFIG);
+
 impl Product for CrunkProduct {
     const NAME: &'static str = PRODUCT;
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
     const DOCTOR_SUMMARY: &'static str =
         "Report the crunk version, the repository root and the state of crunk.toml.";
     const REQUIRES_CONFIG: bool = true;
-    const NO_CONFIG_VERBS: &'static [&'static str] = &["init", "next", "tutorial"];
+    // `explain` answers rule pages, error codes and verbs anywhere; its token view checks for crunk.toml itself.
+    const NO_CONFIG_VERBS: &'static [&'static str] = &["explain", "init", "next", "tutorial"];
 
     type CheckData = Value;
     type Doctor = doctor::DoctorData;

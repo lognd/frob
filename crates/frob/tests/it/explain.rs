@@ -20,7 +20,11 @@ fn explain_prints_the_embedded_page_matching_the_generated_one() {
     let cli = frob_cli::cli();
     let (code, stdout, _) = run_for_test(&cli, &["explain", "TODO001", "--text"], &cwd);
     assert_eq!(code, 0, "{stdout}");
-    assert_eq!(stdout.trim_end(), page_on_disk("TODO001").trim_end());
+    let page = stdout
+        .trim_end()
+        .strip_suffix("next: frob check")
+        .expect("a rule page ends in its next step");
+    assert_eq!(page.trim_end(), page_on_disk("TODO001").trim_end());
     let (code, json, _) = run_for_test(&cli, &["explain", "todo001", "--json"], &cwd);
     assert_eq!(code, 0, "{json}");
     let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
@@ -43,4 +47,54 @@ fn explain_of_an_unknown_id_suggests_the_closest_and_exits_2() {
         all.contains("did you mean") && all.contains("TODO001"),
         "{all}"
     );
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/frob/src/explain_cmd.rs::Explain
+#[test]
+fn explain_of_an_error_code_names_frob_init_as_the_next_step() {
+    let cwd = std::env::temp_dir();
+    let (code, json, _) = run_for_test(
+        &frob_cli::cli(),
+        &["explain", "E-NO-CONFIG", "--json"],
+        &cwd,
+    );
+    assert_eq!(code, 0, "{json}");
+    let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
+    let page = doc["data"]["page"].as_str().expect("page");
+    assert!(
+        page.contains("Next: frob init\nLearn: frob tutorial first"),
+        "{page}"
+    );
+    assert_eq!(doc["next_command"]["verb"][0], "init", "{doc}");
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/frob/src/explain_cmd.rs::Explain
+#[test]
+fn explain_of_a_verb_prints_its_breadcrumbs_and_ends_in_its_example() {
+    let cwd = std::env::temp_dir();
+    let (code, out, err) = run_for_test(&frob_cli::cli(), &["explain", "land", "--text"], &cwd);
+    assert_eq!(code, 0, "{out}{err}");
+    for line in [
+        "frob land: ",
+        "Next: frob ",
+        "Learn: frob tutorial ",
+        "Example: frob land",
+    ] {
+        assert!(out.contains(line), "{line}: {out}");
+    }
+    let last = out.trim_end().lines().last().unwrap_or_default();
+    assert!(last.starts_with("next: frob land"), "{out}");
+}
+
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:tests crates/frob/src/explain_cmd.rs::Explain
+#[test]
+fn explain_of_a_mistyped_verb_offers_it_as_the_next_command() {
+    let cwd = std::env::temp_dir();
+    let (code, json, _) = run_for_test(&frob_cli::cli(), &["explain", "lnad", "--json"], &cwd);
+    assert_eq!(code, 2, "{json}");
+    let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
+    assert_eq!(doc["error"]["next_command"]["args"][0], "land", "{doc}");
 }

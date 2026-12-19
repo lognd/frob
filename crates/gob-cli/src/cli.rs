@@ -472,7 +472,7 @@ impl Cli {
     }
 
     /// The breadcrumbs declared for the verb at `path`, else for the verb group there.
-    fn crumbs_of(&self, path: &str) -> Option<Crumbs> {
+    pub(crate) fn crumbs_of(&self, path: &str) -> Option<Crumbs> {
         self.verbs
             .iter()
             .find(|v| v.meta.verb == path)

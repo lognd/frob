@@ -199,7 +199,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "WORK004",
 ];
 
-/// Print the full page of one rule offline; an unknown id exits 2 with the closest ids.
+/// When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
@@ -222,12 +222,12 @@ pub struct Explain {
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "The rule id to explain, for example TODO001; or `links`, `layers`, `flow NAME`, `outage NODE`"
+        help = "A rule id (CAP002), an error code (E-USAGE) or a verb path (vet refresh); or `links`, `layers`, `flow NAME`, `outage NODE`"
     )]
     rule: String,
     #[arg(
         value_name = "NAME",
-        help = "The flow or node to explain, after `flow` or `outage`"
+        help = "The flow or node to explain, after `flow` or `outage`; the second word of a verb path"
     )]
     name: Option<String>,
 }
@@ -248,86 +248,103 @@ impl Command for Explain {
     }
 
     // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
-        // `explain links` is a view of the repository, not a rule page (links.md 4.4).
-        if self.rule.trim().eq_ignore_ascii_case("links") {
-            let rows = crate::links_cmd::lines(&crate::workspace::locate_root(&ctx.cwd))?;
+        if let Some(rows) = self.view_rows(ctx)? {
             let data = ExplainData {
-                id: "links".to_owned(),
+                id: self.rule.trim().to_ascii_lowercase(),
                 page: rows.join("\n"),
             };
-            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
-        }
-        // `explain layers` and `explain flow NAME` are views of the declared flows (flows-v2.md 7).
-        // frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
-        let word = self.rule.trim().to_ascii_lowercase();
-        // `explain outage NODE`: what each scenario does when NODE is out (language-v2 L12).
-        // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
-        if word == "outage" {
-            let name = self.name.as_deref().ok_or_else(|| {
-                CliError::Usage("`explain outage` needs a node: `explain outage NODE`".to_owned())
-            })?;
-            let root = crate::workspace::locate_root(&ctx.cwd);
-            let b = grimble_check::bind_repo(&root).map_err(crate::workspace::check_error)?;
-            let tail = format!("/{name}");
-            let rows: Vec<String> = b
-                .outage
-                .iter()
-                .filter(|r| r.unit == format!("node/{name}") || r.unit.ends_with(&tail))
-                .map(|r| format!("{}  {}  {}", r.scenario, r.status, r.text))
-                .collect();
-            let rows = if rows.is_empty() {
-                vec![format!(
-                    "no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal"
-                )]
-            } else {
-                rows
-            };
-            let data = ExplainData {
-                id: word,
-                page: rows.join("\n"),
-            };
-            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
-        }
-        if word == "layers" || word == "flow" {
-            let files = grimble_check::read_repo_models(&crate::workspace::locate_root(&ctx.cwd))
-                .map_err(crate::workspace::check_error)?;
-            let rows = if word == "layers" {
-                grimble_model::explain_view::layers(&files)
-            } else {
-                let name = self.name.as_deref().ok_or_else(|| {
-                    CliError::Usage(
-                        "`explain flow` needs a flow name: `explain flow NAME`".to_owned(),
-                    )
-                })?;
-                grimble_model::explain_view::flow(&files, name).ok_or_else(|| {
-                    CliError::Usage(format!("no flow named `{name}` in the model"))
-                })?
-            };
-            let data = ExplainData {
-                id: word,
-                page: rows.join("\n"),
-            };
-            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+            let payload = gob_cli::Payload::new(data).with_rendered(rows);
+            return Ok(crate::cli().with_explain_next(payload));
         }
         // A GRL compile diagnostic is not a rule, but its `= explain:` line points here.
         if let Some((id, page)) = gob_plan::check::Code::page(&self.rule) {
-            let rows = vec![page.trim_end_matches('\n').to_owned()];
-            let data = ExplainData {
-                id: id.to_owned(),
-                page,
-            };
-            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+            return Ok(crate::cli().explain_rule(ctx, id, &page));
         }
-        match gob_cli::explain(ctx, PAGES, &self.rule) {
-            Err(e) => match pack_page(&self.rule) {
-                Some((id, page)) => {
-                    let rows = vec![page.trim_end_matches('\n').to_owned()];
-                    Ok(gob_cli::Payload::new(ExplainData { id, page }).with_rendered(rows))
-                }
-                None => Err(e),
-            },
-            ok => ok,
+        self.rule_or_entry(ctx)
+    }
+}
+
+impl Explain {
+    /// The rows of a repository view (`links`, `outage NODE`, `layers`, `flow NAME`), `None` for any other id.
+    fn view_rows(&self, ctx: &Context) -> Result<Option<Vec<String>>, CliError> {
+        let word = self.rule.trim().to_ascii_lowercase();
+        let root = || crate::workspace::locate_root(&ctx.cwd);
+        let rows = match word.as_str() {
+            // `explain links` is a view of the repository, not a rule page (links.md 4.4).
+            "links" => crate::links_cmd::lines(&root())?,
+            "outage" => self.outage_rows(&root())?,
+            "layers" | "flow" => self.flow_rows(&root(), &word)?,
+            _ => return Ok(None),
+        };
+        Ok(Some(rows))
+    }
+
+    /// `explain outage NODE`: what each scenario does when NODE is out (language-v2 L12).
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    fn outage_rows(&self, root: &std::path::Path) -> Result<Vec<String>, CliError> {
+        let name = self.name.as_deref().ok_or_else(|| {
+            CliError::Usage("`explain outage` needs a node: `explain outage NODE`".to_owned())
+        })?;
+        let b = grimble_check::bind_repo(root).map_err(crate::workspace::check_error)?;
+        let tail = format!("/{name}");
+        let rows: Vec<String> = b
+            .outage
+            .iter()
+            .filter(|r| r.unit == format!("node/{name}") || r.unit.ends_with(&tail))
+            .map(|r| format!("{}  {}  {}", r.scenario, r.status, r.text))
+            .collect();
+        if rows.is_empty() {
+            return Ok(vec![format!(
+                "no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal"
+            )]);
+        }
+        Ok(rows)
+    }
+
+    /// `explain layers` and `explain flow NAME`: views of the declared flows (flows-v2.md 7).
+    // frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
+    fn flow_rows(&self, root: &std::path::Path, word: &str) -> Result<Vec<String>, CliError> {
+        let files = grimble_check::read_repo_models(root).map_err(crate::workspace::check_error)?;
+        if word == "layers" {
+            return Ok(grimble_model::explain_view::layers(&files));
+        }
+        let name = self.name.as_deref().ok_or_else(|| {
+            CliError::Usage("`explain flow` needs a flow name: `explain flow NAME`".to_owned())
+        })?;
+        grimble_model::explain_view::flow(&files, name)
+            .ok_or_else(|| CliError::Usage(format!("no flow named `{name}` in the model")))
+    }
+
+    // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+    /// A grimble or shared (`ADOPT`, `LADDER`) rule page, a pack rule page, else an error code or
+    /// verb path from the registry; an unknown id is refused with the closest known ids.
+    fn rule_or_entry(&self, ctx: &Context) -> Outcome<ExplainData> {
+        let cli = crate::cli();
+        let rules: Vec<Page> = PAGES
+            .iter()
+            .chain(gob_product::SHARED_PAGES)
+            .copied()
+            .collect();
+        if let Ok((id, page)) = gob_cli::find(&rules, &self.rule) {
+            return Ok(cli.explain_rule(ctx, id, page));
+        }
+        if let Some((id, page)) = pack_page(&self.rule) {
+            return Ok(cli.explain_rule(ctx, &id, &page));
+        }
+        let words = self.words();
+        cli.explain_entry(&words).ok_or_else(|| {
+            let ids: Vec<&'static str> = rules.iter().map(|(id, _)| *id).collect();
+            cli.unknown_id(&words, &ids)
+        })
+    }
+
+    /// The id as typed: the first word, then the second when there is one (`vet refresh`).
+    fn words(&self) -> String {
+        match &self.name {
+            Some(name) => format!("{} {name}", self.rule.trim()),
+            None => self.rule.trim().to_owned(),
         }
     }
 }

@@ -14,6 +14,19 @@ use crate::workspace::Located;
 /// Stable refusal code for "no frob.toml here".
 pub const CODE_NO_CONFIG: &str = "E-NO-CONFIG";
 
+// frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+/// The registry entry of [`CODE_NO_CONFIG`]: `frob explain E-NO-CONFIG` prints it, and the refusal's
+/// command is built from its `next`.
+pub const NO_CONFIG: gob_cli::ErrorDoc = gob_cli::ErrorDoc {
+    code: CODE_NO_CONFIG,
+    product: Some(crate::PRODUCT),
+    summary: "A verb that reads frob.toml ran in a repository without one; outside a git work tree the refusal names `git init` first.",
+    next: "init",
+    topic: "first",
+};
+
+gob_cli::error_docs!(NO_CONFIG);
+
 /// Verbs that work without a `frob.toml` (they create it, read nothing from it, or are read-only).
 const NO_CONFIG_VERBS: &[&str] = &[
     "doctor",
@@ -49,7 +62,7 @@ pub fn no_config_refusal(in_repo: bool) -> Refusal {
             RefusalClass::GuardNeedsAction,
             teaching_message(),
         )
-        .with_command(RemedyCommand::new("frob", "init"))
+        .with_command(NO_CONFIG.command(crate::PRODUCT))
     } else {
         Refusal::new(
             CODE_NO_CONFIG,

@@ -14,6 +14,7 @@ mod doctor;
 pub mod next_cmd;
 mod product;
 pub mod rule_cmd;
+mod shared_pages;
 pub mod workspace;
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
@@ -24,6 +25,7 @@ pub use gob_cli;
 /// Re-exported so the `rule_verbs!` macro resolves `gob_plan` without every caller depending on it.
 pub use gob_plan;
 pub use product::{CheckOptions, Product, ProductRun};
+pub use shared_pages::SHARED_PAGES;
 pub use tracing;
 
 use gob_cli::Cli;
