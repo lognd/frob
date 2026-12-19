@@ -869,7 +869,7 @@ skips it).
 | 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-time |
 | 2 | io | gob-exec, gob-languages, gob-lock, gob-walk |
 | 3 | repo | gob-git, gob-trust |
-| 4 | model | gob-cache, gob-ir, gob-ticket-standing |
+| 4 | model | gob-cache, gob-ir, gob-review, gob-ticket-standing |
 | 5 | rules | gob-pattern, gob-rules, gob-symbols |
 | 6 | config | crunk-scene, gob-config, gob-diagnostics, gob-fix, gob-frameworks, gob-plan |
 | 7 | pipeline | crunk-layout, frob-doc, gob-check, gob-cli, gob-directives, gob-mdtest, gob-packs, gob-testsupport |
