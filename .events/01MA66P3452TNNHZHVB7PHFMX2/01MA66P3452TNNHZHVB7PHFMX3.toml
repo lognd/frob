@@ -1,0 +1,12 @@
+kind = "create"
+title = "Close on land: tickets landed outside frob land close without E-EVIDENCE-MISSING (throughput b3)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["host-land and cherry-picked lands close a ticket whose commit is an ancestor of the base, recording a land evidence kind; test-bound criteria still need test evidence"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md b3"
+at = "2026-12-19T03:49:15Z"
+actor = "lognd"
+rev = 1
