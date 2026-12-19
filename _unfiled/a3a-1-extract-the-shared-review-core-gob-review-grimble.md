@@ -2,12 +2,13 @@
 id = "01MA5JVHJQ807ZJ4Y8KKPKAMBM"
 title = "A3a-1: extract the shared review core (gob-review), grimble reads the reviewer list at the base ref"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T22:02:42Z"
-updated = "2026-12-19T01:25:39Z"
+updated = "2026-12-19T01:26:33Z"
 labels = ["standalone"]
 
 [[acceptance]]
