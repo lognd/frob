@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI: ticket doctor out of required checks (throughput a2)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["ticket doctor is not a required CI check on code pushes (kept as a non-blocking step or scheduled workflow, still reported)"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md a2"
+at = "2026-12-19T03:49:09Z"
+actor = "lognd"
+rev = 1
