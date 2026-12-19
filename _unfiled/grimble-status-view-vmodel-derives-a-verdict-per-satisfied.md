@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T22:27:27Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T01:12:46Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A requirement that satisfies a clean claim, flow or boundary reads bound; a refuted one reads missing with VMOD004; one no check reached reads unresolved; the verdicts come from the checks the run already made"
-bound = false
+bound = true
 +++
 
 Standalone: L8 follow-up: status --view vmodel passed an empty verdict map
