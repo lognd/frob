@@ -572,3 +572,68 @@ fn rust_job_keeps_trybuild_scratch_out_of_the_cache() {
         .expect("a step removing target/tests");
     assert_eq!(drop["if"].as_str(), Some("${{ always() }}"));
 }
+
+/// `args` with every `-p <name>` pair removed.
+fn without_packages(args: &[String]) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "-p" {
+            it.next();
+        } else {
+            out.push(a.as_str());
+        }
+    }
+    out
+}
+
+/// Whether `small` is `big` with some elements removed, the rest in order.
+fn is_subsequence(small: &[&str], big: &[String]) -> bool {
+    let mut big = big.iter();
+    small.iter().all(|s| big.any(|b| b == s))
+}
+
+// frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+/// `cargo dev ci --fast` runs only CI steps, each with CI's program, environment and
+/// prerequisites, and CI's arguments with only `-p` package pairs added and whole-workspace flags
+/// removed, so the fast gate cannot drift from what CI checks.
+// frob:tests crates/gob-dev/src/ci_fast.rs::plan
+// frob:tests crates/gob-dev/src/ci_fast.rs::narrow
+#[test]
+fn ci_fast_steps_are_ci_steps_narrowed_by_packages_only() {
+    use gob_dev::ci_fast::{self, Scope};
+    let all = real_steps();
+    for scope in [
+        Scope::Packages(vec!["gob-dev".to_owned(), "frob-cli".to_owned()]),
+        Scope::Packages(Vec::new()),
+        Scope::Workspace,
+    ] {
+        let plan = ci_fast::plan(&all, &scope).unwrap();
+        assert!(!plan.run.is_empty(), "{scope:?}");
+        for fast in &plan.run {
+            let ci = all
+                .iter()
+                .find(|s| s.name == fast.name)
+                .unwrap_or_else(|| panic!("--fast step {} is not a CI step", fast.name));
+            assert_eq!(fast.program, ci.program, "{}", fast.name);
+            assert_eq!(fast.env, ci.env, "{}", fast.name);
+            assert_eq!(fast.needs, ci.needs, "{}", fast.name);
+            assert_eq!(fast.uv_tools_on_path, ci.uv_tools_on_path, "{}", fast.name);
+            let core = without_packages(&fast.args);
+            assert!(
+                is_subsequence(&core, &ci.args),
+                "{}: {:?} adds arguments CI does not pass ({:?})",
+                fast.name,
+                fast.args,
+                ci.args
+            );
+        }
+    }
+    let lines = ci_fast::not_run(&all, &ci_fast::plan(&all, &Scope::Workspace).unwrap());
+    for named in ["workspace tests", "self-check", "ticket-doctor"] {
+        assert!(
+            lines.iter().any(|l| l.contains(named)),
+            "{named}: {lines:?}"
+        );
+    }
+}

@@ -6,8 +6,8 @@ use std::time::Duration;
 use clap::{Parser, Subcommand};
 use gob_dev::out::emit;
 use gob_dev::{
-    Kind, bench_ic, changes, ci, genrun, isolation, new_rule, profile, publish, test_size, wheel,
-    wheel_smoke, workspace_root,
+    Kind, bench_ic, changes, ci, ci_fast, genrun, isolation, new_rule, profile, publish, test_size,
+    wheel, wheel_smoke, workspace_root,
 };
 
 /// Command-line interface of the developer task runner.
@@ -55,6 +55,10 @@ enum Task {
         /// Run only the steps a diff against this base needs (a docs-only diff runs fmt, gen and check).
         #[arg(long, value_name = "BASE")]
         since: Option<String>,
+        /// Pre-push gate: fmt, typos, clippy and rustdoc on the packages changed since `--since`
+        /// plus reverse deps, and the gob-dev and frob-docgen suites; lists what only CI runs.
+        #[arg(long, requires = "since")]
+        fast: bool,
     },
     /// Scaffold a rule as its two colocated files (`.rs` and `.md`), regenerate the index and test it.
     NewRule {
@@ -267,13 +271,17 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
             list,
             remote,
             since,
-        } => ci_checks(
-            &steps,
-            keep_going,
-            list,
-            remote.as_deref(),
-            since.as_deref(),
-        )
+            fast,
+        } => match since.as_deref() {
+            Some(base) if fast => ci_fast_checks(&steps, keep_going, list, remote.as_deref(), base),
+            _ => ci_checks(
+                &steps,
+                keep_going,
+                list,
+                remote.as_deref(),
+                since.as_deref(),
+            ),
+        }
         .map(|()| ok),
         Task::NewRule {
             id,
@@ -519,6 +527,26 @@ fn ci_checks(
         }
         return Ok(());
     }
+    let results = run_selected(&root, &selected, keep_going, remote);
+    let (lines, ok) = ci::summary(&results);
+    for line in &lines {
+        emit(line);
+    }
+    if ok {
+        Ok(())
+    } else {
+        Err(Failed("ci failed".to_owned()))
+    }
+}
+
+/// Run `selected` locally, or the offloadable ones through goway when `remote` or
+/// `CARGO_DEV_CI_REMOTE` names a runner.
+fn run_selected(
+    root: &std::path::Path,
+    selected: &[ci::Step],
+    keep_going: bool,
+    remote: Option<&str>,
+) -> Vec<ci::StepResult> {
     let from_env = std::env::var(ci::REMOTE_ENV).ok();
     let goway = remote
         .map(str::to_owned)
@@ -532,22 +560,59 @@ fn ci_checks(
         }
         None => &ci::ExecRunner,
     };
-    let results = ci::run_steps(
-        &root,
-        &selected,
+    ci::run_steps(
+        root,
+        selected,
         exec,
         keep_going,
         ci::host_is_linux(),
         &mut say_line,
-    );
-    let (lines, ok) = ci::summary(&results);
+    )
+}
+
+// frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+/// The pre-push gate: CI's cheap steps narrowed to the diff since `base`, then what CI still runs.
+fn ci_fast_checks(
+    names: &[String],
+    keep_going: bool,
+    list: bool,
+    remote: Option<&str>,
+    base: &str,
+) -> Result<(), Failed> {
+    let fail = |e: &dyn std::fmt::Display| {
+        tracing::error!(error = %e, "ci --fast failed");
+        Failed(format!("error: {e}"))
+    };
+    let root = workspace_root().map_err(|e| fail(&e))?;
+    let all = ci::steps(&root).map_err(|e| fail(&e))?;
+    let (scope, files) = ci_fast::scope_since(&root, base).map_err(|e| fail(&e))?;
+    let plan = ci_fast::plan(&all, &scope).map_err(|e| fail(&e))?;
+    let selected = ci::select(plan.run.clone(), names).map_err(|e| fail(&e))?;
+    if list {
+        for step in &selected {
+            emit(step.name);
+        }
+        return Ok(());
+    }
+    emit(&ci_fast::scope_line(base, files, &scope));
+    let results = run_selected(&root, &selected, keep_going, remote);
+    let (mut lines, ok) = ci::summary(&results);
+    // The step table's verdict says "all steps passed"; a fast pass must never read as a CI pass.
+    lines.pop();
+    let ran = ci_fast::FastPlan {
+        run: selected.clone(),
+        skipped: plan.skipped,
+    };
+    lines.extend(ci_fast::not_run(&all, &ran));
+    lines.push(ci_fast::verdict(ok).to_owned());
+    lines.extend(ci_fast::next_lines(&results, &selected, base));
     for line in &lines {
         emit(line);
     }
     if ok {
         Ok(())
     } else {
-        Err(Failed("ci failed".to_owned()))
+        Err(Failed("ci --fast failed".to_owned()))
     }
 }
 

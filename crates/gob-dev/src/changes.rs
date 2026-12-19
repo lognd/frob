@@ -171,21 +171,54 @@ impl ChangeMap {
 /// # Errors
 /// [`ChangesError::Diff`] when git cannot be run or exits non-zero.
 pub fn diff_paths(root: &Path, base: &str) -> Result<Vec<String>, ChangesError> {
+    git_lines(root, base, &["diff", "--name-only", base, "HEAD"])
+}
+
+/// The files changed since `HEAD` forked from `base`, uncommitted edits included: the diff of
+/// the work tree against `git merge-base <base> HEAD`, so commits landed on `base` since the fork
+/// are not counted (the pre-push gate, `cargo dev ci --fast --since`).
+///
+/// # Errors
+/// [`ChangesError::Diff`] when git cannot be run, `base` is not a revision, or it shares no history with `HEAD`.
+// frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+pub fn paths_since_fork(root: &Path, base: &str) -> Result<Vec<String>, ChangesError> {
+    let fork = git_lines(root, base, &["merge-base", base, "HEAD"])?;
+    let Some(fork) = fork.first() else {
+        return Err(ChangesError::Diff {
+            base: base.to_owned(),
+            reason: "git merge-base printed nothing".to_owned(),
+        });
+    };
+    git_lines(root, base, &["diff", "--name-only", fork.as_str()])
+}
+
+/// The stdout lines of `git <args>` in `root`; failures name `base`, the revision asked about.
+fn git_lines(root: &Path, base: &str, args: &[&str]) -> Result<Vec<String>, ChangesError> {
     let fail = |reason: String| {
-        tracing::error!(base, %reason, "git diff failed");
+        tracing::error!(base, ?args, %reason, "git failed");
         ChangesError::Diff {
             base: base.to_owned(),
             reason,
         }
     };
-    let spec = gob_git::git_spec(root, ["diff", "--name-only", base, "HEAD"], DIFF_TIMEOUT);
+    let spec = gob_git::git_spec(root, args.iter().copied(), DIFF_TIMEOUT);
     let out = Runner::new(Limits { jobs: 1 })
         .run(&spec)
         .map_err(|e| fail(e.to_string()))?;
     if out.status != Outcome::Exited(0) {
-        return Err(fail(format!("{:?}", out.status)));
+        return Err(fail(format!(
+            "git {} ended {:?}",
+            args.join(" "),
+            out.status
+        )));
     }
-    Ok(out.stdout.lines().map(str::to_owned).collect())
+    Ok(out
+        .stdout
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(str::to_owned)
+        .collect())
 }
 
 #[cfg(test)]

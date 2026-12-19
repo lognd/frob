@@ -56,18 +56,24 @@ fn is_standalone(doc: &toml::Table) -> bool {
 impl Workspace {
     /// Read the `[package]` name and dependency names of each manifest in `paths` (repo-relative `Cargo.toml` paths).
     pub(crate) fn load<'a>(core: &Core, paths: impl IntoIterator<Item = &'a String>) -> Self {
-        let mut raw: Vec<(String, String, BTreeSet<String>)> = Vec::new();
+        let mut texts: Vec<(&str, String)> = Vec::new();
         for path in paths
             .into_iter()
             .filter(|p| *p == "Cargo.toml" || p.ends_with("/Cargo.toml"))
         {
-            let text = match core.text(path) {
-                Ok(t) => t,
-                Err(e) => {
-                    tracing::warn!(%path, error = %e, "manifest unreadable; ignored");
-                    continue;
-                }
-            };
+            match core.text(path) {
+                Ok(t) => texts.push((path.as_str(), t)),
+                Err(e) => tracing::warn!(%path, error = %e, "manifest unreadable; ignored"),
+            }
+        }
+        Self::from_manifests(texts.iter().map(|(p, t)| (*p, t.as_str())))
+    }
+
+    /// Read the `[package]` name and dependency names of each `(repo-relative path, text)` manifest.
+    // frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+    fn from_manifests<'a>(manifests: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
+        let mut raw: Vec<(String, String, BTreeSet<String>)> = Vec::new();
+        for (path, text) in manifests {
             let Ok(doc) = text.parse::<toml::Table>() else {
                 tracing::warn!(%path, "manifest does not parse; ignored");
                 continue;
@@ -226,6 +232,23 @@ impl Workspace {
             "cone exclusions computed"
         );
         out
+    }
+}
+
+/// The workspace packages owning `files` plus every transitive reverse dependency, read from
+/// `manifests` (repo-relative path and text of each package `Cargo.toml`), sorted.
+///
+/// The same analysis `frob check` narrows `{packages}` tool stages with, with the full closure
+/// (every file counts as an API change). `None` when it cannot narrow: a workspace-level file
+/// (lockfile, root manifest, toolchain, `.cargo/`) changed or no package manifest was read.
+// frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+pub fn touched_packages<'a>(
+    manifests: impl IntoIterator<Item = (&'a str, &'a str)>,
+    files: &BTreeSet<String>,
+) -> Option<Vec<String>> {
+    match Workspace::from_manifests(manifests).affected(files, files) {
+        Affected::Packages(names) => Some(names),
+        Affected::Everything => None,
     }
 }
 
@@ -441,6 +464,35 @@ mod tests {
             names(w.affected(&files(&["crates/leaf/src/lib.rs"]), &files(&[]))),
             ["leaf"]
         );
+    }
+
+    // frob:ticket 01MA66P18EYMJEN7QTANAPCWE9
+    // frob:tests crates/gob-check/src/packages.rs::touched_packages
+    #[test]
+    fn touched_packages_reads_manifests_and_takes_the_reverse_closure() {
+        let manifests = [
+            ("crates/a/Cargo.toml", "[package]\nname = \"a\"\n"),
+            (
+                "crates/b/Cargo.toml",
+                "[package]\nname = \"b\"\n[dependencies]\na = { path = \"../a\" }\n",
+            ),
+            (
+                "crates/c/Cargo.toml",
+                "[package]\nname = \"c\"\n[dev-dependencies]\nb = { path = \"../b\" }\n",
+            ),
+            ("crates/d/Cargo.toml", "[package]\nname = \"d\"\n"),
+        ];
+        let got = touched_packages(manifests, &files(&["crates/a/src/lib.rs", "docs/x.md"]));
+        assert_eq!(
+            got,
+            Some(vec!["a".to_owned(), "b".to_owned(), "c".to_owned()])
+        );
+        assert_eq!(
+            touched_packages(manifests, &files(&["docs/x.md"])),
+            Some(Vec::new())
+        );
+        assert_eq!(touched_packages(manifests, &files(&["Cargo.lock"])), None);
+        assert_eq!(touched_packages([], &files(&["crates/a/x.rs"])), None);
     }
 
     // frob:ticket 01M4MH62ATTYVEF66Y4C93BJQC

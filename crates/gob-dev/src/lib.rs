@@ -13,6 +13,7 @@
 pub mod bench_ic;
 pub mod changes;
 pub mod ci;
+pub mod ci_fast;
 pub mod ecosystem;
 pub mod embedded;
 pub mod files;

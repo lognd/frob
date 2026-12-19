@@ -105,7 +105,7 @@ pub use gob_cache::ArtifactKey;
 #[doc(hidden)]
 pub use gob_rules as __rules;
 pub use options::{RunOptions, TrustFromSpec};
-pub use packages::public_surface_differs;
+pub use packages::{public_surface_differs, touched_packages};
 pub use pipeline::{engine_fingerprint, run};
 pub use precision_history::dismiss;
 pub use product::{

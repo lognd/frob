@@ -53,6 +53,12 @@ keeps it on the orphan `frob-tickets` branch
    `frob test --dry-run`).
    On Windows use `cargo dev-isolated ci` (a running `gob-dev.exe` cannot be rebuilt).
    `--keep-going` runs every step, `--step <name>` one, `--list` names them.
+   Before every push, run the pre-push gate `cargo dev ci --fast --since
+   origin/dev-next`: rustfmt, typos, clippy and rustdoc on the packages the
+   branch changed plus their reverse dependencies, and the gob-dev and
+   frob-docgen suites, in minutes. It stops at the first failure with the
+   command to rerun and lists what only CI runs (workspace tests, the
+   self-check, ticket doctor), so a green `--fast` is not a green CI.
    On a busy laptop, `cargo dev ci --remote` runs the heavy steps on a
    goway host (`--remote <path>` names another goway binary; bare
    `--remote` means `goway`). `CARGO_DEV_CI_REMOTE=goway cargo dev ci`
