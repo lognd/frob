@@ -84,11 +84,15 @@ surface; they are evaluated with `sel` on demand (section 7 and SYS014 of
 
 `bind` builds B once per snapshot: it loads the model (stamping the ledger
 state of ticket-bounded accepts, which fail closed without a readable
-ledger), reads `grimble.lock`, builds the relation and the owners, builds the
-symbol graph only when a rule needs it, evaluates the rules, then the drift
-rules over the lock, then the grant approvals. A model that declares no
-entity binds nothing and returns an empty B, because every file reading as
-unowned would be noise.
+ledger), reads `grimble.lock`, gates the flows against the base ref (a new or
+widened flow with no live `flow` approval in the lock is judged as if the edit
+were absent, and is listed as pending; l9-l12.md section 9), builds the
+relation and the owners, builds the symbol graph only when a rule needs it,
+evaluates the rules (with the outage analysis when the model has a `survives`
+claim or a `critical;` goal), then the drift rules over the lock, then the
+grant approvals. A model that declares no entity and no plan item binds
+nothing and returns an empty B, because every file reading as unowned would
+be noise.
 
 A ROW is `(e, role, i, s)`. For each `(e, role)` the relation yields an
 `Answer<Set<Identity>>` of the shared/universal-model.md 4.1 shape:
