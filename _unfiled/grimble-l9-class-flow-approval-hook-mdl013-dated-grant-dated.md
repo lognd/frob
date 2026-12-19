@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-19T00:33:04Z"
-updated = "2026-12-19T00:33:04Z"
+updated = "2026-12-19T09:53:01Z"
 
 [[acceptance]]
 text = "fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"
