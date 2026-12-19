@@ -16,6 +16,16 @@ use crate::render::{self, Execution};
 use crate::schema_cmd::SchemaCmd;
 use crate::serve::ServeCmd;
 
+/// Register every verb type listed on `cli`, in order: `register_verbs!(cli, a::A, b::B)` is
+/// `cli.register::<a::A>().register::<b::B>()`, so a product's verb table reads as a list.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[macro_export]
+macro_rules! register_verbs {
+    ($cli:expr, $($verb:ty),+ $(,)?) => {
+        $cli$(.register::<$verb>())+
+    };
+}
+
 /// A product's command-line root: global flags plus its registered verbs.
 #[derive(Clone)]
 pub struct Cli {

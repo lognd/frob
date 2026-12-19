@@ -7,17 +7,14 @@ use gob_lock::{
     Void, judge, required_questions,
 };
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 fn packet(because: &str) -> Packet {
-    let mut claim = BTreeMap::new();
-    claim.insert("because".to_owned(), because.to_owned());
-    let mut derived = BTreeMap::new();
-    derived.insert("rule".to_owned(), "LK001".to_owned());
     Packet {
         class: "accept".into(),
         subject: "accept:src/a.rs:LK001".into(),
         fingerprint: "fp1".into(),
-        claim,
-        derived,
+        claim: BTreeMap::from([("because".to_owned(), because.to_owned())]),
+        derived: BTreeMap::from([("rule".to_owned(), "LK001".to_owned())]),
         diff: "+let x = 1;".into(),
         history: vec![],
         probes: vec![Probe {

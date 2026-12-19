@@ -276,45 +276,48 @@ impl Product for CrunkProduct {
         Ok(report)
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn register(cli: Cli) -> Cli {
-        baseline_cmd::register(cli)
-            .register::<next_cmd::Next>()
-            .register::<fmt_cmd::Fmt>()
-            .register::<tokens::Tokens>()
-            .register::<tutorial_cmd::Tutorial>()
-            .register::<cache::CacheLs>()
-            .register::<cache::CachePrune>()
-            .register::<review::Review>()
-            .register::<review::Approve>()
-            .register::<status::Status>()
-            .register::<status::HandoffReady>()
-            .register::<query::Query>()
-            .register::<map::Map>()
-            .register::<outline::Outline>()
-            .register::<guidelines::Guidelines>()
-            .register::<explain::Explain>()
-            .register::<rule::RuleList>()
-            .register::<preview::Preview>()
-            .register::<diff::Diff>()
-            .register::<render::Render>()
-            .register::<snapshot::Snapshot>()
-            .register::<init::Init>()
-            .register::<gallery::GalleryCheck>()
-            .register::<gallery::GalleryEnumerate>()
-            .register::<gallery::GalleryRender>()
-            .register::<gallery::GalleryTriage>()
-            .register::<dtcg::ImportDtcg>()
-            .register::<dtcg::ExportDtcg>()
-            .register::<export::ExportCss>()
-            .register::<export::ExportTailwind>()
-            .register::<export::ExportUss>()
-            .register::<export::ExportCsharp>()
-            .register::<export::ExportFigmaVariables>()
-            .register::<rename::Rename>()
-            .register::<edit::Edit>()
-            .register::<new::New>()
-            .register::<stamp::Stamp>()
-            .register::<extract::ExtractToken>()
+        gob_cli::register_verbs!(
+            baseline_cmd::register(cli),
+            next_cmd::Next,
+            fmt_cmd::Fmt,
+            tokens::Tokens,
+            tutorial_cmd::Tutorial,
+            cache::CacheLs,
+            cache::CachePrune,
+            review::Review,
+            review::Approve,
+            status::Status,
+            status::HandoffReady,
+            query::Query,
+            map::Map,
+            outline::Outline,
+            guidelines::Guidelines,
+            explain::Explain,
+            rule::RuleList,
+            preview::Preview,
+            diff::Diff,
+            render::Render,
+            snapshot::Snapshot,
+            init::Init,
+            gallery::GalleryCheck,
+            gallery::GalleryEnumerate,
+            gallery::GalleryRender,
+            gallery::GalleryTriage,
+            dtcg::ImportDtcg,
+            dtcg::ExportDtcg,
+            export::ExportCss,
+            export::ExportTailwind,
+            export::ExportUss,
+            export::ExportCsharp,
+            export::ExportFigmaVariables,
+            rename::Rename,
+            edit::Edit,
+            new::New,
+            stamp::Stamp,
+            extract::ExtractToken,
+        )
     }
 }
 

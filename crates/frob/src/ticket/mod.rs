@@ -242,38 +242,42 @@ pub(crate) fn payload(a: &Applied) -> gob_cli::Payload<ChangeData> {
 
 // frob:ticket 01M44C546DQRE4D11HHPM0HX6M
 /// Verbs of this module, registered on the root in one place.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-    cli.register::<write::New>()
-        .register::<write::Update>()
-        .register::<write::Link>()
-        .register::<write::Unlink>()
-        .register::<write::Comment>()
-        .register::<write::Close>()
-        .register::<write::Closeout>()
-        .register::<write::DropTicket>()
-        .register::<write::Reopen>()
-        .register::<read::Show>()
-        .register::<read::List>()
-        .register::<read::Doable>()
-        .register::<read::Brief>()
-        .register::<triage_cmd::Accept>()
-        .register::<triage_cmd::Decline>()
-        .register::<triage_cmd::Snooze>()
-        .register::<triage_cmd::Duplicate>()
-        .register::<triage_cmd::InboxList>()
-        .register::<proposals_cmd::List>()
-        .register::<proposals_cmd::Decline>()
-        .register::<proposals_accept::Accept>()
-        .register::<fragment_cmd::Fragment>()
-        .register::<branch_cmd::BranchInit>()
-        .register::<migrate_cmd::Migrate>()
-        .register::<reindex_cmd::Reindex>()
+    gob_cli::register_verbs!(
+        cli,
+        write::New,
+        write::Update,
+        write::Link,
+        write::Unlink,
+        write::Comment,
+        write::Close,
+        write::Closeout,
+        write::DropTicket,
+        write::Reopen,
+        read::Show,
+        read::List,
+        read::Doable,
+        read::Brief,
+        triage_cmd::Accept,
+        triage_cmd::Decline,
+        triage_cmd::Snooze,
+        triage_cmd::Duplicate,
+        triage_cmd::InboxList,
+        proposals_cmd::List,
+        proposals_cmd::Decline,
+        proposals_accept::Accept,
+        fragment_cmd::Fragment,
+        branch_cmd::BranchInit,
+        migrate_cmd::Migrate,
+        reindex_cmd::Reindex,
         // frob:ticket 01M3ZX88FHDWF9C082QZR1PXXA
-        .register::<url_cmd::Url>()
+        url_cmd::Url,
         // frob:ticket 01M59VC5Y4HWJYV4KWSM02ESM8
-        .register::<usage_cmd::Usage>()
-        .register::<doctor_cmd::TicketDoctor>()
-        .register::<merge_cmd::MergeDriver>()
+        usage_cmd::Usage,
+        doctor_cmd::TicketDoctor,
+        merge_cmd::MergeDriver,
+    )
 }
 
 #[cfg(test)]

@@ -49,13 +49,20 @@ fn next_lists_only_this_products_gaps_and_works_without_a_config() {
     assert!(v["data"]["ci_step"].is_null());
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-product/src/next_cmd.rs::rows
 #[test]
-fn next_text_names_the_product_and_an_empty_repository_has_nothing_to_do() {
+fn next_text_names_the_product() {
     let dir = repo();
     let agent = run(dir.path(), &["next", "--for", "agent", "--text"]);
     let text = String::from_utf8_lossy(&agent.stdout);
     assert!(text.starts_with("ADOPT007, crunk "), "{text}");
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-product/src/next_cmd.rs::rows
+#[test]
+fn an_empty_repository_has_nothing_to_do() {
     let empty = tempfile::tempdir().expect("tempdir");
     let out = run(empty.path(), &["next", "--for", "human", "--text"]);
     assert_eq!(out.status.code(), Some(0));

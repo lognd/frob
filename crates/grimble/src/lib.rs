@@ -147,43 +147,46 @@ impl Product for GrimbleProduct {
         doctor::report(root)
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn register(cli: Cli) -> Cli {
-        baseline_cmd::register(cli)
-            .register::<next_cmd::Next>()
-            .register::<ack::Ack>()
-            .register::<approve::Approve>()
+        gob_cli::register_verbs!(
+            baseline_cmd::register(cli),
+            next_cmd::Next,
+            ack::Ack,
+            approve::Approve,
             // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
-            .register::<explain_cmd::Explain>()
-            .register::<tutorial_cmd::Tutorial>()
-            .register::<init::Init>()
-            .register::<fmt_cmd::Fmt>()
+            explain_cmd::Explain,
+            tutorial_cmd::Tutorial,
+            init::Init,
+            fmt_cmd::Fmt,
             // frob:ticket 01M3ZX7K04VN51PGCXT9DCYMWB
-            .register::<config_for::ConfigFor>()
-            .register::<exceptions::ExceptionsList>()
+            config_for::ConfigFor,
+            exceptions::ExceptionsList,
             // frob:ticket 01M406M2HX6Z6SEGM6HRPQKHAV
-            .register::<vet_cmd::Vet>()
+            vet_cmd::Vet,
             // frob:ticket 01M6R956D5SKEVNBREQM8X95K5
-            .register::<vet_refresh::VetRefresh>()
+            vet_refresh::VetRefresh,
             // frob:ticket 01M5A5F8CN6EKHGV1C4QZCQZMP
-            .register::<shrink_cmd::Shrink>()
+            shrink_cmd::Shrink,
             // frob:ticket 01M4GYBTXAPBEX9QYWYX5FKR67
-            .register::<status_cmd::Status>()
+            status_cmd::Status,
             // frob:ticket 01M4FDBBXG990QVX35HERF5VCQ
-            .register::<graph_cmd::Graph>()
+            graph_cmd::Graph,
             // frob:ticket 01M5A75BY0FCJY0YXHRN8ZASNE
-            .register::<matrix_cmd::MatrixVerb>()
+            matrix_cmd::MatrixVerb,
             // frob:ticket 01M5XNNJXHY369P16NZJMQ3SX6
-            .register::<why_cmd::Why>()
+            why_cmd::Why,
             // frob:ticket 01M6PYY41NPK1CHN3RZ9C821MB
-            .register::<show_cmd::Show>()
-            .register::<show_cmd::Trace>()
-            .register::<rule_cmd::RuleTest>()
-            .register::<rule_cmd::RuleCheck>()
-            .register::<rule_cmd::RuleWords>()
-            .register::<rule_cmd::RuleFmt>()
+            show_cmd::Show,
+            show_cmd::Trace,
+            rule_cmd::RuleTest,
+            rule_cmd::RuleCheck,
+            rule_cmd::RuleWords,
+            rule_cmd::RuleFmt,
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
-            .register::<rule_cmd::RuleNew>()
-            .register::<rule_cmd::RuleWhy>()
+            rule_cmd::RuleNew,
+            rule_cmd::RuleWhy,
+        )
     }
 }
 

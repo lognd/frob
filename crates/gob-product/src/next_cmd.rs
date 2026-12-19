@@ -289,13 +289,20 @@ mod tests {
     }
 
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/gob-product/src/next_cmd.rs::build
     #[test]
-    fn three_steps_by_priority_and_the_rest_counted_then_all_lists_them() {
+    fn three_steps_by_priority_and_the_rest_counted() {
         let d = build(loud(), false, false, "frob");
         let ids: Vec<&str> = d.steps.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids, ["ADOPT004", "ADOPT001", "ADOPT003"]);
         assert_eq!(d.more, 1);
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-product/src/next_cmd.rs::build
+    #[test]
+    fn all_lists_every_step() {
         let all = build(loud(), true, false, "frob");
         assert_eq!(all.steps.len(), 4);
         assert_eq!(all.more, 0);
@@ -335,6 +342,7 @@ mod tests {
     }
 
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/gob-product/src/next_cmd.rs::rows
     #[test]
     fn agent_rows_are_bare_lines_and_an_empty_human_view_says_nothing_to_do() {
