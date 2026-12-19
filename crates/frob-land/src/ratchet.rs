@@ -417,7 +417,7 @@ fn write_full_cache(path: &Path, oid: &str, key: &str, findings: &[FindingNote],
         tracing::warn!(path = %Shown::of(path), error = %e, "land base findings not cached");
         return;
     }
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+    for e in gob_fs::dir_entries(dir).into_iter().flatten() {
         if e.path() != path {
             gob_fs::remove_file_if_present(&e.path()).ok();
         }
@@ -444,7 +444,7 @@ fn write_cache(path: &Path, set: &BaseSet) {
     let Some(dir) = path.parent() else { return };
     // Other bases' files go; the target stays until the atomic replace below, so a peer reading
     // the same base never sees it missing or torn.
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+    for e in gob_fs::dir_entries(dir).into_iter().flatten() {
         if e.path() != path {
             gob_fs::remove_file_if_present(&e.path()).ok();
         }

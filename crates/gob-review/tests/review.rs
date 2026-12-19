@@ -192,21 +192,12 @@ fn a_malformed_list_lists_nobody() {
 // frob:tests crates/gob-review/src/policy.rs::reviewers_at_base
 #[test]
 fn no_crate_but_gob_review_reads_the_reviewer_list_out_of_frob_toml() {
-    fn rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(dir).unwrap().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                rs_files(&p, out);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut files = Vec::new();
-    for c in std::fs::read_dir(&crates).unwrap().flatten() {
+    for c in gob_fs::dir_entries(&crates).unwrap() {
         if c.file_name() != "gob-review" && c.path().join("src").is_dir() {
-            rs_files(&c.path().join("src"), &mut files);
+            let under = gob_fs::files_under(&c.path().join("src")).unwrap();
+            files.extend(under.into_iter().filter(|p| p.extension().is_some_and(|x| x == "rs")));
         }
     }
     assert!(files.len() > 100, "the walk found the workspace");

@@ -294,20 +294,17 @@ mod tests {
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     #[test]
     fn the_plan_file_adds_no_finding_to_the_design_model() {
+        // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
         fn collect(dir: &std::path::Path, rel: &str, out: &mut ModelFiles) {
-            for e in std::fs::read_dir(dir).expect("dir").flatten() {
-                let name = gob_path::Shown::with_home(std::path::Path::new(&e.file_name()), None)
-                    .to_string();
-                let here = format!("{rel}/{name}");
-                if e.path().is_dir() {
-                    collect(&e.path(), &here, out);
-                } else if std::path::Path::new(&name)
+            let walked = gob_walk::walk_paths(dir, &gob_walk::WalkConfig::default()).expect("walk");
+            let model = |p: &str| {
+                std::path::Path::new(p)
                     .extension()
                     .is_some_and(|x| x == "grmb")
-                {
-                    out.files
-                        .insert(here, std::fs::read(e.path()).expect("read"));
-                }
+            };
+            for f in walked.files.iter().filter(|f| model(&f.path)) {
+                let bytes = std::fs::read(dir.join(&f.path)).expect("read");
+                out.files.insert(format!("{rel}/{}", f.path), bytes);
             }
         }
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design");

@@ -65,7 +65,7 @@ fn run(dir: &Path, args: &[&str]) -> std::process::Output {
 fn the_bank_holds_the_fixtures_this_slice_can_express() {
     // The other section 9 fixtures need slices that do not exist yet: agent-repo (ADOPT006, AD8),
     // partial and partial-waived and full (the ladder, AD5), dismissed (dismissal rows, AD6).
-    let on_disk = std::fs::read_dir(bank()).expect("fixture bank").count();
+    let on_disk = gob_fs::dir_entries(&bank()).expect("fixture bank").len();
     assert_eq!(on_disk, NAMES.len(), "every fixture directory is listed");
 }
 

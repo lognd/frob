@@ -68,12 +68,12 @@ pub struct FastPlan {
 
 /// The repo-relative path and text of every `crates/*/Cargo.toml` (the workspace members).
 fn read_manifests(root: &Path) -> Result<Vec<(String, String)>, FastError> {
-    let dir = std::fs::read_dir(root.join("crates")).map_err(|e| {
+    let dir = gob_fs::dir_entries(&root.join("crates")).map_err(|e| {
         tracing::error!(error = %e, "crates/ unreadable");
         FastError::Manifests(e.to_string())
     })?;
     let mut out = Vec::new();
-    for entry in dir.flatten() {
+    for entry in dir {
         let file_name = entry.file_name();
         let Some(name) = gob_path::exact_text(&file_name) else {
             tracing::warn!(dir = ?file_name, "crate directory name is not UTF-8; ignored");

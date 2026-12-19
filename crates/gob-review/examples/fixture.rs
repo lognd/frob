@@ -48,8 +48,8 @@ fn hang() {
 /// The names in `dir`, sorted.
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 fn listing(dir: &str) -> io::Result<Vec<String>> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)?
-        .flatten()
+    let mut names: Vec<String> = gob_fs::dir_entries(std::path::Path::new(dir))?
+        .into_iter()
         .map(|e| {
             gob_path::Shown::of(e.file_name().as_ref())
                 .as_str()

@@ -262,11 +262,11 @@ pub fn runs_frob_check(workflows: &[(String, String)]) -> bool {
 )]
 pub fn read_workflows(root: &Path) -> Vec<(String, String)> {
     let dir = root.join(".github/workflows");
-    let Ok(entries) = std::fs::read_dir(&dir) else {
+    let Ok(entries) = gob_fs::dir_entries(&dir) else {
         return Vec::new();
     };
     let mut out: Vec<(String, String)> = entries
-        .flatten()
+        .into_iter()
         .filter_map(|e| {
             let name = e.file_name().to_str()?.to_owned();
             let is_workflow = Path::new(&name)
