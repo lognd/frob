@@ -358,3 +358,32 @@ fn a_panic_under_a_timeout_is_still_an_internal_error() {
     let reply = server.handle_line(&req.to_string()).expect("reply");
     assert_eq!(reply["error"]["code"], json!(gob_serve::CODE_INTERNAL));
 }
+
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:tests crates/gob-serve/src/lib.rs::Server.over_stdio
+#[test]
+fn a_stdio_session_without_a_token_answers_and_with_one_still_gates() {
+    let open = Server::over_stdio("t", "0", None, Echo);
+    let line = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }).to_string();
+    let reply = open.handle_line(&line).expect("reply");
+    assert_eq!(reply["result"]["tools"][0]["name"], "echo", "{reply}");
+
+    let gated = Server::over_stdio("t", "0", Token::from_value(TOKEN), Echo);
+    let reply = gated.handle_line(&line).expect("reply");
+    assert_eq!(reply["error"]["code"], CODE_UNAUTHORIZED, "{reply}");
+}
+
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:tests crates/gob-serve/src/lib.rs::Server.with_instructions
+// frob:tests crates/gob-serve/src/lib.rs::initialize_result
+#[test]
+fn initialize_carries_the_instructions_only_when_there_are_some() {
+    let line = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize" }).to_string();
+    let plain = Server::over_stdio("t", "0", None, Echo);
+    let reply = plain.handle_line(&line).expect("reply");
+    assert!(reply["result"].get("instructions").is_none(), "{reply}");
+    let told = Server::over_stdio("t", "0", None, Echo).with_instructions("start with `echo`");
+    let reply = told.handle_line(&line).expect("reply");
+    assert_eq!(reply["result"]["instructions"], "start with `echo`");
+    assert_eq!(reply["result"]["serverInfo"]["name"], "t");
+}

@@ -5,11 +5,12 @@
 use grimble::serve_tools::launch;
 use serde_json::{Value, json};
 
-fn replies(input: &str) -> (Vec<Value>, String) {
+fn replies(token: Option<&str>, input: &str) -> (Vec<Value>, String) {
     let root = tempfile::tempdir().expect("tempdir");
     let mut out = Vec::new();
     let mut announce = Vec::new();
-    launch(root.path(), input.as_bytes(), &mut out, &mut announce).expect("launch");
+    let token = token.map(|t| gob_serve::Token::from_value(t).expect("token"));
+    launch(root.path(), token, input.as_bytes(), &mut out, &mut announce).expect("launch");
     let lines = String::from_utf8(out)
         .expect("utf8")
         .lines()
@@ -18,22 +19,10 @@ fn replies(input: &str) -> (Vec<Value>, String) {
     (lines, String::from_utf8(announce).expect("utf8"))
 }
 
-// The token is minted inside `launch`, so the client side reads it back from the announce
-// stream; the harness here drives a real child-free launch by serving two phases.
-fn token_of(announce: &str) -> String {
-    announce
-        .trim()
-        .rsplit(' ')
-        .next()
-        .expect("token word")
-        .to_owned()
-}
-
 // frob:tests crates/grimble/src/serve_tools.rs::launch
 // frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.list
 #[test]
-fn a_client_lists_check_graph_and_explore_and_a_request_without_the_token_is_refused() {
-    // Without the token: refused, and the reply carries no tool list.
+fn a_launch_with_a_token_refuses_requests_without_it_and_never_announces_it() {
     let list = |token: Option<&str>| {
         let mut params = json!({});
         if let Some(t) = token {
@@ -41,14 +30,17 @@ fn a_client_lists_check_graph_and_explore_and_a_request_without_the_token_is_ref
         }
         json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":params}).to_string()
     };
-    let (lines, announce) = replies(&format!("{}\n", list(None)));
-    assert_eq!(lines[0]["error"]["code"], gob_serve::CODE_UNAUTHORIZED);
-    assert!(lines[0].get("result").is_none());
-    assert!(!lines[0].to_string().contains(&token_of(&announce)));
+    let input = format!("{}\n{}\n", list(None), list(Some("guess")));
+    let (lines, announce) = replies(Some("placeholder-token"), &input);
+    for line in &lines {
+        assert_eq!(line["error"]["code"], gob_serve::CODE_UNAUTHORIZED);
+        assert!(line.get("result").is_none());
+    }
+    assert!(!announce.contains("placeholder-token"), "{announce}");
 
-    // A guessed token: refused.
-    let (lines, _) = replies(&format!("{}\n", list(Some("guess"))));
-    assert_eq!(lines[0]["error"]["code"], gob_serve::CODE_UNAUTHORIZED);
+    let (lines, announce) = replies(None, &format!("{}\n", list(None)));
+    assert!(lines[0]["result"]["tools"].is_array(), "{lines:?}");
+    assert!(announce.contains("no token"), "{announce}");
 }
 
 /// One authenticated JSON-RPC request against `server`, returning the reply.

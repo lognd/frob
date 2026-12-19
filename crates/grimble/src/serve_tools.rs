@@ -3,9 +3,12 @@
 //! Three tools are offered, `check` (the `gob.sibling/1` document of a model check), `graph`
 //! (the model entities as nodes and the binding relation as edges) and `explore` (one node with
 //! its neighbours). All only read the
-//! repository. Every request must present the per-launch token (D29); [`launch`] generates it
-//! and hands it to the client once, on the announce stream (stderr for the binary), never to
-//! the log. The transport lives in `gob-serve`; `grimble-check` stays free of it.
+//! repository. [`launch`] serves a stdio session a harness started: when the harness chose a
+//! token (`GOB_SERVE_TOKEN`) every request must present it, otherwise none is asked for,
+//! because stdin and stdout are a private pipe to the launching process and a standard MCP
+//! client cannot send one. That relaxation is for stdio only: a network transport must use
+//! [`server`], whose token is mandatory (D29). The transport lives in `gob-serve`;
+//! `grimble-check` stays free of it.
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 // frob:ticket 01M5M682VX5JMQ8076X42VGPKQ
@@ -177,31 +180,47 @@ impl Tools for GrimbleTools {
     }
 }
 
-/// A server for the repository at `root` guarded by `token`.
+/// The MCP `instructions`: where an agent starts. grimble's tools are `check`, `graph` and
+/// `explore`; `next` and `tutorial` are command-line verbs, so they are named as commands.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+pub const INSTRUCTIONS: &str = "grimble: start with the `check` tool, then `explore` a node from \
+`graph`; on the command line `grimble next` says what to do next and `grimble tutorial` teaches \
+the model language.";
+
+/// A server for the repository at `root` guarded by `token`; the form for any network transport.
 pub fn server(root: &Path, token: Token) -> Server<GrimbleTools> {
-    Server::new(
-        "grimble",
-        env!("CARGO_PKG_VERSION"),
-        token,
-        GrimbleTools::new(root),
-    )
-    .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
+    let tools = GrimbleTools::new(root);
+    Server::new("grimble", env!("CARGO_PKG_VERSION"), token, tools)
+        .with_instructions(INSTRUCTIONS)
+        .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
 }
 
-/// Start a launch: mint the token, tell the client once on `announce`, then serve until EOF.
+/// Serve a harness-launched stdio session on `input`/`out` until EOF: `token` (the harness's
+/// `GOB_SERVE_TOKEN`) is required when given, else no token, which is sound only on stdio.
+/// One line on `announce` (stderr for the binary) says which; it never carries the token.
 ///
 /// # Errors
 ///
-/// [`ServeError`] when the token cannot be minted or the transport fails.
+/// [`ServeError`] when the transport fails.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
 pub fn launch<R: BufRead, W: Write, A: Write>(
     root: &Path,
+    token: Option<Token>,
     input: R,
     out: &mut W,
     announce: &mut A,
 ) -> Result<(), ServeError> {
-    let token = Token::generate()?;
-    writeln!(announce, "grimble serve: token {}", token.expose())?;
+    let gate = if token.is_some() {
+        "token from GOB_SERVE_TOKEN required in params._meta.token"
+    } else {
+        "stdio session, no token"
+    };
+    writeln!(announce, "grimble serve: {gate}")?;
     announce.flush()?;
-    tracing::info!(root = ?root, "grimble mcp launch");
-    server(root, token).serve(input, out)
+    tracing::info!(root = ?root, token = token.is_some(), "grimble mcp launch");
+    let tools = GrimbleTools::new(root);
+    Server::over_stdio("grimble", env!("CARGO_PKG_VERSION"), token, tools)
+        .with_instructions(INSTRUCTIONS)
+        .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
+        .serve(input, out)
 }

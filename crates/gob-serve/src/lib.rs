@@ -9,6 +9,12 @@
 //! Notifications get no reply, authenticated or not. The token is compared in constant time and
 //! is never written to a log: [`Token`] has no `Display` and a redacted `Debug`.
 //!
+//! Security boundary: the one exception to the token is [`Server::over_stdio`] with no token, for
+//! a session whose stdin and stdout are a private pipe to the process that launched the server
+//! (an MCP harness). Nobody else can write to that pipe, so a token adds nothing there, and a
+//! standard MCP client has no way to send one. A server bound to a network listener (HTTP, a
+//! socket) must always be built with [`Server::new`], which has no tokenless form.
+//!
 //! The server is read-only by construction: it dispatches only names that [`Tools::list`]
 //! returned, every listing is annotated `readOnlyHint`, and [`Tools::call`] takes `&self`.
 //! The core stays synchronous; the transport blocks on its input, so an idle server uses no CPU.
@@ -53,6 +59,8 @@ pub const DEFAULT_CALL_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_ABANDONED_CALLS: usize = 4;
 /// Random bytes in a generated token (rendered as twice as many hex digits).
 const TOKEN_BYTES: usize = 32;
+/// Environment variable a harness sets to choose the token of a stdio session itself.
+pub const TOKEN_ENV: &str = "GOB_SERVE_TOKEN";
 
 /// Why the plumbing failed.
 #[derive(Debug, thiserror::Error)]
@@ -143,11 +151,20 @@ pub trait Tools {
     fn call(&self, name: &str, arguments: &Map<String, Value>) -> Result<Value, String>;
 }
 
-/// An MCP server over a [`Tools`] set, guarded by a [`Token`].
+/// Who may talk to a [`Server`].
+enum Gate {
+    /// Every request must present this token.
+    Token(Token),
+    /// No token: only for stdio, a private pipe to the launching process (see the crate docs).
+    StdioPipe,
+}
+
+/// An MCP server over a [`Tools`] set, guarded by a [`Token`] (or, on stdio only, by the pipe).
 pub struct Server<T: Tools> {
     name: String,
     version: String,
-    token: Token,
+    gate: Gate,
+    instructions: String,
     tools: Arc<T>,
     deadline: Option<Deadline>,
 }
@@ -226,14 +243,47 @@ fn spawn_call<T: Tools + Send + Sync + 'static>(
 }
 
 impl<T: Tools> Server<T> {
-    /// A server announcing `name` and `version`, serving `tools` to whoever holds `token`.
+    /// A server announcing `name` and `version`, serving `tools` to whoever holds `token`; the
+    /// only constructor for a server on a network listener.
     pub fn new(name: &str, version: &str, token: Token, tools: T) -> Self {
+        Self::gated(name, version, Gate::Token(token), tools)
+    }
+
+    /// A server for a stdio session a harness launched: `token` when the harness chose one
+    /// (from [`TOKEN_ENV`]), else no token at all.
+    ///
+    /// Security: the tokenless form is sound only because stdin and stdout are a private pipe
+    /// to the launching process. Never hand this server a network listener; use [`Server::new`].
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    pub fn over_stdio(name: &str, version: &str, token: Option<Token>, tools: T) -> Self {
+        let gate = token.map_or(Gate::StdioPipe, Gate::Token);
+        Self::gated(name, version, gate, tools)
+    }
+
+    fn gated(name: &str, version: &str, gate: Gate, tools: T) -> Self {
         Self {
             name: name.to_owned(),
             version: version.to_owned(),
-            token,
+            gate,
+            instructions: String::new(),
             tools: Arc::new(tools),
             deadline: None,
+        }
+    }
+
+    /// Answer `initialize` with `text` as the MCP `instructions`: where an agent starts.
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    #[must_use]
+    pub fn with_instructions(mut self, text: &str) -> Self {
+        text.clone_into(&mut self.instructions);
+        self
+    }
+
+    /// True when the gate lets a request presenting `presented` through.
+    fn admits(&self, presented: &str) -> bool {
+        match &self.gate {
+            Gate::Token(token) => token.verify(presented),
+            Gate::StdioPipe => true,
         }
     }
 
@@ -260,7 +310,7 @@ impl<T: Tools> Server<T> {
             .pointer("/_meta/token")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        if !self.token.verify(presented) {
+        if !self.admits(presented) {
             tracing::warn!(
                 has_token = !presented.is_empty(),
                 "mcp: request refused, token missing or wrong"
@@ -287,13 +337,12 @@ impl<T: Tools> Server<T> {
     /// Route an authenticated request to its result or a `(code, message)` error.
     fn dispatch(&self, method: &str, params: &Value) -> Result<Value, (i64, String)> {
         match method {
-            "initialize" => Ok(json!({
-                "protocolVersion": negotiate_protocol(
-                    params.get("protocolVersion").and_then(Value::as_str),
-                ),
-                "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": self.name, "version": self.version },
-            })),
+            "initialize" => Ok(initialize_result(
+                params,
+                &self.name,
+                &self.version,
+                &self.instructions,
+            )),
             "ping" => Ok(json!({})),
             "tools/list" => {
                 let mut listed = Vec::new();
@@ -389,6 +438,20 @@ pub fn negotiate_protocol(requested: Option<&str>) -> &'static str {
     requested
         .and_then(|r| SUPPORTED_PROTOCOLS.iter().copied().find(|s| *s == r))
         .unwrap_or(DEFAULT_PROTOCOL)
+}
+
+/// The MCP `initialize` result for server `name` at `version`; `instructions` is left out when empty.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+pub fn initialize_result(params: &Value, name: &str, version: &str, instructions: &str) -> Value {
+    let mut result = json!({
+        "protocolVersion": negotiate_protocol(params.get("protocolVersion").and_then(Value::as_str)),
+        "capabilities": { "tools": { "listChanged": false } },
+        "serverInfo": { "name": name, "version": version },
+    });
+    if !instructions.is_empty() {
+        result["instructions"] = json!(instructions);
+    }
+    result
 }
 
 /// One line of the transport.

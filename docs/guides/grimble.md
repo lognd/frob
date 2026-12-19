@@ -232,29 +232,29 @@ to run when `check` says a model file did not parse.
 It offers three tools, `check`, `graph` and `explore` (one node by `id`), and
 reads the repository in the directory it was started in (or `--cwd DIR serve`).
 
-Every launch mints a new random token and prints it once on stderr, never on
-stdout:
+The client that launches the process (an MCP harness such as Claude Code) owns
+its stdin and stdout, so by default no token is asked for and a standard client
+can shake hands and list the tools. `initialize` answers with `instructions`
+naming where to start. One line on stderr says how the session is gated:
 
 ```text
-grimble serve: token <64 hex digits>
+grimble serve: stdio session, no token
 ```
 
-The client that launches the process reads that line from stderr and then puts
-the token in `params._meta.token` of every request that has an `id`, for
-example:
+A harness that wants a token anyway sets `GOB_SERVE_TOKEN` before launching
+`grimble serve`; every request that has an `id` must then present it in
+`params._meta.token`, for example:
 
 ```text
 {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"token":"<token>"}}}
 ```
 
-A request with no token, an empty one or a wrong one is refused with JSON-RPC
-error `-32001` ("unauthorized: bad or missing token") whatever its method, so
-a client that has not read the token yet learns nothing. Notifications get no
-reply. The token changes on every launch, so it cannot be written into a
-client's static configuration: the client has to launch `grimble serve` itself
-and capture stderr. A client that only wires up stdout sees `-32001` on its
-first request. Design background is in
-[cli-contract.md](../design/shared/cli-contract.md) (decision D29).
+A request with no token, an empty one or a wrong one is then refused with
+JSON-RPC error `-32001` ("unauthorized: bad or missing token") whatever its
+method. Notifications get no reply. The token is never printed. The tokenless
+form is for stdio only: a network transport always requires a token. Design
+background is in [cli-contract.md](../design/shared/cli-contract.md) (decision
+D29).
 
 ## On Windows (PowerShell)
 

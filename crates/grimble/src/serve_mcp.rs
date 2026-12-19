@@ -1,10 +1,12 @@
-//! `grimble serve`: the token-gated read-only MCP server, taken before the generic root.
+//! `grimble serve`: the read-only MCP server, taken before the generic root.
 //!
-//! The generic `serve` verb of `gob-cli` has no token; grimble overrides it here with
-//! [`crate::serve_tools::launch`] so every request must present the per-launch token (D29). Every
-//! spelling of the verb is taken, so there is no tokenless way in: `serve` and
-//! any global flag (`--cwd DIR`, `--json`, ...) ahead of the verb. Only `serve --schema` and
-//! `serve --help` fall through to the generic root, which prints and never serves.
+//! The generic `serve` verb of `gob-cli` would offer every read verb; grimble overrides it here
+//! with [`crate::serve_tools::launch`], its three model tools. The session is stdio, launched by
+//! the harness: a token is required only when the harness set `GOB_SERVE_TOKEN`, since stdin and
+//! stdout are a private pipe to it (a network transport keeps D29's mandatory token). Every
+//! spelling of the verb is taken: `serve` and any global flag (`--cwd DIR`, `--json`, ...) ahead
+//! of the verb. Only `serve --schema` and `serve --help` fall through to the generic root, which
+//! prints and never serves.
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 // frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
@@ -79,15 +81,38 @@ pub fn run() -> i32 {
     serve_at(&root)
 }
 
+/// The token the harness chose in `GOB_SERVE_TOKEN`; `None` when unset or empty.
+///
+/// # Errors
+///
+/// A value that is not valid UTF-8: the caller refuses to serve rather than drop the token.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+pub fn env_token(value: Option<&OsStr>) -> Result<Option<gob_serve::Token>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let text = value
+        .to_str()
+        .ok_or_else(|| format!("{} is not valid UTF-8", gob_serve::TOKEN_ENV))?;
+    Ok(gob_serve::Token::from_value(text))
+}
+
 /// Serve the repository at `root` over stdio.
 // frob:ticket 01M97P02WW0FD677P1HENMXPA7
 fn serve_at(root: &Path) -> i32 {
+    let token = match env_token(std::env::var_os(gob_serve::TOKEN_ENV).as_deref()) {
+        Ok(token) => token,
+        Err(e) => {
+            tracing::error!(error = %e, "serve: bad token variable");
+            return 2;
+        }
+    };
     let stdin = io::stdin();
     // frob:defer LOG001 because="stdout is the MCP wire protocol" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stdout = io::stdout().lock();
     // frob:defer LOG001 because="stderr is handed to the MCP transport" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stderr = io::stderr().lock();
-    match crate::serve_tools::launch(root, stdin.lock(), &mut stdout, &mut stderr) {
+    match crate::serve_tools::launch(root, token, stdin.lock(), &mut stdout, &mut stderr) {
         Ok(()) => 0,
         Err(e) => {
             tracing::error!(error = %e, "serve: transport failed");
