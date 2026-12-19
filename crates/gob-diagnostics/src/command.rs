@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 // frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
 /// True for a `<placeholder>` the caller is to fill in: angle brackets around words, with no shell syntax.
@@ -42,7 +42,7 @@ fn shell_word(word: &str) -> Cow<'_, str> {
 }
 
 /// A runnable command a refusal points at, kept structured so tests and agents can check it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RemedyCommand {
     /// Binary that runs the command, such as `frob`.
     pub product: String,
@@ -55,7 +55,7 @@ pub struct RemedyCommand {
 }
 
 /// One long flag of a [`RemedyCommand`] and its value, when it takes one.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RemedyFlag {
     /// Flag name without the leading `--`.
     pub name: String,
