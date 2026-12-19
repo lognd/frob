@@ -34,6 +34,17 @@ pub fn only_product(mut gaps: Vec<Gap>, product: Option<&str>) -> Vec<Gap> {
     gaps
 }
 
+// frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+/// The adoption gaps of the repository at `root`, setup first, as `next` sees them: `configs` are the
+/// config files whose `[rules.ADOPT...]` switches silence a gap, `product` keeps only that product's.
+#[must_use]
+pub fn gaps(root: &std::path::Path, configs: &[&str], product: Option<&str>) -> Vec<Gap> {
+    let setup = gob_check::adoption::Setup::read(root);
+    let mut gaps: Vec<Gap> = gob_check::adoption::setup_gap(&setup).into_iter().collect();
+    gaps.extend(gob_check::adoption::detect(root, configs));
+    only_product(gaps, product)
+}
+
 /// One step `<product> next` offers: an adoption gap seen as work to do.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct NextStep {
@@ -88,7 +99,7 @@ macro_rules! next_verb {
         use gob_cli::clap::{ArgMatches, Command as ClapCommand};
         use gob_cli::{CliError, Command, Context, Outcome, Payload};
         use gob_rules::Audience;
-        use $crate::next_cmd::{NextData, build, only_product, rows};
+        use $crate::next_cmd::{NextData, build, gaps, rows};
 
         /// `next` flags.
         #[derive(Debug, Clone, clap::Args)]
@@ -150,10 +161,7 @@ macro_rules! next_verb {
                     Some(_) => false,
                     None => ctx.audience == Audience::Agent,
                 };
-                let setup = $crate::gob_check::adoption::Setup::read(&root);
-                let mut gaps: Vec<_> = $crate::gob_check::adoption::setup_gap(&setup).into_iter().collect();
-                gaps.extend($crate::gob_check::adoption::detect(&root, $configs));
-                let mut data = build(only_product(gaps, $only), self.all, self.ci, $product);
+                let mut data = build(gaps(&root, $configs, $only), self.all, self.ci, $product);
                 data.regressions = $regressions(&root);
                 $crate::tracing::info!(product = $product, steps = data.steps.len(), more = data.more, agent, "next");
                 let rows = rows(&data, agent, $product);
@@ -394,6 +402,20 @@ mod tests {
         assert_eq!(d.next_command, "git init");
         assert!(
             only_product(gaps, Some("grimble"))
+                .iter()
+                .all(|g| g.rule != "ADOPT000")
+        );
+    }
+
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // frob:tests crates/gob-product/src/next_cmd.rs::gaps
+    #[test]
+    fn a_directory_outside_git_gets_the_setup_gap_and_grimble_does_not() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let all = gaps(dir.path(), &[], None);
+        assert_eq!(all.first().map(|g| g.run.as_str()), Some("git init"));
+        assert!(
+            gaps(dir.path(), &[], Some("grimble"))
                 .iter()
                 .all(|g| g.rule != "ADOPT000")
         );
