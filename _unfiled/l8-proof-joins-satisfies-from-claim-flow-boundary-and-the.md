@@ -2,12 +2,13 @@
 id = "01MA5HBXZBJK5ZEJETHGRXQBD6"
 title = "L8 proof joins: satisfies from claim, flow, boundary and the verdict into the vmodel graph"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T21:36:42Z"
-updated = "2026-12-19T01:24:06Z"
+updated = "2026-12-19T01:25:36Z"
 labels = ["standalone"]
 
 [[acceptance]]
