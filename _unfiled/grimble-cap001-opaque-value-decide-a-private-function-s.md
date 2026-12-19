@@ -2,12 +2,13 @@
 id = "01MA45A8MS3CMK5RSMFZ087QGP"
 title = "grimble CAP001 opaque-value: decide a private function's parameter calls from its callers' arguments (option B)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T08:46:50Z"
-updated = "2026-12-19T00:53:17Z"
+updated = "2026-12-19T00:55:20Z"
 labels = ["standalone"]
 
 [[acceptance]]
