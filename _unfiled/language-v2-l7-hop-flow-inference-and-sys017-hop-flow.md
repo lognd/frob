@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T05:36:47Z"
-updated = "2026-12-18T06:27:16Z"
+updated = "2026-12-19T00:57:43Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A hop with one candidate flow infers it; several candidates without via report SYS017"
-bound = false
+bound = true
 +++
 
 Standalone: language-v2 build slice L7
