@@ -1,0 +1,12 @@
+kind = "create"
+title = "Incremental frob check by content digest (throughput c1)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+labels = ["standalone"]
+acceptance = ["per-file rule results cached by content digest; check on a batch re-evaluates only the diff cone; full run stays on CI"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md c1"
+at = "2026-12-19T03:49:19Z"
+actor = "lognd"
+rev = 1
