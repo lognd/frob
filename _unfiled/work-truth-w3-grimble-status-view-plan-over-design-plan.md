@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T12:47:32Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T01:10:27Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A deliverable artifact parses delivers, ticket, after, size and lane without MDL000; grimble status --view plan lists each language-v2 slice L0 to L20 with its probe result and build order; tests cover parse, fmt round trip and the report"
-bound = false
+bound = true
 +++
 
 Standalone: work-truth.md section 9 slice W3 has no ticket yet
