@@ -2,12 +2,13 @@
 id = "01MA5640PX9VF7K53D2P65B5V7"
 title = "docs(tutorial): grimble guarantees topic (planned, refusal shown)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T18:20:08Z"
-updated = "2026-12-19T00:38:13Z"
+updated = "2026-12-19T00:38:31Z"
 labels = ["standalone"]
 
 [[acceptance]]
