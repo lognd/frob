@@ -134,6 +134,7 @@ error_set! {
 
 impl LedgerError {
     /// The CLI refusal for a caller-fixable error, or `None` for a bug or an environment fault.
+    // frob:ticket 01MA5ZTM234TCAC1N8BX56M9XB
     // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     pub fn to_refusal(&self) -> Option<Refusal> {
         use RefusalClass::{GuardNeedsAction, GuardRetryByWaiting, UsageError};
@@ -192,7 +193,7 @@ impl LedgerError {
                 format!("ledger ref `{ref_name}` does not exist"),
             )
             .with_remedy(
-                "set [tickets] ref in frob.toml to an existing branch, create the branch, or for ref_mode = \"orphan\" (the default) run `frob ticket branch init`; if this repository keeps its tickets/ directory on the code branch, add ref_mode = \"trunk\" under [tickets] in frob.toml",
+                "set [tickets] ref in frob.toml to an existing branch, create the branch, or for ref_mode = \"orphan\" (the default) run `frob ticket branch init`; if this repository keeps its tickets/ directory on the code branch, add ref_mode = \"trunk\" under [tickets] in frob.toml; only if you cloned a repository whose ticket branch already exists on origin, run `git checkout <branch>` once and then switch back to your own branch, so you have a local copy of it (`git branch -a` lists the remote ones)",
             ),
             Self::Detached => Refusal::new(
                 "E-LEDGER-DETACHED",
