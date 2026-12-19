@@ -31,6 +31,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [adoption.md](shared/adoption.md) | draft: capability discovery for downstream users: gap findings (non-violation class), `frob next`, adoption ladder in frob.toml, when to fail closed, init scaffolds, fixture bank |
 | [sibling-contract.md](shared/sibling-contract.md) | the sibling `--json` contract (`gob.sibling/1`, `grimble.graph/1`), see also [schemas/sibling.json](../schemas/sibling.json) |
 | [build-test-ci.md](shared/build-test-ci.md) | build locality, test kinds, generated artifacts, CI budget, release and CI across the products |
+| [throughput.md](shared/throughput.md) | draft: dated audit (2026-12-18) of where development wall time goes (red CI, closing ceremony, evidence, builds, landing), the binding constraint on one host, and an ordered plan with estimated gains |
 | [documentation.md](shared/documentation.md) | one home per kind of knowledge, generated versus written pages, ADRs, rustdoc discipline, the navigation contract |
 
 ## frob (`frob/`, `mirror/`)
