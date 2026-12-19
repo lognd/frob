@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T17:46:02Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:31:01Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "small tables bounded, file shrinks after eviction"
-bound = false
+bound = true
 +++
 
 Standalone: cache growth follow-up to 97910aabfe

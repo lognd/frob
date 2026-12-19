@@ -1,0 +1,118 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-19T00:31:01Z"
+digest = "adc6cfd78885ba8b21f11c801cbf3b4236c19d2e5505105392e71bcc18ae59e8"
+exit_code = 0
+head = "c223ae9e54612643b2beb7a6e12717fdc3d5fe42"
+inline = '''
+   Compiling syn v2.0.119
+   Compiling windows-sys v0.61.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling tracing-attributes v0.1.31
+   Compiling either v1.18.0
+   Compiling walkdir v2.5.0
+   Compiling bstr v1.13.1
+   Compiling tracing v0.1.44
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling gob-path v0.533.8 (<worktree>\crates\gob-path)
+   Compiling schemars v1.2.2
+   Compiling globset v0.4.21
+   Compiling anstyle-wincon v3.0.11
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling rayon v1.12.0
+   Compiling ignore v0.4.33
+   Compiling gob-fs v0.533.8 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.8 (<worktree>\crates\gob-caps)
+   Compiling hashbrown v0.17.1
+   Compiling anstyle-query v1.1.5
+   Compiling gob-walk v0.533.8 (<worktree>\crates\gob-walk)
+   Compiling anstream v1.0.0
+   Compiling smallvec v1.16.2
+   Compiling gob-ir v0.533.8 (<worktree>\crates\gob-ir)
+   Compiling gob-macros v0.533.8 (<worktree>\crates\gob-macros)
+   Compiling gob-languages v0.533.8 (<worktree>\crates\gob-languages)
+   Compiling tracing-serde v0.2.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling zerocopy v0.8.59
+   Compiling clap_builder v4.6.7
+   Compiling gob-rules v0.533.8 (<worktree>\crates\gob-rules)
+   Compiling tracing-subscriber v0.3.23
+   Compiling indexmap v2.14.2
+   Compiling zerocopy-derive v0.8.59
+   Compiling gob-log v0.533.8 (<worktree>\crates\gob-log)
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling clap v4.6.7
+   Compiling gob-lock v0.533.8 (<worktree>\crates\gob-lock)
+   Compiling num-traits v0.2.19
+   Compiling gob-serve v0.533.8 (<worktree>\crates\gob-serve)
+   Compiling half v2.7.1
+   Compiling gob-exec v0.533.8 (<worktree>\crates\gob-exec)
+   Compiling gob-config v0.533.8 (<worktree>\crates\gob-config)
+   Compiling gob-time v0.533.8 (<worktree>\crates\gob-time)
+   Compiling gob-diagnostics v0.533.8 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-term v0.533.8 (<worktree>\crates\gob-term)
+   Compiling ciborium-io v0.2.2
+   Compiling gob-cli v0.533.8 (<worktree>\crates\gob-cli)
+   Compiling ciborium-ll v0.2.2
+   Compiling hashlink v0.12.2
+   Compiling itertools v0.10.5
+   Compiling cast v0.3.0
+   Compiling rusqlite v0.41.1
+   Compiling criterion-plot v0.5.0
+   Compiling gob-trust v0.533.8 (<worktree>\crates\gob-trust)
+   Compiling ciborium v0.2.2
+   Compiling tinytemplate v1.2.1
+   Compiling is-terminal v0.4.17
+   Compiling oorandom v11.1.5
+   Compiling anes v0.1.6
+   Compiling tempfile v3.27.0
+   Compiling criterion v0.5.1
+   Compiling gob-cache v0.533.8 (<worktree>\crates\gob-cache)
+    Finished `test` profile [unoptimized] target(s) in 43.49s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID fa9f639c-6fe8-402e-80e6-be49b87e0340 with nextest profile: default
+    Starting 28 tests across 2 binaries
+        PASS [   0.042s] gob-cache tests::eviction_drops_the_oldest_artifacts_until_the_cap_fits
+        PASS [   0.048s] gob-cache tests::engine_is_build_independent_unless_strict
+        PASS [   0.048s] gob-cache tests::exe_digest_follows_content_not_path_or_mtime
+        PASS [   0.050s] gob-cache tests::persists_across_reopen
+        PASS [   0.064s] gob-cache tests::engines_never_share_findings_or_repo_rules
+        PASS [   0.065s] gob-cache tests::artifacts_and_repo_rules_round_trip
+        PASS [   0.071s] gob-cache tests::migrates_from_empty_db
+        PASS [   0.079s] gob-cache tests::null_cache_when_dir_is_a_file
+        PASS [   0.080s] gob-cache tests::engine_accessor_returns_the_fingerprint
+        PASS [   0.113s] gob-cache tests::a_peers_valid_row_survives_a_discard_decided_on_the_stale_one
+        PASS [   0.115s] gob-cache tests::findings_miss_when_any_key_part_changes
+        PASS [   0.122s] gob-cache tests::a_row_with_a_wrong_or_missing_mac_is_discarded
+        PASS [   0.057s] gob-cache::it cov_unresolved::total_sums_the_three_tables
+        PASS [   0.090s] gob-cache tests::prune_older_than_keeps_rows_newer_than_the_cutoff
+        PASS [   0.084s] gob-cache tests::small_tables_evict_by_row_cap_and_by_age
+        PASS [   0.102s] gob-cache tests::prune_older_than_reaches_undated_rows_whatever_the_age
+        PASS [   0.101s] gob-cache tests::prune_older_than_zero_days_drops_every_row
+        PASS [   0.109s] gob-cache tests::prune_drops_other_engines_rows_and_all_drops_everything
+        PASS [   0.095s] gob-cache tests::stats_report_the_artifact_bytes
+        PASS [   0.026s] gob-cache::it shared::gob_cache_does_not_depend_on_gob_exec
+        PASS [   0.034s] gob-cache::it shared::gob_cache_does_not_depend_on_gob_exec_part_2
+        PASS [   0.069s] gob-cache::it cov_unresolved::with_clock_replaces_the_clock_and_keeps_the_cache_usable
+        PASS [   0.034s] gob-cache::it shared::primary_and_linked_worktree_share_one_cache_dir
+        PASS [   0.088s] gob-cache::it shared::a_row_written_from_one_checkout_hits_from_the_other
+        PASS [   0.104s] gob-cache::it shared::a_forged_in_tree_cache_is_never_read_or_imported
+        PASS [   0.183s] gob-cache tests::vacuum_shrinks_the_file_after_eviction_and_skips_when_not_worth_it
+        PASS [   0.180s] gob-cache tests::vacuum_skips_while_a_peer_holds_the_database_and_opens_never_fail
+        PASS [   0.169s] gob-cache::it shared::two_processes_open_and_write_one_fresh_cache_without_loss
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.320s] 28 tests run: 28 passed, 0 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-cache"
+size = 5586
+status = "measured"
+test_count = 28
+tests_digest = "1528fb7f4f1aed0d3586dbb57daacf1a93f0980f0a1293abcc4d7e9940dccde6"
+at = "2026-12-19T00:31:01Z"
+actor = "lognd"
+rev = 1
