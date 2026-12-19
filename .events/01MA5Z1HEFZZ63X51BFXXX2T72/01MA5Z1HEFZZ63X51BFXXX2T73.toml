@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble L9b: dual approval tooling for high-risk CAPs"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["dual tier approvals can be recorded by two independent reviewers and DRIFT006/CAP005 honour them"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:41Z"
+actor = "lognd"
+rev = 1
