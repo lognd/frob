@@ -6324,6 +6324,21 @@ acked_at = "2026-12-18T09:12:38.7302085Z"
 reason = "reviewed menu: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
+identity = "docs/tutorial/frob/ratchet.md"
+symref = "docs/tutorial/frob/ratchet.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "503ef968854f261b8c4d25860008bda90f00a63b39f00073e996b4b2f6cd2908"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T11:00:18.9998167Z"
+reason = "independent review: baseline adopt and prune, BASE001, dismiss never unblocking land, ack dry-run and E-ACK-EMPTY, approve override-self counted at release all match help and source; no bypass taught (ticket 01MA5Z1600T0ZBZGRNV9S5901M)"
+reviewer = "agent:independent-reviewer"
+reviewed = "9a656ebc0586399cc80f5e8bdc010a367ed7ba701c156cb9c0d29e2ac25932c7"
+verdict = "94fea5bc092172f3afa383621aae47780a631ff62a306c79bc6217d623c0dd8f"
+
+[[symbol]]
 identity = "docs/tutorial/frob/tickets.md"
 symref = "docs/tutorial/frob/tickets.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
