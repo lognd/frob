@@ -187,7 +187,7 @@ An interactive excuse prompt is not implemented yet.
   the remedy only when it is within one edit per four typed characters
   (plus one) of the word typed, so a far match (`next` -> `export`) is
   never offered as the command to run; it is placed under the verb group
-  it was typed in (`ticket shw` -> `ticket show`).
+  it was typed in (`ticket shox` -> `ticket show`).
 - A verb path may have any number of words (`ticket show`, `graph why`,
   `ticket evidence add`): the `gob-cli` command tree nests one clap
   subcommand per word. `ticket evidence add|list|fetch` are three real
