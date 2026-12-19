@@ -54,20 +54,26 @@ and ledger health at any time.
 
 The base branch (`main` here) is detected; `frob check` compares against it.
 
-### Optional: Claude Code project settings
+### Optional: coding-agent onboarding
 
 ```sh
 frob init --agent
 ```
 
 writes `.claude/settings.json`: the frob MCP server (`frob serve`, under
-`mcpServers.frob`) and a `permissions.allow` list for the read-only verbs
+`mcpServers.frob`; the absolute path of the running frob when `PATH` does not
+find it) and a `permissions.allow` list for the read-only verbs
 (`ticket show|list|doable`, `lease list`, `board`, `check`, `stats`, `doctor`,
-`explain`, `config show`, `agent status`). It only merges: unrelated keys, other
+`explain`, `config show`, `agent status`, `next`, `tutorial`). It only merges: unrelated keys, other
 servers and your own `mcpServers.frob` entry are kept, entries are never
 duplicated, and a second run changes nothing. A file that is not valid JSON (or
 has the wrong shape) is refused and left untouched. `--dry-run` writes nothing.
-No vet hook is generated; see [hooks.md](hooks.md#claude-code-hooks) for the hook scripts.
+It also keeps a short frob block between `<!-- frob:agent-begin -->` and
+`<!-- frob:agent-end -->` in `AGENTS.md` and `CLAUDE.md` (created when absent),
+so a later agent session starts with `frob next --json`; a rerun replaces only
+that block, never your own text. Its next step is `frob agent install`, which
+registers the session hooks, until they are registered.
+See [hooks.md](hooks.md#claude-code-hooks) for the hook scripts.
 
 
 ## 3. Plan: a cycle and a ticket
