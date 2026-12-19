@@ -1,0 +1,13 @@
+{
+  "packet": "8b4a5d7c1119ce17c22a845a84c174a6c2c0358595912b8174a1d40b9bbb686e",
+  "restated": "plan_ack's body changed only by filling the new PlanOptions fields with their defaults, so a grimble ack still records no reviewer and still matches binding-identity.md 5.3.",
+  "decision": "approved",
+  "answers": [
+    {"question": "q1_addressed", "reply": "no", "cite": {"file": "crates/grimble-bind/src/ack.rs", "line": 368, "text": "..PlanOptions::default()"}},
+    {"question": "q2_cheaper_fix", "reply": "no", "cite": {"file": "crates/gob-lock/src/plan.rs", "line": 72, "text": "#[derive(Debug, Clone, Default)]"}},
+    {"question": "symbol.reason_describes_diff", "reply": "yes", "cite": {"file": "crates/grimble-bind/src/ack.rs", "line": 368, "text": "..PlanOptions::default()"}},
+    {"question": "symbol.dependents_covered", "reply": "yes", "cite": {"file": "crates/grimble-bind/src/ack.rs", "line": 338, "text": "pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckPlan, AckError> {"}}
+  ],
+  "probes": {},
+  "reasons": "Evidence read: git diff 2b8ad7349b..0f15e504f8 of crates/grimble-bind/src/ack.rs (one line added: ..PlanOptions::default()); crates/gob-lock/src/plan.rs PlanOptions (derive Default; new fields reviewer: Option, reviewed: Option, marks: BTreeMap default to None/None/empty), so grimble ack writes the same self-ack rows as before; docs/design/grimble/binding-identity.md 5.3 rules 1-5 (Must/Exact only, --all leaves flows alone, scheme change, rename) all still match apply_renames/resolve/acceptable, which did not change. Signature, doc and contract facets are unchanged, so no dependent of plan_ack is affected. No cheaper fix: the code is already correct and the doc needs no edit."
+}
