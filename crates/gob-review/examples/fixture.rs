@@ -2,60 +2,98 @@
 
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
 
-use std::fmt::Write as _;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
+use std::process::ExitCode;
+use std::time::Duration;
 
 /// Write `text` to stdout (the runner protocol is stdout text).
-fn say(text: &str) {
-    let _ = std::io::stdout().write_all(text.as_bytes());
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn say(text: &str) -> io::Result<()> {
+    io::stdout().write_all(text.as_bytes())
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
+/// The packet the runner wrote to stdin.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn read_packet() -> io::Result<String> {
     let mut packet = String::new();
-    let _ = std::io::stdin().read_to_string(&mut packet);
+    io::stdin().read_to_string(&mut packet)?;
+    Ok(packet)
+}
+
+/// Print the verdict template at `template` with `{DIGEST}` replaced by `digest`.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn echo(template: &str, digest: &str) -> io::Result<()> {
+    let doc = std::fs::read_to_string(template)?;
+    say(&doc.replace("{DIGEST}", digest))
+}
+
+/// Write far more than any cap allows, until the reader goes away.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn flood() {
+    let chunk = [b'x'; 4096];
+    let mut out = io::stdout();
+    for _ in 0..4096 {
+        if out.write_all(&chunk).is_err() {
+            break;
+        }
+    }
+}
+
+/// Outlive any test timeout.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn hang() {
+    std::thread::sleep(Duration::from_secs(60));
+}
+
+/// The names in `dir`, sorted.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn listing(dir: &str) -> io::Result<Vec<String>> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)?
+        .flatten()
+        .map(|e| {
+            gob_path::Shown::of(e.file_name().as_ref())
+                .as_str()
+                .to_owned()
+        })
+        .collect();
+    names.sort();
+    Ok(names)
+}
+
+/// Write the environment and the checkout's listing to `out`, then print an empty document.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn env_report(out: &str) -> io::Result<()> {
+    let mut text: String = std::env::vars()
+        .map(|(k, v)| format!("{k}={v}\n"))
+        .collect();
+    let here = std::env::var("FROB_REVIEW_CHECKOUT").unwrap_or_default();
+    text.push_str(&format!("LS={}\n", listing(&here)?.join(",")));
+    std::fs::write(out, text)?;
+    say("{}")
+}
+
+/// Play `mode` (with its one argument `arg`) against the packet on stdin.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn play(mode: &str, arg: &str) -> io::Result<ExitCode> {
+    let packet = read_packet()?;
     let digest = packet
         .lines()
         .find_map(|l| l.strip_prefix("digest: "))
         .unwrap_or_default();
-    match args.get(1).map(String::as_str) {
-        Some("echo") => {
-            let doc = std::fs::read_to_string(&args[2]).unwrap_or_default();
-            say(&doc.replace("{DIGEST}", digest));
-        }
-        Some("exit3") => std::process::exit(3),
-        Some("sleep") => std::thread::sleep(std::time::Duration::from_secs(60)),
-        Some("flood") => {
-            let chunk = [b'x'; 4096];
-            let mut out = std::io::stdout();
-            for _ in 0..4096 {
-                if out.write_all(&chunk).is_err() {
-                    break;
-                }
-            }
-        }
-        Some("env") => {
-            let mut text = String::new();
-            for (k, v) in std::env::vars() {
-                let _ = writeln!(text, "{k}={v}");
-            }
-            let here = std::env::var("FROB_REVIEW_CHECKOUT").unwrap_or_default();
-            let mut names: Vec<String> = std::fs::read_dir(&here)
-                .map(|rd| {
-                    rd.flatten()
-                        .map(|e| {
-                            gob_path::Shown::of(e.file_name().as_ref())
-                                .as_str()
-                                .to_owned()
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            names.sort();
-            let _ = writeln!(text, "LS={}", names.join(","));
-            let _ = std::fs::write(&args[2], text);
-            say("{}");
-        }
-        _ => say("not json"),
+    match mode {
+        "echo" => echo(arg, digest)?,
+        "exit3" => return Ok(ExitCode::from(3)),
+        "sleep" => hang(),
+        "flood" => flood(),
+        "env" => env_report(arg)?,
+        _ => say("not json")?,
     }
+    Ok(ExitCode::SUCCESS)
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    let arg = |i: usize| args.get(i).map_or("", String::as_str);
+    play(arg(1), arg(2)).unwrap_or(ExitCode::FAILURE)
 }

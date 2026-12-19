@@ -93,36 +93,51 @@ mod tests {
 
     const DOC: &str = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
 
+    /// The stored-verdict reader for `doc` under its own digest.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    fn stored(doc: &str) -> impl Fn(&str) -> Option<String> + '_ {
+        let d = digest(doc);
+        move |p: &str| (p == rel_path(&d)).then(|| doc.to_owned())
+    }
+
+    /// Whether a row by the listed `agent:rev` with verdict `v` meets review.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    fn meets(v: Option<&str>, required: bool, read: &dyn Fn(&str) -> Option<String>) -> bool {
+        let listed = vec!["rev".to_owned()];
+        row_meets_review(Some("agent:rev"), Some("s"), v, &listed, required, read).is_ok()
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/gob-review/src/store.rs::row_meets_review
     #[test]
     fn a_verdict_row_meets_review_and_a_digest_only_row_does_not_when_required() {
+        let d = digest(DOC);
+        let read = stored(DOC);
+        assert!(meets(Some(&d), true, &read));
+        assert!(!meets(None, true, &read));
+        assert!(meets(None, false, &read));
+        assert!(!meets(Some(&d), true, &|_: &str| None));
+        assert!(!meets(Some("0000"), true, &read));
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-review/src/store.rs::row_meets_review
+    #[test]
+    fn a_stored_rejection_does_not_meet_review() {
+        let rejected = DOC.replace("approved", "rejected");
+        assert!(!meets(Some(&digest(&rejected)), true, &stored(&rejected)));
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-review/src/store.rs::row_meets_review
+    #[test]
+    fn a_row_without_a_listed_reviewer_does_not_meet_review() {
         let listed = vec!["rev".to_owned()];
         let d = digest(DOC);
-        let read = |p: &str| (p == rel_path(&d)).then(|| DOC.to_owned());
-        let none = |_: &str| None;
-        let ok = |v: Option<&str>, req, r: &dyn Fn(&str) -> Option<String>| {
-            row_meets_review(Some("agent:rev"), Some("s"), v, &listed, req, r)
-        };
-        assert!(ok(Some(&d), true, &read).is_ok());
-        assert!(ok(None, true, &read).is_err());
-        assert!(ok(None, false, &read).is_ok());
-        assert!(ok(Some(&d), true, &none).is_err());
-        assert!(ok(Some("0000"), true, &read).is_err());
-        let rejected = DOC.replace("approved", "rejected");
-        let rd = digest(&rejected);
-        let stored = |p: &str| (p == rel_path(&rd)).then(|| rejected.clone());
-        assert!(ok(Some(&rd), true, &stored).is_err());
-        assert!(row_meets_review(None, Some("s"), Some(&d), &listed, true, &read).is_err());
-        assert!(
-            row_meets_review(
-                Some("agent:other"),
-                Some("s"),
-                Some(&d),
-                &listed,
-                true,
-                &read
-            )
-            .is_err()
-        );
+        let read = stored(DOC);
+        for who in [None, Some("agent:other")] {
+            let r = row_meets_review(who, Some("s"), Some(&d), &listed, true, &read);
+            assert!(r.is_err(), "{who:?}");
+        }
     }
 }

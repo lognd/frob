@@ -4,12 +4,10 @@
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Read, Write};
-use std::path::Path;
-use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use gob_exec::{EnvPolicy, ExecError, Limits, Outcome, Output, Program, Runner, Spec};
 
 use gob_lock::{Judged, Packet, ReviewCheck, ReviewRefusal, Reviewer, Verdict, judge};
 
@@ -44,86 +42,75 @@ pub struct CommandReviewer {
     pub checkout: std::path::PathBuf,
 }
 
-fn kill_tree(child: &mut Child) {
-    #[cfg(windows)]
-    let _ = Command::new("taskkill")
-        .args(["/T", "/F", "/PID", &child.id().to_string()])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-    let _ = child.kill();
-    let _ = child.wait();
+impl CommandReviewer {
+    /// The spec of one launch: the argv without a shell, in the checkout, with `HOME` emptied and
+    /// `FROB_REVIEW_CHECKOUT` set; a bare program name is looked up on `PATH`, anything else is a path.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    fn spec(&self) -> Result<Spec, String> {
+        let (program, args) = self.argv.split_first().ok_or("no runner argv")?;
+        let bare = !program.contains(['/', '\\']) && !(cfg!(windows) && program.contains(':'));
+        let program = if bare {
+            Program::Tool {
+                name: program.clone(),
+            }
+        } else {
+            Program::Pack {
+                path: PathBuf::from(program),
+            }
+        };
+        let checkout = gob_path::exact_text(&self.checkout)
+            .ok_or("the exported checkout's path is not UTF-8")?
+            .to_owned();
+        Ok(Spec {
+            program,
+            args: args.to_vec(),
+            cwd: Some(self.checkout.clone()),
+            env: vec![
+                ("HOME".to_owned(), String::new()),
+                ("FROB_REVIEW_CHECKOUT".to_owned(), checkout),
+            ],
+            timeout: self.timeout,
+            capture: true,
+        })
+    }
+}
+
+/// The verdict text of a finished launch, or why there is none.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn verdict_text(
+    out: Result<Output, ExecError>,
+    program: &str,
+    cap: usize,
+    timeout: Duration,
+) -> Result<String, String> {
+    let out = out.map_err(|e| match e {
+        ExecError::OutputCap { .. } => format!("output over {cap} bytes"),
+        other => format!("cannot start `{program}`: {other}"),
+    })?;
+    match out.status {
+        Outcome::Exited(0) => {}
+        Outcome::TimedOut => return Err(format!("timed out after {}s", timeout.as_secs())),
+        Outcome::Exited(code) => return Err(format!("exited with exit code: {code}")),
+        Outcome::Signaled => return Err("was killed by a signal".to_owned()),
+    }
+    if out.stdout_truncated {
+        return Err("the runner's output never closed".to_owned());
+    }
+    if out.stdout_raw.contains('\u{fffd}') {
+        return Err("output is not UTF-8".to_owned());
+    }
+    Ok(out.stdout_raw)
 }
 
 impl TryReviewer for CommandReviewer {
     fn try_review(&self, rendered_packet: &str) -> Result<String, String> {
-        let (program, args) = self.argv.split_first().ok_or("no runner argv")?;
-        let mut cmd = Command::new(program);
-        cmd.args(args)
-            .env_clear()
-            .env("HOME", "")
-            .env("FROB_REVIEW_CHECKOUT", &self.checkout)
-            .current_dir(&self.checkout)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null());
-        for key in ["PATH", "SystemRoot"] {
-            if let Some(v) = std::env::var_os(key) {
-                cmd.env(key, v);
-            }
-        }
-        let mut child = cmd
-            .spawn()
-            .map_err(|e| format!("cannot start `{program}`: {e}"))?;
-        let mut stdin = child.stdin.take().ok_or("no stdin")?;
-        let packet = rendered_packet.to_owned();
-        std::thread::spawn(move || {
-            let _ = stdin.write_all(packet.as_bytes());
-        });
-        let mut stdout = child.stdout.take().ok_or("no stdout")?;
-        let (cap, over) = (self.max_output, Arc::new(AtomicBool::new(false)));
-        let flag = Arc::clone(&over);
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let (mut buf, mut chunk) = (Vec::new(), [0_u8; 8192]);
-            while let Ok(n) = stdout.read(&mut chunk) {
-                if n == 0 {
-                    break;
-                }
-                buf.extend_from_slice(&chunk[..n]);
-                if buf.len() > cap {
-                    flag.store(true, Ordering::SeqCst);
-                    break;
-                }
-            }
-            let _ = tx.send(buf);
-        });
-        let deadline = Instant::now() + self.timeout;
-        let status = loop {
-            if over.load(Ordering::SeqCst) {
-                kill_tree(&mut child);
-                return Err(format!("output over {cap} bytes"));
-            }
-            match child.try_wait() {
-                Ok(Some(st)) => break st,
-                Ok(None) if Instant::now() >= deadline => {
-                    kill_tree(&mut child);
-                    return Err(format!("timed out after {}s", self.timeout.as_secs()));
-                }
-                Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-                Err(e) => return Err(format!("cannot wait for the runner: {e}")),
-            }
+        let spec = self.spec()?;
+        let runner = Runner::new(Limits { jobs: 1 }).output_cap(self.max_output);
+        let env = EnvPolicy::Scrub {
+            allow: vec!["PATH".to_owned(), "SystemRoot".to_owned()],
         };
-        let bytes = rx
-            .recv_timeout(Duration::from_secs(2))
-            .map_err(|_| "the runner's output never closed")?;
-        if !status.success() {
-            return Err(format!("exited with {status}"));
-        }
-        if bytes.len() > cap {
-            return Err(format!("output over {cap} bytes"));
-        }
-        String::from_utf8(bytes).map_err(|_| "output is not UTF-8".to_owned())
+        let out = runner.run_with_input(&spec, &env, rendered_packet.as_bytes());
+        verdict_text(out, &spec.program.label(), self.max_output, self.timeout)
     }
 }
 

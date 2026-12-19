@@ -48,12 +48,12 @@ fn files(f: &[&str]) -> BTreeSet<String> {
 
 const LISTED: &str = "[evidence]\nreviewer_agents = [\"rev-a\"]\n";
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/authors.rs::authors_of
 #[test]
-fn authors_are_committers_trailers_and_the_session_and_doubt_fails_closed() {
+fn authors_are_committers_trailers_and_the_session() {
     let dir = repo("");
-    let d = dir.path();
-    let got = authors_of(d, &files(&["a.rs"])).unwrap();
+    let got = authors_of(dir.path(), &files(&["a.rs"])).unwrap();
     for who in [
         "builder",
         "builder@example.com",
@@ -63,14 +63,20 @@ fn authors_are_committers_trailers_and_the_session_and_doubt_fails_closed() {
     ] {
         assert!(got.contains(who), "{who} in {got:?}");
     }
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/authors.rs::authors_of
+#[test]
+fn a_doubt_about_the_author_fails_closed() {
+    let dir = repo("");
+    let d = dir.path();
     std::fs::write(d.join("a.rs"), "fn a() { 1; }\n").unwrap();
-    let dirty = authors_of(d, &files(&["a.rs"])).unwrap_err();
-    assert_eq!(dirty.code, "E-REVIEW-AUTHOR-UNKNOWN");
-    let none = authors_of(d, &files(&["missing.rs"])).unwrap_err();
-    assert_eq!(none.code, "E-REVIEW-AUTHOR-UNKNOWN");
     let plain = tempfile::tempdir().unwrap();
-    let e = authors_of(plain.path(), &files(&["a.rs"])).unwrap_err();
-    assert_eq!(e.code, "E-REVIEW-AUTHOR-UNKNOWN");
+    for (root, file) in [(d, "a.rs"), (d, "missing.rs"), (plain.path(), "a.rs")] {
+        let e = authors_of(root, &files(&[file])).unwrap_err();
+        assert_eq!(e.code, "E-REVIEW-AUTHOR-UNKNOWN", "{file}");
+    }
 }
 
 // frob:tests crates/gob-review/src/policy.rs::reviewers_at_base
@@ -90,21 +96,29 @@ fn the_list_is_the_base_refs_and_a_branch_cannot_add_to_it() {
     assert_eq!(reviewers_at_base(d).names, ["rev-a"]);
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/policy.rs::reviewers_at_base
 #[test]
-fn an_unresolvable_base_lists_nobody_and_a_non_repository_too() {
+fn an_unresolvable_base_lists_nobody() {
     let dir = repo(LISTED);
     git(dir.path(), &["branch", "-q", "-m", "trunk"]);
     let got = reviewers_at_base(dir.path());
     assert!(got.names.is_empty() && got.base_ref.is_none(), "{got:?}");
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::reviewers_at_base
+#[test]
+fn a_non_repository_lists_nobody() {
     let plain = tempfile::tempdir().unwrap();
     std::fs::write(plain.path().join("frob.toml"), LISTED).unwrap();
     assert!(reviewers_at_base(plain.path()).names.is_empty());
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/policy.rs::read_base
 #[test]
-fn an_explicit_base_must_resolve_and_the_default_branches_check_base_names_the_implicit_one() {
+fn an_explicit_base_must_resolve() {
     let dir = repo(LISTED);
     let d = dir.path();
     assert!(read_base(d, "no-such", true).is_err());
@@ -114,12 +128,21 @@ fn an_explicit_base_must_resolve_and_the_default_branches_check_base_names_the_i
     let at = read_base(d, "main", true).unwrap().unwrap();
     assert_eq!(at.git_ref, "main");
     assert_eq!(reviewers_in(at.text.as_deref().unwrap()), ["rev-a"]);
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::base_name
+#[test]
+fn the_default_branchs_check_base_names_the_implicit_base() {
+    let dir = repo(LISTED);
+    let d = dir.path();
     // The working tree's own `[check] base` names nothing; the default branch's committed file does.
     std::fs::write(d.join("frob.toml"), "[check]\nbase = \"trunk\"\n").unwrap();
     assert_eq!(base_name(d, None), "main");
     assert_eq!(base_name(d, Some("x")), "x");
     git(d, &["commit", "-qam", "name the base", "--no-verify"]);
     assert_eq!(base_name(d, None), "trunk");
+    let plain = tempfile::tempdir().unwrap();
     assert_eq!(base_name(plain.path(), None), "main");
 }
 

@@ -3183,6 +3183,8 @@ name = "gob-review"
 version = "0.533.8"
 dependencies = [
  "blake3",
+ "gob-exec",
+ "gob-fs",
  "gob-git",
  "gob-lock",
  "gob-path",
