@@ -159,6 +159,27 @@ const PROP_PY: &str = "from hypothesis import given, strategies as st\n\n\n@give
 /// VMOD018 fixture: a unit, a test that calls it and a test that does not.
 const REACH_PY: &str = "from work import run\n\n\ndef test_run():\n    assert run() == 1\n\n\ndef test_other():\n    assert 1 == 1\n";
 
+/// FLOW010 fixture: `web` reaches `db` only via `api`; `api`'s surface returns `db`'s row type (a leak)
+/// or its own DTO (the honest twin).
+// frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+fn write_sig_repo(root: &Path, leak: bool) {
+    write(root, "web/__init__.py", "");
+    write(
+        root,
+        "web/page.py",
+        "from api.facade import get_account\n\n\ndef show():\n    return get_account(1)\n",
+    );
+    write(root, "db/__init__.py", "");
+    write(root, "db/models.py", "class AccountRow:\n    id: int\n");
+    write(root, "api/__init__.py", "");
+    let facade = if leak {
+        "from db.models import AccountRow\n\n\ndef get_account(i: int) -> AccountRow:\n    return AccountRow()\n"
+    } else {
+        "class AccountDto:\n    id: int\n\n\ndef get_account(i: int) -> AccountDto:\n    return AccountDto()\n"
+    };
+    write(root, "api/facade.py", facade);
+}
+
 /// Run one example and keep the findings of the page's rule.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
@@ -179,6 +200,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
+    // frob:tests crates/grimble-bind/src/rules/flow010.rs::Flow010
     // frob:tests crates/grimble-bind/src/rules/flow006.rs::Flow006
     // frob:tests crates/grimble-bind/src/rules/flow007.rs::Flow007
     // frob:tests crates/grimble-bind/src/rules/flow018.rs::Flow018
@@ -258,6 +280,9 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         write(root, "b/__init__.py", "");
         write(root, "b/api.py", "def route():\n    return 1\n");
         write(root, "b/inner.py", "def helper():\n    return 1\n");
+    }
+    if has("sigleak") || has("sigtwin") {
+        write_sig_repo(root, has("sigleak"));
     }
     if has("grants") {
         write(

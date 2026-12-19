@@ -936,8 +936,8 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
         "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
-        "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW011", "FLOW012", "FLOW014", "FLOW016",
-        "FLOW018", "FLOW019", "FLOW020", "CAP001", "CAP002", "CAP004",
+        "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW010", "FLOW011", "FLOW012", "FLOW014",
+        "FLOW016", "FLOW018", "FLOW019", "FLOW020", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }

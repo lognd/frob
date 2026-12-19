@@ -117,10 +117,14 @@ mod registry;
 mod rust;
 mod rust_scan;
 mod shell_script;
+mod signature;
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
 pub mod shell_spawn;
 mod shell_uses;
 pub use shell_uses::spawn_uses;
+pub use signature::{
+    FileSignatures, FnSignature, RetShape, SigLang, SigType, TypeDecl, file_signatures,
+};
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9

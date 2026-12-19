@@ -1,0 +1,593 @@
+//! Signature facts: the types a function names in its parameters and return, and the fields of a
+//! declared type, read from the syntax tree (language-v2.md L14, flows-v2.md 5.2).
+//!
+//! The facts are names, not resolutions. A type is `Named` by its last path segment, or `Opaque`
+//! when the syntax says nothing a reader can follow (`dyn`, `impl`, a generic parameter, `Any`, a
+//! missing Python annotation). A caller resolves a name against the declarations of the whole
+//! snapshot and fails closed on whatever it cannot place.
+//!
+//! Read: Rust and Python. Other languages return `None`.
+
+// frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+
+use std::collections::BTreeSet;
+
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
+use tree_sitter::Node;
+
+use crate::tree_text::text;
+
+/// The languages whose signatures are read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SigLang {
+    /// Rust (`fn`, `struct`, `enum`).
+    Rust,
+    /// Python (`def`, `class`).
+    Python,
+}
+
+impl SigLang {
+    /// The language of a repo path by its extension, `None` for one whose signatures are not read.
+    #[must_use]
+    pub fn of_path(path: &str) -> Option<Self> {
+        match path.rsplit('.').next()? {
+            "rs" => Some(Self::Rust),
+            "py" => Some(Self::Python),
+            _ => None,
+        }
+    }
+}
+
+/// One type a signature names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SigType {
+    /// A type by its last path segment (`AccountRow` for `db.models.AccountRow`).
+    Named(String),
+    /// A type the syntax does not pin down: why (`dyn`, `generic parameter T`, `unannotated`).
+    Opaque(String),
+}
+
+/// What a function returns, coarsely, for the data direction of a verb.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RetShape {
+    /// Nothing (`()`, no return type, `None`).
+    Unit,
+    /// A boolean.
+    Bool,
+    /// A result that carries no value, only an error (`Result<(), E>`, `Result<bool, E>`).
+    ErrorOnly,
+    /// Any other value.
+    Data,
+    /// Not stated (an unannotated Python function).
+    Unknown,
+}
+
+/// The signature of one function.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FnSignature {
+    /// The unit qualifier within the file: `[name]` or `[Type, name]`.
+    pub qual: Vec<String>,
+    /// True when callers outside the file may use it (Rust `pub`, a Python name without `_`).
+    pub public: bool,
+    /// The types its parameters name (receivers excluded).
+    pub params: Vec<SigType>,
+    /// The types its return names.
+    pub ret: Vec<SigType>,
+    /// The coarse shape of the return.
+    pub ret_shape: RetShape,
+}
+
+/// A declared type and the types of its public fields (one level).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypeDecl {
+    /// The type's name.
+    pub name: String,
+    /// The types its public fields name.
+    pub fields: Vec<SigType>,
+}
+
+/// The signature facts of one file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FileSignatures {
+    /// The functions and methods.
+    pub fns: Vec<FnSignature>,
+    /// The declared types.
+    pub types: Vec<TypeDecl>,
+}
+
+/// The signature facts of `source`, or `None` for a language not read or a file that does not parse.
+#[must_use]
+pub fn file_signatures(lang: SigLang, source: &str) -> Option<FileSignatures> {
+    let l = match lang {
+        SigLang::Rust => Language::Rust,
+        SigLang::Python => Language::Python,
+    };
+    let ParseResult::Parsed(tree) = parse(l, source, &ParseLimits::default()) else {
+        return None;
+    };
+    let mut out = FileSignatures::default();
+    match lang {
+        SigLang::Rust => rust_items(&tree.text, tree.root(), None, &mut out),
+        SigLang::Python => python_items(&tree.text, tree.root(), None, &mut out),
+    }
+    Some(out)
+}
+
+fn named_children(n: Node<'_>) -> Vec<Node<'_>> {
+    let mut c = n.walk();
+    n.named_children(&mut c).collect()
+}
+
+/// The last `::` or `.` segment of a path as written.
+fn last_segment(path: &str) -> &str {
+    path.rsplit(['.', ':']).next().unwrap_or(path)
+}
+
+// ---- Rust ----
+
+fn rust_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSignatures) {
+    for item in named_children(node) {
+        match item.kind() {
+            "function_item" => rust_fn(src, item, owner, false, out),
+            "mod_item" => {
+                if let Some(body) = item.child_by_field_name("body") {
+                    rust_items(src, body, None, out);
+                }
+            }
+            "impl_item" => {
+                let owner = item
+                    .child_by_field_name("type")
+                    .map(|t| last_segment(text(src, t)).to_owned());
+                let by_trait = item.child_by_field_name("trait").is_some();
+                if let (Some(o), Some(body)) = (owner, item.child_by_field_name("body")) {
+                    for f in named_children(body)
+                        .into_iter()
+                        .filter(|f| f.kind() == "function_item")
+                    {
+                        rust_fn(src, f, Some(&o), by_trait, out);
+                    }
+                }
+            }
+            "struct_item" | "enum_item" | "union_item" | "type_item" | "trait_item" => {
+                rust_type(src, item, out);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn is_pub(src: &str, n: Node<'_>) -> bool {
+    named_children(n)
+        .into_iter()
+        .any(|c| c.kind() == "visibility_modifier" && text(src, c).trim() == "pub")
+}
+
+fn generic_names(src: &str, f: Node<'_>) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    if let Some(tp) = f.child_by_field_name("type_parameters") {
+        for p in named_children(tp) {
+            let name = match p.kind() {
+                "type_identifier" => Some(p),
+                "constrained_type_parameter" => p.child_by_field_name("left"),
+                "type_parameter" => p.child_by_field_name("name"),
+                _ => None,
+            };
+            if let Some(n) = name {
+                names.insert(text(src, n).to_owned());
+            }
+        }
+    }
+    names
+}
+
+fn rust_fn(src: &str, f: Node<'_>, owner: Option<&str>, by_trait: bool, out: &mut FileSignatures) {
+    let Some(name) = f.child_by_field_name("name").map(|n| text(src, n)) else {
+        return;
+    };
+    let generics = generic_names(src, f);
+    let mut params = Vec::new();
+    if let Some(ps) = f.child_by_field_name("parameters") {
+        for p in named_children(ps)
+            .into_iter()
+            .filter(|p| p.kind() == "parameter")
+        {
+            if let Some(t) = p.child_by_field_name("type") {
+                rust_types(src, t, &generics, &mut params);
+            }
+        }
+    }
+    let mut ret = Vec::new();
+    let ret_node = f.child_by_field_name("return_type");
+    if let Some(t) = ret_node {
+        rust_types(src, t, &generics, &mut ret);
+    }
+    let mut qual: Vec<String> = owner.map(str::to_owned).into_iter().collect();
+    qual.push(name.to_owned());
+    out.fns.push(FnSignature {
+        qual,
+        public: by_trait || is_pub(src, f),
+        params,
+        ret,
+        ret_shape: ret_node.map_or(RetShape::Unit, |t| rust_ret_shape(src, t)),
+    });
+}
+
+fn rust_ret_shape(src: &str, t: Node<'_>) -> RetShape {
+    match t.kind() {
+        "unit_type" => RetShape::Unit,
+        "primitive_type" if text(src, t) == "bool" => RetShape::Bool,
+        "generic_type" => {
+            let head = t
+                .child_by_field_name("type")
+                .map(|h| last_segment(text(src, h)));
+            let first = t
+                .child_by_field_name("type_arguments")
+                .and_then(|a| named_children(a).into_iter().next());
+            match (head, first) {
+                (Some("Result"), Some(a))
+                    if a.kind() == "unit_type" || (text(src, a) == "bool") =>
+                {
+                    RetShape::ErrorOnly
+                }
+                _ => RetShape::Data,
+            }
+        }
+        _ => RetShape::Data,
+    }
+}
+
+/// Every type `t` names, by last segment; opaque for `dyn`, `impl`, a function pointer and a generic.
+fn rust_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<SigType>) {
+    match t.kind() {
+        "type_identifier" => {
+            let n = text(src, t);
+            out.push(if generics.contains(n) {
+                SigType::Opaque(format!("generic parameter {n}"))
+            } else {
+                SigType::Named(n.to_owned())
+            });
+        }
+        "scoped_type_identifier" => {
+            let n = t.child_by_field_name("name").map_or("", |n| text(src, n));
+            out.push(SigType::Named(n.to_owned()));
+        }
+        "dynamic_type" => out.push(SigType::Opaque("dyn".to_owned())),
+        "abstract_type" => out.push(SigType::Opaque("impl".to_owned())),
+        "function_type" => out.push(SigType::Opaque("fn pointer".to_owned())),
+        "primitive_type" | "unit_type" | "never_type" | "lifetime" => {}
+        _ => {
+            for c in named_children(t) {
+                rust_types(src, c, generics, out);
+            }
+        }
+    }
+}
+
+fn rust_type(src: &str, item: Node<'_>, out: &mut FileSignatures) {
+    let Some(name) = item.child_by_field_name("name").map(|n| text(src, n)) else {
+        return;
+    };
+    let generics = generic_names(src, item);
+    let mut fields = Vec::new();
+    if let Some(body) = item.child_by_field_name("body") {
+        match item.kind() {
+            "struct_item" | "union_item" => rust_struct_fields(src, body, &generics, &mut fields),
+            "enum_item" => {
+                for v in named_children(body)
+                    .into_iter()
+                    .filter(|v| v.kind() == "enum_variant")
+                {
+                    if let Some(vb) = v.child_by_field_name("body") {
+                        rust_all_types(src, vb, &generics, &mut fields);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out.types.push(TypeDecl {
+        name: name.to_owned(),
+        fields,
+    });
+}
+
+fn rust_all_types(src: &str, n: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<SigType>) {
+    for c in named_children(n) {
+        match c.kind() {
+            "field_declaration" => {
+                if let Some(t) = c.child_by_field_name("type") {
+                    rust_types(src, t, generics, out);
+                }
+            }
+            "visibility_modifier" | "attribute_item" => {}
+            _ => rust_types(src, c, generics, out),
+        }
+    }
+}
+
+fn rust_struct_fields(
+    src: &str,
+    body: Node<'_>,
+    generics: &BTreeSet<String>,
+    out: &mut Vec<SigType>,
+) {
+    let mut pending_pub = false;
+    for c in named_children(body) {
+        match c.kind() {
+            "field_declaration" => {
+                if is_pub(src, c)
+                    && let Some(t) = c.child_by_field_name("type")
+                {
+                    rust_types(src, t, generics, out);
+                }
+            }
+            "visibility_modifier" => pending_pub = text(src, c).trim() == "pub",
+            "attribute_item" => {}
+            _ => {
+                if pending_pub {
+                    rust_types(src, c, generics, out);
+                }
+                pending_pub = false;
+            }
+        }
+    }
+}
+
+// ---- Python ----
+
+fn python_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSignatures) {
+    for item in named_children(node) {
+        let item = if item.kind() == "decorated_definition" {
+            item.child_by_field_name("definition").unwrap_or(item)
+        } else {
+            item
+        };
+        match item.kind() {
+            "function_definition" => python_fn(src, item, owner, out),
+            "class_definition" => {
+                let Some(name) = item.child_by_field_name("name").map(|n| text(src, n)) else {
+                    continue;
+                };
+                let Some(body) = item.child_by_field_name("body") else {
+                    continue;
+                };
+                python_class_fields(src, name, body, out);
+                if owner.is_none() {
+                    python_items(src, body, Some(name), out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn python_class_fields(src: &str, name: &str, body: Node<'_>, out: &mut FileSignatures) {
+    let mut fields = Vec::new();
+    for st in named_children(body) {
+        if st.kind() != "expression_statement" {
+            continue;
+        }
+        for a in named_children(st)
+            .into_iter()
+            .filter(|a| a.kind() == "assignment")
+        {
+            let public = a
+                .child_by_field_name("left")
+                .is_some_and(|l| !text(src, l).starts_with('_'));
+            if public && let Some(t) = a.child_by_field_name("type") {
+                python_types(src, t, &mut fields);
+            }
+        }
+    }
+    out.types.push(TypeDecl {
+        name: name.to_owned(),
+        fields,
+    });
+}
+
+fn python_fn(src: &str, f: Node<'_>, owner: Option<&str>, out: &mut FileSignatures) {
+    let Some(name) = f.child_by_field_name("name").map(|n| text(src, n)) else {
+        return;
+    };
+    let mut params = Vec::new();
+    if let Some(ps) = f.child_by_field_name("parameters") {
+        for (i, p) in named_children(ps).into_iter().enumerate() {
+            match p.kind() {
+                "identifier" => {
+                    let n = text(src, p);
+                    if !(i == 0 && owner.is_some() && matches!(n, "self" | "cls")) {
+                        params.push(SigType::Opaque(format!("unannotated parameter {n}")));
+                    }
+                }
+                "typed_parameter" | "typed_default_parameter" => {
+                    if let Some(t) = p.child_by_field_name("type") {
+                        python_types(src, t, &mut params);
+                    }
+                }
+                "default_parameter" => {
+                    let n = p.child_by_field_name("name").map_or("?", |n| text(src, n));
+                    params.push(SigType::Opaque(format!("unannotated parameter {n}")));
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut ret = Vec::new();
+    let ret_node = f.child_by_field_name("return_type");
+    match ret_node {
+        Some(t) => python_types(src, t, &mut ret),
+        None if name != "__init__" => ret.push(SigType::Opaque("unannotated return".to_owned())),
+        None => {}
+    }
+    let mut qual: Vec<String> = owner.map(str::to_owned).into_iter().collect();
+    qual.push(name.to_owned());
+    let public = !name.starts_with('_') && !owner.is_some_and(|o| o.starts_with('_'));
+    let ret_shape = match ret_node.map(|t| text(src, t).trim()) {
+        None => RetShape::Unknown,
+        Some("None") => RetShape::Unit,
+        Some("bool") => RetShape::Bool,
+        Some(_) => RetShape::Data,
+    };
+    out.fns.push(FnSignature {
+        qual,
+        public,
+        params,
+        ret,
+        ret_shape,
+    });
+}
+
+/// Every type an annotation names; a string annotation is split into its names.
+fn python_types(src: &str, t: Node<'_>, out: &mut Vec<SigType>) {
+    match t.kind() {
+        "identifier" => out.push(python_name(text(src, t))),
+        "attribute" => {
+            let n = t
+                .child_by_field_name("attribute")
+                .map_or("", |n| text(src, n));
+            out.push(python_name(n));
+        }
+        "string" => {
+            let raw = text(src, t).trim_matches(['"', '\'']);
+            for piece in raw.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.')) {
+                let n = piece.rsplit('.').next().unwrap_or("");
+                if !n.is_empty() {
+                    out.push(python_name(n));
+                }
+            }
+        }
+        "none" | "ellipsis" | "integer" | "float" | "true" | "false" | "comment" => {}
+        _ => {
+            for c in named_children(t) {
+                python_types(src, c, out);
+            }
+        }
+    }
+}
+
+fn python_name(n: &str) -> SigType {
+    if matches!(n, "Any" | "object") {
+        SigType::Opaque("Any".to_owned())
+    } else {
+        SigType::Named(n.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rust(src: &str) -> FileSignatures {
+        file_signatures(SigLang::Rust, src).expect("parses")
+    }
+
+    fn py(src: &str) -> FileSignatures {
+        file_signatures(SigLang::Python, src).expect("parses")
+    }
+
+    #[test]
+    fn rust_return_type_is_named_by_last_segment() {
+        let s = rust("pub fn get(a: u8) -> crate::db::Row { todo!() }");
+        assert_eq!(s.fns[0].ret, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn rust_generic_arguments_are_named() {
+        let s = rust("pub fn all() -> Vec<Row> { todo!() }");
+        assert_eq!(
+            s.fns[0].ret,
+            vec![SigType::Named("Vec".into()), SigType::Named("Row".into())]
+        );
+    }
+
+    #[test]
+    fn rust_dyn_and_generic_are_opaque() {
+        let s = rust("pub fn f<T>(x: T, y: Box<dyn Any>) {}");
+        assert!(
+            s.fns[0]
+                .params
+                .contains(&SigType::Opaque("generic parameter T".into()))
+        );
+        assert!(s.fns[0].params.contains(&SigType::Opaque("dyn".into())));
+    }
+
+    #[test]
+    fn rust_method_qualifier_has_its_type() {
+        let s = rust("struct S; impl S { pub fn m(&self) -> bool { true } }");
+        assert_eq!(s.fns[0].qual, vec!["S".to_owned(), "m".to_owned()]);
+        assert_eq!(s.fns[0].ret_shape, RetShape::Bool);
+    }
+
+    #[test]
+    fn rust_private_fn_is_not_public() {
+        assert!(!rust("fn f() {}").fns[0].public);
+    }
+
+    #[test]
+    fn rust_error_only_result_is_not_data() {
+        let s = rust("pub fn f() -> Result<(), E> { Ok(()) }");
+        assert_eq!(s.fns[0].ret_shape, RetShape::ErrorOnly);
+    }
+
+    #[test]
+    fn rust_value_result_is_data() {
+        let s = rust("pub fn f() -> Result<Row, E> { todo!() }");
+        assert_eq!(s.fns[0].ret_shape, RetShape::Data);
+    }
+
+    #[test]
+    fn rust_struct_lists_public_fields_only() {
+        let s = rust("pub struct A { pub x: Row, y: Hidden }");
+        assert_eq!(s.types[0].fields, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn python_names_dotted_annotation_by_last_segment() {
+        let s = py("def get(a: int) -> db.models.Row:\n    pass\n");
+        assert_eq!(s.fns[0].ret, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn python_missing_return_annotation_is_opaque() {
+        let s = py("def get():\n    pass\n");
+        assert!(matches!(s.fns[0].ret[0], SigType::Opaque(_)));
+    }
+
+    #[test]
+    fn python_string_annotation_is_split_into_names() {
+        let s = py("def get() -> \"Optional[Row]\":\n    pass\n");
+        assert!(s.fns[0].ret.contains(&SigType::Named("Row".into())));
+    }
+
+    #[test]
+    fn python_any_is_opaque() {
+        let s = py("def get(x: Any) -> None:\n    pass\n");
+        assert_eq!(s.fns[0].params, vec![SigType::Opaque("Any".into())]);
+    }
+
+    #[test]
+    fn python_method_skips_self_and_qualifies() {
+        let s = py("class C:\n    def m(self, x: Row) -> None:\n        pass\n");
+        assert_eq!(s.fns[0].qual, vec!["C".to_owned(), "m".to_owned()]);
+        assert_eq!(s.fns[0].params, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn python_class_annotations_are_fields() {
+        let s = py("class C:\n    a: Row\n    _b: Hidden\n");
+        assert_eq!(s.types[0].fields, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn python_underscore_function_is_not_public() {
+        assert!(!py("def _f() -> None:\n    pass\n").fns[0].public);
+    }
+
+    #[test]
+    fn python_none_return_is_unit() {
+        assert_eq!(
+            py("def f() -> None:\n    pass\n").fns[0].ret_shape,
+            RetShape::Unit
+        );
+    }
+}

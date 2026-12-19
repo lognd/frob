@@ -63,7 +63,7 @@ fn op_of(atom: &str) -> Op {
 }
 
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
-fn node_name(anchor: &str) -> &str {
+pub(crate) fn node_name(anchor: &str) -> &str {
     anchor.strip_prefix("node/").unwrap_or(anchor)
 }
 
@@ -88,10 +88,9 @@ fn own_grants(n: &Entity) -> impl Iterator<Item = &Grant> {
 /// Why FLOW011 has no subject, or `None` when a `reads` or `writes` flow writes a grant.
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn flow011_inapplicable(model: &Model) -> Option<&'static str> {
-    granted_flows(model)
-        .next()
-        .is_none()
-        .then_some("no `reads` or `writes` flow writes a `may`")
+    let any =
+        granted_flows(model).next().is_some() || crate::flow_sig::sig_flows(model).next().is_some();
+    (!any).then_some("no flow writes a `may`, a `writes` verb or a contract")
 }
 
 /// Why FLOW019 has no subject, or `None` when a node writes a grant with a named slot.
@@ -121,11 +120,12 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     op_against_verb(cx.model, out);
     grant_off_flow(cx.model, out);
     offer_outside_surface(cx, out);
+    crate::flow_sig::evaluate(cx, out);
 }
 
 /// The written form of a flow for messages: `A reads B`.
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
-fn head(f: &Entity) -> String {
+pub(crate) fn head(f: &Entity) -> String {
     let (a, b) = match &f.ends {
         Some((Some(a), Some(b))) => (node_name(a), node_name(b)),
         _ => ("?", "?"),

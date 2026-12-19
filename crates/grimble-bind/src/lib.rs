@@ -46,6 +46,7 @@ pub mod error_facts;
 pub mod evidence;
 pub mod flow_approval;
 pub mod flow_grants;
+pub mod flow_sig;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
@@ -60,6 +61,7 @@ pub mod plan;
 mod proof_facts;
 pub mod relation;
 pub mod shrink;
+mod sig_index;
 mod tier;
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
 pub mod sql;
@@ -225,6 +227,7 @@ fn inapplicable_verdicts(
         ("FLOW009", seam::seam_inapplicable(model)),
         ("FLOW014", wire::flow014_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
+        ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
         ("FLOW019", flow_grants::flow019_inapplicable(model)),
         ("FLOW020", flow_grants::flow020_inapplicable(model)),
