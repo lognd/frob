@@ -1,9 +1,11 @@
 //! The `test` verb: `frob test --base <ref> [--all] [--dry-run]`.
 
 use frob_evidence::provider::{build_record, pytest_runner};
+use frob_evidence::guard::command_evidence;
 use frob_evidence::{EvidenceError, Workspace, events};
 use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
+use gob_diagnostics::RemedyCommand;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -62,6 +64,63 @@ fn nothing_selected_warning(touched: &[String]) -> String {
         "{base}. `frob test` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md#6-languages-without-a-provider)",
         langs.join(", ")
     )
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// Why selection found nothing: no change against `base`, or the touched files reach no test.
+fn nothing_selected_reason(base: Option<&str>, touched: &[String]) -> String {
+    const SHOWN: usize = 5;
+    if touched.is_empty() {
+        return format!(
+            "nothing differs from {}, so there is no change to select tests for",
+            base.unwrap_or("the base")
+        );
+    }
+    let listed = touched
+        .iter()
+        .take(SHOWN)
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let more = touched.len().saturating_sub(SHOWN);
+    let tail = if more > 0 {
+        format!(" and {more} more")
+    } else {
+        String::new()
+    };
+    format!(
+        "no test reaches the {} touched file(s): {listed}{tail}",
+        touched.len()
+    )
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The `ticket evidence add --provider command` line for the ticket this worktree leases (`<ticket>` without a
+/// lease), offered for every criterion when the ticket has any.
+fn command_evidence_line(ws: &Workspace) -> RemedyCommand {
+    let leased = lease_ticket(ws.ledger.repo().common_dir(), &ws.root)
+        .and_then(|reference| ws.ledger.resolve(&reference).ok())
+        .and_then(|id| ws.ledger.show(id).ok());
+    match leased {
+        Some(view) => command_evidence(
+            &view.summary.handle,
+            !view.ticket.front.acceptance.is_empty(),
+        ),
+        None => command_evidence("<ticket>", true),
+    }
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The payload of a run that selected nothing: why, and the evidence line to run instead as the next command.
+fn nothing_selected(ws: &Workspace, data: TestData, mut warnings: Vec<String>) -> Payload<TestData> {
+    warnings.push(nothing_selected_warning(&data.touched.files));
+    let next = command_evidence_line(ws);
+    warnings.push(format!(
+        "{}; record the check you ran instead with `{}`",
+        nothing_selected_reason(data.base.as_deref(), &data.touched.files),
+        next.render()
+    ));
+    with_warnings(data, warnings).with_next(next)
 }
 
 /// The failing test names for the refusal message, or a note that none were captured.
@@ -306,8 +365,7 @@ impl Command for TestVerb {
         }
         if !self.all && data.selected.is_empty() {
             tracing::info!("no tests reach the touched set; nothing to run");
-            warnings.push(nothing_selected_warning(&data.touched.files));
-            return Ok(with_warnings(data, warnings));
+            return Ok(nothing_selected(&ws, data, warnings));
         }
         let mut opts = RunOptions::new(
             ws.root.clone(),
@@ -512,6 +570,23 @@ mod tests {
             guide.contains("--provider command"),
             "the guide has a recipe"
         );
+    }
+
+    // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+    // frob:tests crates/frob-tests/src/verb.rs::nothing_selected_reason
+    #[test]
+    fn the_reason_for_an_empty_selection_tells_no_change_from_unreached_files() {
+        assert_eq!(
+            nothing_selected_reason(Some("main"), &[]),
+            "nothing differs from main, so there is no change to select tests for"
+        );
+        let files: Vec<String> = (0..7).map(|i| format!("doc{i}.md")).collect();
+        let text = nothing_selected_reason(Some("main"), &files);
+        assert!(
+            text.starts_with("no test reaches the 7 touched file(s): doc0.md, doc1.md"),
+            "{text}"
+        );
+        assert!(text.ends_with("doc4.md and 2 more"), "{text}");
     }
 
     // frob:ticket 01M4CTTYH76JQASEJJQC02YD0F

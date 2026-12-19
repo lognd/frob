@@ -306,6 +306,56 @@ fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
         .expect("close with measured evidence");
 }
 
+/// Write a lease file shaped like frob-lease's that makes `p` the worktree holding ticket `id`.
+fn lease_here(p: &Path, id: frob_ledger::TicketId) {
+    let leases = p.join(".git/frob/leases");
+    std::fs::create_dir_all(&leases).expect("leases dir");
+    std::fs::write(
+        leases.join("lease.toml"),
+        format!(
+            "ticket = \"{id}\"\n\n[holder]\nworktree = '{}'\n",
+            Shown::with_home(p, None)
+        ),
+    )
+    .expect("lease");
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-tests/src/verb.rs::nothing_selected
+// frob:tests crates/frob-tests/src/verb.rs::command_evidence_line
+#[test]
+fn a_run_that_selects_nothing_says_why_and_names_the_command_evidence_line() {
+    let (dir, base) = fixture();
+    let p = dir.path();
+    let ledger = Ledger::open(
+        Repo::discover(p).expect("repo"),
+        LedgerConfig::default(),
+        std::sync::Arc::new(gob_time::SystemClock),
+    );
+    let mut req = NewTicket::new("Reword the notes", TicketType::Task);
+    req.acceptance = vec!["the notes read well".into()];
+    let applied = ledger.new_ticket(req).expect("ticket");
+    lease_here(p, applied.ticket.front.id);
+    write(p, "README.md", "# Notes\n");
+
+    let (code, out, err) =
+        gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
+    assert_eq!(code, 0, "{out}{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).expect("json");
+    assert_eq!(v["data"]["ran"], false, "{out}");
+    let next: gob_diagnostics::RemedyCommand =
+        serde_json::from_value(v["next_command"].clone()).expect("next_command");
+    let line = format!(
+        "frob ticket evidence add {} --provider command --ref <test-command> --accepts-all",
+        applied.handle
+    );
+    assert_eq!(next.render(), line);
+    let warnings = v["warnings"].to_string();
+    assert!(warnings.contains("no test reaches the "), "{warnings}");
+    assert!(warnings.contains("README.md"), "{warnings}");
+    assert!(warnings.contains(&line), "{warnings}");
+}
+
 const CALC: &str = "def double(x):
     return x * 2
 
