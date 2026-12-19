@@ -12,6 +12,12 @@
 //! matches any run of characters. An unreadable CI state (no `gh`, no network, no origin, no
 //! checks) is never treated as green: by default it is reported as Unresolved in the warnings
 //! and the land proceeds; `block_on_unknown_ci = true` refuses instead.
+//!
+//! A red base refuses only on a blocked branch: the repository's default branch, detected by
+//! [`Repo::default_branch`] (`origin/HEAD`, then `init.defaultBranch`, then `main` or `master`),
+//! unless `block_branches` names other patterns. On any other base the red run is a warning naming
+//! it and the land proceeds, without filing the blocking fix ticket or consulting the open
+//! `blocks-lands` tickets. When no default branch can be detected every base blocks (fail closed).
 
 // frob:ticket 01M4CTDWJRKBC64EBQPGHMWDGG
 use std::collections::HashMap;
@@ -57,6 +63,10 @@ pub struct LandConfig {
     /// When base CI cannot be read: false reports it as Unresolved and lands anyway, true refuses.
     #[config(default = false, enforcement)]
     pub block_on_unknown_ci: bool,
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    /// Base-branch patterns (`*` wildcard, case-insensitive) on which a red base CI refuses a land; empty means the detected default branch. Any other base only warns.
+    #[config(default = Vec::<String>::new(), enforcement)]
+    pub block_branches: Vec<String>,
     // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
     /// Land ready tickets as batches on the merge train; false makes `land --train` land one ticket at a time.
     #[config(default = true, enforcement)]
@@ -205,6 +215,75 @@ impl LandConfig {
     }
 }
 
+/// Which bases a red CI refuses on: the `[land] block_branches` patterns, else the detected default branch.
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+#[derive(Debug, Clone)]
+pub(crate) enum Blocking {
+    /// The configured `block_branches` patterns.
+    Configured(Vec<String>),
+    /// The repository's detected default branch.
+    Default(String),
+    /// No default branch could be detected: every base blocks (fail closed).
+    Undetected,
+}
+
+impl Blocking {
+    /// The blocking set for `cfg` in `wt`.
+    pub(crate) fn of(cfg: &LandConfig, wt: &Repo) -> Self {
+        if !cfg.block_branches.is_empty() {
+            return Self::Configured(cfg.block_branches.clone());
+        }
+        if let Some(b) = wt.default_branch() {
+            Self::Default(b)
+        } else {
+            tracing::warn!(
+                "no default branch detected; a red base CI blocks every base (fail closed)"
+            );
+            Self::Undetected
+        }
+    }
+
+    /// True when a red base CI on `base` refuses a land.
+    fn blocks(&self, base: &str) -> bool {
+        match self {
+            Self::Configured(ps) => ps.iter().any(|p| gob_text::wildcard_match_ci(p, base)),
+            Self::Default(b) => b == base,
+            Self::Undetected => true,
+        }
+    }
+
+    /// The blocked branches, as a warning names them.
+    fn describe(&self) -> String {
+        match self {
+            Self::Configured(ps) => format!(
+                "only bases matching `[land] block_branches` ({}) refuse",
+                ps.join(", ")
+            ),
+            Self::Default(b) => {
+                format!("only the default branch `{b}` refuses (`[land] block_branches` overrides)")
+            }
+            Self::Undetected => "every base refuses".to_owned(),
+        }
+    }
+}
+
+/// The remedy of a red-base refusal on `base`: why the gate exists, then the next commands, the override last.
+///
+/// `fix` is the fix-forward ticket when one is known (the culprit's fix ticket or an open blocker).
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+fn red_hint(base: &str, fix: Option<&str>) -> String {
+    let why = format!(
+        "`{base}` is red, so landing more work on it would hide which change broke it; fix forward first, or land on a separate branch."
+    );
+    let next = match fix {
+        Some(handle) => format!(
+            "Next: run `frob ticket show {handle}` to see the culprit and its fix-forward ticket; land the fix for {handle} (it may land while the base is red), or keep working on a separate branch with `frob work <ticket>` and run `frob land` again once {handle} is closed and CI is green."
+        ),
+        None => "Next: keep working on a separate branch with `frob work <ticket>` (file one with `frob ticket new`) and run `frob land` again once the fix-forward ticket is green; a job that tests no code belongs in `[land] ci_ignore`.".to_owned(),
+    };
+    format!("{why} {next} Last resort: rerun with `--override-base-ci --reason <text>`.")
+}
+
 // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
 /// Report jobs that never started as Unresolved, or refuse with [`CODE_BASE_INFRA`] when `blocks`.
 fn note_unstarted(
@@ -231,13 +310,71 @@ fn note_unstarted(
     Ok(())
 }
 
-/// Judge `state` of `sha` under `cfg`; `override_reason` lets a red or unreadable base through, audited.
+/// Judge the `counted` failing checks of a red base: a warning off the blocked branches, an audited override, or [`CODE_BASE_RED`].
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+fn judge_red(
+    gate: &mut Gate,
+    counted: &[frob_release::ci::CiFailure],
+    (sha, base, blocking): (&str, &str, &Blocking),
+    override_reason: Option<&str>,
+) -> Result<(), LandError> {
+    let short = &sha[..sha.len().min(12)];
+    let named = counted
+        .iter()
+        .map(|f| {
+            format!(
+                "{} ({}){}",
+                f.name,
+                f.conclusion,
+                f.url
+                    .as_deref()
+                    .map(|u| format!(" {u}"))
+                    .unwrap_or_default()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    if !blocking.blocks(base) {
+        tracing::warn!(sha = short, base, %named, "base CI red; not a blocked branch, land proceeds");
+        gate.warnings.push(format!(
+            "base CI at {short} on `{base}` is red (not refused: {}): {named}",
+            blocking.describe()
+        ));
+    } else if let Some(reason) = override_reason {
+        tracing::warn!(sha = short, %named, reason, "base CI red; land overridden");
+        gate.warnings.push(format!(
+            "base CI at {short} is red but the land was overridden: {named}"
+        ));
+        gate.red_overridden = true;
+        let failing = counted
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        gate.override_note = Some(format!(
+            "land overrode a red base CI (base sha {sha}; failing checks: {failing}; {named}): {reason}"
+        ));
+    } else {
+        tracing::warn!(sha = short, %named, "base CI red; land refused");
+        return Err(needs_action(
+            CODE_BASE_RED,
+            format!("the latest CI run on the base `{base}` at {short} is red: {named}"),
+            red_hint(base, None),
+        ));
+    }
+    Ok(())
+}
+
+/// Judge `state` of `sha` on `base` under `cfg`; `override_reason` lets a red or unreadable base through, audited.
+///
+/// A red base outside `block_branches` is a warning naming the run, never a refusal.
 // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
 // frob:ticket 01MA4SS9KKTJJRGANH0HB7QZ0G
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
 pub(crate) fn judge(
     cfg: &LandConfig,
     state: CiState,
-    sha: &str,
+    (sha, base, blocking): (&str, &str, &Blocking),
     override_reason: Option<&str>,
 ) -> Result<Gate, LandError> {
     let mut gate = Gate::default();
@@ -282,43 +419,7 @@ pub(crate) fn judge(
                 ));
             }
             if !counted.is_empty() {
-                let named = counted
-                    .iter()
-                    .map(|f| {
-                        format!(
-                            "{} ({}){}",
-                            f.name,
-                            f.conclusion,
-                            f.url
-                                .as_deref()
-                                .map(|u| format!(" {u}"))
-                                .unwrap_or_default()
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                if let Some(reason) = override_reason {
-                    tracing::warn!(sha = short, %named, reason, "base CI red; land overridden");
-                    gate.warnings.push(format!(
-                        "base CI at {short} is red but the land was overridden: {named}"
-                    ));
-                    gate.red_overridden = true;
-                    let failing = counted
-                        .iter()
-                        .map(|f| f.name.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    gate.override_note = Some(format!(
-                        "land overrode a red base CI (base sha {sha}; failing checks: {failing}; {named}): {reason}"
-                    ));
-                } else {
-                    tracing::warn!(sha = short, %named, "base CI red; land refused");
-                    return Err(needs_action(
-                        CODE_BASE_RED,
-                        format!("the latest CI run on the base at {short} is red: {named}"),
-                        "fix the base (a fix-forward ticket), wait for green, add the job to `[land] ci_ignore` if it tests no code, or rerun with `--override-base-ci --reason <text>`",
-                    ));
-                }
+                judge_red(&mut gate, &counted, (sha, base, blocking), override_reason)?;
             }
         }
         CiState::Unknown(u) => {
@@ -390,6 +491,11 @@ fn blocker_line(handle: &str, title: &str) -> String {
     } else {
         format!("{handle} ({title})")
     }
+}
+
+/// The handle at the front of a [`blocker_line`].
+fn ledger_handle(line: &str) -> &str {
+    line.split_once(' ').map_or(line, |(h, _)| h)
 }
 
 /// Open tickets that block lands (carry [`BLOCKS_LANDS_LABEL`]) other than the one landing, each with its title.
@@ -468,6 +574,7 @@ fn with_culprit(
     let Some(refusal) = err.refusal() else {
         return err;
     };
+    let base = ctx.2;
     let Some((handle, lands)) = file_fix_ticket(reader, ctx, ledger) else {
         return err;
     };
@@ -476,11 +583,7 @@ fn with_culprit(
         refusal.message,
         if lands.is_empty() { "none" } else { &lands }
     );
-    needs_action(
-        CODE_BASE_RED,
-        message,
-        format!("land the fix for {handle} (it may land while the base is red), then rerun"),
-    )
+    needs_action(CODE_BASE_RED, message, red_hint(base, Some(&handle)))
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
@@ -520,14 +623,20 @@ pub(crate) fn gate(
         tracing::info!("base CI gate off ([land] require_base_green = false)");
         return Ok(Gate::default());
     }
-    let blockers = open_blockers(ledger, landing);
+    let blocking = Blocking::of(&cfg, wt);
+    let blockers = if blocking.blocks(base) {
+        open_blockers(ledger, landing)
+    } else {
+        Vec::new()
+    };
     if !blockers.is_empty() && override_reason.is_none() {
         let named = blockers.join(", ");
         tracing::warn!(%named, "lands blocked by an open fix ticket");
+        let first = ledger_handle(&blockers[0]);
         return Err(needs_action(
             CODE_BASE_RED,
-            format!("lands are blocked until the fix ticket closes: {named}"),
-            format!("land and close {named}, or rerun with `--override-base-ci --reason <text>`"),
+            format!("lands on `{base}` are blocked until the fix ticket closes: {named}"),
+            red_hint(base, Some(first)),
         ));
     }
     let sha = wt
@@ -537,7 +646,7 @@ pub(crate) fn gate(
     let default_reader = GhCli;
     let reader: &dyn CiReader = reader.unwrap_or(&default_reader);
     let state = reader.read(wt, cwd, &sha);
-    match judge(&cfg, state, &sha, override_reason) {
+    match judge(&cfg, state, (&sha, base, &blocking), override_reason) {
         Err(e) if e.refusal().is_some_and(|r| r.code == CODE_BASE_RED) => {
             Err(with_culprit(e, reader, (wt, cwd, base), ledger))
         }
@@ -565,6 +674,10 @@ mod tests {
         gob_config::load_str::<LandConfig>("", Path::new("frob.toml"))
             .expect("defaults")
             .value
+    }
+
+    fn blocks_main() -> Blocking {
+        Blocking::Default("main".to_owned())
     }
 
     fn fail(name: &str) -> CiFailure {
@@ -612,11 +725,23 @@ mod tests {
         let mut c = fail("rust (linux)");
         c.conclusion = frob_release::ci::UNSTARTED.to_owned();
         let red = CiState::Red { failures: vec![c] };
-        let gate = judge(&cfg(), red.clone(), "abcdef0123456789", None).expect("not refused");
+        let gate = judge(
+            &cfg(),
+            red.clone(),
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect("not refused");
         assert!(gate.warnings.iter().any(|w| w.contains("Unresolved")));
         let mut strict = cfg();
         strict.block_on_unknown_ci = true;
-        let e = judge(&strict, red, "abcdef0123456789", None).expect_err("refused");
+        let e = judge(
+            &strict,
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect_err("refused");
         assert_eq!(e.refusal().expect("refusal").code, CODE_BASE_INFRA);
     }
 
@@ -626,7 +751,13 @@ mod tests {
         let mut c = fail("rust (linux)");
         c.conclusion = "cancelled".to_owned();
         let red = CiState::Red { failures: vec![c] };
-        let gate = judge(&cfg(), red, "abcdef0123456789", None).expect("not refused");
+        let gate = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect("not refused");
         assert!(gate.warnings.iter().any(|w| w.contains("cancelled")));
     }
 
@@ -636,7 +767,13 @@ mod tests {
         let red = CiState::Red {
             failures: vec![fail("rust (windows-latest)")],
         };
-        let e = judge(&cfg(), red, "abcdef0123456789", None).expect_err("refused");
+        let e = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect_err("refused");
         let r = e.refusal().expect("refusal");
         assert_eq!(r.code, CODE_BASE_RED);
         assert!(
@@ -651,7 +788,13 @@ mod tests {
         let red = CiState::Red {
             failures: vec![fail("dev-publish")],
         };
-        let g = judge(&cfg(), red, "abcdef0123456789", None).expect("not blocked");
+        let g = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect("not blocked");
         assert!(
             g.warnings.iter().any(|w| w.contains("dev-publish")),
             "{:?}",
@@ -667,11 +810,11 @@ mod tests {
         let lint = CiState::Red {
             failures: vec![fail("docs")],
         };
-        assert!(judge(&c, lint, "abcdef0123456789", None).is_ok());
+        assert!(judge(&c, lint, ("abcdef0123456789", "main", &blocks_main()), None).is_ok());
         let rust = CiState::Red {
             failures: vec![fail("rust (linux)")],
         };
-        assert!(judge(&c, rust, "abcdef0123456789", None).is_err());
+        assert!(judge(&c, rust, ("abcdef0123456789", "main", &blocks_main()), None).is_err());
     }
 
     // frob:tests crates/frob-land/src/base_ci.rs::judge
@@ -683,11 +826,23 @@ mod tests {
                 remedy: "install gh".to_owned(),
             })
         };
-        let g = judge(&cfg(), unknown(), "abcdef0123456789", None).expect("proceeds");
+        let g = judge(
+            &cfg(),
+            unknown(),
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect("proceeds");
         assert!(g.warnings[0].starts_with("Unresolved:"), "{:?}", g.warnings);
         let mut strict = cfg();
         strict.block_on_unknown_ci = true;
-        let e = judge(&strict, unknown(), "abcdef0123456789", None).expect_err("blocked");
+        let e = judge(
+            &strict,
+            unknown(),
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect_err("blocked");
         assert_eq!(e.refusal().expect("refusal").code, CODE_BASE_UNKNOWN);
     }
 
@@ -697,13 +852,85 @@ mod tests {
         let red = CiState::Red {
             failures: vec![fail("rust (windows-latest)")],
         };
-        let g = judge(&cfg(), red, "abcdef0123456789", Some("hotfix")).expect("overridden");
+        let g = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            Some("hotfix"),
+        )
+        .expect("overridden");
         let note = g.override_note.expect("note");
         assert!(note.contains("hotfix"));
         assert!(note.contains("base sha abcdef0123456789;"), "{note}");
         assert!(
             note.contains("failing checks: rust (windows-latest);"),
             "{note}"
+        );
+    }
+
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    // frob:tests crates/frob-land/src/base_ci.rs::judge
+    #[test]
+    fn a_red_base_off_the_default_branch_warns_naming_the_run_and_the_default() {
+        let red = CiState::Red {
+            failures: vec![fail("rust (linux)")],
+        };
+        let g = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "work", &blocks_main()),
+            None,
+        )
+        .expect("a warning, not a refusal");
+        let w = g.warnings.join("\n");
+        assert!(w.contains("https://example.test/run/rust (linux)"), "{w}");
+        assert!(w.contains("default branch `main`"), "{w}");
+        assert!(!g.red_overridden && g.override_note.is_none());
+    }
+
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    // frob:tests crates/frob-land/src/base_ci.rs::Blocking.blocks
+    #[test]
+    fn configured_block_branches_are_globs_and_undetected_fails_closed() {
+        let b = Blocking::Configured(vec!["release/*".to_owned(), "trunk".to_owned()]);
+        assert!(b.blocks("release/1.2"));
+        assert!(b.blocks("trunk"));
+        assert!(!b.blocks("work"));
+        assert!(!blocks_main().blocks("master"));
+        assert!(Blocking::Undetected.blocks("anything"));
+    }
+
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    // frob:tests crates/frob-land/src/base_ci.rs::red_hint
+    #[test]
+    fn the_red_base_hint_says_why_then_the_next_commands_with_the_override_last() {
+        let red = CiState::Red {
+            failures: vec![fail("rust (linux)")],
+        };
+        let e = judge(
+            &cfg(),
+            red,
+            ("abcdef0123456789", "main", &blocks_main()),
+            None,
+        )
+        .expect_err("refused on the default branch");
+        let hint = e.refusal().and_then(|r| r.remedy.clone()).expect("hint");
+        assert!(
+            hint.contains(
+                "`main` is red, so landing more work on it would hide which change broke it"
+            ),
+            "{hint}"
+        );
+        assert!(hint.contains("`frob work <ticket>`"), "{hint}");
+        assert!(
+            hint.ends_with("rerun with `--override-base-ci --reason <text>`."),
+            "{hint}"
+        );
+        let culprit = red_hint("main", Some("~ABC1234"));
+        assert!(culprit.contains("`frob ticket show ~ABC1234`"), "{culprit}");
+        assert!(
+            culprit.ends_with("`--override-base-ci --reason <text>`."),
+            "{culprit}"
         );
     }
 }

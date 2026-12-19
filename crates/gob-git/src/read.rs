@@ -541,6 +541,61 @@ impl Repo {
             conf("user.email"),
         )
     }
+
+    /// The repository's default branch (short name), detected the way a newcomer would expect.
+    ///
+    /// In order: the branch `refs/remotes/origin/HEAD` points at, then `init.defaultBranch` from
+    /// config, then whichever of `main` and `master` exists locally; `None` when none applies.
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    pub fn default_branch(&self) -> Option<String> {
+        let origin_head = self
+            .gix
+            .try_find_reference("refs/remotes/origin/HEAD")
+            .ok()
+            .flatten()
+            .and_then(|r| match r.target() {
+                gix::refs::TargetRef::Symbolic(name) => {
+                    Some(name.as_bstr().to_str_lossy().into_owned())
+                }
+                gix::refs::TargetRef::Object(_) => None,
+            });
+        let init = self
+            .gix
+            .config_snapshot()
+            .string("init.defaultBranch")
+            .map(|v| v.to_str_lossy().into_owned());
+        let found = pick_default_branch(origin_head.as_deref(), init.as_deref(), |b| {
+            self.gix
+                .try_find_reference(&format!("refs/heads/{b}"))
+                .ok()
+                .flatten()
+                .is_some()
+        });
+        debug!(found = ?found, "default branch detected");
+        found
+    }
+}
+
+/// The default branch from `origin_head` (a full `refs/remotes/origin/<b>` name), else `init_default`, else `main` or `master` when `exists`.
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+pub(crate) fn pick_default_branch(
+    origin_head: Option<&str>,
+    init_default: Option<&str>,
+    exists: impl Fn(&str) -> bool,
+) -> Option<String> {
+    if let Some(b) = origin_head
+        .and_then(|h| h.strip_prefix("refs/remotes/origin/"))
+        .filter(|b| !b.is_empty())
+    {
+        return Some(b.to_owned());
+    }
+    if let Some(b) = init_default.map(str::trim).filter(|b| !b.is_empty()) {
+        return Some(b.to_owned());
+    }
+    ["main", "master"]
+        .into_iter()
+        .find(|b| exists(b))
+        .map(str::to_owned)
 }
 
 /// How many threads read a batch of `blobs` on a host with `cores` cores: one below the parallel threshold, else the cores up to [`MAX_READ_THREADS`].
@@ -572,6 +627,49 @@ fn identity_with(
         .or(email)
         .or_else(|| set(&["EMAIL"]))?;
     Some((name, email))
+}
+
+#[cfg(test)]
+mod default_branch_tests {
+    use super::pick_default_branch;
+
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    // frob:tests crates/gob-git/src/read.rs::pick_default_branch
+    #[test]
+    fn origin_head_wins_then_init_default_then_main_or_master() {
+        let none = |_: &str| false;
+        assert_eq!(
+            pick_default_branch(Some("refs/remotes/origin/trunk"), Some("master"), none).as_deref(),
+            Some("trunk")
+        );
+        assert_eq!(
+            pick_default_branch(None, Some("master"), |b| b == "main").as_deref(),
+            Some("master")
+        );
+        assert_eq!(
+            pick_default_branch(None, None, |b| b == "main").as_deref(),
+            Some("main")
+        );
+        assert_eq!(
+            pick_default_branch(None, Some("  "), |b| b == "master").as_deref(),
+            Some("master")
+        );
+        assert_eq!(pick_default_branch(None, None, none), None);
+    }
+
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    // frob:tests crates/gob-git/src/read.rs::Repo.default_branch
+    #[test]
+    fn origin_head_symref_is_read_from_the_repository() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = crate::Repo::init(dir.path()).expect("init");
+        let remotes = repo.git_dir().join("refs/remotes/origin");
+        std::fs::create_dir_all(&remotes).expect("mkdir");
+        std::fs::write(remotes.join("HEAD"), "ref: refs/remotes/origin/trunk\n").expect("symref");
+        drop(repo);
+        let repo = crate::Repo::discover(dir.path()).expect("discover");
+        assert_eq!(repo.default_branch().as_deref(), Some("trunk"));
+    }
 }
 
 #[cfg(test)]

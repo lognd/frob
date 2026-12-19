@@ -920,7 +920,16 @@ the `[land]` table read from the committed base `frob.toml`: `ci_required` (name
 every land). A pending check only warns. An unreadable state (no `gh`, no network, no origin,
 no checks) is never green: by default it is reported as `Unresolved` in the warnings and the
 land proceeds; `block_on_unknown_ci = true` refuses with `E-LAND-BASE-CI-UNKNOWN`.
-`require_base_green = false` turns the gate off. `--override-base-ci --reason <text>` lands
+`require_base_green = false` turns the gate off. A red base refuses only on a blocked branch
+(~KXSV8M6): by default the repository's default branch, detected from `refs/remotes/origin/HEAD`,
+then `init.defaultBranch`, then whichever of `main` and `master` exists (every base blocks when
+none is found, fail closed); `[land] block_branches` (name patterns, `*` wildcard) replaces that
+set. On any other base the red run is a warning naming the run and the land proceeds, without
+filing the `blocks-lands` fix ticket or consulting open ones. The refusal's remedy says why the gate
+exists (landing more work on a red default branch hides which change broke it) and names the next
+commands: `frob work <ticket>` on a separate branch, `frob ticket show <fix>` for the culprit, and
+`frob land` again once the fix-forward ticket is green. The merge train runs the same gate per
+member and reports its warnings once per round. `--override-base-ci --reason <text>` lands
 anyway and records the reason as a decision comment on the ticket. The dry run applies the gate.
 `[land] verify = "ci"` and the quarantine that goes with it are
 Milestone 2 or later (D36). Push is opt-in (the `frob land --push` flag). Version bump

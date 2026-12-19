@@ -645,6 +645,13 @@ impl<'a> Driver<'a> {
             let Some(c) = landable.iter().find(|c| c.pre.id == *id) else {
                 continue;
             };
+            // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+            // The base-CI gate's notices (a red base off the blocked branches) reach the train report once.
+            for w in &c.pre.ci_gate.warnings {
+                if !report.warnings.contains(w) {
+                    report.warnings.push(w.clone());
+                }
+            }
             let removed = finish_member(
                 &self.site.primary,
                 &c.pre,

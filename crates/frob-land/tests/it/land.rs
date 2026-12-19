@@ -134,7 +134,7 @@ impl Fixture {
         std::fs::write(
             repo.git_dir().join("config"),
             format!(
-                "{cfg}[user]\n\tname = Test User\n\temail = test@example.com\n[core]\n\tautocrlf = false\n"
+                "{cfg}[user]\n\tname = Test User\n\temail = test@example.com\n[core]\n\tautocrlf = false\n[init]\n\tdefaultBranch = main\n"
             ),
         )
         .expect("identity");
@@ -2845,8 +2845,13 @@ fn a_red_base_files_one_blocking_fix_ticket_and_later_lands_wait_for_it() {
     }];
     let ci = CannedCi::with_runs(failing("rust (linux)"), red);
     let (_, out) = ci_land(&fx, ci.clone(), |_| {});
-    let first = refusal(&out.expect_err("refused")).message.clone();
+    let err = out.expect_err("refused");
+    let first = refusal(&err).message.clone();
     assert!(first.contains("fix ticket ~"), "{first}");
+    // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+    let hint = refusal(&err).remedy.clone().expect("hint");
+    assert!(hint.contains("`frob ticket show ~"), "{hint}");
+    assert!(hint.contains("would hide which change broke it"), "{hint}");
     let blockers = |fx: &Fixture| {
         fx.ledger()
             .list(&frob_ledger::index::ListFilter {
@@ -2917,6 +2922,136 @@ fn the_base_ci_gate_falls_back_to_the_local_tip_without_a_remote_tracking_ref() 
     let (_, out) = ci_land(&fx, ci.clone(), |_| {});
     assert_eq!(refusal(&out.expect_err("red")).code, "E-LAND-BASE-RED");
     assert_eq!(ci.asked.lock().expect("lock")[0], fx.main_tip());
+}
+
+/// Point `refs/remotes/origin/HEAD` of the fixture at `origin/<branch>`, as `git clone` leaves it.
+fn origin_head(fx: &Fixture, branch: &str) {
+    let remote = fx.root.join(".git/refs/remotes/origin");
+    std::fs::create_dir_all(&remote).expect("remote dir");
+    std::fs::write(
+        remote.join("HEAD"),
+        format!("ref: refs/remotes/origin/{branch}\n"),
+    )
+    .expect("origin HEAD");
+}
+
+/// Assert `out` landed with a red-base warning naming the run and `default`.
+fn landed_with_red_warning(out: Result<frob_land::LandOutcome, LandError>, names: &str) {
+    let out = out.expect("a red base off the blocked branches lands");
+    assert!(out.closed);
+    let w = out.warnings.join("\n");
+    assert!(w.contains("is red (not refused"), "{w}");
+    assert!(w.contains("actions/runs/1/rust (linux)"), "{w}");
+    assert!(w.contains(names), "{w}");
+}
+
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+// frob:tests crates/frob-land/src/base_ci.rs::gate
+#[test]
+fn a_red_default_branch_detected_from_origin_head_refuses_with_a_newcomer_hint() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    origin_head(&fx, "main");
+    let (_, out) = ci_land(&fx, CannedCi::new(failing("rust (linux)")), |_| {});
+    let err = out.expect_err("refused on the default branch");
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-LAND-BASE-RED");
+    let hint = r.remedy.clone().expect("hint");
+    assert!(
+        hint.contains(
+            "`main` is red, so landing more work on it would hide which change broke it; fix forward first, or land on a separate branch."
+        ),
+        "{hint}"
+    );
+    assert!(hint.contains("`frob work <ticket>`"), "{hint}");
+    assert!(
+        hint.ends_with("rerun with `--override-base-ci --reason <text>`."),
+        "the override is the last option: {hint}"
+    );
+    // The CLI prints the remedy as the refusal's next step; it survives the conversion.
+    let CliError::Refusal(cli) = CliError::from(err) else {
+        panic!("a refusal");
+    };
+    let next = cli.remedy.unwrap_or_default();
+    assert!(
+        next.contains("frob work <ticket>"),
+        "the next command is in the output: {next}"
+    );
+}
+
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+// frob:tests crates/frob-land/src/base_ci.rs::gate
+#[test]
+fn a_red_base_that_is_not_the_detected_default_trunk_warns_and_lands() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    origin_head(&fx, "trunk");
+    let (_, out) = ci_land(&fx, CannedCi::new(failing("rust (linux)")), |_| {});
+    landed_with_red_warning(out, "default branch `trunk`");
+}
+
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+// frob:tests crates/frob-land/src/base_ci.rs::gate
+#[test]
+fn a_master_default_from_init_default_branch_lets_a_red_main_land_with_a_warning() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    git(&fx.root, &["config", "init.defaultBranch", "master"]);
+    let (_, out) = ci_land(&fx, CannedCi::new(failing("rust (linux)")), |_| {});
+    landed_with_red_warning(out, "default branch `master`");
+}
+
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+// frob:tests crates/frob-land/src/base_ci.rs::gate
+#[test]
+fn configured_block_branches_override_the_detected_default() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    commit_on_main(
+        &fx,
+        "frob.toml",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[land]\nblock_branches = [\"release/*\"]\n",
+    );
+    let (_, out) = ci_land(&fx, CannedCi::new(failing("rust (linux)")), |_| {});
+    landed_with_red_warning(out, "`[land] block_branches` (release/*)");
+}
+
+// frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
+// frob:tests crates/frob-land/src/base_ci.rs::gate
+#[test]
+fn a_red_base_off_the_default_files_no_fix_ticket() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    origin_head(&fx, "trunk");
+    let red = vec![frob_release::culprit::RunRecord {
+        sha: fx.main_tip(),
+        verdict: frob_release::culprit::Verdict::Red,
+    }];
+    let ci = CannedCi::with_runs(failing("rust (linux)"), red);
+    let (_, out) = ci_land(&fx, ci, |_| {});
+    landed_with_red_warning(out, "default branch `trunk`");
+    let blockers = fx
+        .ledger()
+        .list(&frob_ledger::index::ListFilter {
+            label: Some("blocks-lands".to_owned()),
+            ..Default::default()
+        })
+        .expect("list")
+        .len();
+    assert_eq!(
+        blockers, 0,
+        "a non-blocked base files no blocks-lands ticket"
+    );
 }
 
 /// Whether a directory the probe logged names `wt`, ignoring slash style, verbatim prefix and case.

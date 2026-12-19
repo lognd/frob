@@ -331,6 +331,7 @@ Materialized: no.
 
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
+| `block_branches` | `Vec<String>` | `[]` | yes | Base-branch patterns (`*` wildcard, case-insensitive) on which a red base CI refuses a land; empty means the detected default branch. Any other base only warns. |
 | `block_on_unknown_ci` | `bool` | `false` | yes | When base CI cannot be read: false reports it as Unresolved and lands anyway, true refuses. |
 | `ci_ignore` | `Vec<String>` | `["*publish*", "*release*"]` | yes | Check-name patterns that never block a land (publish and release jobs by default, which test no code). |
 | `ci_required` | `Vec<String>` | `[]` | yes | Check-name patterns (`*` wildcard, case-insensitive) that count toward the gate; empty means every check. |
