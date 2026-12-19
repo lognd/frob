@@ -6297,6 +6297,21 @@ acked_at = "2026-12-18T09:12:19.6623711Z"
 reason = "reviewed first: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
+identity = "docs/tutorial/frob/land.md"
+symref = "docs/tutorial/frob/land.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "d22edf200ed3038cbdd1fd3ff30b56118ed44bb47c94d5274ea0203de0785e17"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T10:59:21.9160866Z"
+reason = "independent review: work --here, check --ticket, ticket fragment, evidence add, land --dry-run, E-EVIDENCE-MISSING and base-branch refusal checked against help and source; no bypass flags taught (ticket 01MA5Z1600T0ZBZGRNV9S5901M)"
+reviewer = "agent:independent-reviewer"
+reviewed = "bdde85ec72667b2259a46a257450b8c18cd1c3f48f0cde611298903fc3defcf2"
+verdict = "281d982c71d3f380ba40acc36158af2bbe68668dfed9c0199ea7b3ac6d2fe8be"
+
+[[symbol]]
 identity = "docs/tutorial/frob/menu.md"
 symref = "docs/tutorial/frob/menu.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
