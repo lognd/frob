@@ -1,0 +1,12 @@
+kind = "create"
+title = "Agent switch: GOB_AGENT, AI_AGENT, agent error lines, tutorial --for agent (DS4)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["GOB_AGENT and AI_AGENT select agent mode; agent-mode text errors render as code, next command, topic; tutorial --for agent prints only the command blocks; --help documents the switch"]
+body = "Standalone: discoverability audit slice DS4 (docs/design/shared/discoverability.md section 6)"
+at = "2026-12-19T01:31:59Z"
+actor = "lognd"
+rev = 1
