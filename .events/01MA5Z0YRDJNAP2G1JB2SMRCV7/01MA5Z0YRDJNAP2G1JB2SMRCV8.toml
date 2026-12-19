@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS8: walk test over all verbs with a shrinking allowlist"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Test fails when any verb lacks a breadcrumb"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:22Z"
+actor = "lognd"
+rev = 1

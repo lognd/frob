@@ -1,0 +1,18 @@
++++
+id = "01MA5Z0YRDJNAP2G1JB2SMRCV7"
+title = "Discoverability DS8: walk test over all verbs with a shrinking allowlist"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-19T01:35:22Z"
+updated = "2026-12-19T01:35:22Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "Test fails when any verb lacks a breadcrumb"
+bound = false
++++
+
+Standalone: Discoverability slice from docs/design/shared/discoverability.md
