@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS12: tutorials ci, agents, ratchet, land, release and grimble vet"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["Each topic exists and ADOPT topics point at them"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:29Z"
+actor = "lognd"
+rev = 1
