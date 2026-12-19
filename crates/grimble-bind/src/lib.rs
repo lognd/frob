@@ -71,6 +71,7 @@ pub mod rules;
 pub mod seam;
 pub mod types;
 pub mod vmodel_status;
+pub mod wire;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -189,6 +190,7 @@ impl Binding {
 /// lock leaves SYS008 applicable (the fact is unknown, not absent).
 // frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
 fn inapplicable_verdicts(
     model: &model::Model,
     rel: &relation::Relation,
@@ -211,11 +213,16 @@ fn inapplicable_verdicts(
         ("SYS014", seam::sys014_inapplicable(model, graph)),
         (
             "FLOW008",
-            seam::seam_inapplicable(model)
-                .filter(|_| !budget::has_claims(model) && !outage::has_claims(model)),
+            seam::seam_inapplicable(model).filter(|_| {
+                !budget::has_claims(model)
+                    && !outage::has_claims(model)
+                    && wire::flow016_inapplicable(model).is_some()
+            }),
         ),
         ("FLOW012", outage::flow012_inapplicable(model)),
         ("FLOW009", seam::seam_inapplicable(model)),
+        ("FLOW014", wire::flow014_inapplicable(model)),
+        ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
         ("FLOW019", flow_grants::flow019_inapplicable(model)),
         ("FLOW020", flow_grants::flow020_inapplicable(model)),

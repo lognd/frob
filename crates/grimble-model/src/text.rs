@@ -8,7 +8,7 @@ use gob_walk::Selector;
 use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
-    Atom, ClaimWhat, Clause, ClauseKind, Evidence, Exception, KeyVal, Quantity, Sel, Value,
+    Atom, ClaimWhat, Clause, ClauseKind, Evidence, Exception, KeyVal, Quantity, RefPath, Sel, Value,
 };
 
 /// A string literal with minimal escapes.
@@ -194,6 +194,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Clearance(_) => "clearance",
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
+        ClauseKind::ShipsWith(_) => "ships",
         ClauseKind::Only(..) => "only",
         ClauseKind::May(_) => "may",
         ClauseKind::Callback(_) => "callback",
@@ -232,6 +233,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Evidence(Evidence::VerifiedBy(_)) => "verified_by",
         ClauseKind::Forbid(_) => "never uses",
         ClauseKind::Provides(_) => "offers",
+        ClauseKind::ShipsWith(_) => "ships with",
         other => clause_key(other),
     }
 }
@@ -252,7 +254,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Provides(_)
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
-        ClauseKind::Surface(_) | ClauseKind::Only(..) => 5,
+        ClauseKind::Surface(_) | ClauseKind::Only(..) | ClauseKind::ShipsWith(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,
@@ -428,6 +430,13 @@ pub fn clause_text(k: &ClauseKind) -> String {
         }
         ClauseKind::Forbid(f) => forbid_text(f),
         ClauseKind::Use(i) => format!("use {}", i.written()),
+        ClauseKind::ShipsWith(v) => format!(
+            "ships with {}",
+            v.iter()
+                .map(RefPath::written)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         ClauseKind::Provides(p) => provides_text(p),
         ClauseKind::Excuse(e) => {
             let mut out = format!("exempt {}", e.atom.written());

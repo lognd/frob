@@ -495,6 +495,7 @@ fn step_crossings<'k>(
 
 /// Analyse every scenario of the model against every unit it crosses into.
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
 pub(crate) fn analyze(
     cx: &Cx<'_>,
     table: &CrossingTable,
@@ -554,9 +555,60 @@ pub(crate) fn analyze(
                 )),
             );
         }
+        merge_shipmates(cx.model, &mut a, &sc.anchor);
         lean(cx.model, &mut a, &sc.anchor);
+        merge_shipmates(cx.model, &mut a, &sc.anchor);
     }
     a
+}
+
+/// The nodes joined by `ships with`, as groups of two or more (the word is symmetric and transitive).
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+fn ship_groups(model: &Model) -> Vec<BTreeSet<String>> {
+    let mut groups: Vec<BTreeSet<String>> = Vec::new();
+    for n in model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Node)
+    {
+        for other in n.ships_with.iter().filter_map(|(_, a)| a.as_ref()) {
+            let hit: Vec<usize> = (0..groups.len())
+                .filter(|&i| groups[i].contains(&n.anchor) || groups[i].contains(other))
+                .collect();
+            let mut merged: BTreeSet<String> = [n.anchor.clone(), other.clone()].into();
+            for &i in hit.iter().rev() {
+                merged.extend(groups.remove(i));
+            }
+            groups.push(merged);
+        }
+    }
+    groups
+}
+
+/// Nodes that `ships with` each other are one outage unit (design-guarantees.md 8.2): what the scenario
+/// loses when one is out it loses when any of them is, so each member takes the worst loss of the group.
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+fn merge_shipmates(model: &Model, a: &mut Analysis, scenario: &str) {
+    for group in ship_groups(model) {
+        let worst = a.by_scenario.get(scenario).and_then(|units| {
+            group
+                .iter()
+                .filter_map(|m| units.get(m).map(|l| (m, l)))
+                .filter(|(_, l)| l.rank() > 0)
+                .max_by_key(|(_, l)| l.rank())
+                .map(|(m, l)| (m.clone(), l.clone()))
+        });
+        let Some((from, loss)) = worst else { continue };
+        for m in group.iter().filter(|m| **m != from) {
+            let text = |t: &str| format!("ships with `{}`: {t}", bare(&from));
+            let copy = match &loss {
+                Loss::Lost(t) => Loss::Lost(text(t)),
+                Loss::Possible(tag, t) => Loss::Possible(tag, text(t)),
+                Loss::Survives(t) => Loss::Survives(t.clone()),
+            };
+            a.put(scenario, m, copy);
+        }
+    }
 }
 
 /// The nodes `n` has a declared flow into.

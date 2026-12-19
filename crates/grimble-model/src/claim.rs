@@ -37,7 +37,15 @@ const OUTAGE_KINDS: [&str; 5] = ["store", "queue", "cache", "external", "service
 ///
 /// The derived `wire` or `linked` fact of the flow (language-v2.md L5) is not read here: any declared flow
 /// into the node makes it a unit, which fails closed (a unit that is no unit is never silently dropped).
+/// A node that `ships with` a unit is part of that unit (design-guarantees.md 8.2).
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
 pub(crate) fn is_outage_unit(idx: &Index<'_>, n: usize) -> bool {
+    alone_unit(idx, n) || shipmates(idx, n).into_iter().any(|m| alone_unit(idx, m))
+}
+
+/// True when node `n` can be out alone by its own kind or by a flow into it.
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+fn alone_unit(idx: &Index<'_>, n: usize) -> bool {
     let rec = &idx.entities[n];
     if rec.entity.clauses.iter().any(
         |c| matches!(&c.kind, crate::ast::ClauseKind::Kind(k) if OUTAGE_KINDS.contains(&k.text.as_str())),
@@ -47,6 +55,27 @@ pub(crate) fn is_outage_unit(idx: &Index<'_>, n: usize) -> bool {
     idx.entities.iter().any(|f| {
         matches!(&f.entity.header, Header::Flow { to, .. } if node_of(idx, &f.ctx, to) == Some(n))
     })
+}
+
+/// The nodes `ships with` joins to node `n`, either side having written it (the word is symmetric).
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+fn shipmates(idx: &Index<'_>, n: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    for (i, rec) in idx.entities.iter().enumerate() {
+        for c in &rec.entity.clauses {
+            let crate::ast::ClauseKind::ShipsWith(names) = &c.kind else {
+                continue;
+            };
+            for m in names.iter().filter_map(|p| node_of(idx, &rec.ctx, p)) {
+                if i == n && m != n {
+                    out.push(m);
+                } else if m == n && i != n {
+                    out.push(i);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Which graph over the declared flows a claim is decided on.

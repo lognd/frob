@@ -320,6 +320,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "use"
                 | "provides"
                 | "surface"
+                | "ships"
         ),
         EntityKind::Flow => matches!(
             key,
@@ -371,6 +372,7 @@ fn is_list(key: &str) -> bool {
             | "provides"
             | "exempt"
             | "surface"
+            | "ships"
             | "only"
             | "evidence"
             | "alias"
@@ -2373,6 +2375,7 @@ impl<'a> Checker<'a> {
                 }
             }
             ClauseKind::Use(name) => self.use_policy(rec, name, anchor),
+            ClauseKind::ShipsWith(nodes) => self.ships_with(rec, nodes, anchor),
             ClauseKind::Provides(p) => {
                 self.atom(rec, &p.atom, false, anchor);
                 self.selector(rec, &p.via, anchor);
@@ -2793,6 +2796,36 @@ impl<'a> Checker<'a> {
             self.selector(rec, s, anchor);
         }
         self.facts.deferred.push((anchor.to_owned(), "CLAIM004"));
+    }
+
+    /// `ships with N, ...;`: every name is a node other than the one that writes it (MDL006, MDL009);
+    /// whether the two really are one deployable is FLOW016, judged by bind.
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    fn ships_with(&mut self, rec: &EntityRec<'_>, nodes: &[RefPath], anchor: &str) {
+        for n in nodes {
+            let hit = self.resolve_kind(
+                (rec.file, &rec.ctx),
+                n,
+                &[EntityKind::Node],
+                "MDL006",
+                anchor,
+            );
+            if let Some(h) = hit
+                && self.idx.entities[h].full == rec.full
+            {
+                self.raise(
+                    "MDL009",
+                    None,
+                    rec.file,
+                    n.span,
+                    format!(
+                        "`{}` is the node that writes this `ships with`; a node cannot ship with itself (self-ship): name the other node",
+                        n.written()
+                    ),
+                    anchor,
+                );
+            }
+        }
     }
 
     /// An outage claim: each unit is a node and an outage unit (MDL006, MDL009); the verdict is bind's.

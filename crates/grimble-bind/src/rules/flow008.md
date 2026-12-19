@@ -9,6 +9,8 @@ Fires once per operand of a flow's `only` clause that no Must crossing edge from
 
 Reason `outage`: an entry of a `GOAL survives all but UNIT, ...;` claim that no scenario of the goal needs is a stale entry, and fires with the entry named; it is Unresolved when a possible edge could need the unit.
 
+Reason `ships`: a `ships with` pair that no declared flow joins fires, because there is no wire for the word to remove; it is Unresolved when a flow joins the pair but is not decided wire (the object owns code), never slack.
+
 Also fires for a count budget above what is measured: `bound units_used F <= N;` (distinct units of the object the flow's crossing targets), `bound fan_out NODE <= N;`, `bound fan_in NODE <= N;`, `bound writers NODE <= N;` (flows whose subject moves data to the node). The finding prints the tight form. A budget over the measure is the same slack as an unused `only` operand: it lets the next edit grow unreviewed. A measure above the bound is CLAIM001; an edge that cannot be placed leaves the budget CLAIM003, never slack.
 
 ## Why it matters

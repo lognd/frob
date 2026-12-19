@@ -82,3 +82,4 @@ mod vmod018;
 mod vmod021;
 mod vmodel_ref;
 mod warm_cache;
+mod wire;

@@ -608,6 +608,26 @@ pub struct Entity {
     /// For a flow: the labels of its `sends` and `returns` clauses, as written (the `labels` facet of a `flow` approval).
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     pub labels: Vec<String>,
+    /// For a flow: each `sends` and `returns` direction with the contract it names (FLOW014).
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    pub directions: Vec<Direction>,
+    /// For a node: each `ships with` name as written and the node anchor it resolves to (language-v2 L13).
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    pub ships_with: Vec<(String, Option<String>)>,
+}
+
+/// One data direction of a flow: `sends LABEL [contract C]` or `returns LABEL [contract C]`.
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Direction {
+    /// `sends` or `returns`.
+    pub word: &'static str,
+    /// The label as written.
+    pub label: String,
+    /// The contract name as written, when there is one.
+    pub contract: Option<String>,
+    /// The contract anchor, when the name resolves to a contract.
+    pub contract_anchor: Option<String>,
 }
 
 /// The target of a `never NODE uses ATOM` claim, resolved against the model.
@@ -1141,6 +1161,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 only_slots: Vec::new(),
                 critical: false,
                 labels: Vec::new(),
+                directions: Vec::new(),
+                ships_with: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());
@@ -1268,6 +1290,30 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
             }
             if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind {
                 ent.labels.push(l.label.text.clone());
+                ent.directions.push(Direction {
+                    word: if matches!(&c.kind, ClauseKind::Sends(_)) {
+                        "sends"
+                    } else {
+                        "returns"
+                    },
+                    label: l.label.text.clone(),
+                    contract: l
+                        .contract
+                        .as_ref()
+                        .map(grimble_model::ast::RefPath::written),
+                    contract_anchor: l.contract.as_ref().and_then(|p| {
+                        let r = idx.resolve(&rec.ctx, p)?;
+                        (idx.kind(r.rec) == EntityKind::Contract)
+                            .then(|| format!("contract/{}", idx.entities[r.rec].full))
+                    }),
+                });
+            }
+            if let ClauseKind::ShipsWith(names) = &c.kind {
+                ent.ships_with.extend(
+                    names
+                        .iter()
+                        .map(|p| (p.written(), node_anchor(&rec.ctx, p))),
+                );
             }
             if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind
                 && let Some(p) = &l.contract

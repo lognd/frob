@@ -862,6 +862,14 @@ impl Folder<'_> {
                 attr("use", sp, vec![reference(&i.text, i.span)]),
                 Place::Body,
             ),
+            ClauseKind::ShipsWith(v) => (
+                attr(
+                    "ships_with",
+                    sp,
+                    v.iter().map(|r| reference(&r.written(), r.span)).collect(),
+                ),
+                Place::Body,
+            ),
             ClauseKind::Provides(p) => {
                 let mut kids = vec![
                     reference(&p.atom.written(), p.atom.span),

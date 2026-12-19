@@ -512,6 +512,10 @@ pub enum ClauseKind {
     Owns(Sel),
     /// `surface SEL;`
     Surface(Sel),
+    /// `ships with N {, N};` on a node: one deployable with each named node, so no version skew
+    /// between them and one outage unit (design-guarantees.md 8.2, language-v2 L13).
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    ShipsWith(Vec<RefPath>),
     /// `only PART {, PART};` on a flow: the selectors name the units of the object node the subject
     /// may touch (language-v2 L5); each `(slot=V, ...)` group names the part of a codeless object a
     /// flow grant may reach (language-v2 L10).

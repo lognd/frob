@@ -367,7 +367,9 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | PLAN070 `plan-check-unit-unclear` | [CP 8.4](code-proofs.md) | not created: it is FLOW005 ([BD 13](boundaries.md)) |
 | SYS001 to SYS013 | [binding-rules](binding-rules.md) | adopted |
 | SYS014 | [flows-v2](flows-v2.md) 5.1 | implemented (`sys-outside-surface`: a crossing edge outside the allowed surface, route line first; language-v2 L5) |
-| FLOW008 | [flows-v2](flows-v2.md) 5.1 | implemented for the `surface` kind (an unused `only` operand; Error until the warning level exists); `budget`, `outage`, `ships` kinds wait for L11 to L13 |
+| FLOW008 | [flows-v2](flows-v2.md) 5.1 | implemented for the `surface`, `budget`, `outage` and `ships` kinds (an unused `only` operand; a budget above the measure; a stale `all but` entry; a `ships with` no flow joins, Unresolved when the joining flow is not decided wire; Error until the warning level exists) |
+| FLOW014 | [design-guarantees](design-guarantees.md) 8 | implemented for flows whose object is a `store`, `queue`, `cache` or `external` node (`no-contract`, `no-compat`, `persisted-needs-backward`); a flow between two nodes that own code waits for the data-class link fact and is not judged (language-v2 L13) |
+| FLOW016 | [design-guarantees](design-guarantees.md) 8 | implemented as a required Unresolved per `ships with` pair; the config reader (DS D5) and `accept FLOW016 reason=config-opaque` are not built (language-v2 L13) |
 | FLOW009 | [flows-v2](flows-v2.md) 5.1 | implemented (`flow-surface-missing`) |
 | `only SEL {, SEL}` (flow clause) | [flows-v2](flows-v2.md) 3.1 | implemented, selector form and slot form `only (slot=V)`; the slot form names the part of a codeless object a flow's grants may reach, and a flow grant outside it is MDL008. SYS014/CAP001 do not yet enforce slot operands against code uses |
 | `may ATOM(...)` inside a flow | [flows-v2](flows-v2.md) 3.1, [cohesion](cohesion.md) R2 | implemented (L10); the grant is the subject node's grant, tagged with the flow, and a flow judged absent by L9 grants nothing. `may ... via` and `key` stay refused as not built (L10) |

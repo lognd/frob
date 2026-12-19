@@ -8,7 +8,7 @@
 
 use super::{PResult, Parser, fail};
 use crate::args::SlotArg;
-use crate::ast::{ClaimWhat, ClauseKind, GrantSlot, KeyVal, Sel, Unbuilt};
+use crate::ast::{ClaimWhat, ClauseKind, GrantSlot, KeyVal, RefPath, Sel, Unbuilt};
 use crate::lex::{Punct, Tok};
 
 impl Parser<'_> {
@@ -63,12 +63,13 @@ impl Parser<'_> {
     }
 
     /// A comma list of names: `ref, ref`.
-    fn ref_list(&mut self, what: &str) -> PResult<()> {
-        self.ref_path(what)?;
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    pub(super) fn ref_list(&mut self, what: &str) -> PResult<Vec<RefPath>> {
+        let mut out = vec![self.ref_path(what)?];
         while self.eat_p(Punct::Comma) {
-            self.ref_path(what)?;
+            out.push(self.ref_path(what)?);
         }
-        Ok(())
+        Ok(out)
     }
 
     /// `DIM [(name)]` of a distributed-stacks offer or need.
@@ -81,18 +82,14 @@ impl Parser<'_> {
         Ok(())
     }
 
-    /// The node and flow clauses `key`, `ships with`, `only`, `needs` and `offers DIM = V`
+    /// The node and flow clauses `key`, `only`, `needs` and `offers DIM = V`
     /// (cursor after the head word).
+    // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
     pub(super) fn node_unbuilt(&mut self, word: &str, from: usize) -> PResult<ClauseKind> {
         let slice = match word {
             "key" => {
                 self.string("a key string")?;
                 ("key", "L10")
-            }
-            "ships" => {
-                self.expect_kw("with")?;
-                self.ref_list("a node name")?;
-                ("ships with", "L13")
             }
             "needs" => {
                 self.dimension_ref()?;

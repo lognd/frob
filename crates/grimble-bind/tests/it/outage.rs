@@ -187,3 +187,30 @@ fn explain_rows_list_the_unit_a_scenario_does_not_survive() {
         b.outage
     );
 }
+
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+fn shipped(m: &str) -> String {
+    m.replace("owns \"web/**\"; }", "owns \"web/**\"; ships with api; }")
+}
+
+#[test]
+// frob:tests crates/grimble-bind/src/outage.rs::merge_shipmates
+fn shipmates_are_one_outage_unit() {
+    let claim = "s.customer.buy survives web;";
+    let alone = run(&model(FAIL, claim, ""), &["Declined"]);
+    assert!(of(&alone, "CLAIM001").is_empty(), "{:#?}", alone.findings);
+    let joined = run(&shipped(&model(FAIL, claim, "")), &["Declined"]);
+    let refuted = of(&joined, "CLAIM001");
+    assert_eq!(refuted.len(), 1, "{:#?}", joined.findings);
+    assert!(refuted[0].message.contains("ships with `api`"));
+}
+
+#[test]
+// frob:tests crates/grimble-bind/src/outage.rs::merge_shipmates
+fn ships_with_stays_unresolved_and_required_beside_a_survives_claim() {
+    let m = shipped(&model(OK, "s.customer.buy survives web;", ""));
+    let b = run(&m, &["Declined"]);
+    let f = of(&b, "FLOW016");
+    assert_eq!(f.len(), 1, "{:#?}", b.findings);
+    assert!(f[0].required);
+}

@@ -35,7 +35,6 @@ fn refusals(src: &str) -> String {
 fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
     let cases = [
         ("key \"k1\";", "L10"),
-        ("ships with b;", "L13"),
         ("offers latency = 5;", "DS"),
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),
@@ -235,4 +234,40 @@ fn a_flow_grant_outside_the_slot_only_is_refused_and_a_bad_slot_is_refused() {
     assert!(found.contains("wider than the `only"), "{found}");
     let found = all_findings(&flow("only (nonsense=\"x\");"));
     assert!(found.contains("MDL008: `only (nonsense"), "{found}");
+}
+
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:tests crates/grimble-model/src/parse.rs::clause_kind
+// frob:tests crates/grimble-model/src/check.rs::ships_with
+#[test]
+fn ships_with_is_read_prints_back_and_names_real_nodes() {
+    let src = node("ships with b;");
+    let parsed = parse_file("design/model.grmb", src.as_bytes());
+    assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
+    let once = format_file(&parsed).expect("formats");
+    assert!(once.contains("ships with b;"), "{once}");
+    let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
+    assert_eq!(once, twice);
+    let found = all_findings(&src);
+    assert!(
+        !found.contains("not-built") && !found.contains("MDL006") && !found.contains("MDL009"),
+        "{found}"
+    );
+}
+
+// frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:tests crates/grimble-model/src/check.rs::ships_with
+#[test]
+fn ships_with_an_unknown_node_or_itself_or_outside_a_node_is_refused() {
+    assert!(all_findings(&node("ships with nope;")).contains("MDL006"));
+    assert!(all_findings(&node("ships with a;")).contains("MDL009"));
+    let outside = format!("{HEAD}system s {{\n  ships with b;\n}}\n");
+    assert!(
+        !parse_file("design/model.grmb", outside.as_bytes())
+            .diags
+            .is_empty()
+            || all_findings(&outside).contains("not valid"),
+        "{}",
+        all_findings(&outside)
+    );
 }
