@@ -1,0 +1,17 @@
++++
+id = "01MA5VEXCR9BQPCNGZMXKKZE1B"
+title = "grimble L9: class flow approval hook, MDL013 dated-grant, dated grants rewritten"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+reporter = "lognd"
+created = "2026-12-19T00:33:04Z"
+updated = "2026-12-19T00:33:04Z"
+
+[[acceptance]]
+text = "fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"
+bound = false
++++
+
+language-v2 slice L9: flow approvals on the one review path, dated grants become accepts
