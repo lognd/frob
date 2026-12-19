@@ -144,7 +144,7 @@ claim k {
 
 ## Examples
 
-### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 26) (fire)
+### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 28) (fire)
 
 Config: `seamab`
 
@@ -169,7 +169,7 @@ flow f : a writes b {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 49) (clean)
+### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 51) (clean)
 
 Config: `seamab`
 
@@ -194,7 +194,7 @@ flow f : a writes b {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Fires case 3 #3 (line 72) (fire)
+### FLOW008 flow-slack / Examples / Fires case 3 #3 (line 74) (fire)
 
 Config: `seamab`
 
@@ -223,7 +223,7 @@ claim k {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Clean case 4 #4 (line 99) (clean)
+### FLOW008 flow-slack / Examples / Clean case 4 #4 (line 101) (clean)
 
 Config: `seamab`
 

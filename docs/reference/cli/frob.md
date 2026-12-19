@@ -68,6 +68,7 @@
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
+| `refactor impact` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
 | `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness. |
 | `refresh status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
