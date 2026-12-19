@@ -2,12 +2,13 @@
 id = "01MA4K30RQS3DA18KHFX5Q859P"
 title = "work-truth W3: grimble status --view plan over design/plan/language-v2.grmb (plan facts delivers/ticket/after/size/lane parsed, probes rules and keywords)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T12:47:32Z"
-updated = "2026-12-19T01:10:27Z"
+updated = "2026-12-19T01:11:35Z"
 labels = ["standalone"]
 
 [[acceptance]]
