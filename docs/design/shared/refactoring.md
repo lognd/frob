@@ -1,6 +1,6 @@
 # Refactoring: are we locked in, and which verbs get us out
 
-> **Status:** draft design, nothing built | **Owner:** frob | **Audience:** contributor | **Written:** 2026-12-19 against `origin/dev-next`, docs only; nothing was built or run for it. "Not traced" marks claims not read to the bottom.
+> **Status:** draft | **Owner:** frob | **Audience:** contributor | **Written:** 2026-12-19 against `origin/dev-next`, docs only; nothing was built or run for it. "Not traced" marks claims not read to the bottom.
 
 Question: can refactoring be really easy with frob? Short answer: today a rename or move is a hand-run hunt over a dozen pin kinds, reported by different rules, mostly with no fix. This page ranks the lock-in (section 1), derives the verb set that earns its place (section 2), details the pin inventory (section 3), blast radius (section 4), the design (sections 5 to 8), then root causes of low fluidity (section 10), slices (section 11), questions and risks. Vocabulary: IA = [grimble/independent-approval.md](../grimble/independent-approval.md), DL = [drift-lock-v2.md](drift-lock-v2.md), DS = [discoverability.md](discoverability.md).
 

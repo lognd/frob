@@ -60,7 +60,7 @@ fn run(a_extra: &str, flow: &str) -> Binding {
 
 // frob:tests crates/grimble-bind/src/flow_grants.rs::op_against_verb
 #[test]
-fn a_reads_flow_with_a_state_changing_grant_fires_and_a_read_grant_is_clean() {
+fn a_reads_flow_with_a_state_changing_grant_fires() {
     let f = run("", "flow f : a reads b { sends Public; may fs.write; }");
     let hits = of(&f, "FLOW011");
     assert_eq!(hits.len(), 1, "{:?}", f.findings);
@@ -69,11 +69,16 @@ fn a_reads_flow_with_a_state_changing_grant_fires_and_a_read_grant_is_clean() {
         "{}",
         hits[0].message
     );
-    let f = run("", "flow f : a reads b { sends Public; may fs.read; }");
-    assert!(of(&f, "FLOW011").is_empty(), "{:?}", of(&f, "FLOW011"));
     // a bare parent atom contains a write child
     let f = run("", "flow f : a reads b { sends Public; may fs; }");
     assert_eq!(of(&f, "FLOW011").len(), 1);
+}
+
+// frob:tests crates/grimble-bind/src/flow_grants.rs::op_against_verb
+#[test]
+fn a_reads_flow_with_a_read_grant_is_clean() {
+    let f = run("", "flow f : a reads b { sends Public; may fs.read; }");
+    assert!(of(&f, "FLOW011").is_empty(), "{:?}", of(&f, "FLOW011"));
 }
 
 // frob:tests crates/grimble-bind/src/flow_grants.rs::op_against_verb
@@ -157,7 +162,7 @@ fn a_wildcard_object_that_could_name_a_node_is_unresolved_never_no_node_named() 
 
 // frob:tests crates/grimble-bind/src/flow_grants.rs::offer_outside_surface
 #[test]
-fn an_offer_outside_the_surface_fires_and_one_inside_is_clean() {
+fn an_offer_outside_the_surface_fires() {
     let outside = "surface \"a/api.py::*\"; offers net.listen via \"a/inner.py::helper\"; ";
     let f = run(outside, "flow f : a calls b { sends Public; }");
     let hits = of(&f, "FLOW020");
@@ -167,6 +172,11 @@ fn an_offer_outside_the_surface_fires_and_one_inside_is_clean() {
         "{}",
         hits[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/flow_grants.rs::offer_outside_surface
+#[test]
+fn an_offer_inside_the_surface_is_clean() {
     let inside = "surface \"a/api.py::*\"; offers net.listen via \"a/api.py::route\"; ";
     let f = run(inside, "flow f : a calls b { sends Public; }");
     assert!(of(&f, "FLOW020").is_empty(), "{:?}", of(&f, "FLOW020"));
