@@ -1,0 +1,12 @@
+kind = "create"
+title = "L12 error facts into bind and the approval gate"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["Rust error facts reach bind() so a decided variant set can Hold; an undecided variant with an ok arm stays CLAIM003; a widened survives list or a deleted claim is inert until a live flow-class review approval, through the one approval path."]
+body = "Standalone: language slice L12 error facts"
+at = "2026-12-19T14:02:10Z"
+actor = "lognd"
+rev = 1
