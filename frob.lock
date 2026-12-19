@@ -5828,18 +5828,21 @@ digest = "50c62b0a5bacd763a2f8bab63a21c0547395fcd077357be4d3abe025e00ede27"
 [[symbol]]
 identity = "crates/grimble-bind/src/lib.rs::bind"
 symref = "crates/grimble-bind/src/lib.rs::bind"
-sig = "795b1ca007dff161164746b8bded064cd9e3381c54ac6563308815486aa4f1ed"
-body = "04d0ec47c6ea63f3d57ecca279aea4fd54c724ca6235282bb80f68cd7a53b5d8"
+sig = "020f9e87b3310c68615f093e1c357c5edf57a6bc4fffad91c81f646bcf5ea742"
+body = "bb5503d49509471678fbd2f81468637e97942bb81ea958af1f1fc0686c93fdff"
 doc = "af0191888f5d369f2029aad1af75ed08664ab55c8fba34114ac6268b3a66cac0"
-attr = "348ae56a4ab227b22bddab059282cebc7e107d683049a002c488139c7e77eeb7"
-contract = "ae8c87df78fbc8158e32e28cb30b00b371ad583e56e172f23e8bbddb8b202a11"
+attr = "939278c9fa64e1b06f666461641ba20107157c2958faef962aae3bd0f20f5d92"
+contract = "4903673056983090b2ec7f6ed1b25d97aed42d3f094fe6688bd105bf8201d450"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-18T02:02:50.4618025Z"
-reason = "independent review 2026-12-17: accept reasons and bound docs re-read against the code and still hold (see review/model-caps)"
+acked_at = "2026-12-19T06:18:41.4511782Z"
+reason = "independent review 2026-12-19: bind now delegates to bind_with_error_facts, which adds the L9 flow-approval gate (unapproved new or widened flows judged absent) and the L12 outage analysis; binding.md 1.2 as rewritten in a2215b9afa was re-read against the code and describes both and the entity-and-plan empty-model test; the public signature text is unchanged"
+reviewer = "agent:independent-reviewer"
+reviewed = "a806bc1418a2bc493b5d39c91caac8454ab60dc2ba4e57bbfe07cd7257905756"
+verdict = "95bd147e4e1e7bfda8f14c30b3e7ab392ee8bfd36581e8b68dc8db147442c386"
 
 [[symbol.targets]]
 ref = "docs/design/grimble/binding.md#12-the-relation-b"
-digest = "b517bd87ffce692f45c81e2cd15ffa7cdc58aeb8c123025ffcc629448e0a81f1"
+digest = "5f299bb7c7ca60a4bd4c9a99bd82205f42b96b35c0765c682e422649750ec70d"
 
 [[symbol]]
 identity = "crates/grimble-bind/src/owner.rs::tests.units_calls"

@@ -1,0 +1,13 @@
+{
+  "packet": "e874662b1379da01dc9c9f9d9631c860418bbb571e0b5457621acc8f54ce23d9",
+  "restated": "The reason claims bind's changed attr, body and sig facets (delegation to bind_with_error_facts with the flow-approval gate and outage analysis) are described by the rewritten binding.md 1.2 and leave the public signature unchanged.",
+  "decision": "approved",
+  "answers": [
+    {"question": "q1_addressed", "reply": "no", "cite": {"file": "crates/grimble-bind/src/lib.rs", "line": 383, "text": "pub fn bind(input: &BindInput<'_>) -> Binding {"}},
+    {"question": "q2_cheaper_fix", "reply": "no", "cite": {"file": "docs/design/grimble/binding.md", "line": 87, "text": "gates the flows against the base ref"}},
+    {"question": "symbol.reason_describes_diff", "reply": "yes", "cite": {"file": "crates/grimble-bind/src/lib.rs", "line": 413, "text": "let flows = timed(\"flow approvals\", || {"}},
+    {"question": "symbol.dependents_covered", "reply": "yes", "cite": {"file": "crates/grimble-bind/src/lib.rs", "line": 383, "text": "pub fn bind(input: &BindInput<'_>) -> Binding {"}}
+  ],
+  "probes": {},
+  "reasons": "Checked binding.md 1.2 lines 85-95 against bind_with_error_facts: ticket stamping, lock read, flow_approval::gate before the empty test (gate returns pending flows, apply() replaces unapproved flows with base flows, l9-l12.md section 9 and D4 exist), empty return only when entities and plan are both empty (line 422), graph only when needed, eval then outage when outage::has_claims (survives or critical goal, outage.rs:79), drift over the lock, then grants. Signature text identical to the previously acked version, so the 985 dependents of frob graph affects need no edit; behaviour change is the designed L9/L12 gating. Note, not blocking: the rustdoc of bind (doc facet, unchanged) still says empty when no entity, omitting the plan condition that predates this change."
+}
