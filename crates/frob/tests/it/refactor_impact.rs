@@ -1,0 +1,236 @@
+//! `frob refactor impact`: one fixture with one of each pin, the JSON schema, the pin-free case, `manual` for an
+//! unresolved reference, and the Q1 digest question of docs/design/shared/refactoring.md.
+// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::common;
+
+const UTIL: &str = "// frob:accept DOC001 fixture\n// frob:doc docs/guide.md#greeting\npub fn helper(x: u32) -> u32 {\n    x + 1\n}\n";
+const MODEL: &str = "grimble = \"2\";\nmodule fixture;\n\nnode core : trusted {\n  kind component;\n  clearance Internal;\n  owns \"src/**\";\n  accept CAP001 for env.read at \"src/util.rs::helper\" ticket=\"~AAAAAAA\" owner=lognd until=2027-01-01 because=\"fixture\";\n  may env.read at \"src/util.rs\" because=\"fixture grant\";\n}\n";
+
+fn write(root: &Path, rel: &str, text: &str) {
+    let path = root.join(rel);
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::write(path, text).expect("write");
+}
+
+fn frob(dir: &Path, args: &[&str]) -> (i32, String) {
+    let (code, out, err) = gob_cli::run_for_test(&frob_cli::cli(), args, dir);
+    (code, format!("{out}{err}"))
+}
+
+fn ok(dir: &Path, args: &[&str]) -> String {
+    let (code, text) = frob(dir, args);
+    assert_eq!(code, 0, "{args:?}: {text}");
+    text
+}
+
+/// A repository holding one pin of each kind that names `src/util.rs`.
+fn fixture() -> tempfile::TempDir {
+    let dir = common::git_repo();
+    let r = dir.path();
+    write(
+        r,
+        "frob.toml",
+        "[evidence]\nattesters = [\"test@example.com\"]\n\n[tickets]\nref_mode = \"trunk\"\n",
+    );
+    write(r, "src/util.rs", UTIL);
+    write(
+        r,
+        "src/util_test.rs",
+        "// frob:tests src/util.rs::helper\n#[test]\nfn t() {}\n",
+    );
+    write(r, "docs/guide.md", "# Guide\n\n## Greeting\n\nHi.\n");
+    write(
+        r,
+        "docs/other.md",
+        "# Other\n\nSee [the guide](guide.md).\n",
+    );
+    write(r, "design/model.grmb", MODEL);
+    let key = "0".repeat(64);
+    write(
+        r,
+        "frob-baseline.toml",
+        &format!(
+            "version = 2\n\n[frob.DOC001]\nreason = \"fixture\"\nticket = \"~AAAAAAA\"\nfindings = [\n  \"{key}  src/util.rs::helper missing doc\",\n]\n"
+        ),
+    );
+    common::commit_all(r);
+    ok(r, &["ack", "--all", "--reason", "fixture"]);
+    ok(
+        r,
+        &[
+            "approve",
+            "accept:src/util.rs:DOC001",
+            "--override-self",
+            "fixture",
+        ],
+    );
+    ok(
+        r,
+        &[
+            "ticket",
+            "new",
+            "--title",
+            "t",
+            "--scope",
+            "src/**",
+            "--acceptance",
+            "done",
+            "--standalone",
+            "--reason",
+            "fixture",
+        ],
+    );
+    dir
+}
+
+fn impact(dir: &Path, target: &str) -> Value {
+    let text = ok(dir, &["--json", "refactor", "impact", target]);
+    let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("not JSON ({e}): {text}"));
+    v["data"].clone()
+}
+
+fn rows(data: &Value) -> Vec<(u64, String, String)> {
+    let mut v: Vec<_> = data["pins"]
+        .as_array()
+        .expect("pins")
+        .iter()
+        .map(|p| {
+            (
+                p["row"].as_u64().expect("row"),
+                p["kind"].as_str().expect("kind").to_owned(),
+                p["effect"].as_str().expect("effect").to_owned(),
+            )
+        })
+        .collect();
+    v.dedup();
+    v
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+#[test]
+fn a_file_with_one_of_each_pin_lists_exactly_those_rows() {
+    let dir = fixture();
+    let data = impact(dir.path(), "src/util.rs");
+    assert_eq!(data["pin_free"], false);
+    let kinds: std::collections::BTreeSet<(u64, String)> =
+        rows(&data).into_iter().map(|(r, k, _)| (r, k)).collect();
+    let want: std::collections::BTreeSet<(u64, String)> = [
+        (2, "frob:tests"),
+        (3, "frob:doc"),
+        (4, "lock"),
+        (6, "owns"),
+        (7, "accept"),
+        (7, "approval"),
+        (7, "grant"),
+        (8, "ticket-scope"),
+        (9, "baseline"),
+    ]
+    .into_iter()
+    .map(|(r, k)| (r, k.to_owned()))
+    .collect();
+    assert_eq!(kinds, want, "{data:#}");
+    for p in data["pins"].as_array().expect("pins") {
+        assert!(!p["fix"].as_str().expect("fix").is_empty(), "{p}");
+    }
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+#[test]
+fn a_moved_markdown_page_lists_the_links_that_name_it() {
+    let dir = fixture();
+    let data = impact(dir.path(), "docs/guide.md");
+    let link = data["pins"]
+        .as_array()
+        .expect("pins")
+        .iter()
+        .find(|p| p["row"] == 12)
+        .unwrap_or_else(|| panic!("no doc-link row: {data:#}"));
+    assert_eq!(link["file"], "docs/other.md");
+    assert_eq!(link["effect"], "rewrite");
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::ImpactData
+#[test]
+fn the_json_validates_against_its_generated_schema() {
+    let dir = fixture();
+    let data = impact(dir.path(), "src/util.rs");
+    let schema = serde_json::to_value(schemars::schema_for!(frob_cli::refactor_cmd::ImpactData))
+        .expect("schema value");
+    let validator = jsonschema::validator_for(&schema).expect("schema compiles");
+    assert!(validator.is_valid(&data), "{data:#}");
+    assert_eq!(data["schema"], "frob.refactor.impact/1");
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+#[test]
+fn a_pin_free_path_says_plain_git_mv_is_enough_and_points_on() {
+    let dir = fixture();
+    write(dir.path(), "tools/lonely.rs", "pub fn lonely() {}\n");
+    let text = ok(
+        dir.path(),
+        &["--text", "refactor", "impact", "tools/lonely.rs"],
+    );
+    assert!(text.contains("no pins; plain `git mv` is enough"), "{text}");
+    assert!(text.contains("next:"), "{text}");
+    let data = impact(dir.path(), "tools/lonely.rs");
+    assert_eq!(data["pin_free"], true);
+}
+
+// frob:tests crates/frob/src/refactor_tests.rs::tests_pins
+#[test]
+fn an_unresolved_reference_is_manual() {
+    let dir = fixture();
+    write(
+        dir.path(),
+        "src/ghost_test.rs",
+        "// frob:tests src/gone.rs::nothing\n#[test]\nfn g() {}\n",
+    );
+    let data = impact(dir.path(), "src/gone.rs");
+    let manual = rows(&data)
+        .into_iter()
+        .any(|(r, _, e)| r == 2 && e == "manual");
+    assert!(manual, "{data:#}");
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::refuse
+#[test]
+fn a_target_outside_the_repo_is_refused_with_a_remedy() {
+    let dir = fixture();
+    let (code, text) = frob(dir.path(), &["refactor", "impact", "../elsewhere.rs"]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-REFACTOR-TARGET"), "{text}");
+}
+
+/// The digests of `src/a.rs::name` in a repository holding `text` at `path`.
+fn digests_at(path: &str, name: &str, text: &str) -> gob_symbols::Digests {
+    let dir = common::git_repo();
+    write(dir.path(), path, text);
+    common::commit_all(dir.path());
+    let inputs = frob_ack::Inputs::collect(dir.path()).expect("collect");
+    let sym = gob_symbols::Symref::parse(&format!("{path}::{name}")).expect("symref");
+    inputs.graph.get(&sym).expect("symbol").digests
+}
+
+// Q1 of docs/design/shared/refactoring.md: do the facet digests hash the symbol's own name or path?
+// frob:tests crates/frob/src/refactor_pins.rs::lock_effect
+#[test]
+fn facet_digests_ignore_the_path_and_the_contract_ignores_the_name() {
+    let src = "pub fn helper(x: u32) -> u32 {\n    x + 1\n}\n";
+    let here = digests_at("src/a.rs", "helper", src);
+    let there = digests_at("deep/moved/a.rs", "helper", src);
+    assert_eq!(here, there, "a pure move must change no facet");
+    let renamed = digests_at("src/a.rs", "assist", &src.replace("helper", "assist"));
+    assert_eq!(here.contract, renamed.contract, "contract is name-erased");
+    println!(
+        "Q1 rename: sig same={} body same={} doc same={} attr same={}",
+        here.sig == renamed.sig,
+        here.body == renamed.body,
+        here.doc == renamed.doc,
+        here.attr == renamed.attr
+    );
+}

@@ -178,7 +178,9 @@ Recommended first structural fix: **C1 slice R1, `frob refactor impact`**: no wr
 
 ## 12. Open questions (recommended answers)
 
-- **Q1. Do facet digests hash the symbol's own name or path?** Not read to the bottom (`gob-symbols`, `gob-lock/src/file.rs`). Recommend name-free facets for the symbol's own name and path (structure plus referenced names) so a pure move changes none; if not, a rename is always `reapprove` of `sig` and the verb says so. R1 settles it by test.
+- **Q1. Do facet digests hash the symbol's own name or path?** Not read to the bottom (`gob-symbols`, `gob-lock/src/file.rs`). Recommend name-free facets for the symbol's own name and path (structure plus referenced names) so a pure move changes none; if not, a rename is always `reapprove` of `sig` and the verb says so. R1 settled it by test (`facet_digests_ignore_the_path_and_the_contract_ignores_the_name`, crates/frob/tests/it/refactor_impact.rs). **Answer:** no facet hashes the file path, so a pure move keeps `sig`, `body`, `doc`, `attr` and `contract`; the symbol's own name is inside `sig` (a rename changes `sig` only; `body`, `doc` and `attr` hold, and `contract` is name-erased), so a symbol rename is `reapprove` of `sig` by construction and `refactor impact` reports lock rows of a renamed symbol as `reapprove`. A file move is `rekey`.
+
+**R1 status (implemented):** `frob refactor impact` reads rows 2, 3, 4, 6, 7 (accepts, grants, approvals), 8, 9 and 12. Not reached, listed in the verb's `not_reached` field: row 5 (grimble.lock), row 10 (evidence records), row 11 (review verdicts), row 13 (mirrors) and dynamic references. Baseline keys with no recorded subject text cannot be matched and are reported as a caveat.
 - **Q2. Is `git diff -M100` the proof of a pure move?** No: the digest test is the gate, `-M` only a hint.
 - **Q3. Default dry run or apply?** Dry run; align `crunk rename` (writes unless `--dry-run`) or document the asymmetry.
 - **Q4. Who edits `.grmb`?** A text edit at a parsed span, then reparse and prove the model differs only in the renamed string; never the owner-clause semantics.

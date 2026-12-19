@@ -17,6 +17,13 @@ pub const GROUPS: &[GroupDoc] = &[
         "agent brief",
     ),
     GroupDoc::new(
+        "refactor",
+        "Use when you move or rename a file or symbol: `refactor impact` lists every pin that would break and how to fix each; it writes nothing.",
+        "refactor impact",
+        "menu",
+        "refactor impact crates/frob/src/lib.rs",
+    ),
+    GroupDoc::new(
         "baseline",
         "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
         "check",

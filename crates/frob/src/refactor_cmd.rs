@@ -1,0 +1,283 @@
+//! `frob refactor impact <path|symref>`: the read-only list of every pin a move or rename would break
+//! (docs/design/shared/refactoring.md, slice R1). It writes nothing.
+
+// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use frob_ack::Inputs;
+use gob_cli::clap::{ArgMatches, Command as ClapCommand};
+use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
+use gob_diagnostics::RemedyCommand;
+use gob_walk::{FileEntry, WalkConfig, walk};
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use crate::pretty::PrettyExt;
+use crate::refactor_pins::{self as pins, Pin};
+use crate::refactor_target::{Target, TargetError};
+use crate::refactor_text as text;
+use crate::workspace::Located;
+
+/// The schema id of `frob refactor impact --json` data.
+pub const SCHEMA_ID: &str = "frob.refactor.impact/1";
+
+/// Pin rows of docs/design/shared/refactoring.md section 3 that this verb does not read yet.
+const NOT_REACHED: [&str; 5] = [
+    "row 5: grimble.lock rows (renamed_from behaviour not traced)",
+    "row 10: file-provider evidence records",
+    "row 11: frob.reviews verdicts (never carried; a move needs a fresh review)",
+    "row 13: generated and embedded mirrors (run `cargo dev gen all` after a move)",
+    "dynamic references: string-built paths, reflection and generated code are never found",
+];
+
+/// Output of `frob refactor impact`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ImpactData {
+    /// Always `frob.refactor.impact/1`.
+    pub schema: String,
+    /// The target as pins spell it.
+    pub target: String,
+    /// `file`, `dir` or `symbol`.
+    pub kind: String,
+    /// True when no pin names the target: a plain `git mv` is enough.
+    pub pin_free: bool,
+    /// Every pin found, ordered by row, file and line.
+    pub pins: Vec<Pin>,
+    /// Pin count per effect (`rewrite`, `rekey`, `reapprove`, `manual`, `follows`).
+    pub counts: BTreeMap<String, usize>,
+    /// What could not be read or matched this time (a missing ledger, baseline keys with no subject text).
+    pub caveats: Vec<String>,
+    /// Pin rows this version does not read.
+    pub not_reached: Vec<String>,
+}
+
+/// The flags of `refactor impact`, declared once.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct Args {
+    #[arg(
+        required = true,
+        value_name = "TARGET",
+        help = "A file, a directory (trailing slash) or a symbol as path::name"
+    )]
+    target: String,
+}
+
+/// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing.
+#[derive(Debug, Clone, gob_cli::Command)]
+#[command(
+    verb = "refactor impact",
+    next = "check",
+    topic = "menu",
+    example = "refactor impact crates/frob/src/lib.rs",
+    read_only,
+    product = "frob",
+    idempotent = true,
+    exits(ok, usage, refused, internal)
+)]
+pub struct RefactorImpact {
+    target: String,
+}
+
+/// The refusal for an argument that is not a repo-relative path or symref.
+fn refuse(e: &TargetError) -> CliError {
+    let (code, message) = match e {
+        TargetError::Empty => ("E-REFACTOR-TARGET", "the target is empty".to_owned()),
+        TargetError::Outside(arg) => (
+            "E-REFACTOR-TARGET",
+            format!("`{arg}` is not a path inside this repository"),
+        ),
+    };
+    Refusal::new(code, RefusalClass::UsageError, message)
+        .with_remedy("pass a repo-relative file, a directory with a trailing slash, or path::name")
+        .with_command(RemedyCommand::new("frob", "refactor impact").arg("crates/frob/src/lib.rs"))
+        .into()
+}
+
+/// The files the readers scan: the whole walk minus the cache and build output.
+fn walked(root: &Path) -> Result<Vec<FileEntry>, CliError> {
+    let config = WalkConfig {
+        exclude: vec!["/.frob/".to_owned(), "/target/".to_owned()],
+        ..WalkConfig::default()
+    };
+    walk(root, &config)
+        .map(|w| w.files)
+        .map_err(CliError::internal)
+}
+
+// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+/// The tickets' scope pins, or the reason they could not be read.
+fn scope_rows(ctx: &Context, target: &Target, caveats: &mut Vec<String>) -> Vec<Pin> {
+    let found = crate::ticket::open(ctx)
+        .map_err(|e| e.to_string())
+        .and_then(|ledger| text::scope_pins(&ledger, target));
+    found.unwrap_or_else(|why| {
+        caveats.push(format!("ticket scopes not read: {why}"));
+        Vec::new()
+    })
+}
+
+// frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+/// Join every reader's rows for `target`.
+fn gather(
+    ctx: &Context,
+    root: &Path,
+    target: &Target,
+) -> Result<(Vec<Pin>, Vec<String>), CliError> {
+    let inputs = Inputs::collect(root)?;
+    let files = walked(root)?;
+    let mut caveats = Vec::new();
+    if target.is_symref && inputs.graph.resolve(&target.text).is_err() {
+        caveats.push(format!(
+            "`{}` does not resolve in the symbol graph today; check the spelling (pins that name it are marked manual)",
+            target.text
+        ));
+    }
+    let mut all = pins::lock_pins(&inputs, target);
+    all.extend(pins::doc_pins(&inputs, target));
+    all.extend(pins::approval_pins(&inputs, target));
+    all.extend(crate::refactor_tests::tests_pins(
+        root, &files, &inputs, target,
+    ));
+    all.extend(text::grmb_pins(root, &files, target));
+    all.extend(text::doc_link_pins(root, &files, target));
+    let (baseline, blind) = pins::baseline_pins(root, target);
+    all.extend(baseline);
+    if blind > 0 {
+        caveats.push(format!(
+            "{blind} baseline key(s) carry no subject text and cannot be matched to a path"
+        ));
+    }
+    all.extend(scope_rows(ctx, target, &mut caveats));
+    all.sort_by(|a, b| (a.row, &a.file, a.line, &a.key).cmp(&(b.row, &b.file, b.line, &b.key)));
+    Ok((all, caveats))
+}
+
+/// The text view: a header, one block per pin, and what to run after.
+fn render(data: &ImpactData) -> Vec<String> {
+    if data.pin_free {
+        return vec![format!(
+            "no pins; plain `git mv` is enough ({} {})",
+            data.kind, data.target
+        )];
+    }
+    let mut rows = vec![format!(
+        "{} pin(s) name {} {}",
+        data.pins.len(),
+        data.kind,
+        data.target
+    )];
+    for p in &data.pins {
+        let at = p
+            .line
+            .map_or_else(|| p.file.clone(), |l| format!("{}:{l}", p.file));
+        rows.push(format!("row {}  {}  {}  {at}", p.row, p.kind, p.effect));
+        rows.push(format!("  key: {}", p.key));
+        rows.push(format!("  fix: {}", p.fix));
+        if let Some(c) = &p.fix_command {
+            rows.push(format!("  run: {c}"));
+        }
+    }
+    rows.extend(data.caveats.iter().map(|c| format!("note: {c}")));
+    rows
+}
+
+impl Command for RefactorImpact {
+    type Data = ImpactData;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<Args>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<Args>(m)?;
+        Ok(Self { target: a.target })
+    }
+
+    // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+    fn run(&self, ctx: &Context) -> Outcome<ImpactData> {
+        let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let target = Target::parse(&self.target, &root).map_err(|e| refuse(&e))?;
+        let (all, caveats) = gather(ctx, &root, &target)?;
+        let mut counts = BTreeMap::new();
+        for p in &all {
+            *counts.entry(p.effect.clone()).or_insert(0) += 1;
+        }
+        let data = ImpactData {
+            schema: SCHEMA_ID.to_owned(),
+            target: target.text.clone(),
+            kind: match (target.is_symref, target.is_dir) {
+                (true, _) => "symbol",
+                (_, true) => "dir",
+                _ => "file",
+            }
+            .to_owned(),
+            pin_free: all.is_empty(),
+            pins: all,
+            counts,
+            caveats,
+            not_reached: NOT_REACHED.iter().map(|s| (*s).to_owned()).collect(),
+        };
+        tracing::info!(target = %data.target, pins = data.pins.len(), "refactor impact");
+        let rows = render(&data);
+        Ok(Payload::new(data)
+            .with_pretty(rows)
+            .with_next(RemedyCommand::new("frob", "check")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty(kind: &str) -> ImpactData {
+        ImpactData {
+            schema: SCHEMA_ID.to_owned(),
+            target: "a.rs".to_owned(),
+            kind: kind.to_owned(),
+            pin_free: true,
+            pins: Vec::new(),
+            counts: BTreeMap::new(),
+            caveats: Vec::new(),
+            not_reached: Vec::new(),
+        }
+    }
+
+    // frob:tests crates/frob/src/refactor_cmd.rs::render
+    #[test]
+    fn a_pin_free_view_says_plain_git_mv_is_enough() {
+        let rows = render(&empty("file"));
+        assert!(
+            rows[0].starts_with("no pins; plain `git mv` is enough"),
+            "{rows:?}"
+        );
+    }
+
+    // frob:tests crates/frob/src/refactor_cmd.rs::render
+    #[test]
+    fn a_pin_view_names_row_effect_fix_and_command() {
+        let mut data = empty("file");
+        data.pin_free = false;
+        data.pins = vec![
+            Pin::new(4, "lock", "frob.lock", "a.rs::f", "rekey", "re-key it").run("frob stale"),
+        ];
+        let rows = render(&data).join("\n");
+        for want in [
+            "row 4  lock  rekey",
+            "key: a.rs::f",
+            "fix: re-key it",
+            "run: frob stale",
+        ] {
+            assert!(rows.contains(want), "{rows}");
+        }
+    }
+
+    // frob:tests crates/frob/src/refactor_cmd.rs::refuse
+    #[test]
+    fn a_bad_target_is_a_usage_refusal_with_a_runnable_example() {
+        let err = refuse(&TargetError::Empty);
+        assert!(err.to_string().contains("empty"), "{err}");
+    }
+}

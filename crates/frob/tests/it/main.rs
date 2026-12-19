@@ -55,6 +55,7 @@ mod pm_config;
 mod pm_wiring;
 mod profile;
 mod redact;
+mod refactor_impact;
 mod refresh;
 mod release;
 mod release_cut;
