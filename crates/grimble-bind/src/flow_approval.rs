@@ -122,8 +122,9 @@ pub fn subject_of(e: &Entity) -> Option<String> {
     Some(format!("flow:{}:{verb}:{}", node_name(a), node_name(b)))
 }
 
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 fn facets_of(model: &Model, e: &Entity) -> Facets {
-    let surface: BTreeSet<String> = if e.seam_text.only.is_empty() {
+    let surface: BTreeSet<String> = if e.seam_text.only.is_empty() && e.only_slots.is_empty() {
         e.ends
             .as_ref()
             .and_then(|(_, b)| b.as_ref())
@@ -140,6 +141,7 @@ fn facets_of(model: &Model, e: &Entity) -> Facets {
         e.seam_text
             .only
             .iter()
+            .chain(&e.only_slots)
             .map(|t| t.trim().to_owned())
             .collect()
     };

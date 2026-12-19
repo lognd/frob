@@ -43,6 +43,7 @@ pub mod drift;
 pub mod edges;
 pub mod evidence;
 pub mod flow_approval;
+pub mod flow_grants;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
@@ -187,6 +188,7 @@ impl Binding {
 /// a rule that is applicable and then examines zero subjects stays a framework bug. An unreadable
 /// lock leaves SYS008 applicable (the fact is unknown, not absent).
 // frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 fn inapplicable_verdicts(
     model: &model::Model,
     rel: &relation::Relation,
@@ -214,6 +216,9 @@ fn inapplicable_verdicts(
         ),
         ("FLOW012", outage::flow012_inapplicable(model)),
         ("FLOW009", seam::seam_inapplicable(model)),
+        ("FLOW011", flow_grants::flow011_inapplicable(model)),
+        ("FLOW019", flow_grants::flow019_inapplicable(model)),
+        ("FLOW020", flow_grants::flow020_inapplicable(model)),
         ("FLOW018", flow_ends::flow018_inapplicable(model)),
         ("FLOW006", crossing::flow006_inapplicable(model)),
         ("FLOW007", crossing::flow007_inapplicable(model)),
@@ -395,6 +400,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
 )]
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn bind_with_error_facts(
     input: &BindInput<'_>,
     error_facts: &BTreeMap<String, gob_ir::error_flow::ErrorFacts>,
@@ -421,6 +427,7 @@ pub fn bind_with_error_facts(
             &flow_judge(input.root),
         )
     });
+    model.merge_flow_grants();
     if model.entities.is_empty() && model.plan.is_empty() {
         tracing::info!("no model entities; binding skipped");
         let not_applicable = inapplicable_verdicts(

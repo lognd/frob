@@ -101,6 +101,7 @@ fn label_line(dir: &str, l: &FlowLabel) -> String {
 /// Prints the verb, both ends, the labels, the `only` operands and the object's `surface`. The
 /// crossing, the unused operands, the approval and the claims that read the flow need the binding
 /// and are not shown here.
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn flow(files: &ModelFiles, name: &str) -> Option<Vec<String>> {
     for root in load_roots(files) {
         let idx = Index::build(&root);
@@ -131,7 +132,10 @@ pub fn flow(files: &ModelFiles, name: &str) -> Option<Vec<String>> {
             match &c.kind {
                 ClauseKind::Sends(l) => out.push(label_line("sends", l)),
                 ClauseKind::Returns(l) => out.push(label_line("returns", l)),
-                ClauseKind::Only(sels) => only.extend(sels.iter().map(|s| s.text.clone())),
+                ClauseKind::Only(sels, groups) => {
+                    only.extend(sels.iter().map(|s| s.text.clone()));
+                    only.extend(groups.iter().map(|g| crate::text::slot_group_text(g)));
+                }
                 _ => {}
             }
         }

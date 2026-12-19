@@ -36,7 +36,6 @@ fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
     let cases = [
         ("key \"k1\";", "L10"),
         ("ships with b;", "L13"),
-        ("only a.x, (slot=\"v\");", "L10"),
         ("offers latency = 5;", "DS"),
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),
@@ -187,4 +186,53 @@ fn survives_outside_a_node_or_variant_is_a_not_built_refusal() {
             "{msg}"
         );
     }
+}
+
+/// The findings of `src` as `RULE: message` lines.
+fn all_findings(src: &str) -> String {
+    let model = ModelFiles::new()
+        .with_file("design/model.grmb", src.as_bytes())
+        .with_root("design/model.grmb");
+    check_model(&model)
+        .into_iter()
+        .map(|f| format!("{}: {}", f.rule, f.message))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn flow(body: &str) -> String {
+    format!(
+        "{HEAD}node a : trusted {{\n  owns \"src/**\";\n  clearance Secret;\n}}\nnode b : trusted {{\n  owns \"lib/**\";\n  clearance Secret;\n}}\nflow f : a calls b {{\n  sends Public;\n  returns Public;\n  {body}\n}}\n"
+    )
+}
+
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:tests crates/grimble-model/src/check.rs::flow_grant_within_only
+// frob:tests crates/grimble-model/src/parse/unbuilt.rs::only_clause
+#[test]
+fn a_flow_may_carry_grants_and_a_slot_only_that_round_trips() {
+    let src = flow("only (table=\"orders\");\n  may db.query(table=\"orders\") because=\"r\";");
+    let parsed = parse_file("design/model.grmb", src.as_bytes());
+    assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
+    let once = format_file(&parsed).expect("formats");
+    assert!(once.contains("only (table=\"orders\")"), "{once}");
+    let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
+    assert_eq!(once, twice);
+    let found = all_findings(&src);
+    assert!(
+        !found.contains("not-built") && !found.contains("MDL008"),
+        "{found}"
+    );
+}
+
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:tests crates/grimble-model/src/check.rs::flow_grant_within_only
+#[test]
+fn a_flow_grant_outside_the_slot_only_is_refused_and_a_bad_slot_is_refused() {
+    let found = all_findings(&flow(
+        "only (table=\"orders\");\n  may db.query(table=\"users\") because=\"r\";",
+    ));
+    assert!(found.contains("wider than the `only"), "{found}");
+    let found = all_findings(&flow("only (nonsense=\"x\");"));
+    assert!(found.contains("MDL008: `only (nonsense"), "{found}");
 }

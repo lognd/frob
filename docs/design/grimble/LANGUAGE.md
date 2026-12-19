@@ -369,7 +369,11 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | SYS014 | [flows-v2](flows-v2.md) 5.1 | implemented (`sys-outside-surface`: a crossing edge outside the allowed surface, route line first; language-v2 L5) |
 | FLOW008 | [flows-v2](flows-v2.md) 5.1 | implemented for the `surface` kind (an unused `only` operand; Error until the warning level exists); `budget`, `outage`, `ships` kinds wait for L11 to L13 |
 | FLOW009 | [flows-v2](flows-v2.md) 5.1 | implemented (`flow-surface-missing`) |
-| `only SEL {, SEL}` (flow clause) | [flows-v2](flows-v2.md) 3.1 | implemented (selector form); the slot form `only (slot=V)` is refused as not built (L10) |
+| `only SEL {, SEL}` (flow clause) | [flows-v2](flows-v2.md) 3.1 | implemented, selector form and slot form `only (slot=V)`; the slot form names the part of a codeless object a flow's grants may reach, and a flow grant outside it is MDL008. SYS014/CAP001 do not yet enforce slot operands against code uses |
+| `may ATOM(...)` inside a flow | [flows-v2](flows-v2.md) 3.1, [cohesion](cohesion.md) R2 | implemented (L10); the grant is the subject node's grant, tagged with the flow, and a flow judged absent by L9 grants nothing. `may ... via` and `key` stay refused as not built (L10) |
+| FLOW011 `flow-data-against-verb` | [language-v2](language-v2.md) L10/L14 | partially implemented: reason `op-against-verb` only (a `reads` flow with a state-changing grant, a `writes` flow with only read grants; an atom no registry names is Unresolved). Reasons a to c wait for L14 |
+| FLOW019 `grant-off-flow` | [language-v2](language-v2.md) X2 | implemented: a node-level `may` whose `program`, `host` or `table` slot names a declared node; a wildcard that could name one is Unresolved. Fires on this repository's own `may process.spawn` until moved onto flows |
+| FLOW020 `offer-outside-surface` | [language-v2](language-v2.md) X3 | implemented: `offers ATOM via U` with `U` outside the node's `surface`; a pattern `U` that may reach outside is Unresolved |
 | SYS015, SYS016 | [grmb-rules 16.3](grmb-rules.md) | adopted |
 | AMB001, AMB003, AMB004, AMB005, AMB007, AMB008, AMB009 (AMB002, AMB006 retired) | [grmb-rules 16.4](grmb-rules.md) | adopted |
 | FLOW001 `flow-label-closure`, FLOW002 `flow-unendorsed`, FLOW003 `flow-no-rate` | none: generated pages only; described in [LA 1](language-audit.md) | adopted; owning page open |

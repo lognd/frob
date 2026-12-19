@@ -1447,6 +1447,7 @@ impl Parser<'_> {
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1503,7 +1504,7 @@ impl Parser<'_> {
             "use" => ClauseKind::Use(self.name("a policy name")?),
             "offers" => self.offers(from)?,
             "key" | "ships" | "needs" => self.node_unbuilt(word, from)?,
-            "only" => self.only_clause(from)?,
+            "only" => self.only_clause()?,
             "exempt" => {
                 let atom = self.atom()?;
                 if self.at_kw("for") {

@@ -183,6 +183,7 @@ fn is_bare_atom(a: &str) -> bool {
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
@@ -193,7 +194,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Clearance(_) => "clearance",
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
-        ClauseKind::Only(_) => "only",
+        ClauseKind::Only(..) => "only",
         ClauseKind::May(_) => "may",
         ClauseKind::Callback(_) => "callback",
         ClauseKind::Forbid(_) => "forbid",
@@ -239,6 +240,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
@@ -250,7 +252,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Provides(_)
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
-        ClauseKind::Surface(_) | ClauseKind::Only(_) => 5,
+        ClauseKind::Surface(_) | ClauseKind::Only(..) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,
@@ -347,6 +349,12 @@ fn grant_args_text(
     }
 }
 
+/// One `(slot=V, ...)` part of an `only` clause as written.
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+pub fn slot_group_text(group: &[crate::ast::GrantSlot]) -> String {
+    grant_args_text(&[], group)
+}
+
 fn provides_text(p: &crate::ast::Provides) -> String {
     let mut out = format!("offers {}", p.atom.written());
     out.push_str(&grant_args_text(&p.args, &p.slots));
@@ -363,6 +371,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 #[allow(clippy::too_many_lines)] // one arm per clause kind; splitting hurts readability
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
         ClauseKind::Alias(i) => format!("alias {}", i.written()),
@@ -376,9 +385,13 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Clearance(i) => format!("clearance {}", i.written()),
         ClauseKind::Owns(s) => format!("owns {}", selector_text(s)),
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),
-        ClauseKind::Only(v) => format!(
+        ClauseKind::Only(v, groups) => format!(
             "only {}",
-            v.iter().map(selector_text).collect::<Vec<_>>().join(", ")
+            v.iter()
+                .map(selector_text)
+                .chain(groups.iter().map(|g| slot_group_text(g)))
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
         ClauseKind::May(m) => {
             let mut out = format!("may {}", m.atom.written());

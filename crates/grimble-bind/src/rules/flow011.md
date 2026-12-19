@@ -1,0 +1,40 @@
+<!-- mdtest: rule=FLOW011 -->
+# FLOW011 flow-data-against-verb
+
+A grant on a flow whose operation class does not fit the flow's verb.
+
+## What it does
+
+Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. The other reasons of the design (a, b, c) are not built yet.
+
+## Why it matters
+
+The verb is what a reader sees first. A `reads` flow that carries a write grant lies about the dependency, and a `writes` flow with only read grants claims a write nothing is allowed to do.
+
+## Remedy
+
+Narrow the grant to an atom of the verb's class, or change the flow's verb to `writes` or `calls`.
+
+## Examples
+
+### Fires case 1
+
+```grmb expect=fire file=design/m.grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; surface "b/api.py::*"; }
+node d : trusted { owns "design/**"; }
+flow f : a reads b { sends Public; may fs.write; }
+```
+
+### Clean case 2
+
+```grmb expect=clean file=design/m.grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; surface "b/api.py::*"; }
+node d : trusted { owns "design/**"; }
+flow f : a reads b { sends Public; may fs.read; }
+```

@@ -7,7 +7,8 @@
 // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
 
 use super::{PResult, Parser, fail};
-use crate::ast::{ClaimWhat, ClauseKind, KeyVal, Sel, Unbuilt};
+use crate::args::SlotArg;
+use crate::ast::{ClaimWhat, ClauseKind, GrantSlot, KeyVal, Sel, Unbuilt};
 use crate::lex::{Punct, Tok};
 
 impl Parser<'_> {
@@ -111,37 +112,16 @@ impl Parser<'_> {
         Ok(self.unbuilt(from, slice.0, slice.1))
     }
 
-    /// `only SEL {, SEL};` is read (slice L5); a `(slot=value)` part is the grant slot form of L10 and
-    /// keeps the whole clause as refused text (cursor after `only`).
+    /// `only PART {, PART};` (cursor after `only`): selectors (slice L5) and `(slot=V, ...)` groups
+    /// (slice L10).
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
-    pub(super) fn only_clause(&mut self, from: usize) -> PResult<ClauseKind> {
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    pub(super) fn only_clause(&mut self) -> PResult<ClauseKind> {
         let mut picked = Vec::new();
-        let mut has_slot = false;
-        self.only_parts(&mut picked, &mut has_slot)?;
-        if has_slot {
-            return Ok(self.unbuilt(from, "only", "L10"));
-        }
-        Ok(ClauseKind::Only(picked))
-    }
-
-    /// `part {, part}` of an `only` clause: a selector or `(slot=value, ...)`.
-    fn only_parts(
-        &mut self,
-        picked: &mut Vec<crate::ast::Sel>,
-        has_slot: &mut bool,
-    ) -> PResult<()> {
+        let mut groups = Vec::new();
         loop {
             if self.eat_p(Punct::LParen) {
-                *has_slot = true;
-                loop {
-                    self.any_ident("a slot name")?;
-                    self.expect_p(Punct::Eq)?;
-                    self.value()?;
-                    if !self.eat_p(Punct::Comma) {
-                        break;
-                    }
-                }
-                self.expect_p(Punct::RParen)?;
+                groups.push(self.only_group()?);
             } else {
                 self.stop_at_comma = true;
                 let sel = self.selector();
@@ -149,9 +129,41 @@ impl Parser<'_> {
                 picked.push(sel?);
             }
             if !self.eat_p(Punct::Comma) {
-                return Ok(());
+                return Ok(ClauseKind::Only(picked, groups));
             }
         }
+    }
+
+    /// `slot=V {, slot=V} )` of an `only` slot group (the `(` is read): a quoted string or a port.
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    fn only_group(&mut self) -> PResult<Vec<GrantSlot>> {
+        let mut group = Vec::new();
+        loop {
+            let name = self.any_ident("a slot name")?;
+            self.expect_p(crate::lex::SLOT_SEP_PUNCT)?;
+            let t = self.peek().clone();
+            let value = match &t.tok {
+                Tok::Str(_) => SlotArg::Str(self.string("a string")?.value),
+                Tok::Number(n) => {
+                    self.bump();
+                    match n.parse::<u16>() {
+                        Ok(p) if p >= 1 => SlotArg::Port(p),
+                        _ => return fail(t.span, "a port is a number in 1..65535"),
+                    }
+                }
+                _ => return self.unexpected("a quoted value or a port number"),
+            };
+            group.push(GrantSlot {
+                name,
+                value,
+                value_span: t.span,
+            });
+            if !self.eat_p(Punct::Comma) {
+                break;
+            }
+        }
+        self.expect_p(Punct::RParen)?;
+        Ok(group)
     }
 
     /// The sentence clauses that start with a name: `A depends on B only via C`, `G survives ...`,

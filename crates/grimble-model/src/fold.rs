@@ -742,6 +742,7 @@ impl Folder<'_> {
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     fn clause(entity: EntityKind, c: &Clause) -> (T, Place) {
         let sp = c.span;
         let sel_attr =
@@ -786,10 +787,25 @@ impl Folder<'_> {
             ),
             ClauseKind::Owns(s) => sel_attr("owns", s, Place::Body),
             ClauseKind::Surface(s) => sel_attr("surface", s, Place::Body),
-            ClauseKind::Only(v) => (
-                attr("only", sp, v.iter().map(select_t).collect()),
-                Place::Body,
-            ),
+            ClauseKind::Only(v, groups) => {
+                let mut kids: Vec<T> = v.iter().map(select_t).collect();
+                kids.extend(groups.iter().map(|g| {
+                    apply(
+                        "slots",
+                        sp,
+                        g.iter()
+                            .map(|s| {
+                                let v = match &s.value {
+                                    crate::args::SlotArg::Str(t) => t.clone(),
+                                    crate::args::SlotArg::Port(p) => p.to_string(),
+                                };
+                                lit("string", &format!("{}={v}", s.name.text), s.value_span)
+                            })
+                            .collect(),
+                    )
+                }));
+                (attr("only", sp, kids), Place::Body)
+            }
             ClauseKind::May(m) => {
                 let mut kids = vec![
                     reference(&m.atom.written(), m.atom.span),

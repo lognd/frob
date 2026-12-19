@@ -231,16 +231,6 @@ pub const GUARD_RULES: [(&str, &str); 8] = [
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
-/// The slice that builds a clause the grammar admits but this entity kind does not read yet
-/// (`may` on a flow).
-// frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
-fn unbuilt_placement(kind: EntityKind, c: &ClauseKind) -> Option<&'static str> {
-    match (kind, c) {
-        (EntityKind::Flow, ClauseKind::May(_)) => Some("L10"),
-        _ => None,
-    }
-}
-
 /// The hard ceiling of `[grimble] accept_max_days`, in days (ten years): a larger setting is clamped to it, so no config makes an `accept` effectively permanent.
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
 pub const MAX_ACCEPT_MAX_DAYS: u32 = 3650;
@@ -313,6 +303,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -335,6 +326,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
             "sends"
                 | "returns"
                 | "only"
+                | "may"
                 | "rate"
                 | "age"
                 | "size"
@@ -1244,6 +1236,102 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The `(slot=V, ...)` groups of an `only` clause (language-v2 L10): every slot is one a grant
+    /// names, and a group lowers to a pattern as the grant of that atom kind does.
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    fn only_slots(
+        &mut self,
+        rec: &EntityRec<'_>,
+        groups: &[Vec<crate::ast::GrantSlot>],
+        anchor: &str,
+    ) {
+        for g in groups {
+            let named: Vec<(String, crate::args::SlotArg)> = g
+                .iter()
+                .map(|s| (s.name.text.clone(), s.value.clone()))
+                .collect();
+            if let Err(why) = crate::args::lower_slots(&named) {
+                self.raise(
+                    "MDL008",
+                    Some(Severity::Error),
+                    rec.file,
+                    g[0].name.span,
+                    format!(
+                        "`only ({})`: {why}",
+                        crate::text::slot_group_text(g).trim_matches(['(', ')'])
+                    ),
+                    anchor,
+                );
+            }
+        }
+    }
+
+    /// A `may` in a flow that also writes `only (slot=V)` groups stays inside them: every argument of
+    /// the grant is matched by a group of the same slot kind. A grant with no argument, or one of
+    /// another slot kind, is wider than the groups (language-v2 L10; the allowed part of the object).
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    fn flow_grant_within_only(
+        &mut self,
+        rec: &EntityRec<'_>,
+        m: &crate::ast::May,
+        span: crate::span::Span,
+        anchor: &str,
+    ) {
+        let groups: Vec<&Vec<crate::ast::GrantSlot>> = rec
+            .entity
+            .clauses
+            .iter()
+            .filter_map(|c| match &c.kind {
+                ClauseKind::Only(_, g) => Some(g),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        if groups.is_empty() {
+            return;
+        }
+        let canonical = gob_ir::registry::canonical(&m.atom.name).unwrap_or(&m.atom.name);
+        let kind = crate::args::arg_kind(canonical);
+        let allowed: Vec<String> = kind.map_or_else(Vec::new, |k| {
+            groups
+                .iter()
+                .filter(|g| {
+                    g.iter()
+                        .all(|s| k.slot_names().contains(&s.name.text.as_str()))
+                })
+                .filter_map(|g| {
+                    let named: Vec<_> = g
+                        .iter()
+                        .map(|s| (s.name.text.clone(), s.value.clone()))
+                        .collect();
+                    crate::args::lower_slots(&named).ok()
+                })
+                .flatten()
+                .collect()
+        });
+        let outside = |arg: &str| {
+            kind.is_none_or(|k| {
+                !allowed
+                    .iter()
+                    .any(|q| crate::args::judge(k, q, arg) == crate::args::Judgement::Match)
+            })
+        };
+        let wide = m.args.is_empty() || m.args.iter().any(|a| outside(&a.value));
+        if wide {
+            self.raise(
+                "MDL008",
+                Some(Severity::Error),
+                rec.file,
+                span,
+                format!(
+                    "`may {}` is wider than the `only (...)` of its flow: name only what the flow allows, or widen the flow's `only`",
+                    m.atom.written()
+                ),
+                anchor,
+            );
+        }
+    }
+
     /// The shortest spelling must not be the broadest grant (audit 16 F6): a grouping atom grants
     /// nothing by name and a network grant names a host. The open host `*` is written out and is
     /// undated (a dated grant is MDL013); it is priced `grant-high`, tier `dual` (l9-l12.md D6).
@@ -2130,15 +2218,6 @@ impl<'a> Checker<'a> {
             // `exempt ATOM at SEL` belongs to a template; `exempt RULE` to every other entity.
             let exempt_misplaced = key == "exempt"
                 && matches!(c.kind, ClauseKind::Excuse(_)) != (e.kind == EntityKind::Template);
-            if let Some(slice) = unbuilt_placement(e.kind, &c.kind) {
-                let what = format!(
-                    "`{}` on a {}",
-                    clause_written_key(&c.kind),
-                    e.kind.keyword()
-                );
-                self.not_built(rec.file, c.span, &what, slice, anchor);
-                continue;
-            }
             if exempt_misplaced || !allowed(e.kind, key) {
                 self.raise(
                     "MDL000",
@@ -2213,6 +2292,7 @@ impl<'a> Checker<'a> {
     )]
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
         match &c.kind {
@@ -2222,10 +2302,11 @@ impl<'a> Checker<'a> {
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
             }
-            ClauseKind::Only(v) => {
+            ClauseKind::Only(v, groups) => {
                 for s in v {
                     self.selector(rec, s, anchor);
                 }
+                self.only_slots(rec, groups, anchor);
             }
             // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
             ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {
@@ -2239,6 +2320,9 @@ impl<'a> Checker<'a> {
                 }
                 self.grant_args(rec, m, anchor);
                 self.grant_window(rec, m, anchor);
+                if e.kind == EntityKind::Flow {
+                    self.flow_grant_within_only(rec, m, c.span, anchor);
+                }
                 // frob:ticket 01M4GYBTXAPBEX9QYWYX5FKR67
                 if !m.has_reason() {
                     self.raise(

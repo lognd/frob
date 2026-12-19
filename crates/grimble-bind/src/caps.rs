@@ -3566,6 +3566,8 @@ fn forbidding(
                     until: None,
                     profiles: Vec::new(),
                     via_policy: None,
+                    via_flow: None,
+                    slots: Vec::new(),
                     file: f.file.clone(),
                     span: f.span,
                 };
@@ -5327,7 +5329,8 @@ const STATE_CHANGING: &[&str] = &[
 /// True when a use of `atom` may change state: a state-changing atom, an unrefined `db` use, or a stand-in for an
 /// effect nothing decides (`unbounded-effect/...`), which fails closed.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
-fn may_change_state(atom: &str) -> bool {
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+pub(crate) fn may_change_state(atom: &str) -> bool {
     let a = gob_ir::registry::canonical(atom).unwrap_or(atom);
     a == "db"
         || a.starts_with("unbounded-effect/")

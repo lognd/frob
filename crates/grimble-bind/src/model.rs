@@ -66,6 +66,12 @@ pub struct Grant {
     pub profiles: Vec<String>,
     /// The policy the grant came from when applied with `use NAME;`.
     pub via_policy: Option<String>,
+    /// The flow anchor the grant is written in (language-v2 L10); the grant then belongs to the flow's subject.
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    pub via_flow: Option<String>,
+    /// The named slots as written, `(name, value)`; empty for a positional grant.
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    pub slots: Vec<(String, String)>,
     /// The .grmb file the grant is written in.
     pub file: String,
     /// The clause span in that file.
@@ -593,6 +599,9 @@ pub struct Entity {
     pub only: Vec<Selector>,
     /// The text of each `surface` and `only` operand as written, in the order of `surface` then `only`.
     pub seam_text: SeamText,
+    /// A flow's `only (slot=V, ...)` groups as written: the part of a codeless object its grants may reach (language-v2 L10).
+    // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    pub only_slots: Vec<String>,
     /// A `critical;` clause is written (artifact, claim, flow, contract): evidence-strength.md 5.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub critical: bool,
@@ -796,6 +805,7 @@ fn selector_role(kind: &ClauseKind) -> Option<(Role, &grimble_model::ast::Sel)> 
 }
 
 /// The grant one `may` clause writes, or `None` when its `at` selector does not parse.
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -> Option<Grant> {
     let at = match m.at.as_ref().map(|s| s.parsed.as_ref()) {
         None => None,
@@ -828,6 +838,18 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
             }
         }),
         via_policy: None,
+        via_flow: None,
+        slots: m
+            .slots
+            .iter()
+            .map(|s| {
+                let v = match &s.value {
+                    grimble_model::args::SlotArg::Str(t) => t.clone(),
+                    grimble_model::args::SlotArg::Port(p) => p.to_string(),
+                };
+                (s.name.text.clone(), v)
+            })
+            .collect(),
         file: file.to_owned(),
         span,
     })
@@ -856,6 +878,7 @@ fn callback_of(cb: &grimble_model::ast::Callback, file: &str, span: Span) -> Opt
 #[allow(clippy::too_many_lines)] // one arm per clause kind
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -934,7 +957,12 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
                 tracing::debug!(entity = %ent.anchor, "surface selector did not parse; clause skipped");
             }
         },
-        ClauseKind::Only(v) => {
+        ClauseKind::Only(v, groups) => {
+            ent.only_slots.extend(
+                groups
+                    .iter()
+                    .map(|g| grimble_model::text::slot_group_text(g)),
+            );
             for s in v {
                 match &s.parsed {
                     Ok(sel) => {
@@ -967,6 +995,39 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             });
         }
         _ => {}
+    }
+}
+
+/// Copy the grants a flow writes onto its subject node, tagged with the flow (language-v2 L10).
+/// A flow's grant is its subject's grant for every capability rule; the flow keeps its own copy for
+/// FLOW011. Run after the flow approvals, so a flow judged as absent grants nothing.
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+impl Model {
+    /// Merge each flow's grants into the entity of its subject node (idempotent per call site: run once).
+    pub fn merge_flow_grants(&mut self) {
+        let mut moved: Vec<(String, Vec<Grant>)> = Vec::new();
+        for e in self.entities.values() {
+            if e.kind != EntityKind::Flow || e.grants.is_empty() {
+                continue;
+            }
+            let Some((Some(subject), _)) = &e.ends else {
+                continue;
+            };
+            let grants = e
+                .grants
+                .iter()
+                .map(|g| Grant {
+                    via_flow: Some(e.anchor.clone()),
+                    ..g.clone()
+                })
+                .collect();
+            moved.push((subject.clone(), grants));
+        }
+        for (node, grants) in moved {
+            if let Some(n) = self.entities.get_mut(&node) {
+                n.grants.extend(grants);
+            }
+        }
     }
 }
 
@@ -1031,6 +1092,7 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
 
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 #[allow(clippy::too_many_lines)] // one entity constructor with every field
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
@@ -1076,6 +1138,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 surface: Vec::new(),
                 only: Vec::new(),
                 seam_text: SeamText::default(),
+                only_slots: Vec::new(),
                 critical: false,
                 labels: Vec::new(),
             });

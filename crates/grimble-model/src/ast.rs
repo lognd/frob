@@ -512,8 +512,10 @@ pub enum ClauseKind {
     Owns(Sel),
     /// `surface SEL;`
     Surface(Sel),
-    /// `only SEL {, SEL};` on a flow: the units of the object node the subject may touch (language-v2 L5).
-    Only(Vec<Sel>),
+    /// `only PART {, PART};` on a flow: the selectors name the units of the object node the subject
+    /// may touch (language-v2 L5); each `(slot=V, ...)` group names the part of a codeless object a
+    /// flow grant may reach (language-v2 L10).
+    Only(Vec<Sel>, Vec<Vec<GrantSlot>>),
     /// `may ...;`
     May(May),
     /// `callback PARAM bound ATOM[, ATOM] | none at SEL;`: the effect bound of a callback parameter.
