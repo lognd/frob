@@ -42,8 +42,11 @@ impl<P: Product> Described for Check<P> {
         markdown: false,
         read_only: true,
         // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+        // frob:ticket 01MA5Z0YRDJNAP2G1JB2SMRCV7
+        // A passing gate leads on to `next`; a failing one is followed through its error, so
+        // the help trail is not a check/explain loop that never reaches `next` (DS8).
         crumbs: gob_cli::Crumbs {
-            next: Some("explain <rule>"),
+            next: Some("next"),
             topic: Some("first"),
             example: Some("check --base main"),
         },
