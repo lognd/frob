@@ -348,6 +348,51 @@ mod tests {
         }
     }
 
+    /// A directory (no git repository) whose `frob.toml` declares `[adoption] level = <level>`,
+    /// with `.github/workflows/ci.yml` holding `workflow` when given.
+    fn declaring(level: u8, workflow: Option<&str>) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(
+            dir.path().join("frob.toml"),
+            format!("[adoption]\nlevel = {level}\n"),
+        )
+        .expect("frob.toml");
+        if let Some(text) = workflow {
+            let wf = dir.path().join(".github/workflows");
+            std::fs::create_dir_all(&wf).expect("workflows dir");
+            std::fs::write(wf.join("ci.yml"), text).expect("ci.yml");
+        }
+        dir
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/frob-check/src/ladder.rs::regressions
+    #[test]
+    fn a_declared_level_one_without_the_check_step_is_a_regression() {
+        let dir = declaring(1, Some("run: cargo test\n"));
+        let found = regressions(dir.path(), Some("main"));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("ci.runs_check"), "{found:?}");
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/frob-check/src/ladder.rs::regressions
+    #[test]
+    fn a_declared_level_one_with_the_check_step_holds() {
+        let dir = declaring(1, Some("run: frob check\n"));
+        assert!(regressions(dir.path(), Some("main")).is_empty());
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/frob-check/src/ladder.rs::regressions
+    #[test]
+    fn a_repository_level_this_frob_cannot_evaluate_is_refused() {
+        let dir = declaring(MAX_LEVEL + 1, None);
+        let found = regressions(dir.path(), None);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("does not evaluate"), "{found:?}");
+    }
+
     // frob:tests crates/frob-check/src/ladder.rs::level_in
     #[test]
     fn the_level_is_read_from_the_adoption_table() {

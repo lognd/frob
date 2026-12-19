@@ -6,8 +6,9 @@ use std::path::Path;
 use std::process::Command;
 
 use gob_dev::Kind;
-use gob_dev::changes::{ChangesError, diff_paths};
+use gob_dev::changes::{ChangesError, diff_paths, paths_since_fork};
 use gob_dev::ci::RemoteOs;
+use gob_dev::ci_fast::{Scope, scope_since};
 #[cfg(unix)]
 use gob_dev::genrun::delegate_to_docgen;
 use gob_dev::genrun::generate_files;
@@ -46,6 +47,112 @@ fn diff_paths_reports_an_unknown_base() {
     let dir = tempfile::tempdir().unwrap();
     let err = diff_paths(dir.path(), "no-such-base").unwrap_err();
     assert!(matches!(err, ChangesError::Diff { ref base, .. } if base == "no-such-base"));
+}
+
+/// Write `text` to `rel` under `dir`, creating parent directories.
+fn put(dir: &Path, rel: &str, text: &str) {
+    let path = dir.join(rel);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// Stage everything in `dir` and commit it as `message`.
+fn commit(dir: &Path, message: &str) {
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "--quiet", "-m", message]);
+}
+
+/// A repository whose `HEAD` forked from branch `base`: the fork commit holds `a.txt` and two
+/// workspace crates (`b` depends on `a`); `base` then gained `c.txt`. `HEAD` itself is the fork.
+fn forked_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    git(root, &["init", "--quiet"]);
+    put(root, "a.txt", "1\n");
+    put(root, "crates/a/Cargo.toml", "[package]\nname = \"a\"\n");
+    put(
+        root,
+        "crates/b/Cargo.toml",
+        "[package]\nname = \"b\"\n[dependencies]\na = { path = \"../a\" }\n",
+    );
+    commit(root, "fork");
+    git(root, &["checkout", "--quiet", "-b", "base"]);
+    put(root, "c.txt", "3\n");
+    commit(root, "landed on base after the fork");
+    git(root, &["checkout", "--quiet", "-"]);
+    dir
+}
+
+/// [`forked_repo`] with one commit on `HEAD` adding `b.txt` and an uncommitted edit of `a.txt`.
+fn forked_repo_with_work() -> tempfile::TempDir {
+    let dir = forked_repo();
+    put(dir.path(), "b.txt", "2\n");
+    commit(dir.path(), "work");
+    put(dir.path(), "a.txt", "edited\n");
+    dir
+}
+
+/// [`forked_repo`] with an uncommitted source edit in crate `a`.
+fn forked_repo_editing_crate_a() -> tempfile::TempDir {
+    let dir = forked_repo();
+    put(
+        dir.path(),
+        "crates/a/Cargo.toml",
+        "[package]\nname = \"a\"\nversion = \"0.1.0\"\n",
+    );
+    dir
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-dev/src/changes.rs::paths_since_fork
+#[test]
+fn paths_since_fork_lists_work_and_edits_but_not_what_landed_on_the_base() {
+    let dir = forked_repo_with_work();
+    assert_eq!(
+        paths_since_fork(dir.path(), "base").unwrap(),
+        ["a.txt", "b.txt"]
+    );
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-dev/src/changes.rs::paths_since_fork
+#[test]
+fn paths_since_fork_reports_an_unknown_base() {
+    let dir = forked_repo();
+    let err = paths_since_fork(dir.path(), "no-such-base").unwrap_err();
+    assert!(matches!(err, ChangesError::Diff { ref base, .. } if base == "no-such-base"));
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-dev/src/ci_fast.rs::scope_since
+#[test]
+fn scope_since_names_the_changed_crate_and_its_reverse_dependencies() {
+    let dir = forked_repo_editing_crate_a();
+    let (scope, files) = scope_since(dir.path(), "base").unwrap();
+    assert_eq!(
+        (scope, files),
+        (Scope::Packages(vec!["a".to_owned(), "b".to_owned()]), 1)
+    );
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-dev/src/ci_fast.rs::scope_since
+#[test]
+fn scope_since_is_the_workspace_when_a_lockfile_changed() {
+    let dir = forked_repo();
+    put(dir.path(), "Cargo.lock", "# edited\n");
+    commit(dir.path(), "lock");
+    let (scope, _) = scope_since(dir.path(), "base").unwrap();
+    assert_eq!(scope, Scope::Workspace);
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-dev/src/ci_fast.rs::scope_since
+#[test]
+fn scope_since_reports_an_unknown_base() {
+    let dir = forked_repo();
+    let err = scope_since(dir.path(), "no-such-base").unwrap_err();
+    assert!(err.to_string().contains("no-such-base"), "{err}");
 }
 
 // frob:tests crates/gob-dev/src/wheel.rs::HostOs.current
