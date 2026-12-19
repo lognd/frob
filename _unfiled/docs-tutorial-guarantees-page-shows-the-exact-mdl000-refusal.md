@@ -2,12 +2,13 @@
 id = "01MA5D3BK2HREVE04VMPA52SPF"
 title = "docs(tutorial): guarantees page shows the exact MDL000 refusal output"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-18T20:22:07Z"
-updated = "2026-12-19T00:38:32Z"
+updated = "2026-12-19T00:38:49Z"
 labels = ["standalone"]
 
 [[acceptance]]
