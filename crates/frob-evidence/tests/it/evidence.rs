@@ -1472,3 +1472,36 @@ fn a_git_short_flag_that_runs_code_and_a_write_subcommand_are_refused_before_the
     }
     assert!(!dir.path().join("pwned.txt").exists());
 }
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-evidence/src/guard.rs::command_evidence
+// frob:tests crates/frob-evidence/src/guard.rs::test_command
+#[test]
+fn the_command_evidence_line_offers_every_criterion_only_when_asked() {
+    use frob_evidence::guard::{command_evidence, test_command};
+    assert_eq!(
+        command_evidence("~A", true).render(),
+        "frob ticket evidence add ~A --provider command --ref <test-command> --accepts-all"
+    );
+    assert_eq!(
+        command_evidence("~A", false).render(),
+        "frob ticket evidence add ~A --provider command --ref <test-command>"
+    );
+    assert_eq!(test_command().render(), "frob test --base <ref>");
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-evidence/src/guard.rs::missing_next_command
+#[test]
+fn a_ticket_never_started_is_sent_to_work_and_a_started_one_to_test() {
+    use frob_evidence::guard::missing_next_command;
+    use frob_ledger::model::Category;
+    assert_eq!(
+        missing_next_command("~A", Category::Todo).render(),
+        "frob work ~A"
+    );
+    assert_eq!(
+        missing_next_command("~A", Category::InProgress).render(),
+        "frob test --base <ref>"
+    );
+}

@@ -1,7 +1,8 @@
 //! The close guard: code-changing tickets need measured evidence (tickets.md section 3 and 6).
 
 use frob_ledger::guards::{CloseContext, CloseGuard, GuardFailure};
-use frob_ledger::model::TicketType;
+use frob_ledger::model::{Category, TicketType};
+use gob_diagnostics::RemedyCommand;
 use frob_ledger::{Ledger, TicketId};
 
 use crate::error::Result as EvResult;
@@ -115,14 +116,80 @@ fn latest_failure(records: &[EvidenceRecord]) -> Option<String> {
 }
 
 // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
 /// The refusal text when no record counts because the latest one failed (the code stays `E-EVIDENCE-MISSING`).
 fn failed_latest_message(handle: &str, ty: TicketType, failure: &str) -> String {
     format!(
-        "closing {handle} ({ty}) has no passing evidence: the latest evidence record failed ({failure}), \
-         so there is no measured passing record to count; fix the cause and re-run `frob test --base <ref>`, \
-         or record a passing run with `frob ticket evidence add {handle} --provider nextest --ref <filter>`"
+        "run `{}` again once the cause is fixed: closing {handle} ({ty}) has no passing evidence, because the latest \
+         evidence record failed ({failure}); or record a passing run with `{}`",
+        test_command().render(),
+        command_evidence(handle, true).render()
     )
 }
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The refusal text when the ticket has no evidence at all: `frob test` first, and the line it prints when it selects nothing.
+fn no_record_message(handle: &str, ty: TicketType) -> String {
+    format!(
+        "run `{}`: closing {handle} ({ty}) needs at least one measured evidence record; when it selects no tests, \
+         record the check you ran with `{}`",
+        test_command().render(),
+        command_evidence(handle, true).render()
+    )
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The refusal text for a ticket that was never started: `frob work` first, since `frob test` records against a lease.
+fn never_started_message(handle: &str, ty: TicketType) -> String {
+    format!(
+        "run `frob work {handle}` first: closing {handle} ({ty}) needs a measured evidence record, and `frob test` \
+         records it against a lease, but this ticket was never started"
+    )
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// `frob test --base <ref>`: measure the change against its base and record the run.
+pub fn test_command() -> RemedyCommand {
+    RemedyCommand::new("frob", "test").flag("base", "<ref>")
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// `frob ticket evidence add <handle> --provider command --ref <test-command>`: the way to record a check `frob test`
+/// cannot select, offered for every criterion when `accepts_all` (a ticket without criteria refuses `--accepts-all`).
+pub fn command_evidence(handle: &str, accepts_all: bool) -> RemedyCommand {
+    let add = RemedyCommand::new("frob", "ticket evidence add")
+        .arg(handle)
+        .flag("provider", "command")
+        .flag("ref", "<test-command>");
+    if accepts_all {
+        add.switch("accepts-all")
+    } else {
+        add
+    }
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The command an `E-EVIDENCE-MISSING` refusal leads with for `handle` in `category`: `frob work` for a ticket
+/// never started, else `frob test --base <ref>`.
+pub fn missing_next_command(handle: &str, category: Category) -> RemedyCommand {
+    if category == Category::Todo {
+        RemedyCommand::new("frob", "work").arg(handle)
+    } else {
+        test_command()
+    }
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The registry entry of [`CODE_MISSING`]: `frob explain E-EVIDENCE-MISSING` prints it.
+pub const EVIDENCE_MISSING: gob_cli::ErrorDoc = gob_cli::ErrorDoc {
+    code: CODE_MISSING,
+    product: Some("frob"),
+    summary: "A code-changing ticket has no measured passing evidence; the refusal leads with `frob work` for a ticket never started, else `frob test`, and when `frob test` selects nothing it prints the `frob ticket evidence add --provider command` line to run.",
+    next: "test --base <ref>",
+    topic: "tickets",
+};
+
+gob_cli::error_docs!(EVIDENCE_MISSING);
 
 /// Requires at least one measured, non-failing evidence record to close a code-changing ticket.
 #[derive(Debug, Clone, Default)]
@@ -209,32 +276,19 @@ impl CloseGuard for EvidenceGuard {
             return Ok(());
         }
         // frob:ticket 01M9NNFE9K43CG4Z0897X3NJY1
-        if cx.ticket.front.category == frob_ledger::model::Category::Todo {
-            return Err(GuardFailure {
-                code: CODE_MISSING.to_owned(),
-                message: format!(
-                    "closing {} ({ty}) needs a measured evidence record, and `frob test` records it against a lease; \
-                     this ticket was never started, so run `frob work {}` first",
-                    cx.handle, cx.handle
-                ),
-                remedy: Some(format!("frob work {}", cx.handle)),
-            });
-        }
-        if let Some(failed) = &self.latest_failed {
-            return Err(GuardFailure {
-                code: CODE_MISSING.to_owned(),
-                message: failed_latest_message(cx.handle, ty, failed),
-                remedy: Some("frob test --base <ref>".to_owned()),
-            });
-        }
+        // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+        let category = cx.ticket.front.category;
+        let message = if category == Category::Todo {
+            never_started_message(cx.handle, ty)
+        } else if let Some(failed) = &self.latest_failed {
+            failed_latest_message(cx.handle, ty, failed)
+        } else {
+            no_record_message(cx.handle, ty)
+        };
         Err(GuardFailure {
             code: CODE_MISSING.to_owned(),
-            message: format!(
-                "closing {} ({ty}) needs at least one measured evidence record; \
-                 run `frob test --base <ref>` or `frob ticket evidence add {} --provider nextest --ref <filter>`",
-                cx.handle, cx.handle
-            ),
-            remedy: Some("frob test --base <ref>".to_owned()),
+            message,
+            remedy: Some(missing_next_command(cx.handle, category).render()),
         })
     }
 }
