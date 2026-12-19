@@ -630,7 +630,7 @@ fn identity_with(
 }
 
 #[cfg(test)]
-mod default_branch_tests {
+mod tests {
     use super::pick_default_branch;
 
     // frob:ticket 01MA65AXQJB58TAX5DZKXSV8M6
