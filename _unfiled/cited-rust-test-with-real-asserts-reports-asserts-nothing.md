@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T16:21:52Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:41:49Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "a cited Rust test with real asserts no longer reports asserts-nothing / PLAN005, or the cause is documented"
-bound = false
+bound = true
 +++
 
 Standalone: possible grimble defect found by the connect tutorial builder
