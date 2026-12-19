@@ -52,6 +52,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "MDL003",
     "SYS013",
     "SYS014",
+    "FLOW012",
     "FLOW018",
     "FLOW006",
     "FLOW007",
@@ -212,16 +213,16 @@ pub struct Explain {
     name: Option<String>,
 }
 
-/// `explain` arguments: a rule id, or `layers`, `links`, or `flow NAME`.
+/// `explain` arguments: a rule id, or `layers`, `links`, `flow NAME`, or `outage NODE`.
 #[derive(Debug, Clone, gob_cli::clap::Args)]
 #[command(about = None, long_about = None)]
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "The rule id to explain, for example TODO001; or `links`, `layers`, `flow NAME`"
+        help = "The rule id to explain, for example TODO001; or `links`, `layers`, `flow NAME`, `outage NODE`"
     )]
     rule: String,
-    #[arg(value_name = "NAME", help = "The flow to explain, after `flow`")]
+    #[arg(value_name = "NAME", help = "The flow or node to explain, after `flow` or `outage`")]
     name: Option<String>,
 }
 
@@ -254,6 +255,32 @@ impl Command for Explain {
         // `explain layers` and `explain flow NAME` are views of the declared flows (flows-v2.md 7).
         // frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
         let word = self.rule.trim().to_ascii_lowercase();
+        // `explain outage NODE`: what each scenario does when NODE is out (language-v2 L12).
+        // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+        if word == "outage" {
+            let name = self.name.as_deref().ok_or_else(|| {
+                CliError::Usage("`explain outage` needs a node: `explain outage NODE`".to_owned())
+            })?;
+            let root = crate::workspace::locate_root(&ctx.cwd);
+            let b = grimble_check::bind_repo(&root).map_err(crate::workspace::check_error)?;
+            let tail = format!("/{name}");
+            let rows: Vec<String> = b
+                .outage
+                .iter()
+                .filter(|r| r.unit == format!("node/{name}") || r.unit.ends_with(&tail))
+                .map(|r| format!("{}  {}  {}", r.scenario, r.status, r.text))
+                .collect();
+            let rows = if rows.is_empty() {
+                vec![format!("no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal")]
+            } else {
+                rows
+            };
+            let data = ExplainData {
+                id: word,
+                page: rows.join("\n"),
+            };
+            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+        }
         if word == "layers" || word == "flow" {
             let files = grimble_check::read_repo_models(&crate::workspace::locate_root(&ctx.cwd))
                 .map_err(crate::workspace::check_error)?;

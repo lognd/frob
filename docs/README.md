@@ -145,6 +145,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/grmb-spec.md](design/grimble/grmb-spec.md) | The .grmb language specification | draft | grimble |
 | [design/grimble/independent-approval.md](design/grimble/independent-approval.md) | Independent approval: nobody approves their own change | draft | grimble |
 | [design/grimble/keyword-renames.md](design/grimble/keyword-renames.md) | Keyword renames before v1 | current | grimble |
+| [design/grimble/l9-l12.md](design/grimble/l9-l12.md) | Build brief for slices L9 and L12 (approval and dated debt; outage) | invalid | grimble |
 | [design/grimble/language-audit.md](design/grimble/language-audit.md) | Language audit: every word of `.grmb`, and what `boundary ... via` should mean | draft | grimble |
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
@@ -243,7 +244,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (418 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (419 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

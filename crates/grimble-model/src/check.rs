@@ -2693,6 +2693,35 @@ impl<'a> Checker<'a> {
                 );
                 self.claim_verdict(rec, a.span, &v, anchor);
             }
+            // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+            ClaimWhat::Survives { units, subject, .. } => {
+                for u in units {
+                    let hit = self.resolve_kind(
+                        (rec.file, &rec.ctx),
+                        u,
+                        &[EntityKind::Node],
+                        "MDL006",
+                        anchor,
+                    );
+                    if let Some(n) = hit
+                        && !crate::claim::is_outage_unit(&self.idx, n)
+                    {
+                        self.raise(
+                            "MDL009",
+                            None,
+                            rec.file,
+                            u.span,
+                            format!(
+                                "`{}` is not an outage unit (not-an-outage-unit): it is no flow's object and its kind is not store, queue, cache, external or service, so it cannot be out alone",
+                                u.written()
+                            ),
+                            anchor,
+                        );
+                    }
+                }
+                self.facts.deferred.push((anchor.to_owned(), "CLAIM001"));
+                self.claim_verdict(rec, subject.span, &Verdict::Satisfied, anchor);
+            }
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) | ClaimWhat::Depends(a, b) => {
                 for r in [a, b] {
                     self.resolve_kind(

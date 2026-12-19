@@ -209,6 +209,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
         ClauseKind::What(ClaimWhat::Depends(..) | ClaimWhat::DependsVia(..)) => "depends",
+        ClauseKind::What(ClaimWhat::Survives { .. }) => "survives",
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
@@ -457,6 +458,20 @@ pub fn clause_text(k: &ClauseKind) -> String {
             a.written(),
             b.written(),
             via.iter()
+                .map(crate::ast::RefPath::written)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        ClauseKind::What(ClaimWhat::Survives {
+            subject,
+            all_but,
+            units,
+        }) => format!(
+            "{} survives {}{}",
+            subject.written(),
+            if *all_but { "all but " } else { "" },
+            units
+                .iter()
                 .map(crate::ast::RefPath::written)
                 .collect::<Vec<_>>()
                 .join(", ")

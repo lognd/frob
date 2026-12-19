@@ -985,6 +985,18 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
                 reference(&b.written(), b.span),
             ],
         ),
+        ClaimWhat::Survives {
+            subject,
+            all_but,
+            units,
+        } => apply(
+            if *all_but { "survives_all_but" } else { "survives" },
+            sp,
+            std::iter::once(subject)
+                .chain(units)
+                .map(|r| reference(&r.written(), r.span))
+                .collect(),
+        ),
         ClaimWhat::DependsVia(a, b, via) => apply(
             "depends_via",
             sp,

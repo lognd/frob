@@ -50,6 +50,9 @@ pub(crate) struct CrossingTable {
 /// One import or call edge between two different nodes, kept for SYS014 and FLOW008 (language-v2 L5).
 #[derive(Debug)]
 pub(crate) struct SeamEdge {
+    /// The referring unit.
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    pub from: String,
     /// The owner of the referring unit.
     pub from_owner: String,
     /// The owner of the target unit.
@@ -136,6 +139,7 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
                 let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
                 let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
                 t.edges.push(SeamEdge {
+                    from: edge.from.to_string(),
                     from_owner: a.clone(),
                     to_owner: b.clone(),
                     to: to.clone(),

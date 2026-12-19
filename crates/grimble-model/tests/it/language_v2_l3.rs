@@ -41,8 +41,6 @@ fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),
         ("may fs.write via \"src/a.rs::f\";", "L10"),
-        ("g survives all but b;", "L12"),
-        ("g survives b, a;", "L12"),
     ];
     for (body, slice) in cases {
         let src = node(body);
@@ -185,7 +183,7 @@ fn survives_outside_a_node_or_variant_is_a_not_built_refusal() {
         let parsed = parse_file("design/model.grmb", src.as_bytes());
         let msg = format!("{:?}", parsed.diags);
         assert!(
-            parsed.is_damaged() && msg.contains("not-built") && !msg.contains("expected an item"),
+            parsed.is_damaged() && msg.contains("misplaced") && !msg.contains("expected an item"),
             "{msg}"
         );
     }

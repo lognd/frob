@@ -84,6 +84,36 @@ pub struct PlanWaypoint {
     pub clauses: Vec<PlanClause>,
     /// The whole waypoint span.
     pub span: Span,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// The code selector the waypoint is realized by.
+    pub sel: Sel,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// The outcome-map entries as `(source, step variant)`, in written order.
+    pub maps: Vec<(String, String)>,
+}
+
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+/// What the path of one failing variant of a step reaches (design-guarantees.md 6.2 item 3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ArmEnd {
+    /// The arm ends `end ok`: the scenario survives this variant.
+    Ok,
+    /// The arm ends `end err` or propagates: the text names where.
+    Fail(String),
+    /// The arm ends in `sorry` or an open chain: not known.
+    Unknown(String),
+}
+
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+/// One use of a step in a scenario chain and the arms written on it: patterns as written
+/// (`variant`, `step.variant`, `_`), the first match winning; an unmatched variant is taken by the
+/// scenario's `handle` arms, else it propagates.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepUse {
+    /// The step anchor.
+    pub step: String,
+    /// `(pattern, end)` of the arms written on this use.
+    pub arms: Vec<(String, ArmEnd)>,
 }
 
 /// One edge of the planning graph.
@@ -178,6 +208,18 @@ pub struct PlanNode {
     pub arms: Vec<String>,
     /// Scenario: scenarios included.
     pub includes: Vec<String>,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// Scenario: every step use of its chains with the arms its variants take (outage analysis).
+    pub step_uses: Vec<StepUse>,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// Scenario: the `handle` arms as `(pattern, end)`.
+    pub handle_arms: Vec<(String, ArmEnd)>,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// System, scenario: the `on_fault` policy as written.
+    pub on_fault: Option<String>,
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// Step: the outcome set is written open.
+    pub open_outcomes: bool,
     /// Scenario: anchor of the first main-chain element (a step or an included scenario).
     pub first: Option<String>,
     /// Impl: the step anchor.
@@ -364,6 +406,12 @@ fn plan_waypoint(anchor: String, w: &crate::plan::Waypoint) -> PlanWaypoint {
         clauses,
         span: w.span,
         anchor,
+        sel: w.real.sel.clone(),
+        maps: w
+            .maps
+            .iter()
+            .flat_map(|m| m.sources.iter().map(|s| (s.value.clone(), m.target.text.clone())))
+            .collect(),
     }
 }
 
@@ -374,6 +422,11 @@ impl PlanNode {
         self.critical = clauses
             .iter()
             .any(|c| matches!(c.kind, PClauseKind::Critical));
+        // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+        self.on_fault = clauses.iter().find_map(|c| match &c.kind {
+            PClauseKind::Ambient(a) => Some(crate::fmt::policy_text(&a.policy)),
+            _ => None,
+        });
         let (out, planned) = plan_clauses(&self.anchor, clauses);
         self.planned_rows = planned;
         self.clauses = out;
@@ -509,6 +562,38 @@ impl Walk<'_> {
         }
     }
 
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// Records every step use of `c` and of the chains nested in its arms and `retry` else, with
+    /// the arms written on it. Only a matched element carries arms.
+    fn step_uses(&self, c: &Chain, out: &mut Vec<StepUse>) {
+        let mut push = |e: &Elem, arms: Vec<(String, ArmEnd)>| {
+            if let Elem::Step(p) = e
+                && let Some(step) = lookup(&self.t.steps, &self.ctx, p)
+            {
+                out.push(StepUse { step, arms });
+            }
+        };
+        for (e, _) in &c.links {
+            push(e, Vec::new());
+        }
+        match &c.tail {
+            Tail::Match { elem, arms } => {
+                push(
+                    elem,
+                    arms.iter()
+                        .map(|a| (a.pattern.written(), chain_end(&a.chain)))
+                        .collect(),
+                );
+                for a in arms {
+                    self.step_uses(&a.chain, out);
+                }
+            }
+            Tail::Open(e) => push(e, Vec::new()),
+            Tail::Retry { otherwise: Some(o), .. } => self.step_uses(o, out),
+            _ => {}
+        }
+    }
+
     fn chain(&mut self, c: &Chain, mut prev: Option<String>) {
         for (e, _) in &c.links {
             self.elem(e, &mut prev);
@@ -535,6 +620,33 @@ impl Walk<'_> {
             Tail::Sorry(_) => self.sorry = true,
             Tail::EndOk(_) | Tail::EndErr(_) => {}
         }
+    }
+}
+
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+/// Where the chain `c` ends once followed from the failing step: `end ok` survives; `end err` fails;
+/// a `retry` fails again, so its `else` is taken (none: it propagates); a nested `match` follows its
+/// `ok` or `_` arm, since only the step under analysis is out.
+fn chain_end(c: &Chain) -> ArmEnd {
+    match &c.tail {
+        Tail::EndOk(_) => ArmEnd::Ok,
+        Tail::EndErr(v) => ArmEnd::Fail(format!("end err({})", v.text)),
+        Tail::Sorry(_) => ArmEnd::Unknown("the path ends in `sorry`".to_owned()),
+        Tail::Open(_) => ArmEnd::Unknown("the chain has no terminal".to_owned()),
+        Tail::Retry { otherwise, .. } => otherwise.as_ref().map_or_else(
+            || ArmEnd::Fail("retry with no `else` propagates".to_owned()),
+            |c| chain_end(c),
+        ),
+        Tail::Match { arms, .. } => arms
+            .iter()
+            .find(|a| {
+                let p = a.pattern.written();
+                p == "_" || p == "ok" || p.ends_with(".ok")
+            })
+            .map_or_else(
+                || ArmEnd::Unknown("the nested match has no `ok` arm".to_owned()),
+                |a| chain_end(&a.chain),
+            ),
     }
 }
 
@@ -679,6 +791,19 @@ impl Build<'_, '_> {
         n.whole_sorry = s.members.iter().any(
             |m| matches!(m, ScMember::Chain(_, c) if c.links.is_empty() && matches!(c.tail, Tail::Sorry(_))),
         );
+        // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+        for m in &s.members {
+            match m {
+                ScMember::Chain(_, c) => w.step_uses(c, &mut n.step_uses),
+                ScMember::Handle(h) => {
+                    for arm in &h.arms {
+                        n.handle_arms.push((arm.pattern.written(), chain_end(&arm.chain)));
+                        w.step_uses(&arm.chain, &mut n.step_uses);
+                    }
+                }
+                ScMember::Clause(_) => {}
+            }
+        }
         n.chain_sorry = w.sorry;
         n.unknown_include = w.unknown_include;
         n.uses = w.uses;
@@ -875,6 +1000,7 @@ impl Build<'_, '_> {
                     None => vec![("ok".to_owned(), None)],
                 };
                 n.idempotent = s.idempotent;
+                n.open_outcomes = s.open;
                 n.set_clauses(&s.clauses);
                 self.nodes.push(n);
             }

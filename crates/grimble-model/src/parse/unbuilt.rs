@@ -159,8 +159,18 @@ impl Parser<'_> {
     pub(super) fn relation_clause(
         &mut self,
         word: &str,
-        from: usize,
     ) -> PResult<Option<ClauseKind>> {
+        // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+        // a goal path (`s.customer.buy survives ...`) has dots between the name and the verb
+        let mut n = 1;
+        while matches!(self.peek_n(n).tok, Tok::P(Punct::Dot))
+            && matches!(self.peek_n(n + 1).tok, Tok::Ident(_))
+        {
+            n += 2;
+        }
+        if n > 1 && matches!(&self.peek_n(n).tok, Tok::Ident(w) if w == "survives") {
+            return self.survives_clause();
+        }
         let Tok::Ident(second) = self.peek_n(1).tok.clone() else {
             return Ok(None);
         };
@@ -192,18 +202,37 @@ impl Parser<'_> {
                 }
                 Ok(Some(ClauseKind::What(ClaimWhat::DependsVia(a, b, via))))
             }
-            "survives" => {
-                self.ref_path("a goal name")?;
-                self.expect_kw("survives")?;
-                if self.at_kw("all") && matches!(&self.peek_n(1).tok, Tok::Ident(b) if b == "but") {
-                    self.bump();
-                    self.bump();
-                }
-                self.ref_list("an outage unit")?;
-                Ok(Some(self.unbuilt(from, "survives", "L12")))
-            }
+            "survives" => self.survives_clause(),
             _ => Ok(None),
         }
+    }
+
+    /// `GOAL survives UNIT, ...;` and `GOAL survives all but UNIT, ...;`, cursor on the goal path.
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    fn survives_clause(&mut self) -> PResult<Option<ClauseKind>> {
+        let subject = self.ref_path("a goal name")?;
+        self.expect_kw("survives")?;
+        let all_but = self.at_kw("all")
+            && matches!(&self.peek_n(1).tok, Tok::Ident(b) if b == "but");
+        if all_but {
+            self.bump();
+            self.bump();
+            if self.at_p(Punct::Semi) {
+                return fail(
+                    self.peek().span,
+                    "`survives all but` needs a list; write `GOAL survives NODE;` to name what survives",
+                );
+            }
+        }
+        let mut units = vec![self.ref_path("an outage unit")?];
+        while self.eat_p(Punct::Comma) {
+            units.push(self.ref_path("an outage unit")?);
+        }
+        Ok(Some(ClauseKind::What(ClaimWhat::Survives {
+            subject,
+            all_but,
+            units,
+        })))
     }
 
     /// True on a `survives` sentence written where no node body or goal variant holds it: either
@@ -232,7 +261,7 @@ impl Parser<'_> {
     pub(super) fn misplaced_survives<T>(&self) -> PResult<T> {
         fail(
             self.peek().span,
-            "`survives` is not built here: the `G survives UNIT, ...;` sentence goes inside a node body (slice L12 reads it) and `survives UNIT, ...;` inside a goal variant, `NAME { survives f.a; }` (language-v2.md 8) [not-built]",
+            "`survives` is misplaced: write the claim `GOAL survives UNIT, ...;` (or `GOAL survives all but UNIT, ...;`) inside a `claim NAME { ... }`, and `survives UNIT, ...;` inside a goal variant, `NAME { survives f.a; }` (design-guarantees.md 6.1)",
         )
     }
 

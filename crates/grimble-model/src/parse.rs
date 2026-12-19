@@ -1459,7 +1459,7 @@ impl Parser<'_> {
             }));
         }
         let from = self.pos;
-        if let Some(kind) = self.relation_clause(word, from)? {
+        if let Some(kind) = self.relation_clause(word)? {
             return Ok(kind);
         }
         if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows") {

@@ -61,6 +61,7 @@ pub fn format_file(file: &ParsedFile) -> Result<String, FmtError> {
 
 mod order;
 mod plan;
+pub(crate) use plan::policy_text;
 
 struct Printer<'a> {
     f: &'a ParsedFile,

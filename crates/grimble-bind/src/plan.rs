@@ -1808,6 +1808,56 @@ fn lift_outcome_maps(model: &Model, facts: &BTreeMap<String, ErrorFacts>, out: &
     }
 }
 
+/// What the error facts of one waypoint say, for the outage claims (language-v2 L12, step 0).
+///
+/// The crossing targets of the waypoint are not here: they come from the symbol graph, read by `outage`.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+#[derive(Clone, Debug)]
+pub struct WaypointErrors {
+    /// `impl/.../wp[NAME]`.
+    pub anchor: String,
+    /// The anchor of the step the impl realizes.
+    pub step: Option<String>,
+    /// The raw facts of the waypoint.
+    pub facts: ErrorFacts,
+    /// The members of the error set when it is decided: Exact, closed and conditional on no claim.
+    /// `None` is undecided: Bounds, Unknown, open, or only Conditional (an author-asserted outcome map
+    /// counts as decided only under a live approval, and no approval hook exists yet, so it fails closed).
+    pub decided: Option<BTreeSet<String>>,
+    /// The outcome-map claims the answer is conditional on.
+    pub assumed: Vec<String>,
+    /// The written outcome map: error member to step variant.
+    pub mapped: BTreeMap<String, String>,
+}
+
+/// The error facts of every waypoint that has some, with its outcome map and what is decided.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+pub fn waypoint_errors(model: &Model, facts: &BTreeMap<String, ErrorFacts>) -> Vec<WaypointErrors> {
+    let mut out = Vec::new();
+    for p in &model.plan {
+        for w in &p.node.waypoints {
+            let Some(f) = facts.get(&w.anchor) else {
+                continue;
+            };
+            let decided = match &f.errors {
+                gob_ir::Answer::Exact(s) if !s.open && f.assumed.is_empty() => {
+                    Some(s.members.clone())
+                }
+                _ => None,
+            };
+            out.push(WaypointErrors {
+                anchor: w.anchor.clone(),
+                step: p.node.impl_step.clone(),
+                facts: f.clone(),
+                decided,
+                assumed: f.assumed.clone(),
+                mapped: w.maps.iter().cloned().collect(),
+            });
+        }
+    }
+    out
+}
+
 /// Count the outcome-map entries (PLAN006) of `n`'s waypoints.
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn count_map_entries(n: &PlanNode, out: &mut PlanFindings) {

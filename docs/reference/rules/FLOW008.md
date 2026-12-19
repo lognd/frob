@@ -26,6 +26,8 @@ A flow names more of its object than the code touches.
 
 Fires once per operand of a flow's `only` clause that no Must crossing edge from `A` to `B` targets, and prints the tight form. A node's own `surface` is exempt: an offered API nobody uses yet is legal. Unresolved when an edge of `A` cannot be placed and could be the use.
 
+Reason `outage`: an entry of a `GOAL survives all but UNIT, ...;` claim that no scenario of the goal needs is a stale entry, and fires with the entry named; it is Unresolved when a possible edge could need the unit.
+
 Also fires for a count budget above what is measured: `bound units_used F <= N;` (distinct units of the object the flow's crossing targets), `bound fan_out NODE <= N;`, `bound fan_in NODE <= N;`, `bound writers NODE <= N;` (flows whose subject moves data to the node). The finding prints the tight form. A budget over the measure is the same slack as an unused `only` operand: it lets the next edit grow unreviewed. A measure above the bound is CLAIM001; an edge that cannot be placed leaves the budget CLAIM003, never slack.
 
 ## Why it matters
@@ -140,7 +142,7 @@ claim k {
 
 ## Examples
 
-### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 24) (fire)
+### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 26) (fire)
 
 Config: `seamab`
 
@@ -165,7 +167,7 @@ flow f : a writes b {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 47) (clean)
+### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 49) (clean)
 
 Config: `seamab`
 
@@ -190,7 +192,7 @@ flow f : a writes b {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Fires case 3 #3 (line 70) (fire)
+### FLOW008 flow-slack / Examples / Fires case 3 #3 (line 72) (fire)
 
 Config: `seamab`
 
@@ -219,7 +221,7 @@ claim k {
 }
 ```
 
-### FLOW008 flow-slack / Examples / Clean case 4 #4 (line 97) (clean)
+### FLOW008 flow-slack / Examples / Clean case 4 #4 (line 99) (clean)
 
 Config: `seamab`
 

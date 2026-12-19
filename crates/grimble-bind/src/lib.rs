@@ -49,6 +49,7 @@ pub(crate) mod judge; // slice-6 seam: unwired, see its module doc
 pub mod live;
 pub mod model;
 pub mod noflow;
+pub mod outage;
 pub mod outcome;
 pub mod owner;
 pub mod plan;
@@ -152,6 +153,9 @@ pub struct Binding {
     never_certs: Vec<(String, grimble_model::proof::Certificate)>,
     /// The automatic `static` item of each `noflow` claim, by claim anchor (evidence-strength.md 4).
     pub noflow_items: BTreeMap<String, noflow::NoflowItem>,
+    /// Every scenario against every unit it crosses into, for `explain outage`; empty unless the model
+    /// has a `survives` claim or a `critical;` goal (language-v2 L12).
+    pub outage: Vec<outage::OutageRow>,
 }
 
 impl Binding {
@@ -201,8 +205,10 @@ fn inapplicable_verdicts(
         ("SYS014", seam::sys014_inapplicable(model, graph)),
         (
             "FLOW008",
-            seam::seam_inapplicable(model).filter(|_| !budget::has_claims(model)),
+            seam::seam_inapplicable(model)
+                .filter(|_| !budget::has_claims(model) && !outage::has_claims(model)),
         ),
+        ("FLOW012", outage::flow012_inapplicable(model)),
         ("FLOW009", seam::seam_inapplicable(model)),
         ("FLOW018", flow_ends::flow018_inapplicable(model)),
         ("FLOW006", crossing::flow006_inapplicable(model)),
@@ -364,6 +370,18 @@ fn grants_state(
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn bind(input: &BindInput<'_>) -> Binding {
+    bind_with_error_facts(input, &BTreeMap::new())
+}
+
+/// [`bind`] with the error facts of the waypoints, keyed by waypoint anchor (`impl/.../wp[NAME]`).
+///
+/// Production has none yet, so every variant set of an outage claim is undecided there; a caller that
+/// has them (a test, a code-level analysis) decides the sets with this entry.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+pub fn bind_with_error_facts(
+    input: &BindInput<'_>,
+    error_facts: &BTreeMap<String, gob_ir::error_flow::ErrorFacts>,
+) -> Binding {
     let mut model = model::load(input.model);
     // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
     // A ticket-bounded accept is judged against the ledger; without a readable one it fails closed.
@@ -418,6 +436,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     let graph_built = edges::needs_graph(&model)
         || noflow::has_claims(&model)
         || budget::has_claims(&model)
+        || outage::has_claims(&model)
         || evidence::needs_reach(&model)
         || input.model.component_reach
         || caps::caps_inapplicable(&model).is_none();
@@ -444,6 +463,14 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     };
     let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
     let mut out = timed("evaluate", || eval::evaluate(&cx));
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    let outage_rows = if outage::has_claims(&model) {
+        timed("outage", || {
+            outage::evaluate(&cx, &crossing::build(&cx), error_facts, &mut out)
+        })
+    } else {
+        Vec::new()
+    };
     directives::report_unscanned(&code, &mut out);
     let live = timed("live", || live::Live::build(&code));
     let flow_contracts = model.flow_contracts();
@@ -502,7 +529,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
             &model,
             &rel,
             &owners,
-            &std::collections::BTreeMap::new(),
+            error_facts,
             Some(reach),
         )
     });
@@ -521,6 +548,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         cells: out.cells,
         never_certs: out.never_certs,
         noflow_items: out.noflow_items,
+        outage: outage_rows,
         matrix: out.matrix,
         rows: rel.rows,
         findings: out.findings,

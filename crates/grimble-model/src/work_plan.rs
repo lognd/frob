@@ -241,7 +241,7 @@ mod tests {
     // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
     #[test]
     fn productions_read_the_parser_not_a_list() {
-        assert_eq!(production_built("survives"), Some(false));
+        assert_eq!(production_built("survives"), Some(true));
         assert_eq!(production_built("depends only via"), Some(true));
         assert_eq!(production_built("no_such_production"), None);
         for n in production_names() {

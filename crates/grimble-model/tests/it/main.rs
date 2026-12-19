@@ -46,6 +46,7 @@ mod spec_citations;
 mod stability;
 mod surface_hardening;
 mod sys015_group;
+mod survives;
 mod tracked_paths;
 mod vmodel_ref;
 mod vmodel_verified_by;

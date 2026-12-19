@@ -27,6 +27,28 @@ pub(crate) fn node_of(idx: &Index<'_>, ctx: &[String], path: &RefPath) -> Option
     (idx.kind(r.rec) == EntityKind::Node).then_some(r.rec)
 }
 
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+/// Node kinds that can be out on their own (design-guarantees.md 6.2): a store, queue, cache, external or service.
+const OUTAGE_KINDS: [&str; 5] = ["store", "queue", "cache", "external", "service"];
+
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+/// True when node `n` can be out alone: its `kind` is one of [`OUTAGE_KINDS`], or it is the object
+/// of a declared flow. Anything else is a library linked into its callers (MDL009 `not-an-outage-unit`).
+///
+/// The derived `wire` or `linked` fact of the flow (language-v2.md L5) is not read here: any declared flow
+/// into the node makes it a unit, which fails closed (a unit that is no unit is never silently dropped).
+pub(crate) fn is_outage_unit(idx: &Index<'_>, n: usize) -> bool {
+    let rec = &idx.entities[n];
+    if rec.entity.clauses.iter().any(
+        |c| matches!(&c.kind, crate::ast::ClauseKind::Kind(k) if OUTAGE_KINDS.contains(&k.text.as_str())),
+    ) {
+        return true;
+    }
+    idx.entities.iter().any(|f| {
+        matches!(&f.entity.header, Header::Flow { to, .. } if node_of(idx, &f.ctx, to) == Some(n))
+    })
+}
+
 /// Which graph over the declared flows a claim is decided on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Graph {

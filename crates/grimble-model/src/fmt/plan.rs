@@ -120,7 +120,7 @@ fn realization_text(r: &Realization) -> String {
 }
 
 /// The printed `on_fault` policy: `action [max N] [within Q] [else POLICY]`.
-fn policy_text(p: &Policy) -> String {
+pub(crate) fn policy_text(p: &Policy) -> String {
     let mut t = p.action.text.clone();
     if let Some(m) = &p.max {
         write!(t, " max {}", m.value).ok();

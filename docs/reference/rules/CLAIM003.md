@@ -26,6 +26,8 @@ A claim cannot be evaluated on this model, so it has no verdict.
 
 A statement-form `assumed` claim with no evidence is Unresolved. A `bound METRIC TARGET <= Q` claim is Unresolved when the target declares no quantity of that metric: a flow with no `attr delay = Q;` (for `latency`; `age`, `rate` and `size` are their own clauses), a scenario with a step on its path that declares no `attr delay`, a `retry` or `handle` on the path (repeats and handler paths are not summed), a metric that does not add along a path, or a target that is neither a flow nor a scenario. The message names the missing declaration and what was declared so far. A `never A flows to B`, `A flows to B` or `never A depends on B` claim is Unresolved when an operand resolves to no node, or when holes may hide a flow.
 
+A `survives` claim is Unresolved (required) when the arms over the variants a crossing can raise differ (`variant-mixed`), when the variant set is not decided (`variant-undecided`: the code facts are bounds or unknown, or an outcome map is only assumed), when the crossing is only possible, or when the subject resolves to no goal or scenario. The fault edge never survives: no `on_fault` policy action ends `end ok`.
+
 ## Why it matters
 
 An unevaluable claim is never reported as satisfied; the reason says what the model lacks.
@@ -90,7 +92,7 @@ claim c {
 
 ## Examples
 
-### CLAIM003 claim-unresolved / Examples / Fires case 1 #1 (line 22) (fire)
+### CLAIM003 claim-unresolved / Examples / Fires case 1 #1 (line 24) (fire)
 
 ```grmb
 grimble = "2";
@@ -107,7 +109,7 @@ claim c {
 }
 ```
 
-### CLAIM003 claim-unresolved / Examples / Clean case 2 #2 (line 39) (clean)
+### CLAIM003 claim-unresolved / Examples / Clean case 2 #2 (line 41) (clean)
 
 ```grmb
 grimble = "2";
@@ -124,7 +126,7 @@ claim c {
 }
 ```
 
-### CLAIM003 claim-unresolved / Examples / Clean case 3 #3 (line 56) (clean)
+### CLAIM003 claim-unresolved / Examples / Clean case 3 #3 (line 58) (clean)
 
 ```grmb
 grimble = "2";

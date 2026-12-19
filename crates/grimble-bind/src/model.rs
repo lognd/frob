@@ -502,6 +502,20 @@ pub struct DepClaim {
     pub text: String,
 }
 
+/// An outage claim `GOAL survives NODE, ...;` or `GOAL survives all but NODE, ...;` (language-v2 L12).
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+#[derive(Clone, Debug)]
+pub struct SurvivesClaim {
+    /// The planning anchors the subject may name, most specific first (a goal or a scenario).
+    pub subjects: Vec<String>,
+    /// True for the exact form `survives all but ...`.
+    pub all_but: bool,
+    /// The named units as `(written, anchor)`; the anchor is `None` for a name that resolves to no node.
+    pub units: Vec<(String, Option<String>)>,
+    /// The sentence as written, for messages.
+    pub text: String,
+}
+
 /// An entity of the model (binding.md 1.1, the set E).
 #[expect(
     clippy::struct_excessive_bools,
@@ -562,6 +576,12 @@ pub struct Entity {
     /// For a claim `never A depends on B` or `A depends on B only via C`: the claim, read by premise `E1`.
     // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
     pub dep: Option<DepClaim>,
+    /// For a claim `GOAL survives ...` or `GOAL survives all but ...`: the outage claim (language-v2 L12).
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    pub survives: Option<SurvivesClaim>,
+    /// A node's `kind` word as written (`queue`, `store`, ...).
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    pub node_kind: Option<String>,
     /// True when the claim sentence is critical by derivation, not by a written `critical;`:
     /// every `never` sentence and every `only via` (evidence-strength.md 5, cohesion.md R7).
     // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
@@ -921,10 +941,15 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             }
         }
         ClauseKind::Ref(s) => push(ent, Role::Ref, None, Some(s.value.clone())),
-        ClauseKind::Kind(k) if k.text == "external" => ent.external = true,
+        ClauseKind::Kind(k) if k.text == "external" => {
+            ent.external = true;
+            ent.node_kind = Some(k.text.clone());
+        }
         ClauseKind::Kind(k) if k.text == "test" && ent.kind == EntityKind::Node => {
             ent.test_node = true;
+            ent.node_kind = Some(k.text.clone());
         }
+        ClauseKind::Kind(k) if ent.kind == EntityKind::Node => ent.node_kind = Some(k.text.clone()),
         ClauseKind::Assumed(_) => ent.assumed = true,
         ClauseKind::Critical => ent.critical = true,
         ClauseKind::Attr { key, .. } if key.text == "infer" => ent.infer_requested = true,
@@ -1037,6 +1062,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 noflow: None,
                 bound: None,
                 dep: None,
+                survives: None,
+                node_kind: None,
                 derived_critical: false,
                 surface: Vec::new(),
                 only: Vec::new(),
@@ -1094,6 +1121,39 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                                 a.written(),
                                 b.written(),
                                 via.iter()
+                                    .map(grimble_model::ast::RefPath::written)
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            ),
+                        });
+                    }
+                    ClaimWhat::Survives {
+                        subject,
+                        all_but,
+                        units,
+                    } => {
+                        let written = subject.written();
+                        let subjects = (0..=rec.ctx.len())
+                            .rev()
+                            .flat_map(|i| {
+                                let pre = rec.ctx[..i].join(".");
+                                let full = if pre.is_empty() {
+                                    written.clone()
+                                } else {
+                                    format!("{pre}.{written}")
+                                };
+                                [format!("goal/{full}"), format!("scenario/{full}")]
+                            })
+                            .collect();
+                        ent.survives = Some(SurvivesClaim {
+                            subjects,
+                            all_but: *all_but,
+                            units: units.iter().map(|u| (u.written(), anchor(u))).collect(),
+                            text: format!(
+                                "{written} survives {}{}",
+                                if *all_but { "all but " } else { "" },
+                                units
+                                    .iter()
                                     .map(grimble_model::ast::RefPath::written)
                                     .collect::<Vec<_>>()
                                     .join(", ")

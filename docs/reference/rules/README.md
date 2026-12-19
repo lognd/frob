@@ -280,6 +280,7 @@
 | [FLOW007](FLOW007.md) | flow-dependency-cycle | error | manual | P+ | false | The declared dependency graph has a cycle. |
 | [FLOW008](FLOW008.md) | flow-slack | error | manual | P- | false | A flow names more of its object than the code touches. |
 | [FLOW009](FLOW009.md) | flow-surface-missing | error | manual | P+ | false | A flow whose object owns code names no surface. |
+| [FLOW012](FLOW012.md) | flow-critical-unclaimed | error | manual | P- | false | A goal marked `critical;` has no `survives all but` claim. |
 | [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 
 ## GATE

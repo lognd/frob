@@ -372,6 +372,16 @@ pub enum ClaimWhat {
     Depends(RefPath, RefPath),
     /// `A depends on B only via C[, D];`: every declared dependency path from A to B passes a mediator, and at least one path exists (flows-v2.md 5.3).
     DependsVia(RefPath, RefPath, Vec<RefPath>),
+    // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+    /// `G survives A, B;` or `G survives all but A, B;`: the goal or scenario `G` is met while each unit is out (the exact form: while any unit but the listed ones is out) (design-guarantees.md 6).
+    Survives {
+        /// The goal or scenario the claim is about.
+        subject: RefPath,
+        /// `all but`: the list is the allowed losses, not the survived ones.
+        all_but: bool,
+        /// The outage units, as written; never empty.
+        units: Vec<RefPath>,
+    },
     /// `never NODE uses ATOM;`: no code the node owns uses `ATOM`, directly or transitively.
     Never {
         /// The node the claim is about.

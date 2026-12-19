@@ -252,7 +252,7 @@ mod tests {
         assert_eq!(binary_has("verb", "grimble status"), Some(true));
         assert_eq!(binary_has("verb", "status"), Some(true));
         assert_eq!(binary_has("verb", "grimble nonesuch"), Some(false));
-        assert_eq!(binary_has("production", "survives"), Some(false));
+        assert_eq!(binary_has("production", "survives"), Some(true));
         assert_eq!(binary_has("production", "nonesuch"), None);
         assert_eq!(
             binary_has("config_key", "grimble.accept_max_days"),
