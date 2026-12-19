@@ -225,11 +225,10 @@ impl Cli {
         root: &clap::Command,
         full: &[OsString],
     ) -> Result<gob_diagnostics::RemedyCommand, String> {
-        let e = match root.clone().try_get_matches_from(full) {
-            Ok(_) => return Err("the probe parsed, so its usage error is unseen".to_owned()),
-            Err(e) => e,
+        let Err(refusal) = root.clone().try_get_matches_from(full) else {
+            return Err("the probe parsed, so its usage error is unseen".to_owned());
         };
-        let exec = self.parse_failure(&e, full, false);
+        let exec = self.parse_failure(&refusal, full, false);
         let envelope: Value = serde_json::from_str(&exec.stdout)
             .map_err(|e| format!("the refusal is not a JSON envelope: {e}"))?;
         remedy_of(self.product, &envelope["error"]["next_command"])
