@@ -1,0 +1,12 @@
+kind = "create"
+title = "Model the tar Archive::new and write_fmt callees so the CAP001 accepts retire"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["tar Archive::new and write_fmt receivers resolve to vocabulary rows so the 22 accept CAP001 rows in design/model.grmb can be deleted"]
+body = "Standalone: retire CAP001 accepts by modelling the callees"
+at = "2026-12-19T14:17:41Z"
+actor = "lognd"
+rev = 1
