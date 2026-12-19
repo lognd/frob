@@ -1,0 +1,12 @@
+kind = "create"
+title = "Investigate low sccache hit rate across builder worktrees"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["cause of the sub-50% sccache hit rate found (per-agent target dirs, absolute paths in keys, non-cacheable crates or cap eviction) and either fixed or documented with measured numbers"]
+body = "Standalone: build-speed check 2026-12-19: sccache hit rate 44.5% at 40 GiB cap"
+at = "2026-12-19T03:52:52Z"
+actor = "lognd"
+rev = 1
