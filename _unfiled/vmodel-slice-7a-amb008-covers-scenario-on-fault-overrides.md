@@ -2,12 +2,13 @@
 id = "01MA553EZPHKJ2H0TBDWXTV59Q"
 title = "vmodel slice 7a: AMB008 covers scenario on_fault overrides"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T18:02:21Z"
-updated = "2026-12-19T01:00:21Z"
+updated = "2026-12-19T01:00:47Z"
 labels = ["standalone"]
 
 [[acceptance]]
