@@ -1,0 +1,12 @@
+kind = "create"
+title = "frob ticket reindex exceeds its 1000 ms profile budget (1032 ms in CI run 50493168167)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob ticket reindex warm median stays under its 1000 ms budget on the CI profile job with margin; budget not raised"]
+body = "Standalone: CI profile budget overrun"
+at = "2026-12-19T14:23:58Z"
+actor = "lognd"
+rev = 1
