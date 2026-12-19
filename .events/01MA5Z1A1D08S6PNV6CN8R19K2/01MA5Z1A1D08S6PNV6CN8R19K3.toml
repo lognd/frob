@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS14: grimble verbs without a model say grimble init in the envelope"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["No-model verbs name grimble init"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:33Z"
+actor = "lognd"
+rev = 1
