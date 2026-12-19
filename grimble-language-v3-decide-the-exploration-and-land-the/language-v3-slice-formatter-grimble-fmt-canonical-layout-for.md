@@ -2,13 +2,14 @@
 id = "01MA2YSP89QF77NVD780NTVW0K"
 title = "language v3 slice formatter: grimble fmt canonical layout for the v3 constructs, idempotent on the corpus"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
 reporter = "lognd"
 created = "2026-12-17T21:33:41Z"
-updated = "2026-12-19T00:42:47Z"
+updated = "2026-12-19T00:43:58Z"
 
 [[acceptance]]
 text = "The slice is implemented per the decided spellings, tested, and lands on dev-next with frob check clean for its crates"
