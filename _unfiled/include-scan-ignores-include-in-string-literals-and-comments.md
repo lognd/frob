@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T14:09:05Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:56:04Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "rust_opens_include reads the AST; include! in literals/comments does not open a crate; real calls still do"
-bound = false
+bound = true
 +++
 
 Standalone: CAP review: gob-dev falsely open
