@@ -2,12 +2,13 @@
 id = "01MA5C1Y5MFENN7SRV9796GTPV"
 title = "Land refusals do not wait on an unrelated land's lock"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T20:03:51Z"
-updated = "2026-12-19T00:25:08Z"
+updated = "2026-12-19T00:31:00Z"
 labels = ["standalone"]
 
 [[acceptance]]
