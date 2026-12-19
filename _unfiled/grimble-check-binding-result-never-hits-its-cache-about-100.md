@@ -2,12 +2,13 @@
 id = "01MA4SS904F5QZ6DRCWEV5XSD7"
 title = "grimble check: binding result never hits its cache (about 100 s of 105 s recomputed every run); cache hit on unchanged digest, then incremental/parallel binding, prune the 84 GB cache"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-18T14:44:33Z"
-updated = "2026-12-19T00:51:02Z"
+updated = "2026-12-19T00:53:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
