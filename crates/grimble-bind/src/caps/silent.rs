@@ -409,6 +409,20 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
     }
     let consumed: Vec<((String, String, String), UsedBound)> =
         std::mem::take(&mut uses.bounds_used).into_iter().collect();
+    let (violations, notes) = judge_bounds(cx, uses, &consumed);
+    uses.bounds_used = consumed.into_iter().collect();
+    route_violations(cx, uses, violations);
+    uses.bound_notes = notes;
+}
+
+/// The violations and unverified-bound notes of every consumed bound, judged against the
+/// creation sites the checker can see.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn judge_bounds(
+    cx: &Cx<'_>,
+    uses: &Uses,
+    consumed: &[((String, String, String), UsedBound)],
+) -> (Vec<Use>, Vec<BoundNote>) {
     let direct = direct_uses(uses);
     let by_file = uses_by_file(&direct);
     let hops = call_hops(cx);
@@ -416,7 +430,7 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
     let mut flow = super::arg_flow::ArgFlow::default();
     let mut violations: Vec<Use> = Vec::new();
     let mut notes: Vec<BoundNote> = Vec::new();
-    for ((path, function, param), bound) in &consumed {
+    for ((path, function, param), bound) in consumed {
         let mut unverified: Vec<String> = Vec::new();
         if let Some(why) = flow.unseen(cx, path, &bound.site) {
             unverified.push(why.to_owned());
@@ -458,9 +472,7 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
         ));
     }
     drop(by_file);
-    uses.bounds_used = consumed.into_iter().collect();
-    route_violations(cx, uses, violations);
-    uses.bound_notes = notes;
+    (violations, notes)
 }
 
 /// The direct uses by file, each with its index in `direct`.

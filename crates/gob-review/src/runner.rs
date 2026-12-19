@@ -103,6 +103,7 @@ fn verdict_text(
 }
 
 impl TryReviewer for CommandReviewer {
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn try_review(&self, rendered_packet: &str) -> Result<String, String> {
         let spec = self.spec()?;
         let runner = Runner::new(Limits { jobs: 1 }).output_cap(self.max_output);
@@ -113,6 +114,9 @@ impl TryReviewer for CommandReviewer {
         verdict_text(out, &spec.program.label(), self.max_output, self.timeout)
     }
 }
+
+/// The most a `--verdict` file is read.
+const MAX_VERDICT_BYTES: u64 = 16 * 1024 * 1024;
 
 /// A packet approved by a verdict that passed `judge`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -231,6 +235,7 @@ pub struct Reviewed {
 /// `E-REVIEW-NO-RUNNER`, the independence refusals, `E-REVIEW-RUNNER-FAILED`,
 /// `E-REVIEW-VERDICT-VOID` or `E-REVIEW-REJECTED`; nothing is written by any of them.
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn review_packets(
     req: &Request<'_>,
     packets: &BTreeMap<String, Packet>,
@@ -286,16 +291,19 @@ pub fn review_packets(
                 "ack one subject at a time with --verdict, or use --review",
             ));
         };
-        let text = std::fs::read_to_string(file).map_err(|e| {
+        let unreadable = |why: String| {
             refusal(
                 "E-REVIEW-VERDICT-VOID",
                 format!(
-                    "cannot read the verdict file {}: {e}",
+                    "cannot read the verdict file {}: {why}",
                     gob_path::Shown::of(file).as_str()
                 ),
                 "pass the reviewer's verdict document",
             )
-        })?;
+        };
+        let text = gob_fs::read_regular_capped(file, MAX_VERDICT_BYTES)
+            .map_err(|e| unreadable(e.to_string()))?
+            .ok_or_else(|| unreadable("no such file".to_owned()))?;
         approve(key, judge_document(packet, &text, &read)?);
     } else {
         let runner = CommandReviewer {
