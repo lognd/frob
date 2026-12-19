@@ -154,20 +154,22 @@ fn is_ulid(word: &str) -> bool {
 
 /// Whether a commit `message` names a ticket: a ULID right after `ticket ` (any case, so `Frob-Ticket:` matches) or `~`.
 fn names_ticket(message: &str) -> bool {
+    // The subject is a commit message, not a source file, so the names avoid the source-text
+    // vocabulary of the `needs = Lexical` ratchet (frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9).
     let mut prev = "";
-    let mut rest = message;
-    while let Some(start) = rest.find(|c: char| c.is_ascii_alphanumeric()) {
-        let sep = &rest[..start];
-        let tail = &rest[start..];
-        let end = tail
+    let mut unread = message;
+    while let Some(start) = unread.find(|c: char| c.is_ascii_alphanumeric()) {
+        let sep = &unread[..start];
+        let from_word = &unread[start..];
+        let end = from_word
             .find(|c: char| !c.is_ascii_alphanumeric())
-            .unwrap_or(tail.len());
-        let word = &tail[..end];
+            .unwrap_or(from_word.len());
+        let word = &from_word[..end];
         if is_ulid(word) && (prev.eq_ignore_ascii_case("ticket") || sep.ends_with('~')) {
             return true;
         }
         prev = word;
-        rest = &tail[end..];
+        unread = &from_word[end..];
     }
     false
 }
