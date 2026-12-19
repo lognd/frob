@@ -6496,6 +6496,21 @@ acked_at = "2026-12-18T11:49:13.0309718Z"
 reason = "independent review: facts checked against SYS015, SYS013, PLAN005, FLOW001 rule pages and flows-v2; fences run clean under cargo test -p grimble --test it tutorial"
 
 [[symbol]]
+identity = "docs/tutorial/grimble/vet.md"
+symref = "docs/tutorial/grimble/vet.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "2566d005384db27e9ef81c14db8d54d7326898b0aef7e0c3afa3b84349b062ab"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T11:03:53.1701529Z"
+reason = "independent review: grimble vet reads Cargo.lock, E-USAGE without it, refresh check exits 1 on missing or stale snapshot, ADOPT003 marker, base option all verified by running the binary and source (ticket 01MA5Z1600T0ZBZGRNV9S5901M)"
+reviewer = "agent:independent-reviewer"
+reviewed = "e8cce6e058c74ddba287aa33e655cbba79c2d851aa3649233f39a7de81ff826a"
+verdict = "69a56624f1563944ac5e9ec85ad3b1f40ea79a770ef6ff0c00ac17c6b6b28517"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/vmodel.md"
 symref = "docs/tutorial/grimble/vmodel.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
