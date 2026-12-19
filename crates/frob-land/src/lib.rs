@@ -27,6 +27,7 @@ pub mod named;
 pub mod plan;
 mod ratchet;
 pub mod relaunch;
+mod remedies;
 pub mod train;
 pub mod train_check;
 pub mod train_close;

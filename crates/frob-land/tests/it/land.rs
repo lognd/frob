@@ -677,6 +677,95 @@ fn dirty_worktree_refuses_and_lists_paths() {
     assert_eq!(fx.main_tip(), before);
 }
 
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-land/src/remedies.rs::dirty_refusal
+#[test]
+fn untracked_build_output_is_to_be_ignored_not_committed() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add c", &["src/**"]);
+    Fixture::commit_in(&s.wt, "src/c.rs", "fn c() {}\n");
+    std::fs::create_dir_all(s.wt.join("target/debug")).expect("mkdir");
+    std::fs::write(s.wt.join("target/debug/c.o"), "obj").expect("write");
+
+    let err = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("dirty");
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-LAND-DIRTY");
+    assert!(r.message.contains("target/ (untracked)"), "{}", r.message);
+    assert!(!r.message.contains("c.o"), "{}", r.message);
+    let remedy = r.remedy.as_deref().expect("remedy");
+    assert!(remedy.starts_with("add target/ to "), "{remedy}");
+    assert!(remedy.contains(".gitignore first"), "{remedy}");
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-land/src/remedies.rs::not_leased
+#[test]
+fn land_with_no_lease_here_points_at_work_not_land() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let opts = LandOptions {
+        tool_trust: Some(Arc::new(frob_check::tool_trust::TrustAnyTool)),
+        ..LandOptions::default()
+    };
+    let err = land(
+        &fx.root,
+        &opts,
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("nothing leased here");
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-LAND-NOT-LEASED");
+    assert_eq!(r.remedy.as_deref(), Some("frob work <ticket>"));
+    let next = r.next_command.as_deref().expect("next command");
+    assert_eq!(next.verb_path(), "work");
+    assert!(!r.message.contains("frob land"), "{}", r.message);
+}
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob-evidence/src/guard.rs::missing_next_command
+#[test]
+fn missing_evidence_on_a_leased_ticket_leads_with_frob_test() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add m", &["src/**"]);
+    Fixture::commit_in(&s.wt, "src/m.rs", "fn m() {}\n");
+    let err = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("no evidence");
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-EVIDENCE-MISSING", "{r:?}");
+    assert!(
+        r.message.starts_with("run `frob test --base <ref>`:"),
+        "{}",
+        r.message
+    );
+    assert!(
+        r.message.contains(&format!(
+            "frob ticket evidence add {} --provider command",
+            s.handle
+        )),
+        "{}",
+        r.message
+    );
+    let next = r.next_command.as_deref().expect("next command");
+    assert_eq!(next.render(), "frob test --base <ref>");
+}
+
 #[test]
 fn conflicting_base_refuses_with_paths_and_leaves_the_worktree_clean() {
     if !git_available() {

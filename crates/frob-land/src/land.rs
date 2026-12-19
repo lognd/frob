@@ -44,14 +44,12 @@ use crate::lock::LandLock;
 use crate::lockfile;
 use crate::plan::{LandOptions, LandOutcome, PlanInputs, RetryPolicy, StageTiming, digest, steps};
 use crate::ratchet::{self, Ratchet};
+use crate::remedies;
 use gob_time::Clock;
 use std::sync::Arc;
 
 /// Stable code of the refusal when the base moved during the land.
 const CODE_STALE: &str = "E-LAND-STALE";
-
-/// How many dirty paths a refusal message lists before summarising.
-const LIST_CAP: usize = 10;
 
 /// Land the ticket named by `opts` from the repository containing `root`.
 ///
@@ -318,7 +316,7 @@ pub(crate) fn preconditions(
     let handle = view.summary.handle.clone();
     let lease = match held_lease(&repo, leases, &here.ledger, view, id, &handle, cwd_root) {
         Ok(lease) => lease,
-        Err(LandError::Refused(r)) if r.code == "E-LAND-NOT-LEASED" => {
+        Err(LandError::Refused(r)) if r.code == remedies::CODE_NOT_LEASED => {
             return Err(unleased_with_guards(
                 &repo, cwd_root, &here, view, &handle, opts, r,
             ));
@@ -1021,11 +1019,14 @@ pub(crate) fn resolve(
 fn sole_holder(held: &[TicketId], cwd_root: &Path) -> Result<TicketId, LandError> {
     match held {
         [only] => Ok(*only),
-        [] => Err(needs_action(
-            "E-LAND-NOT-LEASED",
-            format!("no ticket is leased by {}", Shown::of(cwd_root)),
-            "frob land <ticket>",
-        )),
+        // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+        [] => Err(LandError::Refused(remedies::not_leased(
+            format!(
+                "no ticket is leased by {}; run `frob work <ticket>` to lease one, which makes its worktree to land from",
+                Shown::of(cwd_root)
+            ),
+            "<ticket>",
+        ))),
         many => {
             tracing::warn!(
                 count = many.len(),
@@ -1075,8 +1076,8 @@ pub(crate) fn held_lease(
     handle: &str,
     cwd_root: &Path,
 ) -> Result<Lease, LandError> {
-    let not_leased =
-        |why: String| needs_action("E-LAND-NOT-LEASED", why, format!("frob work {handle}"));
+    // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+    let not_leased = |why: String| LandError::Refused(remedies::not_leased(why, handle));
     if view.summary.category != Category::InProgress {
         return Err(not_leased(not_in_progress_message(
             handle,
@@ -1195,35 +1196,18 @@ fn ticket_branch(wt: &Repo, base: &str, wt_path: &Path, handle: &str) -> Result<
 
 /// Refuse a worktree with uncommitted changes, listing the paths (`.frob/` is frob's own state).
 // frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
 fn ensure_clean(wt: &Repo, wt_path: &Path) -> Result<(), LandError> {
-    let mut dirty: Vec<String> = wt
+    let mut dirty: Vec<gob_git::StatusEntry> = wt
         .status(&StatusOptions::default())?
         .into_iter()
-        .map(|e| e.path)
-        .filter(|p| !p.starts_with(".frob/"))
+        .filter(|e| !e.path.starts_with(".frob/"))
         .collect();
-    dirty.dedup();
+    dirty.dedup_by(|a, b| a.path == b.path);
     if dirty.is_empty() {
         return Ok(());
     }
-    let more = dirty.len().saturating_sub(LIST_CAP);
-    let mut listed = dirty
-        .iter()
-        .take(LIST_CAP)
-        .cloned()
-        .collect::<Vec<_>>()
-        .join(", ");
-    if more > 0 {
-        listed = format!("{listed} and {more} more");
-    }
-    Err(needs_action(
-        "E-LAND-DIRTY",
-        format!("{} has uncommitted changes: {listed}", Shown::of(wt_path)),
-        format!(
-            "run `git -C \"{p}\" add -A`, then `git -C \"{p}\" commit -m <message>`",
-            p = gob_path::forward_slashes(wt_path)
-        ),
-    ))
+    Err(LandError::Refused(remedies::dirty_refusal(wt_path, &dirty)))
 }
 
 // frob:ticket 01M3AXSDBMG2ZAEHTQ6JHA8CYK
@@ -1796,12 +1780,12 @@ fn unleased_with_guards(
     };
     let mut rest = Vec::new();
     if let Err(f) = evidence.check(&cx) {
-        rest.push(guard_refusal(f));
+        rest.push(guard_refusal(f, &cx));
     }
     if let Err(f) = done.check(&cx)
         && LEDGER_ONLY.contains(&f.code.as_str())
     {
-        rest.push(guard_refusal(f));
+        rest.push(guard_refusal(f, &cx));
     }
     tracing::info!(
         extra = rest.len(),
@@ -1810,9 +1794,14 @@ fn unleased_with_guards(
     LandError::Refused(combine_refusals(lease, &rest))
 }
 
-/// The refusal for a failed close guard.
-fn guard_refusal(f: frob_ledger::guards::GuardFailure) -> Refusal {
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+/// The refusal for a failed close guard on `cx`; a missing-evidence refusal carries its next command structured.
+fn guard_refusal(f: frob_ledger::guards::GuardFailure, cx: &CloseContext<'_>) -> Refusal {
     let r = Refusal::new(f.code, RefusalClass::GuardNeedsAction, f.message);
+    if r.code == frob_evidence::guard::CODE_MISSING {
+        let next = frob_evidence::guard::missing_next_command(cx.handle, cx.ticket.front.category);
+        return r.with_command(next);
+    }
     match f.remedy {
         Some(c) => r.with_remedy(c),
         None => r,
@@ -1837,7 +1826,7 @@ fn guard_failures(
     for g in guards {
         if let Err(f) = g.check(cx) {
             tracing::info!(guard = g.name(), code = %f.code, "land close guard refused");
-            failures.push(guard_refusal(f));
+            failures.push(guard_refusal(f, cx));
         }
     }
     failures
