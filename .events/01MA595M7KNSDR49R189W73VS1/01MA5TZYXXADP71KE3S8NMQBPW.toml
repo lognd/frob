@@ -1,0 +1,111 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-19T00:24:31Z"
+digest = "8199db9f1e9ab3f27f0f8f65ebbfba63ce4715edae9fdf18339d4a0efe867b8c"
+exit_code = 0
+head = "c223ae9e54612643b2beb7a6e12717fdc3d5fe42"
+inline = '''
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing v0.1.44
+   Compiling serde_json v1.0.157
+   Compiling winnow v1.0.4
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive_internals v0.30.0
+   Compiling serde v1.0.230
+   Compiling gob-path v0.533.8 (<worktree>\crates\gob-path)
+   Compiling schemars_derive v1.2.2
+   Compiling ref-cast v1.0.27
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.1
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling windows-sys v0.61.2
+   Compiling schemars v1.2.2
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling gob-fs v0.533.8 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.8 (<worktree>\crates\gob-caps)
+   Compiling tempfile v3.27.0
+   Compiling gob-lock v0.533.8 (<worktree>\crates\gob-lock)
+    Finished `test` profile [unoptimized] target(s) in 21.77s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b08e002e-378f-47f1-909a-d4f22a9b6936 with nextest profile: default
+    Starting 61 tests across 3 binaries
+        PASS [   0.018s] gob-lock approval::tests::a_rejection_is_sticky_until_a_human_approves_and_a_revocation_voids_earlier_rows
+        PASS [   0.023s] gob-lock approval::tests::authors_union_git_identities_leases_and_lineage
+        PASS [   0.030s] gob-lock approval::tests::dual_needs_a_human_or_two_distinct_reviewers_and_one_reviewer_is_under_tier
+        PASS [   0.035s] gob-lock approval::tests::each_tier_spells_its_lowercase_name
+        PASS [   0.044s] gob-lock approval::tests::a_commit_without_a_lease_yields_the_agent_wildcard
+        PASS [   0.050s] gob-lock approval::tests::a_human_is_judged_at_the_human_floor_and_agents_at_the_tier_floor
+        PASS [   0.055s] gob-lock approval::tests::default_classes_put_grants_at_dual_and_releases_at_human
+        PASS [   0.062s] gob-lock approval::tests::a_review_row_reads_as_a_human_tier_approval
+        PASS [   0.068s] gob-lock approval::tests::a_human_tier_needs_a_human_and_the_wildcard_leaves_only_a_human_independent
+        PASS [   0.075s] gob-lock approval::tests::default_policy_is_dual_for_grants_and_human_for_grant_high
+        PASS [   0.082s] gob-lock approval::tests::dual_falls_back_to_human_until_two_non_human_principals_exist
+        PASS [   0.088s] gob-lock approval::tests::an_approver_among_the_authors_is_never_live
+        PASS [   0.077s] gob-lock approval::tests::independence_matches_ids_and_emails_and_the_wildcard_blocks_agents_only
+        PASS [   0.078s] gob-lock approval::tests::independent_approvals_are_not_counted_as_overrides
+        PASS [   0.077s] gob-lock approval::tests::live_refuses_unapproved_stale_unlisted_and_underassured_rows
+        PASS [   0.079s] gob-lock approval::tests::raising_a_tier_never_makes_a_row_live
+        PASS [   0.076s] gob-lock approval::tests::review_needs_one_live_row_and_none_needs_nothing
+        PASS [   0.076s] gob-lock approval::tests::rows_sort_by_subject_before_approver
+        PASS [   0.077s] gob-lock approval::tests::single_member_means_exactly_one_human_and_nothing_else
+        PASS [   0.075s] gob-lock approval::tests::the_approval_table_is_read_over_the_defaults
+        PASS [   0.077s] gob-lock approval::tests::the_override_exists_only_for_the_one_human_of_a_single_member_group
+        PASS [   0.074s] gob-lock approval::tests::tiers_are_ordered_and_round_trip_their_spelling
+        PASS [   0.073s] gob-lock review::authorize_tests::a_co_author_trailer_names_an_author
+        PASS [   0.073s] gob-lock review::authorize_tests::each_refusal_has_its_code_and_a_clean_review_is_recorded
+        PASS [   0.072s] gob-lock review::authorize_tests::stock_and_short_reasons_are_refused_and_extra_stock_words_do_not_count
+        PASS [   0.074s] gob-lock::lock a_directory_named_frob_lock_is_an_io_error_not_an_empty_lock
+        PASS [   0.076s] gob-lock::lock a_lock_with_no_approvals_writes_no_approval_table_and_clearing_them_keeps_the_rest
+        PASS [   0.074s] gob-lock::lock a_review_upgrades_a_self_ack_and_a_self_ack_never_downgrades_a_review
+        PASS [   0.079s] gob-lock::lock a_v1_frob_lock_is_named_as_such_with_the_remedy
+        PASS [   0.077s] gob-lock::lock an_oversized_frob_lock_is_refused_unread
+        PASS [   0.076s] gob-lock::lock approval_rows_round_trip_byte_stable_and_sort_on_write
+        PASS [   0.076s] gob-lock::lock diff_reports_added_removed_and_changed_facets
+        PASS [   0.075s] gob-lock::lock empty_lock_is_just_the_header
+        PASS [   0.080s] gob-lock::lock facet_names_are_lowercase_words
+        PASS [   0.080s] gob-lock::lock file_name_is_product_dot_lock
+        PASS [   0.080s] gob-lock::lock flow_and_five_facet_symbol_entries_round_trip_in_stable_text
+        PASS [   0.083s] gob-lock::lock gob_lock_does_not_depend_on_gob_ir
+        PASS [   0.086s] gob-lock::lock missing_file_is_empty_and_garbage_is_an_error
+        PASS [   0.082s] gob-lock::lock plan_acks_flows_by_key
+        PASS [   0.082s] gob-lock::lock plan_records_changes_skips_unchanged_and_rejects_empty
+        PASS [   0.081s] gob-lock::lock plan_refuses_to_migrate_without_all_and_reason_then_reattests_and_drops
+        PASS [   0.081s] gob-lock::lock rename_log_and_absent_shape_contract_round_trip
+        PASS [   0.082s] gob-lock::lock rename_rekeys_entry_and_flow_ends_and_records_the_chain
+        PASS [   0.095s] gob-lock::lock review_entries_round_trip_sorted_with_inputs
+        PASS [   0.079s] gob-lock::lock scheme_one_file_under_version_two_is_all_reattest
+        PASS [   0.096s] gob-lock::lock save_load_round_trips_and_is_sorted_and_stable
+        PASS [   0.081s] gob-lock::lock target_digest_finds_a_bound_section
+        PASS [   0.079s] gob-lock::lock version_one_file_loads_and_every_entry_needs_reattest
+        PASS [   0.079s] gob-lock::review addressed_text_escalates_and_cheaper_fix_rejects
+        PASS [   0.074s] gob-lock::review cannot_tell_escalates_never_approves
+        PASS [   0.080s] gob-lock::review class_no_rejects_and_reviewer_reject_or_escalate_is_honoured
+        PASS [   0.080s] gob-lock::review digest_is_stable_and_covers_every_part
+        PASS [   0.075s] gob-lock::review injected_text_is_only_ever_quoted
+        PASS [   0.079s] gob-lock::review missing_cite_and_missing_answer_void
+        PASS [   0.081s] gob-lock::review scripted_reviewer_sees_the_rendered_packet_and_returns_its_script
+        PASS [   0.069s] gob-lock::review verdict_for_another_packet_is_void
+        PASS [   0.077s] gob-lock::review the_subject_digest_follows_class_subject_fingerprint_and_claim_only
+        PASS [   0.075s] gob-lock::review verdict_json_is_strict
+        PASS [   0.081s] gob-lock::review whole_verdict_is_approved
+        PASS [   0.082s] gob-lock::review wrong_cite_voids
+        PASS [   0.081s] gob-lock::review wrong_or_missing_probe_voids
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.412s] 61 tests run: 61 passed, 0 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-lock"
+size = 7220
+status = "measured"
+test_count = 61
+tests_digest = "bd2d957fa1e31a072536017fe0dc46cbc14cab5f7846b34d933478ba22d6b983"
+at = "2026-12-19T00:24:31Z"
+actor = "lognd"
+rev = 1
