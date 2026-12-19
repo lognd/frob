@@ -2,12 +2,13 @@
 id = "01MA5FD2PHKHJ16BG6P2KZ1ZSH"
 title = "grimble L6b: never uses except via, X4 carve-unused, E1 possible edges, derived-critical claims"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T21:02:22Z"
-updated = "2026-12-19T01:09:43Z"
+updated = "2026-12-19T01:10:26Z"
 labels = ["standalone"]
 
 [[acceptance]]
