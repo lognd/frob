@@ -251,8 +251,9 @@ models = ["design/model.grmb"]
 # earlier walk at 50 tokens found 2000+ clones (the longest, 1112 tokens, is in the per-crate
 # rules/mod.rs files), so the size steps down toward 50 as the duplicates are folded and the work
 # limit is raised or the hash made rolling (ticket: dup burn-down). A test in dup.rs fails when
-# this value would again exceed 80% of the work limit over the crates.
-dup_min_tokens = 280
+# this value would again exceed 80% of the work limit over the crates: at 280 the crates cost
+# 8.05e8 (2026-12-19), so the size stepped down to 260 (about 7.5e8).
+dup_min_tokens = 260
 
 [packs]
 # Enabled pack ids in load order.
