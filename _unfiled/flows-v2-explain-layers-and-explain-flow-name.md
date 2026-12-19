@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T19:23:20Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T01:11:36Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble explain layers prints dependency ranks; grimble explain flow NAME prints verb, labels, only operands and surface from the model; tests cover both"
-bound = false
+bound = true
 +++
 
 Standalone: flows-v2 F4 leftovers: explain layers and explain flow
