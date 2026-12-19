@@ -281,6 +281,7 @@
 | [FLOW007](FLOW007.md) | flow-dependency-cycle | error | manual | P+ | false | The declared dependency graph has a cycle. |
 | [FLOW008](FLOW008.md) | flow-slack | error | manual | P- | false | A flow names more of its object than the code touches. |
 | [FLOW009](FLOW009.md) | flow-surface-missing | error | manual | P+ | false | A flow whose object owns code names no surface. |
+| [FLOW010](FLOW010.md) | flow-mediator-leak | error | manual | P+ | false | A mediator's surface unit names a type the mediated node owns. |
 | [FLOW011](FLOW011.md) | flow-data-against-verb | error | manual | P+ | false | A grant on a flow whose operation class does not fit the flow's verb. |
 | [FLOW012](FLOW012.md) | flow-critical-unclaimed | error | manual | P- | false | A goal marked `critical;` has no `survives all but` claim. |
 | [FLOW014](FLOW014.md) | flow-wire-uncontracted | error | manual | P- | false | A direction of a wire flow has no versioned contract, or a persisted one is forward-only. |
