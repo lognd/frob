@@ -292,14 +292,26 @@ fn record_rejection(
     at: &str,
 ) -> CliError {
     state.pending.retain(Pending::high);
-    let disagree = state
-        .pending
-        .iter()
-        .any(|p| p.votes.iter().any(|v| v.approves));
-    let existing = match grant_ack::load(root) {
-        Ok(rows) => rows.unwrap_or_default(),
-        Err(e) => return CliError::Usage(e.to_string()),
-    };
+    match commit_rejection(root, state, g, why, reason, at) {
+        Ok(commit) => rejection_refusal(state, g, why, &commit),
+        Err(e) => e,
+    }
+}
+
+/// Write the votes against the pending `grant-high` items of `state` and commit them; the commit,
+/// or `(not a repository)` outside git.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn commit_rejection(
+    root: &Path,
+    state: &grant_ack::GrantState,
+    g: &Granted,
+    why: &str,
+    reason: &str,
+    at: &str,
+) -> Result<String, CliError> {
+    let existing = grant_ack::load(root)
+        .map_err(|e| CliError::Usage(e.to_string()))?
+        .unwrap_or_default();
     let next = grant_ack::approve_with(
         state,
         &existing,
@@ -315,16 +327,29 @@ fn record_rejection(
         g.verdict
     );
     let bytes = grant_ack::render(&next).into_bytes();
-    let commit = match write_lock(
+    let (commit, _) = write_lock(
         root,
         grant_ack::LEDGER_FILE,
         bytes,
         &verdict_files(Some(g)),
         &message,
-    ) {
-        Ok((c, _)) => c.unwrap_or_else(|| "(not a repository)".to_owned()),
-        Err(e) => return e,
-    };
+    )?;
+    Ok(commit.unwrap_or_else(|| "(not a repository)".to_owned()))
+}
+
+/// The refusal saying `g` rejected the pending `grant-high` items of `state` in `commit`; a
+/// disagreement when one of them already holds an approval.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn rejection_refusal(
+    state: &grant_ack::GrantState,
+    g: &Granted,
+    why: &str,
+    commit: &str,
+) -> CliError {
+    let disagree = state
+        .pending
+        .iter()
+        .any(|p| p.votes.iter().any(|v| v.approves));
     let code = if disagree {
         "E-REVIEW-DISAGREE"
     } else {
