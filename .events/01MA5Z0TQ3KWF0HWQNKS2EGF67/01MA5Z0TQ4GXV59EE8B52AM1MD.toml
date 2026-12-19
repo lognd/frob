@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS6: error.next_command on every non-usage error, example on usage errors"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Every non-usage error carries next_command; fuzzy remedy fixed"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:18Z"
+actor = "lognd"
+rev = 1
