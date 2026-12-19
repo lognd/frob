@@ -2,12 +2,13 @@
 id = "01MA59CRV9S54ATG0RP6FH3J64"
 title = "flows-v2 F4: build the A depends on B only via C claim (CLAIM001/003)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T19:17:21Z"
-updated = "2026-12-19T00:44:08Z"
+updated = "2026-12-19T00:44:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
