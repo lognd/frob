@@ -1,0 +1,14 @@
+kind = "create"
+title = "Discoverability: preview-then-apply verbs whose Next: is themselves (DS8 self-loops)"
+type = "task"
+category = "todo"
+priority = "medium"
+labels = ["standalone"]
+acceptance = ["the four self-loop lines are gone from crates/gob-cli/walk-allowlist.txt and the breadcrumb walk tests pass"]
+body = """
+The DS8 breadcrumb walk finds verbs whose help Next: is the same verb with an apply flag, so the trail never reaches `next`: crunk outline (outline --node <id>), frob cycle plan (--apply), frob ticket doctor (--fix), grimble shrink (--apply). Decide how a verb names the step after its apply form (a second crumb, or Next: the verb that follows the apply), fix the four, then delete their lines in crates/gob-cli/walk-allowlist.txt.
+
+Standalone: Discoverability follow-up to DS8 (docs/design/shared/discoverability.md section 5); the slices are standalone"""
+at = "2026-12-19T07:52:47Z"
+actor = "lognd"
+rev = 1
