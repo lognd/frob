@@ -42,6 +42,7 @@ extend node crunk {
   may net.listen at "crates/crunk-gallery/src/triage/server.rs::bind" because="the triage UI serves the gallery on a loopback port for the reviewer's browser; bind takes the port as a parameter (0 picks a free one) and writes the host as the literal 127.0.0.1 (server.rs:342). A host-restricted listen grant cannot be satisfied by a port that is not static, so the grant names the one function instead of the host";
   // process.spawn
   may process.spawn at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="every spawn goes through the gob-exec runner: crunk-check asks git who signed a review (review.rs:60, 494) and its check pipeline reaches the runner (lib.rs:168); the gallery runs the Playwright and render helpers (a11y.rs:266, boxes.rs:263, render/command.rs:72, render/playwright.rs:44, 179); crunk-tailwind runs its Node helper (runtime/exec.rs:71). Tests are covered by test_scaffolding";
+  may process.spawn at "crates/crunk/src/explain.rs::Explain.shared_or_entry" because="`crunk explain ADOPT|LADDER` prints a bundled rule page through gob_cli explain_rule (explain.rs:160), which on a terminal in text mode stages the page in a private temp file and runs the user's pager, `$PAGER` or else `less -R`, through the gob-exec runner (gob-cli explain.rs page_it; runner.rs:413, 512, 561, with killpg/kill on timeout at 732, 738); crunk spawns nothing itself. The program is the user's own `$PAGER` looked up on PATH, run with no shell and an empty environment overlay, and its only argument is the staged file; no spec or project input chooses it";
   may stdio.read at "crates/crunk/src/**" because="reached through gob_cli, which reads stdin for confirms and payloads. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // stdio
   may stdio.read at "crates/crunk/src/review.rs" because="`crunk ack` asks whether stdin and stdout are a terminal before it prompts (review.rs:225)";
@@ -50,6 +51,7 @@ extend node crunk {
   may stdio.write at "crates/crunk/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // thread
   may thread at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (crunk-check lib.rs:185), whose tool start spawns one (gob-check tools.rs:1386); these crates start no thread themselves. Tests are covered by test_scaffolding";
+  may thread at "crates/crunk/src/explain.rs::Explain.shared_or_entry" because="reached through the same explain_rule pager run: the gob-exec runner drains the child's output on a thread (runner.rs:600, 621); crunk starts no thread itself";
   may stdio.write at "crates/crunk-gallery/tests/it/parity.rs::init_logging" because="the parity test installs a tracing subscriber, which writes to stderr (parity.rs:152)";
   use test_scaffolding;
 }
