@@ -96,6 +96,7 @@ const STANDARD_CLIENT: &str = concat!(
 /// shakes hands and lists tools, then every spelling answers with instructions and the tools.
 // frob:ticket 01MA5Z14BW21CHE88V079BX05T
 // frob:tests crates/grimble/src/serve_mcp.rs::run
+// frob:tests crates/grimble/src/serve_tools.rs::launch
 #[test]
 fn a_standard_client_on_stdio_lists_the_tools_without_a_token() {
     let dir = tempfile::tempdir().expect("dir");
@@ -145,20 +146,45 @@ fn a_harness_token_from_the_environment_gates_every_request() {
 }
 
 // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
 // frob:tests crates/grimble/src/serve_mcp.rs::env_token
 #[test]
-fn the_environment_token_is_absent_when_unset_or_empty() {
+fn the_environment_token_is_absent_only_when_unset_and_an_empty_one_is_refused() {
     use grimble::serve_mcp::env_token;
     assert!(env_token(None).expect("unset").is_none());
+    let err = env_token(Some(std::ffi::OsStr::new(""))).expect_err("empty refuses");
     assert!(
-        env_token(Some(std::ffi::OsStr::new("")))
-            .expect("empty")
-            .is_none()
+        err.contains("GOB_SERVE_TOKEN") && err.contains("unset"),
+        "{err}"
     );
     let token = env_token(Some(std::ffi::OsStr::new("t")))
         .expect("set")
         .expect("token");
     assert!(token.verify("t"));
+}
+
+/// Given `GOB_SERVE_TOKEN` set but empty, when `grimble serve` starts, then it exits 2 without
+/// serving, and says to unset the variable or set a non-empty token.
+// frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
+// frob:tests crates/grimble/src/serve_mcp.rs::serve_at
+#[test]
+fn an_empty_harness_token_refuses_to_serve() {
+    let dir = tempfile::tempdir().expect("dir");
+    let out = assert_cmd::Command::cargo_bin("grimble")
+        .expect("grimble binary")
+        .current_dir(dir.path())
+        .arg("serve")
+        .env(gob_serve::TOKEN_ENV, "")
+        .write_stdin(STANDARD_CLIENT)
+        .output()
+        .expect("run");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty(), "served: {:?}", out.stdout);
+    let stderr = String::from_utf8(out.stderr).expect("utf8");
+    assert!(
+        stderr.contains("unset") && stderr.contains("non-empty"),
+        "{stderr}"
+    );
 }
 
 // frob:tests crates/grimble/src/serve_mcp.rs::process_args

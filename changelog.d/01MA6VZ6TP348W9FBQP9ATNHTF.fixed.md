@@ -1,0 +1,1 @@
+`grimble serve` now refuses to start (exit 2, with the remedy) when `GOB_SERVE_TOKEN` is set but empty instead of serving tokenless, and a tokenless stdio server can only serve the process's own stdin and stdout (`Server::serve_stdio`); `Server::serve` refuses it.

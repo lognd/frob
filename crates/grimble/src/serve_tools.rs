@@ -15,7 +15,7 @@
 // frob:ticket 01M97P02WW0FD677P1HENMXPA7
 
 use std::collections::{HashMap, HashSet};
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use gob_serve::{ServeError, Server, Token, ToolSpec, Tools};
@@ -195,7 +195,7 @@ pub fn server(root: &Path, token: Token) -> Server<GrimbleTools> {
         .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
 }
 
-/// Serve a harness-launched stdio session on `input`/`out` until EOF: `token` (the harness's
+/// Serve a harness-launched stdio session on the process's own stdin and stdout until EOF: `token` (the harness's
 /// `GOB_SERVE_TOKEN`) is required when given, else no token, which is sound only on stdio.
 /// One line on `announce` (stderr for the binary) says which; it never carries the token.
 ///
@@ -203,11 +203,10 @@ pub fn server(root: &Path, token: Token) -> Server<GrimbleTools> {
 ///
 /// [`ServeError`] when the transport fails.
 // frob:ticket 01MA5Z14BW21CHE88V079BX05T
-pub fn launch<R: BufRead, W: Write, A: Write>(
+// frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
+pub fn launch<A: Write>(
     root: &Path,
     token: Option<Token>,
-    input: R,
-    out: &mut W,
     announce: &mut A,
 ) -> Result<(), ServeError> {
     let gate = if token.is_some() {
@@ -222,5 +221,5 @@ pub fn launch<R: BufRead, W: Write, A: Write>(
     Server::over_stdio("grimble", env!("CARGO_PKG_VERSION"), token, tools)
         .with_instructions(INSTRUCTIONS)
         .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
-        .serve(input, out)
+        .serve_stdio()
 }

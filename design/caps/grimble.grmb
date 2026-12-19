@@ -16,7 +16,7 @@ extend node grimble {
   // env.read
   may env.read at "crates/grimble-bind/src/caps.rs" because="GRIMBLE_PROFILE picks the capability profile for a run (caps.rs:2819)";
   may env.read at "crates/grimble-check/src/{config,weaken}.rs" because="the DUP005 scan can be switched on from the environment (config.rs:285) and GRIMBLE_PROFILE is reported when it weakens a check (weaken.rs:27)";
-  may env.read at "crates/grimble/src/serve_mcp.rs" because="the MCP server resolves its root from the working directory (serve_mcp.rs:72)";
+  may env.read at "crates/grimble/src/serve_mcp.rs" because="the MCP server resolves its root from the working directory (serve_mcp.rs:72) and reads the harness token from GOB_SERVE_TOKEN (serve_mcp.rs)";
   // exit
   may exit at "crates/grimble/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
   // ffi

@@ -10,7 +10,8 @@
 //! is never written to a log: [`Token`] has no `Display` and a redacted `Debug`.
 //!
 //! Security boundary: the one exception to the token is [`Server::over_stdio`] with no token, for
-//! a session whose stdin and stdout are a private pipe to the process that launched the server
+//! a session (served only by [`Server::serve_stdio`], which owns the process's stdin and stdout;
+//! [`Server::serve`] refuses a tokenless server) whose stdin and stdout are a private pipe to the process that launched the server
 //! (an MCP harness). Nobody else can write to that pipe, so a token adds nothing there, and a
 //! standard MCP client has no way to send one. A server bound to a network listener (HTTP, a
 //! socket) must always be built with [`Server::new`], which has no tokenless form.
@@ -71,6 +72,9 @@ pub enum ServeError {
     /// Reading a request or writing a reply failed.
     #[error("mcp transport i/o failed: {0}")]
     Io(#[from] std::io::Error),
+    /// A tokenless stdio server was asked to serve a caller-supplied transport.
+    #[error("a tokenless stdio server serves only the process's own stdin and stdout")]
+    TokenlessTransport,
 }
 
 /// The per-launch secret every request must present.
@@ -255,6 +259,7 @@ impl<T: Tools> Server<T> {
     /// Security: the tokenless form is sound only because stdin and stdout are a private pipe
     /// to the launching process. Never hand this server a network listener; use [`Server::new`].
     // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    // frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
     pub fn over_stdio(name: &str, version: &str, token: Option<Token>, tools: T) -> Self {
         let gate = token.map_or(Gate::StdioPipe, Gate::Token);
         Self::gated(name, version, gate, tools)
@@ -291,8 +296,33 @@ impl<T: Tools> Server<T> {
     ///
     /// # Errors
     ///
-    /// [`ServeError::Io`] when reading a request or writing a reply fails.
+    /// [`ServeError::TokenlessTransport`] for a server built by [`Server::over_stdio`] with no
+    /// token (use [`Server::serve_stdio`]), [`ServeError::Io`] when reading a request or writing
+    /// a reply fails.
+    // frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
     pub fn serve<R: BufRead, W: Write>(&self, input: R, out: &mut W) -> Result<(), ServeError> {
+        if matches!(self.gate, Gate::StdioPipe) {
+            return Err(ServeError::TokenlessTransport);
+        }
+        self.run(input, out)
+    }
+
+    /// Serve this process's own stdin and stdout until EOF; the only way to serve a tokenless
+    /// [`Server::over_stdio`] server, since the pipe is then not a caller-supplied transport.
+    ///
+    /// # Errors
+    ///
+    /// [`ServeError::Io`] when reading a request or writing a reply fails.
+    // frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
+    pub fn serve_stdio(&self) -> Result<(), ServeError> {
+        let stdin = std::io::stdin();
+        // frob:defer LOG001 because="stdout is the MCP wire protocol" ticket=01M79PWQP03T5YH7QVM72KW077
+        let mut stdout = std::io::stdout().lock();
+        self.run(stdin.lock(), &mut stdout)
+    }
+
+    // frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
+    fn run<R: BufRead, W: Write>(&self, input: R, out: &mut W) -> Result<(), ServeError> {
         tracing::info!(server = %self.name, "mcp server ready");
         serve_lines(input, out, |line| self.handle_line(line))?;
         tracing::info!("mcp server: input closed, exiting");
@@ -629,4 +659,34 @@ pub fn serve_lines<R: BufRead, W: Write>(
 /// A JSON-RPC error reply.
 pub fn rpc_error(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Nothing;
+    impl Tools for Nothing {
+        fn list(&self) -> Vec<ToolSpec> {
+            Vec::new()
+        }
+        fn call(&self, _: &str, _: &Map<String, Value>) -> Result<Value, String> {
+            Err(String::new())
+        }
+    }
+
+    // frob:ticket 01MA6VZ6TP348W9FBQP9ATNHTF
+    // frob:tests crates/gob-serve/src/lib.rs::Server.serve
+    #[test]
+    fn a_tokenless_stdio_server_refuses_a_caller_supplied_transport() {
+        let open = Server::over_stdio("t", "0", None, Nothing);
+        let mut out = Vec::new();
+        let err = open.serve(&b""[..], &mut out).expect_err("refused");
+        assert!(matches!(err, ServeError::TokenlessTransport), "{err}");
+        assert!(out.is_empty());
+        let gated = Server::over_stdio("t", "0", Token::from_value("x"), Nothing);
+        gated
+            .serve(&b""[..], &mut out)
+            .expect("a token-gated one serves");
+    }
 }

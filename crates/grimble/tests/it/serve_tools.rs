@@ -2,53 +2,7 @@
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 
-use grimble::serve_tools::launch;
 use serde_json::{Value, json};
-
-fn replies(token: Option<&str>, input: &str) -> (Vec<Value>, String) {
-    let root = tempfile::tempdir().expect("tempdir");
-    let mut out = Vec::new();
-    let mut announce = Vec::new();
-    let token = token.map(|t| gob_serve::Token::from_value(t).expect("token"));
-    launch(
-        root.path(),
-        token,
-        input.as_bytes(),
-        &mut out,
-        &mut announce,
-    )
-    .expect("launch");
-    let lines = String::from_utf8(out)
-        .expect("utf8")
-        .lines()
-        .map(|l| serde_json::from_str(l).expect("json"))
-        .collect();
-    (lines, String::from_utf8(announce).expect("utf8"))
-}
-
-// frob:tests crates/grimble/src/serve_tools.rs::launch
-// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.list
-#[test]
-fn a_launch_with_a_token_refuses_requests_without_it_and_never_announces_it() {
-    let list = |token: Option<&str>| {
-        let mut params = json!({});
-        if let Some(t) = token {
-            params["_meta"] = json!({ "token": t });
-        }
-        json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":params}).to_string()
-    };
-    let input = format!("{}\n{}\n", list(None), list(Some("guess")));
-    let (lines, announce) = replies(Some("placeholder-token"), &input);
-    for line in &lines {
-        assert_eq!(line["error"]["code"], gob_serve::CODE_UNAUTHORIZED);
-        assert!(line.get("result").is_none());
-    }
-    assert!(!announce.contains("placeholder-token"), "{announce}");
-
-    let (lines, announce) = replies(None, &format!("{}\n", list(None)));
-    assert!(lines[0]["result"]["tools"].is_array(), "{lines:?}");
-    assert!(announce.contains("no token"), "{announce}");
-}
 
 /// One authenticated JSON-RPC request against `server`, returning the reply.
 fn ask_server(
