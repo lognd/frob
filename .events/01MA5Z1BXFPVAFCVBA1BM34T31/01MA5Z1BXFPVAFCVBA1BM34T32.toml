@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS15: failing check names fix or explain command per finding"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["E-NEGATIVE carries next_command"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:35Z"
+actor = "lognd"
+rev = 1
