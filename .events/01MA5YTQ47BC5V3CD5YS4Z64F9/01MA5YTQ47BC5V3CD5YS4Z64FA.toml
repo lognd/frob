@@ -1,0 +1,12 @@
+kind = "create"
+title = "next is never empty: ADOPT000, git setup steps and the gate line (DS2)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["next is never empty: git repo, identity and commit steps first, ADOPT000 frob init when no frob.toml, and nothing to do; gate: <p> check with an agent one-liner when no step is left"]
+body = "Standalone: discoverability audit slice DS2 (docs/design/shared/discoverability.md section 6)"
+at = "2026-12-19T01:31:58Z"
+actor = "lognd"
+rev = 1
