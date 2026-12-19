@@ -7,16 +7,16 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T20:03:51Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:25:08Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A land refused for a ticket-local reason returns without waiting on a lock held by an unrelated land"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "A land whose ticket a racing land may settle still waits on the lock"
-bound = false
+bound = true
 +++
 
 Standalone: Follow-up to the land lock-wait ticket: a refused land waited on the land lock before reporting
