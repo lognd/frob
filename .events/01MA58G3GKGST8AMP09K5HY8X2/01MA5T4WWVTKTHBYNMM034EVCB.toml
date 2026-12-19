@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 59265c085befcc2d6ff4eac6800adbb00d75f1b7 but not closed: E-DONE-CRITERIA-UNBOUND: closing ~K5HY8X2 needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. family_owners test passes with a WORK row; full frob-check tests reviewed (remedy: frob ticket evidence add ~K5HY8X2 --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~K5HY8X2 --outcome done --no-evidence --reason <why>)"
+at = "2026-12-19T00:08:42Z"
+actor = "lognd"
+rev = 1
