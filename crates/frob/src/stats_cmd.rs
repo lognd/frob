@@ -106,7 +106,10 @@ impl Command for Stats {
         });
         tracing::info!(tickets = tickets.len(), cycles = all.len(), "stats");
         let rendered = render_text(&report);
-        Ok(Payload::new(report).with_pretty(rendered))
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        let plannable = frob_pm::cycle::assign::default_cycle(&all, ctx.clock.today()).is_ok();
+        let next = crate::next_steps::after_stats(plannable);
+        Ok(Payload::new(report).with_pretty(rendered).with_next(next))
     }
 }
 

@@ -257,10 +257,14 @@ impl Command for New {
             f.parent
                 .and_then(|p| claim_cover(ctx, &ledger).split_notice(p, f.id))
         };
-        Ok(misses
-            .into_iter()
-            .chain(split)
-            .fold(payload(&applied), gob_cli::Payload::with_warning))
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        let ready =
+            f.category == Category::Todo && r.blocked_by.is_empty() && f.ty != TicketType::Epic;
+        let next = crate::next_steps::after_ticket_new(&applied.handle, ready);
+        Ok(misses.into_iter().chain(split).fold(
+            payload(&applied).with_next(next),
+            gob_cli::Payload::with_warning,
+        ))
     }
 }
 

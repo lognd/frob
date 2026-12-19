@@ -121,11 +121,6 @@ fn next_step_line(verb: &str, data: &Value) -> Option<String> {
     let handle = |v: &Value| v.get("handle").and_then(Value::as_str).map(str::to_owned);
     match verb {
         "work" | "start" => handle(data).map(|h| format!("next: frob check --ticket {h}")),
-        "ticket.doable" => data
-            .get("tickets")
-            .and_then(|t| t.get(0))
-            .and_then(handle)
-            .map(|h| format!("next: frob work {h}")),
         "ticket.close" => Some("next: frob ticket doable".to_owned()),
         _ => None,
     }
@@ -219,16 +214,6 @@ mod tests {
         assert_eq!(next_step_line("check", &work), None);
     }
 
-    // frob:tests crates/frob/src/profile.rs::next_step
-    #[test]
-    fn work_and_doable_name_a_next_command_part_2() {
-        let doable = serde_json::json!({"tickets": [{"handle": "~XYZ"}]});
-        assert_eq!(
-            next_step_line("ticket.doable", &doable).as_deref(),
-            Some("next: frob work ~XYZ")
-        );
-    }
-
     // frob:tests crates/frob/src/profile.rs::failure_help
     #[test]
     fn failure_help_is_newcomer_only() {
@@ -302,7 +287,45 @@ mod tests {
         dir
     }
 
+    /// A new standalone chore in `dir`; its handle.
+    fn new_chore(dir: &Path, title: &str) -> String {
+        let args = [
+            "ticket",
+            "new",
+            "--title",
+            title,
+            "--type",
+            "chore",
+            "--standalone",
+            "--reason",
+            "fixture",
+            "--json",
+        ];
+        let (code, out, err) = gob_cli::run_for_test(&crate::cli(), &args, dir);
+        assert_eq!(code, 0, "{out} {err}");
+        let v: Value = serde_json::from_str(&out).unwrap();
+        v["data"]["handle"].as_str().unwrap().to_owned()
+    }
+
+    /// The text output of closing `handle` as wont-fix in `dir`.
+    fn close_text(dir: &Path, handle: &str) -> String {
+        let args = [
+            "ticket",
+            "close",
+            handle,
+            "--outcome",
+            "wont-fix",
+            "--reason",
+            "fixture",
+            "--text",
+        ];
+        let (code, out, err) = gob_cli::run_for_test(&crate::cli(), &args, dir);
+        assert_eq!(code, 0, "{out} {err}");
+        out
+    }
+
     // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
     // frob:tests crates/frob/src/profile.rs::next_step
     // frob:tests crates/frob/src/profile.rs::failure_help
     #[test]
@@ -317,20 +340,13 @@ mod tests {
         )
         .unwrap();
         let cli = crate::cli();
-        let (code, out, _) =
-            gob_cli::run_for_test(&cli, &["ticket", "doable", "--text"], dir.path());
-        assert_eq!(code, 0, "{out}");
-        assert!(
-            out.trim_end()
-                .lines()
-                .last()
-                .unwrap()
-                .starts_with("next: frob work "),
+        let first = new_chore(dir.path(), "Two");
+        let out = close_text(dir.path(), &first);
+        assert_eq!(
+            out.trim_end().lines().last(),
+            Some("next: frob ticket doable"),
             "{out}"
         );
-        let (_, out_json, _) =
-            gob_cli::run_for_test(&cli, &["ticket", "doable", "--json"], dir.path());
-        assert!(!out_json.contains("next:"));
         // A failure that carries its own remedy (or is a usage error) is
         // self-sufficient: no stacked guide help, even for a newcomer.
         let (code, _, err) = gob_cli::run_for_test(&cli, &["bogus", "--text"], dir.path());
@@ -340,7 +356,8 @@ mod tests {
         let (code, _, _) =
             gob_cli::run_for_test(&cli, &["profile", "experienced", "--json"], dir.path());
         assert_eq!(code, 0);
-        let (_, out, _) = gob_cli::run_for_test(&cli, &["ticket", "doable", "--text"], dir.path());
+        let second = new_chore(dir.path(), "Three");
+        let out = close_text(dir.path(), &second);
         assert!(!out.contains("next:"), "{out}");
         let (_, _, err) = gob_cli::run_for_test(&cli, &["bogus", "--text"], dir.path());
         assert!(!err.contains(GUIDE_PAGE), "{err}");

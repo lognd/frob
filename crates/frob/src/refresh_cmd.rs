@@ -118,8 +118,17 @@ impl Command for Refresh {
         })
     }
 
-    // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
     fn run(&self, ctx: &Context) -> CliOutcome<RefreshReport> {
+        self.refresh(ctx)
+            .map(|p| p.with_next(crate::next_steps::after_refresh()))
+    }
+}
+
+impl Refresh {
+    // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+    /// The refresh itself (a detached start under `--background`), before its next step is named.
+    fn refresh(&self, ctx: &Context) -> CliOutcome<RefreshReport> {
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
         let now = ctx.clock.now().unix();

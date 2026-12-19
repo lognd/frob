@@ -1111,7 +1111,9 @@ impl Command for Init {
             detected_summary: detect::summary_lines(&detected),
             detected,
         })
-        .with_already(already);
+        .with_already(already)
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        .with_next(crate::next_steps::after_init());
         Ok(match driver_warning {
             Some(w) => payload.with_warning(w),
             None => payload,

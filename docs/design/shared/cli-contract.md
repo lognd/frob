@@ -54,7 +54,10 @@ Every verb, every time:
   A success may carry `next_command` (a `RemedyCommand`, set with
   `Payload::with_next`), omitted when absent; the text view prints it as
   one final `next: <command>` line, in place of the product presenter's
-  line. The fields `elapsed_ms`, `retry_after_ms` and `holder` shown in
+  line. `init` (all three products), `ticket new`, `ticket list`,
+  `ticket doable`, `board`, `land`, `status`, `stats` and `refresh` set
+  it, and an empty list or board names `frob ticket new` (DS7 of
+  discoverability.md). The fields `elapsed_ms`, `retry_after_ms` and `holder` shown in
   earlier drafts are not modelled yet; frob-lease adds the holder and
   retry hint, and `elapsed_ms` is Milestone 2 or later (D36).
 - Output is chosen by `--format json|text|auto`; `auto` (the default) is

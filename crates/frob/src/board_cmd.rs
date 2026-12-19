@@ -397,7 +397,9 @@ impl Command for BoardVerb {
             None
         };
         let (data, rows) = present(board, brief, ctx, width);
-        let mut payload = Payload::new(data);
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        let mut payload =
+            Payload::new(data).with_next(crate::next_steps::after_board(tickets.is_empty()));
         if let Some(rows) = rows {
             payload = payload.with_pretty(rows);
         }

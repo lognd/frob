@@ -491,8 +491,25 @@ impl Command for List {
         })
     }
 
-    // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
     fn run(&self, ctx: &Context) -> CliOutcome<ListData> {
+        self.listing(ctx).map(with_list_next)
+    }
+}
+
+/// The `next_command` of a ticket list: the first ticket's `ticket show`, `ticket new` when nothing matched.
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+fn with_list_next(payload: Payload<ListData>) -> Payload<ListData> {
+    let data = &payload.data;
+    let first = data.tickets.first().map(|r| r.summary.handle.as_str());
+    let next = crate::next_steps::after_list(first, data.total == 0);
+    payload.with_next(next)
+}
+
+impl List {
+    // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
+    /// The listing `run` prints, before its next step is named.
+    fn listing(&self, ctx: &Context) -> CliOutcome<ListData> {
         if self.tree && (self.limit.is_some() || self.offset > 0) {
             return Err(CliError::Usage(
                 "--limit and --offset do not apply with --tree".to_owned(),
@@ -762,11 +779,24 @@ impl Command for Doable {
         let payload = frob_worktree::verbs::idle_others_lines(ctx)
             .into_iter()
             .fold(payload, Payload::with_warning);
-        Ok(match freshness {
+        let payload = match freshness {
             Some(n) => payload.with_warning(n),
             None => payload,
-        })
+        };
+        Ok(with_doable_next(payload))
     }
+}
+
+/// The `next_command` of `ticket doable`: work on the first ticket, `ticket new` when none is doable.
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+fn with_doable_next(payload: Payload<ListData>) -> Payload<ListData> {
+    let first = payload
+        .data
+        .tickets
+        .first()
+        .map(|r| r.summary.handle.as_str());
+    let next = crate::next_steps::after_doable(first);
+    payload.with_next(next)
 }
 
 /// Drop tickets whose `ticket/<handle>` is in the remote-tracking refs (an unrecorded claim) and describe what was hidden.

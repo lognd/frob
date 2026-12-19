@@ -97,6 +97,9 @@ impl Command for Status {
             format!("land lock: {}", data.land_lock),
             format!("live checks: {}", data.live_checks),
         ];
-        Ok(Payload::new(data).with_pretty(rows))
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        Ok(Payload::new(data)
+            .with_pretty(rows)
+            .with_next(crate::next_steps::after_status()))
     }
 }

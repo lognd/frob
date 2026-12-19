@@ -63,6 +63,7 @@ mod serve_read_verbs;
 mod shared_files;
 mod shared_verbs;
 mod sibling_discovery;
+mod success_crumbs;
 mod sync_policy;
 mod terminal_lease;
 mod text_views;
