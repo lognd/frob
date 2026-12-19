@@ -618,12 +618,31 @@ pub(crate) fn gate(
     (ledger, landing): (&Ledger, &str),
 ) -> Result<Gate, LandError> {
     let cfg = read_config(wt, base)?;
-    let base_ref = format!("refs/heads/{base}");
     if !cfg.require_base_green {
         tracing::info!("base CI gate off ([land] require_base_green = false)");
         return Ok(Gate::default());
     }
-    let blocking = Blocking::of(&cfg, wt);
+    let blocking = admit_blockers(&cfg, wt, base, (ledger, landing), override_reason)?;
+    judge_tip(
+        &cfg,
+        &blocking,
+        (wt, cwd, base),
+        reader,
+        override_reason,
+        ledger,
+    )
+}
+
+/// The blocking setting of `base`, or the refusal when an open `blocks-lands` ticket other than
+/// `landing` blocks lands there and no override reason was given.
+fn admit_blockers(
+    cfg: &LandConfig,
+    wt: &Repo,
+    base: &str,
+    (ledger, landing): (&Ledger, &str),
+    override_reason: Option<&str>,
+) -> Result<Blocking, LandError> {
+    let blocking = Blocking::of(cfg, wt);
     let blockers = if blocking.blocks(base) {
         open_blockers(ledger, landing)
     } else {
@@ -639,20 +658,35 @@ pub(crate) fn gate(
             red_hint(base, Some(first)),
         ));
     }
+    Ok(blocking)
+}
+
+/// Read the CI of the pushed tip of `base` (`ctx` is the worktree, its directory and the base)
+/// and judge it; a red base names the culprit range, and an overridden red base still files
+/// the fix ticket.
+fn judge_tip(
+    cfg: &LandConfig,
+    blocking: &Blocking,
+    ctx: (&Repo, &Path, &str),
+    reader: Option<&dyn CiReader>,
+    override_reason: Option<&str>,
+    ledger: &Ledger,
+) -> Result<Gate, LandError> {
+    let (wt, cwd, base) = ctx;
     let sha = wt
         .rev_parse(&format!("refs/remotes/origin/{base}"))
-        .or_else(|_| wt.rev_parse(&base_ref))?
+        .or_else(|_| wt.rev_parse(&format!("refs/heads/{base}")))?
         .to_string();
     let default_reader = GhCli;
     let reader: &dyn CiReader = reader.unwrap_or(&default_reader);
     let state = reader.read(wt, cwd, &sha);
-    match judge(&cfg, state, (&sha, base, &blocking), override_reason) {
+    match judge(cfg, state, (&sha, base, blocking), override_reason) {
         Err(e) if e.refusal().is_some_and(|r| r.code == CODE_BASE_RED) => {
-            Err(with_culprit(e, reader, (wt, cwd, base), ledger))
+            Err(with_culprit(e, reader, ctx, ledger))
         }
         Ok(mut gate) if gate.red_overridden => {
             // An override lets this land through but must not hide the red base: still file the fix ticket.
-            if let Some((handle, _)) = file_fix_ticket(reader, (wt, cwd, base), ledger) {
+            if let Some((handle, _)) = file_fix_ticket(reader, ctx, ledger) {
                 tracing::warn!(%handle, "overridden land still filed the fix ticket");
                 gate.warnings
                     .push(format!("fix ticket {handle} filed for the red base"));
