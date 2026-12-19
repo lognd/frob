@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS5: registry next/topic/example on every verb and a generated Next epilogue"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["Every verb carries next, topic and example in the registry; generated Next/Learn epilogue; no placeholder one-liners"]
+body = "Standalone: Discoverability slice DS5 from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:08Z"
+actor = "lognd"
+rev = 1
