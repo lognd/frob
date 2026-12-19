@@ -115,18 +115,28 @@ mod tests {
 
     // frob:tests crates/frob-check/src/hints.rs::command_for
     #[test]
-    fn a_rule_with_a_manual_fix_is_explained_and_an_edit_fix_is_applied() {
+    fn a_rule_with_a_manual_fix_is_explained() {
         let manual = command_for(&finding("DOC001", Some(Applicability::Manual)));
         assert_eq!(manual.verb_path(), "explain");
+    }
+
+    // frob:tests crates/frob-check/src/hints.rs::command_for
+    #[test]
+    fn a_rule_with_an_edit_fix_is_applied() {
         let edit = command_for(&finding("DOC001", Some(Applicability::Machine)));
         assert_eq!(edit.render(), "frob check --fix --only DOC001");
     }
 
     // frob:tests crates/frob-check/src/hints.rs::rule_lines
     #[test]
-    fn a_rule_is_listed_once_and_the_list_is_capped() {
+    fn a_rule_is_listed_once() {
         let one = rule_lines(&[finding("DOC001", None), finding("DOC001", None)]);
         assert_eq!(one, vec!["DOC001: frob explain DOC001".to_owned()]);
+    }
+
+    // frob:tests crates/frob-check/src/hints.rs::rule_lines
+    #[test]
+    fn the_rule_list_is_capped() {
         let many: Vec<Finding> = (1..=12)
             .map(|n| finding(&format!("DOC{n:03}"), None))
             .collect();
