@@ -155,6 +155,39 @@ fn init_agent_writes_bare_frob_when_path_finds_this_frob() {
     );
 }
 
+/// Given a grimble model but no `crunk.toml`, with both binaries findable, when `init --agent`
+/// runs, then the grimble MCP server is registered (bare or absolute, startable) and crunk is not.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+// frob:tests crates/frob/src/init.rs::Init.run
+#[test]
+fn init_agent_registers_the_sibling_servers_whose_configs_exist() {
+    let (dir, home) = fixture();
+    std::fs::create_dir_all(dir.path().join("design")).expect("design dir");
+    std::fs::write(dir.path().join("design/model.grmb"), "").expect("model");
+    let bin = tempfile::tempdir().expect("bin");
+    for name in ["grimble", "crunk"] {
+        let fake = bin
+            .path()
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        std::fs::copy(env!("CARGO_BIN_EXE_frob"), fake).expect("fake binary");
+    }
+    let mut dirs = vec![bin.path().to_path_buf()];
+    dirs.extend(std::env::split_paths(&path_without_frob()));
+    let path = std::env::join_paths(dirs).expect("join PATH");
+    let out = frob_at(dir.path(), home.path(), &path, &["init", "--agent"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
+    let servers = &settings(dir.path())["mcpServers"];
+    let command = servers["grimble"]["command"].as_str().expect("grimble");
+    assert_eq!(servers["grimble"]["args"], serde_json::json!(["serve"]));
+    let program = Path::new(command);
+    assert_eq!(
+        program.file_stem().and_then(|s| s.to_str()),
+        Some("grimble")
+    );
+    assert!(command == "grimble" || program.is_file(), "{command}");
+    assert!(servers.get("crunk").is_none(), "{servers}");
+}
+
 /// Given existing project settings, when `init --agent` merges into them, then no `.frob-bak` copy is left.
 // frob:tests crates/frob/src/init.rs::Init.run
 #[test]

@@ -133,6 +133,16 @@ fn configured(root: &Path, product: &str, config: &str) -> bool {
         || grimble_models(root).iter().any(|m| root.join(m).is_file())
 }
 
+/// Whether the sibling `product` (`grimble` or `crunk`) is configured at `root`, by the rule the
+/// sibling stage uses to decide whether to spawn it; `false` for any other product.
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+pub fn sibling_configured(root: &Path, product: &str) -> bool {
+    SIBLINGS
+        .iter()
+        .find(|(name, _)| *name == product)
+        .is_some_and(|(name, config)| configured(root, name, config))
+}
+
 /// `digests` with the `frob.toml` entry replaced by a digest of only the tables `product` reads,
 /// so editing an unrelated table (`[pm]`, another product's override) keeps a sibling's cache key.
 ///
@@ -671,6 +681,23 @@ mod tests {
         assert_eq!(key(base, "grimble"), key(pm, "grimble"));
         assert_ne!(key(base, "grimble"), key(coh, "grimble"));
         assert_ne!(key(base, "frob"), key(pm, "frob"));
+    }
+
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    // frob:tests crates/frob-check/src/sibling/mod.rs::sibling_configured
+    #[test]
+    fn a_sibling_is_configured_by_its_model_or_its_own_file_not_the_default_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let toml = "[grimble]\nmodels = [\"design/model.grmb\"]\n";
+        std::fs::write(dir.path().join("frob.toml"), toml).unwrap();
+        assert!(!sibling_configured(dir.path(), "grimble"));
+        assert!(!sibling_configured(dir.path(), "crunk"));
+        std::fs::create_dir_all(dir.path().join("design")).unwrap();
+        std::fs::write(dir.path().join("design/model.grmb"), "").unwrap();
+        std::fs::write(dir.path().join("crunk.toml"), "").unwrap();
+        assert!(sibling_configured(dir.path(), "grimble"));
+        assert!(sibling_configured(dir.path(), "crunk"));
+        assert!(!sibling_configured(dir.path(), "frob"));
     }
 
     // frob:ticket 01M4HDRT4RSDZN3PRJ4CV286BH

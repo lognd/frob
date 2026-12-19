@@ -65,17 +65,28 @@ fn object_at<'a>(
         .ok_or_else(|| shape(path, &format!("`{key}` is not an object")))
 }
 
-/// Merge the frob MCP server (started as `program serve`) and read allowlist into `settings`; true when anything was added.
-fn merge(path: &Path, settings: &mut Value, program: &str) -> Result<bool, AgentError> {
+/// One MCP server entry: `mcpServers.<name>` started as `<program> serve`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct McpServer {
+    /// The entry name, the product (`frob`, `grimble`, `crunk`).
+    pub name: String,
+    /// The program to start: a bare name `PATH` finds, or an absolute path.
+    pub program: String,
+}
+
+/// Merge the MCP `servers` (each started as `<program> serve`) and read allowlist into `settings`; true when anything was added.
+fn merge(path: &Path, settings: &mut Value, servers: &[McpServer]) -> Result<bool, AgentError> {
     let mut changed = false;
-    let servers = object_at(path, settings, "mcpServers")?;
-    if !servers.contains_key(SERVER) {
-        servers.insert(
-            SERVER.to_owned(),
-            json!({"command": program, "args": ["serve"]}),
-        );
-        changed = true;
-        tracing::info!("frob MCP server added to project settings");
+    let entries = object_at(path, settings, "mcpServers")?;
+    for server in servers {
+        if !entries.contains_key(&server.name) {
+            entries.insert(
+                server.name.clone(),
+                json!({"command": server.program, "args": ["serve"]}),
+            );
+            changed = true;
+            tracing::info!(server = %server.name, "MCP server added to project settings");
+        }
     }
     let perms = object_at(path, settings, "permissions")?;
     let allow = perms
@@ -117,9 +128,27 @@ fn drop_backup(path: &Path, dry_run: bool) -> Result<bool, AgentError> {
 /// [`AgentError::Json`] for a file that is not valid JSON and [`AgentError::Shape`] for one whose
 /// `mcpServers`, `permissions` or `permissions.allow` has the wrong type; the file is left untouched.
 pub fn configure(root: &Path, program: &str, dry_run: bool) -> Result<bool, AgentError> {
+    let frob = McpServer {
+        name: SERVER.to_owned(),
+        program: program.to_owned(),
+    };
+    configure_servers(root, &[frob], dry_run)
+}
+
+/// [`configure`] with every MCP server in `servers` (frob first, then grimble and crunk when
+/// `init --agent` found their configs); an existing entry of the same name is the user's and is kept.
+///
+/// # Errors
+/// As [`configure`].
+// frob:ticket 01MA5Z14BW21CHE88V079BX05T
+pub fn configure_servers(
+    root: &Path,
+    servers: &[McpServer],
+    dry_run: bool,
+) -> Result<bool, AgentError> {
     let path = root.join(PROJECT_SETTINGS);
     let mut settings = load_settings(&path)?;
-    let wrote = if merge(&path, &mut settings, program)? {
+    let wrote = if merge(&path, &mut settings, servers)? {
         write_settings(&path, &settings, dry_run)?
     } else {
         tracing::debug!(path = %gob_path::Shown::of(&path), "project settings already configured");
@@ -159,6 +188,29 @@ mod tests {
         let v = read(dir.path());
         assert_eq!(v["mcpServers"]["frob"]["args"], json!(["serve"]));
         assert_eq!(allow(&v), READ_ALLOWLIST);
+    }
+
+    // frob:ticket 01MA5Z14BW21CHE88V079BX05T
+    // frob:tests crates/frob/src/agent/project.rs::configure_servers
+    #[test]
+    fn every_server_given_is_registered_and_a_users_entry_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), r#"{"mcpServers":{"crunk":{"command":"mine"}}}"#);
+        let server = |name: &str, program: &str| McpServer {
+            name: name.to_owned(),
+            program: program.to_owned(),
+        };
+        let servers = [
+            server("frob", "frob"),
+            server("grimble", "C:/tools/grimble.exe"),
+            server("crunk", "crunk"),
+        ];
+        assert!(configure_servers(dir.path(), &servers, false).unwrap());
+        let v = read(dir.path());
+        assert_eq!(v["mcpServers"]["grimble"]["command"], "C:/tools/grimble.exe");
+        assert_eq!(v["mcpServers"]["grimble"]["args"], json!(["serve"]));
+        assert_eq!(v["mcpServers"]["crunk"]["command"], "mine");
+        assert!(!configure_servers(dir.path(), &servers, false).unwrap());
     }
 
     // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
