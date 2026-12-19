@@ -8,7 +8,7 @@
     },
     {
       "id": "ADOPT001",
-      "run": "grimble init",
+      "run": "frob init --with grimble",
       "topic": "grimble tutorial first"
     },
     {

@@ -21,4 +21,17 @@ fn locate(cwd: &Path) -> PathBuf {
     crate::workspace::Located::discover(cwd).root
 }
 
-gob_product::next_verb!("frob", locate, &["frob.toml"], None, with_pretty_rows);
+/// The `LADDER001` problems of the repository at `root`, as `next` lists them.
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+fn regressions(root: &Path) -> Vec<String> {
+    frob_check::ladder::regressions(root, None)
+}
+
+gob_product::next_verb!(
+    "frob",
+    locate,
+    &["frob.toml"],
+    None,
+    regressions,
+    with_pretty_rows
+);

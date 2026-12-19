@@ -20,4 +20,4 @@
 A CI workflow exists but no step runs `frob check`.
 
 A gap, not a finding. It speaks when `.github/workflows` holds workflow files and none of
-them contains the text `frob check`; the command offered is the step to add.
+them contains the text `frob check`; the command offered, `frob next --ci`, prints the step to add.

@@ -40,7 +40,9 @@ pub struct Adopt000;
 /// No `.grmb` model and no `grimble.toml`, though the repository holds code.
 ///
 /// A gap, not a finding: the owner may use only frob, so a missing model never fails a build.
-/// The detector counts files of a supported language and looks for a model by name.
+/// It speaks when the root holds a project manifest (`Cargo.toml`, `package.json`, `go.mod`,
+/// `pyproject.toml`) or at least five files of a supported language, and no model exists by name.
+/// The command offered is `frob init --with grimble`.
 #[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
 #[rule(
     id = "ADOPT001",
@@ -57,7 +59,8 @@ pub struct Adopt001;
 /// A lockfile exists but no dependency vetting was requested or recorded.
 ///
 /// A gap, not a finding. It speaks when a `Cargo.lock` is present and none of `grimble-vet.toml`,
-/// `.grimble/vet.toml`, `.grimble/vet-meta.toml` or `.grimble/advisory-db` exists.
+/// `.grimble/vet.toml`, `.grimble/vet-meta.toml`, `.grimble/advisory-db` or `.grimble/vet-ran`
+/// (the marker `grimble vet` leaves once it ran) exists. The command offered is `grimble vet`.
 #[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
 #[rule(
     id = "ADOPT003",
@@ -74,7 +77,7 @@ pub struct Adopt003;
 /// A CI workflow exists but no step runs `frob check`.
 ///
 /// A gap, not a finding. It speaks when `.github/workflows` holds workflow files and none of
-/// them contains the text `frob check`; the command offered is the step to add.
+/// them contains the text `frob check`; the command offered, `frob next --ci`, prints the step to add.
 #[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
 #[rule(
     id = "ADOPT004",

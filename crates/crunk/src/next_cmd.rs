@@ -10,6 +10,12 @@ fn locate(cwd: &Path) -> PathBuf {
     gob_product::workspace::locate_root("crunk", cwd)
 }
 
+/// No adoption ladder outside frob: nothing can regress.
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+fn no_regressions(_root: &Path) -> Vec<String> {
+    Vec::new()
+}
+
 /// Attach the plain text rows.
 fn with_rows(
     payload: gob_cli::Payload<gob_product::next_cmd::NextData>,
@@ -23,5 +29,6 @@ gob_product::next_verb!(
     locate,
     &["crunk.toml", "frob.toml"],
     Some("crunk"),
+    no_regressions,
     with_rows
 );

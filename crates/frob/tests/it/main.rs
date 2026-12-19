@@ -39,6 +39,7 @@ mod gc;
 mod guide_verbs;
 mod init_adopt;
 mod init_eol_pin;
+mod journey;
 mod land_config;
 mod lease_heartbeat;
 mod lease_widen;

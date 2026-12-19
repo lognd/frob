@@ -22,11 +22,22 @@ const LOCKFILE: &str = "Cargo.lock";
 const META: &str = ".grimble/vet-meta.toml";
 const DEFAULT_DB: &str = ".grimble/advisory-db";
 
-/// Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata (.grimble/vet-meta.toml).
+/// The local marker `vet` leaves once it ran, so `ADOPT003` is answered (`.grimble/` is git-ignored, like the snapshot).
+pub const RAN_MARKER: &str = ".grimble/vet-ran";
+
+/// The marker's text.
+const RAN_TEXT: &str =
+    "grimble vet ran in this checkout; frob next no longer offers it (ADOPT003)\n";
+
+/// The command that fills the advisory snapshot, offered while there is none.
+const REFRESH_COMMAND: &str = "grimble vet refresh <advisory-db-checkout>";
+
+/// Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata (.grimble/vet-meta.toml); the first run leaves the local marker .grimble/vet-ran.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "vet",
     product = "grimble",
+    dry_run,
     exits(ok, negative, refused, usage, internal)
 )]
 pub struct Vet {
@@ -60,6 +71,12 @@ pub struct VetData {
     /// The vetting report.
     #[serde(flatten)]
     pub report: VetReport,
+    /// The marker this run wrote to record that vetting ran (first run only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recorded: Option<String>,
+    /// The command to run next: `grimble vet refresh <advisory-db-checkout>` while no advisory snapshot exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_command: Option<String>,
 }
 
 /// Run the vetting pass for `root`; `Ok(None)` when there is no `Cargo.lock`.
@@ -123,8 +140,31 @@ pub fn run_vet(
     Ok(Some(VetData {
         base: base.map(str::to_owned),
         advisories_checked: snapshot.is_some(),
+        next_command: snapshot.is_none().then(|| REFRESH_COMMAND.to_owned()),
         report,
+        recorded: None,
     }))
+}
+
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+/// Record that vetting ran: write [`RAN_MARKER`] when it is missing; `None` when nothing was written.
+///
+/// The marker is what answers `ADOPT003` (otherwise `frob next` would offer `grimble vet` again
+/// forever when no advisory snapshot exists). It changes nothing `vet` or `check` decide.
+///
+/// # Errors
+/// [`CliError`] when the file cannot be written.
+pub fn record_request(root: &Path, dry_run: bool) -> Result<Option<String>, CliError> {
+    let path = root.join(RAN_MARKER);
+    if dry_run || path.is_file() {
+        return Ok(None);
+    }
+    let fail =
+        |e: std::io::Error| CliError::internal(format!("cannot write {}: {e}", Shown::of(&path)));
+    gob_fs::ensure_parent(&path).map_err(fail)?;
+    std::fs::write(&path, RAN_TEXT).map_err(fail)?;
+    tracing::info!(path = %Shown::of(&path), "vetting recorded");
+    Ok(Some(RAN_MARKER.to_owned()))
 }
 
 impl Command for Vet {
@@ -142,10 +182,12 @@ impl Command for Vet {
         })
     }
 
+    // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
     fn run(&self, ctx: &Context) -> Outcome<VetData> {
         let root = locate_root(&ctx.cwd);
-        let data = run_vet(&root, self.base.as_deref(), self.advisory_db.as_deref())?
+        let mut data = run_vet(&root, self.base.as_deref(), self.advisory_db.as_deref())?
             .ok_or_else(|| CliError::Usage(format!("no {LOCKFILE} at {}", Shown::of(&root))))?;
+        data.recorded = record_request(&root, ctx.dry_run)?;
         let errors = data.report.errors();
         if errors > 0 {
             let message = format!("{errors} vetting error(s): {}", summary(&data.report));
@@ -156,12 +198,18 @@ impl Command for Vet {
                 warnings: Vec::new(),
             });
         }
-        let rows = data
+        let mut rows: Vec<String> = data
             .report
             .findings
             .iter()
             .map(|f| f.message.clone())
             .collect();
+        rows.extend(data.recorded.iter().map(|p| format!("recorded: {p}")));
+        rows.extend(
+            data.next_command
+                .iter()
+                .map(|c| format!("no advisory snapshot; advisories not checked. next: {c}")),
+        );
         Ok(Payload::new(data).with_rendered(rows))
     }
 }

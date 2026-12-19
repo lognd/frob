@@ -20,4 +20,6 @@
 No `.grmb` model and no `grimble.toml`, though the repository holds code.
 
 A gap, not a finding: the owner may use only frob, so a missing model never fails a build.
-The detector counts files of a supported language and looks for a model by name.
+It speaks when the root holds a project manifest (`Cargo.toml`, `package.json`, `go.mod`,
+`pyproject.toml`) or at least five files of a supported language, and no model exists by name.
+The command offered is `frob init --with grimble`.

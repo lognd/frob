@@ -27,29 +27,13 @@ fn loud_facts() -> Facts {
 /// Every setup gap `ADOPT000` can raise, one per missing piece.
 fn setup_gaps() -> Vec<frob_check::adoption::Gap> {
     use gob_check::adoption::{Setup, setup_gap};
-    let full = Setup {
-        repo: true,
-        identity: true,
-        name: true,
-        commit: true,
-        config: false,
-    };
     [
-        Setup::default(),
-        Setup {
-            repo: true,
-            ..Setup::default()
-        },
-        Setup {
-            repo: true,
-            name: true,
-            ..Setup::default()
-        },
-        Setup {
-            commit: false,
-            ..full
-        },
-        full,
+        Setup::NoRepo,
+        Setup::NoName,
+        Setup::NoEmail,
+        Setup::NoCommit,
+        Setup::NoConfig,
+        Setup::Ready,
     ]
     .iter()
     .filter_map(setup_gap)
@@ -182,7 +166,11 @@ fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
     let ids: Vec<&str> = steps.iter().filter_map(|s| s["id"].as_str()).collect();
     // The repository has no commit (and maybe no identity on this machine): setup comes first.
     assert_eq!(ids, ["ADOPT000", "ADOPT004", "ADOPT003"]);
-    assert!(steps[0]["run"].as_str().is_some_and(|r| r.starts_with("git ")));
+    assert!(
+        steps[0]["run"]
+            .as_str()
+            .is_some_and(|r| r.starts_with("git "))
+    );
     assert_eq!(v["data"]["next_command"], steps[0]["run"]);
     assert_eq!(steps[2]["run"], "grimble vet");
     assert_eq!(v["data"]["more"], 0);
@@ -192,11 +180,36 @@ fn next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml() {
     let agent = frob_in(dir.path(), &["next", "--for", "agent", "--text"]);
     let text = String::from_utf8_lossy(&agent.stdout);
     assert!(
-        text.contains("ADOPT004, frob check, frob tutorial first"),
+        text.contains("ADOPT004, frob next --ci, frob tutorial first"),
         "{text}"
     );
 
     std::fs::remove_file(dir.path().join("frob.toml")).expect("rm config");
     let bare = frob_in(dir.path(), &["next", "--json"]);
     assert_eq!(bare.status.code(), Some(0));
+}
+
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+#[test]
+fn next_lists_ladder_regressions_and_ci_prints_the_step_without_a_workflow() {
+    let dir = gap_repo("[adoption]\nlevel = 1\n");
+    std::fs::remove_dir_all(dir.path().join(".github")).expect("rm workflows");
+    let out = frob_in(dir.path(), &["next", "--json"]);
+    assert_eq!(out.status.code(), Some(0));
+    let v: Value = serde_json::from_slice(&out.stdout).expect("json");
+    let regressions = v["data"]["regressions"].as_array().expect("regressions");
+    assert!(
+        regressions
+            .iter()
+            .any(|r| r.as_str().is_some_and(|r| r.contains("ci.runs_check"))),
+        "{v}"
+    );
+    let ci = frob_in(dir.path(), &["next", "--ci", "--json"]);
+    let v: Value = serde_json::from_slice(&ci.stdout).expect("json");
+    assert!(
+        v["data"]["ci_step"]
+            .as_str()
+            .is_some_and(|s| s.contains("frob check")),
+        "{v}"
+    );
 }

@@ -144,3 +144,32 @@ fn vet_honours_root_allowlist_and_legacy_fallback() {
         assert_eq!(code, 0, "{name}: {env}");
     }
 }
+
+/// Without a snapshot `vet` names `vet refresh` as the next command and leaves its local marker once,
+/// so `frob next` stops offering `grimble vet` (ADOPT003) instead of looping.
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+// frob:tests crates/grimble/src/vet_cmd.rs::record_request
+#[test]
+fn vet_without_a_snapshot_records_that_it_ran_and_points_at_refresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    write(d, "Cargo.lock", &lock(&[("old", "1.0.0")]));
+    let (code, env) = grimble(d, &["vet", "--dry-run", "--json"]);
+    assert_eq!(code, 0, "{env}");
+    assert!(
+        !d.join(grimble::vet_cmd::RAN_MARKER).exists(),
+        "a dry run writes nothing"
+    );
+    let (code, env) = grimble(d, &["vet", "--json"]);
+    assert_eq!(code, 0, "{env}");
+    assert_eq!(env["data"]["recorded"], grimble::vet_cmd::RAN_MARKER);
+    assert_eq!(
+        env["data"]["next_command"],
+        "grimble vet refresh <advisory-db-checkout>"
+    );
+    assert!(d.join(grimble::vet_cmd::RAN_MARKER).is_file());
+    let (_, again) = grimble(d, &["vet", "--json"]);
+    assert!(again["data"]["recorded"].is_null(), "{again}");
+    let gaps = gob_check::adoption::detect(d, &[]);
+    assert!(gaps.iter().all(|g| g.rule != "ADOPT003"), "{gaps:?}");
+}

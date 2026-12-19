@@ -279,13 +279,13 @@ fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String
     out
 }
 
-/// The `LADDER001` findings of the repository at `root` against `base_ref`.
-pub(crate) fn findings(
-    snap: &Snapshot<Frob>,
-    files: &mut FileInterner,
-    base_ref: Option<&str>,
-) -> Vec<Finding> {
-    let root = &snap.core.root;
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+/// The `LADDER001` messages of the repository at `root` against `base_ref` (the `[check] base` when `None`).
+///
+/// Empty when the repository declares no level or its `[adoption]` table cannot be read. `frob check`
+/// turns each into a finding; `frob next` lists them as regressions.
+#[must_use]
+pub fn regressions(root: &Path, base_ref: Option<&str>) -> Vec<String> {
     let head = match gob_config::load::<AdoptionTable>(root, "frob") {
         Ok(t) => t.value.level,
         Err(err) => {
@@ -306,9 +306,19 @@ pub(crate) fn findings(
         land_used: level < 2 || land_used(root, &base_ref),
     };
     tracing::debug!(?head, ?base, base_ref, "ladder judged");
+    problems(head, base, &facts)
+}
+
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+/// The `LADDER001` findings of the repository at `root` against `base_ref`.
+pub(crate) fn findings(
+    snap: &Snapshot<Frob>,
+    files: &mut FileInterner,
+    base_ref: Option<&str>,
+) -> Vec<Finding> {
     let file = files.intern("frob.toml");
     let span = Span::new(file, TextRange::empty(TextSize::new(0)));
-    problems(head, base, &facts)
+    regressions(&snap.core.root, base_ref)
         .into_iter()
         .map(|msg| {
             Finding::new(

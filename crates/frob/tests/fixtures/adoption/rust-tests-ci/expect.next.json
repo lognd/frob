@@ -8,12 +8,12 @@
     },
     {
       "id": "ADOPT004",
-      "run": "frob check",
+      "run": "frob next --ci",
       "topic": "frob tutorial first"
     },
     {
       "id": "ADOPT001",
-      "run": "grimble init",
+      "run": "frob init --with grimble",
       "topic": "grimble tutorial first"
     },
     {

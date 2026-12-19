@@ -60,7 +60,7 @@ pub struct NextData {
     pub steps: Vec<NextStep>,
     /// Gaps beyond those shown (0 with `--all`).
     pub more: usize,
-    /// Ladder regressions: always empty until the `[adoption]` ladder exists (slice AD5).
+    /// Ladder regressions: why a declared `[adoption] level` no longer holds (`LADDER001` messages).
     pub regressions: Vec<String>,
     /// Waived requirements: always empty until waivers exist (slice AD6).
     pub waived: Vec<String>,
@@ -78,11 +78,13 @@ pub struct NextData {
 /// `$product` is the product name literal; `$root` is `fn(&Path) -> PathBuf` locating the
 /// repository root from the working directory; `$configs` is the `&[&str]` of config files whose
 /// `[rules.ADOPT...]` switches silence a gap; `$only` is `Some(product)` to list only that
-/// product's gaps, or `None` to list every gap; `$render` is `fn(Payload<NextData>, Vec<String>) ->
-/// Payload<NextData>` attaching the text rows (plain `with_rendered`, or colour-decorated).
+/// product's gaps, or `None` to list every gap; `$regressions` is `fn(&Path) -> Vec<String>`, the
+/// messages of a declared adoption level that no longer holds (frob's `LADDER001`; none elsewhere);
+/// `$render` is `fn(Payload<NextData>, Vec<String>) -> Payload<NextData>` attaching the text rows
+/// (plain `with_rendered`, or colour-decorated).
 #[macro_export]
 macro_rules! next_verb {
-    ($product:literal, $root:path, $configs:expr, $only:expr, $render:expr) => {
+    ($product:literal, $root:path, $configs:expr, $only:expr, $regressions:expr, $render:expr) => {
         use gob_cli::clap::{ArgMatches, Command as ClapCommand};
         use gob_cli::{CliError, Command, Context, Outcome, Payload};
         use gob_rules::Audience;
@@ -148,7 +150,8 @@ macro_rules! next_verb {
                 let setup = $crate::gob_check::adoption::Setup::read(&root);
                 let mut gaps: Vec<_> = $crate::gob_check::adoption::setup_gap(&setup).into_iter().collect();
                 gaps.extend($crate::gob_check::adoption::detect(&root, $configs));
-                let data = build(only_product(gaps, $only), self.all, self.ci, $product);
+                let mut data = build(only_product(gaps, $only), self.all, self.ci, $product);
+                data.regressions = $regressions(&root);
                 $crate::tracing::info!(product = $product, steps = data.steps.len(), more = data.more, agent, "next");
                 let rows = rows(&data, agent, $product);
                 Ok($render(Payload::new(data), rows))
@@ -166,7 +169,8 @@ pub fn build(mut gaps: Vec<Gap>, all: bool, ci: bool, product: &str) -> NextData
             .position(|p| *p == g.rule)
             .unwrap_or(PRIORITY.len())
     });
-    let ci_step = (ci && gaps.iter().any(|g| g.rule == "ADOPT004")).then(|| CI_STEP.to_owned());
+    // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+    let ci_step = ci.then(|| CI_STEP.to_owned());
     if ci {
         gaps.retain(|g| g.rule == "ADOPT004");
     }
@@ -217,23 +221,34 @@ fn step(gap: Gap) -> NextStep {
 pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
     if agent {
         let mut out: Vec<String> = data
-            .steps
+            .regressions
             .iter()
-            .map(|s| format!("{}, {}, {}", s.id, s.run, s.topic))
+            .map(|_| format!("LADDER001, {}, {product} explain LADDER001", gate(product)))
             .collect();
+        out.extend(
+            data.steps
+                .iter()
+                .map(|s| format!("{}, {}, {}", s.id, s.run, s.topic)),
+        );
         if out.is_empty() && data.ci_step.is_none() {
-            out.push(format!(
-                "none, {}, {product} tutorial first",
-                gate(product)
-            ));
+            out.push(format!("none, {}, {product} tutorial first", gate(product)));
         }
         out.extend(data.ci_step.clone());
         return out;
     }
-    if data.steps.is_empty() && data.ci_step.is_none() {
+    if data.steps.is_empty() && data.ci_step.is_none() && data.regressions.is_empty() {
         return vec![format!("nothing to do; gate: {}", gate(product))];
     }
-    let mut out = vec![format!("{} step(s), nothing failing", data.steps.len())];
+    let failing = match data.regressions.len() {
+        0 => "nothing failing".to_owned(),
+        n => format!("{n} failing"),
+    };
+    let mut out = vec![format!("{} step(s), {failing}", data.steps.len())];
+    out.extend(
+        data.regressions
+            .iter()
+            .map(|r| format!("failing: LADDER001 {r}")),
+    );
     for (i, s) in data.steps.iter().enumerate() {
         out.push(format!(
             "{}. {}   {}      learn: {}",
@@ -293,7 +308,30 @@ mod tests {
         let d = build(loud(), false, true, "frob");
         assert_eq!(d.steps.len(), 1);
         assert_eq!(d.ci_step.as_deref(), Some(CI_STEP));
-        assert!(build(Vec::new(), false, true, "frob").ci_step.is_none());
+        let none = build(Vec::new(), false, true, "frob");
+        assert_eq!(
+            none.ci_step.as_deref(),
+            Some(CI_STEP),
+            "printed with no workflow too"
+        );
+    }
+
+    // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+    // frob:tests crates/gob-product/src/next_cmd.rs::rows
+    #[test]
+    fn regressions_lead_both_views() {
+        let mut d = build(Vec::new(), false, false, "frob");
+        d.regressions = vec!["`ci.runs_check` no longer holds".to_owned()];
+        let human = rows(&d, false, "frob");
+        assert_eq!(human[0], "0 step(s), 1 failing");
+        assert_eq!(
+            human[1],
+            "failing: LADDER001 `ci.runs_check` no longer holds"
+        );
+        assert_eq!(
+            rows(&d, true, "frob"),
+            ["LADDER001, frob check, frob explain LADDER001"]
+        );
     }
 
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
@@ -302,7 +340,7 @@ mod tests {
     fn agent_rows_are_bare_lines_and_an_empty_human_view_says_nothing_to_do() {
         let d = build(loud(), false, false, "frob");
         let agent = rows(&d, true, "frob");
-        assert_eq!(agent[0], "ADOPT004, frob check, frob tutorial first");
+        assert_eq!(agent[0], "ADOPT004, frob next --ci, frob tutorial first");
         assert!(agent.iter().all(|r| r.matches(", ").count() == 2));
     }
 
@@ -320,14 +358,17 @@ mod tests {
             rows(&empty, true, "grimble"),
             ["none, grimble check, grimble tutorial first"]
         );
-        assert_eq!(build(loud(), false, false, "frob").next_command, "frob check");
+        assert_eq!(
+            build(loud(), false, false, "frob").next_command,
+            "frob next --ci"
+        );
     }
 
     // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
     // frob:tests crates/gob-product/src/next_cmd.rs::build
     #[test]
     fn the_setup_step_comes_first_and_only_frob_offers_it() {
-        let setup = gob_check::adoption::setup_gap(&gob_check::adoption::Setup::default())
+        let setup = gob_check::adoption::setup_gap(&gob_check::adoption::Setup::NoRepo)
             .expect("a bare directory needs setup");
         let mut gaps = loud();
         gaps.push(setup);

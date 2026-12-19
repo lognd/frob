@@ -38,12 +38,19 @@ const DESIGN_EXTENSIONS: &[&str] = &["css", "tsx"];
 const LOCKFILES: &[&str] = &["Cargo.lock"];
 
 /// Marker files whose presence means dependency vetting was requested or recorded.
+///
+/// `.grimble/vet-ran` is the local marker `grimble vet` leaves once it ran, so vetting without an
+/// advisory snapshot still answers the gap.
 const VET_MARKERS: &[&str] = &[
     "grimble-vet.toml",
     ".grimble/vet.toml",
     ".grimble/vet-meta.toml",
     ".grimble/advisory-db",
+    ".grimble/vet-ran",
 ];
+
+/// Root files that declare a project in a language grimble models: `ADOPT001` speaks on one whatever the file count.
+const MANIFESTS: &[&str] = &["Cargo.toml", "package.json", "go.mod", "pyproject.toml"];
 
 /// Directories never counted (dependencies and build output).
 const SKIP_DIRS: &[&str] = &["vendor", ".venv", "dist", "build", "out"];
@@ -86,7 +93,13 @@ impl Gap {
     // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
     /// A gap of `rule` that saw `fact` and offers `command`, taught by `<product> tutorial <topic>`.
     #[must_use]
-    pub fn new(rule: &str, fact: String, command: RemedyCommand, product: &str, topic: &str) -> Self {
+    pub fn new(
+        rule: &str,
+        fact: String,
+        command: RemedyCommand,
+        product: &str,
+        topic: &str,
+    ) -> Self {
         Self {
             class: GAP_CLASS.to_owned(),
             rule: rule.to_owned(),
@@ -144,91 +157,92 @@ impl Facts {
 /// The rule id of the setup gap: the repository is not ready for frob yet.
 pub const SETUP_RULE: &str = "ADOPT000";
 
-/// What the setup gap reads: git, its identity, a first commit and `frob.toml`.
+/// How far the repository is set up for frob: the first missing piece, in the order later ones need it.
 ///
 /// Only `next` reads it (through gix, no process): `frob check` refuses with `E-NO-CONFIG` before
 /// any gap could be reported, so the setup gap never enters the check document.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Setup {
-    /// The directory is inside a git repository.
-    pub repo: bool,
-    /// git knows a full commit identity (name and email, from config or the environment).
-    pub identity: bool,
-    /// `user.name` is configured (decides which half of a missing identity to ask for first).
-    pub name: bool,
-    /// `HEAD` resolves to a commit.
-    pub commit: bool,
-    /// `frob.toml` exists at the root.
-    pub config: bool,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Setup {
+    /// The directory is not inside a git repository.
+    NoRepo,
+    /// git has no `user.name` (and so no full commit identity).
+    NoName,
+    /// git has a name but no `user.email`.
+    NoEmail,
+    /// `HEAD` resolves to no commit.
+    NoCommit,
+    /// There is no `frob.toml` at the root.
+    NoConfig,
+    /// Nothing is missing.
+    Ready,
 }
 
 impl Setup {
     // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
-    /// Read the setup facts of the repository at `root`.
+    /// Read how far the repository at `root` is set up.
     #[must_use]
     pub fn read(root: &Path) -> Self {
-        let config = root.join("frob.toml").is_file();
-        let Ok(repo) = gob_git::Repo::discover(root) else {
-            tracing::debug!("setup: not a git repository");
-            return Self {
-                config,
-                ..Self::default()
-            };
+        let state = match gob_git::Repo::discover(root) {
+            Err(_) => Self::NoRepo,
+            Ok(repo) if repo.config_user().is_none() => {
+                if repo.config_value("user.name").is_none() {
+                    Self::NoName
+                } else {
+                    Self::NoEmail
+                }
+            }
+            Ok(repo) if !repo.head().is_ok_and(|h| h.oid.is_some()) => Self::NoCommit,
+            Ok(_) if !root.join("frob.toml").is_file() => Self::NoConfig,
+            Ok(_) => Self::Ready,
         };
-        let facts = Self {
-            repo: true,
-            identity: repo.config_user().is_some(),
-            name: repo.config_value("user.name").is_some(),
-            commit: repo.head().is_ok_and(|h| h.oid.is_some()),
-            config,
-        };
-        tracing::debug!(?facts, "setup facts");
-        facts
+        tracing::debug!(?state, "setup read");
+        state
     }
 }
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
-/// `ADOPT000`: the first missing piece of setup (git, identity, a commit, `frob.toml`), or `None` when all exist.
+/// `ADOPT000`: the command for the first missing piece of setup, or `None` when the repository is ready.
 ///
 /// One piece at a time, in the order the later ones need the earlier, so each command run moves
 /// the answer forward and `next` never repeats a step whose fact did not change.
 #[must_use]
 pub fn setup_gap(setup: &Setup) -> Option<Gap> {
-    let (fact, command) = if !setup.repo {
-        (
+    let (fact, command) = match setup {
+        Setup::NoRepo => (
             "this directory is not a git repository; frob keeps its tickets and gates in git",
             RemedyCommand::new("git", "init"),
-        )
-    } else if !setup.identity && !setup.name {
-        (
+        ),
+        Setup::NoName => (
             "git has no user.name, so no commit can be made",
             RemedyCommand::new("git", "config")
                 .arg("user.name")
                 .arg("<name>"),
-        )
-    } else if !setup.identity {
-        (
+        ),
+        Setup::NoEmail => (
             "git has no user.email, so no commit can be made",
             RemedyCommand::new("git", "config")
                 .arg("user.email")
                 .arg("<email>"),
-        )
-    } else if !setup.commit {
-        (
+        ),
+        Setup::NoCommit => (
             "the repository has no commit yet; tickets, work branches and landing need one",
             RemedyCommand::new("git", "commit")
                 .switch("allow-empty")
                 .flag("message", "start"),
-        )
-    } else if !setup.config {
-        (
+        ),
+        Setup::NoConfig => (
             "no frob.toml: frob is not set up in this repository",
             RemedyCommand::new("frob", "init"),
-        )
-    } else {
-        return None;
+        ),
+        Setup::Ready => return None,
     };
-    Some(Gap::new(SETUP_RULE, fact.to_owned(), command, "frob", "first"))
+    Some(Gap::new(
+        SETUP_RULE,
+        fact.to_owned(),
+        command,
+        "frob",
+        "first",
+    ))
 }
 
 // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
@@ -301,24 +315,31 @@ fn extension_counts(files: &[&String]) -> String {
 }
 
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
-/// `ADOPT001`: code, and neither a `.grmb` model nor a `grimble.toml`.
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+/// `ADOPT001`: a project manifest or enough code, and neither a `.grmb` model nor a `grimble.toml`.
 fn adopt001(facts: &Facts) -> Option<Gap> {
     let code = with_extension(&facts.files, CODE_EXTENSIONS);
     let modelled = facts
         .files
         .iter()
         .any(|f| extension(f) == "grmb" || f == "grimble.toml" || f.ends_with("/grimble.toml"));
-    if code.len() < MIN_CODE_FILES || modelled {
+    let manifest = MANIFESTS.iter().find(|m| facts.has_file(m));
+    if modelled || (code.len() < MIN_CODE_FILES && manifest.is_none()) {
         return None;
     }
+    let counts = if code.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", extension_counts(&code))
+    };
+    let seen = match manifest {
+        Some(m) => format!("{m} and {} source files{counts}", code.len()),
+        None => format!("{} source files{counts}", code.len()),
+    };
     Some(Gap::new(
         "ADOPT001",
-        format!(
-            "{} source files ({}), no .grmb model and no grimble.toml",
-            code.len(),
-            extension_counts(&code)
-        ),
-        RemedyCommand::new("grimble", "init"),
+        format!("{seen}, no .grmb model and no grimble.toml"),
+        RemedyCommand::new("frob", "init").flag("with", "grimble"),
         "grimble",
         "first",
     ))
@@ -341,7 +362,8 @@ fn adopt003(facts: &Facts) -> Option<Gap> {
 }
 
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
-/// `ADOPT004`: CI workflows, and no step that runs `frob check`.
+// frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+/// `ADOPT004`: CI workflows, and no step that runs `frob check`; `frob next --ci` prints the step to add.
 fn adopt004(facts: &Facts) -> Option<Gap> {
     if facts.workflows.is_empty() || runs_frob_check(&facts.workflows) {
         return None;
@@ -352,7 +374,7 @@ fn adopt004(facts: &Facts) -> Option<Gap> {
             "{} CI workflow file(s) under .github/workflows, none runs `frob check`",
             facts.workflows.len()
         ),
-        RemedyCommand::new("frob", "check"),
+        RemedyCommand::new("frob", "next").switch("ci"),
         "frob",
         "first",
     ))
@@ -458,7 +480,8 @@ mod tests {
             gaps[0].fact,
             "6 source files (6 .rs), no .grmb model and no grimble.toml"
         );
-        assert_eq!(gaps[0].run, "grimble init");
+        assert_eq!(gaps[0].run, "frob init --with grimble");
+        assert_eq!(gaps[0].topic.render(), "grimble tutorial first");
     }
 
     // frob:tests crates/gob-check/src/adoption.rs::adopt001
@@ -478,6 +501,27 @@ mod tests {
         assert!(ids(&few).is_empty());
     }
 
+    // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+    // frob:tests crates/gob-check/src/adoption.rs::adopt001
+    #[test]
+    fn a_manifest_speaks_for_a_tiny_project() {
+        for manifest in MANIFESTS {
+            let mut f = facts(&[manifest, "index.js"]);
+            assert_eq!(ids(&f), ["ADOPT001"], "{manifest}");
+            f.files.push("design/model.grmb".to_owned());
+            assert!(ids(&f).is_empty(), "{manifest}");
+        }
+        let bare = detect_from(&facts(&["Cargo.toml"]), &BTreeSet::new());
+        assert_eq!(
+            bare[0].fact,
+            "Cargo.toml and 0 source files, no .grmb model and no grimble.toml"
+        );
+        assert!(
+            ids(&facts(&["sub/Cargo.toml"])).is_empty(),
+            "only a root manifest"
+        );
+    }
+
     // frob:tests crates/gob-check/src/adoption.rs::adopt003
     #[test]
     fn a_lockfile_without_vetting_is_a_gap_until_a_marker_exists() {
@@ -485,6 +529,12 @@ mod tests {
         assert_eq!(ids(&f), ["ADOPT003"]);
         f.markers.insert("grimble-vet.toml".to_owned());
         assert!(ids(&f).is_empty());
+        let mut ran = facts(&["Cargo.lock"]);
+        ran.markers.insert(".grimble/vet-ran".to_owned());
+        assert!(
+            ids(&ran).is_empty(),
+            "the marker grimble vet leaves answers the gap"
+        );
         assert!(ids(&facts(&["crates/x/Cargo.lock"])).is_empty());
     }
 
@@ -544,36 +594,47 @@ mod tests {
     // frob:tests crates/gob-check/src/adoption.rs::setup_gap
     #[test]
     fn setup_asks_for_one_missing_piece_at_a_time_in_order() {
-        let run = |s: Setup| setup_gap(&s).map(|g| g.run);
-        let mut s = Setup::default();
-        assert_eq!(run(s).as_deref(), Some("git init"));
-        s.repo = true;
-        assert!(run(s).is_some_and(|r| r.starts_with("git config user.name ")));
-        s.name = true;
-        assert!(run(s).is_some_and(|r| r.starts_with("git config user.email ")));
-        s.identity = true;
+        let runs: Vec<Option<String>> = [
+            Setup::NoRepo,
+            Setup::NoName,
+            Setup::NoEmail,
+            Setup::NoCommit,
+            Setup::NoConfig,
+            Setup::Ready,
+        ]
+        .iter()
+        .map(|s| setup_gap(s).map(|g| g.run))
+        .collect();
+        assert_eq!(runs[0].as_deref(), Some("git init"));
+        assert!(
+            runs[1]
+                .as_ref()
+                .is_some_and(|r| r.starts_with("git config user.name "))
+        );
+        assert!(
+            runs[2]
+                .as_ref()
+                .is_some_and(|r| r.starts_with("git config user.email "))
+        );
         assert_eq!(
-            run(s).as_deref(),
+            runs[3].as_deref(),
             Some("git commit --allow-empty --message start")
         );
-        s.commit = true;
-        assert_eq!(run(s).as_deref(), Some("frob init"));
-        s.config = true;
-        assert_eq!(run(s), None);
-        let gap = setup_gap(&Setup::default()).expect("gap");
-        assert_eq!((gap.rule.as_str(), gap.topic.render()), ("ADOPT000", "frob tutorial first".to_owned()));
+        assert_eq!(runs[4].as_deref(), Some("frob init"));
+        assert_eq!(runs[5], None);
+        let gap = setup_gap(&Setup::NoRepo).expect("gap");
+        assert_eq!(
+            (gap.rule.as_str(), gap.topic.render()),
+            ("ADOPT000", "frob tutorial first".to_owned())
+        );
     }
 
     // frob:tests crates/gob-check/src/adoption.rs::Setup.read
     #[test]
-    fn setup_reads_a_plain_directory_as_no_repository() {
+    fn setup_reads_a_plain_directory_as_not_ready() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let s = Setup::read(dir.path());
-        assert!(!s.config);
-        // A temp dir may sit inside some repository on a developer machine; only assert what holds anywhere.
-        if !s.repo {
-            assert!(!s.commit && !s.identity);
-        }
+        // A temp dir may sit inside some repository on a developer machine; it is never ready.
+        assert_ne!(Setup::read(dir.path()), Setup::Ready);
     }
 
     // frob:tests crates/gob-check/src/adoption.rs::detect

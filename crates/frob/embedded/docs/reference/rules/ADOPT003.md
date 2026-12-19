@@ -20,4 +20,5 @@
 A lockfile exists but no dependency vetting was requested or recorded.
 
 A gap, not a finding. It speaks when a `Cargo.lock` is present and none of `grimble-vet.toml`,
-`.grimble/vet.toml`, `.grimble/vet-meta.toml` or `.grimble/advisory-db` exists.
+`.grimble/vet.toml`, `.grimble/vet-meta.toml`, `.grimble/advisory-db` or `.grimble/vet-ran`
+(the marker `grimble vet` leaves once it ran) exists. The command offered is `grimble vet`.
