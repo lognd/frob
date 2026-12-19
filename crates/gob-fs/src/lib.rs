@@ -14,6 +14,7 @@ mod node_modules;
 mod path;
 mod realdir;
 mod transient;
+mod tree;
 
 pub use ensure::{
     MAX_CONFIG_BYTES, copy_tree, ensure_parent, read_capped_bytes, read_optional,
@@ -31,6 +32,7 @@ pub use realdir::{dir_entries, entry_metadata, is_real_dir};
 pub use transient::{
     ATTEMPTS, backoff, is_transient, is_transient_code, retry_transient, retry_with,
 };
+pub use tree::{files_under, set_tree_readonly, temp_dir};
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};

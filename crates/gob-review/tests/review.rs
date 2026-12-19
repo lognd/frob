@@ -118,30 +118,63 @@ fn a_non_repository_lists_nobody() {
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/policy.rs::read_base
 #[test]
-fn an_explicit_base_must_resolve() {
+fn an_explicit_base_that_does_not_resolve_is_refused() {
     let dir = repo(LISTED);
-    let d = dir.path();
-    assert!(read_base(d, "no-such", true).is_err());
+    assert!(read_base(dir.path(), "no-such", true).is_err());
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::read_base
+#[test]
+fn outside_a_repository_only_an_implicit_base_reads_as_none() {
     let plain = tempfile::tempdir().unwrap();
     assert!(read_base(plain.path(), "main", true).is_err());
     assert_eq!(read_base(plain.path(), "main", false), Ok(None));
-    let at = read_base(d, "main", true).unwrap().unwrap();
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::read_base
+#[test]
+fn the_base_text_is_read_at_the_named_ref() {
+    let dir = repo(LISTED);
+    let at = read_base(dir.path(), "main", true).unwrap().unwrap();
     assert_eq!(at.git_ref, "main");
     assert_eq!(reviewers_in(at.text.as_deref().unwrap()), ["rev-a"]);
+}
+
+/// A fixture whose working tree (not yet committed) names `trunk` as its `[check] base`.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn uncommitted_trunk_base() -> tempfile::TempDir {
+    let dir = repo(LISTED);
+    std::fs::write(dir.path().join("frob.toml"), "[check]\nbase = \"trunk\"\n").unwrap();
+    dir
 }
 
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/policy.rs::base_name
 #[test]
-fn the_default_branchs_check_base_names_the_implicit_base() {
-    let dir = repo(LISTED);
-    let d = dir.path();
-    // The working tree's own `[check] base` names nothing; the default branch's committed file does.
-    std::fs::write(d.join("frob.toml"), "[check]\nbase = \"trunk\"\n").unwrap();
-    assert_eq!(base_name(d, None), "main");
-    assert_eq!(base_name(d, Some("x")), "x");
-    git(d, &["commit", "-qam", "name the base", "--no-verify"]);
-    assert_eq!(base_name(d, None), "trunk");
+fn the_working_trees_check_base_names_nothing() {
+    let dir = uncommitted_trunk_base();
+    assert_eq!(base_name(dir.path(), None), "main");
+    assert_eq!(base_name(dir.path(), Some("x")), "x");
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::base_name
+#[test]
+fn the_default_branchs_committed_check_base_names_the_implicit_base() {
+    let dir = uncommitted_trunk_base();
+    git(
+        dir.path(),
+        &["commit", "-qam", "name the base", "--no-verify"],
+    );
+    assert_eq!(base_name(dir.path(), None), "trunk");
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/gob-review/src/policy.rs::base_name
+#[test]
+fn outside_a_repository_the_base_is_main() {
     let plain = tempfile::tempdir().unwrap();
     assert_eq!(base_name(plain.path(), None), "main");
 }

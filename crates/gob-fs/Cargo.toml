@@ -10,13 +10,13 @@ authors.workspace = true
 
 [dependencies]
 gob-path = { version = "0.533.8", path = "../gob-path" }
+tempfile = "3"
 tracing = "0.1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [dev-dependencies]
-tempfile = "3"
 proptest = "1"
 
 [lints]

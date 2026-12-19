@@ -23,40 +23,6 @@ pub struct Checkout {
     dir: tempfile::TempDir,
 }
 
-/// Every file below `dir`, never following a link into another directory.
-// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
-fn files_under(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
-    let (mut dirs, mut files) = (vec![dir.to_path_buf()], Vec::new());
-    while let Some(d) = dirs.pop() {
-        for p in gob_fs::dir_entries(&d)?.iter().map(std::fs::DirEntry::path) {
-            let into = if gob_fs::is_real_dir(&p) {
-                &mut dirs
-            } else {
-                &mut files
-            };
-            into.push(p);
-        }
-    }
-    Ok(files)
-}
-
-/// Mark every file below `dir` read-only (or writable again).
-///
-/// # Errors
-/// The first I/O error listing a directory or changing a file's permissions.
-// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
-fn set_readonly(dir: &Path, readonly: bool) -> std::io::Result<()> {
-    for p in files_under(dir)? {
-        let Some(meta) = gob_fs::entry_metadata(&p)? else {
-            continue;
-        };
-        let mut perm = meta.permissions();
-        perm.set_readonly(readonly);
-        std::fs::set_permissions(&p, perm)?;
-    }
-    Ok(())
-}
-
 impl Checkout {
     /// The tree's root.
     #[must_use]
@@ -77,7 +43,7 @@ impl Checkout {
 impl Drop for Checkout {
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn drop(&mut self) {
-        if let Err(e) = set_readonly(self.dir.path(), false) {
+        if let Err(e) = gob_fs::set_tree_readonly(self.dir.path(), false) {
             tracing::warn!(error = %e, "the review export could not be made writable; its temp dir may stay behind");
         }
     }
@@ -111,12 +77,13 @@ fn archive_head(root: &Path, into: &Path) -> Result<Vec<u8>, String> {
 /// A message when git or the unpacking fails.
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn export_head(root: &Path) -> Result<Checkout, String> {
-    let scratch = tempfile::tempdir().map_err(|e| format!("cannot make a scratch dir: {e}"))?;
+    let scratch = gob_fs::temp_dir().map_err(|e| format!("cannot make a scratch dir: {e}"))?;
     let bytes = archive_head(root, scratch.path())?;
-    let dir = tempfile::tempdir().map_err(|e| format!("cannot make the export dir: {e}"))?;
+    let dir = gob_fs::temp_dir().map_err(|e| format!("cannot make the export dir: {e}"))?;
     tar::Archive::new(bytes.as_slice())
         .unpack(dir.path())
         .map_err(|e| format!("cannot unpack the export: {e}"))?;
-    set_readonly(dir.path(), true).map_err(|e| format!("cannot make the export read-only: {e}"))?;
+    gob_fs::set_tree_readonly(dir.path(), true)
+        .map_err(|e| format!("cannot make the export read-only: {e}"))?;
     Ok(Checkout { dir })
 }
