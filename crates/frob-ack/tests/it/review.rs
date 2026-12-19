@@ -3,7 +3,7 @@
 // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
 
 use frob_ack::tier::{policy, row_meets_tier};
-use frob_ack::{AckError, AckOptions, ack_with, plan_ack_with};
+use frob_ack::{AckError, AckOptions, ack_with, plan_ack, plan_ack_with};
 use gob_config::DriftTier;
 use gob_lock::LockFile;
 
@@ -46,8 +46,9 @@ fn by(who: &str, file: &std::path::Path) -> AckOptions {
     }
 }
 
-/// An approving verdict for the packet of the fixture's tutorial topic, written beside the repo.
-fn verdict_file(fx: &Fixture) -> std::path::PathBuf {
+/// The digest of the review packet for the fixture's tutorial topic.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn packet_digest(fx: &Fixture) -> String {
     let plan = plan_ack_with(
         fx.root(),
         &[TOPIC.to_owned()],
@@ -60,12 +61,17 @@ fn verdict_file(fx: &Fixture) -> std::path::PathBuf {
         },
     )
     .unwrap();
-    let d = plan
-        .packet
+    plan.packet
         .expect("a packet to review")
         .lines()
         .find_map(|l| l.strip_prefix("digest: ").map(str::to_owned))
-        .expect("digest line");
+        .expect("digest line")
+}
+
+/// An approving verdict for the packet of the fixture's tutorial topic, written beside the repo.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn verdict_file(fx: &Fixture) -> std::path::PathBuf {
+    let d = packet_digest(fx);
     let answers = [
         ("q1_addressed", "no"),
         ("q2_cheaper_fix", "no"),
@@ -112,6 +118,19 @@ fn code(e: &AckError) -> &'static str {
 }
 
 const LISTED: &str = "[evidence]\nreviewer_agents = [\"independent-reviewer\"]\n";
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/frob-ack/src/ack.rs::plan_ack
+#[test]
+fn a_plain_plan_names_the_topic_and_writes_nothing() {
+    let fx = fixture(Some(LISTED));
+    let plan = plan_ack(fx.root(), &[TOPIC.to_owned()], false, Some(REASON), now()).unwrap();
+    assert_eq!(plan.acked, [TOPIC]);
+    assert!(
+        !fx.root().join("frob.lock").exists(),
+        "a plan writes nothing"
+    );
+}
 
 // frob:tests crates/frob-ack/src/ack.rs::plan_ack_with
 #[test]

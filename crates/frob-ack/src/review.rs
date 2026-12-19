@@ -9,7 +9,6 @@
 // frob:ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::Path;
 
 use gob_lock::{CurrentSymbol, LockEntry, Packet, ReviewRefusal};
@@ -19,6 +18,7 @@ use crate::error::AckError;
 use crate::tier::{Policy, class_of};
 
 /// The packet a reviewer reads for acking `key` at its current state.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 #[must_use]
 pub fn packet(
     key: &str,
@@ -42,7 +42,7 @@ pub fn packet(
     ] {
         fingerprint.update(format!("{name}={now}\n").as_bytes());
         let mark = if now == before { "same" } else { "CHANGED" };
-        let _ = writeln!(diff, "{name} {mark}: {before} -> {now}");
+        diff.push_str(&format!("{name} {mark}: {before} -> {now}\n"));
     }
     for t in &targets {
         fingerprint.update(format!("target {}={}\n", t.target, t.digest).as_bytes());
@@ -54,7 +54,10 @@ pub fn packet(
         } else {
             "CHANGED"
         };
-        let _ = writeln!(diff, "target {} {mark}: {before} -> {}", t.target, t.digest);
+        diff.push_str(&format!(
+            "target {} {mark}: {before} -> {}\n",
+            t.target, t.digest
+        ));
     }
     Packet {
         class: "symbol".to_owned(),

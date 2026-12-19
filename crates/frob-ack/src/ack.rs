@@ -5,7 +5,9 @@ use std::path::Path;
 
 use gob_config::DriftTier;
 use gob_git::{CommitOptions, RelPath, Repo};
-use gob_lock::{Current, CurrentSymbol, FacetSet, LockTarget, Plan, PlanOptions, file_name};
+use gob_lock::{
+    Current, CurrentSymbol, FacetSet, LockFile, LockTarget, Plan, PlanOptions, file_name,
+};
 use gob_symbols::{SymbolRecord, Symref};
 
 use crate::error::AckError;
@@ -414,11 +416,83 @@ pub fn ack(
     )
 }
 
+/// The commit message of an ack: the count, the reason, and the review trailers when reviewed.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn ack_message(reason: Option<&str>, out: &AckOutcome) -> String {
+    let mut message = match reason {
+        Some(r) => format!("ack: {} symbols\n\n{r}", out.acked.len()),
+        None => format!("ack: {} symbols", out.acked.len()),
+    };
+    if let (Some(r), Some(d)) = (&out.reviewer, &out.digest) {
+        message = format!("{message}\n\nReviewed-by: {r}\nReviewed-digest: {d}");
+    }
+    message
+}
+
+/// What an ack writes: the lock, the verdict documents and, in a repository, the commit message.
+struct Written<'a> {
+    lock_file: &'a str,
+    lock: &'a LockFile,
+    verdicts: &'a BTreeMap<String, String>,
+    message: &'a str,
+}
+
+/// Commit what `w` names in `repo`, or write it to disk when `root` is no repository; the branch
+/// and commit id when committed.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn record_ack(
+    root: &Path,
+    repo: Result<Repo, gob_git::GitError>,
+    w: &Written<'_>,
+) -> Result<Option<(String, String)>, AckError> {
+    match repo {
+        Ok(repo) => commit_ack(&repo, w).map(Some),
+        Err(err) => {
+            tracing::warn!(%err, "not a git repository; frob.lock written but not committed");
+            save_ack(root, w).map(|()| None)
+        }
+    }
+}
+
+/// Commit the lock and the verdict documents on the current branch; the branch and the commit id.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn commit_ack(repo: &Repo, w: &Written<'_>) -> Result<(String, String), AckError> {
+    let branch = repo.current_branch()?.ok_or(AckError::DetachedHead)?;
+    let bytes = w.lock.to_toml()?.into_bytes();
+    let mut files = vec![(RelPath::new(w.lock_file)?, Some(bytes))];
+    for (d, doc) in w.verdicts {
+        files.push((
+            RelPath::new(gob_review::verdict_path(d))?,
+            Some(doc.clone().into_bytes()),
+        ));
+    }
+    let done = repo.commit_paths(&branch, &files, w.message, &CommitOptions::default())?;
+    tracing::info!(%branch, commit = %done.oid, "frob.lock committed");
+    Ok((branch, done.oid.to_string()))
+}
+
+/// Write the lock and the verdict documents under `root` without committing (no repository).
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn save_ack(root: &Path, w: &Written<'_>) -> Result<(), AckError> {
+    w.lock.save(&root.join(w.lock_file))?;
+    let dir = root.join(gob_review::VERDICT_DIR);
+    for (d, doc) in w.verdicts {
+        std::fs::create_dir_all(&dir).map_err(|source| AckError::Io {
+            path: dir.clone(),
+            source,
+        })?;
+        let path = root.join(gob_review::verdict_path(d));
+        std::fs::write(&path, doc).map_err(|source| AckError::Io { path, source })?;
+    }
+    Ok(())
+}
+
 /// [`ack`] with a reviewer agent and base ref (`opts.enforce` is forced on).
 ///
 /// # Errors
 ///
 /// As [`ack`] and [`plan_ack_with`].
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn ack_with(
     root: &Path,
     targets: &[String],
@@ -452,38 +526,17 @@ pub fn ack_with(
     if out.acked.is_empty() {
         return Ok(out);
     }
-    match Repo::discover(root) {
-        Ok(repo) => {
-            let branch = repo.current_branch()?.ok_or(AckError::DetachedHead)?;
-            let bytes = plan.lock.to_toml()?.into_bytes();
-            let mut message = match reason {
-                Some(r) => format!("ack: {} symbols\n\n{r}", out.acked.len()),
-                None => format!("ack: {} symbols", out.acked.len()),
-            };
-            if let (Some(r), Some(d)) = (&out.reviewer, &out.digest) {
-                message = format!("{message}\n\nReviewed-by: {r}\nReviewed-digest: {d}");
-            }
-            let mut files = vec![(RelPath::new(lock_file)?, Some(bytes))];
-            for (d, doc) in &verdicts {
-                files.push((
-                    RelPath::new(gob_review::verdict_path(d))?,
-                    Some(doc.clone().into_bytes()),
-                ));
-            }
-            let done = repo.commit_paths(&branch, &files, &message, &CommitOptions::default())?;
-            tracing::info!(%branch, commit = %done.oid, "frob.lock committed");
-            out.commit = Some(done.oid.to_string());
-            out.branch = Some(branch);
-        }
-        Err(err) => {
-            tracing::warn!(%err, "not a git repository; frob.lock written but not committed");
-            plan.lock.save(&root.join(&lock_file))?;
-            for (d, doc) in &verdicts {
-                let path = root.join(gob_review::verdict_path(d));
-                let _ = std::fs::create_dir_all(root.join(gob_review::VERDICT_DIR));
-                std::fs::write(&path, doc).map_err(|source| AckError::Io { path, source })?;
-            }
-        }
+    let message = ack_message(reason, &out);
+    let written = Written {
+        lock_file: &lock_file,
+        lock: &plan.lock,
+        verdicts: &verdicts,
+        message: &message,
+    };
+    let committed = record_ack(root, Repo::discover(root), &written)?;
+    if let Some((branch, oid)) = committed {
+        out.commit = Some(oid);
+        out.branch = Some(branch);
     }
     Ok(out)
 }
