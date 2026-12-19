@@ -219,3 +219,16 @@ fn init_pins_baselines_to_lf_and_keeps_existing_attributes() {
     let again = std::fs::read_to_string(dir.path().join(".gitattributes")).expect("read");
     assert_eq!(again, text, "the line is not duplicated");
 }
+
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+// frob:tests crates/crunk/src/init/mod.rs::next_after_init
+#[test]
+fn init_names_a_real_next_command() {
+    let dir = vite_project();
+    let (code, out, err) = crunk(dir.path(), &["init", "--json"]);
+    assert_eq!(code, 0, "init: {out} {err}");
+    let v: serde_json::Value = serde_json::from_str(&out).expect("json");
+    let next: gob_diagnostics::RemedyCommand =
+        serde_json::from_value(v["next_command"].clone()).expect("next_command");
+    assert_eq!(crunk::cli().check_remedy(&next), Ok(()), "{out}");
+}

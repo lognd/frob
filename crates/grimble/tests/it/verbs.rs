@@ -204,6 +204,19 @@ fn init_twice_is_idempotent() {
     assert_eq!(code, 0, "the seeded model is formatted: {fmt}");
 }
 
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+// frob:tests crates/grimble/src/init.rs::next_after_init
+#[test]
+fn init_points_at_the_connect_tutorial() {
+    let dir = repo();
+    let (code, env, _) = grimble(dir.path(), &["init", "--json"]);
+    assert_eq!(code, 0, "{env}");
+    let next: gob_diagnostics::RemedyCommand =
+        serde_json::from_value(env["next_command"].clone()).expect("next_command");
+    assert_eq!(next.render(), "grimble tutorial connect");
+    assert_eq!(grimble::cli().check_remedy(&next), Ok(()));
+}
+
 // frob:ticket 01M9ME7ESPYB7AY5NM236RE9JW
 // frob:tests crates/grimble/src/init.rs::Init
 #[test]

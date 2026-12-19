@@ -174,6 +174,13 @@ impl Command for Init {
             gitignore,
             recommendations,
         })
-        .with_already(already))
+        .with_already(already)
+        .with_next(next_after_init()))
     }
+}
+
+/// The command after `init`: the tutorial that teaches adding nodes and edges to the seeded model.
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+pub(crate) fn next_after_init() -> gob_diagnostics::RemedyCommand {
+    gob_diagnostics::RemedyCommand::new(crate::PRODUCT, "tutorial").arg("connect")
 }

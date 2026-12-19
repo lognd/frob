@@ -98,6 +98,15 @@ impl Command for Init {
         if !data.detected.is_empty() {
             rows.push(format!("detected: {}", data.detected.join(", ")));
         }
-        Ok(Payload::new(data).with_rendered(rows))
+        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+        Ok(Payload::new(data)
+            .with_rendered(rows)
+            .with_next(next_after_init()))
     }
+}
+
+/// The command after `init`: check the scaffold the project now has.
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+pub(crate) fn next_after_init() -> gob_diagnostics::RemedyCommand {
+    gob_diagnostics::RemedyCommand::new("crunk", "check")
 }
