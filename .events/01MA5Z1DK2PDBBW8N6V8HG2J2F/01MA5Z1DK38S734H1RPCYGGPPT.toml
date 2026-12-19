@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS16: crunk binary with next, config sync refuses without frob.toml"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["crunk next ships; config sync names frob init"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:37Z"
+actor = "lognd"
+rev = 1
