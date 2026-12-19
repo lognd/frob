@@ -215,6 +215,10 @@ budget_ms = 500
 [scenario."frob update"]
 skip = "network-dependent: reads GitHub releases and replaces the running executable, so it is not safe or repeatable to time against the repo fixture; covered by the update tests in crates/frob/src/update/tests.rs"
 
+# frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+[scenario."frob refactor impact"]
+skip = "read-only but needs a target path or symbol inside the repo and scans every model file, doc and baseline for pins, so its cost is that of one repo-wide scan; no budget is calibrated for it yet"
+
 # frob:ticket 01M3ZX88FHDWF9C082QZR1PXXA
 [scenario."frob ticket url"]
 skip = "needs an origin remote and a ticket id, which the repo fixture does not provide; covered by crates/frob/tests/it/ticket_url.rs"

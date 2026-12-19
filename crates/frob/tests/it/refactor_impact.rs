@@ -163,6 +163,13 @@ fn the_json_validates_against_its_generated_schema() {
         .expect("schema value");
     let validator = jsonschema::validator_for(&schema).expect("schema compiles");
     assert!(validator.is_valid(&data), "{data:#}");
+}
+
+// frob:tests crates/frob/src/refactor_cmd.rs::ImpactData
+#[test]
+fn the_json_names_its_schema() {
+    let dir = fixture();
+    let data = impact(dir.path(), "src/util.rs");
     assert_eq!(data["schema"], "frob.refactor.impact/1");
 }
 

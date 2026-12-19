@@ -69,6 +69,11 @@ fn a_reads_flow_with_a_state_changing_grant_fires() {
         "{}",
         hits[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/flow_grants.rs::op_against_verb
+#[test]
+fn a_reads_flow_with_a_bare_parent_atom_fires() {
     // a bare parent atom contains a write child
     let f = run("", "flow f : a reads b { sends Public; may fs; }");
     assert_eq!(of(&f, "FLOW011").len(), 1);

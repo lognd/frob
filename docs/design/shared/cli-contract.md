@@ -316,6 +316,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `config show --effective` | frob | gob-config | yes, read-only | 0 2 4 | 1 | object: the effective configuration |
 | `config sync` | frob | gob-config | yes | 0 2 4 | 2 | effect: writes the detected config knobs |
 | `doc remap` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: rewrites doc references to the anchors named in `docs/MOVED.toml` |
+| `refactor impact` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the refactor noun; lists every pin a file move or symbol rename would break |
 | `schema` | frob | gob-cli | yes, read-only | 0 2 4 | 1 | object: the verb's published JSON schema |
 | `plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
 | `stats [--section velocity\|capacity\|cost\|activity\|flow] [--live]` (one metrics verb, frob-metrics; absorbs `cycle velocity`) | frob | frob-pm | yes, read-only | 0 2 4 | 2 | object: the one metrics noun, each family computed once |
