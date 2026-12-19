@@ -36,11 +36,13 @@ pub mod assertions;
 pub mod behaviour;
 pub mod budget;
 pub mod caps;
+pub mod claim_approval;
 pub mod code;
 pub mod dep_claims;
 pub mod directives;
 pub mod drift;
 pub mod edges;
+pub mod error_facts;
 pub mod evidence;
 pub mod flow_approval;
 pub mod flow_grants;
@@ -400,14 +402,15 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
 
 /// [`bind`] with the error facts of the waypoints, keyed by waypoint anchor (`impl/.../wp[NAME]`).
 ///
-/// Production has none yet, so every variant set of an outage claim is undecided there; a caller that
-/// has them (a test, a code-level analysis) decides the sets with this entry.
+/// `bind` reads the facts of Rust waypoints from the code itself (`error_facts`); a caller that has
+/// more (a test, a code-level analysis) passes them here and they win over the code's.
 #[expect(
     clippy::too_many_lines,
     reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
 )]
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 pub fn bind_with_error_facts(
     input: &BindInput<'_>,
     error_facts: &BTreeMap<String, gob_ir::error_flow::ErrorFacts>,
@@ -507,7 +510,10 @@ pub fn bind_with_error_facts(
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     let outage_rows = if outage::has_claims(&model) {
         timed("outage", || {
-            outage::evaluate(&cx, &crossing::build(&cx), error_facts, &mut out)
+            // the facts the code proves, then the caller's (a test or a code-level analysis) over them
+            let mut facts = error_facts::of_waypoints(input.root, input.entries, &code, &model);
+            facts.extend(error_facts.iter().map(|(k, v)| (k.clone(), v.clone())));
+            outage::evaluate(&cx, &crossing::build(&cx), &facts, &mut out)
         })
     } else {
         Vec::new()

@@ -397,6 +397,7 @@ pub fn rows(lock: Option<&gob_lock::LockFile>) -> Vec<gob_lock::ApprovalEntry> {
 }
 
 /// Gate `model` against the base of `root`: returns the pending flows after judging them absent.
+// frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 pub fn gate(
     root: &Path,
     files: &ModelFiles,
@@ -404,7 +405,11 @@ pub fn gate(
     lock: Option<&gob_lock::LockFile>,
     j: &Judge,
 ) -> Vec<Pending> {
-    if !model.entities.values().any(|e| e.kind == EntityKind::Flow) {
+    let claims = model.entities.values().any(|e| e.survives.is_some());
+    if !claims
+        && model.plan.is_empty()
+        && !model.entities.values().any(|e| e.kind == EntityKind::Flow)
+    {
         return Vec::new();
     }
     let base = match base_model(root, files) {
@@ -413,8 +418,12 @@ pub fn gate(
         Base::Model(m) => Some(m),
     };
     let rows = rows(lock);
-    let out = pending(model, base.as_deref(), &rows, j);
+    let mut out = pending(model, base.as_deref(), &rows, j);
     apply(model, base.as_deref(), &out);
+    // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
+    let weakened = crate::claim_approval::pending(model, base.as_deref(), &rows, j);
+    crate::claim_approval::apply(model, base.as_deref(), &weakened);
+    out.extend(weakened);
     tracing::info!(pending = out.len(), "flow approvals gated");
     out
 }

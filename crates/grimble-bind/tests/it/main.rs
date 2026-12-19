@@ -55,6 +55,7 @@ mod lang_v3_rules;
 mod ledger_guard;
 mod noflow_item;
 mod outage;
+mod outage_facts;
 mod outcome;
 mod outcome_wiring;
 mod owner_levels;

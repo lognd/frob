@@ -1,0 +1,1 @@
+The outage claims read error facts from the code: a waypoint realized by a Rust function with a closed error enum has a decided variant set, and a widened `survives` list or a deleted claim is inert until a live `flow` approval.

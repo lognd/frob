@@ -20,9 +20,10 @@
 //! An `all but` entry that no scenario needs is FLOW008 reason `outage` (Unresolved when a possible edge
 //! could need it). A goal marked `critical;` owes exactly one `survives all but` claim (FLOW012).
 //!
-//! Error facts are keyed by waypoint anchor. Production passes none, so every variant set is undecided
-//! and the claim stays CLAIM003 unless the arms fail uniformly. An author-asserted outcome map counts as
-//! decided only under a live approval; no approval hook exists, so it is undecided too.
+//! Error facts are keyed by waypoint anchor. `error_facts` reads them from Rust code (a function returning
+//! `Result<T, E>` with a closed enum `E` is Exact); any other waypoint has none and its variant set is
+//! undecided, so the claim stays CLAIM003 unless the arms fail uniformly. An author-asserted outcome map
+//! counts as decided only under a live approval of the claim, which no path reads yet, so it is undecided.
 
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
 
@@ -276,6 +277,7 @@ impl<'m> Ctx<'_, 'm> {
     }
 
     /// Judge one crossing of the step used as `u` into an out unit.
+    // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
     fn judge(&self, sc: &PlanNode, u: &StepUse, wp: &PlanWaypoint, certain: bool) -> Loss {
         let step = self.nodes.get(u.step.as_str());
         let handle = &sc.handle_arms;
@@ -350,7 +352,7 @@ impl<'m> Ctx<'_, 'm> {
                 Loss::Possible(
                     "variant-undecided",
                     format!(
-                        "{what}; every arm ends ok, but the variant set is not decided: {arms}"
+                        "{what}; every arm ends ok, but the variant set is not decided: {arms}. Decide it: return `Result<T, E>` with `E` a closed enum from the waypoint function (Rust)"
                     ),
                 )
             };
