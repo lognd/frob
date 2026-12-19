@@ -1,0 +1,18 @@
++++
+id = "01MA5Z0WFEMYX937XAFRG2SHT6"
+title = "Discoverability DS7: empty-state and success next-step crumbs for init, ticket new, land and others"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-19T01:35:20Z"
+updated = "2026-12-19T01:35:20Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "Listed verbs print a next command on success and empty state"
+bound = false
++++
+
+Standalone: Discoverability slice from docs/design/shared/discoverability.md

@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS7: empty-state and success next-step crumbs for init, ticket new, land and others"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Listed verbs print a next command on success and empty state"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:20Z"
+actor = "lognd"
+rev = 1
