@@ -1,0 +1,12 @@
+kind = "create"
+title = "gob-dev: ci --fast --since pre-push gate (throughput b1/a1)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["cargo dev ci --fast --since REF runs fmt, typos, clippy and rustdoc on touched crates plus reverse deps, profile coverage and parity tests, and a scoped check; a parity test keeps its steps equal to CI's"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md b1"
+at = "2026-12-19T03:49:13Z"
+actor = "lognd"
+rev = 1
