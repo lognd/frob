@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS13: land loop breadcrumbs for frob test with no selection and evidence errors"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["No land error repeats its own command"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:31Z"
+actor = "lognd"
+rev = 1

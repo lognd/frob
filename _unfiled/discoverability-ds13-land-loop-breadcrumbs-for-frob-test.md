@@ -1,0 +1,18 @@
++++
+id = "01MA5Z17XE8CJTEA2E22NTKGVJ"
+title = "Discoverability DS13: land loop breadcrumbs for frob test with no selection and evidence errors"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-19T01:35:31Z"
+updated = "2026-12-19T01:35:31Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "No land error repeats its own command"
+bound = false
++++
+
+Standalone: Discoverability slice from docs/design/shared/discoverability.md
