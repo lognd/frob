@@ -15,14 +15,44 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "agents"
+tokens = 257
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "ci"
+tokens = 200
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "first"
 tokens = 127
 status = "built"
 
 [[topic]]
 product = "frob"
+id = "land"
+tokens = 339
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "menu"
 tokens = 28
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "ratchet"
+tokens = 326
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "release"
+tokens = 216
 status = "built"
 
 [[topic]]
@@ -89,6 +119,12 @@ status = "built"
 product = "grimble"
 id = "usecases"
 tokens = 258
+status = "built"
+
+[[topic]]
+product = "grimble"
+id = "vet"
+tokens = 224
 status = "built"
 
 [[topic]]
