@@ -23,6 +23,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ("doctor", &[]),
     ("doc", &["remap"]),
     ("init", &[]),
+    ("next", &[]),
     ("config", &["show", "sync"]),
     (
         "agent",

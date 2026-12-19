@@ -79,6 +79,7 @@ pub fn work_truth_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, Cli
 }
 
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 /// `WORK010`, `WORK011` and `WORK013` from already-read facts: `named` maps a ticket id to the newest base commit naming it.
 #[must_use]
 pub fn work_findings(
@@ -117,7 +118,7 @@ pub fn work_findings(
             (
                 "WORK013",
                 format!(
-                    "{} implements no item and has no acceptance criteria; add criteria with `frob ticket edit`",
+                    "{} implements no item and has no acceptance criteria; add criteria with `frob ticket update --add-acceptance`",
                     s.handle
                 ),
             )

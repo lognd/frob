@@ -7,8 +7,20 @@ expression: v
     "CacheInfo": {
       "description": "Cache health.",
       "properties": {
+        "artifact_bytes": {
+          "description": "Bytes held by the artifact rows.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "artifacts": {
           "description": "Rows in the artifacts table.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "db_bytes": {
+          "description": "Size of the database file in bytes.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -22,6 +34,24 @@ expression: v
         },
         "findings": {
           "description": "Rows in the findings table.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_age_days": {
+          "description": "Age cap in days of the small tables in force (`0` = off).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_artifact_bytes": {
+          "description": "Artifact byte cap in force (`0` = off).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_rows": {
+          "description": "Row cap per small table in force (`0` = off).",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -41,7 +71,12 @@ expression: v
         "state",
         "artifacts",
         "findings",
-        "repo_rule"
+        "repo_rule",
+        "db_bytes",
+        "artifact_bytes",
+        "max_artifact_bytes",
+        "max_rows",
+        "max_age_days"
       ],
       "type": "object"
     },
