@@ -1,0 +1,12 @@
+kind = "create"
+title = "Grant rows cite runner.rs:577 as the thread site but that line drifted (crunk, frob, gob, gob_tools .grmb)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["the citations name the current thread::spawn lines in crates/gob-exec/src/runner.rs"]
+body = "Standalone: follow-up from refactoring design and crunk grant review"
+at = "2026-12-19T13:03:42Z"
+actor = "lognd"
+rev = 1
