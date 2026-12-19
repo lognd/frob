@@ -1,0 +1,1 @@
+`frob config sync` in a repository with no `frob.toml` now refuses with `E-NO-CONFIG` and the structured remedy `frob init` instead of creating the file; `frob init` still writes the full set of knobs.

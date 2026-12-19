@@ -19,6 +19,16 @@ use serde_json::Value;
 /// More steps than any journey needs: git init, user.name, user.email, a commit, frob init, the model, vetting.
 const MAX_STEPS: usize = 12;
 
+/// Steps that only a person can finish, so a journey that reaches one stops there instead of looping:
+/// (rule id, command, why). Each prints something for the person to act on and changes nothing the
+/// detector can see. `ADOPT004`'s `frob next --ci` prints the workflow step to paste into CI; frob
+/// never edits workflows, so the gap stays until the person does.
+const HUMAN_TERMINALS: [(&str, &str, &str); 1] = [(
+    "ADOPT004",
+    "frob next --ci",
+    "prints the CI step; a person pastes it into the workflow",
+)];
+
 /// Values an agent would type for the placeholders of a step.
 const PLACEHOLDERS: [(&str, &str); 2] = [("<name>", "Journey"), ("<email>", "journey@example.com")];
 
@@ -101,6 +111,10 @@ impl Journey {
             Some("grimble") => {
                 let (code, out, err) =
                     gob_cli::run_for_test(&grimble::cli(), &args, self.dir.path());
+                assert_eq!(code, 0, "`{command}`: {out}{err}");
+            }
+            Some("crunk") => {
+                let (code, out, err) = gob_cli::run_for_test(&crunk::cli(), &args, self.dir.path());
                 assert_eq!(code, 0, "`{command}`: {out}{err}");
             }
             other => panic!("`{command}`: no runner for {other:?}"),
@@ -195,6 +209,16 @@ fn walk(name: &str, files: &[(&str, &str)]) -> Vec<String> {
             command.as_str(),
             "{name}: next_command is the first step"
         );
+        if HUMAN_TERMINALS
+            .iter()
+            .any(|(id, cmd, _)| first["id"] == *id && command == *cmd)
+        {
+            ids.push(format!(
+                "{}:human",
+                first["id"].as_str().unwrap_or_default()
+            ));
+            return ids;
+        }
         let key = (command.clone(), fingerprint(&j));
         assert!(
             seen.insert(key),
@@ -263,4 +287,64 @@ fn a_node_project_is_offered_a_model() {
 fn a_docs_only_directory_needs_only_setup() {
     let ids = walk("docs-only", &[("README.md", "# Notes\n")]);
     assert!(ids.iter().all(|id| id == "ADOPT000"), "{ids:?}");
+}
+
+/// The tree of adoption fixture `name` as owned (path, text) rows.
+fn bank_tree(name: &str) -> Vec<(String, String)> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/adoption")
+        .join(name)
+        .join("tree.json");
+    let text = std::fs::read_to_string(path).expect("read tree.json");
+    let tree: Value = serde_json::from_str(&text).expect("tree json");
+    tree.as_object()
+        .expect("tree is an object")
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().expect("file text").to_owned()))
+        .collect()
+}
+
+/// Walk the bank fixture `name`: the journey from a plain (not yet git) directory holding its tree.
+fn bank_walk(name: &str) -> Vec<String> {
+    let rows = bank_tree(name);
+    let files: Vec<(&str, &str)> = rows.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    walk(name, &files)
+}
+
+// frob:ticket 01MA5Z1FKH30H3PK1MD12BC9B3
+// frob:tests crates/gob-product/src/next_cmd.rs::build
+#[test]
+fn every_adoption_fixture_reaches_a_fixed_point_or_a_human_terminal() {
+    for name in [
+        "bare",
+        "docs-only",
+        "rust-only",
+        "rust-tests",
+        "rust-tests-ci",
+        "ui-only",
+    ] {
+        let ids = bank_walk(name);
+        assert_eq!(
+            ids.first().map(String::as_str),
+            Some("ADOPT000"),
+            "{name}: setup first: {ids:?}"
+        );
+    }
+}
+
+// frob:ticket 01MA5Z1FKH30H3PK1MD12BC9B3
+// frob:tests crates/gob-product/src/next_cmd.rs::build
+#[test]
+fn the_ci_journey_stops_at_the_human_step_it_documents() {
+    let ids = bank_walk("rust-tests-ci");
+    assert_eq!(
+        ids.iter().filter(|id| id.ends_with(":human")).count(),
+        1,
+        "{ids:?}"
+    );
+    assert_eq!(
+        ids.last().map(String::as_str),
+        Some("ADOPT004:human"),
+        "{ids:?}"
+    );
 }

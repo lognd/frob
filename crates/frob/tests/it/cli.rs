@@ -333,6 +333,24 @@ fn config_show_rejects_unknown_keys_with_a_suggestion() {
     );
 }
 
+// frob:ticket 01MA5Z1DK2PDBBW8N6V8HG2J2F
+// frob:tests crates/frob/src/first_run.rs::require_config
+#[test]
+fn config_sync_without_frob_toml_refuses_and_names_init() {
+    let dir = repo();
+    let out = frob(dir.path(), &["config", "sync"]);
+    assert_eq!(code(&out), 3);
+    let v = json(&out);
+    assert_eq!(v["error"]["code"], "E-NO-CONFIG");
+    assert_eq!(v["error"]["next_command"]["product"], "frob", "{v}");
+    assert_eq!(
+        v["error"]["next_command"]["verb"],
+        serde_json::json!(["init"]),
+        "{v}"
+    );
+    assert!(!dir.path().join("frob.toml").exists());
+}
+
 #[test]
 fn config_sync_adds_missing_knobs_once() {
     let dir = repo();

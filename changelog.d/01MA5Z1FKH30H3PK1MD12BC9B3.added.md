@@ -1,0 +1,1 @@
+The adoption journey test (`crates/frob/tests/it/journey.rs`) now also walks the six adoption fixtures by following only `next_command`, running `crunk init` in process, and stops at a documented human terminal (`frob next --ci`, which prints the CI step for a person to paste) instead of reporting a loop.
