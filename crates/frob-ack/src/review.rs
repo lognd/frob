@@ -1,7 +1,7 @@
 //! The reviewer path of `frob ack` (drift-lock-v2.md 3.4, 4.2 and slice DL4): the review packet of a
 //! selection and the checks a named reviewer agent must pass before its name goes on a lock row.
 //!
-//! The packet is the one of [`gob_lock::review`] (class `symbol`). The checks are the shared ones of
+//! The packet is the one of [`gob_lock::Packet`] (class `symbol`). The checks are the shared ones of
 //! [`gob_review`], the same `grimble approve grants --review` runs: the name is well formed and
 //! listed at the base ref, the reason says something, the name is none of the authors of the files
 //! under review, and the verdict is judged. Every doubt refuses.

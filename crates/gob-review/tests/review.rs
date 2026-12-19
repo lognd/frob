@@ -162,7 +162,7 @@ fn the_working_trees_check_base_names_nothing() {
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/gob-review/src/policy.rs::base_name
 #[test]
-fn the_default_branchs_committed_check_base_names_the_implicit_base() {
+fn the_default_branch_committed_check_base_names_the_implicit_base() {
     let dir = uncommitted_trunk_base();
     git(
         dir.path(),
