@@ -1,0 +1,11 @@
+kind = "create"
+title = "frob next --ci outranks grimble adoption steps so a next_command-only journey stops there"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA3PAPGRH6EQNK7BRRW6N5KR"
+acceptance = ["frob next on an adoption fixture reaches the grimble steps: the --ci step is marked human-only or ranked below ADOPT001/ADOPT003, and the journey test walks past it"]
+at = "2026-12-19T11:35:39Z"
+actor = "lognd"
+rev = 1
