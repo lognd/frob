@@ -22,4 +22,4 @@ frob agent brief --text
 
 Edits outside the lease are flagged as SCOPE001, so the agent widens the lease with `frob lease widen` instead of wandering.
 
-fails closed: a hook that cannot read its payload lets the call through, but every check still runs at `frob check`. Next, work a ticket and land it.
+fails closed at the gate, not in the hook: a hook that cannot read its payload lets the call through (it fails open), but every check still runs at `frob check`. Next, work a ticket and land it.
