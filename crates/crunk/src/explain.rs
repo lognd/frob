@@ -14,6 +14,9 @@ use crate::query::load;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
+    next = "check",
+    topic = "first",
+    example = "explain <rule>",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)

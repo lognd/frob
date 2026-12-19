@@ -366,6 +366,9 @@ struct ApproveArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "approve",
+    next = "check",
+    topic = "menu",
+    example = "approve <subject>",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]

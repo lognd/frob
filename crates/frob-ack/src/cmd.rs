@@ -60,6 +60,9 @@ pub struct AckData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ack",
+    next = "check",
+    topic = "menu",
+    example = "ack <symref> --reason \"<why>\"",
     product = "frob",
     dry_run,
     exits(ok, usage, refused, internal)
@@ -320,6 +323,9 @@ fn changed_facets(inputs: &Inputs, rec: &SymbolRecord) -> Vec<String> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "graph why",
+    next = "ack <symref>",
+    topic = "menu",
+    example = "graph why <symref>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -418,6 +424,9 @@ pub struct AffectsData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "graph affects",
+    next = "graph why <symref>",
+    topic = "menu",
+    example = "graph affects <symref>",
     read_only,
     product = "frob",
     idempotent = true,

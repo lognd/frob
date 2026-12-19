@@ -91,6 +91,9 @@ fn plan_readme(ctx: &Context) -> Result<ReadmePlan, CliError> {
 #[derive(Debug, Clone, Copy, gob_cli::Command)]
 #[command(
     verb = "ticket reindex",
+    next = "ticket doctor",
+    topic = "tickets",
+    example = "ticket reindex --check",
     product = "frob",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)

@@ -1,0 +1,72 @@
+//! The one-liners and `--help` breadcrumbs of crunk's verb groups (`export`, `gallery`, ...).
+//!
+//! A group is a path word that only holds deeper verbs, so it has no `#[command]` of its own; the
+//! breadcrumb test (`Cli::crumb_problems`) fails when a group lacks a row here or a row is stale.
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+
+use gob_cli::GroupDoc;
+
+/// Every verb group crunk registers.
+pub const GROUPS: &[GroupDoc] = &[
+    GroupDoc::new(
+        "baseline",
+        "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
+        "check",
+        "menu",
+        "baseline prune",
+    ),
+    GroupDoc::new(
+        "cache",
+        "Use when the check cache looks stale or large: `cache ls` sizes it, `cache prune` deletes dead rows.",
+        "cache ls",
+        "menu",
+        "cache ls",
+    ),
+    GroupDoc::new(
+        "export",
+        "Use when another tool needs the tokens: export them as CSS, Tailwind, USS, C#, Figma variables or DTCG.",
+        "check",
+        "menu",
+        "export css --out tokens.css",
+    ),
+    GroupDoc::new(
+        "gallery",
+        "Use when screens need a visual review: enumerate the cells, render them, triage the contact sheet, check the manifest.",
+        "gallery enumerate",
+        "menu",
+        "gallery enumerate",
+    ),
+    GroupDoc::new(
+        "handoff",
+        "Use when a screen is done and goes to the builders: `handoff ready` records its hash and locks it.",
+        "status <id>",
+        "menu",
+        "handoff ready <id> --dry-run",
+    ),
+    GroupDoc::new(
+        "import",
+        "Use when tokens arrive as a DTCG file from another tool: `import dtcg` validates and stores it.",
+        "export dtcg",
+        "menu",
+        "import dtcg tokens.json --dry-run",
+    ),
+    GroupDoc::new(
+        "rule",
+        "Use when you need to see which rules `[packs]` switches on: `rule list` names them.",
+        "explain <rule>",
+        "menu",
+        "rule list",
+    ),
+];
+
+#[cfg(test)]
+mod tests {
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    /// Every `next` and `example` names a real verb and flags, every topic a built tutorial page,
+    /// and every group has a when-line: the breadcrumbs cannot rot.
+    #[test]
+    fn every_verb_and_group_has_true_breadcrumbs() {
+        let problems = crate::cli().crumb_problems(crate::tutorial_cmd::TOPICS);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+}

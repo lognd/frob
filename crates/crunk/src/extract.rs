@@ -29,6 +29,9 @@ use crate::rewrite::{
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "tokens extract",
+    next = "tokens --check",
+    topic = "menu",
+    example = "tokens extract \"#1a1a1a\" --name ink --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

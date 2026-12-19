@@ -58,6 +58,9 @@ fn live_check(path: &Path, branch: Option<String>) -> Option<LiveCheck> {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "coord status",
+    next = "status",
+    topic = "menu",
+    example = "coord status",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]

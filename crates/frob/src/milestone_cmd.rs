@@ -335,6 +335,9 @@ pub(crate) struct VersionArg {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone new",
+    next = "milestone add <epic> <version>",
+    topic = "tickets",
+    example = "milestone new 1.0.0 --goal \"<goal>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -440,6 +443,9 @@ impl Command for MilestoneNew {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone add",
+    next = "milestone show <version>",
+    topic = "tickets",
+    example = "milestone add <epic> <version>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -527,6 +533,9 @@ impl Command for MilestoneAdd {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone show",
+    next = "release status <version>",
+    topic = "tickets",
+    example = "milestone show <version>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -566,6 +575,9 @@ impl Command for MilestoneShow {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone list",
+    next = "milestone show <version>",
+    topic = "tickets",
+    example = "milestone list",
     read_only,
     product = "frob",
     idempotent = true,

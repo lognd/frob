@@ -519,6 +519,9 @@ struct FetchFlags {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence add",
+    next = "land <ticket>",
+    topic = "tickets",
+    example = "ticket evidence add <ticket> --provider command --ref \"cargo test\" --accepts-all",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -549,6 +552,9 @@ impl Command for AddVerb {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence list",
+    next = "land <ticket>",
+    topic = "tickets",
+    example = "ticket evidence list <ticket>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -577,6 +583,9 @@ impl Command for ListVerb {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence fetch",
+    next = "ticket evidence list <ticket>",
+    topic = "tickets",
+    example = "ticket evidence fetch <ticket> 0",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

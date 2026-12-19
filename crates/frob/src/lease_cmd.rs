@@ -147,6 +147,9 @@ pub struct WidenData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "lease widen",
+    next = "check --ticket <ticket>",
+    topic = "tickets",
+    example = "lease widen <ticket> --from-diff",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -297,6 +300,9 @@ pub struct ReleaseData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "lease release",
+    next = "land <ticket>",
+    topic = "tickets",
+    example = "lease release <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -378,6 +384,9 @@ struct TouchArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim touch",
+    next = "claim notices",
+    topic = "tickets",
+    example = "claim touch <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -439,6 +448,9 @@ struct RekindArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "lease rekind",
+    next = "lease list",
+    topic = "tickets",
+    example = "lease rekind <ticket> --agent <label>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

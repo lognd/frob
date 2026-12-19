@@ -21,6 +21,9 @@ use crate::PRODUCT;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "diff",
+    next = "tokens --check",
+    topic = "menu",
+    example = "diff <other-spec>",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)

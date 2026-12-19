@@ -640,6 +640,9 @@ struct UpdateArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "update",
+    next = "doctor",
+    topic = "menu",
+    example = "update --check",
     product = "frob",
     dry_run,
     exits(ok, negative, refused, usage, internal)

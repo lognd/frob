@@ -51,6 +51,9 @@ pub struct TourData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "tour",
+    next = "tutorial",
+    topic = "first",
+    example = "tour --all",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

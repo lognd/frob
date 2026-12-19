@@ -21,6 +21,9 @@ use crate::workspace::{check_error, locate_root};
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "matrix",
+    next = "shrink",
+    topic = "capabilities",
+    example = "matrix",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

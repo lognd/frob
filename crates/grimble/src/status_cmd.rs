@@ -37,6 +37,9 @@ const LOCK: &str = grimble_bind::drift::LOCK_ANCHOR;
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "status",
+    next = "next",
+    topic = "vmodel",
+    example = "status --view vmodel",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

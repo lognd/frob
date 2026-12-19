@@ -18,6 +18,9 @@ use crate::PRODUCT;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "fmt",
+    next = "check",
+    topic = "first",
+    example = "fmt --check",
     product = "crunk",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)

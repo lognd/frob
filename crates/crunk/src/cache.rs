@@ -62,6 +62,9 @@ fn cache_dir(root: &Path) -> Option<std::path::PathBuf> {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "cache ls",
+    next = "cache prune --dry-run",
+    topic = "menu",
+    example = "cache ls",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -141,6 +144,9 @@ struct PruneArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "cache prune",
+    next = "cache ls",
+    topic = "menu",
+    example = "cache prune --dry-run",
     product = "crunk",
     idempotent = true,
     dry_run,

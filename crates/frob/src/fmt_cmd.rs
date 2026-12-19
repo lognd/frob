@@ -21,6 +21,9 @@ const FILES: [&str; 2] = ["frob.toml", "frob-baseline.toml"];
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "fmt",
+    next = "check",
+    topic = "first",
+    example = "fmt --check",
     product = "frob",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)

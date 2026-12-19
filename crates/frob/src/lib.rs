@@ -32,6 +32,7 @@ pub mod find_cmd;
 pub mod first_run;
 pub mod fmt_cmd;
 mod forecast_view;
+pub mod groups;
 pub mod status_cmd;
 pub mod tutorial_cmd;
 pub(crate) use frob_ledger::freshness;

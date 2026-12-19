@@ -23,6 +23,9 @@ const DEFAULT_MAX_AGE: i64 = 30;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "vet refresh",
+    next = "vet",
+    topic = "menu",
+    example = "vet refresh --check",
     product = "grimble",
     exits(ok, negative, usage, internal)
 )]

@@ -23,6 +23,9 @@ use crate::edit::match_line_endings;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "stamp",
+    next = "status <id>",
+    topic = "menu",
+    example = "stamp --dry-run",
     product = "crunk",
     idempotent = true,
     dry_run,

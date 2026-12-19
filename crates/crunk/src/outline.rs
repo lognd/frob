@@ -44,6 +44,9 @@ pub const KINDS: [&str; 4] = ["token", "component", "screen", "flow"];
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "outline",
+    next = "outline --node <id>",
+    topic = "menu",
+    example = "outline",
     product = "crunk",
     idempotent = true,
     read_only,

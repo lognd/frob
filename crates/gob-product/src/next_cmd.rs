@@ -111,6 +111,9 @@ macro_rules! next_verb {
         #[derive(Debug, Clone, Default, gob_cli::Command)]
         #[command(
             verb = "next",
+            next = "check",
+            topic = "first",
+            example = "next --all",
             read_only,
             product = $product,
             idempotent = true,

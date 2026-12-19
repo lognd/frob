@@ -86,6 +86,9 @@ pub struct LeaseListData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "lease list",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "lease list --contention",
     read_only,
     product = "frob",
     idempotent = true,
@@ -181,6 +184,9 @@ impl From<Contended> for ContendedFile {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket contention",
+    next = "lease list --contention",
+    topic = "tickets",
+    example = "ticket contention",
     read_only,
     product = "frob",
     deprecated = "lease list --contention",

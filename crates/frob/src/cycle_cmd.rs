@@ -555,6 +555,9 @@ struct ShowArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle new",
+    next = "cycle plan",
+    topic = "tickets",
+    example = "cycle new --start 2027-01-04 --goal \"<goal>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -661,6 +664,9 @@ fn lost_race_winner(
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle show",
+    next = "cycle plan",
+    topic = "tickets",
+    example = "cycle show",
     read_only,
     product = "frob",
     idempotent = true,
@@ -722,6 +728,9 @@ impl Command for CycleShow {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle list",
+    next = "cycle show <cycle>",
+    topic = "tickets",
+    example = "cycle list",
     read_only,
     product = "frob",
     idempotent = true,
@@ -861,6 +870,9 @@ fn create_next(
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle close",
+    next = "cycle new --start <date> --goal \"<goal>\"",
+    topic = "tickets",
+    example = "cycle close <cycle> --retro \"<retro>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1214,6 +1226,9 @@ fn assign_batch(
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle assign",
+    next = "cycle show",
+    topic = "tickets",
+    example = "cycle assign <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1318,6 +1333,9 @@ impl Command for CycleAssign {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle unassign",
+    next = "cycle show <cycle>",
+    topic = "tickets",
+    example = "cycle unassign <ticket> <cycle>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1446,6 +1464,9 @@ pub struct VelocityData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle velocity",
+    next = "stats",
+    topic = "tickets",
+    example = "cycle velocity",
     read_only,
     product = "frob",
     deprecated = "stats --section velocity",
@@ -1638,6 +1659,9 @@ fn ready_candidates(ctx: &Context, ledger: &Ledger) -> Result<Ready, CliError> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle plan",
+    next = "cycle plan --apply",
+    topic = "tickets",
+    example = "cycle plan --points 20",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

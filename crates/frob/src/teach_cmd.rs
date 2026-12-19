@@ -46,6 +46,9 @@ struct TeachArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "teach",
+    next = "check",
+    topic = "first",
+    example = "teach reset",
     product = "frob",
     idempotent = true,
     exits(ok, usage, refused, internal)

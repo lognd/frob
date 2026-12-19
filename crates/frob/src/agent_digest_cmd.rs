@@ -93,6 +93,9 @@ pub struct DigestData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent digest",
+    next = "check",
+    topic = "menu",
+    example = "agent digest -- cargo test",
     product = "frob",
     exits(ok, negative, refused, usage, internal)
 )]

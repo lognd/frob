@@ -120,8 +120,11 @@ fn decide(
 }
 
 /// Declares a decision verb with only `--reason` beyond the selection; `$action` is its [`TriageAction`].
+///
+/// `$next` and `$example` are its `--help` breadcrumbs (the topic is `tickets`).
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
 macro_rules! decision_verb {
-    ($(#[$doc:meta])* $name:ident, $args:ident, $verb:literal, $action:expr, $help:literal) => {
+    ($(#[$doc:meta])* $name:ident, $args:ident, $verb:literal, $action:expr, $help:literal, $next:literal, $example:literal) => {
         /// The flags of a triage decision verb, declared once.
         #[derive(Debug, Clone, clap::Args)]
         #[command(about = None, long_about = None)]
@@ -136,6 +139,9 @@ macro_rules! decision_verb {
         #[derive(Debug, Clone, gob_cli::Command)]
         #[command(
             verb = $verb,
+            next = $next,
+            topic = "tickets",
+            example = $example,
             product = "frob",
             idempotent = true,
             exits(ok, refused, usage, internal)
@@ -180,7 +186,9 @@ decision_verb!(
     AcceptArgs,
     "ticket triage accept",
     TriageAction::Accept,
-    "Why the tickets are accepted (optional)"
+    "Why the tickets are accepted (optional)",
+    "ticket doable",
+    "ticket triage accept <ticket>"
 );
 
 decision_verb!(
@@ -189,7 +197,9 @@ decision_verb!(
     DeclineArgs,
     "ticket triage decline",
     TriageAction::Decline,
-    "Why the tickets are declined (required)"
+    "Why the tickets are declined (required)",
+    "ticket list --category triage",
+    "ticket triage decline <ticket> --reason \"<why>\""
 );
 
 /// The flags of `ticket triage snooze`, declared once.
@@ -217,6 +227,9 @@ struct SnoozeArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket triage snooze",
+    next = "ticket list --category triage",
+    topic = "tickets",
+    example = "ticket triage snooze <ticket> --until 2027-01-15",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -281,6 +294,9 @@ struct DuplicateArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket triage duplicate",
+    next = "ticket list --category triage",
+    topic = "tickets",
+    example = "ticket triage duplicate <ticket> --of <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

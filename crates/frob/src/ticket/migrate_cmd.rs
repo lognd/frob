@@ -43,6 +43,9 @@ pub struct MigrateData {
 #[derive(Debug, Clone, Copy, gob_cli::Command)]
 #[command(
     verb = "ticket migrate",
+    next = "ticket doctor",
+    topic = "tickets",
+    example = "ticket migrate --to-branch --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,

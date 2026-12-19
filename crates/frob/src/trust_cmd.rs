@@ -58,7 +58,14 @@ struct TrustArgs {
 
 /// Review untrusted packs interactively; needs a terminal and a person.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
-#[command(verb = "trust", product = "frob", exits(ok, refused, usage, internal))]
+#[command(
+    verb = "trust",
+    next = "check",
+    topic = "menu",
+    example = "trust",
+    product = "frob",
+    exits(ok, refused, usage, internal)
+)]
 pub struct Trust {
     tools: bool,
     yes: bool,

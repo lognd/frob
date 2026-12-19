@@ -47,6 +47,9 @@ struct RefreshArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refresh",
+    next = "status",
+    topic = "menu",
+    example = "refresh",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -786,6 +789,9 @@ fn finish(done: &ProbeReport, now: i64, ttl: u32) -> CliOutcome<RefreshReport> {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "refresh status",
+    next = "refresh",
+    topic = "menu",
+    example = "refresh status",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

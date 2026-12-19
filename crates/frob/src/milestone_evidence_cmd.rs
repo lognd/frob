@@ -61,6 +61,9 @@ fn data(m: &Milestone, ledger: &frob_ledger::Ledger, a: Option<frob_pm::Applied>
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone criterion add",
+    next = "milestone show <version>",
+    topic = "tickets",
+    example = "milestone criterion add <version> \"<criterion>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -144,6 +147,9 @@ pub struct CriterionRemoveData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone criterion remove",
+    next = "milestone show <version>",
+    topic = "tickets",
+    example = "milestone criterion remove <version> 1",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -269,6 +275,9 @@ pub struct EvidenceAddData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone evidence add",
+    next = "milestone evidence list <version>",
+    topic = "tickets",
+    example = "milestone evidence add <version> --provider command --ref \"cargo test\"",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -366,6 +375,9 @@ pub fn add_evidence(
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "milestone evidence list",
+    next = "release status <version>",
+    topic = "tickets",
+    example = "milestone evidence list <version>",
     read_only,
     product = "frob",
     idempotent = true,

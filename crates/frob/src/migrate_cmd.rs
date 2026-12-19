@@ -42,6 +42,9 @@ struct MigrateArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "migrate",
+    next = "check",
+    topic = "menu",
+    example = "migrate --reason \"<why>\" --ticket <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

@@ -10,6 +10,7 @@ use gob_rules::Audience;
 
 use crate::command::{Command, Registered};
 use crate::context::{ColorMode, Context, FormatChoice};
+use crate::crumbs::{GroupDoc, with_epilogue};
 use crate::env::Env;
 use crate::error::CliError;
 use crate::render::{self, Execution};
@@ -36,6 +37,8 @@ pub struct Cli {
     guard: Option<Guard>,
     // frob:ticket 01M3ZX87VKDKC0N65NH77EBEJP
     presenter: Option<Presenter>,
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    pub(crate) groups: Vec<GroupDoc>,
 }
 
 /// A product's text-only presentation hooks; they add lines and never change an outcome or exit code.
@@ -72,6 +75,7 @@ impl Cli {
             verbs: Vec::new(),
             guard: None,
             presenter: None,
+            groups: Vec::new(),
         }
         .register::<SchemaCmd>()
         .register::<ServeCmd>()
@@ -88,6 +92,14 @@ impl Cli {
     #[must_use]
     pub fn with_presenter(mut self, presenter: Presenter) -> Self {
         self.presenter = Some(presenter);
+        self
+    }
+
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    /// Describe verb groups (`ticket`, `ticket triage`): their one-liner and `--help` breadcrumbs.
+    #[must_use]
+    pub fn with_groups(mut self, groups: &[GroupDoc]) -> Self {
+        self.groups.extend_from_slice(groups);
         self
     }
 
@@ -273,8 +285,13 @@ impl Cli {
         for v in &self.verbs {
             tree.insert(v.meta.verb, v);
         }
+        let shape = Shape {
+            product: self.product,
+            groups: &self.groups,
+            relaxed,
+        };
         for (name, node) in tree.children {
-            root = root.subcommand(node.command(name, relaxed));
+            root = root.subcommand(node.command(name, name, &shape));
         }
         root
     }
@@ -752,6 +769,15 @@ fn rendered_summary(e: &clap::Error) -> String {
     joined.strip_prefix("error: ").unwrap_or(&joined).to_owned()
 }
 
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// What every node of the clap tree is built with: the product (for epilogues), the group docs
+/// and whether verb arguments are relaxed for `--schema`.
+struct Shape<'a> {
+    product: &'static str,
+    groups: &'a [GroupDoc],
+    relaxed: bool,
+}
+
 /// One word of the verb-path trie; a node is a verb (leaf) or a group of deeper words.
 #[derive(Default)]
 struct Node<'a> {
@@ -778,29 +804,25 @@ impl<'a> Node<'a> {
     /// The clap command for this word: a leaf when it is only a verb, else a group; a word that
     /// is both a verb and the head of deeper verbs (`vet` and `vet refresh`) is the verb with
     /// optional subcommands.
+    ///
+    /// `path` is the node's full verb path (`ticket triage`), which names its [`GroupDoc`].
     // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
-    fn command(self, name: &'static str, relaxed: bool) -> clap::Command {
-        if let (Some(v), false) = (self.verb, self.children.is_empty()) {
-            let mut cmd = leaf_command(name, v, relaxed).subcommand_required(false);
-            for (child, node) in self.children {
-                cmd = cmd.subcommand(node.command(child, relaxed));
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    fn command(self, name: &'static str, path: &str, shape: &Shape<'_>) -> clap::Command {
+        let mut cmd = match self.verb {
+            Some(v) => {
+                let leaf = leaf_command(name, v, shape);
+                if self.children.is_empty() {
+                    return leaf;
+                }
+                leaf.subcommand_required(false)
             }
-            return cmd;
-        }
-        if self.children.is_empty() {
-            let v = self
-                .verb
-                .unwrap_or_else(|| unreachable!("a leaf node holds a verb"));
-            return leaf_command(name, v, relaxed);
-        }
-        let mut group = clap::Command::new(name)
-            .about(format!("{name} commands"))
-            .subcommand_required(true)
-            .arg_required_else_help(true);
+            None => group_command(name, path, shape),
+        };
         for (child, node) in self.children {
-            group = group.subcommand(node.command(child, relaxed));
+            cmd = cmd.subcommand(node.command(child, &format!("{path} {child}"), shape));
         }
-        group
+        cmd
     }
 }
 
@@ -812,8 +834,20 @@ fn wants_schema(argv: &[OsString]) -> bool {
         .any(|a| a == "--schema")
 }
 
-/// A leaf subcommand with the verb's flags and (if it opts in) `--dry-run`.
-fn leaf_command(name: &'static str, v: &Registered, relaxed: bool) -> clap::Command {
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// A group subcommand: its [`GroupDoc`] one-liner and epilogue, or the bare placeholder when none is registered.
+fn group_command(name: &'static str, path: &str, shape: &Shape<'_>) -> clap::Command {
+    let cmd = clap::Command::new(name)
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    match shape.groups.iter().find(|g| g.path == path) {
+        Some(doc) => with_epilogue(cmd.about(doc.summary), shape.product, &doc.crumbs),
+        None => cmd.about(format!("{name} commands")),
+    }
+}
+
+/// A leaf subcommand with the verb's flags, (if it opts in) `--dry-run`, and its breadcrumb epilogue.
+fn leaf_command(name: &'static str, v: &Registered, shape: &Shape<'_>) -> clap::Command {
     let mut cmd = clap::Command::new(name)
         .about(v.meta.summary)
         .hide(v.meta.deprecated_form().is_some());
@@ -825,8 +859,8 @@ fn leaf_command(name: &'static str, v: &Registered, relaxed: bool) -> clap::Comm
                 .help("Report what would change without changing it"),
         );
     }
-    let cmd = (v.configure)(cmd);
-    if relaxed {
+    let cmd = with_epilogue((v.configure)(cmd), shape.product, &v.meta.crumbs);
+    if shape.relaxed {
         tracing::debug!(verb = v.meta.verb, "--schema: verb arguments made optional");
         return cmd.mut_args(|a| a.required(false));
     }

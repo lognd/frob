@@ -90,6 +90,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule test",
+        next = "rule check",
+        topic = "menu",
+        example = "rule test rules/<id>.grl",
         product = $product,
         idempotent = true,
         exits(ok, negative, refused, usage, internal)
@@ -189,6 +192,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule check",
+        next = "rule test",
+        topic = "menu",
+        example = "rule check",
         product = $product,
         idempotent = true,
         exits(ok, negative, refused, usage, internal)
@@ -250,6 +256,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule words",
+        next = "rule new <id> --from <file:line>",
+        topic = "menu",
+        example = "rule words",
         product = $product,
         idempotent = true,
         exits(ok, negative, usage, internal)
@@ -313,6 +322,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule fmt",
+        next = "rule check",
+        topic = "menu",
+        example = "rule fmt --check",
         product = $product,
         idempotent = true,
         exits(ok, negative, refused, usage, internal)
@@ -413,6 +425,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule new",
+        next = "rule test",
+        topic = "menu",
+        example = "rule new <id> --from src/lib.rs:10 --dry-run",
         product = $product,
         dry_run,
         exits(ok, refused, usage, internal)
@@ -504,6 +519,9 @@ macro_rules! rule_verbs {
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
         verb = "rule why",
+        next = "rule test",
+        topic = "menu",
+        example = "rule why <id> src/lib.rs:10",
         product = $product,
         idempotent = true,
         exits(ok, usage, internal)

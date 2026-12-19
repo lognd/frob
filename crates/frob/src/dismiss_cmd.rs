@@ -54,6 +54,9 @@ struct DismissArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "dismiss",
+    next = "check",
+    topic = "menu",
+    example = "dismiss <rule> <fingerprint> --reason \"<why>\"",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]

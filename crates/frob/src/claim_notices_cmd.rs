@@ -54,6 +54,9 @@ struct NoticesArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim notices",
+    next = "claim touch <ticket>",
+    topic = "tickets",
+    example = "claim notices --ack",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

@@ -20,6 +20,9 @@ use gob_cli::Presence;
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "approve",
+    next = "status",
+    topic = "capabilities",
+    example = "approve <subject> --reason \"<why>\"",
     product = "grimble",
     dry_run,
     exits(ok, usage, refused, internal)

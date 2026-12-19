@@ -20,6 +20,9 @@ use serde_json::Value;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "gallery check",
+    next = "gallery render",
+    topic = "menu",
+    example = "gallery check",
     product = "crunk",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)
@@ -522,6 +525,9 @@ struct TriageArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "gallery enumerate",
+    next = "gallery render",
+    topic = "menu",
+    example = "gallery enumerate",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -535,6 +541,9 @@ pub struct GalleryEnumerate {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "gallery render",
+    next = "gallery triage",
+    topic = "menu",
+    example = "gallery render --screen home",
     product = "crunk",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)
@@ -548,6 +557,9 @@ pub struct GalleryRender {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "gallery triage",
+    next = "gallery check",
+    topic = "menu",
+    example = "gallery triage",
     product = "crunk",
     idempotent = false,
     exits(ok, refused, usage, internal)

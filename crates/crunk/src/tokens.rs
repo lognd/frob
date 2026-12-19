@@ -23,6 +23,9 @@ use crate::PRODUCT;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "tokens",
+    next = "check",
+    topic = "first",
+    example = "tokens --check",
     product = "crunk",
     idempotent = true,
     dry_run,

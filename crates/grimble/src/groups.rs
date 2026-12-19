@@ -1,0 +1,51 @@
+//! The one-liners and `--help` breadcrumbs of grimble's verb groups (`baseline`, `rule`, ...).
+//!
+//! A group is a path word that only holds deeper verbs, so it has no `#[command]` of its own; the
+//! breadcrumb test (`Cli::crumb_problems`) fails when a group lacks a row here or a row is stale.
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+
+use gob_cli::GroupDoc;
+
+/// Every verb group grimble registers.
+pub const GROUPS: &[GroupDoc] = &[
+    GroupDoc::new(
+        "baseline",
+        "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
+        "check",
+        "loop",
+        "baseline prune",
+    ),
+    GroupDoc::new(
+        "exceptions",
+        "Use when you need to see what the model accepts or defers: `exceptions list` counts what each exception suppresses.",
+        "check",
+        "debt",
+        "exceptions list",
+    ),
+    GroupDoc::new(
+        "rule",
+        "Use when writing or debugging a `.grl` rule: test, check, format, scaffold or trace it.",
+        "rule test",
+        "menu",
+        "rule test",
+    ),
+    GroupDoc::new(
+        "scenario",
+        "Use when a planning scenario needs reading: `scenario show` renders it as prose, `scenario trace` follows it to its steps.",
+        "scenario trace <scenario>",
+        "usecases",
+        "scenario trace <scenario>",
+    ),
+];
+
+#[cfg(test)]
+mod tests {
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    /// Every `next` and `example` names a real verb and flags, every topic a built tutorial page,
+    /// and every group has a when-line: the breadcrumbs cannot rot.
+    #[test]
+    fn every_verb_and_group_has_true_breadcrumbs() {
+        let problems = crate::cli().crumb_problems(crate::tutorial_cmd::TOPICS);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+}

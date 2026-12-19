@@ -19,6 +19,9 @@ use crate::train::{
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "land",
+    next = "next",
+    topic = "tickets",
+    example = "land <ticket> --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,
@@ -511,6 +514,9 @@ fn lock_status(ctx: &Context) -> Result<crate::lock::LockStatus, LandError> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "train status",
+    next = "train run",
+    topic = "menu",
+    example = "train status",
     product = "frob",
     idempotent = true,
     exits(ok, refused, internal)
@@ -568,6 +574,9 @@ fn drive_opts(a: &TrainDriveArgs) -> TrainOptions {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "train run",
+    next = "train status",
+    topic = "menu",
+    example = "train run",
     product = "frob",
     idempotent = true,
     exits(ok, refused, internal)
@@ -598,6 +607,9 @@ impl Command for TrainRun {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "train drain",
+    next = "train status",
+    topic = "menu",
+    example = "train drain",
     product = "frob",
     idempotent = true,
     exits(ok, refused, internal)
@@ -629,6 +641,9 @@ impl Command for TrainDrain {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "train drop",
+    next = "train status",
+    topic = "menu",
+    example = "train drop <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)

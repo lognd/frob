@@ -17,6 +17,9 @@ use serde::Serialize;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "init",
+    next = "check",
+    topic = "first",
+    example = "init",
     product = "crunk",
     idempotent = false,
     exits(ok, refused, usage, internal)

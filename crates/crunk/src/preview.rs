@@ -22,6 +22,9 @@ const LABEL_WIDTH: usize = 24;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "preview",
+    next = "check",
+    topic = "first",
+    example = "preview",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)

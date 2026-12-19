@@ -52,6 +52,9 @@ pub struct ProfileData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "profile",
+    next = "next",
+    topic = "first",
+    example = "profile newcomer",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

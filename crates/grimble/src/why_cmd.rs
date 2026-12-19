@@ -20,6 +20,9 @@ use crate::workspace::{check_error, locate_root};
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "why",
+    next = "check",
+    topic = "capabilities",
+    example = "why src/main.rs:10",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

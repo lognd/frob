@@ -34,6 +34,9 @@ use crate::rewrite::{
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "rename",
+    next = "check",
+    topic = "menu",
+    example = "rename <id> <new> --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

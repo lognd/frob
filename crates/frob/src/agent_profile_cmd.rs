@@ -43,6 +43,9 @@ pub struct ProfileData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "agent profile",
+    next = "agent heavy -- <cmd>",
+    topic = "menu",
+    example = "agent profile --check",
     product = "frob",
     exits(ok, negative, usage, internal)
 )]

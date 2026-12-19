@@ -211,6 +211,9 @@ pub struct SyncData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent sync",
+    next = "agent status",
+    topic = "menu",
+    example = "agent sync --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,
@@ -301,6 +304,9 @@ pub struct StatusData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent status",
+    next = "agent sync",
+    topic = "menu",
+    example = "agent status",
     product = "frob",
     idempotent = true,
     read_only,
@@ -364,6 +370,9 @@ pub struct UninstallData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent uninstall",
+    next = "agent status",
+    topic = "menu",
+    example = "agent uninstall --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,
@@ -475,6 +484,9 @@ pub struct BriefData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent brief",
+    next = "check --ticket <ticket>",
+    topic = "tickets",
+    example = "agent brief --max-bytes 4000",
     product = "frob",
     idempotent = true,
     read_only,

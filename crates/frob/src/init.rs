@@ -96,6 +96,9 @@ const GIT_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "init",
+    next = "check",
+    topic = "first",
+    example = "init --with grimble",
     product = "frob",
     idempotent = true,
     dry_run,

@@ -1,0 +1,177 @@
+//! The one-liners and `--help` breadcrumbs of frob's verb groups (`ticket`, `ticket triage`, ...).
+//!
+//! A group is a path word that only holds deeper verbs, so it has no `#[command]` of its own; the
+//! breadcrumb test (`Cli::crumb_problems`) fails when a group lacks a row here or a row is stale.
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+
+use gob_cli::GroupDoc;
+
+/// Every verb group frob registers.
+pub const GROUPS: &[GroupDoc] = &[
+    GroupDoc::new(
+        "agent",
+        "Use when a coding agent works in this repository: `agent install` registers its hooks, `agent brief` prints the leased ticket.",
+        "agent install",
+        "menu",
+        "agent brief",
+    ),
+    GroupDoc::new(
+        "baseline",
+        "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
+        "check",
+        "menu",
+        "baseline prune",
+    ),
+    GroupDoc::new(
+        "claim",
+        "Use when a ticket's holder is idle or away: heartbeat, hold, evict or restore a claim.",
+        "claim notices",
+        "tickets",
+        "claim notices",
+    ),
+    GroupDoc::new(
+        "config",
+        "Use when you need to see or fill in frob.toml: `config show` prints every knob with where it came from.",
+        "config show",
+        "first",
+        "config show --effective",
+    ),
+    GroupDoc::new(
+        "coord",
+        "Use when several worktrees run checks at the same time: `coord status` lists the live full checks.",
+        "status",
+        "menu",
+        "coord status",
+    ),
+    GroupDoc::new(
+        "cycle",
+        "Use when work is planned in time boxes: create, fill, show and close cycles.",
+        "cycle plan",
+        "tickets",
+        "cycle show",
+    ),
+    GroupDoc::new(
+        "doc",
+        "Use after moving or renaming docs: `doc remap` rewrites links to the anchors in docs/MOVED.toml.",
+        "check",
+        "menu",
+        "doc remap --dry-run",
+    ),
+    GroupDoc::new(
+        "graph",
+        "Use when a finding about a symbol needs explaining: `graph why` shows its bindings, `graph affects` its dependents.",
+        "ack",
+        "menu",
+        "graph why <symref>",
+    ),
+    GroupDoc::new(
+        "lease",
+        "Use when a leased ticket's scope or holder must change: widen, release, rekind or list leases.",
+        "lease list",
+        "tickets",
+        "lease list",
+    ),
+    GroupDoc::new(
+        "ledger",
+        "Used by git when it merges ticket files, not by hand: the ledger merge driver `frob init` installs.",
+        "ticket doctor",
+        "tickets",
+        "ledger merge-driver %O %A %B %P",
+    ),
+    GroupDoc::new(
+        "milestone",
+        "Use when tickets roll up into a release goal: create milestones, add epics, record exit criteria and evidence.",
+        "release status",
+        "tickets",
+        "milestone list",
+    ),
+    GroupDoc::new(
+        "milestone criterion",
+        "Use when a milestone's exit criteria change: add or remove one.",
+        "milestone show <version>",
+        "tickets",
+        "milestone criterion add <version> \"<criterion>\"",
+    ),
+    GroupDoc::new(
+        "milestone evidence",
+        "Use when an exit criterion is met: attach evidence to the milestone, then list it.",
+        "release status",
+        "tickets",
+        "milestone evidence list <version>",
+    ),
+    GroupDoc::new(
+        "mirror",
+        "Use when tickets are mirrored to an issue tracker: render, run, alias or recreate mirrored issues.",
+        "mirror run",
+        "tickets",
+        "mirror render <ticket>",
+    ),
+    GroupDoc::new(
+        "release",
+        "Use before cutting a version: `release status` says what blocks it, `release cut` makes it.",
+        "release status",
+        "menu",
+        "release status",
+    ),
+    GroupDoc::new(
+        "rule",
+        "Use when writing or debugging a `.grl` rule: test, check, format, scaffold or trace it.",
+        "rule test",
+        "first",
+        "rule test",
+    ),
+    GroupDoc::new(
+        "ticket",
+        "Use when you need work to do or are recording it: `ticket doable` lists what can start, `ticket new` makes one.",
+        "ticket doable",
+        "tickets",
+        "ticket doable",
+    ),
+    GroupDoc::new(
+        "ticket branch",
+        "Use once, when the ticket ledger branch does not exist yet: `ticket branch init` creates it.",
+        "ticket doctor",
+        "tickets",
+        "ticket branch init",
+    ),
+    GroupDoc::new(
+        "ticket evidence",
+        "Use before landing or closing a ticket: attach the test or review evidence its acceptance needs.",
+        "land <ticket>",
+        "tickets",
+        "ticket evidence list <ticket>",
+    ),
+    GroupDoc::new(
+        "ticket proposals",
+        "Use when an issue tracker proposed ticket changes: list, accept or decline them.",
+        "ticket proposals list",
+        "tickets",
+        "ticket proposals list",
+    ),
+    GroupDoc::new(
+        "ticket triage",
+        "Use when the inbox (`ticket list --category triage`) has new tickets: accept, decline, snooze or mark duplicates.",
+        "ticket doable",
+        "tickets",
+        "ticket triage accept <ticket>",
+    ),
+    GroupDoc::new(
+        "train",
+        "Use when lands are queued with `land --train`: show, run, drain or drop the merge train.",
+        "train status",
+        "menu",
+        "train status",
+    ),
+];
+
+#[cfg(test)]
+mod tests {
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    /// Every `next` and `example` names a real verb and flags, every topic a built tutorial page,
+    /// and every group has a when-line: the breadcrumbs cannot rot.
+    #[test]
+    fn every_verb_and_group_has_true_breadcrumbs() {
+        let problems = crate::cli().crumb_problems(crate::tutorial_cmd::TOPICS);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+}

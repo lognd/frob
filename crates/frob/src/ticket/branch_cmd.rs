@@ -22,6 +22,9 @@ pub struct BranchInitData {
 #[derive(Debug, Clone, Copy, gob_cli::Command)]
 #[command(
     verb = "ticket branch init",
+    next = "ticket doctor",
+    topic = "tickets",
+    example = "ticket branch init",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

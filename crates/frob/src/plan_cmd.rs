@@ -90,6 +90,9 @@ struct PlanArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "plan",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "plan --from-design",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

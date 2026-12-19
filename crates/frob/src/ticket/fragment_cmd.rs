@@ -40,6 +40,9 @@ pub struct FragmentData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket fragment",
+    next = "land <ticket>",
+    topic = "tickets",
+    example = "ticket fragment <ticket> --type fixed --sentence \"<sentence>\"",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)

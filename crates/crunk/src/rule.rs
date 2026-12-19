@@ -42,6 +42,9 @@ pub struct RuleListData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "rule list",
+    next = "explain <rule>",
+    topic = "menu",
+    example = "rule list",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)

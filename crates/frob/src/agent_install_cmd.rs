@@ -43,6 +43,9 @@ pub struct InstallData {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent install",
+    next = "agent status",
+    topic = "menu",
+    example = "agent install --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,

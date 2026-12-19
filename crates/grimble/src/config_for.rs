@@ -25,6 +25,9 @@ use crate::workspace::locate_root;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "config",
+    next = "check",
+    topic = "first",
+    example = "config --for src/main.rs",
     product = "grimble",
     idempotent = true,
     exits(ok, refused, usage, internal)

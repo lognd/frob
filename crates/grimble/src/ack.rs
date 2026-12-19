@@ -59,6 +59,9 @@ pub struct AckData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ack",
+    next = "check",
+    topic = "connect",
+    example = "ack <symref> --reason \"<why>\"",
     product = "grimble",
     dry_run,
     exits(ok, usage, refused, internal)

@@ -31,6 +31,9 @@ const MAX_NAME: usize = 64;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "new",
+    next = "check",
+    topic = "menu",
+    example = "new component button --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

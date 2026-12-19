@@ -36,6 +36,9 @@ pub(crate) const DEFAULT_SCENES: &str = "design/scenes";
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "render",
+    next = "snapshot",
+    topic = "menu",
+    example = "render --screen home",
     product = "crunk",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)

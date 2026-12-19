@@ -54,6 +54,9 @@ pub struct MergeData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ledger merge-driver",
+    next = "ticket doctor",
+    topic = "tickets",
+    example = "ledger merge-driver %O %A %B %P",
     product = "frob",
     idempotent = true,
     exits(ok, negative, usage, internal)

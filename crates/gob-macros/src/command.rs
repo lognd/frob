@@ -40,6 +40,52 @@ struct CommandArgs {
     markdown: bool,
     #[darling(default)]
     read_only: bool,
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    #[darling(default)]
+    next: Option<String>,
+    #[darling(default)]
+    topic: Option<String>,
+    #[darling(default)]
+    example: Option<String>,
+}
+
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// Why a breadcrumb command (`next`, `example`) is malformed: empty, padded, quoted in backticks or
+/// led by the product word the `--help` epilogue adds itself.
+fn crumb_command_error(field: &str, value: &str, product: &str) -> Option<String> {
+    let first = value.split(' ').next().unwrap_or_default();
+    if value.trim().is_empty()
+        || value.trim() != value
+        || value.contains('`')
+        || value.contains('\n')
+    {
+        Some(format!(
+            "invalid `{field}` `{value}`; expected one command line without backticks, e.g. `check --ticket <ticket>`"
+        ))
+    } else if first == product {
+        Some(format!(
+            "`{field}` `{value}` starts with the product; write it without `{product}`, the epilogue adds it"
+        ))
+    } else {
+        None
+    }
+}
+
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// True for a tutorial topic id: lowercase letters, digits and `-`.
+fn valid_topic(topic: &str) -> bool {
+    !topic.is_empty()
+        && topic
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// `Some(value)` as tokens, or `None`.
+fn opt_str(value: Option<&String>) -> TokenStream2 {
+    value.map_or_else(
+        || quote!(::core::option::Option::None),
+        |v| quote!(::core::option::Option::Some(#v)),
+    )
 }
 
 /// True for lowercase words separated by single spaces (`config show`).
@@ -50,6 +96,66 @@ fn valid_verb(verb: &str) -> bool {
                 && w.bytes()
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         })
+}
+
+/// Why a `deprecated = "..."` form is refused: malformed, naming itself, or on a markdown verb.
+fn deprecated_errors(args: &CommandArgs) -> Vec<String> {
+    let Some(form) = &args.deprecated else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let first = form.split(' ').next().unwrap_or_default();
+    if !valid_verb(first)
+        || first.starts_with('-')
+        || form.contains('`')
+        || form.contains("  ")
+        || form.ends_with(' ')
+    {
+        out.push(format!(
+            "invalid deprecated form `{form}`; expected a registered verb followed by flags, e.g. `ticket show --format md`"
+        ));
+    } else if form == &args.verb || form.starts_with(&format!("{} ", args.verb)) {
+        out.push("a deprecated alias cannot name itself as its replacement".to_owned());
+    }
+    if args.markdown {
+        out.push(
+            "a deprecated alias cannot declare `markdown`; the replacement owns the markdown view"
+                .to_owned(),
+        );
+    }
+    out
+}
+
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// Why the breadcrumbs `next`, `example` and `topic` are refused, one message each.
+fn crumb_errors(args: &CommandArgs) -> Vec<String> {
+    let commands = [("next", &args.next), ("example", &args.example)]
+        .into_iter()
+        .filter_map(|(field, value)| {
+            value
+                .as_deref()
+                .and_then(|v| crumb_command_error(field, v, &args.product))
+        });
+    let topic =
+        args.topic.as_deref().filter(|t| !valid_topic(t)).map(|t| {
+            format!("invalid `topic` `{t}`; expected a tutorial topic id such as `first`")
+        });
+    commands.chain(topic).collect()
+}
+
+// frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+/// The `crumbs: Crumbs { .. }` value of the generated metadata.
+fn crumbs_tokens(args: &CommandArgs) -> TokenStream2 {
+    let (next, topic, example) = (
+        opt_str(args.next.as_ref()),
+        opt_str(args.topic.as_ref()),
+        opt_str(args.example.as_ref()),
+    );
+    quote!(::gob_cli::Crumbs {
+        next: #next,
+        topic: #topic,
+        example: #example,
+    })
 }
 
 pub(crate) fn expand(input: &DeriveInput) -> darling::Result<TokenStream2> {
@@ -88,27 +194,11 @@ pub(crate) fn expand(input: &DeriveInput) -> darling::Result<TokenStream2> {
             "`exits(...)` must name at least one exit code",
         ));
     }
-    if let Some(form) = &args.deprecated {
-        let first = form.split(' ').next().unwrap_or_default();
-        if !valid_verb(first)
-            || first.starts_with('-')
-            || form.contains('`')
-            || form.contains("  ")
-            || form.ends_with(' ')
-        {
-            errors.push(darling::Error::custom(format!(
-                "invalid deprecated form `{form}`; expected a registered verb followed by flags, e.g. `ticket show --format md`"
-            )));
-        } else if form == &args.verb || form.starts_with(&format!("{} ", args.verb)) {
-            errors.push(darling::Error::custom(
-                "a deprecated alias cannot name itself as its replacement",
-            ));
-        }
-        if args.markdown {
-            errors.push(darling::Error::custom(
-                "a deprecated alias cannot declare `markdown`; the replacement owns the markdown view",
-            ));
-        }
+    for why in deprecated_errors(&args)
+        .into_iter()
+        .chain(crumb_errors(&args))
+    {
+        errors.push(darling::Error::custom(why));
     }
     let summary = doc_lines(&args.attrs)
         .into_iter()
@@ -121,6 +211,7 @@ pub(crate) fn expand(input: &DeriveInput) -> darling::Result<TokenStream2> {
     }
     errors.finish()?;
 
+    let crumbs = crumbs_tokens(&args);
     let CommandArgs {
         ident,
         verb,
@@ -149,6 +240,7 @@ pub(crate) fn expand(input: &DeriveInput) -> darling::Result<TokenStream2> {
                 deprecated: #deprecated,
                 markdown: #markdown,
                 read_only: #read_only,
+                crumbs: #crumbs,
             };
         }
 

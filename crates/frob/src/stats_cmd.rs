@@ -48,6 +48,9 @@ struct StatsArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "stats",
+    next = "cycle plan",
+    topic = "tickets",
+    example = "stats --section velocity",
     read_only,
     product = "frob",
     idempotent = true,

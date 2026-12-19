@@ -43,6 +43,9 @@ pub struct HookData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "agent hook",
+    next = "agent brief",
+    topic = "menu",
+    example = "agent hook session-start",
     product = "frob",
     idempotent = true,
     read_only,

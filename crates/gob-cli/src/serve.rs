@@ -74,7 +74,14 @@ const HIDDEN_ARGS: &[&str] = &[
 
 /// Serve the read-only verbs of this product as MCP tools over stdin and stdout.
 #[derive(Debug, Clone, Copy, Default, crate::Command)]
-#[command(verb = "serve", product = "any", exits(ok, usage, internal))]
+#[command(
+    verb = "serve",
+    next = "next",
+    topic = "menu",
+    example = "serve",
+    product = "any",
+    exits(ok, usage, internal)
+)]
 pub struct ServeCmd;
 
 impl ServeCmd {

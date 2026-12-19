@@ -59,6 +59,9 @@ pub struct ChangelogData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release changelog",
+    next = "release cut <version> --dry-run",
+    topic = "menu",
+    example = "release changelog --version <version> --dry-run",
     product = "frob",
     idempotent = true,
     dry_run = true,
@@ -189,6 +192,9 @@ pub struct NotesData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release notes",
+    next = "next",
+    topic = "menu",
+    example = "release notes --version <version>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -270,6 +276,9 @@ pub struct StatusData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release status",
+    next = "release cut <version> --dry-run",
+    topic = "menu",
+    example = "release status <version>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -890,6 +899,9 @@ impl From<BumpReport> for BumpData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release bump",
+    next = "release changelog --version <version>",
+    topic = "menu",
+    example = "release bump <version> --dry-run",
     product = "frob",
     idempotent = true,
     dry_run = true,
@@ -1016,6 +1028,9 @@ pub struct CutReport {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release cut",
+    next = "release notes --version <version>",
+    topic = "menu",
+    example = "release cut <version> --dry-run",
     product = "frob",
     idempotent = false,
     dry_run = true,
@@ -1321,6 +1336,9 @@ pub struct AdoptReport {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "release adopt",
+    next = "release status",
+    topic = "menu",
+    example = "release adopt <version> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

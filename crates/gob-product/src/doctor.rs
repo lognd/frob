@@ -26,6 +26,12 @@ impl<P: Product> Described for Doctor<P> {
         deprecated: None,
         markdown: false,
         read_only: true,
+        // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+        crumbs: gob_cli::Crumbs {
+            next: Some("check"),
+            topic: Some("first"),
+            example: Some("doctor"),
+        },
     };
 }
 

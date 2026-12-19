@@ -50,6 +50,9 @@ pub enum Source {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "guidelines",
+    next = "outline",
+    topic = "menu",
+    example = "guidelines",
     product = "crunk",
     idempotent = true,
     read_only,

@@ -121,6 +121,9 @@ pub(crate) fn sync_config(
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "config sync",
+    next = "config show",
+    topic = "first",
+    example = "config sync --dry-run",
     product = "frob",
     idempotent = true,
     dry_run,
@@ -190,6 +193,9 @@ pub struct ShowData {
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "config show",
+    next = "config sync --dry-run",
+    topic = "first",
+    example = "config show --effective",
     read_only,
     product = "frob",
     idempotent = true,

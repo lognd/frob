@@ -292,6 +292,9 @@ fn diff_of(root: &Path, id: &str, lock: &LockFile) -> Result<String, AckError> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "stale",
+    next = "ack <path> --reason \"<why>\"",
+    topic = "menu",
+    example = "stale",
     product = "frob",
     read_only,
     idempotent = true,

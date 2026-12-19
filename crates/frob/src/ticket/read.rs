@@ -169,6 +169,9 @@ pub struct ShowData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket show",
+    next = "work <ticket>",
+    topic = "tickets",
+    example = "ticket show <ticket> --events",
     read_only,
     product = "frob",
     markdown,
@@ -357,6 +360,9 @@ impl ListData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket list",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket list --category triage",
     read_only,
     product = "frob",
     idempotent = true,
@@ -648,6 +654,9 @@ impl List {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket doable",
+    next = "work <ticket>",
+    topic = "tickets",
+    example = "ticket doable --newcomer",
     read_only,
     product = "frob",
     idempotent = true,

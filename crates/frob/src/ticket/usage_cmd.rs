@@ -11,6 +11,9 @@ use super::{ChangeData, TicketArg, cli_err, open, payload, resolve};
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket usage",
+    next = "stats --section cost",
+    topic = "tickets",
+    example = "ticket usage <ticket> --input 1200 --output 300",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)

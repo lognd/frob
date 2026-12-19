@@ -36,6 +36,9 @@ const REFRESH_COMMAND: &str = "grimble vet refresh <advisory-db-checkout>";
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "vet",
+    next = "vet refresh",
+    topic = "menu",
+    example = "vet --base main",
     product = "grimble",
     dry_run,
     exits(ok, negative, refused, usage, internal)

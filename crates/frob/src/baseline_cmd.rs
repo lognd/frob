@@ -71,6 +71,9 @@ struct PruneArgs {}
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "baseline adopt",
+    next = "check",
+    topic = "menu",
+    example = "baseline adopt <rule> --reason \"<why>\" --ticket <ticket>",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -84,6 +87,9 @@ pub struct BaselineAdopt {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "baseline prune",
+    next = "check",
+    topic = "menu",
+    example = "baseline prune",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

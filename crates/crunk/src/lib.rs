@@ -32,6 +32,7 @@ pub mod fix;
 pub mod fix_engine;
 pub mod fmt_cmd;
 pub mod gallery;
+pub mod groups;
 pub mod guidelines;
 pub mod init;
 pub mod map;
@@ -279,7 +280,7 @@ impl Product for CrunkProduct {
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn register(cli: Cli) -> Cli {
         gob_cli::register_verbs!(
-            baseline_cmd::register(cli),
+            baseline_cmd::register(cli).with_groups(groups::GROUPS),
             next_cmd::Next,
             fmt_cmd::Fmt,
             tokens::Tokens,

@@ -17,6 +17,9 @@ use super::{ChangeData, TicketArg, choices, cli_err, open, parsed, payload, reso
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket new",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "ticket new --title \"<title>\" --type task --acceptance \"<criterion>\" --standalone --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -335,6 +338,9 @@ fn good_first_body(body: &str, good_first: bool, labels: &mut Vec<String>) -> St
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket update",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket update <ticket> --points 3",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -867,6 +873,9 @@ fn parse_kind(name: &str) -> Result<KindArg, CliError> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket link",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "ticket link <ticket> <target> --kind blocks",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -881,6 +890,9 @@ pub struct Link {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket unlink",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket unlink <ticket> <target> --kind blocks",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -982,6 +994,9 @@ fn unset_parent_if(
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket comment",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket comment <ticket> --body \"<text>\"",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -1034,6 +1049,9 @@ impl Command for Comment {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket close",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "ticket close <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1210,6 +1228,9 @@ impl Command for Close {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket closeout",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "ticket closeout <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1275,6 +1296,9 @@ impl Command for Closeout {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket drop",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "ticket drop <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -1325,6 +1349,9 @@ impl Command for DropTicket {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket reopen",
+    next = "work <ticket>",
+    topic = "tickets",
+    example = "ticket reopen <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

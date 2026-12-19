@@ -12,6 +12,9 @@ use crate::workspace::{check_error, locate_root};
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "fmt",
+    next = "check",
+    topic = "first",
+    example = "fmt --check",
     product = "grimble",
     idempotent = true,
     exits(ok, negative, refused, usage, internal)

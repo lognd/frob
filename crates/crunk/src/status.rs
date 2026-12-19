@@ -29,6 +29,9 @@ use crate::stamp::set_content_hash;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "status",
+    next = "handoff ready <id>",
+    topic = "menu",
+    example = "status <id>",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -42,6 +45,9 @@ pub struct Status {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "handoff ready",
+    next = "status <id>",
+    topic = "menu",
+    example = "handoff ready <id> --dry-run",
     product = "crunk",
     idempotent = true,
     dry_run,

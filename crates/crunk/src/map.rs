@@ -12,6 +12,9 @@ use crate::query::load;
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "map",
+    next = "query dupes",
+    topic = "menu",
+    example = "map",
     product = "crunk",
     idempotent = true,
     read_only,

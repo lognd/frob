@@ -21,6 +21,9 @@ const IGNORE_FORMS: [&str; 4] = [".grimble/", ".grimble", "/.grimble/", "/.grimb
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "init",
+    next = "check",
+    topic = "first",
+    example = "init",
     product = "grimble",
     idempotent = true,
     exits(ok, refused, usage, internal)

@@ -114,6 +114,9 @@ macro_rules! export_command {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export css",
+    next = "check",
+    topic = "menu",
+    example = "export css --out tokens.css",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -128,6 +131,9 @@ export_command!(ExportCss, Target::Css);
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export tailwind",
+    next = "check",
+    topic = "menu",
+    example = "export tailwind --out tailwind.theme.js",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -142,6 +148,9 @@ export_command!(ExportTailwind, Target::Tailwind);
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export uss",
+    next = "check",
+    topic = "menu",
+    example = "export uss --out tokens.uss",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -156,6 +165,9 @@ export_command!(ExportUss, Target::Uss);
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export csharp",
+    next = "check",
+    topic = "menu",
+    example = "export csharp --out Tokens.cs",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -170,6 +182,9 @@ export_command!(ExportCsharp, Target::Csharp);
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export figma-variables",
+    next = "check",
+    topic = "menu",
+    example = "export figma-variables --out variables.json",
     product = "crunk",
     idempotent = true,
     dry_run,

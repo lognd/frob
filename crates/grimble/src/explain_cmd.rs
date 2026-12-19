@@ -203,6 +203,9 @@ static PAGES: &[Page] = gob_cli::rule_pages![
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
+    next = "check",
+    topic = "loop",
+    example = "explain <rule>",
     product = "grimble",
     idempotent = true,
     read_only,

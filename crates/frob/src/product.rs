@@ -148,6 +148,8 @@ impl Product for FrobProduct {
         let cli = frob_tests::register(cli);
         let cli = frob_ack::register(cli);
         frob_land::register(cli)
+            // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+            .with_groups(crate::groups::GROUPS)
             .with_guard(first_run::require_config)
             .with_presenter(crate::profile::PRESENTER)
     }

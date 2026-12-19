@@ -27,6 +27,9 @@ use crate::workspace::Located;
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "mirror render",
+    next = "mirror run",
+    topic = "tickets",
+    example = "mirror render <ticket>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -103,6 +106,9 @@ pub struct RunReport {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "mirror run",
+    next = "status",
+    topic = "tickets",
+    example = "mirror run",
     read_only,
     product = "frob",
     idempotent = true,
@@ -304,6 +310,9 @@ pub struct AliasResult {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "mirror alias",
+    next = "ticket show <key>",
+    topic = "tickets",
+    example = "mirror alias <ticket> PROJ-123",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

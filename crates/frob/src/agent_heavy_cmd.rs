@@ -72,6 +72,9 @@ pub struct HeavyData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "agent heavy",
+    next = "check",
+    topic = "menu",
+    example = "agent heavy -- cargo build",
     product = "frob",
     exits(ok, negative, usage, internal)
 )]

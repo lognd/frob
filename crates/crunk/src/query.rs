@@ -38,6 +38,9 @@ pub const KINDS: [&str; 7] = [
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "query",
+    next = "explain <name>",
+    topic = "menu",
+    example = "query dupes",
     product = "crunk",
     idempotent = true,
     read_only,

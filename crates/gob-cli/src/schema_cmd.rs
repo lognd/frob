@@ -12,6 +12,9 @@ use crate::{CliError, Command, Context, Outcome, Payload};
 #[derive(Debug, Clone, Copy, Default, crate::Command)]
 #[command(
     verb = "schema",
+    next = "check",
+    topic = "first",
+    example = "schema",
     product = "any",
     idempotent = true,
     read_only,

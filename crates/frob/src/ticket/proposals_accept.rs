@@ -339,6 +339,9 @@ struct AcceptArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket proposals accept",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket proposals accept <ticket> <tracker-event>",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)

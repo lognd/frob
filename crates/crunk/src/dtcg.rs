@@ -25,6 +25,9 @@ const DEFAULT_STORE: &str = "design/tokens.dtcg.json";
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "import dtcg",
+    next = "export dtcg",
+    topic = "menu",
+    example = "import dtcg tokens.json --dry-run",
     product = "crunk",
     idempotent = true,
     dry_run,
@@ -39,6 +42,9 @@ pub struct ImportDtcg {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "export dtcg",
+    next = "check",
+    topic = "menu",
+    example = "export dtcg --out tokens.json",
     product = "crunk",
     idempotent = true,
     dry_run,

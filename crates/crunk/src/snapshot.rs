@@ -28,6 +28,9 @@ const DOCUMENT: &str = "(document)";
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "snapshot",
+    next = "check",
+    topic = "menu",
+    example = "snapshot",
     product = "crunk",
     idempotent = false,
     exits(ok, negative, refused, usage, internal)

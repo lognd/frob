@@ -418,6 +418,9 @@ struct RequeueArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "work",
+    next = "check --ticket <ticket>",
+    topic = "tickets",
+    example = "work <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -543,6 +546,9 @@ impl Work {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "start",
+    next = "check --ticket <ticket>",
+    topic = "tickets",
+    example = "start <ticket>",
     product = "frob",
     deprecated = "work --here",
     idempotent = true,
@@ -627,6 +633,9 @@ impl From<&Requeued> for RequeueData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "requeue",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "requeue <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -676,6 +685,9 @@ pub struct RestoreData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim restore",
+    next = "work <ticket>",
+    topic = "tickets",
+    example = "claim restore <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)
@@ -758,6 +770,9 @@ pub struct EvictData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim evict",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "claim evict <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)
@@ -868,6 +883,9 @@ pub struct HoldData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim hold",
+    next = "claim resume <ticket>",
+    topic = "tickets",
+    example = "claim hold <ticket> --until 2027-01-15 --reason \"<why>\"",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)
@@ -939,6 +957,9 @@ pub struct ResumeData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim resume",
+    next = "claim notices",
+    topic = "tickets",
+    example = "claim resume <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

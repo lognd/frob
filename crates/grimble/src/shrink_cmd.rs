@@ -22,6 +22,9 @@ use crate::workspace::{check_error, locate_root};
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "shrink",
+    next = "shrink --apply",
+    topic = "capabilities",
+    example = "shrink",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

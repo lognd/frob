@@ -38,6 +38,9 @@ pub struct RepoStatus {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "status",
+    next = "next",
+    topic = "first",
+    example = "status",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

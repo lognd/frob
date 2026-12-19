@@ -62,6 +62,9 @@ struct FindArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "find",
+    next = "check",
+    topic = "menu",
+    example = "find parse config file",
     read_only,
     product = "frob",
     idempotent = true,

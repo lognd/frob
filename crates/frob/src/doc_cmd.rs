@@ -39,6 +39,9 @@ struct Args {}
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "doc remap",
+    next = "check",
+    topic = "menu",
+    example = "doc remap --dry-run",
     product = "frob",
     idempotent = true,
     dry_run = true,

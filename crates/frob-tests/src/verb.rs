@@ -123,6 +123,9 @@ pub struct TestData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "test",
+    next = "land <ticket>",
+    topic = "tickets",
+    example = "test --base main",
     product = "frob",
     dry_run,
     exits(ok, negative, refused, usage, internal)

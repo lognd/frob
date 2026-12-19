@@ -131,6 +131,9 @@ fn last_commit(runner: &Runner, root: &Path, branch: &str) -> Option<Stamp> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "board",
+    next = "ticket doable",
+    topic = "tickets",
+    example = "board --brief",
     read_only,
     product = "frob",
     idempotent = true,

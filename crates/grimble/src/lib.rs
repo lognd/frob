@@ -19,6 +19,7 @@ pub mod exceptions;
 pub mod explain_cmd;
 pub mod fmt_cmd;
 pub mod graph_cmd;
+pub mod groups;
 pub mod init;
 mod links_cmd;
 pub mod matrix_cmd;
@@ -150,7 +151,7 @@ impl Product for GrimbleProduct {
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn register(cli: Cli) -> Cli {
         gob_cli::register_verbs!(
-            baseline_cmd::register(cli),
+            baseline_cmd::register(cli).with_groups(groups::GROUPS),
             next_cmd::Next,
             ack::Ack,
             approve::Approve,

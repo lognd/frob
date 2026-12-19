@@ -111,6 +111,9 @@ fn rows(facts: &ReviewFacts) -> Vec<SubjectRow> {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "review",
+    next = "approve <subject>",
+    topic = "menu",
+    example = "review",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -153,6 +156,9 @@ impl Command for Review {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "approve",
+    next = "review",
+    topic = "menu",
+    example = "approve <subject> --reason \"<why>\"",
     product = "crunk",
     idempotent = false,
     dry_run,

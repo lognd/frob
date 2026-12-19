@@ -2,6 +2,8 @@
 
 use gob_diagnostics::ExitCode;
 
+use crate::crumbs::Crumbs;
+
 /// Static description of a verb, enough to generate the CLI reference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(
@@ -32,6 +34,9 @@ pub struct CommandMeta {
     pub markdown: bool,
     /// True when the verb never changes repository state; `serve` exposes only these as MCP tools (`#[command(read_only)]`).
     pub read_only: bool,
+    // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+    /// Where `--help` points next: `#[command(next = "...", topic = "...", example = "...")]`.
+    pub crumbs: Crumbs,
 }
 
 impl CommandMeta {
@@ -124,6 +129,7 @@ mod tests {
             deprecated,
             markdown: false,
             read_only: false,
+            crumbs: Crumbs::NONE,
         }
     }
 

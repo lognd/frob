@@ -333,7 +333,9 @@ pub fn derive_config_table(input: TokenStream) -> TokenStream {
 ///
 /// Attribute `#[command(verb = "doctor", product = "frob", idempotent = true,
 /// dry_run, exits(ok, refused))]`; `idempotent` and `dry_run` default to
-/// false. The summary comes from the first non-empty `///` doc line.
+/// false. The summary comes from the first non-empty `///` doc line. The `--help`
+/// breadcrumbs `next = "check"`, `topic = "first"` and `example = "doctor"` are
+/// written without the product word.
 #[proc_macro_derive(Command, attributes(command))]
 pub fn derive_command(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);

@@ -74,6 +74,9 @@ struct ListArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket proposals list",
+    next = "ticket proposals accept <ticket> <tracker-event>",
+    topic = "tickets",
+    example = "ticket proposals list",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -162,6 +165,9 @@ struct DeclineArgs {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket proposals decline",
+    next = "ticket proposals list",
+    topic = "tickets",
+    example = "ticket proposals decline <ticket> <tracker-event> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

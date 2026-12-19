@@ -29,6 +29,9 @@ pub struct UrlData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket url",
+    next = "ticket show <ticket>",
+    topic = "tickets",
+    example = "ticket url <ticket>",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

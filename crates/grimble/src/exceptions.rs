@@ -12,6 +12,9 @@ use crate::workspace::{check_error, locate_root};
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
     verb = "exceptions list",
+    next = "check",
+    topic = "debt",
+    example = "exceptions list",
     product = "grimble",
     exits(ok, refused, usage, internal)
 )]

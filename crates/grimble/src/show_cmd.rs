@@ -297,6 +297,9 @@ struct ShowArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "scenario show",
+    next = "scenario trace <scenario>",
+    topic = "usecases",
+    example = "scenario show --prose <scenario>",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)
@@ -352,6 +355,9 @@ struct TraceArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "scenario trace",
+    next = "status --view vmodel",
+    topic = "vmodel",
+    example = "scenario trace <scenario>",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

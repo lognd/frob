@@ -25,6 +25,9 @@ use crate::rewrite::{Change, commit_atomic};
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "edit",
+    next = "check",
+    topic = "menu",
+    example = "edit design/screens/home.json --patch patch.json --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,
