@@ -197,7 +197,11 @@ fn no_crate_but_gob_review_reads_the_reviewer_list_out_of_frob_toml() {
     for c in gob_fs::dir_entries(&crates).unwrap() {
         if c.file_name() != "gob-review" && c.path().join("src").is_dir() {
             let under = gob_fs::files_under(&c.path().join("src")).unwrap();
-            files.extend(under.into_iter().filter(|p| p.extension().is_some_and(|x| x == "rs")));
+            files.extend(
+                under
+                    .into_iter()
+                    .filter(|p| p.extension().is_some_and(|x| x == "rs")),
+            );
         }
     }
     assert!(files.len() > 100, "the walk found the workspace");
