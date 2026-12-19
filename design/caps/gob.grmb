@@ -10,6 +10,7 @@ extend node gob {
   may clock at "crates/gob-cache/src/lib.rs" because="bounds the wait for a busy SQLite cache with a deadline and a sleep between retries instead of failing the check on a transient lock (retry_busy, lib.rs:266-276)";
   may clock at "crates/gob-check/src/**" because="times each pipeline stage so the per-stage budget and the telemetry line report where a check spent its time (pipeline.rs:109, core.rs:91, telemetry.rs)";
   may clock at "crates/gob-exec/src/{liveness,runner}.rs" because="the process runner enforces each child's timeout and polls it, and a reader that outlives its child is abandoned at a deadline (runner.rs:426, runner.rs:459-465, liveness.rs:79-84)";
+  may clock at "crates/gob-exec/src/running.rs" because="stamps each registered child with Instant::now in RunningGuard::new (running.rs:47) so the running-children list can show how long a tool has run (RunningChild.age); a monotonic read, no sleep. The pin is on the file because one of the two matched uses sits in the impl block, and an at= cannot name it literally";
   may clock at "crates/gob-fs/src/transient.rs::retry_with" because="a transient filesystem error is retried after a pause so a briefly locked file does not fail the call (transient.rs:71)";
   may clock at "crates/gob-git/src/ledger.rs" because="a lost compare-and-swap on a ledger ref backs off before re-reading the tip so concurrent writers do not spin (ledger.rs:312)";
   may clock at "crates/gob-git/src/run.rs::run_git" because="hands std::thread::sleep to the git retry helper so a locked ref is retried after a pause (run.rs:129)";
@@ -75,6 +76,8 @@ extend node gob {
   // rng
   may rng at "crates/gob-time/src/backoff.rs" because="RandomState seeds retry jitter, never a secret (backoff.rs:20)";
   // stdio
+  may stdio.read at "crates/gob-review/examples/fixture.rs::read_packet" because="the stand-in review runner of the launcher tests reads the packet the runner writes to its stdin (fixture.rs:19), which is the runner protocol under test";
+  may stdio.write at "crates/gob-review/examples/fixture.rs::say" | "crates/gob-review/examples/fixture.rs::flood" because="the stand-in review runner answers on stdout (fixture.rs:12), the runner protocol, and floods stdout to test the output cap (fixture.rs:34)";
   may stdio.read at "crates/gob-cli/src/**" because="interactive confirms and payloads read from stdin (cli.rs:101, presence.rs:27)";
   may stdio.write at "crates/gob-cli/src/**" because="prints envelopes and verb output on stdout (cli.rs:103, cli.rs:412-753)";
   may stdio.write at "crates/gob-log/src/init.rs" because="tracing output goes to stderr so stdout stays a clean envelope (init.rs:77-84)";

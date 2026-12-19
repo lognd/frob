@@ -53,6 +53,7 @@ extend node frob {
   // process.spawn
   may process.spawn at "crates/frob/build.rs" because="asks git for the commit stamped into the binary (build.rs:17)";
   may process.spawn at "crates/{frob,frob-check,frob-evidence,frob-land,frob-ledger,frob-release,frob-worktree}/src/**" because="every spawn goes through the gob-exec runner under its allowlist and timeouts: git for land, worktree, ledger and release facts (frob-land git.rs:152, frob-worktree work.rs:955), the sibling and type-fact checkers frob check hosts (frob-check sibling/spawn.rs:218, typefacts.rs:132), the test and coverage providers (frob-evidence provider.rs), gh and cargo for a release cut (frob-release ci.rs:369, bump.rs:521) and the pager and doctor probes of the frob verbs. frob-check lib.rs:163 reaches the runner through gob_check::run";
+  may process.spawn at "crates/frob-ack/src/review.rs::run_reviews" because="`frob ack --review` and `--verdict` hand the packets to gob_review::review_packets (review.rs:177), which runs `git archive` for the read-only HEAD export and, with --review, the base ref's [review] runner argv, both through the gob-exec runner with a scrubbed environment, a timeout and an output cap; frob-ack spawns nothing itself";
   may rng at "crates/*/tests/**" because="test code reaches the same retry jitter through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // rng
   may rng at "crates/frob*/src/**" because="reached through gob-time and gob-git retry jitter, which seeds RandomState; only frob-ledger's tip_jitter is a call in this node. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
@@ -65,5 +66,6 @@ extend node frob {
   may stdio.write at "crates/frob/src/**" because="verbs print their envelope and prompts (board_cmd.rs:380, tour_cmd.rs:230-296, trust_cmd.rs:231-501)";
   // thread
   may thread at "crates/{frob,frob-check,frob-evidence,frob-land,frob-ledger,frob-release,frob-worktree}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (frob-check lib.rs:169; frob product.rs:64, doctor.rs), whose tool start spawns one (gob-check tools.rs:1386); the frob crates start a thread themselves only to run each sibling checker under a deadline (frob-check sibling/mod.rs:264), to remove the aside copy of a land in the background (frob-land land.rs:2311) and to parse ledger events in scoped threads (frob-ledger ledger.rs:50). Tests are covered by test_scaffolding";
+  may thread at "crates/frob-ack/src/review.rs::run_reviews" because="reached through gob_review::review_packets (review.rs:177): the gob-exec runner drains the review runner's and git's output on a thread (runner.rs:600, 621); frob-ack starts no thread itself";
   use test_scaffolding;
 }
