@@ -9,7 +9,7 @@
     {
       "id": "ADOPT004",
       "run": "frob next --ci",
-      "topic": "frob tutorial first"
+      "topic": "frob tutorial ci"
     },
     {
       "id": "ADOPT001",
@@ -19,7 +19,7 @@
     {
       "id": "ADOPT003",
       "run": "grimble vet",
-      "topic": "grimble tutorial first"
+      "topic": "grimble tutorial vet"
     }
   ]
 }
