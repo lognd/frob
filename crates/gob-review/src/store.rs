@@ -30,10 +30,7 @@ pub fn rel_path(digest: &str) -> String {
 ///
 /// What is missing or wrong, for a message.
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
-pub fn verdict_stands(
-    verdict: &str,
-    read: &dyn Fn(&str) -> Option<String>,
-) -> Result<(), String> {
+pub fn verdict_stands(verdict: &str, read: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
     let doc = read(&rel_path(verdict))
         .ok_or_else(|| format!("the stored verdict {} is missing", rel_path(verdict)))?;
     if digest(doc.trim()) != verdict && digest(&doc) != verdict {
@@ -53,7 +50,7 @@ pub fn verdict_stands(
 /// Whether a row meets tier `review` by an agent: the one liveness check frob-ack (DRIFT006), grimble
 /// (CAP005) and `frob land` (through the check) share.
 ///
-/// `reviewer` must be `agent:NAME` with NAME in `listed` (the base ref's list), `reviewed` must be
+/// `reviewer` must be `agent:NAME` with NAME in `listed` (the base ref's list), `subject` (the row's `reviewed` digest) must be
 /// set, and `verdict` must name a stored approving document. With `require_verdict` off, a row with
 /// no `verdict` is the legacy digest-only row and still meets the tier.
 ///
@@ -63,7 +60,7 @@ pub fn verdict_stands(
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
 pub fn row_meets_review(
     reviewer: Option<&str>,
-    reviewed: Option<&str>,
+    subject: Option<&str>,
     verdict: Option<&str>,
     listed: &[String],
     require_verdict: bool,
@@ -77,7 +74,7 @@ pub fn row_meets_review(
     if !listed.iter().any(|n| n == name) {
         return Err(format!("`{name}` is not a listed reviewer agent"));
     }
-    if reviewed.is_none_or(str::is_empty) {
+    if subject.is_none_or(str::is_empty) {
         return Err("the row records no reviewed digest".to_owned());
     }
     match verdict.filter(|v| !v.is_empty()) {
@@ -113,12 +110,19 @@ mod tests {
         assert!(ok(Some("0000"), true, &read).is_err());
         let rejected = DOC.replace("approved", "rejected");
         let rd = digest(&rejected);
-        let rread = |p: &str| (p == rel_path(&rd)).then(|| rejected.clone());
-        assert!(ok(Some(&rd), true, &rread).is_err());
+        let stored = |p: &str| (p == rel_path(&rd)).then(|| rejected.clone());
+        assert!(ok(Some(&rd), true, &stored).is_err());
         assert!(row_meets_review(None, Some("s"), Some(&d), &listed, true, &read).is_err());
         assert!(
-            row_meets_review(Some("agent:other"), Some("s"), Some(&d), &listed, true, &read)
-                .is_err()
+            row_meets_review(
+                Some("agent:other"),
+                Some("s"),
+                Some(&d),
+                &listed,
+                true,
+                &read
+            )
+            .is_err()
         );
     }
 }

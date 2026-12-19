@@ -520,13 +520,20 @@ fn an_old_name_grant_row_reads_as_legacy_and_is_rewritten_in_the_one_schema() {
     let rows = grant_ack::load(dir.path()).unwrap().unwrap();
     let row = &rows[0];
     assert_eq!(
-        (row.attester.as_str(), row.reviewer.as_str(), row.reviewed.as_str()),
+        (
+            row.attester.as_str(),
+            row.reviewer.as_str(),
+            row.reviewed.as_str()
+        ),
         ("", "agent:rev", "abc")
     );
     assert!(row.verdict.is_empty(), "a legacy row carries no verdict");
     let text = grant_ack::render(&rows);
     assert!(text.contains("reviewer = \"agent:rev\"") && text.contains("reviewed = \"abc\""));
-    assert!(!text.contains("reviewed_digest") && !text.contains("attester"), "{text}");
+    assert!(
+        !text.contains("reviewed_digest") && !text.contains("attester"),
+        "{text}"
+    );
     write(dir.path(), grant_ack::LEDGER_FILE, &text);
     assert_eq!(grant_ack::load(dir.path()).unwrap().unwrap(), rows);
 }

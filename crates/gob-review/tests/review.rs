@@ -159,5 +159,8 @@ fn no_crate_but_gob_review_reads_the_reviewer_list_out_of_frob_toml() {
         .iter()
         .filter(|f| std::fs::read_to_string(f).is_ok_and(|t| t.contains(&needle)))
         .collect();
-    assert!(readers.is_empty(), "read the list through gob_review: {readers:?}");
+    assert!(
+        readers.is_empty(),
+        "read the list through gob_review: {readers:?}"
+    );
 }

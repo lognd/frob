@@ -277,7 +277,12 @@ impl Inputs {
         // DRIFT006 reads the tiers, and the age of a row only when an age is configured.
         h.update(format!("{:?}", self.drift).as_bytes());
         // A row's stored verdict is read by the tier check, so its bytes are part of the key.
-        for v in self.lock.entries.values().filter_map(|e| e.verdict.as_deref()) {
+        for v in self
+            .lock
+            .entries
+            .values()
+            .filter_map(|e| e.verdict.as_deref())
+        {
             let doc = std::fs::read(self.root.join(gob_review::verdict_path(v))).ok();
             h.update(v.as_bytes());
             h.update(blake3::hash(&doc.unwrap_or_default()).as_bytes());

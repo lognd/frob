@@ -253,7 +253,6 @@ pub fn row_meets_tier(
 }
 
 /// A reader of repo-relative files under `root` (the stored verdicts).
-#[must_use]
 pub fn reader(root: &Path) -> impl Fn(&str) -> Option<String> + '_ {
     move |rel| std::fs::read_to_string(root.join(rel)).ok()
 }
@@ -280,10 +279,24 @@ mod tests {
         let meets = |r: &LockEntry, t, req| row_meets_tier(r, t, &listed, req, &read);
         assert!(meets(&row(None, None, None), DriftTier::SelfAck, true).is_ok());
         assert!(meets(&row(None, None, None), DriftTier::Review, true).is_err());
-        assert!(meets(&row(Some("me"), Some("d"), Some(&v)), DriftTier::Review, true).is_err());
+        assert!(
+            meets(
+                &row(Some("me"), Some("d"), Some(&v)),
+                DriftTier::Review,
+                true
+            )
+            .is_err()
+        );
         let other = row(Some("agent:other"), Some("d"), Some(&v));
         assert!(meets(&other, DriftTier::Review, true).is_err());
-        assert!(meets(&row(Some("agent:rev"), None, Some(&v)), DriftTier::Review, true).is_err());
+        assert!(
+            meets(
+                &row(Some("agent:rev"), None, Some(&v)),
+                DriftTier::Review,
+                true
+            )
+            .is_err()
+        );
         let good = row(Some("agent:rev"), Some("d"), Some(&v));
         assert!(meets(&good, DriftTier::Review, true).is_ok());
         // A legacy digest-only row meets `review` only while `require_verdict` is off.

@@ -445,6 +445,11 @@ struct Approvals<'a> {
     files: Vec<OnceCell<BTreeSet<String>>>,
 }
 
+/// `s` unless it is empty (a row's unset text field).
+fn some(s: &str) -> Option<&str> {
+    (!s.is_empty()).then_some(s)
+}
+
 /// True when `row` approves anything: a person's row needs its attester listed; a reviewer agent's
 /// row is judged by the one shared check ([`gob_review::row_meets_review`]): listed, the subject it
 /// reviewed and, when the base ref requires one, a stored approving verdict. A reviewer row never
@@ -453,9 +458,6 @@ struct Approvals<'a> {
 fn counts(ledger: &Ledger, row: &Approval) -> bool {
     if row.reviewer_agent().is_none() {
         return row.reviewer.is_empty() && ledger.attesters.contains(&row.attester);
-    }
-    fn some(s: &str) -> Option<&str> {
-        (!s.is_empty()).then_some(s)
     }
     gob_review::row_meets_review(
         some(&row.reviewer),

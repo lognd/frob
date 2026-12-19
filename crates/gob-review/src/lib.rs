@@ -15,8 +15,8 @@ mod store;
 pub use authors::authors_of;
 pub use export::{Checkout, export_head};
 pub use policy::{
-    BaseFile, ReviewConfig, Reviewers, base_name, check_base_in, read_base, review_at_base, review_in,
-    reviewers_at_base, reviewers_in,
+    BaseFile, ReviewConfig, Reviewers, base_name, check_base_in, read_base, review_at_base,
+    review_in, reviewers_at_base, reviewers_in,
 };
 pub use runner::{
     Approved, CommandReviewer, Request, Reviewed, TryReviewer, judge_document, recheck,

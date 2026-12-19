@@ -666,10 +666,7 @@ mod authorize_tests {
         c.name = "bad name";
         assert_eq!(code(authorize(&c, nobody)), "E-REVIEW-NOT-LISTED");
         let me = || Ok(BTreeSet::from(["rev-a".to_owned()]));
-        assert_eq!(
-            code(authorize(&check(&listed, GOOD), me)),
-            "E-REVIEW-SELF"
-        );
+        assert_eq!(code(authorize(&check(&listed, GOOD), me)), "E-REVIEW-SELF");
         let unknown = || Err(ReviewRefusal::author_unknown("x"));
         assert_eq!(
             code(authorize(&check(&listed, GOOD), unknown)),

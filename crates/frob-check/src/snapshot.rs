@@ -825,7 +825,7 @@ fn assemble(
                 docs,
                 files: files.clone(),
                 moved: frob_ack::MovedMap::load(root),
-                root: root.to_path_buf(),
+                root: root.clone(),
             },
             directives,
             ledger,

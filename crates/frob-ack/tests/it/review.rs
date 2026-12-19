@@ -134,8 +134,9 @@ fn a_judged_verdict_meets_review_and_the_same_ack_is_then_a_no_op() {
     let p = policy(fx.root(), None).unwrap();
     assert!(p.review.require_verdict, "the default requires a verdict");
     let read = frob_ack::tier::reader(fx.root());
-    let meets =
-        |r: &gob_lock::LockEntry, req| row_meets_tier(r, DriftTier::Review, &p.reviewer_agents, req, &read);
+    let meets = |r: &gob_lock::LockEntry, req| {
+        row_meets_tier(r, DriftTier::Review, &p.reviewer_agents, req, &read)
+    };
     assert!(meets(row, true).is_ok());
     // A legacy digest-only row (no verdict) stops meeting `review` once a verdict is required.
     let mut legacy = row.clone();
@@ -253,10 +254,7 @@ fn frob_ack_refuses_the_shared_review_cases_with_the_codes_grimble_uses() {
         )
         .unwrap_err()
     };
-    let got = [
-        ack("nobody", REASON),
-        ack("independent-reviewer", "lgtm"),
-    ];
+    let got = [ack("nobody", REASON), ack("independent-reviewer", "lgtm")];
     let codes: Vec<&str> = got.iter().map(code).collect();
     assert_eq!(codes, ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON"]);
 }

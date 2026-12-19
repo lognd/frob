@@ -331,8 +331,14 @@ fn a_listed_independent_reviewer_approves_and_is_marked_in_check_and_the_ledger(
     assert!(data.commit.is_some());
     let ledger = std::fs::read_to_string(d.join("grimble.grants.toml")).unwrap();
     assert!(ledger.contains("reviewer = \"agent:rev-a\""), "{ledger}");
-    assert!(ledger.contains("reviewed = ") && ledger.contains("verdict = "), "{ledger}");
-    assert!(!ledger.contains("attester") && !ledger.contains("reviewed_digest"), "{ledger}");
+    assert!(
+        ledger.contains("reviewed = ") && ledger.contains("verdict = "),
+        "{ledger}"
+    );
+    assert!(
+        !ledger.contains("attester") && !ledger.contains("reviewed_digest"),
+        "{ledger}"
+    );
     assert!(cap005(d).is_empty(), "the approval counts");
     let (_, out, _) = run_for_test(&grimble::cli(), &["status", "--json"], d);
     assert!(out.contains("by agent:rev-a (reviewed "), "{out}");
@@ -360,7 +366,11 @@ fn a_legacy_digest_only_reviewer_row_no_longer_counts_with_the_default_policy() 
         .join("\n");
     write(d, "grimble.grants.toml", &legacy);
     git(d, &["commit", "-q", "-am", "legacy ledger"]);
-    assert_eq!(cap005(d).len(), 1, "a digest-only row no longer meets review");
+    assert_eq!(
+        cap005(d).len(),
+        1,
+        "a digest-only row no longer meets review"
+    );
 }
 
 // frob:tests crates/grimble/src/ack.rs::ack_grants
@@ -407,9 +417,17 @@ fn a_verdict_of_an_earlier_state_is_void_after_the_grants_change() {
     write(d, "design/m.grmb", MODEL_WIDE);
     git(d, &["commit", "-q", "-am", "widen"]);
     let err = run_agent(d, "rev-a", &old, GOOD_REASON).unwrap_err();
-    assert!(code(&err).contains("E-REVIEW-VERDICT-VOID"), "{}", code(&err));
+    assert!(
+        code(&err).contains("E-REVIEW-VERDICT-VOID"),
+        "{}",
+        code(&err)
+    );
     let err = run_agent(d, "rev-a", "00ff", GOOD_REASON).unwrap_err();
-    assert!(code(&err).contains("E-REVIEW-VERDICT-VOID"), "{}", code(&err));
+    assert!(
+        code(&err).contains("E-REVIEW-VERDICT-VOID"),
+        "{}",
+        code(&err)
+    );
 }
 
 // frob:tests crates/gob-lock/src/review.rs::check_reason
@@ -500,7 +518,15 @@ fn the_removed_reviewer_agent_flags_are_unknown_to_the_cli() {
     for flags in [["--reviewer-agent", "rev-a"], ["--reviewed-digest", "ab"]] {
         let output = assert_cmd::Command::cargo_bin("grimble")
             .unwrap()
-            .args(["approve", "grants", flags[0], flags[1], "--reason", GOOD_REASON, "--json"])
+            .args([
+                "approve",
+                "grants",
+                flags[0],
+                flags[1],
+                "--reason",
+                GOOD_REASON,
+                "--json",
+            ])
             .current_dir(dir.path())
             .output()
             .unwrap();
