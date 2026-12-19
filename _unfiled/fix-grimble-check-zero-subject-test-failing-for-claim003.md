@@ -2,12 +2,13 @@
 id = "01MA5J9YD69T2CDTKJSSJJWGXQ"
 title = "Fix grimble-check zero-subject test failing for CLAIM003"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T21:53:05Z"
-updated = "2026-12-19T00:42:17Z"
+updated = "2026-12-19T00:42:45Z"
 labels = ["standalone"]
 
 [[acceptance]]
