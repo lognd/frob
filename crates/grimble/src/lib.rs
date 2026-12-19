@@ -24,6 +24,7 @@ pub mod init;
 mod links_cmd;
 pub mod matrix_cmd;
 pub mod next_cmd;
+mod no_model;
 pub mod plan_view;
 pub mod presence;
 pub mod rule_cmd;
@@ -137,7 +138,9 @@ impl Product for GrimbleProduct {
             Ok((run, summary)) => (Ok(run), summary),
             Err(e) => (Err(e), None),
         };
-        with_summary(gob_product::sibling_check(Self::NAME, ctx, run), summary)
+        // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
+        let outcome = gob_product::sibling_check(Self::NAME, ctx, run);
+        with_summary(outcome.map(|p| no_model::mark(p, root)), summary)
     }
 
     fn configure_check(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {

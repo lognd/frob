@@ -201,8 +201,17 @@ impl Command for Status {
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
         let root = locate_root(&ctx.cwd);
+        self.report(&root).map(|p| crate::no_model::mark(p, &root))
+    }
+}
+
+impl Status {
+    /// The report of the view asked for, over the repository at `root`.
+    // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+    // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+    fn report(self, root: &Path) -> Outcome<StatusData> {
         if self.vmodel {
-            let report = grimble_check::vmodel_report(&root).map_err(check_error)?;
+            let report = grimble_check::vmodel_report(root).map_err(check_error)?;
             let view = vmodel_view::data(&report);
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = vmodel_view::render(&view);
@@ -210,11 +219,11 @@ impl Command for Status {
             return Ok(Payload::new(data).with_rendered(lines));
         }
         if self.plan {
-            let entries = grimble_check::walk_repo(&root).map_err(check_error)?;
-            let table = GrimbleTable::load(&root).map_err(|e| config_refusal(&e))?;
-            let content = gob_walk::ContentSource::locate(&root);
+            let entries = grimble_check::walk_repo(root).map_err(check_error)?;
+            let table = GrimbleTable::load(root).map_err(|e| config_refusal(&e))?;
+            let content = gob_walk::ContentSource::locate(root);
             let files = content.with_reader(|r| {
-                grimble_check::read_models(&root, &entries, &table, &mut |p| r.read(p))
+                grimble_check::read_models(root, &entries, &table, &mut |p| r.read(p))
             });
             let items = grimble_model::work_plan::work_items(&files, crate::plan_view::PLAN_DIR);
             let view = crate::plan_view::data(&items, &crate::plan_view::binary_has);
@@ -224,7 +233,7 @@ impl Command for Status {
             return Ok(Payload::new(data).with_rendered(lines));
         }
         if self.sorry {
-            let binding = grimble_check::bind_repo(&root).map_err(check_error)?;
+            let binding = grimble_check::bind_repo(root).map_err(check_error)?;
             let (rows, mut lines) = sorry_rows(&binding.plan);
             if lines.is_empty() {
                 lines.push("no sorries".to_owned());
@@ -233,11 +242,11 @@ impl Command for Status {
             data.sorries = Some(rows);
             return Ok(Payload::new(data).with_rendered(lines));
         }
-        let entries = grimble_check::walk_repo(&root).map_err(check_error)?;
-        let table = GrimbleTable::load(&root).map_err(|e| config_refusal(&e))?;
-        let content = gob_walk::ContentSource::locate(&root);
+        let entries = grimble_check::walk_repo(root).map_err(check_error)?;
+        let table = GrimbleTable::load(root).map_err(|e| config_refusal(&e))?;
+        let content = gob_walk::ContentSource::locate(root);
         let current_files = content.with_reader(|r| {
-            grimble_check::read_models(&root, &entries, &table, &mut |p| r.read(p))
+            grimble_check::read_models(root, &entries, &table, &mut |p| r.read(p))
         });
         let walk = WalkResult {
             files: entries,
@@ -245,7 +254,7 @@ impl Command for Status {
         };
         let current = bind_model::load(&current_files);
         let now = grants::facts(&current, &walk);
-        let base = baseline(&root, &table);
+        let base = baseline(root, &table);
         let base_facts = base
             .as_ref()
             .map(|(_, files)| grants::facts(&bind_model::load(files), &walk));
@@ -260,8 +269,8 @@ impl Command for Status {
         );
         add_coverage(&mut data, &zones, gating);
         data.agent_approved = grant_ack::agent_approved(
-            &root,
-            &grant_ack::load(&root).ok().flatten().unwrap_or_default(),
+            root,
+            &grant_ack::load(root).ok().flatten().unwrap_or_default(),
         );
         Ok(Payload::new(data.clone()).with_rendered(render(&data)))
     }

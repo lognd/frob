@@ -53,10 +53,19 @@ impl Command for Graph {
         Ok(Self { mermaid: a.mermaid })
     }
 
+    // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
     fn run(&self, ctx: &Context) -> Outcome<Value> {
         let root = locate_root(&ctx.cwd);
+        self.export(&root).map(|p| crate::no_model::mark(p, &root))
+    }
+}
+
+impl Graph {
+    /// The export of the model at `root`: the mermaid text or the graph document.
+    // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
+    fn export(self, root: &std::path::Path) -> Outcome<Value> {
         if self.mermaid {
-            let text = grimble_check::mermaid::render_repo(&root).map_err(check_error)?;
+            let text = grimble_check::mermaid::render_repo(root).map_err(check_error)?;
             tracing::info!(bytes = text.len(), "graph mermaid rendered");
             let lines = text.lines().map(str::to_owned).collect();
             return Ok(Payload::new(json!({ "mermaid": text })).with_rendered(lines));
@@ -66,7 +75,7 @@ impl Command for Graph {
             skip_telemetry: true,
             ..CheckOptions::default()
         };
-        let run = grimble_check::run(&root, &options).map_err(check_error)?;
+        let run = grimble_check::run(root, &options).map_err(check_error)?;
         let doc = graph_document(&run);
         let count = |k: &str| doc[k].as_array().map_or(0, Vec::len);
         let text = format!(

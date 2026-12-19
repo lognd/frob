@@ -1004,6 +1004,8 @@ fn wants_failure_help(err: &CliError) -> bool {
     match err {
         CliError::Usage(_) => false,
         CliError::Refusal(r) => r.remedy.is_none(),
+        // A failing gate that names its own next command needs no generic suggestion beside it (DS15).
+        CliError::Findings(f) => f.next_command.is_none(),
         _ => true,
     }
 }

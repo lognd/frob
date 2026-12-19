@@ -407,7 +407,10 @@ pub(crate) fn envelope_error(err: &CliError, crumbs: &FailureCrumbs) -> Envelope
         CliError::Refusal(r) => EnvelopeError::from(r),
         CliError::Usage(m) => plain("E-USAGE", m.clone()),
         CliError::Negative(m) | CliError::Gate { message: m, .. } => plain("E-NEGATIVE", m.clone()),
-        CliError::Findings(f) => plain("E-NEGATIVE", f.summary.clone()),
+        CliError::Findings(f) => EnvelopeError {
+            next_command: f.next_command.clone(),
+            ..plain("E-NEGATIVE", f.summary.clone())
+        },
         CliError::Internal(e) => plain("E-INTERNAL", e.to_string()),
     };
     fill(&mut body, is_usage(err), crumbs);
@@ -748,6 +751,7 @@ mod tests {
             data: serde_json::json!({"n": 1}),
             findings: vec![record],
             warnings: Vec::new(),
+            next_command: None,
         }));
         let exec = failure(Some("check"), &err, true, &FailureCrumbs::NONE);
         assert_eq!(exec.exit, 1);
@@ -777,7 +781,29 @@ mod tests {
             data: serde_json::json!({}),
             findings: Vec::new(),
             warnings,
+            next_command: None,
         }))
+    }
+
+    // frob:ticket 01MA5Z1BXFPVAFCVBA1BM34T31
+    // frob:tests crates/gob-cli/src/render.rs::envelope_error
+    #[test]
+    fn a_findings_failure_carries_its_next_command_and_the_text_view_prints_it() {
+        let mut err = findings_failure("detail", Vec::new());
+        if let CliError::Findings(f) = &mut err {
+            f.next_command =
+                Some(gob_diagnostics::RemedyCommand::new("frob", "explain").arg("DOC001"));
+        }
+        let body = envelope_error(&err, &FailureCrumbs::NONE);
+        assert_eq!(body.code, "E-NEGATIVE");
+        let next = body.next_command.expect("next_command");
+        assert_eq!(next.render(), "frob explain DOC001");
+        let text = failure(Some("check"), &err, false, &FailureCrumbs::NONE);
+        assert!(
+            text.stderr.contains("next: frob explain DOC001"),
+            "{}",
+            text.stderr
+        );
     }
 
     // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3

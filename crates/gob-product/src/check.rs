@@ -335,6 +335,7 @@ pub fn sibling_check(
                 data: data.clone(),
                 findings: Vec::new(),
                 warnings: run.warnings,
+                next_command: None,
             })));
         }
         return Err(CliError::Gate {

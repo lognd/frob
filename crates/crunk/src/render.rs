@@ -545,5 +545,6 @@ pub(crate) fn cells_failed(verb: &str, data: serde_json::Value, failures: Vec<St
         data,
         findings: Vec::new(),
         warnings: failures,
+        next_command: None,
     }))
 }

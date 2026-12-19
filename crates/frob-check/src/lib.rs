@@ -40,6 +40,7 @@ mod concurrent;
 mod cov_scope;
 mod filecheck;
 pub mod grl;
+mod hints;
 mod host;
 pub mod ladder;
 mod ledger_protection;

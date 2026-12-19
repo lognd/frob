@@ -12,6 +12,7 @@ mod fmt_eol;
 mod graph;
 mod matrix;
 mod next;
+mod no_model;
 mod plan_status;
 mod read_only;
 mod rule_verbs;

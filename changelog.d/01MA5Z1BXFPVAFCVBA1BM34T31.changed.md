@@ -1,0 +1,1 @@
+A failing `frob check` now carries `next_command` on its `E-NEGATIVE` error: the first failing rule's `frob check --fix --only RULE` when an edit fix is attached, else `frob explain RULE`. The text view lists that command per rule (and the adoption gaps of `next[]`) in place of the generic newcomer line.

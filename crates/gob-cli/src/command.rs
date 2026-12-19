@@ -183,5 +183,6 @@ fn data_not_ok(
         data,
         findings: records,
         warnings,
+        next_command: None,
     }))
 }

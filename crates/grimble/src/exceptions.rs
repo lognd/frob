@@ -36,19 +36,26 @@ impl Command for ExceptionsList {
         Ok(Self)
     }
 
+    // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
     fn run(&self, ctx: &Context) -> Outcome<ExceptionsData> {
         let root = locate_root(&ctx.cwd);
-        // Read-only view: leave no telemetry or precision history behind.
-        let options = CheckOptions {
-            skip_telemetry: true,
-            ..CheckOptions::default()
-        };
-        let run = grimble_check::run(&root, &options).map_err(check_error)?;
-        let exceptions = exceptions_json(&run);
-        tracing::info!(count = exceptions.len(), "exceptions listed");
-        Ok(Payload::new(ExceptionsData {
-            count: exceptions.len(),
-            exceptions,
-        }))
+        list(&root).map(|p| crate::no_model::mark(p, &root))
     }
+}
+
+/// The exceptions of the model at `root` as a payload.
+// frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
+fn list(root: &std::path::Path) -> Outcome<ExceptionsData> {
+    // Read-only view: leave no telemetry or precision history behind.
+    let options = CheckOptions {
+        skip_telemetry: true,
+        ..CheckOptions::default()
+    };
+    let run = grimble_check::run(root, &options).map_err(check_error)?;
+    let exceptions = exceptions_json(&run);
+    tracing::info!(count = exceptions.len(), "exceptions listed");
+    Ok(Payload::new(ExceptionsData {
+        count: exceptions.len(),
+        exceptions,
+    }))
 }

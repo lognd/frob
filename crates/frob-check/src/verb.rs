@@ -498,37 +498,50 @@ impl Command for Check {
                 .extend(crate::summary::fix_summary_for(&report.findings));
         }
         if report.exit_code() == ExitCode::Negative {
-            let c = data.counts;
-            let summary = format!(
-                "{} error(s) at or above `{}`; {} unresolved ({} required, gate `{}`)",
-                c.error,
-                fail_on_name(report.fail_on),
-                c.unresolved,
-                data.required_unresolved,
-                report.fail_on_unresolved.name(),
-            );
-            let detail = data
-                .lines
-                .iter()
-                .chain(&data.elsewhere)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join("\n");
-            let findings = data.findings.clone();
-            let data = serde_json::to_value(&data).map_err(CliError::internal)?;
-            return Err(CliError::Findings(Box::new(FindingsFailure {
-                summary,
-                detail,
-                detail_on_stdout: false,
-                data,
-                findings,
-                warnings: report.warnings,
-            })));
+            return Err(gate_failure(report, &data));
         }
         let mut payload = Payload::new(data);
         payload.warnings = report.warnings;
         Ok(payload)
     }
+}
+
+// frob:ticket 01MA5Z1BXFPVAFCVBA1BM34T31
+/// The failed gate as an error: the verdict, the findings and a per-rule fix or `explain` footer,
+/// with `next_command` the first failing rule's command.
+fn gate_failure(report: CheckReport, data: &CheckData) -> CliError {
+    let c = data.counts;
+    let summary = format!(
+        "{} error(s) at or above `{}`; {} unresolved ({} required, gate `{}`)",
+        c.error,
+        fail_on_name(report.fail_on),
+        c.unresolved,
+        data.required_unresolved,
+        report.fail_on_unresolved.name(),
+    );
+    let next_command = crate::hints::first_command(&report);
+    let footer = crate::hints::footer(&report, &data.next);
+    let detail = data
+        .lines
+        .iter()
+        .chain(&data.elsewhere)
+        .chain(&footer)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n");
+    let value = match serde_json::to_value(data) {
+        Ok(value) => value,
+        Err(e) => return CliError::internal(e),
+    };
+    CliError::Findings(Box::new(FindingsFailure {
+        summary,
+        detail,
+        detail_on_stdout: false,
+        data: value,
+        findings: data.findings.clone(),
+        warnings: report.warnings,
+        next_command,
+    }))
 }
 
 // frob:ticket 01M413V8CDKKBSBV8JDV92VDGB
@@ -539,7 +552,7 @@ const DIFF_RULES: [&str; 2] = ["SCOPE001", "TICK002"];
 ///
 /// Anything that can fail the gate stays visible: required unresolved
 /// findings, and everything at or above `fail_on` (errors, unless the gate is off).
-fn blocking(report: &CheckReport, finding: &Finding) -> bool {
+pub(crate) fn blocking(report: &CheckReport, finding: &Finding) -> bool {
     finding.required.is_some()
         || report
             .fail_on

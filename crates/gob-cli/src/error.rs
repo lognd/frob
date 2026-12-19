@@ -128,6 +128,10 @@ pub struct FindingsFailure {
     pub findings: Vec<FindingRecord>,
     /// Non-fatal notices.
     pub warnings: Vec<String>,
+    // frob:ticket 01MA5Z1BXFPVAFCVBA1BM34T31
+    /// The command that leads on from the failure (the envelope `error.next_command`); `None`
+    /// leaves the root to fill in the product's `next`.
+    pub next_command: Option<RemedyCommand>,
 }
 
 /// Why a verb did not succeed; fixes the exit code (docs/design/shared/cli-contract.md section 2).

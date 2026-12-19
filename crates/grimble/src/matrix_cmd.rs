@@ -59,21 +59,28 @@ impl Command for MatrixVerb {
         Ok(Self)
     }
 
+    // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
     fn run(&self, ctx: &Context) -> Outcome<MatrixData> {
         let root = locate_root(&ctx.cwd);
-        // Read-only view: leave no telemetry or precision history behind.
-        let options = CheckOptions {
-            skip_telemetry: true,
-            ..CheckOptions::default()
-        };
-        let run = grimble_check::run(&root, &options).map_err(check_error)?;
-        let matrix = matrix_of(&run.cells);
-        let data = to_data(&matrix);
-        tracing::info!(cells = data.cells.len(), "matrix printed");
-        let mut lines: Vec<String> = output::render(&matrix).lines().map(str::to_owned).collect();
-        lines.extend(data.census.iter().map(|(k, n)| format!("{k}: {n}")));
-        Ok(Payload::new(data).with_rendered(lines))
+        print(&root).map(|p| crate::no_model::mark(p, &root))
     }
+}
+
+/// The matrix of the repository at `root` as a payload.
+// frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
+fn print(root: &std::path::Path) -> Outcome<MatrixData> {
+    // Read-only view: leave no telemetry or precision history behind.
+    let options = CheckOptions {
+        skip_telemetry: true,
+        ..CheckOptions::default()
+    };
+    let run = grimble_check::run(root, &options).map_err(check_error)?;
+    let matrix = matrix_of(&run.cells);
+    let data = to_data(&matrix);
+    tracing::info!(cells = data.cells.len(), "matrix printed");
+    let mut lines: Vec<String> = output::render(&matrix).lines().map(str::to_owned).collect();
+    lines.extend(data.census.iter().map(|(k, n)| format!("{k}: {n}")));
+    Ok(Payload::new(data).with_rendered(lines))
 }
 
 fn to_data(m: &Matrix) -> MatrixData {
