@@ -410,10 +410,7 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
     let consumed: Vec<((String, String, String), UsedBound)> =
         std::mem::take(&mut uses.bounds_used).into_iter().collect();
     let direct = direct_uses(uses);
-    let mut by_file: BTreeMap<&str, Vec<(usize, &Use)>> = BTreeMap::new();
-    for (i, u) in direct.iter().enumerate() {
-        by_file.entry(u.file.as_str()).or_default().push((i, u));
-    }
+    let by_file = uses_by_file(&direct);
     let hops = call_hops(cx);
     let mut walk = Walk::default();
     let mut flow = super::arg_flow::ArgFlow::default();
@@ -462,13 +459,29 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
     }
     drop(by_file);
     uses.bounds_used = consumed.into_iter().collect();
+    route_violations(cx, uses, violations);
+    uses.bound_notes = notes;
+}
+
+/// The direct uses by file, each with its index in `direct`.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn uses_by_file(direct: &[Use]) -> BTreeMap<&str, Vec<(usize, &Use)>> {
+    let mut by_file: BTreeMap<&str, Vec<(usize, &Use)>> = BTreeMap::new();
+    for (i, u) in direct.iter().enumerate() {
+        by_file.entry(u.file.as_str()).or_default().push((i, u));
+    }
+    by_file
+}
+
+/// Route each bound violation to the owner of its unit; one with no owner is dropped.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn route_violations(cx: &Cx<'_>, uses: &mut Uses, violations: Vec<Use>) {
     for v in violations {
         let Some(owner) = owner_of_use(cx, &v.unit, &v.file) else {
             continue;
         };
         route(uses, &owner, v);
     }
-    uses.bound_notes = notes;
 }
 
 /// The creator a call passes for a bounded parameter, or why the checker cannot see it.

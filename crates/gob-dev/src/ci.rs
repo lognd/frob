@@ -1381,6 +1381,9 @@ mod tests {
         steps(&root).unwrap()
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/ci.rs::run_steps
+    // frob:tests crates/gob-dev/src/ci.rs::StepRunner.run_step
     #[test]
     fn stops_at_first_failure_and_keep_going_continues() {
         let all = real();

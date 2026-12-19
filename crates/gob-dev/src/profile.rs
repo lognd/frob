@@ -363,7 +363,9 @@ mod tests {
         assert!(said.is_empty(), "nothing was built or run: {said:?}");
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/gob-dev/src/profile.rs::write_report
+    // frob:tests crates/gob-dev/src/profile.rs::read_report
     #[test]
     fn report_round_trips() {
         let tmp = tempfile::tempdir().unwrap();

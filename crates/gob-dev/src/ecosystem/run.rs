@@ -318,7 +318,10 @@ mod tests {
         assert!(md.contains("panicked"), "{md}");
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/gob-dev/src/ecosystem/run.rs::run_corpus
+    // frob:tests crates/gob-dev/src/ecosystem/run.rs::run_tool
+    // frob:tests crates/gob-dev/src/ecosystem.rs::Project.tools
     #[test]
     fn findings_diff_across_both_builds() {
         let root = tempfile::tempdir().unwrap();
