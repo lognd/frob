@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: landed on dev-next in 34d27402ed"
+at = "2026-12-19T01:09:42Z"
+actor = "lognd"
+rev = 1

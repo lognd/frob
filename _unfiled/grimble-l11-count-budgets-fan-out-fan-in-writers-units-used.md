@@ -2,12 +2,13 @@
 id = "01MA5DR08428SVB225X3K8SCFH"
 title = "grimble L11: count budgets (fan_out, fan_in, writers, units_used) with slack"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T20:33:23Z"
-updated = "2026-12-19T01:09:00Z"
+updated = "2026-12-19T01:09:42Z"
 labels = ["standalone"]
 
 [[acceptance]]
