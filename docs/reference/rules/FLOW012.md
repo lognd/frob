@@ -32,7 +32,7 @@ A critical goal that does not say what it survives is silent about the failures 
 
 ## Remedy
 
-Write the claim the finding prints, inside a `claim` block, then read the list: every unit in it is a unit the goal does not survive.
+Write the claim the finding prints, inside a `claim` block, then read the list: every unit in it is a unit the goal does not survive. Later, adding a unit to the list, dropping one from a plain `survives` list or deleting the claim weakens it and needs a live `flow` review approval (`grimble approve flows`); until then the base claim stands and its message says so. Adding a claim or taking a unit off the `all but` list needs none.
 
 ## Examples
 

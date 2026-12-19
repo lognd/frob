@@ -190,7 +190,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/drift-lock-v2.md](design/shared/drift-lock-v2.md) | Drift lock v2: one lock model for every doc, code and generated link | draft | gob |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
-| [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | invalid | frob |
+| [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | draft | frob |
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
