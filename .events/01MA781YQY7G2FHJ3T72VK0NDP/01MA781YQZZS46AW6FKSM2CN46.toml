@@ -1,0 +1,12 @@
+kind = "create"
+title = "L13 wire contracts and ships with"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["ships with parses, formats and checks; FLOW014 flow-wire-uncontracted, FLOW016 flow-ships-unbacked and FLOW008 reason ships exist with rule docs and tests; a persisted flow between ships with nodes still owes its contract; ships with merges the outage unit; DS D5 config side stays Unresolved"]
+body = "Standalone: language slice L13"
+at = "2026-12-19T13:32:26Z"
+actor = "lognd"
+rev = 1
