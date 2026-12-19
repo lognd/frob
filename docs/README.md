@@ -145,7 +145,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/grmb-spec.md](design/grimble/grmb-spec.md) | The .grmb language specification | draft | grimble |
 | [design/grimble/independent-approval.md](design/grimble/independent-approval.md) | Independent approval: nobody approves their own change | draft | grimble |
 | [design/grimble/keyword-renames.md](design/grimble/keyword-renames.md) | Keyword renames before v1 | current | grimble |
-| [design/grimble/l9-l12.md](design/grimble/l9-l12.md) | Build brief for slices L9 and L12 (approval and dated debt; outage) | invalid | grimble |
+| [design/grimble/l9-l12.md](design/grimble/l9-l12.md) | Build brief for slices L9 and L12 (approval and dated debt; outage) | current | grimble |
 | [design/grimble/language-audit.md](design/grimble/language-audit.md) | Language audit: every word of `.grmb`, and what `boundary ... via` should mean | draft | grimble |
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
@@ -193,6 +193,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
+| [design/shared/throughput.md](design/shared/throughput.md) | Development throughput: where the time goes and how to get about 10x | draft | frob |
 | [design/shared/tutorial.md](design/shared/tutorial.md) | Tutorial: one `tutorial` verb per product, a choose-your-own-adventure that cannot rot | draft | gob |
 | [design/shared/universal-model.md](design/shared/universal-model.md) | The universal structural model (gob-ir) | current | gob |
 | [design/shared/verb-cohesion.md](design/shared/verb-cohesion.md) | Verb cohesion: one grammar for frob, grimble and crunk | draft | gob |

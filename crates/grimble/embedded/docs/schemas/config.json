@@ -1571,6 +1571,14 @@
       "additionalProperties": false,
       "description": "The `[land]` table: which base CI checks gate a land and what an unreadable state does.",
       "properties": {
+        "block_branches": {
+          "default": [],
+          "description": "Base-branch patterns (`*` wildcard, case-insensitive) on which a red base CI refuses a land; empty means the detected default branch. Any other base only warns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "block_on_unknown_ci": {
           "default": false,
           "description": "When base CI cannot be read: false reports it as Unresolved and lands anyway, true refuses.",
