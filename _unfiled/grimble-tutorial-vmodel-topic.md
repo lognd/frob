@@ -2,12 +2,13 @@
 id = "01MA4PMYGJPF1RHAGV9GDQ6V5M"
 title = "grimble tutorial: vmodel topic"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T13:49:46Z"
-updated = "2026-12-19T00:37:36Z"
+updated = "2026-12-19T00:37:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
