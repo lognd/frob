@@ -121,7 +121,9 @@ pub(crate) fn dirty_refusal(wt_path: &Path, dirty: &[StatusEntry]) -> Refusal {
         listed_paths(dirty, &build)
     );
     if !build.is_empty() {
-        message.push_str("; the untracked directories are build output, so ignore them rather than commit them");
+        message.push_str(
+            "; the untracked directories are build output, so ignore them rather than commit them",
+        );
     }
     Refusal::new("E-LAND-DIRTY", RefusalClass::GuardNeedsAction, message)
         .with_remedy(dirty_remedy(&gob_path::forward_slashes(wt_path), &build))
@@ -169,7 +171,11 @@ mod tests {
     #[test]
     fn plain_dirty_paths_are_listed_and_committed() {
         let r = dirty_refusal(Path::new("/wt"), &[entry("src/a.rs", StatusKind::Modified)]);
-        assert!(r.message.ends_with("uncommitted changes: src/a.rs"), "{}", r.message);
+        assert!(
+            r.message.ends_with("uncommitted changes: src/a.rs"),
+            "{}",
+            r.message
+        );
         let remedy = r.remedy.expect("remedy");
         assert!(remedy.starts_with("run `git -C"), "{remedy}");
     }

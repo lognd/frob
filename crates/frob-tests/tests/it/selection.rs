@@ -338,8 +338,7 @@ fn a_run_that_selects_nothing_says_why_and_names_the_command_evidence_line() {
     lease_here(p, applied.ticket.front.id);
     write(p, "README.md", "# Notes\n");
 
-    let (code, out, err) =
-        gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
+    let (code, out, err) = gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["ran"], false, "{out}");

@@ -1,7 +1,7 @@
 //! The `test` verb: `frob test --base <ref> [--all] [--dry-run]`.
 
-use frob_evidence::provider::{build_record, pytest_runner};
 use frob_evidence::guard::command_evidence;
+use frob_evidence::provider::{build_record, pytest_runner};
 use frob_evidence::{EvidenceError, Workspace, events};
 use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
@@ -112,7 +112,11 @@ fn command_evidence_line(ws: &Workspace) -> RemedyCommand {
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
 /// The payload of a run that selected nothing: why, and the evidence line to run instead as the next command.
-fn nothing_selected(ws: &Workspace, data: TestData, mut warnings: Vec<String>) -> Payload<TestData> {
+fn nothing_selected(
+    ws: &Workspace,
+    data: TestData,
+    mut warnings: Vec<String>,
+) -> Payload<TestData> {
     warnings.push(nothing_selected_warning(&data.touched.files));
     let next = command_evidence_line(ws);
     warnings.push(format!(

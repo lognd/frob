@@ -2,8 +2,8 @@
 
 use frob_ledger::guards::{CloseContext, CloseGuard, GuardFailure};
 use frob_ledger::model::{Category, TicketType};
-use gob_diagnostics::RemedyCommand;
 use frob_ledger::{Ledger, TicketId};
+use gob_diagnostics::RemedyCommand;
 
 use crate::error::Result as EvResult;
 use crate::events::{self, Appended};
