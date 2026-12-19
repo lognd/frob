@@ -2,12 +2,13 @@
 id = "01MA595M7KNSDR49R189W73VS1"
 title = "independent approval A2: reviewer packet and verdict schema with a scripted fake reviewer"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T19:13:27Z"
-updated = "2026-12-19T00:24:31Z"
+updated = "2026-12-19T00:24:58Z"
 labels = ["standalone"]
 
 [[acceptance]]
