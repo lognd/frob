@@ -39,11 +39,11 @@ pub struct AgentTable {
     /// Byte budget of `frob agent brief`; longer output is cut and marked.
     #[config(default = 2048)]
     pub brief_max_bytes: u64,
-    /// Standing rules `frob agent brief` prints, one line each.
+    // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    /// Standing rules `frob agent brief` prints, one line each; a repository adds its own house rules here.
     #[config(default = vec![
         "Edit only files inside the lease scope; widen it with `frob lease widen`.".to_owned(),
         "Verify with `frob check --ticket` before landing.".to_owned(),
-        "Log with tracing, never print; ASCII only.".to_owned(),
     ])]
     pub brief_rules: Vec<String>,
     // frob:ticket 01M4P2N1D8ZJN8A3EDD9T7ZT21

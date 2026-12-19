@@ -237,6 +237,11 @@ items = [
     "hook:frob-refresh = scripts/claude-hooks/frob-refresh.sh",
 ]
 hooks = ["frob-suggest:PreToolUse:Bash|Edit", "frob-refresh:SessionStart:"]
+brief_rules = [
+    "Edit only files inside the lease scope; widen it with `frob lease widen`.",
+    "Verify with `frob check --ticket` before landing.",
+    "Log with tracing, never print; ASCII only.",
+]
 
 [grimble]
 # Root `.grmb` files, one independent model each; only files reachable from them through
