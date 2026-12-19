@@ -1,0 +1,12 @@
+kind = "create"
+title = "L15 rest closure, erases and FLOW013"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["A scenario may write erases LABEL everywhere within Q; FLOW013 flow-rest-unanswered fires no-erasure when Pii rests with no erases, and no-delete or external-unacknowledged per resting node when it does; a declassify boundary removes the node from the closure; grimble explain rest prints each resting node"]
+body = "Standalone: language slice L15"
+at = "2026-12-19T15:23:55Z"
+actor = "lognd"
+rev = 1
