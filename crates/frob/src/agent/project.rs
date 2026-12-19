@@ -207,7 +207,10 @@ mod tests {
         ];
         assert!(configure_servers(dir.path(), &servers, false).unwrap());
         let v = read(dir.path());
-        assert_eq!(v["mcpServers"]["grimble"]["command"], "C:/tools/grimble.exe");
+        assert_eq!(
+            v["mcpServers"]["grimble"]["command"],
+            "C:/tools/grimble.exe"
+        );
         assert_eq!(v["mcpServers"]["grimble"]["args"], json!(["serve"]));
         assert_eq!(v["mcpServers"]["crunk"]["command"], "mine");
         assert!(!configure_servers(dir.path(), &servers, false).unwrap());

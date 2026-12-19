@@ -91,9 +91,8 @@ pub fn env_token(value: Option<&OsStr>) -> Result<Option<gob_serve::Token>, Stri
     let Some(value) = value else {
         return Ok(None);
     };
-    let text = value
-        .to_str()
-        .ok_or_else(|| format!("{} is not valid UTF-8", gob_serve::TOKEN_ENV))?;
+    let text = std::str::from_utf8(value.as_encoded_bytes())
+        .map_err(|_| format!("{} is not valid UTF-8", gob_serve::TOKEN_ENV))?;
     Ok(gob_serve::Token::from_value(text))
 }
 

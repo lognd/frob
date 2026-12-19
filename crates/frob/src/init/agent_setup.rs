@@ -52,7 +52,9 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// path; `None` when there is none, so no entry points at a missing program.
 fn sibling_program(name: &str) -> Option<String> {
     let found = gob_exec::find_sibling(name)
-        .inspect_err(|e| tracing::info!(name, error = %e, "sibling not found; MCP server not registered"))
+        .inspect_err(
+            |e| tracing::info!(name, error = %e, "sibling not found; MCP server not registered"),
+        )
         .ok()?;
     let bare = resolve_program(name).is_some_and(|p| same_file(&p, &found.path));
     Some(if bare {

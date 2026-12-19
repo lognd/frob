@@ -180,10 +180,7 @@ fn init_agent_registers_the_sibling_servers_whose_configs_exist() {
     let command = servers["grimble"]["command"].as_str().expect("grimble");
     assert_eq!(servers["grimble"]["args"], serde_json::json!(["serve"]));
     let program = Path::new(command);
-    assert_eq!(
-        program.file_stem().and_then(|s| s.to_str()),
-        Some("grimble")
-    );
+    assert_eq!(program.file_stem(), Some(std::ffi::OsStr::new("grimble")));
     assert!(command == "grimble" || program.is_file(), "{command}");
     assert!(servers.get("crunk").is_none(), "{servers}");
 }

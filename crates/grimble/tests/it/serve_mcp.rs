@@ -135,7 +135,10 @@ fn a_harness_token_from_the_environment_gates_every_request() {
         let (replies, stderr) = spawn_serve(dir.path(), &args, Some(token), &input);
         assert_eq!(replies[0]["error"]["code"], -32001, "{args:?}: {replies:?}");
         assert!(replies[0].get("result").is_none(), "{args:?}");
-        assert!(replies[1]["result"]["tools"].is_array(), "{args:?}: {replies:?}");
+        assert!(
+            replies[1]["result"]["tools"].is_array(),
+            "{args:?}: {replies:?}"
+        );
         assert!(stderr.contains("GOB_SERVE_TOKEN"), "{args:?}: {stderr}");
         assert!(!stderr.contains(token), "{args:?}: token leaked: {stderr}");
     }
@@ -147,8 +150,14 @@ fn a_harness_token_from_the_environment_gates_every_request() {
 fn the_environment_token_is_absent_when_unset_or_empty() {
     use grimble::serve_mcp::env_token;
     assert!(env_token(None).expect("unset").is_none());
-    assert!(env_token(Some(std::ffi::OsStr::new(""))).expect("empty").is_none());
-    let token = env_token(Some(std::ffi::OsStr::new("t"))).expect("set").expect("token");
+    assert!(
+        env_token(Some(std::ffi::OsStr::new("")))
+            .expect("empty")
+            .is_none()
+    );
+    let token = env_token(Some(std::ffi::OsStr::new("t")))
+        .expect("set")
+        .expect("token");
     assert!(token.verify("t"));
 }
 

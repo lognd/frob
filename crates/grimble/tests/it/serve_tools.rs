@@ -10,7 +10,14 @@ fn replies(token: Option<&str>, input: &str) -> (Vec<Value>, String) {
     let mut out = Vec::new();
     let mut announce = Vec::new();
     let token = token.map(|t| gob_serve::Token::from_value(t).expect("token"));
-    launch(root.path(), token, input.as_bytes(), &mut out, &mut announce).expect("launch");
+    launch(
+        root.path(),
+        token,
+        input.as_bytes(),
+        &mut out,
+        &mut announce,
+    )
+    .expect("launch");
     let lines = String::from_utf8(out)
         .expect("utf8")
         .lines()
