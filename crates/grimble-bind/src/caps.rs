@@ -3413,7 +3413,7 @@ fn use_arg_kind(packs: &BTreeMap<String, PackPin>, atom: &str) -> Option<ArgKind
 fn judge_use(packs: &BTreeMap<String, PackPin>, grant: &Grant, atom: &str, u: &Use) -> Judgement {
     let kind = use_arg_kind(packs, atom);
     // the open host `*` is every host and port, so it covers a host the binder cannot fold too;
-    // the checker already demands `until=` and `because=` beside it (MDL008)
+    // the open host is undated, written at one site and priced grant-high, tier dual (l9-l12.md D6)
     if kind == Some(ArgKind::Host)
         && grant
             .args

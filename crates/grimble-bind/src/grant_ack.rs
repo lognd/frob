@@ -387,6 +387,34 @@ pub struct Pending {
     pub profiles: Vec<String>,
     /// The `.grmb` file and span of the grant.
     pub site: (String, (usize, usize)),
+    /// The approval class ([`gob_lock::grant_class`]): `grant` (tier `review`) or `grant-high`
+    /// (tier `dual`, which no reviewer agent alone meets until dual review is built).
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    pub class: &'static str,
+}
+
+impl Pending {
+    /// True when the class is `grant-high` (tier `dual`).
+    #[must_use]
+    pub fn high(&self) -> bool {
+        self.class == "grant-high"
+    }
+}
+
+/// True when an approval of `approved` args covers a grant of `atom` by narrowing: an approved
+/// open host `net.connect("*")` covers any host the same files name (narrowing needs no approval,
+/// l9-l12.md D5).
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+fn narrows_open_host(atom: &str, approved: &[String]) -> bool {
+    atom == "net.connect" && approved.iter().any(|a| a == "*")
+}
+
+/// True when `row` can meet the tier of `class`: a person's (attester) row meets every tier up to
+/// `human`; a reviewer agent's row meets `review` only, so it never approves a `grant-high`
+/// (tier `dual`) item until two-reviewer approval is built (l9-l12.md D6, slice L9b).
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+fn meets_tier(class: &str, row: &Approval) -> bool {
+    class != "grant-high" || row.reviewer_agent().is_none()
 }
 
 fn scope_texts(e: &Entity, g: &Grant) -> Vec<String> {
@@ -512,6 +540,7 @@ impl<'a> Approvals<'a> {
 }
 
 /// The grants of `model` that `ledger` does not cover on `walk`.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending> {
     let mut out = Vec::new();
     let approvals = Approvals::new(ledger, walk);
@@ -533,8 +562,12 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
             };
             let until = g.until.clone().unwrap_or_default();
             let written = canonical_atom(&g.written);
+            let class = gob_lock::grant_class(&written, &g.args, e.trust.as_deref());
             let candidates = approvals.of_node(&e.anchor, |a| {
-                a.rule.is_empty() && canonical_atom(&a.atom) == written && a.args == g.args
+                a.rule.is_empty()
+                    && canonical_atom(&a.atom) == written
+                    && (a.args == g.args || narrows_open_host(&written, &a.args))
+                    && meets_tier(class, a)
             });
             // An approval counts only when it holds for at least the grant's window and profiles.
             let covering: Vec<usize> = candidates
@@ -564,6 +597,7 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
                 until,
                 profiles: g.profiles.clone(),
                 site: (g.file.clone(), (g.span.start, g.span.end)),
+                class,
             });
         }
         pending_exceptions(e, &approvals, walk, &mut out);
@@ -586,6 +620,7 @@ fn exception_name(x: &CapException) -> String {
 }
 
 /// The CAP exceptions of `e` that `ledger` does not cover: new, with a later `until`, or with a wider `at=`.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn pending_exceptions(
     e: &Entity,
     approvals: &Approvals<'_>,
@@ -594,8 +629,9 @@ fn pending_exceptions(
 ) {
     for x in &e.cap_exceptions {
         let until = x.until.clone().unwrap_or_default();
+        let class = gob_lock::grant_class(&x.atom, &[], e.trust.as_deref());
         let candidates = approvals.of_node(&e.anchor, |a| {
-            a.rule == x.rule && canonical_atom(&a.atom) == x.atom
+            a.rule == x.rule && canonical_atom(&a.atom) == x.atom && meets_tier(class, a)
         });
         let covering: Vec<usize> = candidates
             .iter()
@@ -630,6 +666,7 @@ fn pending_exceptions(
             until,
             profiles: Vec::new(),
             site: (x.file.clone(), (x.span.start, x.span.end)),
+            class,
         });
     }
 }
@@ -689,6 +726,7 @@ pub fn approve(
 /// [`approve`] by a reviewer agent: `who` is `(attester, reviewer)` and `reviewed` is `(reviewed
 /// subject digest, stored verdict digest)`.
 // frob:ticket 01MA5PA7T19XJ3SNFMJD5E4PBF
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 pub fn approve_with(
     state: &GrantState,
     ledger: &[Approval],
@@ -711,9 +749,17 @@ pub fn approve_with(
     }
     // A row of a re-approved identity is replaced only when every grant of that identity is
     // pending; otherwise it still approves a sibling (same atom, another `at`) and stays.
+    // An open-host row also stays while a narrower grant of the same atom on the node lives on it.
+    let narrowed = |a: &Approval| {
+        a.rule.is_empty()
+            && narrows_open_host(&canonical_atom(&a.atom), &a.args)
+            && live
+                .keys()
+                .any(|(n, r, atom, _)| n == &a.node && r.is_empty() && atom == "net.connect")
+    };
     let mut out: Vec<Approval> = ledger
         .iter()
-        .filter(|a| live.contains_key(&a.key()))
+        .filter(|a| live.contains_key(&a.key()) || narrowed(a))
         .filter(|a| {
             redone
                 .get(&a.key())
@@ -779,6 +825,7 @@ fn count_subjects(cx: &Cx<'_>, out: &mut Output) {
 }
 
 /// Fire CAP005 for each pending grant (no ledger, no subject).
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     let Some(ledger) = cx.grant_ledger else {
         tracing::debug!("no grant ledger; CAP005 has no subject");
@@ -819,13 +866,15 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
                 format!("cap/{}/exception/{}/{}", p.node, p.rule, p.atom),
             )
         };
+        let who = if p.high() {
+            "class grant-high, tier dual: a human attester must run `grimble approve grants --reason \"...\"` (a single reviewer agent does not meet `dual`, E-ACK-TIER-UNSUPPORTED, until dual review is built)"
+        } else {
+            "class grant, tier review: a human, or an independent reviewer agent, must run `grimble approve grants --reason \"...\"`"
+        };
         out.fire(
             "CAP005",
             Severity::Error,
-            format!(
-                "`{}` {word} `{}` {what}; a human, or an independent reviewer agent, must run `grimble approve grants --reason \"...\"`",
-                p.node, p.name
-            ),
+            format!("`{}` {word} `{}` {what}; {who}", p.node, p.name),
             &anchor,
             Some((p.site.0.as_str(), p.site.1)),
         );

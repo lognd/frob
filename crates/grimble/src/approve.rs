@@ -3,7 +3,8 @@
 //! `approve grants` is what `ack --grants` was: a person who is an `[evidence]` attester, or a
 //! separate listed reviewer whose verdict is judged (`--review`, `--verdict`), records the new or widened `may`
 //! grants in `grimble.grants.toml`. `ack` stays "I looked" (the self tier); this verb is the
-//! independent one (verb-cohesion D3).
+//! independent one (verb-cohesion D3). `approve flows` records the class `flow` approval of every
+//! new or widened flow (language-v2 L9) on the same review path.
 
 // frob:ticket 01MA2PVJQ172TPRGR2VZ4M0SSZ
 
@@ -11,6 +12,7 @@ use gob_cli::clap::{ArgMatches, builder::PossibleValuesParser};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 
 use crate::ack::{AckData, Judged, ack_grants};
+use crate::approve_flows::approve_flows;
 use crate::workspace::locate_root;
 use gob_cli::Presence;
 
@@ -36,8 +38,8 @@ pub struct Approve {
 struct ApproveArgs {
     #[arg(
         value_name = "SUBJECT",
-        value_parser = PossibleValuesParser::new(["grants"]),
-        help = "What to approve: `grants` approves every new or widened `may` grant in grimble.grants.toml"
+        value_parser = PossibleValuesParser::new(["grants", "flows"]),
+        help = "What to approve: `grants` approves every new or widened `may` grant and CAP accept in grimble.grants.toml; `flows` every new or widened flow in grimble.lock"
     )]
     subject: String,
     #[arg(
@@ -85,12 +87,14 @@ impl Command for Approve {
     }
 
     // frob:ticket 01MA2PVJQ172TPRGR2VZ4M0SSZ
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let reason = self.reason.as_deref().map_or("", str::trim);
         if reason.is_empty() {
-            return Err(CliError::Usage(
-                "--reason is required: say why the grants are approved".to_owned(),
-            ));
+            return Err(CliError::Usage(format!(
+                "--reason is required: say why the {} are approved",
+                self.subject
+            )));
         }
         tracing::info!(subject = %self.subject, "approve");
         let root = locate_root(&ctx.cwd);
@@ -99,15 +103,14 @@ impl Command for Approve {
             reviewer: self.reviewer.clone(),
             verdict_file: self.verdict.clone(),
         });
-        let data = ack_grants(
-            &root,
-            &Presence::detect(),
-            judged.as_ref(),
-            reason,
-            &ctx.clock.now().precise(),
-            ctx.dry_run,
-        )?;
-        let already = data.grants.is_empty();
+        let at = ctx.clock.now().precise();
+        let presence = Presence::detect();
+        let data = if self.subject == "flows" {
+            approve_flows(&root, &presence, judged.as_ref(), reason, &at, ctx.dry_run)?
+        } else {
+            ack_grants(&root, &presence, judged.as_ref(), reason, &at, ctx.dry_run)?
+        };
+        let already = data.grants.is_empty() && data.acked.is_empty();
         Ok(Payload::new(data).with_already(already))
     }
 }

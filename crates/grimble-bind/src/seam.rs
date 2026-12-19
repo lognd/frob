@@ -198,6 +198,7 @@ fn route(adj: &Adjacency, sels: &[Selector], target: &str) -> Option<(String, us
 
 /// SYS014 over every crossing edge of a pair some flow joins.
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn sys014(cx: &Cx<'_>, table: &CrossingTable, missing: &BTreeSet<&str>, out: &mut Output) {
     let mut by_pair: BTreeMap<(&str, &str), Vec<&SeamEdge>> = BTreeMap::new();
     for e in &table.edges {
@@ -265,6 +266,13 @@ fn sys014(cx: &Cx<'_>, table: &CrossingTable, missing: &BTreeSet<&str>, out: &mu
                 target
             )
             .ok();
+            if let Some(subject) = cx.model.unapproved.get(&(a.to_owned(), b.to_owned())) {
+                write!(
+                    msg,
+                    "\n  unapproved  the widening of `{subject}` has no live approval (needs class flow, tier review), so its base seam applies; run `grimble approve flows --review --reason \"...\"`"
+                )
+                .ok();
+            }
             out.fire(
                 "SYS014",
                 Severity::Error,

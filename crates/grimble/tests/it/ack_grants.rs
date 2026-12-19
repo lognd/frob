@@ -13,8 +13,10 @@ use grimble::ack::ack_grants;
 use grimble::presence::authorize;
 use serde_json::Value;
 
-const MODEL_NARROW: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n";
-const MODEL_WIDE: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// The node is `authenticated`: any atom on a `trusted` node is grant-high (tier dual), which one reviewer agent does not meet.
+const MODEL_NARROW: &str = "grimble = \"2\";\nmodule m;\nnode a : authenticated { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+const MODEL_WIDE: &str = "grimble = \"2\";\nmodule m;\nnode a : authenticated { owns \"src/**\";\nmay fs.read at \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
 
 fn write(dir: &Path, rel: &str, text: &str) {
     let path = dir.join(rel);
@@ -600,4 +602,22 @@ fn grimble_refuses_the_shared_review_cases_with_the_codes_frob_ack_uses() {
         })
         .collect();
     assert_eq!(got, ["E-REVIEW-NOT-LISTED", "E-REVIEW-REASON"]);
+}
+
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:tests crates/grimble/src/ack.rs::reviewable
+#[test]
+fn a_reviewer_agent_cannot_approve_a_grant_high_item_alone() {
+    let dir = agent_repo("Builder", "builder@example.com", &["rev-a"]);
+    let d = dir.path();
+    write(
+        d,
+        "design/m.grmb",
+        &MODEL_NARROW.replace("node a : authenticated", "node a : trusted"),
+    );
+    git(d, &["commit", "-q", "-am", "trusted"]);
+    let p = packet_digest(d, GOOD_REASON);
+    let e = run_agent(d, "rev-a", &p, GOOD_REASON).unwrap_err();
+    assert!(code(&e).contains("E-ACK-TIER-UNSUPPORTED"), "{e}");
+    assert!(!d.join("grimble.grants.toml").exists(), "nothing written");
 }

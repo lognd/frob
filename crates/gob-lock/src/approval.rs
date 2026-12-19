@@ -183,8 +183,10 @@ pub struct Policy {
     pub principals: Vec<Principal>,
 }
 
-/// The default risk-class tiers (design section 4, decision 1A: `dual` for grants, a short
-/// `grant-high` list at `human`).
+/// The default risk-class tiers. Owner ruling 2026-12-18 (l9-l12.md D5 to D7): every approval is
+/// `review` (grants, accepts and widened flows) except the grant-high set ([`grant_class`]), which is
+/// `dual`.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 pub fn default_classes() -> BTreeMap<String, Tier> {
     [
         ("symbol", Tier::Review),
@@ -194,8 +196,9 @@ pub fn default_classes() -> BTreeMap<String, Tier> {
         ("double", Tier::Review),
         ("link-other", Tier::Dual),
         ("accept-critical", Tier::Dual),
-        ("grant", Tier::Dual),
-        ("grant-high", Tier::Human),
+        ("grant", Tier::Review),
+        ("grant-high", Tier::Dual),
+        ("flow", Tier::Review),
         ("attestation", Tier::Human),
         ("release", Tier::Human),
         ("policy", Tier::Human),
@@ -203,6 +206,24 @@ pub fn default_classes() -> BTreeMap<String, Tier> {
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v))
     .collect()
+}
+
+/// The atoms whose grant or accept is grant-high whatever node holds it (l9-l12.md D6).
+pub const GRANT_HIGH_ATOMS: [&str; 2] = ["process.spawn", "eval"];
+
+/// The approval class of a grant or CAP accept of the canonical `atom` with `args` on a node of
+/// `trust`: `grant-high` (tier `dual`) for `process.spawn`, `eval`, an open-host `net.connect`
+/// (no host or `"*"`) and any atom on a `trusted` node; otherwise `grant`. Keyed on the atom and
+/// the node trust, never on `at=` or breadth (D7).
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+#[must_use]
+pub fn grant_class(atom: &str, args: &[String], trust: Option<&str>) -> &'static str {
+    let open_host = atom == "net.connect" && (args.is_empty() || args.iter().any(|a| a == "*"));
+    if GRANT_HIGH_ATOMS.contains(&atom) || open_host || trust == Some("trusted") {
+        "grant-high"
+    } else {
+        "grant"
+    }
 }
 
 impl Default for Policy {
@@ -802,23 +823,27 @@ mod tests {
     // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-lock/src/approval.rs::default_classes
     #[test]
-    fn default_classes_put_grants_at_dual_and_releases_at_human() {
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    fn default_classes_put_grants_and_flows_at_review_and_grant_high_at_dual() {
         let classes = default_classes();
-        assert_eq!(classes.len(), 12);
+        assert_eq!(classes.len(), 13);
         assert_eq!(classes.get("sorry"), Some(&Tier::None));
         assert_eq!(classes.get("link"), Some(&Tier::Review));
-        assert_eq!(classes.get("grant"), Some(&Tier::Dual));
-        assert_eq!(classes.get("grant-high"), Some(&Tier::Human));
+        assert_eq!(classes.get("grant"), Some(&Tier::Review));
+        assert_eq!(classes.get("flow"), Some(&Tier::Review));
+        assert_eq!(classes.get("accept"), Some(&Tier::Review));
+        assert_eq!(classes.get("grant-high"), Some(&Tier::Dual));
         assert_eq!(classes.get("release"), Some(&Tier::Human));
         assert_eq!(classes.get("unknown"), None);
     }
 
     // frob:tests crates/gob-lock/src/approval.rs::Policy.tier_for
     #[test]
-    fn default_policy_is_dual_for_grants_and_human_for_grant_high() {
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    fn default_policy_is_review_for_grants_and_dual_for_grant_high() {
         let p = Policy::default();
-        assert_eq!(p.tier_for("grant"), Tier::Dual);
-        assert_eq!(p.tier_for("grant-high"), Tier::Human);
+        assert_eq!(p.tier_for("grant"), Tier::Review);
+        assert_eq!(p.tier_for("grant-high"), Tier::Dual);
         assert_eq!(p.tier_for("link"), Tier::Review);
         assert_eq!(p.tier_for("never-heard-of-it"), Tier::Review);
         assert_eq!(p.tier_for("sorry"), Tier::None);
@@ -828,12 +853,31 @@ mod tests {
     #[test]
     fn dual_falls_back_to_human_until_two_non_human_principals_exist() {
         let mut p = policy(vec![human("h", "h@x")]);
-        assert_eq!(p.required_tier("grant"), Tier::Human);
+        assert_eq!(p.required_tier("grant-high"), Tier::Human);
         p.principals.push(reviewer("a", "m1"));
-        assert_eq!(p.required_tier("grant"), Tier::Human);
+        assert_eq!(p.required_tier("grant-high"), Tier::Human);
         p.principals.push(reviewer("b", "m2"));
-        assert_eq!(p.required_tier("grant"), Tier::Dual);
+        assert_eq!(p.required_tier("grant-high"), Tier::Dual);
         assert_eq!(p.required_tier("link"), Tier::Review);
+    }
+
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    // frob:tests crates/gob-lock/src/approval.rs::grant_class
+    #[test]
+    fn grant_high_is_spawn_eval_open_host_or_a_trusted_node() {
+        let none: [String; 0] = [];
+        let host = ["api.github.com".to_owned()];
+        let any = ["*".to_owned()];
+        assert_eq!(grant_class("process.spawn", &none, None), "grant-high");
+        assert_eq!(grant_class("eval", &none, Some("foreign")), "grant-high");
+        assert_eq!(grant_class("net.connect", &any, None), "grant-high");
+        assert_eq!(grant_class("net.connect", &none, None), "grant-high");
+        assert_eq!(grant_class("net.connect", &host, None), "grant");
+        assert_eq!(grant_class("fs.read", &none, Some("trusted")), "grant-high");
+        assert_eq!(
+            grant_class("fs.read", &none, Some("authenticated")),
+            "grant"
+        );
     }
 
     // frob:tests crates/gob-lock/src/approval.rs::Policy.single_member
@@ -890,7 +934,7 @@ model = "m1"
         assert_eq!(p.distinct, Distinct::Provider);
         assert_eq!(p.human_floor, Assurance::Key);
         assert_eq!(p.tier_for("link"), Tier::Human);
-        assert_eq!(p.tier_for("grant"), Tier::Dual);
+        assert_eq!(p.tier_for("grant"), Tier::Review);
         assert_eq!(p.principals.len(), 2);
         assert_eq!(
             p.principal("reviewer:rev-a").unwrap().model.as_deref(),
@@ -1065,7 +1109,7 @@ model = "m1"
             reviewer("b", "m2"),
             reviewer("c", "m1"),
         ]);
-        let fx = facts("grant", &[]);
+        let fx = facts("grant-high", &[]);
         let first = row("reviewer:a", Assurance::Key, Some("m1"));
         let other_model = row("reviewer:b", Assurance::Key, Some("m2"));
         let same_model = row("reviewer:c", Assurance::Key, Some("m1"));

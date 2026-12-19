@@ -1245,8 +1245,10 @@ impl<'a> Checker<'a> {
     }
 
     /// The shortest spelling must not be the broadest grant (audit 16 F6): a grouping atom grants
-    /// nothing by name, a network grant names a host, and the open host `*` expires.
+    /// nothing by name and a network grant names a host. The open host `*` is written out and is
+    /// undated (a dated grant is MDL013); it is priced `grant-high`, tier `dual` (l9-l12.md D6).
     // frob:ticket 01M8MYEDSWEA0MMFZ5TAHSEB1X
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     fn grant_breadth(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
         if m.atom.pack.is_some() {
             return;
@@ -1263,14 +1265,7 @@ impl<'a> Checker<'a> {
             ));
         } else if canonical == "net.connect" && m.args.is_empty() {
             problem = Some(format!(
-                "`may {written}` with no argument allows every host and port; name the host, or write `{open}` with `until=`"
-            ));
-        } else if canonical == "net.connect"
-            && m.args.iter().any(|a| a.value == crate::args::ANY_HOST)
-            && m.until().is_none()
-        {
-            problem = Some(format!(
-                "`may {written}({open})` is the open network grant and needs an `until=` date"
+                "`may {written}` with no argument allows every host and port; name the host, or write the open host `{open}` at one site (`at=`), which needs a `dual` approval"
             ));
         }
         if let Some(msg) = problem {
@@ -1446,9 +1441,33 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// Validates the `until=` date and `profile=` names of a grant (MDL009).
+    /// MDL013 `dated-grant`: a `may ... until=` is a temporary widening, which is an `accept`
+    /// (l9-l12.md D8); an undated `may` is unchanged. The fix line prints the accept.
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    fn dated_grant(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
+        let Some(kv) = m.until() else { return };
+        let site =
+            m.at.as_ref()
+                .map_or_else(|| "PATH::SYMBOL".to_owned(), |s| s.text.trim().to_owned());
+        let site = site.trim_matches('"');
+        let date = match &kv.value.value {
+            Value::Date(d) => d.clone(),
+            _ => "YYYY-MM-DD".to_owned(),
+        };
+        let msg = format!(
+            "dated-grant: `may {} ... until=` is a temporary widening, and a temporary widening is an `accept`: `accept CAP001 for {} at \"{site}\" until={date} owner=ID because=\"...\";` (or `ticket=\"ULID\"` for an exit event); a permanent grant takes no `until=`",
+            m.atom.written(),
+            m.atom.written()
+        );
+        self.raise("MDL013", None, rec.file, kv.key.span, msg, anchor);
+    }
+
+    /// Validates the `until=` date and `profile=` names of a grant (MDL009) and refuses a dated
+    /// grant (MDL013).
     // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     fn grant_window(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
+        self.dated_grant(rec, m, anchor);
         if let Some(kv) = m.until() {
             let ok = matches!(&kv.value.value, Value::Date(d) if date_ok(d));
             if !ok && self.duration_for_date(rec.file, "until", &kv.value, anchor) {

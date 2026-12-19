@@ -10,6 +10,7 @@ mod critical;
 mod cycle1_chains;
 mod cycle1_decls;
 mod cycle1_spellings;
+mod dated_grant;
 mod debt_forms;
 mod explain_view;
 mod external_owns;

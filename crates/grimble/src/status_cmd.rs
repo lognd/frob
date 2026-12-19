@@ -119,6 +119,10 @@ pub struct StatusData {
     pub external_nodes: usize,
     /// Grant approvals a reviewer agent recorded, not a person (`node: atom by agent:NAME (digest D)`): audit or revoke each.
     pub agent_approved: Vec<String>,
+    /// The approval tier of each class an edit of the model can need (`flow`, `accept`, `grant`,
+    /// `grant-high`), as `class tier`; `dual` is not yet met by any tool (l9-l12.md D6).
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    pub tiers: Vec<String>,
     /// The vmodel report; present only under `--view vmodel`.
     pub vmodel: Option<VmodelData>,
     /// The derived sorries; present only under `--view sorry`.
@@ -260,6 +264,7 @@ impl Command for Status {
     }
 }
 
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn to_data(
     r: &Ratchet,
     rev: Option<String>,
@@ -307,6 +312,7 @@ fn to_data(
         ungated_nodes: Vec::new(),
         external_nodes: 0,
         agent_approved: Vec::new(),
+        tiers: approval_tiers(),
         vmodel: None,
         sorries: None,
         plan: None,
@@ -331,6 +337,17 @@ fn add_coverage(d: &mut StatusData, zones: &grants::Zones, gating: grants::Gatin
 }
 
 /// Human lines: totals, one row per node, then the changes with widenings named.
+/// `class tier` for every class a model edit can need, from the default approval classes.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+fn approval_tiers() -> Vec<String> {
+    let classes = gob_lock::default_classes();
+    ["flow", "accept", "grant", "grant-high"]
+        .iter()
+        .filter_map(|c| classes.get(*c).map(|t| format!("{c} {}", t.as_str())))
+        .collect()
+}
+
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn render(d: &StatusData) -> Vec<String> {
     let mut out = Vec::new();
     let mut head = format!("grants: {}", d.grants);
@@ -362,6 +379,12 @@ fn render(d: &StatusData) -> Vec<String> {
     }
     for u in &d.unreasoned {
         out.push(format!("no reason: {u}"));
+    }
+    if !d.tiers.is_empty() {
+        out.push(format!(
+            "approval tiers: {} (dual is not met by any tool yet: those items stay unresolved)",
+            d.tiers.join(", ")
+        ));
     }
     for a in &d.agent_approved {
         out.push(format!(

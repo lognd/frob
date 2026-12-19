@@ -596,6 +596,9 @@ pub struct Entity {
     /// A `critical;` clause is written (artifact, claim, flow, contract): evidence-strength.md 5.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub critical: bool,
+    /// For a flow: the labels of its `sends` and `returns` clauses, as written (the `labels` facet of a `flow` approval).
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    pub labels: Vec<String>,
 }
 
 /// The target of a `never NODE uses ATOM` claim, resolved against the model.
@@ -672,6 +675,10 @@ pub struct Model {
     pub explicit: Vec<ExplicitBind>,
     /// The trust-level capability ceilings declared by `ceiling LEVEL forbids ATOM;` items.
     pub ceilings: Vec<CeilingDecl>,
+    /// Flows judged as if their edit were absent because it lacks a live `flow` approval
+    /// (l9-l12.md D4): `(subject node, object node)` to the flow subject `flow:A:VERB:B`.
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    pub unapproved: BTreeMap<(String, String), String>,
 }
 
 /// One `ceiling LEVEL forbids ATOMS;` item: nodes at or below `level` may not be granted `atoms`.
@@ -1023,6 +1030,7 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
 }
 
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 #[allow(clippy::too_many_lines)] // one entity constructor with every field
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
@@ -1069,6 +1077,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 only: Vec::new(),
                 seam_text: SeamText::default(),
                 critical: false,
+                labels: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());
@@ -1193,6 +1202,9 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                     }),
                     limit: grimble_model::claim::count_limit(limit),
                 });
+            }
+            if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind {
+                ent.labels.push(l.label.text.clone());
             }
             if let ClauseKind::Sends(l) | ClauseKind::Returns(l) = &c.kind
                 && let Some(p) = &l.contract

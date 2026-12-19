@@ -252,6 +252,7 @@ pub enum Void {
 /// the packet address the reviewer (`yes` escalates). `q2_cheaper_fix`: is there a cheaper honest
 /// fix (`yes` rejects). The class ids are evidence questions: `yes` means satisfied, `no`
 /// rejects, `cannot-tell` escalates. Crunk classes are section 7 and ask only the common ones.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 #[must_use]
 pub fn required_questions(class: &str) -> Vec<&'static str> {
     let mut q = vec!["q1_addressed", "q2_cheaper_fix"];
@@ -274,6 +275,7 @@ pub fn required_questions(class: &str) -> Vec<&'static str> {
             "accept.until_first_fix_date",
         ]),
         "symbol" => q.extend(["symbol.reason_describes_diff", "symbol.dependents_covered"]),
+        "flow" => q.extend(["flow.dependency_intended", "flow.narrowest_seam"]),
         "double" => q.extend([
             "double.unit",
             "double.unmodelled_behaviour",

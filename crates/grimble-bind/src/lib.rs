@@ -42,6 +42,7 @@ pub mod directives;
 pub mod drift;
 pub mod edges;
 pub mod evidence;
+pub mod flow_approval;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
@@ -156,6 +157,9 @@ pub struct Binding {
     /// Every scenario against every unit it crosses into, for `explain outage`; empty unless the model
     /// has a `survives` claim or a `critical;` goal (language-v2 L12).
     pub outage: Vec<outage::OutageRow>,
+    /// The flow subjects whose edit needs a `flow` approval and has none (`grimble approve flows`).
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    pub flows: Vec<flow_approval::Pending>,
 }
 
 impl Binding {
@@ -325,6 +329,17 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
     }
 }
 
+/// Who may approve a flow, read the way the grant ledger reads it (attesters, base-ref reviewers).
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+fn flow_judge(root: &Path) -> flow_approval::Judge {
+    flow_approval::Judge {
+        attesters: grant_ack::attesters(root),
+        reviewers: grant_ack::reviewer_agents(root),
+        require_verdict: gob_review::review_at_base(root).require_verdict,
+        root: root.to_path_buf(),
+    }
+}
+
 /// Say, in the log, that `may` grants exist but no ledger gates them (CAP005 stays quiet by design).
 // frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 fn note_ungated_grants(grants: &grant_ack::GrantState, no_ledger: bool) {
@@ -394,6 +409,16 @@ pub fn bind_with_error_facts(
     }
     let lock_path = input.root.join(gob_lock::file_name(PRODUCT));
     let lock = gob_lock::LockFile::load(&lock_path);
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    let flows = timed("flow approvals", || {
+        flow_approval::gate(
+            input.root,
+            input.model,
+            &mut model,
+            lock.as_ref().ok(),
+            &flow_judge(input.root),
+        )
+    });
     if model.entities.is_empty() && model.plan.is_empty() {
         tracing::info!("no model entities; binding skipped");
         let not_applicable = inapplicable_verdicts(
@@ -554,6 +579,7 @@ pub fn bind_with_error_facts(
         live,
         flow_contracts,
         grants,
+        flows,
     }
 }
 

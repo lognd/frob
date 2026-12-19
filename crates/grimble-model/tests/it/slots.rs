@@ -176,11 +176,10 @@ fn db_grants_take_table_and_engine_slots() {
     }
 }
 
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn the_open_host_needs_until_and_names_the_slot_spelling() {
+fn the_open_host_in_slot_spelling_is_undated_and_clean() {
     let got = mdl008("may net.connect(host=\"*\") because=\"x\";");
-    assert_eq!(got.len(), 1, "{got:?}");
-    assert!(got[0].contains("host=\"*\""), "{got:?}");
-    assert!(!got[0].contains("host:"), "{got:?}");
+    assert!(got.is_empty(), "{got:?}");
 }

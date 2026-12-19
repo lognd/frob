@@ -185,6 +185,7 @@ fn is_test_owner(cx: &Cx<'_>, owner: &str) -> bool {
 // frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
 // frob:ticket 01M9PV5Z0Z3Y3XYVP4DBKT1VY2
 // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     out.count(RULE, 1);
     let from = end_of(cx, &edge.from.to_string());
@@ -240,6 +241,8 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
                     "into-test"
                 } else if t.declared.contains(&(b.clone(), a.clone())) {
                     "against-direction"
+                } else if cx.model.unapproved.contains_key(&(a.clone(), b.clone())) {
+                    "unapproved"
                 } else {
                     "undeclared"
                 };
@@ -273,8 +276,12 @@ pub fn build_graph(root: &std::path::Path, code: &Code) -> SymbolGraph {
 }
 
 /// The sentence that says why one owner pair is refused.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 fn why_text(why: &str, a: &str, b: &str) -> String {
     match why {
+        "unapproved" => format!(
+            "with no approved flow (unapproved): the flow `{a} calls|reads|writes {b}` is new or changed its verb and has no live approval (needs class flow, tier review), so it is judged as absent; run `grimble approve flows --review --reason \"...\"`"
+        ),
         "into-test" => format!(
             "reach into a `kind test` node (into-test): nothing may depend on test code, so `{b}` cannot be named by `{a}`"
         ),

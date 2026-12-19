@@ -273,7 +273,7 @@ A flow, a grant, an `only` operand, an `all but` entry and a `ships with` are al
 | FLOW006, FLOW008 | FLOW006 built in L4 (this repository's models are checked in the same change); FLOW008 unknown until L5; flows were added to silence SYS013 | L4, L5: delete what is unearned in the same change |
 | SYS016 as Error | unknown; Warn today | L7, after the hop inference prints which flows no hop exercises |
 | X2 | `frob`'s `may process.spawn` covers the sibling spawn | L10, moving it onto `frob_hosts_grimble` and `frob_hosts_crunk` |
-| MDL013 dated grant | five `may ... until=` lines | L9, each rewritten as an `accept` that names its sites |
+| MDL013 dated grant | seven `may ... until=` lines (l9-l12.md D9) | L9: six rewritten as `accept`s that name their sites with a `ticket=` exit; `model.grmb`'s open host narrowed to undated per-site `net.connect("*")` grants (tier `dual`) |
 | VMOD004 through `satisfies` | `never grimble uses net, process` may be refuted by grimble's own pager grant (CO 8 row 8) | L8: the claim, the requirement text or the code is fixed first |
 | FLOW012, FLOW013, FLOW014 | nothing expected (no `critical;` goal, no `Pii`, the sibling flows carry a versioned contract); from reading, not from a run | L12, L15, L13: confirm by a run before the rule merges |
 

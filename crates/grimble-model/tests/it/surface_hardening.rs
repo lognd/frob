@@ -47,18 +47,25 @@ fn a_named_host_network_grant_is_accepted() {
     assert!(findings("MDL008", "", &named).is_empty());
 }
 
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn the_open_host_needs_an_expiry() {
-    let open = |tail: &str| {
+fn the_open_host_is_undated_and_a_dated_one_is_an_accept() {
+    let open = |rule: &str, tail: &str| {
         findings(
-            "MDL008",
+            rule,
             "",
             &format!("may net.connect(\"*\") at \"src/**\" because=\"x\"{tail};"),
         )
     };
-    assert_eq!(open("").len(), 1);
-    assert!(open(" until=2099-01-01").is_empty());
+    assert!(open("MDL008", "").is_empty());
+    assert!(open("MDL013", "").is_empty());
+    let dated = open("MDL013", " until=2099-01-01");
+    assert_eq!(dated.len(), 1, "{dated:?}");
+    assert!(
+        dated[0].contains("accept CAP001 for net.connect at \"src/**\" until=2099-01-01"),
+        "{dated:?}"
+    );
 }
 
 // frob:tests crates/grimble-model/src/check.rs::check_model

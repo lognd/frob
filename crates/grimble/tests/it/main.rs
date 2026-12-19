@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod ack;
 mod ack_grants;
+mod approve_flows;
 mod boundary;
 mod caps;
 mod determinism;

@@ -90,7 +90,7 @@ fn cli_error(e: AckError) -> CliError {
 }
 
 /// Walk and bind the repository at `root` through the same entry point `grimble check` uses.
-fn bind_root(root: &Path) -> Result<grimble_bind::Binding, CliError> {
+pub(crate) fn bind_root(root: &Path) -> Result<grimble_bind::Binding, CliError> {
     grimble_check::bind_repo(root).map_err(check_error)
 }
 
@@ -113,7 +113,7 @@ fn git_write_error(e: gob_git::GitError) -> CliError {
 }
 
 /// Commit `bytes` as the repo-relative file `name` (the lock or the grant ledger) on the current branch; `None` outside a repository (written plainly).
-fn write_lock(
+pub(crate) fn write_lock(
     root: &Path,
     name: &str,
     bytes: Vec<u8>,
@@ -169,6 +169,43 @@ fn pending_digest(root: &Path, pending: &[Pending]) -> Result<String, CliError> 
     } else {
         target_digest(root, pending)
     }
+}
+
+/// Drop the `grant-high` items (tier `dual`) from what a reviewer agent approves: one reviewer
+/// does not meet `dual` until two-reviewer approval is built (l9-l12.md D6, slice L9b), so they
+/// stay pending for a person.
+///
+/// # Errors
+///
+/// `E-ACK-TIER-UNSUPPORTED` when everything pending is `grant-high`.
+// frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+fn reviewable(state: &mut grant_ack::GrantState) -> Result<(), CliError> {
+    let high: Vec<String> = state
+        .pending
+        .iter()
+        .filter(|p| p.high())
+        .map(|p| format!("{}: {}", p.node, p.name))
+        .collect();
+    if !high.is_empty() && high.len() == state.pending.len() {
+        return Err(Refusal::new(
+            "E-ACK-TIER-UNSUPPORTED",
+            RefusalClass::GuardNeedsAction,
+            format!(
+                "E-ACK-TIER-UNSUPPORTED: {} is class `grant-high` at tier `dual`, which one reviewer agent cannot meet until dual review is built",
+                high.join("; ")
+            ),
+        )
+        .with_remedy("a person who is an [evidence] attester runs `grimble approve grants --reason \"...\"`; otherwise it stays unresolved")
+        .into());
+    }
+    if !high.is_empty() {
+        tracing::warn!(
+            ?high,
+            "grant-high items stay pending: a reviewer agent does not meet tier dual"
+        );
+    }
+    state.pending.retain(|p| !p.high());
+    Ok(())
 }
 
 /// The commit message of a grants ack.
@@ -227,7 +264,10 @@ pub fn ack_grants(
             &grant_ack::attesters(root),
         )?)
     };
-    let binding = bind_root(root)?;
+    let mut binding = bind_root(root)?;
+    if judged.is_some() && !dry_run {
+        reviewable(&mut binding.grants)?;
+    }
     let pending = &binding.grants.pending;
     let digest = pending_digest(root, pending)?;
     let mut granted = None;
@@ -242,7 +282,8 @@ pub fn ack_grants(
         }
         (None, Some(j)) => {
             let fresh = || {
-                let b = bind_root(root)?;
+                let mut b = bind_root(root)?;
+                reviewable(&mut b.grants)?;
                 let d = pending_digest(root, &b.grants.pending)?;
                 Ok((b.grants.pending, d))
             };
