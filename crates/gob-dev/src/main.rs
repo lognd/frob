@@ -272,16 +272,13 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
             remote,
             since,
             fast,
-        } => match since.as_deref() {
-            Some(base) if fast => ci_fast_checks(&steps, keep_going, list, remote.as_deref(), base),
-            _ => ci_checks(
-                &steps,
-                keep_going,
-                list,
-                remote.as_deref(),
-                since.as_deref(),
-            ),
-        }
+        } => ci_task(
+            &steps,
+            keep_going,
+            list,
+            remote.as_deref(),
+            ci_run(since.as_deref(), fast),
+        )
         .map(|()| ok),
         Task::NewRule {
             id,
@@ -326,6 +323,39 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
         Task::Gen { kind, check, root } => genrun::delegate_to_docgen(kind, check, root.as_deref())
             .map(|()| ok)
             .map_err(Failed),
+    }
+}
+
+/// Which run a `ci` task asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CiRun<'a> {
+    /// `--fast --since <base>`: the pre-push gate over the diff since `base` forked.
+    Fast(&'a str),
+    /// The CI steps, narrowed to the diff since the base when one is given.
+    Full(Option<&'a str>),
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+/// The run `--since` and `--fast` ask for: `--fast` only applies with a base.
+fn ci_run(since: Option<&str>, fast: bool) -> CiRun<'_> {
+    match since {
+        Some(base) if fast => CiRun::Fast(base),
+        _ => CiRun::Full(since),
+    }
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+/// Perform the `ci` run `run` decided.
+fn ci_task(
+    steps: &[String],
+    keep_going: bool,
+    list: bool,
+    remote: Option<&str>,
+    run: CiRun<'_>,
+) -> Result<(), Failed> {
+    match run {
+        CiRun::Fast(base) => ci_fast_checks(steps, keep_going, list, remote, base),
+        CiRun::Full(since) => ci_checks(steps, keep_going, list, remote, since),
     }
 }
 
@@ -792,6 +822,27 @@ fn resumable_exit() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/main.rs::ci_run
+    #[test]
+    fn fast_with_a_base_is_the_fast_run() {
+        assert_eq!(ci_run(Some("o/b"), true), CiRun::Fast("o/b"));
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/main.rs::ci_run
+    #[test]
+    fn without_fast_the_base_narrows_the_full_run() {
+        assert_eq!(ci_run(Some("o/b"), false), CiRun::Full(Some("o/b")));
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/main.rs::ci_run
+    #[test]
+    fn fast_without_a_base_is_the_full_run() {
+        assert_eq!(ci_run(None, true), CiRun::Full(None));
+    }
 
     #[test]
     fn gen_check_parses() {
