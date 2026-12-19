@@ -606,7 +606,12 @@ impl Cli {
     /// view adds the `start here` and `learn` lines instead of the full verb list.
     ///
     /// With `agent` set a text failure is the agent line ([`render::agent_failure`]).
-    pub(crate) fn parse_failure(&self, e: &clap::Error, argv: &[OsString], agent: bool) -> Execution {
+    pub(crate) fn parse_failure(
+        &self,
+        e: &clap::Error,
+        argv: &[OsString],
+        agent: bool,
+    ) -> Execution {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
         }

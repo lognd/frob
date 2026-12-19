@@ -35,12 +35,48 @@ macro_rules! verb {
     };
 }
 
-verb!(Next, verb = "next", next = "check", topic = "first", example = "next --all");
-verb!(Check, verb = "check", next = "next", topic = "first", example = "check --all");
-verb!(TrailShow, verb = "trail show", next = "trail list --all", topic = "first", example = "trail show <id>");
-verb!(TrailList, verb = "trail list", next = "next", topic = "first", example = "trail list --all");
-verb!(LoopA, verb = "loop a", next = "loop b", topic = "first", example = "loop a");
-verb!(LoopB, verb = "loop b", next = "loop a", topic = "first", example = "loop b");
+verb!(
+    Next,
+    verb = "next",
+    next = "check",
+    topic = "first",
+    example = "next --all"
+);
+verb!(
+    Check,
+    verb = "check",
+    next = "next",
+    topic = "first",
+    example = "check --all"
+);
+verb!(
+    TrailShow,
+    verb = "trail show",
+    next = "trail list --all",
+    topic = "first",
+    example = "trail show <id>"
+);
+verb!(
+    TrailList,
+    verb = "trail list",
+    next = "next",
+    topic = "first",
+    example = "trail list --all"
+);
+verb!(
+    LoopA,
+    verb = "loop a",
+    next = "loop b",
+    topic = "first",
+    example = "loop a"
+);
+verb!(
+    LoopB,
+    verb = "loop b",
+    next = "loop a",
+    topic = "first",
+    example = "loop b"
+);
 verb!(Lost, verb = "lost", topic = "first", example = "lost -x");
 
 /// A verb whose words may start with a hyphen, so an unknown flag after it is a value, not an error.
@@ -156,7 +192,10 @@ fn a_listed_gap_that_is_gone_must_be_deleted() {
     let text = healthy()
         .walk_problems("walktest | check | loop | was a loop once\n")
         .join("\n");
-    assert!(text.contains("matches no gap any more: delete it"), "{text}");
+    assert!(
+        text.contains("matches no gap any more: delete it"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -168,5 +207,8 @@ fn a_listed_gap_is_no_problem() {
 
 #[test]
 fn the_shipped_allowlist_is_well_formed() {
-    assert_eq!(healthy().walk_problems(WALK_ALLOWLIST), Vec::<String>::new());
+    assert_eq!(
+        healthy().walk_problems(WALK_ALLOWLIST),
+        Vec::<String>::new()
+    );
 }

@@ -91,7 +91,11 @@ impl Cli {
             gaps.push(gap(FRONT_DOOR, GapKind::DeadEnd, detail));
         }
         gaps.sort();
-        tracing::debug!(pages = pages.len(), gaps = gaps.len(), "breadcrumb walk done");
+        tracing::debug!(
+            pages = pages.len(),
+            gaps = gaps.len(),
+            "breadcrumb walk done"
+        );
         gaps
     }
 
@@ -152,7 +156,9 @@ impl Cli {
         if pages.contains(&target) {
             Ok(target)
         } else {
-            Err(format!("`Next: {line}` names `{target}`, not a live verb page"))
+            Err(format!(
+                "`Next: {line}` names `{target}`, not a live verb page"
+            ))
         }
     }
 
@@ -185,7 +191,10 @@ impl Cli {
         if root.clone().try_get_matches_from(&after).is_err() {
             return after;
         }
-        tracing::debug!(page, "unknown flag taken as a value; probing before the verb");
+        tracing::debug!(
+            page,
+            "unknown flag taken as a value; probing before the verb"
+        );
         let mut before = argv(self.product, page, &["--json"]);
         before.insert(1, OsString::from(PROBE_FLAG));
         before
@@ -256,7 +265,11 @@ fn help_text(root: &clap::Command, full: &[OsString]) -> String {
 
 /// A [`RemedyCommand`](gob_diagnostics::RemedyCommand) of `product` read back from its JSON form.
 fn remedy_of(product: &str, value: &Value) -> Option<gob_diagnostics::RemedyCommand> {
-    let words: Vec<&str> = value["verb"].as_array()?.iter().filter_map(Value::as_str).collect();
+    let words: Vec<&str> = value["verb"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
     let mut command = gob_diagnostics::RemedyCommand::new(product, &words.join(" "));
     for arg in value["args"].as_array().into_iter().flatten() {
         command = command.arg(arg.as_str().unwrap_or_default());

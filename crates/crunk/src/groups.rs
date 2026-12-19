@@ -69,4 +69,13 @@ mod tests {
         let problems = crate::cli().crumb_problems(crate::tutorial_cmd::TOPICS);
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
+
+    // frob:ticket 01MA5Z0YRDJNAP2G1JB2SMRCV7
+    /// Following `Next:` and usage `next_command` from every page reaches `next`, save the gaps the
+    /// shared allowlist names; a fixed gap must leave the allowlist.
+    #[test]
+    fn the_breadcrumb_walk_matches_the_shrinking_allowlist() {
+        let problems = crate::cli().walk_problems(gob_cli::WALK_ALLOWLIST);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
 }
