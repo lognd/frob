@@ -476,18 +476,36 @@ mod tests {
     // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
     // frob:tests crates/gob-cli/src/tutorial.rs::agent_rows
     #[test]
-    fn an_agent_reads_only_the_commands_and_the_json_is_unchanged() {
+    fn an_agent_reads_the_same_json_as_a_person() {
         let human = pick("x", FILES, Some("first"), false).expect("topic");
         let agent = pick("x", FILES, Some("first"), true).expect("topic");
         assert_eq!(human.data, agent.data);
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/tutorial.rs::agent_rows
+    #[test]
+    fn an_agent_reads_only_the_commands_of_a_topic() {
+        let agent = pick("x", FILES, Some("first"), true).expect("topic");
         assert_eq!(
             agent.rendered.expect("rows"),
             ["x check", "next: x tutorial other", "next: x tutorial"]
         );
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/tutorial.rs::agent_rows
+    #[test]
+    fn an_agent_reads_only_the_commands_of_the_menu() {
         let menu = pick("x", FILES, None, true).expect("menu");
         assert_eq!(menu.rendered.expect("rows"), ["first, x tutorial first"]);
-        let ctx = test_ctx();
-        let detected = tutorial(&ctx, "x", FILES, None, None).expect("menu");
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/tutorial.rs::agent_rows
+    #[test]
+    fn a_detected_agent_reads_only_the_commands_of_the_menu() {
+        let detected = tutorial(&test_ctx(), "x", FILES, None, None).expect("menu");
         assert_eq!(
             detected.rendered.expect("rows"),
             ["first, x tutorial first"]

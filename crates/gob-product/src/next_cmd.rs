@@ -318,6 +318,12 @@ mod tests {
         let d = build(loud(), false, true, "frob");
         assert_eq!(d.steps.len(), 1);
         assert_eq!(d.ci_step.as_deref(), Some(CI_STEP));
+    }
+
+    // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
+    // frob:tests crates/gob-product/src/next_cmd.rs::build
+    #[test]
+    fn ci_prints_the_snippet_with_no_workflow_too() {
         let none = build(Vec::new(), false, true, "frob");
         assert_eq!(
             none.ci_step.as_deref(),

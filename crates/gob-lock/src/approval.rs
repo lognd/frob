@@ -865,20 +865,39 @@ mod tests {
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     // frob:tests crates/gob-lock/src/approval.rs::grant_class
     #[test]
-    fn grant_high_is_spawn_eval_open_host_or_a_trusted_node() {
+    fn grant_high_is_spawn_eval_or_a_trusted_node() {
         let none: [String; 0] = [];
-        let host = ["api.github.com".to_owned()];
-        let any = ["*".to_owned()];
         assert_eq!(grant_class("process.spawn", &none, None), "grant-high");
         assert_eq!(grant_class("eval", &none, Some("foreign")), "grant-high");
-        assert_eq!(grant_class("net.connect", &any, None), "grant-high");
-        assert_eq!(grant_class("net.connect", &none, None), "grant-high");
-        assert_eq!(grant_class("net.connect", &host, None), "grant");
         assert_eq!(grant_class("fs.read", &none, Some("trusted")), "grant-high");
         assert_eq!(
             grant_class("fs.read", &none, Some("authenticated")),
             "grant"
         );
+    }
+
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    // frob:tests crates/gob-lock/src/approval.rs::grant_class
+    #[test]
+    fn a_connect_to_any_host_is_grant_high() {
+        let any = ["*".to_owned()];
+        assert_eq!(grant_class("net.connect", &any, None), "grant-high");
+    }
+
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    // frob:tests crates/gob-lock/src/approval.rs::grant_class
+    #[test]
+    fn a_connect_with_no_host_named_is_grant_high() {
+        let none: [String; 0] = [];
+        assert_eq!(grant_class("net.connect", &none, None), "grant-high");
+    }
+
+    // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+    // frob:tests crates/gob-lock/src/approval.rs::grant_class
+    #[test]
+    fn a_connect_to_named_hosts_is_a_plain_grant() {
+        let host = ["api.github.com".to_owned()];
+        assert_eq!(grant_class("net.connect", &host, None), "grant");
     }
 
     // frob:tests crates/gob-lock/src/approval.rs::Policy.single_member

@@ -113,11 +113,17 @@ fn missing_subcommand_is_one_complete_line() {
 // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
 // frob:tests crates/gob-cli/src/cli.rs::Cli.front_door_failure
 #[test]
-fn a_bare_product_points_at_next_and_the_tutorial() {
+fn a_bare_product_points_at_next() {
     let e = failure(&[]);
     assert_eq!(e["code"], "E-USAGE");
     assert_eq!(e["remedy"], "usagetest next", "{e}");
     assert_eq!(e["next_command"]["verb"][0], "next", "{e}");
+}
+
+// frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+// frob:tests crates/gob-cli/src/cli.rs::Cli.front_door_failure
+#[test]
+fn a_bare_product_shows_a_person_next_and_the_tutorial() {
     let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
     let human = gob_cli::Env::process().without_agent_markers();
     let (exit, _, err) =

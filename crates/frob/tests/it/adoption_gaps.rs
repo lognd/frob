@@ -51,32 +51,72 @@ fn product_of(product: &str) -> (gob_cli::Cli, &'static [gob_cli::TopicFile]) {
 }
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
-// frob:tests Cli.check_remedy
 #[test]
-fn every_gap_command_names_a_real_verb_and_flag_and_every_topic_exists() {
+fn the_loud_facts_raise_the_four_adoption_gaps() {
     let gaps = detect_from(&loud_facts(), &BTreeSet::new());
     let ids: Vec<&str> = gaps.iter().map(|g| g.rule.as_str()).collect();
     assert_eq!(ids, ["ADOPT001", "ADOPT003", "ADOPT004", "ADOPT007"]);
-    let setup = setup_gaps();
-    assert_eq!(setup.len(), 5, "one setup gap per missing piece");
+}
+
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+#[test]
+fn setup_raises_one_gap_per_missing_piece() {
+    assert_eq!(setup_gaps().len(), 5, "one setup gap per missing piece");
+}
+
+/// Every adoption gap and every setup gap.
+fn all_gaps() -> Vec<frob_check::adoption::Gap> {
+    let mut gaps = detect_from(&loud_facts(), &BTreeSet::new());
+    gaps.extend(setup_gaps());
+    gaps
+}
+
+/// The command of `gap` is a real verb and flag of its product (git commands are fixed strings
+/// proved by the journey test, so only their shape is checked).
+fn assert_command_is_real(gap: &frob_check::adoption::Gap) {
+    if gap.command.product == "git" {
+        assert!(gap.run.starts_with("git "), "{}", gap.run);
+        return;
+    }
+    let (cli, _) = product_of(&gap.command.product);
+    cli.check_remedy(&gap.command)
+        .unwrap_or_else(|why| panic!("{}: `{}`: {why}", gap.rule, gap.run));
+}
+
+/// The tutorial topic of `gap` exists in its product.
+fn assert_topic_exists(gap: &frob_check::adoption::Gap) {
+    let (_, topics) = product_of(&gap.topic.product);
+    assert!(
+        topics.iter().any(|(id, _)| *id == gap.topic.id),
+        "{}: no tutorial topic `{}`",
+        gap.rule,
+        gap.run
+    );
+}
+
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+// frob:tests Cli.check_remedy
+#[test]
+fn every_gap_command_names_a_real_verb_and_flag() {
+    for gap in all_gaps() {
+        assert_command_is_real(&gap);
+    }
+}
+
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+#[test]
+fn every_gap_topic_exists() {
+    for gap in all_gaps() {
+        assert_topic_exists(&gap);
+    }
+}
+
+// frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+#[test]
+fn every_gap_is_a_gap_class_entry_with_a_rule_page_and_a_fact() {
     let registry = gob_rules::Registry::global();
-    for gap in gaps.iter().chain(&setup) {
+    for gap in all_gaps() {
         assert_eq!(gap.class, GAP_CLASS);
-        if gap.command.product == "git" {
-            // git is not ours to check; its commands are fixed strings proved by the journey test.
-            assert!(gap.run.starts_with("git "), "{}", gap.run);
-        } else {
-            let (cli, _) = product_of(&gap.command.product);
-            cli.check_remedy(&gap.command)
-                .unwrap_or_else(|why| panic!("{}: `{}`: {why}", gap.rule, gap.run));
-        }
-        let (_, topics) = product_of(&gap.topic.product);
-        let topic_cli_ok = topics.iter().any(|(id, _)| *id == gap.topic.id);
-        assert!(
-            topic_cli_ok,
-            "{}: no tutorial topic `{}`",
-            gap.rule, gap.run
-        );
         assert!(
             registry.by_id(&gap.rule).is_some(),
             "{} has no rule page",

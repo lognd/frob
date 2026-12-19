@@ -135,9 +135,13 @@ fn store_verdict(root: &Path) {
     std::fs::write(p, DOC).unwrap();
 }
 
-// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
-#[test]
-fn a_listed_reviewer_row_is_live_and_an_author_or_stale_row_is_not() {
+/// The subject and fingerprint the `row_live` tests judge.
+const LIVE_SUBJECT: &str = "flow:web:calls:api";
+const LIVE_FINGERPRINT: &str = "verb=calls;surface=;labels=";
+
+/// Whether `entry` is live for [`LIVE_SUBJECT`] at `fingerprint`, judged over a fresh root holding
+/// the stored verdict, with attester `me@x` and reviewer `rev` listed.
+fn live_at(entry: &gob_lock::ApprovalEntry, fingerprint: &str) -> bool {
     let dir = tempfile::tempdir().unwrap();
     store_verdict(dir.path());
     let j = Judge {
@@ -146,44 +150,61 @@ fn a_listed_reviewer_row_is_live_and_an_author_or_stale_row_is_not() {
         require_verdict: true,
         root: dir.path().to_path_buf(),
     };
-    let (s, f) = ("flow:web:calls:api", "verb=calls;surface=;labels=");
-    assert!(flow_approval::row_live(
-        &row(s, f, "agent:rev", &[]),
-        s,
-        f,
-        &j
-    ));
-    assert!(flow_approval::row_live(
-        &row(s, f, "human:me@x", &[]),
-        s,
-        f,
-        &j
-    ));
-    assert!(
-        !flow_approval::row_live(&row(s, f, "agent:rev", &["rev"]), s, f, &j),
-        "author"
-    );
-    assert!(
-        !flow_approval::row_live(&row(s, f, "human:me@x", &["me@x"]), s, f, &j),
-        "author"
-    );
-    assert!(
-        !flow_approval::row_live(&row(s, f, "agent:other", &[]), s, f, &j),
-        "unlisted"
-    );
-    assert!(
-        !flow_approval::row_live(
-            &row(s, f, "agent:rev", &[]),
-            s,
-            "verb=reads;surface=;labels=",
-            &j
-        ),
-        "stale"
-    );
-    let mut digest_only = row(s, f, "agent:rev", &[]);
+    flow_approval::row_live(entry, LIVE_SUBJECT, fingerprint, &j)
+}
+
+/// [`live_at`] at [`LIVE_FINGERPRINT`] for a row approved by `by` with `authors`.
+fn live(by: &str, authors: &[&str]) -> bool {
+    live_at(
+        &row(LIVE_SUBJECT, LIVE_FINGERPRINT, by, authors),
+        LIVE_FINGERPRINT,
+    )
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn a_listed_reviewer_row_is_live() {
+    assert!(live("agent:rev", &[]));
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn a_listed_attester_row_is_live() {
+    assert!(live("human:me@x", &[]));
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn a_reviewer_who_authored_the_subject_is_not_live() {
+    assert!(!live("agent:rev", &["rev"]), "author");
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn an_attester_who_authored_the_subject_is_not_live() {
+    assert!(!live("human:me@x", &["me@x"]), "author");
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn an_unlisted_reviewer_row_is_not_live() {
+    assert!(!live("agent:other", &[]), "unlisted");
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn a_row_for_another_fingerprint_is_stale() {
+    let entry = row(LIVE_SUBJECT, LIVE_FINGERPRINT, "agent:rev", &[]);
+    assert!(!live_at(&entry, "verb=reads;surface=;labels="), "stale");
+}
+
+// frob:tests crates/grimble-bind/src/flow_approval.rs::row_live
+#[test]
+fn a_row_without_a_stored_verdict_is_not_live() {
+    let mut digest_only = row(LIVE_SUBJECT, LIVE_FINGERPRINT, "agent:rev", &[]);
     digest_only.verdict = None;
     assert!(
-        !flow_approval::row_live(&digest_only, s, f, &j),
+        !live_at(&digest_only, LIVE_FINGERPRINT),
         "no stored verdict"
     );
 }
@@ -397,24 +418,43 @@ fn grant_pending(body: &str, trust: &str, agent: bool) -> Vec<grimble_bind::gran
     pending(&model, &walk, &ledger)
 }
 
+/// An accept of `process.spawn`, a grant-high atom on any node.
+const ACCEPT_SPAWN: &str = "accept CAP001 for process.spawn at \"src/lib.rs\" owner=lognd ticket=\"01MA5VEXCR9BQPCNGZMXKKZE1B\" because=\"fixed argv\";";
+
+/// An accept of `fs.read`, grant-high only on a trusted node.
+const ACCEPT_READ: &str = "accept CAP001 for fs.read at \"src/lib.rs\" owner=lognd ticket=\"01MA5VEXCR9BQPCNGZMXKKZE1B\" because=\"reads\";";
+
 // frob:tests crates/grimble-bind/src/grant_ack.rs::pending
 #[test]
 fn an_accept_of_a_grant_high_atom_is_dual_and_one_reviewer_does_not_meet_it() {
-    let spawn = "accept CAP001 for process.spawn at \"src/lib.rs\" owner=lognd ticket=\"01MA5VEXCR9BQPCNGZMXKKZE1B\" because=\"fixed argv\";";
-    let p = grant_pending(spawn, "authenticated", true);
+    let p = grant_pending(ACCEPT_SPAWN, "authenticated", true);
     assert_eq!(p.len(), 1, "{p:?}");
     assert!(p[0].high(), "{p:?}");
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
+fn a_person_meets_dual_for_a_grant_high_accept() {
     assert!(
-        grant_pending(spawn, "authenticated", false).is_empty(),
+        grant_pending(ACCEPT_SPAWN, "authenticated", false).is_empty(),
         "a person meets dual"
     );
-    let read = "accept CAP001 for fs.read at \"src/lib.rs\" owner=lognd ticket=\"01MA5VEXCR9BQPCNGZMXKKZE1B\" because=\"reads\";";
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
+fn one_reviewer_meets_a_plain_accept_on_an_authenticated_node() {
     assert!(
-        grant_pending(read, "authenticated", true).is_empty(),
+        grant_pending(ACCEPT_READ, "authenticated", true).is_empty(),
         "review"
     );
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
+fn any_accept_on_a_trusted_node_is_dual() {
     assert_eq!(
-        grant_pending(read, "trusted", true).len(),
+        grant_pending(ACCEPT_READ, "trusted", true).len(),
         1,
         "any atom on a trusted node"
     );

@@ -854,6 +854,12 @@ mod tests {
             "E-NO-CONFIG, frob init, frob tutorial first\nwhy: no frob.toml\n"
         );
         assert_eq!(exec.exit, 3);
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/render.rs::agent_failure
+    #[test]
+    fn an_agent_failure_without_a_command_points_at_next() {
         let bare = agent_failure(
             "grimble",
             &CliError::Negative("1 error".to_owned()),
@@ -865,6 +871,12 @@ mod tests {
             "{}",
             bare.stderr
         );
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/render.rs::agent_failure
+    #[test]
+    fn an_agent_failure_a_person_must_act_on_says_so() {
         let human = Refusal::new("E-TRUST", RefusalClass::GuardNeedsAction, "m")
             .with_remedy("run it yourself")
             .requiring_human();

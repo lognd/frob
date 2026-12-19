@@ -522,19 +522,34 @@ mod tests {
         );
     }
 
+    /// A root `Cargo.lock` with one vetting marker present.
+    fn lockfile_with_marker(marker: &str) -> Facts {
+        let mut f = facts(&["Cargo.lock"]);
+        f.markers.insert(marker.to_owned());
+        f
+    }
+
     // frob:tests crates/gob-check/src/adoption.rs::adopt003
     #[test]
-    fn a_lockfile_without_vetting_is_a_gap_until_a_marker_exists() {
-        let mut f = facts(&["Cargo.lock"]);
-        assert_eq!(ids(&f), ["ADOPT003"]);
-        f.markers.insert("grimble-vet.toml".to_owned());
-        assert!(ids(&f).is_empty());
-        let mut ran = facts(&["Cargo.lock"]);
-        ran.markers.insert(".grimble/vet-ran".to_owned());
-        assert!(
-            ids(&ran).is_empty(),
-            "the marker grimble vet leaves answers the gap"
-        );
+    fn a_lockfile_without_vetting_is_a_gap() {
+        assert_eq!(ids(&facts(&["Cargo.lock"])), ["ADOPT003"]);
+    }
+
+    // frob:tests crates/gob-check/src/adoption.rs::adopt003
+    #[test]
+    fn a_vet_config_answers_the_lockfile_gap() {
+        assert!(ids(&lockfile_with_marker("grimble-vet.toml")).is_empty());
+    }
+
+    // frob:tests crates/gob-check/src/adoption.rs::adopt003
+    #[test]
+    fn the_marker_grimble_vet_leaves_answers_the_lockfile_gap() {
+        assert!(ids(&lockfile_with_marker(".grimble/vet-ran")).is_empty());
+    }
+
+    // frob:tests crates/gob-check/src/adoption.rs::adopt003
+    #[test]
+    fn a_nested_lockfile_is_no_gap() {
         assert!(ids(&facts(&["crates/x/Cargo.lock"])).is_empty());
     }
 
@@ -590,11 +605,9 @@ mod tests {
         assert_eq!(detect_from(&f, &off), detect_from(&f, &off));
     }
 
-    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
-    // frob:tests crates/gob-check/src/adoption.rs::setup_gap
-    #[test]
-    fn setup_asks_for_one_missing_piece_at_a_time_in_order() {
-        let runs: Vec<Option<String>> = [
+    /// The `run` of the setup gap of each state, in the order setup asks for them.
+    fn setup_runs() -> Vec<Option<String>> {
+        [
             Setup::NoRepo,
             Setup::NoName,
             Setup::NoEmail,
@@ -604,7 +617,14 @@ mod tests {
         ]
         .iter()
         .map(|s| setup_gap(s).map(|g| g.run))
-        .collect();
+        .collect()
+    }
+
+    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+    // frob:tests crates/gob-check/src/adoption.rs::setup_gap
+    #[test]
+    fn setup_asks_for_one_missing_piece_at_a_time_in_order() {
+        let runs = setup_runs();
         assert_eq!(runs[0].as_deref(), Some("git init"));
         assert!(
             runs[1]
@@ -622,6 +642,12 @@ mod tests {
         );
         assert_eq!(runs[4].as_deref(), Some("frob init"));
         assert_eq!(runs[5], None);
+    }
+
+    // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
+    // frob:tests crates/gob-check/src/adoption.rs::setup_gap
+    #[test]
+    fn a_setup_gap_is_adopt000_and_points_at_the_first_tutorial() {
         let gap = setup_gap(&Setup::NoRepo).expect("gap");
         assert_eq!(
             (gap.rule.as_str(), gap.topic.render()),
