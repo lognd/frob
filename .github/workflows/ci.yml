@@ -326,7 +326,9 @@ jobs:
         run: bash .github/scripts/ensure-ledger-refs.sh
       - name: frob doctor (self-hosted, frob v2 built from this tree)
         run: cargo dev ci --step doctor
+      # Reads the live ledger, so a ledger change must not turn code CI red: reported, not required.
       - name: frob ticket doctor (ratchet against ticket-doctor-baseline.toml)
+        continue-on-error: true
         run: cargo dev ci --step ticket-doctor
       - name: frob check
         run: cargo dev ci --step check
