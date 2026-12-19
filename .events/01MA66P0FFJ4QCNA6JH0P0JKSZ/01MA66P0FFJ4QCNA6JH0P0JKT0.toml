@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI: nextest retries and flaky list (throughput a6)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["nextest ci profile has retries=1 and flaky tests are listed in the junit report and CI summary"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md a6"
+at = "2026-12-19T03:49:12Z"
+actor = "lognd"
+rev = 1
