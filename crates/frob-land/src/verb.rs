@@ -200,9 +200,25 @@ impl Command for Land {
         })
     }
 
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+    fn run(&self, ctx: &Context) -> Outcome<LandReport> {
+        let next = next_after_land(self.enqueue_only);
+        self.landed(ctx).map(|p| p.with_next(next))
+    }
+}
+
+/// The command after a land: the train's status when the ticket was only queued, else `frob next`.
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+pub(crate) fn next_after_land(enqueue_only: bool) -> gob_diagnostics::RemedyCommand {
+    let verb = if enqueue_only { "train status" } else { "next" };
+    gob_diagnostics::RemedyCommand::new("frob", verb)
+}
+
+impl Land {
     // frob:ticket 01MA0G54B06MTF25BDSBQRPKYH
     // frob:ticket 01MA0KCFXTTSDNAESG8MKM2DQR
-    fn run(&self, ctx: &Context) -> Outcome<LandReport> {
+    /// The land itself (one ticket, a batch, the train or a relaunch), before its next step is named.
+    fn landed(&self, ctx: &Context) -> Outcome<LandReport> {
         let mut opts = self.opts.clone();
         opts.dry_run = ctx.dry_run;
         let mut warnings = Vec::new();
@@ -725,6 +741,20 @@ mod tests {
         assert_eq!(view.stages[0].stage, "land.merge");
         assert_eq!(view.stages[1].stage, "land.check.tool.clippy");
         assert!(view.stages[1].slow);
+    }
+
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+    // frob:tests crates/frob-land/src/verb.rs::next_after_land
+    #[test]
+    fn a_land_points_at_next() {
+        assert_eq!(next_after_land(false).render(), "frob next");
+    }
+
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+    // frob:tests crates/frob-land/src/verb.rs::next_after_land
+    #[test]
+    fn a_queued_land_points_at_the_train_status() {
+        assert_eq!(next_after_land(true).render(), "frob train status");
     }
 
     /// The `--wait` seconds `land` parses from `argv`.
