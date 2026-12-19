@@ -6339,6 +6339,21 @@ reviewed = "9a656ebc0586399cc80f5e8bdc010a367ed7ba701c156cb9c0d29e2ac25932c7"
 verdict = "94fea5bc092172f3afa383621aae47780a631ff62a306c79bc6217d623c0dd8f"
 
 [[symbol]]
+identity = "docs/tutorial/frob/release.md"
+symref = "docs/tutorial/frob/release.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "85a4c8e4828556ac6ac187e5e4c1498413690737d08ec71b9dc43911f21c2dfd"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T11:01:26.1070565Z"
+reason = "independent review: milestone new, release status never failing, release cut dry-run and E-CUT-DIRTY and E-CUT-NO-MILESTONE refusals, override needing reason match help and source; no bypass taught (ticket 01MA5Z1600T0ZBZGRNV9S5901M)"
+reviewer = "agent:independent-reviewer"
+reviewed = "9f2bedb3c0a7eddb99e799d76e23e74ebd8bfd26a8a659b3be3ad1b443cab16d"
+verdict = "a45a4b735720d1068469d0760fb72394211d99843b8cc55adbfdebaaabd6bf51"
+
+[[symbol]]
 identity = "docs/tutorial/frob/tickets.md"
 symref = "docs/tutorial/frob/tickets.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
