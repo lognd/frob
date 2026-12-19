@@ -1,0 +1,12 @@
+kind = "create"
+title = "Discoverability DS11: MCP instructions and grimble serve over a standard stdio session"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A standard MCP client can list grimble tools and sees start-here instructions"]
+body = "Standalone: Discoverability slice from docs/design/shared/discoverability.md"
+at = "2026-12-19T01:35:28Z"
+actor = "lognd"
+rev = 1
