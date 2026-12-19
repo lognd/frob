@@ -1,0 +1,13 @@
+{
+  "packet": "e18a29081b7703393875a132d7d99d947cffd651747604548ca43add6452414b",
+  "restated": "The grimble tutorial menu now also lists the claims topic, after flows; the rest of the page is unchanged and the list matches the topic pages that exist.",
+  "decision": "approved",
+  "answers": [
+    {"question": "q1_addressed", "reply": "no", "cite": {"file": "docs/tutorial/grimble/menu.md", "line": 16, "text": "Pick a topic. Each one is short, offline, and every example in it is run by the real tool in the test suite."}},
+    {"question": "q2_cheaper_fix", "reply": "no", "cite": {"file": "docs/tutorial/grimble/menu.md", "line": 7, "text": "topic: claims"}},
+    {"question": "symbol.reason_describes_diff", "reply": "yes", "cite": {"file": "docs/tutorial/grimble/claims.md", "line": 2, "text": "id: claims"}},
+    {"question": "symbol.dependents_covered", "reply": "yes", "cite": {"file": "crates/grimble/embedded/docs/tutorial/grimble/menu.md", "line": 7, "text": "topic: claims"}}
+  ],
+  "probes": {},
+  "reasons": "Evidence read: git show a6dc236d1c (the only commit to menu.md after the 2026-12-18T20:22Z ack) adds one line 'topic: claims'. docs/tutorial/grimble/ holds exactly the ten pages the menu lists (first, capabilities, flows, claims, usecases, debt, loop, vmodel, connect, guarantees); claims.md exists with id claims, status built. C:/t/b131/debug/grimble.exe tutorial prints these ten topics in this order with guarantees planned, matching MANIFEST.toml. cmp shows the embedded mirror crates/grimble/embedded/docs/tutorial/grimble/menu.md is byte-identical. Body text unchanged (111 bytes, MANIFEST tokens 28 = ceil(111/4)). Page text is current; no fix needed."
+}
