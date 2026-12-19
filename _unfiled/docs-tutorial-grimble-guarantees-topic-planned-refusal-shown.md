@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T18:20:08Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:38:13Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble tutorial guarantees is a planned page with checked refusals, listed in the menu, embedded, manifest and docs counts updated, tutorial tests pass"
-bound = false
+bound = true
 +++
 
 Standalone: grimble tutorial plan topic 9 (guarantees) is the next unwritten page after connect
