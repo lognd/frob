@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T11:16:19Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:34:16Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble tutorial flows and usecases exist, every fence runs under the real tool, broken twins fire SYS015 and PLAN005"
-bound = false
+bound = true
 +++
 
 Standalone: tutorial slice T5 per docs/design/shared/tutorial.md
