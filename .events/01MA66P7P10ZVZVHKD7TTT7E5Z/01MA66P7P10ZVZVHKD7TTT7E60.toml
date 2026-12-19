@@ -1,0 +1,12 @@
+kind = "create"
+title = "Train as the only landing path with pipelined CI (throughput c4)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+labels = ["standalone"]
+acceptance = ["the train is the only landing path, uses the fast gate as its union check, lands the next batch without waiting for CI and bisects when CI goes red"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md c4"
+at = "2026-12-19T03:49:19Z"
+actor = "lognd"
+rev = 1
