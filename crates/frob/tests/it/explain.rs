@@ -98,3 +98,20 @@ fn explain_of_a_mistyped_verb_offers_it_as_the_next_command() {
     let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
     assert_eq!(doc["error"]["next_command"]["args"][0], "land", "{doc}");
 }
+
+// frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
+// frob:tests crates/frob/src/explain_cmd.rs::Explain
+#[test]
+fn explain_of_the_land_loop_codes_names_test_and_work() {
+    let cwd = std::env::temp_dir();
+    for (code_id, next) in [
+        ("E-EVIDENCE-MISSING", "Next: frob test --base <ref>"),
+        ("E-LAND-NOT-LEASED", "Next: frob work <ticket>"),
+    ] {
+        let (code, json, _) = run_for_test(&frob_cli::cli(), &["explain", code_id, "--json"], &cwd);
+        assert_eq!(code, 0, "{code_id}: {json}");
+        let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
+        let page = doc["data"]["page"].as_str().expect("page");
+        assert!(page.contains(next), "{code_id}: {page}");
+    }
+}
