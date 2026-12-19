@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T19:46:14Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T01:08:04Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A verified_by in a system or scenario on_fault body that cites a non-test unit fires VMOD014; clean fixture silent; rule docs and slice-7 status note updated"
-bound = false
+bound = true
 +++
 
 Standalone: Vmodel slice 7b: evidence in an on_fault body is never bound, so a handler cited there passes silently
