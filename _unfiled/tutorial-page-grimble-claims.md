@@ -2,12 +2,13 @@
 id = "01MA5FNSE8SN7NT493NAN6CJNX"
 title = "Tutorial page: grimble claims"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T21:07:08Z"
-updated = "2026-12-19T00:38:50Z"
+updated = "2026-12-19T00:39:07Z"
 labels = ["standalone"]
 
 [[acceptance]]
