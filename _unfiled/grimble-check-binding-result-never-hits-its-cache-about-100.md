@@ -7,12 +7,12 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-18T14:44:33Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-19T00:51:02Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "An unchanged rerun of grimble check --json on this repo reuses the binding result and takes about 10 s; the log shows a binding cache hit; the shared grimble cache dir is bounded or pruned; a test covers the hit"
-bound = false
+bound = true
 +++
 
 Standalone: lithos friction digest 2026-12-18: same cache key digest computed and stored each run but never served
