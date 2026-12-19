@@ -234,7 +234,7 @@ mod tests {
     // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
     // frob:tests crates/gob-review/src/policy.rs::approval_in
     #[test]
-    fn the_approval_table_gives_models_of_record_and_a_broken_one_stays_strict() {
+    fn the_approval_table_gives_models_of_record_and_floors() {
         let text = "[approval]\ndistinct = \"model\"\nassurance = { dual = \"process\" }\n[[approval.principal]]\nid = \"rev-a\"\nclass = \"reviewer\"\nmodel = \"m1\"\n";
         let p = approval_in(text);
         assert_eq!(gob_lock::model_of(&p, "rev-a").as_deref(), Some("m1"));
@@ -242,6 +242,12 @@ mod tests {
             p.floor_for(gob_lock::PrincipalClass::Reviewer, gob_lock::Tier::Dual),
             gob_lock::Assurance::Process
         );
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-review/src/policy.rs::approval_in
+    #[test]
+    fn a_broken_approval_table_stays_strict_and_an_empty_one_is_the_default() {
         let broken = approval_in("[approval]\nassurance = { dual = \"loose\" }\n");
         assert_eq!(
             broken.floor_for(gob_lock::PrincipalClass::Reviewer, gob_lock::Tier::Dual),
