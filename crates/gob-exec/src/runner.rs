@@ -180,6 +180,7 @@ impl Runner {
             &spec,
             &EnvPolicy::scrubbed(PACK_ENV.iter().copied()),
             Some(pack),
+            None,
         )
     }
 
@@ -190,18 +191,37 @@ impl Runner {
     /// # Errors
     /// The errors of [`Runner::run`].
     pub fn run_with_env(&self, spec: &Spec, env: &EnvPolicy) -> Result<Output, ExecError> {
-        self.run_checked(spec, env, None)
+        self.run_checked(spec, env, None, None)
+    }
+
+    /// Like [`Runner::run_with_env`], with `input` written to the child's stdin on a helper thread
+    /// and the pipe then closed, for a program whose protocol reads its request from stdin (a
+    /// review runner reads its packet there). A child that exits without reading it all is not an
+    /// error: the write fails with a broken pipe, which is logged.
+    ///
+    /// # Errors
+    /// The errors of [`Runner::run`].
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    pub fn run_with_input(
+        &self,
+        spec: &Spec,
+        env: &EnvPolicy,
+        input: &[u8],
+    ) -> Result<Output, ExecError> {
+        self.run_checked(spec, env, None, Some(input))
     }
 
     /// [`Runner::run_with_env`], re-hashing `pack` after the pool slot is held so the digest
     /// check is the last step before the spawn (a binary swapped while this call waited for a
     /// slot is caught). What remains is the few instructions between hashing the file and the OS
     /// opening it: closing that needs an exec-by-descriptor primitive, which needs `unsafe`.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn run_checked(
         &self,
         spec: &Spec,
         env: &EnvPolicy,
         pack: Option<&ProcessPack>,
+        input: Option<&[u8]>,
     ) -> Result<Output, ExecError> {
         let label = spec.program.label();
         let span = tracing::info_span!("exec.spawn", program = %label);
@@ -218,6 +238,9 @@ impl Runner {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
         }
+        if input.is_some() {
+            cmd.stdin(Stdio::piped());
+        }
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -226,6 +249,7 @@ impl Runner {
         let started = Instant::now();
         let mut child = cmd.spawn().map_err(ExecError::Spawn)?;
         record(&self.spawned);
+        feed(child.stdin.take(), input);
         debug!(exe = ?exe, args = ?spec.args, pid = child.id(), "spawned");
         // frob:ticket 01MA5508ATAGFPBCYW8558FC21
         let _running = crate::running::RunningGuard::new(&label, &spec.args, child.id());
@@ -561,6 +585,24 @@ fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command 
         cmd.current_dir(cwd);
     }
     cmd
+}
+
+/// Write `input` into the child's stdin on a detached helper thread, then close it.
+///
+/// The thread is not joined: a child (or a grandchild holding the pipe) that never reads would
+/// block the write, and the runner's own timeout is what bounds the child.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn feed(stdin: Option<std::process::ChildStdin>, input: Option<&[u8]>) {
+    let (Some(mut stdin), Some(input)) = (stdin, input) else {
+        return;
+    };
+    let bytes = input.to_vec();
+    drop(thread::spawn(move || {
+        use std::io::Write as _;
+        if let Err(e) = stdin.write_all(&bytes) {
+            debug!(error = %e, "child closed stdin before reading all its input");
+        }
+    }));
 }
 
 /// A pipe reader thread plus the bytes it has read so far.

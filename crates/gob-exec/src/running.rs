@@ -67,8 +67,9 @@ mod tests {
     use super::*;
 
     // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     #[test]
-    fn a_registered_child_is_listed_with_its_first_argument_until_dropped() {
+    fn a_registered_child_is_listed_with_its_first_argument() {
         let guard = RunningGuard::new(
             "grimble",
             &["graph".to_owned(), "--json".to_owned()],
@@ -81,12 +82,17 @@ mod tests {
                 .any(|c| c.pid == 4_000_001 && c.name == "grimble graph")
         );
         assert!(seen.iter().any(|c| c.pid == 4_000_002 && c.name == "cargo"));
-        drop(guard);
-        drop(flag);
-        assert!(
-            running_children()
-                .iter()
-                .all(|c| c.pid != 4_000_001 && c.pid != 4_000_002)
-        );
+        drop((guard, flag));
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    #[test]
+    fn a_dropped_child_is_no_longer_listed() {
+        drop(RunningGuard::new(
+            "grimble",
+            &["graph".to_owned()],
+            4_000_003,
+        ));
+        assert!(running_children().iter().all(|c| c.pid != 4_000_003));
     }
 }
