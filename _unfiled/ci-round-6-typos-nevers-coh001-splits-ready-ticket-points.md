@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T06:11:03Z"
-updated = "2026-12-18T06:27:16Z"
+updated = "2026-12-19T01:00:49Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "typos clean, COH001 clean, ready tickets sized"
-bound = false
+bound = true
 +++
 
 Standalone: CI repair round
