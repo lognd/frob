@@ -2,12 +2,13 @@
 id = "01MA4ZA5B2SZYK37WPC6CVJ7BC"
 title = "Tutorial: connect page (T7)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-18T16:21:09Z"
-updated = "2026-12-19T00:37:55Z"
+updated = "2026-12-19T00:38:12Z"
 labels = ["standalone"]
 
 [[acceptance]]
