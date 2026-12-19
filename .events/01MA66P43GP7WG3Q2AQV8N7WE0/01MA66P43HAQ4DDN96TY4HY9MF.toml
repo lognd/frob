@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI: shard Windows nextest from one archive (throughput b4)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Windows nextest runs as 3 partitions from one archive; ci_parity updated; wall time of the Windows leg measured before and after"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md b4"
+at = "2026-12-19T03:49:16Z"
+actor = "lognd"
+rev = 1
