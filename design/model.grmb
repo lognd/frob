@@ -123,6 +123,7 @@ node repo_support : trusted {
   owns "changelog.d/**";
   owns "design/**";
   owns "docs/**";
+  owns "frob.reviews/**";
   owns "fuzz/**";
   owns "notes/**";
   owns "packaging/**";
