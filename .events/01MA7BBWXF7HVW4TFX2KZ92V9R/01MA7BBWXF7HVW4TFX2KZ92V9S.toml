@@ -1,0 +1,12 @@
+kind = "create"
+title = "L14 signature facts: FLOW010 mediator leak and FLOW011 reasons"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["FLOW010 flow-mediator-leak and FLOW011 reasons returns-data and contract-wrong-side fire and stay clean from signature facts for Rust and Python; an unresolved type is Unresolved, never clean"]
+body = "Standalone: language slice L14"
+at = "2026-12-19T14:30:18Z"
+actor = "lognd"
+rev = 1
