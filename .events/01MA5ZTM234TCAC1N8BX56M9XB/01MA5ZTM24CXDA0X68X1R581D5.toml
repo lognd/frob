@@ -1,0 +1,12 @@
+kind = "create"
+title = "E-LEDGER-REF-MISSING remedy: fresh clone needs a local ticket branch"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["Remedy tells a newcomer cloning a repo whose ticket branch already exists on origin to git checkout it once and switch back, worded as only-if-it-exists"]
+body = "Standalone: Owner request: E-LEDGER-REF-MISSING hint must cover a fresh clone of an existing repository"
+at = "2026-12-19T01:49:23Z"
+actor = "lognd"
+rev = 1
