@@ -110,7 +110,7 @@ pub fn write_journal<S: ShardStore>(
 ///
 /// # Errors
 /// `MapError` when the journal cannot be read or committed; `send` is then not called.
-pub fn journaled_write<S: ShardStore, R>(
+pub(crate) fn journaled_write<S: ShardStore, R>(
     store: &mut S,
     ulid: &str,
     entry: JournalEntry,
@@ -143,7 +143,7 @@ impl Journal {
 
     /// Re-reads every unconfirmed entry via `read_back` (current value digest of the field)
     /// and confirms or marks each lost; a failed read leaves the entry unconfirmed.
-    pub fn recover(
+    pub(crate) fn recover(
         &mut self,
         mut read_back: impl FnMut(&IssueRef, &str) -> Result<String, AdapterError>,
     ) -> RecoveryReport {

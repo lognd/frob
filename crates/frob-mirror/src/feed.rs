@@ -175,7 +175,7 @@ pub fn needs_history(issue: &FeedIssue, shard: Option<&Shard>) -> bool {
 }
 
 /// The feed issues that need a history read, in feed order; `shard_of` looks up the stored shard.
-pub fn select_for_history<'a>(
+pub(crate) fn select_for_history<'a>(
     feed: &'a FeedRead,
     shard_of: &dyn Fn(&IssueRef) -> Option<Shard>,
 ) -> Vec<&'a FeedIssue> {

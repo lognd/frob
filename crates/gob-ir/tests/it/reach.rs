@@ -9,12 +9,12 @@ use gob_ir::{
 use gob_text::FileInterner;
 
 // frob:tests crates/gob-ir/src/answer.rs::Answer.exact
-// frob:tests crates/gob-ir/src/answer.rs::Answer.map
+// frob:tests crates/gob-ir/src/answer.rs::Answer.map_value
 #[test]
 fn answer_exact_and_map() {
     assert_eq!(Answer::Exact(2_u32).exact(), Some(2));
     assert_eq!(Answer::<u32>::Unknown.exact(), None);
-    assert_eq!(Answer::Exact(2_u32).map(|x| x + 1), Answer::Exact(3));
+    assert_eq!(Answer::Exact(2_u32).map_value(|x| x + 1), Answer::Exact(3));
 }
 
 // frob:tests crates/gob-ir/src/answer.rs::Truth.and

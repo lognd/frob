@@ -281,7 +281,7 @@ type MarkCheck<'a> = dyn Fn(Option<&str>, Option<&str>, Option<&str>) -> Result<
 /// reviewer's mark whose stored verdict rejects or escalates is a vote against.
 // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 #[must_use]
-pub fn row_votes(
+pub(crate) fn row_votes(
     row: &LockEntry,
     reviewer_agents: &[String],
     approval: &gob_lock::Policy,

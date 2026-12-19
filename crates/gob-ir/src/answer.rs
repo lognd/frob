@@ -59,7 +59,7 @@ impl<T> Answer<T> {
     }
 
     /// Apply `f` to every carried value, preserving the lattice shape.
-    pub fn map<U>(self, mut f: impl FnMut(T) -> U) -> Answer<U> {
+    pub fn map_value<U>(self, mut f: impl FnMut(T) -> U) -> Answer<U> {
         match self {
             Self::Exact(v) => Answer::Exact(f(v)),
             Self::Bounds { lo, hi } => Answer::Bounds {

@@ -90,7 +90,10 @@ pub fn stale_head_warnings(
 /// The provider is deliberately not part of the rule: any measured, non-failing record from an allowed
 /// provider (`command` included) can satisfy a criterion. Which provider a criterion needs is a review
 /// decision, not a guard one, because `[evidence] allowed_tools` already bounds what `command` may run.
-pub fn count_deciding(records: &[EvidenceRecord], ok: impl Fn(&EvidenceRecord) -> bool) -> usize {
+pub(crate) fn count_deciding(
+    records: &[EvidenceRecord],
+    ok: impl Fn(&EvidenceRecord) -> bool,
+) -> usize {
     let mut newest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
     let mut unscoped = 0;
     for r in records {

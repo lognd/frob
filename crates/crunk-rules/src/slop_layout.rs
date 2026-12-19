@@ -48,7 +48,7 @@ pub struct Tell {
 
 // frob:ticket 01M97W4HAGPCPQ62HX49WJ249H
 /// Run layout tell `tell` over every scene file of `host`, reporting a scene that does not solve and anchoring each tell on rule `R`.
-pub fn fire_scene_tells<P: ?Sized + CrunkHost, R: RuleDecl>(
+pub(crate) fn fire_scene_tells<P: ?Sized + CrunkHost, R: RuleDecl>(
     host: &P,
     out: &mut Out<'_, R>,
     tell: fn(&SceneView<'_>) -> Vec<Tell>,

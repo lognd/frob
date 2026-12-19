@@ -153,7 +153,7 @@ pub fn reviewer_name(policy: &Policy, opts: &AckOptions) -> Option<String> {
 ///
 /// The `E-REVIEW-*` refusals of [`gob_review::review_packets`] and `E-REVIEW-STALE`.
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
-pub fn run_reviews(
+pub(crate) fn run_reviews(
     root: &Path,
     policy: &Policy,
     opts: &AckOptions,
