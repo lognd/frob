@@ -6255,6 +6255,21 @@ acked_at = "2026-12-17T18:18:30.10353Z"
 reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
 
 [[symbol]]
+identity = "docs/tutorial/frob/agents.md"
+symref = "docs/tutorial/frob/agents.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "3091a89fbae252e1899b9ce968c47b9086e3ff3b06efeb0a6b13d65bf7cc53e4"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-19T10:58:19.7834173Z"
+reason = "independent review: init --agent, next --for agent bare lines, agent install --check, agent brief, lease widen and SCOPE001 checked against source and binary; hook fail-open wording corrected; no bypass advised (ticket 01MA5Z1600T0ZBZGRNV9S5901M)"
+reviewer = "agent:independent-reviewer"
+reviewed = "5d06e288fef08529df47af1afd56457cce81073c0bfb6825c982f56a94ac75df"
+verdict = "d183df8d6be36198f474b32e4bafb226a86b5326124f7b03eefdb5c41f4a17da"
+
+[[symbol]]
 identity = "docs/tutorial/frob/ci.md"
 symref = "docs/tutorial/frob/ci.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
