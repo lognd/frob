@@ -14,7 +14,7 @@
 | `config` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the packs and rules in effect for a file and the `grimble.toml` line that activated each pack. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report adapter fidelity per language, how each model file parses and the state of grimble.toml. |
 | `exceptions list` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts. |
-| `explain` | yes | no | 0 ok, 2 usage, 4 internal | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
+| `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
 | `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite every `.grmb` file in alpha-normal form; `--check` only reports and exits 1 on a difference. |
 | `graph` | yes | no | 0 ok, 2 usage, 4 internal | Export the model graph with design status and obligations. |
 | `init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Write grimble.toml knobs, ignore `.grimble/` and seed `design/model.grmb`; safe to repeat. |

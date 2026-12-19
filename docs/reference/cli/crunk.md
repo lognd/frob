@@ -15,7 +15,7 @@
 | `diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the tokens added, removed or changed in another spec. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report the crunk version, the repository root and the state of crunk.toml. |
 | `edit` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Apply an id-addressed JSON Patch to a screen, component or content file. |
-| `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list) or, when the argument is not a rule id, a token (value, group, where defined, every use site and utilities). |
+| `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list), an error code or verb (when, next step, topic, example) or, when the argument is none of these, a token (value, group, where defined, every use site and utilities). |
 | `export csharp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the C# constants export, or write it to `--out`. |
 | `export css` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the CSS custom-property export, or write it to `--out`. |
 | `export dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the stored DTCG document, or write it to `--out`. |

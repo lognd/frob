@@ -40,7 +40,7 @@
 | `dismiss` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history. |
 | `doc remap` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rewrite markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `doctor` | yes | no | 0 ok, 3 refused | Report toolchain, git, cache, config and ledger health; never fails on findings. |
-| `explain` | yes | no | 0 ok, 2 usage, 4 internal | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
+| `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
 | `find` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
 | `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite `frob.toml` and `frob-baseline.toml` in canonical whitespace. |
 | `graph affects` | yes | no | 0 ok, 2 usage, 4 internal | List the transitive dependents of a symbol, grouped by file. |

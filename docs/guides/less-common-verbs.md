@@ -67,7 +67,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 |---|---|
 | `grimble vet` | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata. `vet refresh` updates the advisory snapshot. |
 | `grimble shrink [--apply]` | The model grants more than the code uses: propose (and with `--apply` perform) removing unobserved grants and `owns` for unowned directories. |
-| `grimble explain RULE` | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
+| `grimble explain ID` | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
 | `grimble exceptions list` | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts, to see which waivers are still in use. |
 | `grimble scenario trace` | Show a scenario's derived path from goals to steps with its verification status. |
 | `grimble why TARGET` | A finding or a pass is a surprise: explains why the call site `file:line` or the symbol `file::symbol` is allowed or denied. |
