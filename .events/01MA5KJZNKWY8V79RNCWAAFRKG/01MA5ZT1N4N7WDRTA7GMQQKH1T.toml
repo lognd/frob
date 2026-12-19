@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-19T01:48:57Z"
+digest = "5341c2fee4ab8af161d70c42830e64154c72d6acb4fe839b299dae6bc4ee5352"
+exit_code = 1
+head = "4c9c62aae2810a3fdd4b3672decd3ba73ede3c9a"
+inline = """
+   Compiling unicode-ident v1.0.26
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling memchr v2.8.3
+   Compiling quote v1.0.47
+   Compiling syn v3.0.6
+   Compiling windows-link v0.2.1
+   Compiling regex-syntax v0.8.11
+error: The pipe is being closed. (os error 232)
+warning: build failed, waiting for other jobs to finish...
+"""
+passed = false
+provider = "nextest"
+ref = "-p frob-ack -p frob-evidence -p gob-lock -p gob-review -p grimble -p grimble-bind"
+size = 348
+status = "measured"
+at = "2026-12-19T01:48:57Z"
+actor = "lognd"
+rev = 1
