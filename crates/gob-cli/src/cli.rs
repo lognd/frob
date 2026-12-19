@@ -462,7 +462,7 @@ impl Cli {
 
     // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
     /// The registry example of the verb or verb group at `path`, with the product word, and its structure.
-    fn example_of(&self, path: &str) -> Option<Example> {
+    pub(crate) fn example_of(&self, path: &str) -> Option<Example> {
         let text = self.crumbs_of(path)?.example?;
         let command = example_command(&self.build(false), self.product, text);
         Some(Example {
@@ -606,7 +606,7 @@ impl Cli {
     /// view adds the `start here` and `learn` lines instead of the full verb list.
     ///
     /// With `agent` set a text failure is the agent line ([`render::agent_failure`]).
-    fn parse_failure(&self, e: &clap::Error, argv: &[OsString], agent: bool) -> Execution {
+    pub(crate) fn parse_failure(&self, e: &clap::Error, argv: &[OsString], agent: bool) -> Execution {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
         }

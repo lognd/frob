@@ -11,3 +11,4 @@ mod root;
 mod serve;
 mod tutorial_schema;
 mod usage_missing_args;
+mod walk;

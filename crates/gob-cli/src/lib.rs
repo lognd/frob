@@ -33,6 +33,7 @@ mod tutorial_check;
 mod tutorial_known;
 mod tutorial_page;
 mod tutorial_run;
+mod walk;
 
 // The derive expands to `::gob_cli::...`, which must resolve in this crate too.
 extern crate self as gob_cli;
@@ -70,3 +71,4 @@ pub use tutorial_page::{
     normalize as normalize_topic, parse_page, product_digest, sha256_hex, tokens as topic_tokens,
 };
 pub use tutorial_run::run_commands as run_tutorial_commands;
+pub use walk::{FRONT_DOOR, GapKind, WALK_ALLOWLIST, WalkGap};

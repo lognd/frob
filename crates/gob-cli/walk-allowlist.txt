@@ -1,0 +1,6 @@
+# Breadcrumb walk allowlist (docs/design/shared/discoverability.md section 5, slice DS8).
+#
+# One known gap per line: `product | page | gap | reason`. `page` is a verb or verb-group path,
+# or `(bare)` for the product with no verb; `gap` is `dead-end`, `loop` or `usage`.
+# This list may only shrink: the walk test fails on a gap that is not listed here AND on a
+# line whose gap is gone, so fix the code and delete the line. Never add a line to hide a gap.
