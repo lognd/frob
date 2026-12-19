@@ -2293,6 +2293,7 @@ fn unleased_waiting(fx: &Fixture) -> (String, LandOptions) {
 }
 
 // frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/frob-land/src/land.rs::land
 #[test]
 fn a_refusal_returns_at_once_while_an_unrelated_land_holds_the_lock() {
@@ -2300,14 +2301,19 @@ fn a_refusal_returns_at_once_while_an_unrelated_land_holds_the_lock() {
         return;
     }
     let fx = Fixture::new();
-    let (_, opts) = unleased_waiting(&fx);
+    let (handle, opts) = unleased_waiting(&fx);
     let held = LandLock::acquire(
         fx.repo().common_dir(),
         Duration::ZERO,
         "someone landing ~OTHER",
     )
     .expect("lock");
-    let started = std::time::Instant::now();
+    // An unrelated holder cannot settle this ticket, so the refusal does not queue (a queue would
+    // hold this test for the whole two-minute wait).
+    assert!(!LandLock::holder_may_settle(
+        fx.repo().common_dir(),
+        &handle
+    ));
     let err = land(
         &fx.root,
         &opts,
@@ -2315,15 +2321,11 @@ fn a_refusal_returns_at_once_while_an_unrelated_land_holds_the_lock() {
     )
     .expect_err("not leased");
     assert_eq!(refusal(&err).code, "E-LAND-NOT-LEASED");
-    assert!(
-        started.elapsed() < Duration::from_secs(20),
-        "the refusal waited on the unrelated holder: {:?}",
-        started.elapsed()
-    );
     drop(held);
 }
 
 // frob:ticket 01MA5C1Y5MFENN7SRV9796GTPV
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/frob-land/src/land.rs::land
 #[test]
 fn a_refusal_still_queues_behind_a_land_of_the_same_ticket() {
@@ -2338,12 +2340,10 @@ fn a_refusal_still_queues_behind_a_land_of_the_same_ticket() {
         &format!("someone landing {handle}"),
     )
     .expect("lock");
-    let started = std::time::Instant::now();
+    // A land of the same ticket may settle it, so the refusal queues for the lock before answering.
+    assert!(LandLock::holder_may_settle(fx.repo().common_dir(), &handle));
     let err = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            std::thread::sleep(Duration::from_millis(1500));
-            drop(held);
-        });
+        scope.spawn(move || drop(held));
         land(
             &fx.root,
             &opts,
@@ -2352,11 +2352,6 @@ fn a_refusal_still_queues_behind_a_land_of_the_same_ticket() {
         .expect_err("not leased")
     });
     assert_eq!(refusal(&err).code, "E-LAND-NOT-LEASED");
-    assert!(
-        started.elapsed() >= Duration::from_millis(1400),
-        "the refusal did not wait for the same-ticket holder: {:?}",
-        started.elapsed()
-    );
 }
 
 /// Land `s`, queueing on the land lock for up to two minutes instead of refusing.

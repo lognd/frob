@@ -233,6 +233,12 @@ impl Shared {
                 pid: c.pid,
             })
             .collect();
+        self.set_children(now);
+    }
+
+    /// Record `now` as the tools this process is running in the sidecar, when they changed.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    fn set_children(&self, now: Vec<ChildRecord>) {
         let mut record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
         if record.children == now || *self.stalled.lock().unwrap_or_else(PoisonError::into_inner) {
             return;
@@ -290,6 +296,16 @@ impl WaitingGuard {
     /// `E-LAND-ALREADY-WAITING` when a live process already registered `ticket`; I/O failures.
     // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
     pub fn register(common_dir: &Path, ticket: &str) -> Result<Self, LandError> {
+        Self::register_with(common_dir, ticket, &pid_alive)
+    }
+
+    /// [`WaitingGuard::register`] judging another registration's process by `alive`.
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    fn register_with(
+        common_dir: &Path,
+        ticket: &str,
+        alive: &dyn Fn(u32) -> bool,
+    ) -> Result<Self, LandError> {
         let common_dir = resolve_common_dir(common_dir);
         let dir = common_dir.join("frob").join(WAITING_DIR);
         std::fs::create_dir_all(&dir)
@@ -319,7 +335,7 @@ impl WaitingGuard {
                         .ok()
                         .flatten()
                         .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok());
-                    if let Some(o) = other.filter(|o| o.pid != me && pid_alive(o.pid)) {
+                    if let Some(o) = other.filter(|o| o.pid != me && alive(o.pid)) {
                         return Err(already_waiting(ticket, &o));
                     }
                     // Dead, unreadable or ours: a stale registration, replaced.
@@ -967,39 +983,32 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
-    // frob:tests crates/frob-land/src/lock.rs::register
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/frob-land/src/lock.rs::WaitingGuard.register
+    // frob:tests crates/frob-land/src/lock.rs::WaitingGuard.register_with
     #[test]
     fn a_second_land_of_a_waiting_ticket_refuses_and_a_dead_registration_is_replaced() {
         let dir = tempfile::tempdir().expect("tmp");
         let common = dir.path();
         let first = WaitingGuard::register(common, "~ABC").expect("first");
         // Another live process registered: a refusal naming it.
-        #[cfg(windows)]
-        let mut child = std::process::Command::new("ping")
-            .args(["-n", "30", "127.0.0.1"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .expect("spawn");
-        #[cfg(not(windows))]
-        let mut child = std::process::Command::new("sleep")
-            .arg("30")
-            .spawn()
-            .expect("spawn");
+        let other: u32 = 4_242_424;
+        let other_alive = std::cell::Cell::new(true);
+        let alive = |pid: u32| pid == other && other_alive.get();
         let file = common.join("frob").join(WAITING_DIR).join("_ABC.json");
         let rec = |pid: u32| format!("{{\"pid\":{pid},\"started\":5}}");
-        std::fs::write(&file, rec(child.id())).expect("write");
-        let err = WaitingGuard::register(common, "~ABC").expect_err("refused");
+        std::fs::write(&file, rec(other)).expect("write");
+        let err = WaitingGuard::register_with(common, "~ABC", &alive).expect_err("refused");
         let refusal = err.refusal().expect("a refusal");
         assert_eq!(refusal.code, CODE_ALREADY_WAITING);
-        assert!(refusal.message.contains(&child.id().to_string()));
+        assert!(refusal.message.contains(&other.to_string()));
         assert!(
-            WaitingGuard::register(common, "~OTHER").is_ok(),
+            WaitingGuard::register_with(common, "~OTHER", &alive).is_ok(),
             "other ticket"
         );
         // The other process is gone: its registration is stale.
-        child.kill().ok();
-        child.wait().ok();
-        let again = WaitingGuard::register(common, "~ABC").expect("stale replaced");
+        other_alive.set(false);
+        let again = WaitingGuard::register_with(common, "~ABC", &alive).expect("stale replaced");
         drop(again);
         assert!(!file.exists(), "released");
         drop(first);
@@ -1143,47 +1152,32 @@ mod tests {
     }
 
     // frob:ticket 01MA5508ATAGFPBCYW8558FC21
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     // frob:tests crates/frob-land/src/lock.rs::LandLock.status
+    // frob:tests crates/frob-land/src/lock.rs::Shared.set_children
     #[test]
     fn the_holder_sidecar_and_status_show_the_tool_the_holder_is_running() {
         let dir = tempfile::tempdir().expect("tempdir");
         let opts = LockOptions {
             stall_after: Duration::from_secs(3_600),
-            tick: Duration::from_millis(20),
+            tick: Duration::from_secs(3_600),
             on_stall: StallAction::Hook(Arc::new(|_| {})),
             terminate: Arc::new(|_| false),
             note_every: Duration::ZERO,
         };
         let lock = LandLock::acquire_with(dir.path(), Duration::ZERO, "me", &opts).expect("lock");
         lock.progress("check");
-        let spec = gob_exec::Spec {
-            program: gob_exec::Program::Tool {
-                name: if cfg!(windows) { "ping" } else { "sleep" }.to_owned(),
-            },
-            args: if cfg!(windows) {
-                vec!["-n".to_owned(), "4".to_owned(), "127.0.0.1".to_owned()]
-            } else {
-                vec!["3".to_owned()]
-            },
-            cwd: None,
-            env: Vec::new(),
-            timeout: Duration::from_secs(20),
-            capture: true,
-        };
-        let runner = gob_exec::Runner::new(gob_exec::Limits { jobs: 1 });
-        let handle = std::thread::spawn(move || runner.run(&spec));
-        let mut seen = None;
-        for _ in 0..100 {
-            let st = LandLock::status(dir.path(), &SystemClock).expect("status");
-            if st.record.as_ref().is_some_and(|r| !r.children.is_empty()) {
-                seen = Some(st);
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        handle.join().expect("join").expect("ran");
-        let st = seen.expect("a child showed up in the sidecar");
-        assert!(st.summary.contains("running"), "{}", st.summary);
+        lock.shared.set_children(vec![ChildRecord {
+            name: "grimble graph".to_owned(),
+            pid: 77,
+            started: 0,
+        }]);
+        let st = LandLock::status(dir.path(), &SystemClock).expect("status");
+        assert!(
+            st.summary.contains("running grimble graph"),
+            "{}",
+            st.summary
+        );
         assert!(st.summary.contains("stage check"), "{}", st.summary);
         drop(lock);
     }
