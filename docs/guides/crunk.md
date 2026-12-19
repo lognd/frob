@@ -32,6 +32,7 @@ the `crunk-check` crate with the rule set listed in [the rules index](../referen
 | `crunk guidelines` | yes | Prints `design/guidelines.md` when present, else the built-in default guidelines. Read-only, also served as `crunk_guidelines`. |
 | `crunk map` | yes | The style inventory bucketed by `[org] buckets` order, plus strays. |
 | `crunk tutorial [TOPIC]` | yes | A short offline walkthrough: the menu, or one topic with the commands to run. Works without `crunk.toml`; an unknown topic exits 2 and lists close matches. |
+| `crunk next [--all] [--ci] [--for agent\|human]` | yes | The adoption steps still open in this repository for crunk, by priority: the first three and a count of the rest (`--all` lists every one, `--ci` prints the CI workflow step). Read-only. |
 | `crunk explain NAME` | yes | Value, group, definition file, `var()` sites and utilities of one token; an unknown name exits 2 and lists close matches. |
 | `crunk gallery enumerate` | yes | Opt-in (`gallery` feature): lists the spec's `(screen, state, platform)` cells; `--screen`, `--state`, `--platform` narrow it. |
 | `crunk gallery render` | yes | Opt-in: renders the selected cells to PNGs under `--out` (default `gallery/renders`) and records path and SHA-256 in the manifest; a changed image clears that cell's verdict. |
