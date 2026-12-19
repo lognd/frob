@@ -2,12 +2,13 @@
 id = "01MA4QRA6W5B12BZAB36DQX337"
 title = "include scan ignores include! in string literals and comments"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T14:09:05Z"
-updated = "2026-12-19T00:56:04Z"
+updated = "2026-12-19T00:56:49Z"
 labels = ["standalone"]
 
 [[acceptance]]
