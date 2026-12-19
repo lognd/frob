@@ -2,12 +2,13 @@
 id = "01MA5HFWGF1JGT3BEAA2GEVWR2"
 title = "docs(tutorial): flows page points at the claims topic"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-18T21:38:51Z"
-updated = "2026-12-19T00:39:08Z"
+updated = "2026-12-19T00:39:26Z"
 labels = ["standalone"]
 
 [[acceptance]]
