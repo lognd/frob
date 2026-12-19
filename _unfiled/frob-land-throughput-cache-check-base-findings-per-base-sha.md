@@ -2,12 +2,13 @@
 id = "01MA4TXTQB0WATVR8FBNFACGZQ"
 title = "frob land throughput: cache check:base-findings per base sha, refuse duplicate waiting lands (E-LAND-ALREADY-WAITING), document frob train vs serial land"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-18T15:04:31Z"
-updated = "2026-12-19T00:46:52Z"
+updated = "2026-12-19T00:51:01Z"
 labels = ["standalone"]
 
 [[acceptance]]
