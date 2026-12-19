@@ -129,16 +129,27 @@ pub fn dual_standing(votes: &[Vote], policy: &Policy) -> DualStanding {
 }
 
 /// Why approving `votes` fall short of `dual`, for a message.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 fn under_tier_reason(votes: &[Vote], policy: &Policy) -> String {
+    below_floor(votes, policy).unwrap_or_else(|| one_opinion(votes))
+}
+
+/// The first approving vote under the `dual` assurance floor, as a message.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn below_floor(votes: &[Vote], policy: &Policy) -> Option<String> {
     let floor = policy.floor_for(PrincipalClass::Reviewer, Tier::Dual);
-    if let Some(v) = votes.iter().find(|v| v.approves && !counts(v, policy)) {
-        return format!(
-            "{} is `{}` assurance, under the `dual` floor `{}` of `[approval] assurance` at the base ref",
-            v.principal,
-            assurance_word(v.assurance),
-            assurance_word(floor)
-        );
-    }
+    let v = votes.iter().find(|v| v.approves && !counts(v, policy))?;
+    Some(format!(
+        "{} is `{}` assurance, under the `dual` floor `{}` of `[approval] assurance` at the base ref",
+        v.principal,
+        assurance_word(v.assurance),
+        assurance_word(floor)
+    ))
+}
+
+/// Why the approvals of `votes` count as one opinion under `[approval] distinct`, for a message.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn one_opinion(votes: &[Vote]) -> String {
     let names: Vec<String> = votes
         .iter()
         .map(|v| match &v.model {
@@ -177,17 +188,30 @@ pub const fn assurance_word(a: Assurance) -> &'static str {
 ///
 /// The refusal naming what the owner must change on the base branch.
 pub fn dual_reachable(policy: &Policy, listed: &[String]) -> Result<(), ReviewRefusal> {
+    floor_reachable(policy).and_then(|()| pair_reachable(policy, listed))
+}
+
+/// `E-REVIEW-DUAL-UNREACHABLE` when the `dual` floor of a reviewer is above `process`, the
+/// assurance of a local review row.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn floor_reachable(policy: &Policy) -> Result<(), ReviewRefusal> {
     let floor = policy.floor_for(PrincipalClass::Reviewer, Tier::Dual);
-    if floor > Assurance::Process {
-        return Err(ReviewRefusal::new(
-            "E-REVIEW-DUAL-UNREACHABLE",
-            format!(
-                "tier `dual` needs `{}` assurance from a reviewer (`[approval] assurance` at the base ref), and a local review row is `process`; no pair of reviewers can meet it, so the subject stays unresolved",
-                assurance_word(floor)
-            ),
-            "a human attester approves it, or the owner sets `[approval] assurance = { dual = \"process\" }` in frob.toml on the base branch (independent-approval.md open decision 3)",
-        ));
+    if floor <= Assurance::Process {
+        return Ok(());
     }
+    Err(ReviewRefusal::new(
+        "E-REVIEW-DUAL-UNREACHABLE",
+        format!(
+            "tier `dual` needs `{}` assurance from a reviewer (`[approval] assurance` at the base ref), and a local review row is `process`; no pair of reviewers can meet it, so the subject stays unresolved",
+            assurance_word(floor)
+        ),
+        "a human attester approves it, or the owner sets `[approval] assurance = { dual = \"process\" }` in frob.toml on the base branch (independent-approval.md open decision 3)",
+    ))
+}
+
+/// `E-REVIEW-DUAL-UNREACHABLE` unless two of the `listed` reviewers are distinct under `policy`.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn pair_reachable(policy: &Policy, listed: &[String]) -> Result<(), ReviewRefusal> {
     let votes: Vec<Vote> = listed
         .iter()
         .map(|n| Vote::reviewer(n, policy, true))
