@@ -1,0 +1,12 @@
+kind = "create"
+title = "Gen bootstrap placeholder for missing embedded pages (throughput b5)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["a missing embedded page at build time builds as a placeholder that gen --check reports, so the first gen run does not fail"]
+body = "Standalone: throughput plan docs/design/shared/throughput.md b5"
+at = "2026-12-19T03:49:17Z"
+actor = "lognd"
+rev = 1
