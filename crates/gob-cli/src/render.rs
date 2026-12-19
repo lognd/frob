@@ -319,6 +319,52 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
     }
 }
 
+// frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+/// The agent view of a text failure: one `code, next command, topic` line, then a one-line `why:`.
+///
+/// No paragraph and no human-only advice: the next command is the structured remedy, else the
+/// remedy text, else `<product> next` (the verb that never fails); a step only a person can take
+/// says so instead of naming a command. Findings detail is kept on its stream, since it is data.
+pub(crate) fn agent_failure(product: &str, err: &CliError) -> Execution {
+    let body = envelope_error(err);
+    let next = if body.requires_human {
+        "none: a person must act; stop and tell the user".to_owned()
+    } else if let Some(c) = &body.command {
+        c.render()
+    } else {
+        body.remedy
+            .clone()
+            .unwrap_or_else(|| format!("{product} next"))
+    };
+    let mut stderr = String::new();
+    writeln!(
+        stderr,
+        "{}, {}, {product} tutorial first",
+        escape_text(&body.code),
+        escape_text(&next)
+    )
+    .ok();
+    let why = body.message.lines().next().unwrap_or_default();
+    writeln!(stderr, "why: {}", escape_text(why)).ok();
+    let mut stdout = String::new();
+    if let CliError::Findings(f) = err {
+        let target = if f.detail_on_stdout {
+            &mut stdout
+        } else {
+            &mut stderr
+        };
+        target.push_str(&escape_text(&f.detail));
+        target.push('\n');
+    }
+    tracing::debug!(code = %body.code, "agent failure line");
+    Execution {
+        exit: err.exit_code().code(),
+        stdout,
+        stderr,
+        serve_cwd: None,
+    }
+}
+
 /// The envelope error body for any [`CliError`].
 pub(crate) fn envelope_error(err: &CliError) -> EnvelopeError {
     match err {
@@ -707,6 +753,40 @@ mod tests {
             &Style::plain(),
         );
         assert_no_raw_terminal_bytes(&exec.stderr);
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:tests crates/gob-cli/src/render.rs::agent_failure
+    #[test]
+    fn an_agent_failure_is_one_code_next_topic_line_and_a_why() {
+        let command = gob_diagnostics::RemedyCommand::new("frob", "init");
+        let refusal = Refusal::new(
+            "E-NO-CONFIG",
+            RefusalClass::GuardNeedsAction,
+            "no frob.toml\nlong paragraph",
+        )
+        .with_command(command);
+        let exec = agent_failure("frob", &CliError::Refusal(refusal));
+        assert_eq!(
+            exec.stderr,
+            "E-NO-CONFIG, frob init, frob tutorial first\nwhy: no frob.toml\n"
+        );
+        assert_eq!(exec.exit, 3);
+        let bare = agent_failure("grimble", &CliError::Negative("1 error".to_owned()));
+        assert!(
+            bare.stderr
+                .starts_with("E-NEGATIVE, grimble next, grimble tutorial first\n"),
+            "{}",
+            bare.stderr
+        );
+        let human = Refusal::new("E-TRUST", RefusalClass::GuardNeedsAction, "m")
+            .with_remedy("run it yourself")
+            .requiring_human();
+        let line = agent_failure("frob", &CliError::Refusal(human)).stderr;
+        assert!(
+            line.starts_with("E-TRUST, none: a person must act"),
+            "{line}"
+        );
     }
 
     // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3

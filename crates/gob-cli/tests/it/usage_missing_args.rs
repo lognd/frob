@@ -119,7 +119,9 @@ fn a_bare_product_points_at_next_and_the_tutorial() {
     assert_eq!(e["remedy"], "usagetest next", "{e}");
     assert_eq!(e["command"]["verb"][0], "next", "{e}");
     let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
-    let (exit, _, err) = run_for_test(&cli, &["--text"], &std::env::temp_dir());
+    let human = gob_cli::Env::process().without_agent_markers();
+    let (exit, _, err) =
+        gob_cli::run_for_test_with_env(&cli, &["--text"], &std::env::temp_dir(), human);
     assert_eq!(exit, 2);
     assert!(err.contains("start here: usagetest next\n"), "{err}");
     assert!(err.contains("learn: usagetest tutorial\n"), "{err}");
@@ -134,12 +136,33 @@ fn top_level_help_ends_with_the_front_door_lines_and_a_group_keeps_its_usage() {
     let (exit, out, _) = run_for_test(&cli, &["--help"], &std::env::temp_dir());
     assert_eq!(exit, 0);
     assert!(
-        out.trim_end()
-            .ends_with("start here: usagetest next\nlearn: usagetest tutorial"),
+        out.contains("start here: usagetest next\nlearn: usagetest tutorial\n"),
+        "{out}"
+    );
+    assert!(
+        out.trim_end().ends_with("`code, next command, topic` line"),
         "{out}"
     );
     let group = failure(&["grp"]);
     assert!(group["command"].is_null(), "{group}");
+}
+
+// frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+// frob:tests crates/gob-cli/src/cli.rs::Cli.fail
+#[test]
+fn in_agent_mode_a_text_error_is_the_code_next_topic_line() {
+    let cli = Cli::new("usagetest", "1.0.0").register::<PutCmd>();
+    for marker in ["GOB_AGENT", "AI_AGENT"] {
+        let env = gob_cli::Env::process().with(marker, "1");
+        let (exit, _, err) =
+            gob_cli::run_for_test_with_env(&cli, &["--text"], &std::env::temp_dir(), env);
+        assert_eq!(exit, 2);
+        assert!(
+            err.starts_with("E-USAGE, usagetest next, usagetest tutorial first\n"),
+            "{marker}: {err}"
+        );
+        assert!(!err.contains("start here"), "{err}");
+    }
 }
 
 // frob:tests crates/gob-cli/src/cli.rs::check_remedy

@@ -37,6 +37,13 @@ impl Env {
         self
     }
 
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    /// Hide every agent marker ([`crate::AGENT_MARKERS`]), so a run reads as a human's whatever harness started the process.
+    #[must_use]
+    pub fn without_agent_markers(self) -> Self {
+        crate::AGENT_MARKERS.iter().fold(self, Self::without)
+    }
+
     /// True when no name is overridden or hidden.
     pub fn is_process(&self) -> bool {
         self.overrides.is_empty()

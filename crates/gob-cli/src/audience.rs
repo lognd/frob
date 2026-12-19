@@ -2,10 +2,13 @@
 
 use gob_rules::Audience;
 
+// frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
 /// Environment variables an agent harness sets; any non-empty value marks an agent.
 ///
-/// `FROB_AGENT` is the explicit switch for harnesses that set none of the others.
-pub const AGENT_MARKERS: [&str; 8] = [
+/// `GOB_AGENT` is the explicit switch shared by frob, grimble and crunk (`FROB_AGENT` is its older
+/// frob-only name); `AI_AGENT` is set by some harnesses. Agent mode prints no prose and no
+/// interactive step: errors become one `code, next command, topic` line.
+pub const AGENT_MARKERS: [&str; 10] = [
     "CLAUDECODE",
     "CLAUDE_CODE_ENTRYPOINT",
     "CODEX_SANDBOX",
@@ -13,6 +16,8 @@ pub const AGENT_MARKERS: [&str; 8] = [
     "GEMINI_CLI",
     "CURSOR_AGENT",
     "OPENCODE",
+    "AI_AGENT",
+    "GOB_AGENT",
     "FROB_AGENT",
 ];
 

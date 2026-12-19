@@ -84,6 +84,7 @@ Flags a verb declares itself:
 | `scenario show` | `--prose` | Render the scenario as numbered English steps |
 | `shrink` | `--apply` | Write the removals to the model files (default: print the diff only) |
 | `status` | `--view <VIEW>` | Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) or `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3) |
+| `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
 | `vet refresh` | `--check` | Only check the snapshot's as_of age; exit 1 when stale, write nothing |
 | `vet refresh` | `--db <DB>` | Snapshot directory to write or check (default .grimble/advisory-db) |
 | `vet refresh` | `--max-age-days <MAX_AGE_DAYS>` | Days after which --check calls the snapshot stale (default 30) |

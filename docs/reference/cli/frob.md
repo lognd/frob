@@ -400,6 +400,7 @@ Flags a verb declares itself:
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `trust` | `--yes` | With --tools, skip the confirmation question |
+| `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
 | `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
 | `update` | `--dry-run` | Report what would change without changing it |
 | `update` | `--nightly` | Follow the rolling dev release instead of the latest stable |

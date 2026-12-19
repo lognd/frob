@@ -159,3 +159,4 @@ Flags a verb declares itself:
 | `tokens extract` | `--dry-run` | Report what would change without changing it |
 | `tokens extract` | `--name <KEY>` | Palette key for the token (default c<hex>) |
 | `tokens extract` | `--scale <SCALE>` | Scale a length joins (default spacing) |
+| `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |

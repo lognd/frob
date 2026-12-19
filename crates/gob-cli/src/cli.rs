@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches};
 use gob_diagnostics::{ColorChoice, ExitCode, is_tty};
+use gob_rules::Audience;
 
 use crate::command::{Command, Registered};
 use crate::context::{ColorMode, Context, FormatChoice};
@@ -256,7 +257,7 @@ impl Cli {
             .infer_subcommands(false)
             .subcommand_required(true)
             .arg_required_else_help(true)
-            .after_help(front_door_lines(self.product))
+            .after_help(help_epilogue(self.product))
             .args(Self::global_args());
         let mut tree = Node::default();
         for v in &self.verbs {
@@ -280,6 +281,7 @@ impl Cli {
         self.execute_with_env(args, default_cwd, log, Env::process())
     }
 
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
     /// [`Cli::execute`] with an explicit [`Env`] (the process environment plus overrides).
     pub(crate) fn execute_with_env<I, T>(
         &self,
@@ -299,7 +301,8 @@ impl Cli {
             Ok(m) => m,
             Err(e) => {
                 // A usage error already lists the valid values; generic next-command help adds nothing.
-                return self.parse_failure(&e, &full);
+                let agent = crate::audience::detect_audience(|k| env.get(k)) == Audience::Agent;
+                return self.parse_failure(&e, &full, agent);
             }
         };
         let (path, leaf) = leaf_of(&matches);
@@ -339,9 +342,26 @@ impl Cli {
             && let Err(err) = guard(&path, &ctx)
         {
             tracing::debug!(error = %err, "guard refused the verb");
-            return render::failure(Some(&dotted), &err, ctx.json);
+            return self.fail(Some(&dotted), &err, &ctx);
         }
-        let mut exec = match (verb.run)(leaf, &ctx) {
+        let mut exec = self.run_verb(verb, leaf, &ctx, &dotted);
+        if let Some(note) = verb.meta.deprecation_note(self.product) {
+            tracing::debug!(verb = %path, "deprecated alias used");
+            exec.stderr.insert_str(0, &format!("{note}\n"));
+        }
+        exec
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    /// Run `verb` and render its outcome: the success view plus the presenter's next step, or the failure.
+    fn run_verb(
+        &self,
+        verb: &Registered,
+        leaf: &ArgMatches,
+        ctx: &Context,
+        dotted: &str,
+    ) -> Execution {
+        match (verb.run)(leaf, ctx) {
             Ok(erased) => {
                 tracing::debug!(
                     findings = erased.findings.len(),
@@ -351,15 +371,9 @@ impl Cli {
                 let step = self
                     .presenter
                     .filter(|_| !ctx.json && !ctx.quiet && !ctx.markdown())
-                    .and_then(|p| (p.next_step)(&dotted, &erased.data, &ctx));
-                let mut exec = render::success(
-                    &dotted,
-                    erased,
-                    ctx.json,
-                    ctx.quiet,
-                    ctx.color,
-                    ctx.audience,
-                );
+                    .and_then(|p| (p.next_step)(dotted, &erased.data, ctx));
+                let mut exec =
+                    render::success(dotted, erased, ctx.json, ctx.quiet, ctx.color, ctx.audience);
                 if let Some(line) = step {
                     tracing::debug!(%line, "next step appended");
                     render::append_line(&mut exec.stdout, &line);
@@ -368,18 +382,22 @@ impl Cli {
             }
             Err(err) => {
                 tracing::debug!(error = %err, "verb failed");
-                let mut exec = render::failure(Some(&dotted), &err, ctx.json);
-                if !ctx.json && wants_failure_help(&err) {
+                let mut exec = self.fail(Some(dotted), &err, ctx);
+                if !ctx.json && ctx.audience == Audience::Human && wants_failure_help(&err) {
                     self.add_failure_help(&mut exec, &ctx.cwd);
                 }
                 exec
             }
-        };
-        if let Some(note) = verb.meta.deprecation_note(self.product) {
-            tracing::debug!(verb = %path, "deprecated alias used");
-            exec.stderr.insert_str(0, &format!("{note}\n"));
         }
-        exec
+    }
+
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    /// Render a verb's failure: the agent line in agent text mode, else the usual envelope or text.
+    fn fail(&self, verb: Option<&str>, err: &CliError, ctx: &Context) -> Execution {
+        if !ctx.json && ctx.audience == Audience::Agent {
+            return render::agent_failure(self.product, err);
+        }
+        render::failure(verb, err, ctx.json)
     }
 
     /// Append the presenter's failure help to a text failure's stderr.
@@ -496,16 +514,19 @@ impl Cli {
     }
 
     // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
     /// Map a clap parse error: help/version succeed, everything else is usage.
     ///
     /// A bare `<product>` (no verb) is the front door: its remedy is `<product> next`, and the text
     /// view adds the `start here` and `learn` lines instead of the full verb list.
-    fn parse_failure(&self, e: &clap::Error, argv: &[OsString]) -> Execution {
+    ///
+    /// With `agent` set a text failure is the agent line ([`render::agent_failure`]).
+    fn parse_failure(&self, e: &clap::Error, argv: &[OsString], agent: bool) -> Execution {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
         }
         if is_front_door(e, &self.build(false), argv) {
-            return self.front_door_failure(argv);
+            return self.front_door_failure(argv, agent);
         }
         let (message, remedy, command) = usage_parts(
             e,
@@ -524,12 +545,17 @@ impl Cli {
         } else if let Some(r) = remedy {
             err = err.with_remedy(r);
         }
-        render::failure(None, &CliError::Refusal(err), sniff_json(argv))
+        let json = sniff_json(argv);
+        if agent && !json {
+            return render::agent_failure(self.product, &CliError::Refusal(err));
+        }
+        render::failure(None, &CliError::Refusal(err), json)
     }
 
     // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
+    // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
     /// The refusal for a bare `<product>`: exit 2, remedy `<product> next`, and in text the front-door lines.
-    fn front_door_failure(&self, argv: &[OsString]) -> Execution {
+    fn front_door_failure(&self, argv: &[OsString], agent: bool) -> Execution {
         let err = gob_diagnostics::Refusal::new(
             "E-USAGE",
             gob_diagnostics::RefusalClass::UsageError,
@@ -541,6 +567,9 @@ impl Cli {
         .with_command(gob_diagnostics::RemedyCommand::new(self.product, "next"));
         tracing::debug!(product = self.product, "front door: no verb given");
         let json = sniff_json(argv);
+        if agent && !json {
+            return render::agent_failure(self.product, &CliError::Refusal(err));
+        }
         let mut exec = render::failure(None, &CliError::Refusal(err), json);
         if !json {
             render::append_line(&mut exec.stderr, &front_door_lines(self.product));
@@ -553,6 +582,15 @@ impl Cli {
 /// The two lines that point a newcomer at the entry verb and the tutorial menu.
 pub(crate) fn front_door_lines(product: &str) -> String {
     format!("start here: {product} next\nlearn: {product} tutorial")
+}
+
+// frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+/// The end of top-level `--help`: the front-door lines and the agent switch.
+fn help_epilogue(product: &str) -> String {
+    format!(
+        "{}\nagent mode: set GOB_AGENT=1 (AI_AGENT and known harnesses also count) for no prose; a text error is then one `code, next command, topic` line",
+        front_door_lines(product)
+    )
 }
 
 // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
@@ -853,9 +891,12 @@ fn sniff_json(argv: &[OsString]) -> bool {
 ///
 /// Returns `(exit code, stdout, stderr)` without touching the real streams or
 /// installing a log subscriber; output defaults to JSON because the test
-/// process's stdout is not a terminal.
+/// process's stdout is not a terminal. The run reads as a human's: agent markers the harness
+/// running the tests set are hidden ([`run_for_test_with_env`] sets one to test agent mode).
+// frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
 pub fn run_for_test(cli: &Cli, args: &[&str], cwd: &Path) -> (i32, String, String) {
-    let exec = cli.execute(args.iter().copied(), Some(cwd), false);
+    let env = Env::process().without_agent_markers();
+    let exec = cli.execute_with_env(args.iter().copied(), Some(cwd), false, env);
     (exec.exit, exec.stdout, exec.stderr)
 }
 

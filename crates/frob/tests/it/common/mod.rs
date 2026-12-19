@@ -110,6 +110,9 @@ pub fn process_command() -> assert_cmd::Command {
     cmd.env("PATH", hermetic_path())
         .env("FROB_TICKET_GATES", "off")
         .env_remove("FROB_LOG");
+    for marker in gob_cli::AGENT_MARKERS {
+        cmd.env_remove(marker);
+    }
     cmd
 }
 
@@ -231,7 +234,10 @@ impl FrobCmd {
     /// The injected environment for an in-process run: every `env` set and `env_remove` hidden over the live process environment.
     fn injected_env(&self) -> gob_cli::Env {
         // The fixtures predate the ticket gates; a test of the gates removes this.
-        let mut env = gob_cli::Env::process().with("FROB_TICKET_GATES", "off");
+        // The harness running the tests may set an agent marker; a test that wants one sets it with `env`.
+        let mut env = gob_cli::Env::process()
+            .without_agent_markers()
+            .with("FROB_TICKET_GATES", "off");
         for key in &self.removed {
             if let Some(k) = key.to_str().filter(|k| *k != "FROB_LOG") {
                 env = env.without(k);
