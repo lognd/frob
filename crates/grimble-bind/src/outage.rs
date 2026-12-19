@@ -381,13 +381,9 @@ fn actor_node<'m>(nodes: &BTreeMap<&'m str, &'m PlanNode>, step: &str) -> Option
         .as_deref()
 }
 
-/// The adjacency, the plan nodes, the waypoint error facts and the impls of `cx`.
-// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
-fn context<'a, 'm>(
-    cx: &'a Cx<'m>,
-    table: &'a CrossingTable,
-    facts: &BTreeMap<String, ErrorFacts>,
-) -> Ctx<'a, 'm> {
+/// Each subject edge's target by source, with whether the edge must be taken.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn successors(cx: &Cx<'_>) -> BTreeMap<String, Vec<(String, bool)>> {
     let mut succ: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
     for e in cx
         .graph
@@ -401,21 +397,42 @@ fn context<'a, 'm>(
                 .push((to.to_string(), e.status == gob_symbols::Status::Must));
         }
     }
-    let nodes: BTreeMap<&str, &PlanNode> = cx
-        .model
-        .plan
-        .iter()
-        .map(|p| (p.node.anchor.as_str(), &p.node))
-        .collect();
+    succ
+}
+
+/// The `impl` plan nodes by the step and scenario they implement.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn impls_by_step<'n>(
+    nodes: &BTreeMap<&str, &'n PlanNode>,
+) -> BTreeMap<(String, Option<String>), Vec<&'n PlanNode>> {
     let mut impls: BTreeMap<(String, Option<String>), Vec<&PlanNode>> = BTreeMap::new();
     for n in nodes.values().filter(|n| n.kind == "impl") {
         if let Some(step) = &n.impl_step {
             impls
                 .entry((step.clone(), n.impl_scenario.clone()))
                 .or_default()
-                .push(n);
+                .push(*n);
         }
     }
+    impls
+}
+
+/// The adjacency, the plan nodes, the waypoint error facts and the impls of `cx`.
+// frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn context<'a, 'm>(
+    cx: &'a Cx<'m>,
+    table: &'a CrossingTable,
+    facts: &BTreeMap<String, ErrorFacts>,
+) -> Ctx<'a, 'm> {
+    let succ = successors(cx);
+    let nodes: BTreeMap<&str, &PlanNode> = cx
+        .model
+        .plan
+        .iter()
+        .map(|p| (p.node.anchor.as_str(), &p.node))
+        .collect();
+    let impls = impls_by_step(&nodes);
     Ctx {
         cx,
         table,

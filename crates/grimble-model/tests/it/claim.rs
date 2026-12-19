@@ -467,13 +467,20 @@ fn a_reader_is_not_a_writer_and_a_held_bound_is_silent() {
     assert!(claim_findings(WRITERS, "claim k {\n  bound writers c <= 2;\n}\n").is_empty());
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/grimble-model/src/check.rs::count_bound
 #[test]
-fn fan_out_and_fan_in_count_distinct_nodes() {
+fn fan_out_counts_distinct_nodes() {
     let over = claim_findings(WRITERS, "claim k {\n  bound fan_out a <= 1;\n}\n");
     assert_eq!(over.len(), 1, "{over:?}");
     assert_eq!(over[0].0, "CLAIM001");
     assert!(claim_findings(WRITERS, "claim k {\n  bound fan_out a <= 2;\n}\n").is_empty());
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/grimble-model/src/check.rs::count_bound
+#[test]
+fn fan_in_counts_distinct_nodes() {
     let fan_in = claim_findings(WRITERS, "claim k {\n  bound fan_in b <= 0;\n}\n");
     assert_eq!(fan_in.len(), 1, "{fan_in:?}");
 }

@@ -94,14 +94,19 @@ fn a_tight_bound_is_clean() {
     assert!(of(&b, "CLAIM003").is_empty());
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/grimble-bind/src/budget.rs::judge
 #[test]
-fn a_slack_fan_out_and_writers_bound_is_flow008() {
-    let m = model("bound fan_out web <= 4;");
-    let b = bind(&repo(&m, WEB_ONE));
+fn a_slack_fan_out_bound_is_flow008() {
+    let b = bind(&repo(&model("bound fan_out web <= 4;"), WEB_ONE));
     assert_eq!(of(&b, "FLOW008").len(), 1, "{:?}", b.findings);
-    let m = model("bound fan_in api <= 2;");
-    let b = bind(&repo(&m, WEB_ONE));
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/grimble-bind/src/budget.rs::judge
+#[test]
+fn a_slack_fan_in_bound_is_flow008() {
+    let b = bind(&repo(&model("bound fan_in api <= 2;"), WEB_ONE));
     assert_eq!(of(&b, "FLOW008").len(), 1, "{:?}", b.findings);
 }
 

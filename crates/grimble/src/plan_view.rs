@@ -5,7 +5,6 @@
 // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use grimble_model::work_plan::WorkItem;
 use schemars::JsonSchema;
@@ -124,28 +123,27 @@ fn delivers_nothing(items: &[WorkItem]) -> Vec<String> {
         .collect()
 }
 
+/// One item's line: its state, then each set field.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn row_line(r: &PlanRow) -> String {
+    let joined = |label: &str, items: &[String], sep: &str, tail: &str| {
+        (!items.is_empty()).then(|| format!(" {label}{}{tail}", items.join(sep)))
+    };
+    let parts = [
+        r.size.as_ref().map(|s| format!(" size {s}")),
+        joined("lane ", &r.lane, ", ", ""),
+        r.ticket.as_ref().map(|t| format!(" ticket {t}")),
+        joined("after ", &r.waiting_on, ", ", " (not built)"),
+        joined("[", &r.probes, "; ", "]"),
+    ];
+    let tail: String = parts.into_iter().flatten().collect();
+    format!("{}: {}{tail}", r.item, r.state)
+}
+
 /// The table: one line per item, then the totals.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn render(d: &PlanData) -> Vec<String> {
-    let mut out = Vec::new();
-    for r in &d.items {
-        let mut line = format!("{}: {}", r.item, r.state);
-        if let Some(s) = &r.size {
-            let _ = write!(line, " size {s}");
-        }
-        if !r.lane.is_empty() {
-            let _ = write!(line, " lane {}", r.lane.join(", "));
-        }
-        if let Some(t) = &r.ticket {
-            let _ = write!(line, " ticket {t}");
-        }
-        if !r.waiting_on.is_empty() {
-            let _ = write!(line, " after {} (not built)", r.waiting_on.join(", "));
-        }
-        if !r.probes.is_empty() {
-            let _ = write!(line, " [{}]", r.probes.join("; "));
-        }
-        out.push(line);
-    }
+    let mut out: Vec<String> = d.items.iter().map(row_line).collect();
     let totals: Vec<String> = d.by_state.iter().map(|(k, v)| format!("{v} {k}")).collect();
     out.extend(d.advisories.iter().cloned());
     out.push(format!(

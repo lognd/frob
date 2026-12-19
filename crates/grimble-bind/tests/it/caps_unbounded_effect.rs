@@ -574,6 +574,7 @@ fn an_include_opens_only_its_crate_and_the_crates_depending_on_it() {
 const FWD_RUN: &str = "fn run(f: fn()) {\n    f();\n}\n";
 
 // frob:ticket 01MA5A6GTQ8MVW4ZAF24K3ZWR1
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides_via
 #[test]
 fn a_parameter_forwarded_from_a_decided_parameter_is_decided() {
@@ -583,7 +584,12 @@ fn a_parameter_forwarded_from_a_decided_parameter_is_decided() {
     );
     let m = opaque(&[("Cargo.toml", UNPUBLISHED), ("src/lib.rs", &util)]);
     assert!(m.is_empty(), "{m:?}");
-    // a recursive forwarder adds no value of its own
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides_via
+#[test]
+fn a_recursive_forwarder_adds_no_value_of_its_own() {
     let rec = format!(
         "{FWD_RUN}fn walk(n: u8, g: fn()) {{\n    if n > 0 {{\n        walk(n - 1, g);\n    }}\n    run(g);\n}}\npub fn go() {{\n    walk(3, || ());\n}}\n"
     );

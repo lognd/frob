@@ -163,20 +163,35 @@ fn spelled_name(e: &StatusEdge) -> String {
     })
 }
 
-/// Whether a Rust file in a module below `path` (the files a private item of `path` is visible
-/// to) spells `name`, or `path` has no module position to judge by (fail closed).
-// frob:ticket 01MA45A8MS3CMK5RSMFZ087QGP
-fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
-    let Some((dir, file)) = path.rsplit_once('/') else {
-        return true;
-    };
-    let Some(stem) = file.strip_suffix(".rs") else {
-        return true;
-    };
-    let prefix = if matches!(stem, "mod" | "lib" | "main") {
+/// The directory prefix of the modules below the Rust file `path` (`a/b/` for `a/b.rs` and
+/// `a/mod.rs`), or `None` when `path` has no module position.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn module_prefix(path: &str) -> Option<String> {
+    let (dir, file) = path.rsplit_once('/')?;
+    let stem = file.strip_suffix(".rs")?;
+    Some(if matches!(stem, "mod" | "lib" | "main") {
         format!("{dir}/")
     } else {
         format!("{dir}/{stem}/")
+    })
+}
+
+/// Whether `src` spells `name` as a whole word.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn spells_word(src: &str, name: &str) -> bool {
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    src.match_indices(name).any(|(at, _)| {
+        !word(src[..at].chars().next_back()) && !word(src[at + name.len()..].chars().next())
+    })
+}
+
+/// Whether a Rust file in a module below `path` (the files a private item of `path` is visible
+/// to) spells `name`, or `path` has no module position to judge by (fail closed).
+// frob:ticket 01MA45A8MS3CMK5RSMFZ087QGP
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
+    let Some(prefix) = module_prefix(path) else {
+        return true;
     };
     cx.code
         .files
@@ -188,15 +203,7 @@ fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
                     .extension()
                     .is_some_and(|e| e == "rs")
         })
-        .any(|f| {
-            f.source().is_none_or(|src| {
-                src.match_indices(name).any(|(at, _)| {
-                    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
-                    !word(src[..at].chars().next_back())
-                        && !word(src[at + name.len()..].chars().next())
-                })
-            })
-        })
+        .any(|f| f.source().is_none_or(|src| spells_word(&src, name)))
 }
 
 /// One uncertain `unbounded-effect/opaque-value` use for every call through a function value whose
@@ -395,6 +402,7 @@ struct Creator {
 /// outside the tree, a value that is not a literal or a name, a row naming no judged parameter)
 /// leaves the row an unverified claim, reported as a note.
 // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
     if uses.bounds_used.is_empty() {
         return;
@@ -417,26 +425,10 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
             unverified.push(why.to_owned());
         }
         for (file, shape) in flow.creators(cx, &bound.site) {
-            let creator = match shape {
-                gob_symbols::ArgShape::Closure { first, last } => Creator { file, first, last },
-                gob_symbols::ArgShape::Item(name) => {
-                    let span = cx
-                        .code
-                        .file(&file)
-                        .and_then(crate::code::CodeFile::source)
-                        .and_then(|src| gob_symbols::function_span(&src, &name));
-                    let Some((first, last)) = span else {
-                        unverified.push(format!(
-                            "`{name}` passed in {file} is not a function defined once in that file"
-                        ));
-                        continue;
-                    };
-                    Creator { file, first, last }
-                }
-                gob_symbols::ArgShape::Other => {
-                    unverified.push(format!(
-                        "a call in {file} passes a value that is not a closure literal or a plain function name (a forwarded parameter, a local or a path)"
-                    ));
+            let creator = match creator_of(cx, file, shape) {
+                Ok(c) => c,
+                Err(why) => {
+                    unverified.push(why);
                     continue;
                 }
             };
@@ -462,20 +454,11 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
                 });
             }
         }
-        if !unverified.is_empty() {
-            unverified.sort();
-            unverified.dedup();
-            notes.push(BoundNote {
-                anchor: bound.row.anchor.clone(),
-                file: bound.row.file.clone(),
-                span: bound.row.span,
-                message: format!(
-                    "unverified callback bound `{param}` of `{function}` in {path} (`bound {}`): the claim holds only if no unseen creator exceeds it, and the checker cannot see: {}",
-                    shown(&bound.row.atoms),
-                    unverified.join("; ")
-                ),
-            });
-        }
+        notes.extend(bound_note(
+            (path.as_str(), function.as_str(), param.as_str()),
+            bound,
+            unverified,
+        ));
     }
     drop(by_file);
     uses.bounds_used = consumed.into_iter().collect();
@@ -486,6 +469,54 @@ pub(super) fn verify_bounds(cx: &Cx<'_>, uses: &mut Uses) {
         route(uses, &owner, v);
     }
     uses.bound_notes = notes;
+}
+
+/// The creator a call passes for a bounded parameter, or why the checker cannot see it.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn creator_of(cx: &Cx<'_>, file: String, shape: gob_symbols::ArgShape) -> Result<Creator, String> {
+    match shape {
+        gob_symbols::ArgShape::Closure { first, last } => Ok(Creator { file, first, last }),
+        gob_symbols::ArgShape::Item(name) => {
+            let span = cx
+                .code
+                .file(&file)
+                .and_then(crate::code::CodeFile::source)
+                .and_then(|src| gob_symbols::function_span(&src, &name));
+            let Some((first, last)) = span else {
+                return Err(format!(
+                    "`{name}` passed in {file} is not a function defined once in that file"
+                ));
+            };
+            Ok(Creator { file, first, last })
+        }
+        gob_symbols::ArgShape::Other => Err(format!(
+            "a call in {file} passes a value that is not a closure literal or a plain function name (a forwarded parameter, a local or a path)"
+        )),
+    }
+}
+
+/// The note of a bound the checker could not verify, naming what it cannot see; `None` when it saw everything.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn bound_note(
+    (path, function, param): (&str, &str, &str),
+    bound: &UsedBound,
+    mut unverified: Vec<String>,
+) -> Option<BoundNote> {
+    if unverified.is_empty() {
+        return None;
+    }
+    unverified.sort();
+    unverified.dedup();
+    Some(BoundNote {
+        anchor: bound.row.anchor.clone(),
+        file: bound.row.file.clone(),
+        span: bound.row.span,
+        message: format!(
+            "unverified callback bound `{param}` of `{function}` in {path} (`bound {}`): the claim holds only if no unseen creator exceeds it, and the checker cannot see: {}",
+            shown(&bound.row.atoms),
+            unverified.join("; ")
+        ),
+    })
 }
 
 /// The atoms a bound row declares, as written in a message (`none` when empty).

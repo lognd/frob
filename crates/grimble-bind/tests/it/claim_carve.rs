@@ -146,7 +146,7 @@ fn a_dependency_claim_over_readable_nodes_holds_with_no_finding() {
     assert!(of(&b, "CLAIM003").is_empty(), "{:?}", of(&b, "CLAIM003"));
 }
 
-// frob:tests crates/grimble-bind/src/model.rs::build
+// frob:tests crates/grimble-bind/src/model.rs::load
 #[test]
 fn never_and_only_via_sentences_are_derived_critical() {
     let m = format!(

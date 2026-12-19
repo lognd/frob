@@ -137,16 +137,24 @@ const PRODUCTIONS: &[(&str, &str)] = &[
     ("survives", "g survives all but b;"),
 ];
 
+/// The model source exercising production `name` (spaces read as `_`), or `None` when this table
+/// has no fixture for it.
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+fn production_fixture(name: &str) -> Option<String> {
+    let key = name.replace(' ', "_");
+    let (_, body) = PRODUCTIONS.iter().find(|(n, _)| *n == key)?;
+    Some(format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {body}\n}}\nnode b : trusted {{\n  owns \"lib/**\";\n}}\n"
+    ))
+}
+
 /// Whether the grammar builds production `name` (spaces read as `_`): `Some(true)` when its
 /// fixture parses and check does not refuse it as `not-built`, `Some(false)` when check does,
 /// `None` for a production this table has no fixture for.
 // frob:ticket 01MA4Z976JVZTWG66JETDH9PBC
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 pub fn production_built(name: &str) -> Option<bool> {
-    let key = name.replace(' ', "_");
-    let (_, body) = PRODUCTIONS.iter().find(|(n, _)| *n == key)?;
-    let src = format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {body}\n}}\nnode b : trusted {{\n  owns \"lib/**\";\n}}\n"
-    );
+    let src = production_fixture(name)?;
     if parse_file("design/model.grmb", src.as_bytes()).is_damaged() {
         return None;
     }

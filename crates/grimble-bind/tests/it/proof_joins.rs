@@ -210,6 +210,7 @@ fn a_refuted_claim_reads_missing_and_fires_vmod004() {
     assert!(f.message.contains("claim ok refuted"), "{}", f.message);
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 #[test]
 fn a_claim_no_check_reached_reads_unresolved() {
     // `never ... uses` is judged by CLAIM004 on code; with no code the model checker alone never holds it
@@ -217,6 +218,11 @@ fn a_claim_no_check_reached_reads_unresolved() {
     let (r, v) = derived(&src);
     assert_ne!(v.get("claim/ok"), Some(&PropVerdict::Holds), "{v:?}");
     assert_eq!(state_of(&r, "proof/claim/ok"), EvState::Missing);
+}
+
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+#[test]
+fn a_claim_no_check_names_has_no_verdict_and_a_missing_proof() {
     let (r2, v2) = derived(
         "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nclaim other { never a flows to a; }\nclaim lone { satisfies req; }\nartifact req : requirement_spec { ref \"docs/a.md#req\"; }\n",
     );
