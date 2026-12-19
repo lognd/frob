@@ -27,10 +27,11 @@ mod tests {
     fn the_table_holds_every_adopt_and_ladder_page() {
         let dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/rules");
-        let mut on_disk: Vec<String> = std::fs::read_dir(&dir)
+        let mut on_disk: Vec<String> = gob_fs::dir_entries(&dir)
             .expect("rules dir")
+            .into_iter()
             .filter_map(|e| {
-                let name = e.ok()?.file_name();
+                let name = e.file_name();
                 gob_path::exact_text(&name)?
                     .strip_suffix(".md")
                     .map(str::to_owned)

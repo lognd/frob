@@ -202,15 +202,12 @@ mod tests {
         };
         let servers = [
             server("frob", "frob"),
-            server("grimble", "C:/tools/grimble.exe"),
+            server("grimble", "tools/grimble.exe"),
             server("crunk", "crunk"),
         ];
         assert!(configure_servers(dir.path(), &servers, false).unwrap());
         let v = read(dir.path());
-        assert_eq!(
-            v["mcpServers"]["grimble"]["command"],
-            "C:/tools/grimble.exe"
-        );
+        assert_eq!(v["mcpServers"]["grimble"]["command"], "tools/grimble.exe");
         assert_eq!(v["mcpServers"]["grimble"]["args"], json!(["serve"]));
         assert_eq!(v["mcpServers"]["crunk"]["command"], "mine");
         assert!(!configure_servers(dir.path(), &servers, false).unwrap());
@@ -257,10 +254,10 @@ mod tests {
     #[test]
     fn the_server_is_started_by_the_program_given() {
         let dir = tempfile::tempdir().unwrap();
-        configure(dir.path(), "C:/tools/frob.exe", false).unwrap();
+        configure(dir.path(), "tools/frob.exe", false).unwrap();
         assert_eq!(
             read(dir.path())["mcpServers"]["frob"]["command"],
-            "C:/tools/frob.exe"
+            "tools/frob.exe"
         );
     }
 
