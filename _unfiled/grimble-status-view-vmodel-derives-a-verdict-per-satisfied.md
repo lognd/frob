@@ -2,12 +2,13 @@
 id = "01MA5M8VXEHXEYQ8R45PZG4K9H"
 title = "grimble status --view vmodel derives a verdict per satisfied claim, flow and boundary"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-18T22:27:27Z"
-updated = "2026-12-19T01:12:46Z"
+updated = "2026-12-19T01:15:25Z"
 labels = ["standalone"]
 
 [[acceptance]]
