@@ -333,9 +333,25 @@ mod tests {
         p.iter().map(|s| (*s).to_owned()).collect()
     }
 
+    /// The workspace `nextest` step with a feature flag that names a package.
+    fn nextest_step() -> Step {
+        step(
+            "nextest",
+            &[
+                "nextest",
+                "run",
+                "--profile",
+                "ci",
+                "--workspace",
+                "--features",
+                "crunk/gallery",
+            ],
+        )
+    }
+
     // frob:tests crates/gob-dev/src/ci_fast.rs::narrow
     #[test]
-    fn narrow_adds_package_pairs_before_the_first_flag_and_drops_workspace_flags() {
+    fn narrow_adds_package_pairs_before_the_first_flag() {
         let clippy = step(
             "clippy",
             &["clippy", "--all-targets", "--", "-D", "warnings"],
@@ -355,29 +371,32 @@ mod tests {
                 "warnings"
             ]
         );
-        let nextest = step(
-            "nextest",
-            &[
-                "nextest",
-                "run",
-                "--profile",
-                "ci",
-                "--workspace",
-                "--features",
-                "crunk/gallery",
-            ],
-        );
-        let got = narrow(&nextest, &names(&["gob-dev"]));
+    }
+
+    // frob:tests crates/gob-dev/src/ci_fast.rs::narrow
+    #[test]
+    fn narrow_drops_workspace_flags_and_a_feature_of_a_package_out_of_scope() {
+        let got = narrow(&nextest_step(), &names(&["gob-dev"]));
         assert_eq!(
             got.args,
             ["nextest", "run", "-p", "gob-dev", "--profile", "ci"]
         );
-        let kept = narrow(&nextest, &names(&["crunk"]));
+    }
+
+    // frob:tests crates/gob-dev/src/ci_fast.rs::narrow
+    #[test]
+    fn narrow_keeps_a_feature_of_a_package_in_scope() {
+        let kept = narrow(&nextest_step(), &names(&["crunk"]));
         assert!(
             kept.args.iter().any(|a| a == "crunk/gallery"),
             "{:?}",
             kept.args
         );
+    }
+
+    // frob:tests crates/gob-dev/src/ci_fast.rs::narrow
+    #[test]
+    fn narrow_drops_the_unreferenced_flag_of_insta() {
         let insta = step(
             "nextest",
             &["insta", "test", "--check", "--unreferenced", "reject"],
@@ -464,5 +483,21 @@ mod tests {
         assert!(
             scope_line("o/b", 1, &Scope::Packages(Vec::new())).contains("no workspace package")
         );
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/ci_fast.rs::verdict
+    #[test]
+    fn a_passing_verdict_says_it_is_not_a_ci_pass() {
+        let line = verdict(true);
+        assert!(line.starts_with("ci --fast: passed"), "{line}");
+        assert!(line.contains("CI runs the list above too"), "{line}");
+    }
+
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:tests crates/gob-dev/src/ci_fast.rs::verdict
+    #[test]
+    fn a_failing_verdict_says_failed() {
+        assert_eq!(verdict(false), "ci --fast: FAILED");
     }
 }
