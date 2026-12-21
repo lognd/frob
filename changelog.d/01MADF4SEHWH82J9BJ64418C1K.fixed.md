@@ -1,0 +1,1 @@
+Clear the CI 50917 frob check errors: re-ack the drifted plan_ack and two caps.rs tests, handle the discarded ack_all result in seam_pin.rs, and remove stale CAP001 accepts from design/model.grmb (ticket 01MADF4SEHWH82J9BJ64418C1K).

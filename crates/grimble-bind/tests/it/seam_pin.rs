@@ -234,7 +234,9 @@ fn ack_all_repins_a_drifted_seam() {
 fn ack_all_never_creates_a_new_pin() {
     let r = Repo::new(RUN, PUT);
     // no pin recorded: --all has nothing to re-pin and the seam stays unread
-    let _ = r.ack_all();
+    if let Err(e) = r.ack_all() {
+        assert!(!e.is_empty(), "an --all refusal names its cause");
+    }
     let lock = std::fs::read_to_string(r.dir.path().join("grimble.lock")).unwrap_or_default();
     assert!(!lock.contains("seam_pin"), "{lock}");
     assert!(seam(&r.bind()).is_empty());
