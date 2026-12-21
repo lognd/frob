@@ -1,0 +1,12 @@
+kind = "create"
+title = "Cross-crate use imports as crossing edges; FLOW011 signature resolution"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A cross-crate use yields a Must Imports edge so FLOW006 sees the dependency; FLOW011 callee signature resolution improved with tests"]
+body = "Standalone: FLOW006 gob_tools_on_crunk/grimble and FLOW011 frob calls crunk/grimble stay required-unresolved in CI"
+at = "2026-12-21T18:46:40Z"
+actor = "lognd"
+rev = 1
