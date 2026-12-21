@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble L19: GUAR005 infra-graph-mismatch over SQL GRANT"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["A node config clause, SQL GRANT allow rows read from config files, GUAR005 reasons permits-undeclared verb-wider wildcard denies-declared shared-identity with config-opaque Unresolved, rule page, tests"]
+body = "Standalone: Grimble language slice L19: infrastructure exactness, GUAR005 over SQL GRANT allow rows"
+at = "2026-12-21T19:13:53Z"
+actor = "lognd"
+rev = 1
