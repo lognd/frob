@@ -139,24 +139,45 @@ fn toolchain_file(root: &Path) -> Option<String> {
 /// Best effort: any failure is logged and the stages build in each checkout's own `target/`.
 // frob:ticket 01MACYZ5YJ4PWD5F5F3967PB8K
 pub fn export_shared_target(root: &Path) -> Exported {
-    match decide_target(root, std::env::var_os(TARGET_VAR).is_some()) {
-        Decision::Done(e) => e,
+    let decision = decide_target(root, std::env::var_os(TARGET_VAR).is_some());
+    let plan = share_plan(decision, root);
+    publish_target(plan)
+}
+
+/// What [`share_plan`] settled: a final answer, or the directory to create and export.
+enum Plan {
+    Done(Exported),
+    Dir(PathBuf),
+}
+
+/// Turn a decision into a plan, trying the slot pool when a directory is to be shared.
+// frob:ticket 01MAD3R8P8QHY4HX0E905JE856
+fn share_plan(decision: Decision, root: &Path) -> Plan {
+    match decision {
+        Decision::Done(e) => Plan::Done(e),
         Decision::Share {
             cfg,
             common,
             toolchain,
             dir,
-        } => {
-            let dir = slot_or(&cfg, &common, &toolchain, root).unwrap_or(dir);
-            if let Err(e) = std::fs::create_dir_all(&dir) {
-                tracing::warn!(error = %e, dir = %Shown::of(&dir), "shared cargo target not created");
-                return Exported::Skipped;
-            }
-            gob_exec::set_ambient_env(TARGET_VAR, &crate::pathtext::text(&dir));
-            tracing::info!(dir = %Shown::of(&dir), "cargo stages share one target directory");
-            Exported::Set(dir)
-        }
+        } => Plan::Dir(slot_or(&cfg, &common, &toolchain, root).unwrap_or(dir)),
     }
+}
+
+/// Create and export the planned directory; a plan that is already final is returned as is.
+// frob:ticket 01MAD3R8P8QHY4HX0E905JE856
+fn publish_target(plan: Plan) -> Exported {
+    let dir = match plan {
+        Plan::Done(e) => return e,
+        Plan::Dir(dir) => dir,
+    };
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        tracing::warn!(error = %e, dir = %Shown::of(&dir), "shared cargo target not created");
+        return Exported::Skipped;
+    }
+    gob_exec::set_ambient_env(TARGET_VAR, &crate::pathtext::text(&dir));
+    tracing::info!(dir = %Shown::of(&dir), "cargo stages share one target directory");
+    Exported::Set(dir)
 }
 
 /// What [`decide_target`] settled: a final answer, or a directory to share once slots are tried.

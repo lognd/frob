@@ -305,6 +305,30 @@ flow gob_tests_on_std_rules : gob_tests calls std_rules {
   returns Internal;
 }
 
+/// The fuzz targets drive the crunk-spec parser with arbitrary bytes and read whether it panics.
+flow fuzz_drives_crunk : repo_support calls crunk {
+  sends Internal;
+  returns Internal;
+}
+
+/// The fuzz targets drive the directive scanner and symbol extractor with arbitrary bytes and read whether it panics.
+flow fuzz_drives_gob : repo_support calls gob {
+  sends Internal;
+  returns Internal;
+}
+
+/// The fuzz targets drive the model parser and formatter with arbitrary bytes and read whether it panics.
+flow fuzz_drives_grimble : repo_support calls grimble {
+  sends Internal;
+  returns Internal;
+}
+
+/// The fuzz targets drive the ledger event parser and fold with arbitrary bytes and read whether it panics.
+flow fuzz_drives_frob : repo_support calls frob {
+  sends Internal;
+  returns Internal;
+}
+
 /// The one document every goblin emits for `frob check` to host: the emitter-built SiblingDocument that crunk and grimble both serialize and frob parses.
 contract sibling_document {
   shape "crates/gob-check/src/sibling_doc.rs::SiblingDocument";
