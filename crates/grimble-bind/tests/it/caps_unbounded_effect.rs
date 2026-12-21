@@ -461,6 +461,56 @@ fn a_pub_function_is_decided_only_in_an_unpublished_crate() {
     assert!(!m.is_empty(), "a published crate may have outside callers");
 }
 
+// frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::unexported_file
+#[test]
+fn a_pub_function_no_other_crate_can_name_is_decided_by_its_callers() {
+    let pub_run = "pub fn run(f: fn()) {\n    f();\n}\n";
+    let go = "pub fn go() {\n    run(|| ());\n}\n";
+    let open_caller = "pub fn go() -> fn(fn()) {\n    run\n}\n";
+    // a test crate and a bin-only crate: no outside callers, in a published crate
+    let m = opaque(&[
+        ("Cargo.toml", PUBLISHED),
+        ("tests/it/util.rs", pub_run),
+        ("tests/it/user.rs", go),
+    ]);
+    assert!(m.is_empty(), "{m:?}");
+    let m = opaque(&[
+        ("Cargo.toml", PUBLISHED),
+        ("src/main.rs", "mod util;\nmod user;\nfn main() {}\n"),
+        ("src/util.rs", pub_run),
+        ("src/user.rs", go),
+    ]);
+    assert!(m.is_empty(), "{m:?}");
+    // fail closed: a library target, a non-literal caller
+    let m = opaque(&[
+        ("Cargo.toml", PUBLISHED),
+        ("src/lib.rs", "pub mod util;\nmod user;\n"),
+        ("src/main.rs", "fn main() {}\n"),
+        ("src/util.rs", pub_run),
+        ("src/user.rs", go),
+    ]);
+    assert!(!m.is_empty(), "a library module is reachable");
+    let m = opaque(&[
+        ("Cargo.toml", PUBLISHED),
+        ("tests/it/util.rs", pub_run),
+        ("tests/it/user.rs", open_caller),
+    ]);
+    assert!(!m.is_empty(), "a value reference keeps it opaque");
+}
+
+// frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
+// frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
+#[test]
+fn a_callback_read_by_its_own_shadowing_let_is_decided() {
+    let run = "fn run(owner: impl Fn() -> String) {\n    let r = Some(1).map(|_| {\n        let owner = owner();\n        owner\n    });\n}\npub fn go() {\n    run(|| String::new());\n}\n";
+    let m = opaque(&[("Cargo.toml", UNPUBLISHED), ("src/lib.rs", run)]);
+    assert!(m.is_empty(), "{m:?}");
+    let bad = run.replace("run(|| String::new());", "let g = pick();\n    run(g);");
+    let m = opaque(&[("Cargo.toml", UNPUBLISHED), ("src/lib.rs", &bad)]);
+    assert!(!m.is_empty(), "an opaque caller keeps it opaque");
+}
+
 // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
 // frob:tests crates/grimble-bind/src/caps/arg_flow.rs::ArgFlow.decides
 #[test]

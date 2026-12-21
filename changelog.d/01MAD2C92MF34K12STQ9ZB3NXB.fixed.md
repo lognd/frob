@@ -1,0 +1,1 @@
+Fixed CAP001 opaque-value precision: a callback parameter of a pub function in a test, example, bench, src/bin or bin-only file is decided by its in-tree callers (no other crate can name it), and a callback read by its own shadowing let (let owner = owner();) resolves to the parameter. Library pub functions stay opaque.

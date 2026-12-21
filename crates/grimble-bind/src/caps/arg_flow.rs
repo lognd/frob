@@ -127,7 +127,7 @@ impl ArgFlow {
         let dir = crate_dir(cx, path);
         let open = self.include_reaches(cx, &dir);
         if site.visibility == FnVisibility::Public {
-            if open || !self.unpublished_crate(cx, &dir) {
+            if open || !(self.unpublished_crate(cx, &dir) || unexported_file(cx, path, &dir)) {
                 return Some(
                     "a plain `pub` function of a published crate has callers outside the tree",
                 );
@@ -290,6 +290,47 @@ fn slot_for(c: &CallUse, site: &ParamSite) -> Option<usize> {
         }
         Some(site.index + usize::from(site.has_self))
     }
+}
+
+/// Whether `path` is a file no other crate can name an item of: a test, example or bench crate
+/// root tree, a `src/bin` target, or `src/main.rs` and its modules in a crate with no library
+/// target. A `pub` function there is reachable only from the walked tree.
+// frob:ticket 01MA4NAKR9JWQ057JT1EKQJEHD
+fn unexported_file(cx: &Cx<'_>, path: &str, dir: &str) -> bool {
+    let rel = if dir.is_empty() {
+        path
+    } else {
+        match path.strip_prefix(dir).and_then(|r| r.strip_prefix('/')) {
+            Some(r) => r,
+            None => return false,
+        }
+    };
+    let join = |r: &str| {
+        if dir.is_empty() {
+            r.to_owned()
+        } else {
+            format!("{dir}/{r}")
+        }
+    };
+    if ["tests/", "examples/", "benches/", "src/bin/"]
+        .iter()
+        .any(|p| rel.starts_with(p))
+        || rel == "src/main.rs"
+    {
+        return !declares_lib_path(cx, dir) || !rel.starts_with("src/");
+    }
+    rel.starts_with("src/")
+        && cx.code.file(&join("src/main.rs")).is_some()
+        && cx.code.file(&join("src/lib.rs")).is_none()
+        && !declares_lib_path(cx, dir)
+}
+
+/// Whether the manifest of `dir` has a `[lib]` table (a library target at an unknown path).
+fn declares_lib_path(cx: &Cx<'_>, dir: &str) -> bool {
+    cx.code
+        .file(&manifest_of(dir))
+        .and_then(crate::code::CodeFile::source)
+        .is_none_or(|t| t.lines().any(|l| l.trim().starts_with("[lib]")))
 }
 
 /// Whether manifest `text` has a `publish = false` line.

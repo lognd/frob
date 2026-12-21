@@ -37,6 +37,22 @@ pub(crate) struct Seen {
     /// The root names of the paths some binding aliases (`g` of `let f = g;`, `std` of
     /// `let f = std::fs::remove_file;`).
     pub(crate) aliases: BTreeSet<String>,
+    /// How many bindings (other than a plain parameter) the scope makes of the name.
+    pub(crate) events: usize,
+    /// The 1-based line span of the value of the last `let` of the name.
+    pub(crate) init: Option<(usize, usize)>,
+}
+
+impl Seen {
+    /// Whether `line` reads the name inside the value of its only binding in the scope (`let f =
+    /// f();`): a `let` binds after its value, so the name there is the outer one.
+    // frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
+    pub(crate) fn reads_outer_at(&self, line: usize) -> bool {
+        self.events == 1
+            && !self.param
+            && self.aliases.is_empty()
+            && self.init.is_some_and(|(a, b)| a <= line && line <= b)
+    }
 }
 
 /// The bindings of every name of the file.
@@ -161,6 +177,7 @@ impl LiteralFunctions {
         self.decides_at(name, line, escapes, &mut BTreeSet::new())
     }
 
+    // frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
     fn decides_at<'a>(
         &'a self,
         name: &'a str,
@@ -174,8 +191,11 @@ impl LiteralFunctions {
             .iter()
             .filter(|(from, to, b)| *from <= line && line <= *to && b.contains_key(name))
         {
-            bound = true;
             let s = &b[name];
+            if s.reads_outer_at(line) {
+                continue;
+            }
+            bound = true;
             if s.opaque || !visiting.insert(name) {
                 return false;
             }
@@ -304,8 +324,10 @@ fn bindings_at(lang: Language, src: &str, n: Node<'_>, seen: &mut Bindings) {
 }
 
 /// Records one binding of `name` to `value`.
+// frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
 fn bind(seen: &mut Bindings, name: &str, value: Value) {
     let e = seen.entry(name.to_owned()).or_default();
+    e.events += 1;
     match value {
         Value::Literal => {}
         Value::Alias(root) => {
@@ -383,11 +405,24 @@ fn bind_target(
 
 /// Rust: `let f = |..| ..;` is literal and `let f = g;` an alias; parameters, closure parameters,
 /// patterns of `for` / `if let` / `match`, and any other value are opaque.
+// frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
 fn rust_bindings(src: &str, n: Node<'_>, seen: &mut Bindings) {
     match n.kind() {
         "let_declaration" => {
             if let Some(p) = n.child_by_field_name("pattern") {
-                bind_target(src, p, n.child_by_field_name("value"), &RUST, seen);
+                let value = n.child_by_field_name("value");
+                bind_target(src, p, value, &RUST, seen);
+                let alone = n
+                    .prev_sibling()
+                    .is_none_or(|x| x.end_position().row < n.start_position().row)
+                    && n.next_sibling()
+                        .is_none_or(|x| x.start_position().row > n.end_position().row);
+                if let (Some(v), "identifier", true) = (value, p.kind(), alone) {
+                    let span = (v.start_position().row + 1, v.end_position().row + 1);
+                    if let Some(e) = seen.get_mut(text(src, p)) {
+                        e.init = Some(span);
+                    }
+                }
             }
         }
         "assignment_expression" => {

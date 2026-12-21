@@ -192,11 +192,15 @@ impl crate::fn_literals::LiteralFunctions {
     /// never reassigned from another name or bound by a pattern, and the function is judged
     /// (see [`FnSig`]). `None` otherwise.
     // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
+    // frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
     #[must_use]
     pub fn param_site(&self, name: &str, line: usize) -> Option<ParamSite> {
         let mut hit = None;
         for (from, to, b) in self.scopes_binding(name, line) {
             let s = &b[name];
+            if s.reads_outer_at(line) {
+                continue;
+            }
             if s.opaque || !s.aliases.is_empty() || !s.param || hit.is_some() {
                 return None;
             }
@@ -420,6 +424,22 @@ mod tests {
 
     fn site(src: &str, name: &str, line: usize) -> Option<ParamSite> {
         literal_functions("rust", src).param_site(name, line)
+    }
+
+    // frob:ticket 01MAD2C92MF34K12STQ9ZB3NXB
+    #[test]
+    fn a_let_that_reads_its_own_name_in_its_value_reads_the_parameter() {
+        let src = "fn snap(owner: impl Fn() -> String) {\n    let r = x.ok_or_else(|| {\n        let owner = owner();\n        owner\n    });\n}\n";
+        assert!(site(src, "owner", 3).is_some());
+        assert!(
+            site(src, "owner", 4).is_none(),
+            "a later read is the shadow"
+        );
+        let two = "fn snap(owner: fn() -> u8) {\n    let c = || {\n        let owner = owner();\n        let owner = owner();\n    };\n}\n";
+        assert!(
+            site(two, "owner", 4).is_none(),
+            "the second reads the first"
+        );
     }
 
     // frob:ticket 01MA45A9AK7Y48T6X7KBT9JMYR
