@@ -4,9 +4,10 @@ title = "Discoverability: break the sibling-verb Next: loops the DS8 walk allowl
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-19T07:52:44Z"
-updated = "2026-12-19T07:52:44Z"
+updated = "2026-12-21T16:41:55Z"
 labels = ["standalone"]
 
 [[acceptance]]
