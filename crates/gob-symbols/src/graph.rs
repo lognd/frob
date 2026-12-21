@@ -1855,7 +1855,7 @@ impl SymbolGraph {
                 };
             }
         }
-        Self::name_only_method(idx, caller, q, named, &fits)
+        self.name_only_method(idx, caller, q, named, &fits)
     }
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
@@ -1909,9 +1909,21 @@ impl SymbolGraph {
             .collect()
     }
 
+    /// False when `n`, a Rust method of another crate, cannot be named from `caller`'s crate: no `pub`
+    /// (an inherent method or a member of a private trait) is invisible outside its own crate.
+    /// Anything else (a non-Rust file, a public method, a trait impl) stays a candidate.
+    // frob:ticket 01MAD95A3DMZ051F86JQVE362S
+    fn nameable_from(&self, caller: &Symref, n: NodeIndex) -> bool {
+        let rec = &self.graph[n];
+        let rust = |p: &str| p.rsplit_once('.').is_some_and(|(_, e)| e == "rs");
+        !(rust(caller.path()) && rust(rec.symref.path()) && rec.visibility != Visibility::Public)
+    }
+
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    // frob:ticket 01MAD95A3DMZ051F86JQVE362S
     /// Receiver type unknown: every method of that name that `x.m(args)` can call may be it.
     fn name_only_method(
+        &self,
         idx: &Index,
         caller: &Symref,
         q: &Query<'_>,
@@ -1921,7 +1933,10 @@ impl SymbolGraph {
         // frob:ticket 01M3ZVQA77ZEK9DXEN5Z0XMZEG
         // A dependency crate's method of that name is as possible as the caller's own (soundness).
         let here = crate_and_module(caller.path()).0;
-        let linked = idx.linked_callables(caller, &here, q.name);
+        let linked = idx
+            .linked_callables(caller, &here, q.name)
+            .into_iter()
+            .filter(|&n| self.nameable_from(caller, n));
         let mut cands: Vec<NodeIndex> = named
             .into_iter()
             .chain(linked)

@@ -850,3 +850,23 @@ fn a_module_qualifier_means_the_callers_own_child_module() {
         Some(Status::Must)
     );
 }
+
+// frob:ticket 01MAD95A3DMZ051F86JQVE362S
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.edges_with_status
+#[test]
+fn a_local_called_inside_a_std_macro_is_a_value_gap_not_a_dynamic_one() {
+    let src = "fn run(f: fn() -> u8) { assert_eq!(f(), 1); }\n\
+               fn closure() { let g = |x: u8| x; assert_eq!(g(1), 1); }\n\
+               fn nested() { fn inner() -> u8 { 1 } assert_eq!(inner(), 1); }\n\
+               fn item() -> u8 { 1 }\nfn named() { assert_eq!(item(), 1); }\n\
+               fn dynamic() { assert_eq!((make())(), 1); }\nfn make() -> fn() -> u8 { item }\n";
+    let g = graph_of(&[("c/src/lib.rs", src)]);
+    assert_eq!(gaps(&g, "c/src/lib.rs::closure"), [GapReason::LocalValue]);
+    // A nested fn item is a static, local callee.
+    assert!(gaps(&g, "c/src/lib.rs::nested").is_empty());
+    // A call of a repository fn by name is still resolved to it.
+    assert!(gaps(&g, "c/src/lib.rs::named").is_empty());
+    assert_eq!(status_of(&g, "c/src/lib.rs::item"), Some(Status::Must));
+    // A call of an expression stays a dynamic gap.
+    assert_eq!(gaps(&g, "c/src/lib.rs::dynamic"), [GapReason::Dynamic]);
+}

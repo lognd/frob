@@ -622,6 +622,8 @@ struct Site {
     qualifier: Option<String>,
     node: Option<NodeId>,
     item_local: bool,
+    /// A local variable or nested item binds the name though the site has no scope node (inside a std macro's arguments).
+    known_local: bool,
     /// Method-call receiver; `None` for non-method sites.
     receiver: Option<Receiver>,
     /// The qualifying path is a generic parameter or bracketed type.
@@ -1140,7 +1142,11 @@ fn push_site(
 ) {
     match s.kind {
         SiteKind::Call { method, in_macro } => {
-            let local = local_binding(scopes, s.node, s.item_local);
+            let local = match (s.known_local, s.node) {
+                (true, None) if s.item_local => LocalBinding::Item,
+                (true, None) => LocalBinding::Value,
+                _ => local_binding(scopes, s.node, s.item_local),
+            };
             file.calls.push(CallSite {
                 caller,
                 callee: s.name,
@@ -1281,6 +1287,7 @@ impl<'a> RustFold<'a> {
                         qualifier: t.qualifier,
                         node: None,
                         item_local: false,
+                        known_local: false,
                         receiver: t.receiver,
                         opaque: t.opaque,
                         macro_exact: None,
@@ -1393,6 +1400,7 @@ impl<'a> RustFold<'a> {
             qualifier,
             node,
             item_local,
+            known_local: false,
             receiver: None,
             opaque: false,
             macro_exact: None,
@@ -2502,6 +2510,7 @@ impl<'a> RustFold<'a> {
                 qualifier: target.qualifier,
                 node: Some(head),
                 item_local,
+                known_local: false,
                 receiver: target.receiver,
                 opaque: target.opaque,
                 macro_exact: None,
@@ -2912,20 +2921,21 @@ impl<'a> RustFold<'a> {
         if t.construct {
             return;
         }
-        let bare_local = !t.method
-            && t.path.is_empty()
-            && (self.env.borrow().iter().any(|(n, _)| *n == t.name)
-                || self.locals.contains(&t.name));
+        let variable =
+            !t.method && t.path.is_empty() && self.env.borrow().iter().any(|(n, _)| *n == t.name);
+        let item = !t.method && t.path.is_empty() && self.locals.contains(&t.name);
+        let bare_local = variable || item;
         self.sites.push(Site {
             kind: SiteKind::Call {
                 method: t.method,
                 in_macro: true,
             },
             caller,
-            name: if bare_local { String::new() } else { t.name },
+            name: t.name,
             qualifier: t.qualifier,
             node: None,
-            item_local: false,
+            item_local: item && !variable,
+            known_local: bare_local,
             receiver: t.receiver,
             opaque: t.opaque,
             macro_exact: Some(macro_name.to_owned()),
@@ -3210,6 +3220,7 @@ impl<'a> RustFold<'a> {
                             qualifier,
                             node: None,
                             item_local: false,
+                            known_local: false,
                             receiver: method.then(|| self.macro_receiver(&kids, i)),
                             opaque: false,
                             macro_exact: None,
@@ -3763,6 +3774,7 @@ impl<'a> RustFold<'a> {
             qualifier: None,
             node: None,
             item_local: false,
+            known_local: false,
             receiver: Some(receiver),
             opaque: false,
             macro_exact: None,

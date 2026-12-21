@@ -600,3 +600,52 @@ fn a_use_of_a_dependency_function_taken_as_a_value_is_a_must_import() {
         "{imports:?}"
     );
 }
+
+// frob:ticket 01MAD95A3DMZ051F86JQVE362S
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.from_files_with_deps
+#[test]
+fn a_method_of_another_crate_without_pub_is_not_a_name_only_candidate() {
+    let dir = tmp();
+    let a = (
+        "crates/a/src/lib.rs",
+        "pub struct A;\nimpl A {\n    fn hidden(&self) {}\n    pub(crate) fn scoped(&self) {}\n    pub fn open(&self) {}\n}\n\
+         pub trait T { fn viaTrait(&self); }\nimpl T for A { fn viaTrait(&self) {} }\n",
+    );
+    let b = (
+        "crates/b/src/lib.rs",
+        "pub fn go() { make().hidden(); make().scoped(); make().open(); make().viaTrait(); }\n",
+    );
+    let g = graph_in(dir.path(), &[ROOT, A_TOML, B_TOML, a, b]);
+    let calls = calls_of(&g, "crates/b/src/lib.rs::go");
+    // A private or crate-visible method cannot be named from another crate.
+    assert!(
+        !calls.iter().any(|(t, _)| t.ends_with("A.hidden")),
+        "{calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|(t, _)| t.ends_with("A.scoped")),
+        "{calls:?}"
+    );
+    // A public method and trait methods stay May candidates.
+    assert!(
+        calls
+            .iter()
+            .any(|(t, s)| t.ends_with("A.open") && *s == Status::May),
+        "{calls:?}"
+    );
+    assert!(
+        calls.iter().any(|(t, _)| t.ends_with("viaTrait")),
+        "{calls:?}"
+    );
+    // The caller's own crate still sees its private methods.
+    let own = (
+        "crates/b/src/lib.rs",
+        "pub struct B;\nimpl B { fn hidden(&self) {} }\npub fn go() { make().hidden(); }\n",
+    );
+    let g2 = graph_in(dir.path(), &[own]);
+    let calls = calls_of(&g2, "crates/b/src/lib.rs::go");
+    assert!(
+        calls.iter().any(|(t, _)| t.ends_with("B.hidden")),
+        "{calls:?}"
+    );
+}
