@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix CI failures from run 50863819639"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["frob check clean for those findings and gob-path confinement test passes"]
+body = "Standalone: CI run 50863819639 on experimental failed frob check (COH002, ERR002, TEST001, DRIFT001) and the gob-path confinement allowance"
+at = "2026-12-21T18:49:05Z"
+actor = "lognd"
+rev = 1
