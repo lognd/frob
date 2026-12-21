@@ -67,7 +67,6 @@ pub fn flow021_inapplicable(model: &Model, lock: Option<&LockFile>) -> Option<&'
         .then_some("no flow has two distinct ends and no seam pin is recorded")
 }
 
-
 /// The canonical text of a signature and whether it names a type that cannot be read.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
 fn canonical(f: &FnSignature) -> (String, bool) {

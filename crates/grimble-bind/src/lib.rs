@@ -242,7 +242,10 @@ fn inapplicable_verdicts(
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW017", flow_double::flow017_inapplicable(model)),
-        ("FLOW021", seam_pin::flow021_inapplicable(model, lock.as_ref().ok())),
+        (
+            "FLOW021",
+            seam_pin::flow021_inapplicable(model, lock.as_ref().ok()),
+        ),
         ("GUAR005", infra::guar005_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
