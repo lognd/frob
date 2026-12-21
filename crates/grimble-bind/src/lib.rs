@@ -582,9 +582,14 @@ pub fn bind_with_error_facts(
     let lifted = timed("plan-lift", || {
         plan::findings_with_evidence(&model, &rel, &owners, error_facts, Some(reach))
     });
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    let erase = plan::erase_facts(&model, &rel, reach, &out.deletes);
     out.findings.extend(lifted.findings);
     for (rule, n) in lifted.subjects {
         out.count(rule, n);
+    }
+    if !not_applicable.contains_key("FLOW013") {
+        timed("rest", || rest::evaluate(&model, &erase, &mut out));
     }
     let no_ledger = grant_ledger.is_none();
     let grants = timed("grants", || {
@@ -598,7 +603,7 @@ pub fn bind_with_error_facts(
         never_certs: out.never_certs,
         noflow_items: out.noflow_items,
         outage: outage_rows,
-        rest: rest::closure(&model),
+        rest: rest::closure(&model, &erase),
         matrix: out.matrix,
         rows: rel.rows,
         findings: out.findings,

@@ -27,7 +27,7 @@ use std::ops::ControlFlow;
 
 use sqlparser::ast::{
     CopyTarget, CreateFunction, Expr, ObjectName, ObjectNamePart, ObjectType, Query, Select,
-    Statement, TableFactor, Visit, Visitor,
+    FromTable, Statement, TableFactor, Visit, Visitor,
 };
 use sqlparser::dialect::{Dialect as SqlDialect, MySqlDialect, PostgreSqlDialect, SQLiteDialect};
 use sqlparser::parser::Parser;
@@ -128,6 +128,10 @@ pub struct SqlFacts {
     /// The tables the statement itself names outside any query: the target it changes, creates,
     /// drops, copies or grants on (`INSERT INTO a`, `UPDATE a ... FROM b` counts `b` too).
     pub writes: BTreeSet<String>,
+    /// The tables a top-level `DELETE` or `TRUNCATE` removes rows from (language-v2 L16); a `USING`
+    /// table is read, not deleted from. Empty for every other statement.
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    pub deletes: BTreeSet<String>,
     /// Why the set of tables is not known when it is not: a common table expression, a table
     /// function, a computed name, a prepared statement or a procedure run by name. A
     /// table-scoped grant cannot be checked against such a statement, so it fails closed.
@@ -429,14 +433,39 @@ fn facts_of(statement: &Statement) -> SqlFacts {
     }
     let reads = walk.tables(&walk.reads);
     let writes = walk.tables(&walk.writes);
+    let deletes = deleted_tables(statement)
+        .iter()
+        .map(|n| qualified(n))
+        .filter(|n| writes.contains(n))
+        .collect();
     SqlFacts {
         ops: walk.ops,
         tables: reads.union(&writes).cloned().collect(),
+        deletes,
         reads,
         writes,
         opaque_tables: walk.opaque_tables,
         resolved: true,
         reasons: walk.reasons,
+    }
+}
+
+/// The tables a top-level `DELETE` (its `FROM` targets, or the multi-table list) or `TRUNCATE` removes rows from.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn deleted_tables(statement: &Statement) -> Vec<&ObjectName> {
+    match statement {
+        Statement::Delete(d) if !d.tables.is_empty() => d.tables.iter().collect(),
+        Statement::Delete(d) => {
+            let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &d.from;
+            from.iter()
+                .filter_map(|t| match &t.relation {
+                    TableFactor::Table { name, .. } => Some(name),
+                    _ => None,
+                })
+                .collect()
+        }
+        Statement::Truncate(t) => t.table_names.iter().map(|n| &n.name).collect(),
+        _ => Vec::new(),
     }
 }
 

@@ -73,6 +73,17 @@ impl Cx<'_> {
     }
 }
 
+/// One delete use in a unit: the table it removes rows from (`None` when the table is not a plain name) and whether
+/// the delete is surely the unit's own.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Deleted {
+    /// The table, as the SQL names it (unquoted parts lower-cased).
+    pub table: Option<String>,
+    /// A resolved receiver in code a Must owner holds; otherwise the delete cannot answer.
+    pub must: bool,
+}
+
 /// The findings and subject counts of one evaluation.
 #[derive(Debug, Default)]
 pub struct Output {
@@ -92,6 +103,9 @@ pub struct Output {
     /// the derived `critical` of an `idempotent` obligation walks the impl's calls into this set.
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub writes: std::collections::BTreeSet<String>,
+    /// The units holding a SQL delete, with the table and whether it surely is the unit's own (language-v2 L16).
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    pub deletes: BTreeMap<String, Vec<Deleted>>,
     /// The automatic `static` item of each `noflow` claim, by claim anchor.
     // frob:ticket 01MA229YD4EH1BSHMWT61SKQEM
     pub noflow_items: BTreeMap<String, crate::noflow::NoflowItem>,
@@ -943,7 +957,6 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
         out.subjects.entry(rule).or_default();
     }
     crate::timed("flow grants", || crate::flow_grants::evaluate(cx, &mut out));
-    crate::timed("rest", || crate::rest::evaluate(cx.model, &mut out));
     crate::timed("wire", || crate::wire::evaluate(cx.model, &mut out));
     crate::timed("sys001", || sys001(cx, &mut out));
     crate::timed("sys002", || sys002(cx, &mut out));

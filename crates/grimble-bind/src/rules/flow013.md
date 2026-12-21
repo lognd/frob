@@ -9,7 +9,7 @@ A label rests at a node when a flow direction carrying it ends there and the nod
 
 The reason is `no-erasure` (`Pii` rests somewhere and no scenario erases it: one finding per model, so deleting the `erases` clause is never an escape), `no-delete` (a scenario erases the label and a node it rests in has no answer) or `external-unacknowledged` (the same, for a node of `kind external`). A flow that carries an owed label to an end that resolves to no node is a required Unresolved.
 
-No answer can be read yet. The erased answer needs delete uses in effect summaries (slice L16), `expires` needs `offers retention` and its config rows, and `held` needs the rule form of `exempt`, so every resting node is unanswered today and the exit is an approved `accept FLOW013`. The reasons `backup-outlives`, `queue-replays` and `unmodelled-sink` are not built.
+The `erased` answer is read from SQL delete uses: a Must `DELETE` or `TRUNCATE` of the table named like the node, in a unit a Must-bound impl of a step the erasing scenario uses reaches over Must calls. The same delete in an unbound unit does not answer, and an open summary (an unresolved or May call on the way, or a May delete) is a required Unresolved. Non-SQL deletes and the `store` slot are not built, `expires` needs `offers retention` and its config rows, and `held` needs the rule form of `exempt`, so the exit for those is an approved `accept FLOW013`. The reasons `backup-outlives`, `queue-replays` and `unmodelled-sink` are not built.
 
 ## Why it matters
 

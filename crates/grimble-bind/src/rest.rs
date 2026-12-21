@@ -14,11 +14,11 @@
 //! - `no-delete`: a scenario erases the label and a node it rests in has no answer.
 //! - `external-unacknowledged`: the same, for a node of `kind external`.
 //!
-//! No answer can be read yet: `erased` needs the delete uses of effect summaries (slice L16),
-//! `expires` needs `offers retention` and its config rows (distributed-stacks D1, D5), `held` needs
+//! The `erased` answer (slice L16) is a Must SQL `DELETE` or `TRUNCATE` of the table named like the
+//! node, in a unit that a Must-bound impl of a step the erasing scenario uses reaches over Must calls
+//! (`plan::erase_facts`). An open summary is a required Unresolved. Not yet read: `expires` needs `offers retention` and its config rows (distributed-stacks D1, D5), `held` needs
 //! the rule form of `exempt` (debt-forms 8 item 1) and an external acknowledgement needs `assumed`
-//! on a node. Until those exist every resting node is unanswered, which is the honest reading: the
-//! exit today is an approved `accept FLOW013`. A flow that carries an owed label to a node that does
+//! on a node. Until those exist the exit for such a node is an approved `accept FLOW013`. A flow that carries an owed label to a node that does
 //! not resolve is a required Unresolved.
 //!
 //! Not built: the reasons `backup-outlives`, `queue-replays` and `unmodelled-sink`, and PLAN065 and
@@ -41,6 +41,16 @@ const KEEPS: [&str; 4] = ["store", "queue", "cache", "external"];
 /// The label every model owes an erasure for.
 const OWED: &str = "Pii";
 
+/// What the units bound under one erasing scenario delete (slice L16).
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ScenarioErase {
+    /// The tables a Must delete in a bound unit answers, lower-cased bare names.
+    pub answered: BTreeSet<String>,
+    /// Why the summary is open: an unresolved or May call on the way, or a delete that is not surely the unit's own.
+    pub open: Vec<String>,
+}
+
 /// One label resting at one node, with the flows that bring it.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,13 +65,19 @@ pub struct RestRow {
     pub arrives: Vec<String>,
     /// The scenarios that erase the label.
     pub erased_by: Vec<String>,
+    /// The erasing scenarios whose bound units Must-delete the node's table: the `erased` answer.
+    pub answered_by: Vec<String>,
+    /// Why the erasing scenarios that do not answer are open (unknown fails closed).
+    pub open: Vec<String>,
 }
 
 impl RestRow {
     /// The reason FLOW013 gives for this row, or `no-erasure` when no scenario erases the label.
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     pub fn reason(&self) -> &'static str {
-        if self.erased_by.is_empty() {
+        if !self.answered_by.is_empty() {
+            "erased"
+        } else if self.erased_by.is_empty() {
             "no-erasure"
         } else if self.kind == "external" {
             "external-unacknowledged"
@@ -74,13 +90,25 @@ impl RestRow {
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     pub fn line(&self) -> String {
         format!(
-            "{} rests in {} ({}) via {}; answer: none ({})",
+            "{} rests in {} ({}) via {}; answer: {}",
             self.label,
             self.node,
             self.kind,
             self.arrives.join(", "),
-            self.reason()
+            self.answer()
         )
+    }
+
+    /// The answer as `explain rest` words it.
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    fn answer(&self) -> String {
+        if !self.answered_by.is_empty() {
+            format!("erased (a Must delete of `{}` in a unit bound under {})", self.node, self.answered_by.join(", "))
+        } else if !self.open.is_empty() {
+            format!("open ({})", self.open.join("; "))
+        } else {
+            format!("none ({})", self.reason())
+        }
     }
 }
 
@@ -163,7 +191,7 @@ fn owed(model: &Model) -> BTreeSet<String> {
 
 /// The rest closure of the model: one row per label and keeping node it reaches.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
-pub fn closure(model: &Model) -> Vec<RestRow> {
+pub fn closure(model: &Model, facts: &Facts) -> Vec<RestRow> {
     let by = erasers(model);
     let mut rows: BTreeMap<(String, String), RestRow> = BTreeMap::new();
     for (label, end, f, a, b) in arrivals(model, &owed(model)) {
@@ -181,10 +209,36 @@ pub fn closure(model: &Model) -> Vec<RestRow> {
                 node: bare(&node.anchor).to_owned(),
                 kind: kind.to_owned(),
                 arrives: Vec::new(),
+                answered_by: Vec::new(),
+                open: Vec::new(),
             });
         row.arrives.push(head(f, a, b));
     }
-    rows.into_values().collect()
+    let mut rows: Vec<RestRow> = rows.into_values().collect();
+    for row in &mut rows {
+        apply_facts(row, facts);
+    }
+    rows
+}
+
+/// Scenario name to what its bound units delete.
+pub type Facts = BTreeMap<String, ScenarioErase>;
+
+/// Record which erasing scenarios answer `row` and which are open about it.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn apply_facts(row: &mut RestRow, facts: &Facts) {
+    let table = row.node.to_lowercase();
+    for name in row.erased_by.clone() {
+        let Some(f) = facts.get(&name) else { continue };
+        if f.answered.contains(&table) {
+            row.answered_by.push(name);
+        } else {
+            row.open.extend(f.open.iter().map(|w| format!("{name}: {w}")));
+        }
+    }
+    if !row.answered_by.is_empty() {
+        row.open.clear();
+    }
 }
 
 /// Why FLOW013 has no subject, or `None` when a label is owed an erasure or a scenario erases one.
@@ -201,14 +255,33 @@ fn site(f: &Entity) -> (&str, (usize, usize)) {
 
 /// The finding for one resting label that some scenario erases and nothing answers.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
 fn unanswered(model: &Model, row: &RestRow, out: &mut Output) {
     let node = format!("node/{}", row.node);
     let at = model.entities.get(&node);
+    if !row.open.is_empty() {
+        out.unresolved_required(
+            "FLOW013",
+            Reason::UnresolvedEdge,
+            &format!(
+                "`{}` rests in `{}` ({}) and what the units bound under scenario {} delete is not fully known: {}. Make the call and the delete certain, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}`.",
+                row.label,
+                row.node,
+                row.kind,
+                row.erased_by.join(", "),
+                row.open.join("; "),
+                row.label
+            ),
+            &format!("{node}|rest|{}", row.label),
+            at.map(site),
+        );
+        return;
+    }
     out.fire(
         "FLOW013",
         Severity::Error,
         format!(
-            "{}: `{}` rests in `{}` ({}) and nothing answers for it. It arrives by {}; scenario {} erases it. Delete it there in a step of that scenario (the erased answer, slice L16), or stop the label with a `declassify` boundary on the flow, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}` and `grimble explain FLOW013`.",
+            "{}: `{}` rests in `{}` ({}) and nothing answers for it. It arrives by {}; scenario {} erases it. Delete it there in a step of that scenario that a bound unit performs with a Must SQL `DELETE` of the table named for the node, or stop the label with a `declassify` boundary on the flow, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}` and `grimble explain FLOW013`.",
             row.reason(),
             row.label,
             row.node,
@@ -267,11 +340,14 @@ fn open_end(model: &Model, out: &mut Output) {
 
 /// Evaluate FLOW013.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
-pub(crate) fn evaluate(model: &Model, out: &mut Output) {
-    let rows = closure(model);
+pub(crate) fn evaluate(model: &Model, facts: &Facts, out: &mut Output) {
+    let rows = closure(model, facts);
     out.count("FLOW013", rows.len());
     open_end(model, out);
-    for row in rows.iter().filter(|r| !r.erased_by.is_empty()) {
+    for row in rows
+        .iter()
+        .filter(|r| !r.erased_by.is_empty() && r.answered_by.is_empty())
+    {
         unanswered(model, row, out);
     }
     let unerased: Vec<&RestRow> = rows.iter().filter(|r| r.label == OWED).collect();

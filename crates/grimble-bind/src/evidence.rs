@@ -250,6 +250,25 @@ impl Reach<'_> {
         let Some(units) = self.writes else {
             return Writes::Unknown("no capability facts were computed".to_owned());
         };
+        let (reached, unknown) = self.reached(starts);
+        for u in reached {
+            // a use in code no node owns sits in its file unit, so a write anywhere in the file counts (fail closed)
+            let file = gob_symbols::Symref::file(path_of(&u)).to_string();
+            if units.contains(&u) || units.contains(&file) {
+                return Writes::Yes(u);
+            }
+        }
+        if let Some(why) = unknown {
+            return Writes::Unknown(why);
+        }
+        Writes::No
+    }
+
+    /// The units reachable from `starts` over resolved Must calls (sorted, `starts` included), and why the walk is
+    /// open when a call on the way is unresolved or only May.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    pub fn reached(&self, starts: &BTreeSet<&str>) -> (Vec<String>, Option<String>) {
         let calls = self.calls_by_unit();
         let mut unknown: Option<String> = None;
         let seeds: Vec<String> = starts.iter().map(|s| (*s).to_owned()).collect();
@@ -267,17 +286,7 @@ impl Reach<'_> {
         reached.extend(seeds);
         let mut reached: Vec<String> = reached.into_iter().collect();
         reached.sort();
-        for u in reached {
-            // a use in code no node owns sits in its file unit, so a write anywhere in the file counts (fail closed)
-            let file = gob_symbols::Symref::file(path_of(&u)).to_string();
-            if units.contains(&u) || units.contains(&file) {
-                return Writes::Yes(u);
-            }
-        }
-        if let Some(why) = unknown {
-            return Writes::Unknown(why);
-        }
-        Writes::No
+        (reached, unknown)
     }
 
     /// The call edges of the graph by caller symref.

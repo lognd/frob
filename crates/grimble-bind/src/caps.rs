@@ -202,6 +202,9 @@ struct Use {
     /// callee side), which `except via` judges. `None` on a direct use, whose own site is it.
     // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
     origin: Option<(String, Vec<String>)>,
+    /// True when the use is a SQL `DELETE` or `TRUNCATE` of the table in `arg` (language-v2 L16): the erased answer reads it.
+    // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    delete: bool,
 }
 
 impl Use {
@@ -1253,7 +1256,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: shown_callee(&pu, &callee),
                             certain,
                             arg: None,
-                            origin: None,
+                            origin: None, delete: false,
                         },
                     );
                 }
@@ -1351,7 +1354,7 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{kind:?}").to_lowercase(),
                         certain: true,
                         arg: None,
-                        origin: None,
+                        origin: None, delete: false,
                     },
                 );
             }
@@ -1429,7 +1432,7 @@ fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
                     callee: "unsafe".to_owned(),
                     certain: true,
                     arg: None,
-                    origin: None,
+                    origin: None, delete: false,
                 },
             );
         }
@@ -1895,7 +1898,7 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: callee.clone(),
                             certain,
                             arg: None,
-                            origin: None,
+                            origin: None, delete: false,
                         },
                     );
                 }
@@ -1964,7 +1967,7 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{}.{}", call.recv, call.method),
                         certain,
                         arg: None,
-                        origin: None,
+                        origin: None, delete: false,
                     };
                     if !seen.insert(db::seen_key(&base)) {
                         continue;
@@ -2144,7 +2147,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
                 callee: callee.to_owned(),
                 certain,
                 arg: None,
-                origin: None,
+                origin: None, delete: false,
             };
             route(&mut uses, &owner, u);
         }
@@ -5337,6 +5340,31 @@ pub(crate) fn may_change_state(atom: &str) -> bool {
         || STATE_CHANGING.iter().any(|s| atom_within(a, s))
 }
 
+/// The tables each unit deletes from, and whether the delete is surely the unit's own (a Must owner, a resolved receiver).
+///
+/// A delete in code a May owner or no node owns is `must = false`: it never answers, and a reach that meets one is open.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn delete_units(uses: &Uses) -> BTreeMap<String, Vec<crate::eval::Deleted>> {
+    let mut out: BTreeMap<String, Vec<crate::eval::Deleted>> = BTreeMap::new();
+    let mut add = |u: &Use, owned: bool| {
+        if !u.delete {
+            return;
+        }
+        let table = u.arg.as_deref().and_then(|a| a.split_once(':')).map(|(_, t)| t.to_owned());
+        out.entry(u.unit.clone()).or_default().push(crate::eval::Deleted {
+            table,
+            must: owned && u.certain,
+        });
+    };
+    for u in uses.lo.values().flatten() {
+        add(u, true);
+    }
+    for u in uses.hi.values().flatten().chain(&uses.unowned).chain(&uses.unseen) {
+        add(u, false);
+    }
+    out
+}
+
 /// Every unit, owned or not, that holds a use that may change state.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn write_units(uses: &Uses) -> BTreeSet<String> {
@@ -5789,6 +5817,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
 pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let uses = crate::timed("observe", || observe(cx));
     out.writes = write_units(&uses);
+    out.deletes = delete_units(&uses);
     let excuses = template_excuses(cx);
     crate::timed("cap001", || cap001(cx, &uses, &excuses, today, out));
     crate::timed("cap001-unowned", || cap001_unowned(cx, &uses, out));
@@ -6819,7 +6848,7 @@ mod list_tests {
             callee: "get".to_owned(),
             certain: true,
             arg: None,
-            origin: None,
+            origin: None, delete: false,
         }
     }
 

@@ -2163,6 +2163,78 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
     out
 }
 
+/// The impls of every step `n` uses, directly or through included scenarios.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn scenario_impls<'a>(cx: &Cx<'a>, n: &'a PlanNode) -> Vec<&'a PlanNode> {
+    let mut out: Vec<&PlanNode> = Vec::new();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut stack = vec![n];
+    while let Some(n) = stack.pop() {
+        if !seen.insert(n.anchor.as_str()) {
+            continue;
+        }
+        for step in &n.uses {
+            out.extend(cx.impls_of(step, &n.anchor).iter().copied());
+        }
+        stack.extend(n.includes.iter().filter_map(|i| cx.nodes.get(i.as_str()).copied()));
+    }
+    out
+}
+
+/// The tables a Must delete answers in the units reached from `starts`, and why the walk is open.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn deleted_in(
+    reach: Reach<'_>,
+    deletes: &BTreeMap<String, Vec<crate::eval::Deleted>>,
+    starts: &BTreeSet<&str>,
+) -> crate::rest::ScenarioErase {
+    let (units, unknown) = reach.reached(starts);
+    let mut out = crate::rest::ScenarioErase::default();
+    out.open.extend(unknown);
+    for d in units.iter().filter_map(|u| deletes.get(u)).flatten() {
+        match (&d.table, d.must) {
+            (Some(t), true) => {
+                out.answered.insert(t.rsplit('.').next().unwrap_or(t).to_lowercase());
+            }
+            _ => out.open.push("a delete that is not surely this unit's own".to_owned()),
+        }
+    }
+    out
+}
+
+/// What the units bound under each erasing scenario delete (design-guarantees.md 7, slice L16).
+///
+/// Only the units a Must-bound impl of a step the scenario uses reaches over Must calls count; a delete in an
+/// unbound unit answers nothing. Keyed by the scenario's bare name.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+pub fn erase_facts(
+    model: &Model,
+    rel: &Relation,
+    reach: Reach<'_>,
+    deletes: &BTreeMap<String, Vec<crate::eval::Deleted>>,
+) -> BTreeMap<String, crate::rest::ScenarioErase> {
+    let mut out = BTreeMap::new();
+    let scenarios: Vec<&PlanNode> = model
+        .plan
+        .iter()
+        .map(|p| &p.node)
+        .filter(|n| n.kind == "scenario" && !n.erases.is_empty())
+        .collect();
+    if scenarios.is_empty() {
+        return out;
+    }
+    let cx = Cx::build(model, rel);
+    for n in scenarios {
+        let starts: BTreeSet<&str> = scenario_impls(&cx, n)
+            .into_iter()
+            .flat_map(|i| must_targets(&cx, i))
+            .collect();
+        let name = n.anchor.split_once('/').map_or(n.anchor.as_str(), |(_, b)| b);
+        out.insert(name.to_owned(), deleted_in(reach, deletes, &starts));
+    }
+    out
+}
+
 #[cfg(test)]
 mod derived_sorry_tests {
     use super::*;

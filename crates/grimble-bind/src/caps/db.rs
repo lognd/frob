@@ -308,7 +308,9 @@ fn op_uses(facts: &SqlFacts, op: SqlOp, engine: &str, base: &Use) -> Vec<Use> {
         .iter()
         .map(|t| {
             let arg = is_table_name(t).then(|| format!("{engine}:{t}"));
-            one(arg, base.callee.clone())
+            let mut u = one(arg, base.callee.clone());
+            u.delete = facts.deletes.contains(t);
+            u
         })
         .collect()
 }
@@ -371,7 +373,7 @@ fn scan_driver_file(cx: &Cx<'_>, path: &str, lang: &str, src: &str, uses: &mut U
             callee: pu.path.clone(),
             certain: !pu.maybe,
             arg: None,
-            origin: None,
+            origin: None, delete: false,
         };
         for u in refined(sql, driver.engine, base) {
             tracing::debug!(file = path, line = pu.line, atom = %u.atom, arg = ?u.arg, "database driver use");
