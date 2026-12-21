@@ -1,0 +1,12 @@
+kind = "create"
+title = "L20 seam drift: seam pins and FLOW021"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["grimble ack flow/NAME pins the seam; FLOW021 fires when a pinned unit's signature changes, Unresolved when unreadable; rule page, explain, tests"]
+body = "Standalone: L20 seam drift: signature digests of a flow's crossing units pinned in grimble.lock and FLOW021"
+at = "2026-12-21T20:16:47Z"
+actor = "lognd"
+rev = 1
