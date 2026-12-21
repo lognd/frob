@@ -2176,7 +2176,11 @@ fn scenario_impls<'a>(cx: &Cx<'a>, n: &'a PlanNode) -> Vec<&'a PlanNode> {
         for step in &n.uses {
             out.extend(cx.impls_of(step, &n.anchor).iter().copied());
         }
-        stack.extend(n.includes.iter().filter_map(|i| cx.nodes.get(i.as_str()).copied()));
+        stack.extend(
+            n.includes
+                .iter()
+                .filter_map(|i| cx.nodes.get(i.as_str()).copied()),
+        );
     }
     out
 }
@@ -2194,9 +2198,12 @@ fn deleted_in(
     for d in units.iter().filter_map(|u| deletes.get(u)).flatten() {
         match (&d.table, d.must) {
             (Some(t), true) => {
-                out.answered.insert(t.rsplit('.').next().unwrap_or(t).to_lowercase());
+                out.answered
+                    .insert(t.rsplit('.').next().unwrap_or(t).to_lowercase());
             }
-            _ => out.open.push("a delete that is not surely this unit's own".to_owned()),
+            _ => out
+                .open
+                .push("a delete that is not surely this unit's own".to_owned()),
         }
     }
     out
@@ -2229,7 +2236,10 @@ pub fn erase_facts(
             .into_iter()
             .flat_map(|i| must_targets(&cx, i))
             .collect();
-        let name = n.anchor.split_once('/').map_or(n.anchor.as_str(), |(_, b)| b);
+        let name = n
+            .anchor
+            .split_once('/')
+            .map_or(n.anchor.as_str(), |(_, b)| b);
         out.insert(name.to_owned(), deleted_in(reach, deletes, &starts));
     }
     out

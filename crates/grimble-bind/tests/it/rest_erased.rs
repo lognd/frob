@@ -77,10 +77,6 @@ fn an_open_summary_is_a_required_unresolved() {
     let b = bind("def purge(hook):\n    hook()\n");
     let f = flow013(&b);
     assert_eq!(f.len(), 1, "{f:?}");
-    assert!(
-        f[0].message.contains("not fully known"),
-        "{}",
-        f[0].message
-    );
+    assert!(f[0].message.contains("not fully known"), "{}", f[0].message);
     assert!(b.rest[0].line().contains("open"), "{}", b.rest[0].line());
 }

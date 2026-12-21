@@ -281,7 +281,8 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{name} (callback bound of {})", site.function),
                         certain: true,
                         arg: None,
-                        origin: None, delete: false,
+                        origin: None,
+                        delete: false,
                     },
                 );
             }
@@ -314,7 +315,8 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
                 callee: format!("{name} (function value)"),
                 certain: false,
                 arg: None,
-                origin: None, delete: false,
+                origin: None,
+                delete: false,
             },
         );
     }

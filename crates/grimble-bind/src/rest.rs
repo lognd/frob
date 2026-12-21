@@ -103,7 +103,11 @@ impl RestRow {
     // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
     fn answer(&self) -> String {
         if !self.answered_by.is_empty() {
-            format!("erased (a Must delete of `{}` in a unit bound under {})", self.node, self.answered_by.join(", "))
+            format!(
+                "erased (a Must delete of `{}` in a unit bound under {})",
+                self.node,
+                self.answered_by.join(", ")
+            )
         } else if !self.open.is_empty() {
             format!("open ({})", self.open.join("; "))
         } else {
@@ -233,7 +237,8 @@ fn apply_facts(row: &mut RestRow, facts: &Facts) {
         if f.answered.contains(&table) {
             row.answered_by.push(name);
         } else {
-            row.open.extend(f.open.iter().map(|w| format!("{name}: {w}")));
+            row.open
+                .extend(f.open.iter().map(|w| format!("{name}: {w}")));
         }
     }
     if !row.answered_by.is_empty() {

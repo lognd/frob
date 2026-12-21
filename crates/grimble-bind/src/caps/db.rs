@@ -373,7 +373,8 @@ fn scan_driver_file(cx: &Cx<'_>, path: &str, lang: &str, src: &str, uses: &mut U
             callee: pu.path.clone(),
             certain: !pu.maybe,
             arg: None,
-            origin: None, delete: false,
+            origin: None,
+            delete: false,
         };
         for u in refined(sql, driver.engine, base) {
             tracing::debug!(file = path, line = pu.line, atom = %u.atom, arg = ?u.arg, "database driver use");

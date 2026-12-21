@@ -1256,7 +1256,8 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: shown_callee(&pu, &callee),
                             certain,
                             arg: None,
-                            origin: None, delete: false,
+                            origin: None,
+                            delete: false,
                         },
                     );
                 }
@@ -1354,7 +1355,8 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{kind:?}").to_lowercase(),
                         certain: true,
                         arg: None,
-                        origin: None, delete: false,
+                        origin: None,
+                        delete: false,
                     },
                 );
             }
@@ -1432,7 +1434,8 @@ fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
                     callee: "unsafe".to_owned(),
                     certain: true,
                     arg: None,
-                    origin: None, delete: false,
+                    origin: None,
+                    delete: false,
                 },
             );
         }
@@ -1898,7 +1901,8 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                             callee: callee.clone(),
                             certain,
                             arg: None,
-                            origin: None, delete: false,
+                            origin: None,
+                            delete: false,
                         },
                     );
                 }
@@ -1967,7 +1971,8 @@ fn scan_python_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                         callee: format!("{}.{}", call.recv, call.method),
                         certain,
                         arg: None,
-                        origin: None, delete: false,
+                        origin: None,
+                        delete: false,
                     };
                     if !seen.insert(db::seen_key(&base)) {
                         continue;
@@ -2147,7 +2152,8 @@ fn observe(cx: &Cx<'_>) -> Uses {
                 callee: callee.to_owned(),
                 certain,
                 arg: None,
-                origin: None, delete: false,
+                origin: None,
+                delete: false,
             };
             route(&mut uses, &owner, u);
         }
@@ -5350,16 +5356,28 @@ fn delete_units(uses: &Uses) -> BTreeMap<String, Vec<crate::eval::Deleted>> {
         if !u.delete {
             return;
         }
-        let table = u.arg.as_deref().and_then(|a| a.split_once(':')).map(|(_, t)| t.to_owned());
-        out.entry(u.unit.clone()).or_default().push(crate::eval::Deleted {
-            table,
-            must: owned && u.certain,
-        });
+        let table = u
+            .arg
+            .as_deref()
+            .and_then(|a| a.split_once(':'))
+            .map(|(_, t)| t.to_owned());
+        out.entry(u.unit.clone())
+            .or_default()
+            .push(crate::eval::Deleted {
+                table,
+                must: owned && u.certain,
+            });
     };
     for u in uses.lo.values().flatten() {
         add(u, true);
     }
-    for u in uses.hi.values().flatten().chain(&uses.unowned).chain(&uses.unseen) {
+    for u in uses
+        .hi
+        .values()
+        .flatten()
+        .chain(&uses.unowned)
+        .chain(&uses.unseen)
+    {
         add(u, false);
     }
     out
@@ -6848,7 +6866,8 @@ mod list_tests {
             callee: "get".to_owned(),
             certain: true,
             arg: None,
-            origin: None, delete: false,
+            origin: None,
+            delete: false,
         }
     }
 

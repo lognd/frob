@@ -26,8 +26,8 @@ use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
-    CopyTarget, CreateFunction, Expr, ObjectName, ObjectNamePart, ObjectType, Query, Select,
-    FromTable, Statement, TableFactor, Visit, Visitor,
+    CopyTarget, CreateFunction, Expr, FromTable, ObjectName, ObjectNamePart, ObjectType, Query,
+    Select, Statement, TableFactor, Visit, Visitor,
 };
 use sqlparser::dialect::{Dialect as SqlDialect, MySqlDialect, PostgreSqlDialect, SQLiteDialect};
 use sqlparser::parser::Parser;
