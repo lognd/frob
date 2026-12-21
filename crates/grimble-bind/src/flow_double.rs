@@ -5,7 +5,13 @@
 //! Reason `type-unresolved` (a required Unresolved, never clean): the double's `unit` selects no
 //! readable file, or a compared signature names a type that cannot be read.
 //!
-//! Not built: the `shape`, `error-invented` and `error-missing` reasons.
+//! Reason `shape`: the double's unit takes (`sends`) or returns (`returns`) a type that the double's
+//! own file declares under the contract shape's name, and its members differ from the contract's
+//! (a member the contract lacks, a required member missing). A shape that cannot be read is a
+//! required Unresolved.
+//!
+//! Not built: `error-invented` and `error-missing`. Signature facts carry no raised errors, and
+//! the VMOD item that cites a variant does not exist, so neither can be decided honestly.
 
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
 
@@ -17,7 +23,7 @@ use crate::crossing::CrossingTable;
 use crate::eval::{Cx, Output};
 use crate::model::{Entity, Model};
 use crate::sig_index::SigIndex;
-use crate::types::Reason;
+use crate::types::{Reason, Role};
 
 /// The doubles that stand for a flow.
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
@@ -67,7 +73,11 @@ pub(crate) fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> 
 
 /// The public units the double's `unit` selectors cover, and why some cannot be read.
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
-fn double_units(cx: &Cx<'_>, idx: &SigIndex, d: &Entity) -> (Vec<FnSignature>, Vec<String>) {
+fn double_units(
+    cx: &Cx<'_>,
+    idx: &SigIndex,
+    d: &Entity,
+) -> (Vec<(String, FnSignature)>, Vec<String>) {
     let facts = d.double.as_ref();
     let sels = facts.map(|f| f.units.as_slice()).unwrap_or_default();
     let (mut units, mut problems) = (Vec::new(), Vec::new());
@@ -90,7 +100,7 @@ fn double_units(cx: &Cx<'_>, idx: &SigIndex, d: &Entity) -> (Vec<FnSignature>, V
                     .filter(|f| {
                         f.public && gob_walk::selects_unit_or_enclosing(sel, &path, &f.qual)
                     })
-                    .cloned(),
+                    .map(|f| (path.clone(), f.clone())),
             );
         }
     }
@@ -128,10 +138,11 @@ fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, 
     }
     for to in flow_callees(table, flow) {
         let Some(real) = idx.fn_of(&to) else { continue };
-        let Some(fake) = units.iter().find(|u| u.qual.last() == real.qual.last()) else {
+        let Some((path, fake)) = units.iter().find(|u| u.1.qual.last() == real.qual.last()) else {
             continue;
         };
         compare(d, &to, real, fake, out);
+        shape(cx, idx, d, flow, (path, fake), out);
     }
 }
 
@@ -158,6 +169,93 @@ fn compare(d: &Entity, to: &Symref, real: &FnSignature, fake: &FnSignature, out:
             "FLOW017",
             Severity::Error,
             format!("signature: the double `{}` declares `{name}` with different parameter or return types than its real callee `{to}`. Make the fake match the real unit", d.anchor),
+            &anchor,
+            site,
+        );
+    }
+}
+
+/// The `(path, type)` a contract's `shape "path::Type"` names.
+// frob:ticket 01MADAV7QCM2WDWPMCRDJ2Z4KK
+fn shape_ref(cx: &Cx<'_>, contract: &str) -> Option<(String, String)> {
+    let text = cx
+        .model
+        .entities
+        .get(contract)?
+        .clauses_of(Role::Shape)
+        .find_map(|c| c.selector_text.as_deref())?;
+    let (path, ty) = text.trim_matches('"').split_once("::")?;
+    Some((path.to_owned(), ty.rsplit("::").next()?.to_owned()))
+}
+
+/// Reason `shape`: a type the fake declares under the contract's name has other members.
+// frob:ticket 01MADAV7QCM2WDWPMCRDJ2Z4KK
+fn shape(
+    cx: &Cx<'_>,
+    idx: &SigIndex,
+    d: &Entity,
+    flow: &Entity,
+    (path, fake): (&str, &FnSignature),
+    out: &mut Output,
+) {
+    let site = Some((d.file.as_str(), (d.span.start, d.span.end)));
+    for dir in &flow.directions {
+        let Some((cpath, ty)) = dir
+            .contract_anchor
+            .as_deref()
+            .and_then(|c| shape_ref(cx, c))
+        else {
+            continue;
+        };
+        let at = if dir.word == "sends" {
+            &fake.params
+        } else {
+            &fake.ret
+        };
+        if !at.contains(&SigType::Named(ty.clone())) {
+            continue;
+        }
+        let local = idx
+            .file(path)
+            .and_then(|f| f.types.iter().find(|t| t.name == ty));
+        let Some(local) = local else { continue };
+        if path == cpath {
+            continue;
+        }
+        let anchor = format!("{}|shape|{}|{ty}", d.anchor, dir.word);
+        let contract = idx
+            .file(&cpath)
+            .and_then(|f| f.types.iter().find(|t| t.name == ty));
+        let (Some(cm), Some(fm)) = (
+            contract.and_then(|t| t.members.as_ref()),
+            local.members.as_ref(),
+        ) else {
+            out.unresolved_required(
+                "FLOW017",
+                Reason::UnresolvedArgument,
+                &format!("`{}`: the members of `{ty}` in the fake or in its contract shape cannot be read (type-unresolved), so shape drift is not ruled out", d.anchor),
+                &anchor,
+                site,
+            );
+            continue;
+        };
+        let invented: Vec<&str> = fm
+            .iter()
+            .filter(|m| !cm.iter().any(|c| c.name == m.name))
+            .map(|m| m.name.as_str())
+            .collect();
+        let missing: Vec<&str> = cm
+            .iter()
+            .filter(|c| c.required && !fm.iter().any(|m| m.name == c.name))
+            .map(|c| c.name.as_str())
+            .collect();
+        if invented.is_empty() && missing.is_empty() {
+            continue;
+        }
+        out.fire(
+            "FLOW017",
+            Severity::Error,
+            format!("shape: the double `{}` {} a `{ty}` whose members differ from the contract shape (the contract lacks: [{}]; required but missing: [{}]). Make the fake's `{ty}` match the contract, or use the contract's type", d.anchor, dir.word, invented.join(", "), missing.join(", ")),
             &anchor,
             site,
         );

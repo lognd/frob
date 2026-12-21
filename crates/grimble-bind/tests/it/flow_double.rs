@@ -138,3 +138,64 @@ fn a_double_standing_for_a_unit_is_not_read() {
     );
     assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
 }
+
+/// A repository whose flow returns the contract `doc` (`b/types.py::Doc`) and whose fake declares
+/// its own `Doc` with `fake_members`.
+fn shape_repo(fake_members: &str) -> Binding {
+    let model = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; }\nnode b : trusted { kind component; owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\nflow f : a calls b { returns Data contract doc; }\ncontract doc { shape \"b/types.py::Doc\"; }\ndouble fake_b { unit \"t/fake.py::put\"; stands_for f; }\n";
+    let fake = format!(
+        "class Doc:\n{fake_members}\n\n\ndef put(x: int) -> Doc:\n    return Doc()\n"
+    );
+    bind(&[
+        ("design/m.grmb", model),
+        ("a/__init__.py", ""),
+        (
+            "a/run.py",
+            "from b.svc import put\n\n\ndef run():\n    return put(1)\n",
+        ),
+        ("b/__init__.py", ""),
+        (
+            "b/types.py",
+            "from dataclasses import dataclass\n\n\n@dataclass\nclass Doc:\n    state: str\n    n: int = 0\n",
+        ),
+        (
+            "b/svc.py",
+            "from b.types import Doc\n\n\ndef put(x: int) -> Doc:\n    return Doc('a')\n",
+        ),
+        ("t/fake.py", &fake),
+    ])
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_fake_type_with_a_member_the_contract_lacks_fires_shape() {
+    let b = shape_repo("    state: str\n    status: str\n");
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("shape"), "{}", hits[0].message);
+    assert!(hits[0].message.contains("status"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_fake_type_missing_a_required_member_fires_shape() {
+    let b = shape_repo("    n: int\n");
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("state"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_fake_type_with_the_contract_members_is_clean() {
+    let b = shape_repo("    state: str\n    n: int = 0\n");
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_fake_type_with_no_readable_members_is_unresolved_never_clean() {
+    let b = shape_repo("    pass\n");
+    assert!(fired(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
+}
