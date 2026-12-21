@@ -406,6 +406,30 @@ fn seam_pins(cx: &AckCx<'_>, anchors: &[String]) -> Vec<(String, SeamPin)> {
         .collect()
 }
 
+/// The anchor of a recorded seam pin that a target names when the flow is gone from the model (or has
+/// no two distinct ends now): acking it drops the pin.
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+fn orphan_pin_anchor(cx: &AckCx<'_>, lock: &LockFile, t: &str) -> Option<String> {
+    let anchor = if t.starts_with("flow/") {
+        t.to_owned()
+    } else {
+        format!("flow/{t}")
+    };
+    (!cx.b.seam_now.contains_key(&anchor) && lock.seam_pins.iter().any(|p| p.flow == anchor))
+        .then_some(anchor)
+}
+
+/// Drop the seam pins of `anchors` from the plan's lock and mark them acked.
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+fn drop_seams(plan: &mut Plan, anchors: Vec<String>) {
+    for anchor in anchors {
+        plan.lock.seam_pins.retain(|p| p.flow != anchor);
+        if !plan.acked.contains(&anchor) {
+            plan.acked.push(anchor);
+        }
+    }
+}
+
 /// Record the seam `pins` in the plan's lock and mark their flows acked.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
 fn record_seams(plan: &mut Plan, pins: Vec<(String, SeamPin)>) {
@@ -432,6 +456,7 @@ fn record_seams(plan: &mut Plan, pins: Vec<(String, SeamPin)>) {
 /// `--all --reason`, E-LOCK-REATTEST).
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
 pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckPlan, AckError> {
     let Some(reason) = req.reason.as_deref().filter(|r| !r.trim().is_empty()) else {
         return Err(AckError::ReasonRequired);
@@ -443,14 +468,25 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
     let mut cur = Current::default();
     let mut keys: BTreeSet<String> = BTreeSet::new();
     let mut flow_targets: Vec<String> = Vec::new();
+    let mut orphans: Vec<String> = Vec::new();
     for t in &req.targets {
-        if let Some(anchor) = seam_anchor(&cx, t) {
+        if let Some(anchor) = orphan_pin_anchor(&cx, &lock, t) {
+            orphans.push(anchor);
+        } else if let Some(anchor) = seam_anchor(&cx, t) {
             flow_targets.push(anchor);
         } else {
             keys.extend(resolve(&cx, t, &mut cur)?);
         }
     }
     if req.all {
+        // only the pins already recorded: a drifted seam is re-pinned, an orphan is dropped
+        for p in &lock.seam_pins {
+            if cx.b.seam_now.contains_key(&p.flow) {
+                flow_targets.push(p.flow.clone());
+            } else {
+                orphans.push(p.flow.clone());
+            }
+        }
         for k in lock.entries.keys() {
             if let Ok(l) = acceptable(&cx, k, k) {
                 cur.symbols.insert(k.clone(), current_symbol(l));
@@ -470,19 +506,25 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         ..PlanOptions::default()
     };
     let keys: Vec<String> = keys.into_iter().collect();
-    let mut plan = if (renamed.is_empty() && flow_targets.is_empty()) || !keys.is_empty() || req.all
-    {
-        gob_lock::plan(&lock, &cur, &keys, &options)?
-    } else {
-        Plan {
-            acked: renamed.iter().map(|(_, n)| n.clone()).collect(),
-            lock,
-            reattested: Vec::new(),
-            dropped: Vec::new(),
+    let seam_only = !flow_targets.is_empty() || !orphans.is_empty();
+    let noop = |lock: LockFile| Plan {
+        acked: renamed.iter().map(|(_, n)| n.clone()).collect(),
+        lock,
+        reattested: Vec::new(),
+        dropped: Vec::new(),
+    };
+    let mut plan = if (renamed.is_empty() && !seam_only) || !keys.is_empty() || req.all {
+        match gob_lock::plan(&lock, &cur, &keys, &options) {
+            // a seam-only selection (`--all` with only pins recorded) has no lock entry to attest
+            Err(PlanError::NothingToAck) if seam_only => noop(lock),
+            r => r?,
         }
+    } else {
+        noop(lock)
     };
     record_pins(&mut plan, contract_pins(&cx, root, req));
     record_seams(&mut plan, seam_pins(&cx, &flow_targets));
+    drop_seams(&mut plan, orphans);
     tracing::info!(
         acked = plan.acked.len(),
         renamed = renamed.len(),

@@ -50,9 +50,9 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
         return;
     }
     let idx = SigIndex::build(cx);
-    let table = crate::crossing::build(cx);
+    let table = cx.crossing_table();
     for d in doubles {
-        check_double(cx, &idx, &table, d, out);
+        check_double(cx, &idx, table, d, out);
     }
 }
 

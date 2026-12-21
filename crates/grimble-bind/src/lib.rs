@@ -242,7 +242,7 @@ fn inapplicable_verdicts(
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW017", flow_double::flow017_inapplicable(model)),
-        ("FLOW021", seam_pin::flow021_inapplicable(model)),
+        ("FLOW021", seam_pin::flow021_inapplicable(model, lock.as_ref().ok())),
         ("GUAR005", infra::guar005_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
@@ -524,6 +524,7 @@ pub fn bind_with_error_facts(
         pack_severity: &input.model.pack_severity,
         grant_ledger: grant_ledger.as_ref(),
         unknowns: input.model.unknowns,
+        crossing: std::sync::OnceLock::new(),
     };
     let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
     let mut out = timed("evaluate", || eval::evaluate(&cx));
@@ -533,7 +534,7 @@ pub fn bind_with_error_facts(
             // the facts the code proves, then the caller's (a test or a code-level analysis) over them
             let mut facts = error_facts::of_waypoints(input.root, input.entries, &code, &model);
             facts.extend(error_facts.iter().map(|(k, v)| (k.clone(), v.clone())));
-            outage::evaluate(&cx, &crossing::build(&cx), &facts, &mut out)
+            outage::evaluate(&cx, cx.crossing_table(), &facts, &mut out)
         })
     } else {
         Vec::new()
@@ -548,6 +549,7 @@ pub fn bind_with_error_facts(
         &mut out,
     );
     // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    // frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
     let seam_now = timed("seam-pin", || seam_pin::now(&cx));
     seam_pin::evaluate(
         &cx,

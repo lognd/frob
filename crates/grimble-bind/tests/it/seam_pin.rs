@@ -190,3 +190,87 @@ fn a_flow_pinned_with_no_crossing_fires_when_one_appears() {
     r.write("a/run.py", RUN);
     assert_eq!(fired(&r.bind()).len(), 1);
 }
+
+impl Repo {
+    // frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+    fn ack_all(&self) -> Result<(), String> {
+        let plan = plan_ack(
+            &self.bind(),
+            self.dir.path(),
+            &AckRequest {
+                targets: Vec::new(),
+                all: true,
+                reason: Some("agree every seam".to_owned()),
+                renames: Vec::new(),
+                actor: "Me <me@example.com>".to_owned(),
+                at: "2026-10-02T00:00:00Z".to_owned(),
+            },
+        )
+        .map_err(|e| e.to_string())?;
+        plan.plan
+            .lock
+            .save(&self.dir.path().join("grimble.lock"))
+            .unwrap();
+        Ok(())
+    }
+}
+
+// frob:tests crates/grimble-bind/src/ack.rs::plan_ack
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+#[test]
+fn ack_all_repins_a_drifted_seam() {
+    let r = Repo::new(RUN, PUT);
+    r.ack("flow/f").unwrap();
+    r.write("b/svc.py", "def put(x: int) -> str:\n    return \"\"\n");
+    assert_eq!(fired(&r.bind()).len(), 1);
+    r.ack_all().unwrap();
+    let b = r.bind();
+    assert!(seam(&b).is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/ack.rs::plan_ack
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+#[test]
+fn ack_all_never_creates_a_new_pin() {
+    let r = Repo::new(RUN, PUT);
+    // no pin recorded: --all has nothing to re-pin and the seam stays unread
+    let _ = r.ack_all();
+    let lock = std::fs::read_to_string(r.dir.path().join("grimble.lock")).unwrap_or_default();
+    assert!(!lock.contains("seam_pin"), "{lock}");
+    assert!(seam(&r.bind()).is_empty());
+}
+
+// frob:tests crates/grimble-bind/src/seam_pin.rs::evaluate
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+#[test]
+fn a_pin_for_a_removed_flow_is_reported_and_an_ack_drops_it() {
+    let r = Repo::new(RUN, PUT);
+    r.ack("flow/f").unwrap();
+    r.write(
+        "design/m.grmb",
+        &MODEL.replace("flow f : a calls b { sends Public; }\n", ""),
+    );
+    let b = r.bind();
+    let hits = fired(&b);
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("orphaned"), "{}", hits[0].message);
+    r.ack("flow/f").unwrap();
+    let b = r.bind();
+    assert!(seam(&b).is_empty(), "{:?}", b.findings);
+    let lock = std::fs::read_to_string(r.dir.path().join("grimble.lock")).unwrap();
+    assert!(!lock.contains("seam_pin"), "{lock}");
+}
+
+// frob:tests crates/grimble-bind/src/ack.rs::plan_ack
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+#[test]
+fn ack_all_drops_an_orphan_pin() {
+    let r = Repo::new(RUN, PUT);
+    r.ack("flow/f").unwrap();
+    r.write(
+        "design/m.grmb",
+        &MODEL.replace("flow f : a calls b { sends Public; }\n", ""),
+    );
+    r.ack_all().unwrap();
+    assert!(seam(&r.bind()).is_empty());
+}

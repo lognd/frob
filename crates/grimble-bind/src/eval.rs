@@ -53,9 +53,17 @@ pub struct Cx<'a> {
     /// `[grimble] unknowns`: whether an undecidable capability use gates the run.
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     pub unknowns: grimble_model::Unknowns,
+    /// The crossing table, built on first use and shared by every rule that reads it (L20: one build per bind).
+    pub(crate) crossing: std::sync::OnceLock<crate::crossing::CrossingTable>,
 }
 
 impl Cx<'_> {
+    /// The crossing table of the symbol graph, built once per bind.
+    // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    pub(crate) fn crossing_table(&self) -> &crate::crossing::CrossingTable {
+        self.crossing.get_or_init(|| crate::crossing::build(self))
+    }
+
     /// True when an undecidable capability use in `e` gates the run (`[grimble] unknowns`).
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     pub(crate) fn unknown_gates(&self, e: &Entity) -> bool {

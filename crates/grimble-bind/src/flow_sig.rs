@@ -76,9 +76,9 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
         mediator_leaks(cx, &idx, claim, dep, out);
     }
     if !flows.is_empty() {
-        let table = crate::crossing::build(cx);
+        let table = cx.crossing_table();
         for f in flows {
-            verb_reasons(cx, &idx, &table, f, out);
+            verb_reasons(cx, &idx, table, f, out);
         }
     }
 }

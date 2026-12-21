@@ -6007,6 +6007,7 @@ mod cell_tests {
             pack_severity: &files.pack_severity,
             grant_ledger: None,
             unknowns: files.unknowns,
+            crossing: std::sync::OnceLock::new(),
         };
         let mut out = Output::default();
         let cells = grant_cells(&cx, &mut out);
@@ -6092,6 +6093,7 @@ mod cell_tests {
             pack_severity: &files.pack_severity,
             grant_ledger: None,
             unknowns: files.unknowns,
+            crossing: std::sync::OnceLock::new(),
         };
         let mut out = Output::default();
         match today {

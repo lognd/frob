@@ -61,12 +61,12 @@ fn seam_flows(model: &Model) -> impl Iterator<Item = &Entity> {
 
 /// Why FLOW021 has no subject, or `None` when a flow has two distinct ends.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
-pub fn flow021_inapplicable(model: &Model) -> Option<&'static str> {
-    seam_flows(model)
-        .next()
-        .is_none()
-        .then_some("no flow has two distinct ends")
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+pub fn flow021_inapplicable(model: &Model, lock: Option<&LockFile>) -> Option<&'static str> {
+    (seam_flows(model).next().is_none() && lock.is_none_or(|l| l.seam_pins.is_empty()))
+        .then_some("no flow has two distinct ends and no seam pin is recorded")
 }
+
 
 /// The canonical text of a signature and whether it names a type that cannot be read.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
@@ -91,17 +91,18 @@ fn canonical(f: &FnSignature) -> (String, bool) {
 
 /// The live seam of every flow with two distinct ends, by flow anchor.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
 pub(crate) fn now(cx: &Cx<'_>) -> BTreeMap<String, SeamNow> {
     let flows: Vec<&Entity> = seam_flows(cx.model).collect();
     if flows.is_empty() {
         return BTreeMap::new();
     }
-    let table = crate::crossing::build(cx);
+    let table = cx.crossing_table();
     let mut files: BTreeMap<String, Option<FileSignatures>> = BTreeMap::new();
     let mut out = BTreeMap::new();
     for f in flows {
         let mut seam = SeamNow::default();
-        for to in crate::flow_double::flow_callees(&table, f) {
+        for to in crate::flow_double::flow_callees(table, f) {
             let key = to.to_string();
             let sigs = files.entry(to.path().to_owned()).or_insert_with(|| {
                 let lang = SigLang::of_path(to.path())?;
@@ -131,6 +132,7 @@ pub(crate) fn now(cx: &Cx<'_>) -> BTreeMap<String, SeamNow> {
 
 /// Evaluate FLOW021 over every flow that has a pin; `lock` is the loaded `grimble.lock`.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
 pub(crate) fn evaluate(
     cx: &Cx<'_>,
     lock: Result<&LockFile, &str>,
@@ -140,11 +142,28 @@ pub(crate) fn evaluate(
     let Ok(lock) = lock else { return };
     for pin in &lock.seam_pins {
         let (Some(f), Some(seam)) = (cx.model.entities.get(&pin.flow), seams.get(&pin.flow)) else {
+            orphan(&pin.flow, out);
             continue;
         };
         out.count("FLOW021", 1);
         judge(f, pin, seam, out);
     }
+}
+
+/// FLOW021 on a pin whose flow is gone from the model or no longer has two distinct ends.
+// frob:ticket 01MADBFVXY62FQ4X6FZS4GHME5
+fn orphan(anchor: &str, out: &mut Output) {
+    let bare = anchor.strip_prefix("flow/").unwrap_or(anchor);
+    out.count("FLOW021", 1);
+    out.fire(
+        "FLOW021",
+        Severity::Error,
+        format!(
+            "seam pin for flow `{bare}` is orphaned: the model has no such flow with two distinct ends. Drop it with `grimble ack flow/{bare} --reason \"...\"` (or `grimble ack --all`). See `grimble explain FLOW021`."
+        ),
+        &format!("{anchor}|seam|orphan"),
+        None,
+    );
 }
 
 /// The verdict on one pinned flow.
