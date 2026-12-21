@@ -4,10 +4,11 @@ title = "STORE1xx call-shape rules"
 type = "task"
 category = "todo"
 priority = "low"
+points = 5
 parent = "01M38BCP8YSPMT8SG9Y3VM7F8C"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-18T07:07:15Z"
+updated = "2026-12-21T16:41:18Z"
 aliases = ["T-6457"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted"]
 +++
