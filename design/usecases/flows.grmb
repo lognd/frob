@@ -73,6 +73,34 @@ scenario frob_hosts_the_grimble_document satisfies ci.check_across_nodes {
   verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
 }
 
+scenario fuzz_reaches_crunk satisfies ci.check_across_nodes {
+  ci.fuzzes_crunk_specs
+     -> system.parses_fuzzed_crunk_spec
+     -> end ok;
+  verified_by "crates/crunk-spec/tests/it/inline.rs::ok_cases_parse_cleanly";
+}
+
+scenario fuzz_reaches_gob satisfies ci.check_across_nodes {
+  ci.fuzzes_directives
+     -> system.scans_fuzzed_directives
+     -> end ok;
+  verified_by "crates/gob-directives/tests/it/scan.rs::binds_to_adjacent_fn_and_doc_comment_form";
+}
+
+scenario fuzz_reaches_grimble satisfies ci.check_across_nodes {
+  ci.fuzzes_model_files
+     -> system.formats_fuzzed_model
+     -> end ok;
+  verified_by "crates/grimble-model/tests/it/lang_v3_fmt.rs::v3_examples_format_to_a_fixed_point_with_the_same_model";
+}
+
+scenario fuzz_reaches_frob satisfies ci.check_across_nodes {
+  ci.fuzzes_ledger_events
+     -> system.folds_fuzzed_ledger_event
+     -> end ok;
+  verified_by "crates/frob-ledger/tests/it/ledger.rs::events_written_by_the_old_helpers_fold_and_round_trip";
+}
+
 scenario std_rules_meet_their_plans satisfies ci.check_across_nodes {
   ci.runs_std_rules_check
      -> system.runs_std_rules
@@ -146,6 +174,33 @@ step ci {
     in node gob_tools;
     handler "crates/gob-dev/src/ci.rs";
     verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+  }
+  /// The fuzz target for the crunk input runs from the repository's fuzz crate.
+  fuzzes_crunk_specs {
+    in node repo_support;
+    handler "fuzz/fuzz_targets/crunk_toml.rs";
+    verified_by "crates/crunk-spec/tests/it/inline.rs::ok_cases_parse_cleanly";
+  }
+
+  /// The fuzz target for the gob input runs from the repository's fuzz crate.
+  fuzzes_directives {
+    in node repo_support;
+    handler "fuzz/fuzz_targets/directives.rs";
+    verified_by "crates/gob-directives/tests/it/scan.rs::binds_to_adjacent_fn_and_doc_comment_form";
+  }
+
+  /// The fuzz target for the grimble input runs from the repository's fuzz crate.
+  fuzzes_model_files {
+    in node repo_support;
+    handler "fuzz/fuzz_targets/grmb.rs";
+    verified_by "crates/grimble-model/tests/it/lang_v3_fmt.rs::v3_examples_format_to_a_fixed_point_with_the_same_model";
+  }
+
+  /// The fuzz target for the frob input runs from the repository's fuzz crate.
+  fuzzes_ledger_events {
+    in node repo_support;
+    handler "fuzz/fuzz_targets/ledger.rs";
+    verified_by "crates/frob-ledger/tests/it/ledger.rs::events_written_by_the_old_helpers_fold_and_round_trip";
   }
 }
 
@@ -253,5 +308,32 @@ step system {
     in node grimble;
     handler "crates/grimble/src/lib.rs";
     verified_by "crates/gob-dev/tests/it/config_products.rs::every_product_gets_its_own_page_and_schema_path";
+  }
+  /// crunk takes the arbitrary input the fuzz target hands it.
+  parses_fuzzed_crunk_spec {
+    in node crunk;
+    handler "crates/crunk-spec/src/lib.rs";
+    verified_by "crates/crunk-spec/tests/it/inline.rs::ok_cases_parse_cleanly";
+  }
+
+  /// gob takes the arbitrary input the fuzz target hands it.
+  scans_fuzzed_directives {
+    in node gob;
+    handler "crates/gob-directives/src/lib.rs";
+    verified_by "crates/gob-directives/tests/it/scan.rs::binds_to_adjacent_fn_and_doc_comment_form";
+  }
+
+  /// grimble takes the arbitrary input the fuzz target hands it.
+  formats_fuzzed_model {
+    in node grimble;
+    handler "crates/grimble-model/src/parse.rs";
+    verified_by "crates/grimble-model/tests/it/lang_v3_fmt.rs::v3_examples_format_to_a_fixed_point_with_the_same_model";
+  }
+
+  /// frob takes the arbitrary input the fuzz target hands it.
+  folds_fuzzed_ledger_event {
+    in node frob;
+    handler "crates/frob-ledger/src/event.rs";
+    verified_by "crates/frob-ledger/tests/it/ledger.rs::events_written_by_the_old_helpers_fold_and_round_trip";
   }
 }

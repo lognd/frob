@@ -325,6 +325,7 @@ flow fuzz_drives_grimble : repo_support calls grimble {
 
 /// The fuzz targets drive the ledger event parser and fold with arbitrary bytes and read whether it panics.
 flow fuzz_drives_frob : repo_support calls frob {
+  only "crates/frob-ledger/src/**";
   sends Internal;
   returns Internal;
 }

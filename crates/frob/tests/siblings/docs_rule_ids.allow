@@ -43,6 +43,10 @@ GRL015|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimbl
 GRL017|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL018|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL019|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
+GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
+GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
+GUAR004|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 INV003|planned|proposed in docs/audits/rules-gate-pass2-2026-12.md:644; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 LARGE002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:466; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)

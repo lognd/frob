@@ -1,0 +1,1 @@
+The fuzz flows in design/model.grmb are exercised by four fuzz_reaches_* scenarios in design/usecases/flows.grmb, and fuzz_drives_frob names its seam (crates/frob-ledger/src/**), so SYS016 and FLOW009 stay quiet; GUAR001-004 are listed as planned design-only ids in docs_rule_ids.allow; plan_ack is re-acked after L20.
