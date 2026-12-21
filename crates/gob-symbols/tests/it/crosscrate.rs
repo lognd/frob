@@ -558,3 +558,45 @@ fn a_tests_directory_under_src_stays_in_the_crate_name_scope() {
         "a top-level integration test keeps its own scope"
     );
 }
+
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_extern_imports
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
+#[test]
+fn a_use_of_a_dependency_function_taken_as_a_value_is_a_must_import() {
+    let dir = tmp();
+    let g = graph_in(
+        dir.path(),
+        &[
+            ROOT,
+            (
+                "crates/crunk/Cargo.toml",
+                "[package]\nname = \"crunk\"\n\n[lib]\nname = \"crunk\"\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"crunk\"\npath = \"src/main.rs\"\n",
+            ),
+            ("crates/crunk/src/lib.rs", "pub fn cli() -> u8 { 1 }\n"),
+            ("crates/crunk/src/main.rs", "fn main() { crunk::cli(); }\n"),
+            (
+                "crates/dev/Cargo.toml",
+                "[package]\nname = \"gob-dev\"\n\n[dependencies]\ncrunk = { path = \"../crunk\" }\n",
+            ),
+            ("crates/dev/src/lib.rs", "pub mod products;\n"),
+            (
+                "crates/dev/src/products.rs",
+                "use crunk::cli as crunk_cli;\npub const ROOTS: &[fn() -> u8] = &[crunk_cli];\n",
+            ),
+        ],
+    );
+    let imports: Vec<(String, String, Status)> = g
+        .edges_with_status()
+        .iter()
+        .filter(|e| e.kind == EdgeKind::Imports)
+        .filter_map(|e| Some((e.from.to_string(), e.to.as_ref()?.to_string(), e.status)))
+        .collect();
+    assert!(
+        imports.contains(&(
+            "crates/dev/src/products.rs".to_owned(),
+            "crates/crunk/src/lib.rs::cli".to_owned(),
+            Status::Must
+        )),
+        "{imports:?}"
+    );
+}

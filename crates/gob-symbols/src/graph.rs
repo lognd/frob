@@ -966,6 +966,7 @@ impl SymbolGraph {
         let idx = g.index_of(&files, deps);
         lap("index_of");
         g.link_imports(&idx);
+        g.link_extern_imports(&idx);
         g.link_python_imports(&idx.py, &files);
         // frob:ticket 01M44YQTCDPH87ASRMSJEN2C8Q
         g.link_csharp_imports(&idx.cs, &files);
@@ -1194,6 +1195,60 @@ impl SymbolGraph {
             for &t in targets {
                 if t != from {
                     self.link_import(from, t, Status::Must);
+                }
+            }
+        }
+    }
+
+    /// Links each file to the items it names through a `use` of a dependency crate (`use crunk::cli as c;`).
+    ///
+    /// The import is a code dependency whether or not the item is called: a function taken as a
+    /// value (a table of command roots) has a References edge only, so without this edge the file
+    /// would not depend on the crate in the graph. One resolved item is Must, an ambiguous name May.
+    // frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
+    fn link_extern_imports(&mut self, idx: &Index) {
+        let mut files: Vec<&String> = idx.ext_uses.keys().collect();
+        files.sort();
+        for file in files {
+            let Some(externs) = idx.file_crate.get(file).and_then(|o| idx.externs.get(o)) else {
+                continue;
+            };
+            let Some(&from) = self.index.get(&Symref::file(file)) else {
+                continue;
+            };
+            for u in idx.ext_uses[file]
+                .iter()
+                .filter(|u| !u.target.ends_with("::*"))
+            {
+                let mut segs = u.target.split("::").map(str::to_owned);
+                let Some(head) = segs.next() else { continue };
+                let rest: Vec<String> = segs.collect();
+                let Some((_, dir)) = externs.iter().find(|(n, _)| *n == head) else {
+                    continue;
+                };
+                if rest.is_empty() {
+                    continue;
+                }
+                let mut keys = idx.canonical_paths(dir, &rest, 0);
+                keys.push((dir.clone(), rest.join("::")));
+                keys.sort();
+                keys.dedup();
+                let mut found: Vec<NodeIndex> = keys
+                    .iter()
+                    .filter_map(|k| idx.by_item.get(k))
+                    .flatten()
+                    .copied()
+                    .filter(|&t| t != from)
+                    .collect();
+                found.sort();
+                found.dedup();
+                let status = if found.len() == 1 {
+                    Status::Must
+                } else {
+                    Status::May
+                };
+                for t in found {
+                    self.link_import(from, t, status);
                 }
             }
         }

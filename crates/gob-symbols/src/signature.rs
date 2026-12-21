@@ -151,7 +151,7 @@ fn rust_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSign
             "impl_item" => {
                 let owner = item
                     .child_by_field_name("type")
-                    .map(|t| last_segment(text(src, t)).to_owned());
+                    .map(|t| impl_owner(text(src, t)));
                 let by_trait = item.child_by_field_name("trait").is_some();
                 if let (Some(o), Some(body)) = (owner, item.child_by_field_name("body")) {
                     for f in named_children(body)
@@ -168,6 +168,13 @@ fn rust_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSign
             _ => {}
         }
     }
+}
+
+/// The type an `impl` is for, by its last path segment without generic arguments (`Lexer<'a>` is `Lexer`).
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
+fn impl_owner(ty: &str) -> String {
+    let bare = ty.split('<').next().unwrap_or(ty);
+    last_segment(bare.trim()).to_owned()
 }
 
 fn is_pub(src: &str, n: Node<'_>) -> bool {
@@ -688,5 +695,12 @@ mod tests {
             py("def f() -> None:\n    pass\n").fns[0].ret_shape,
             RetShape::Unit
         );
+    }
+
+    // frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
+    #[test]
+    fn a_generic_impl_owner_is_the_bare_type_name() {
+        let s = rust("impl<'a> Lexer<'a> { fn at(&self, i: usize) -> Option<char> { None } }");
+        assert_eq!(s.fns[0].qual, vec!["Lexer".to_string(), "at".to_string()]);
     }
 }

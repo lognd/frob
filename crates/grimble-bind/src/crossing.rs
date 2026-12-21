@@ -63,6 +63,8 @@ pub(crate) struct SeamEdge {
     pub must: bool,
     /// `path:line: from -> to`.
     pub site: String,
+    /// True when the edge is an import (a dependency), not a call: it carries no signature.
+    pub import: bool,
 }
 
 impl CrossingTable {
@@ -103,6 +105,7 @@ impl CrossingTable {
 
 /// Build the crossing table of `cx`'s symbol graph.
 // frob:ticket 01MA2PM9096HBD96RX665J64MK
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
 pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
     let mut t = CrossingTable::default();
     let mut seen = BTreeSet::new();
@@ -145,6 +148,7 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
                     to: to.clone(),
                     must: edge.status == EdgeStatus::Must,
                     site: site.clone(),
+                    import: edge.kind == gob_symbols::EdgeKind::Imports,
                 });
                 if edge.status == EdgeStatus::Must {
                     t.must.entry((a.clone(), b)).or_default().insert(site);

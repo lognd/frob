@@ -271,12 +271,13 @@ fn report(
 
 // ---- FLOW011 ----
 
-/// The distinct callees of the crossing edges from `a` to `b`.
+/// The distinct callees of the crossing call edges from `a` to `b`; an import names no signature.
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
 fn callees(table: &CrossingTable, a: &str, b: &str) -> Vec<Symref> {
     let set: BTreeSet<String> = table
         .edges
         .iter()
-        .filter(|e| e.from_owner == a && e.to_owner == b)
+        .filter(|e| e.from_owner == a && e.to_owner == b && !e.import)
         .map(|e| e.to.to_string())
         .collect();
     set.iter().filter_map(|s| s.parse().ok()).collect()
@@ -348,30 +349,42 @@ fn shape_type<'m>(model: &'m Model, contract: &str) -> Option<&'m str> {
     ty.trim_matches('"').rsplit("::").next()
 }
 
-/// Where the shape type appears among the callees' signatures: (returned, taken, unsure).
+/// Where the shape type appears among the callees' signatures: (returned, taken, why unsure).
+///
+/// Each unsure entry names the callee and what did not resolve, so a required-unresolved finding
+/// says which signature to fix.
 // frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
-fn positions(idx: &SigIndex, callees: &[Symref], ty: &str) -> (bool, bool, bool) {
-    let (mut ret, mut par, mut unsure) = (false, false, false);
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
+fn positions(idx: &SigIndex, callees: &[Symref], ty: &str) -> (bool, bool, Vec<String>) {
+    let (mut ret, mut par, mut unsure) = (false, false, Vec::new());
     for to in callees {
         let Some(sig) = idx.fn_of(to) else {
-            unsure = true;
+            unsure.push(format!("`{to}` has no readable signature"));
             continue;
         };
-        for (list, hit) in [(&sig.ret, &mut ret), (&sig.params, &mut par)] {
+        for (list, hit, side) in [
+            (&sig.ret, &mut ret, "return"),
+            (&sig.params, &mut par, "parameter"),
+        ] {
             for t in list {
                 match t {
                     SigType::Named(n) if n == ty => *hit = true,
-                    SigType::Opaque(_) => unsure = true,
+                    SigType::Opaque(why) => {
+                        unsure.push(format!("`{to}` has an opaque {side} type ({why})"));
+                    }
                     SigType::Named(_) => {}
                 }
             }
         }
     }
+    unsure.sort();
+    unsure.dedup();
     (ret, par, unsure)
 }
 
 /// Reason `contract-wrong-side`: the shape type only on the wrong side of the callees' signatures.
 // frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+// frob:ticket 01MACYTRXHFWNC1X812Y43KZFB
 fn wrong_side(
     cx: &Cx<'_>,
     f: &Entity,
@@ -389,13 +402,14 @@ fn wrong_side(
     };
     let anchor = format!("{}|contract-wrong-side|{}", f.anchor, d.word);
     let (ret, par, unsure) = positions(idx, callees, ty);
-    if unsure {
+    if !unsure.is_empty() {
         out.unresolved_required(
             "FLOW011",
             Reason::UnresolvedArgument,
             &format!(
-                "`{}`: a crossing callee's signature does not resolve (type-unresolved), so the side of `{ty}` for `{}` is not ruled out",
+                "`{}`: a crossing callee's signature does not resolve (type-unresolved: {}), so the side of `{ty}` for `{}` is not ruled out",
                 head(f),
+                unsure.join("; "),
                 d.word
             ),
             &anchor,
