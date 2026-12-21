@@ -4,9 +4,10 @@ title = "Discoverability: preview-then-apply verbs whose Next: is themselves (DS
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-19T07:52:47Z"
-updated = "2026-12-19T07:52:47Z"
+updated = "2026-12-21T16:41:57Z"
 labels = ["standalone"]
 
 [[acceptance]]
