@@ -932,16 +932,18 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
         "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
-        "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW010", "FLOW011", "FLOW012", "FLOW014",
-        "FLOW016", "FLOW018", "FLOW019", "FLOW020", "CAP001", "CAP002", "CAP004",
+        "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW010", "FLOW011", "FLOW012", "FLOW013",
+        "FLOW014", "FLOW016", "FLOW018", "FLOW019", "FLOW020", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }
     crate::timed("flow grants", || crate::flow_grants::evaluate(cx, &mut out));
+    crate::timed("rest", || crate::rest::evaluate(cx.model, &mut out));
     crate::timed("wire", || crate::wire::evaluate(cx.model, &mut out));
     crate::timed("sys001", || sys001(cx, &mut out));
     crate::timed("sys002", || sys002(cx, &mut out));

@@ -37,6 +37,7 @@ fn pclause_key(k: &PClauseKind) -> &'static str {
         PClauseKind::NeverUses(_) => "never_uses",
         PClauseKind::Channel(_) => "channel",
         PClauseKind::Survives(_) => "survives",
+        PClauseKind::Erases { .. } => "erases",
         PClauseKind::Bound { .. } => "bound",
     }
 }
@@ -552,6 +553,18 @@ impl Folder<'_> {
                         pclause_key(&c.kind),
                         sp,
                         ps.iter().map(dotted_ref).collect(),
+                    )],
+                    Place::Body,
+                ),
+                // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+                PClauseKind::Erases { label, within } => (
+                    vec![attr(
+                        "erases",
+                        sp,
+                        vec![
+                            lit("ident", &label.text, label.span),
+                            lit("quantity", &quantity_text(within), within.span),
+                        ],
                     )],
                     Place::Body,
                 ),

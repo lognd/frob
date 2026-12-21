@@ -155,19 +155,27 @@ fn hop_via_is_read_and_an_unknown_flow_is_mdl006() {
     );
 }
 
-// frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
-// frob:tests crates/grimble-model/src/plan_check.rs::refuse_unbuilt
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:tests crates/grimble-model/src/parse/plan.rs::erases_clause
 #[test]
-fn erases_in_a_scenario_is_refused_as_not_built() {
+fn erases_in_a_scenario_is_read_not_refused() {
     let src = format!(
-        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  scenario sc satisfies u.buy {{\n    erases pii everywhere within 30d;\n    u.go -> end ok;\n  }}\n}}\n"
+        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  scenario sc satisfies u.buy {{\n    erases Pii everywhere within 30d;\n    u.go -> end ok;\n  }}\n}}\n"
     );
-    let msg = refusals(&src);
+    assert!(!refusals(&src).contains("not-built"), "{}", refusals(&src));
+}
+
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:tests crates/grimble-model/src/fmt/plan.rs::pclause_text
+#[test]
+fn erases_prints_in_one_spelling() {
+    let src = format!(
+        "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  scenario sc satisfies u.buy {{\n    erases   Pii everywhere within 30d;\n    u.go -> end ok;\n  }}\n}}\n"
+    );
+    let once = format_file(&parse_file("design/model.grmb", src.as_bytes())).expect("formats");
     assert!(
-        msg.contains("erases pii everywhere within 30d")
-            && msg.contains("not-built")
-            && msg.contains("L15"),
-        "{msg}"
+        once.contains("erases Pii everywhere within 30 d;"),
+        "{once}"
     );
 }
 

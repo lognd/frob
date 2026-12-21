@@ -614,6 +614,9 @@ pub struct Entity {
     /// For a node: each `ships with` name as written and the node anchor it resolves to (language-v2 L13).
     // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
     pub ships_with: Vec<(String, Option<String>)>,
+    /// For a flow: each `declassify` boundary on it as `(from label, to label)`: the label arrives as the second (language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub declassified: Vec<(String, String)>,
 }
 
 /// One data direction of a flow: `sends LABEL [contract C]` or `returns LABEL [contract C]`.
@@ -1110,6 +1113,30 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
     }
 }
 
+/// Record each `declassify` boundary on the flow it acts on.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn apply_declassify(idx: &Index<'_>, out: &mut Model) {
+    for rec in &idx.entities {
+        let Header::Boundary {
+            direction: grimble_model::ast::Direction::Declassify,
+            flow,
+            from,
+            to,
+            ..
+        } = &rec.entity.header
+        else {
+            continue;
+        };
+        let Some(r) = idx.resolve(&rec.ctx, flow) else {
+            continue;
+        };
+        let anchor = format!("flow/{}", idx.entities[r.rec].full);
+        if let Some(f) = out.entities.get_mut(&anchor) {
+            f.declassified.push((from.text.clone(), to.text.clone()));
+        }
+    }
+}
+
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
@@ -1163,6 +1190,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 labels: Vec::new(),
                 directions: Vec::new(),
                 ships_with: Vec::new(),
+                declassified: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());
@@ -1326,6 +1354,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
         }
     }
     apply_policies(&idx, out);
+    apply_declassify(&idx, out);
     for top in &idx.top_exceptions {
         let x = &top.exc.exception;
         let Some(on) = &x.on else { continue };

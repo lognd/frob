@@ -204,6 +204,9 @@ pub struct PlanNode {
     pub survives: Vec<String>,
     /// Goal leaf: `survives` references that name no actor or node, as written.
     pub survives_unresolved: Vec<String>,
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    /// Scenario: each `erases LABEL everywhere within Q;` as `(label, window as written)` (language-v2 L15).
+    pub erases: Vec<(String, String)>,
     /// Scenario: the patterns of its match and handle arms, in written order.
     pub arms: Vec<String>,
     /// Scenario: scenarios included.
@@ -752,17 +755,31 @@ impl Build<'_, '_> {
         self.nodes.push(n);
     }
 
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    fn realize_edges(
+        &mut self,
+        r: &Raw<'_>,
+        anchor: &str,
+        s: &crate::plan::Scenario,
+    ) -> Vec<String> {
+        let hits: Vec<String> = s
+            .realizes
+            .iter()
+            .filter_map(|g| lookup(&self.t.variants, &r.ctx, g))
+            .collect();
+        for a in &hits {
+            self.edge("realizes", anchor, a);
+        }
+        hits
+    }
+
     // frob:ticket 01M9P4MWZP7CE540GXTC7F8D6V
     fn scenario(&mut self, r: &Raw<'_>, s: &crate::plan::Scenario) {
         let full = join(&r.ctx, &s.name.text);
         let anchor = format!("scenario/{full}");
         let mut n = node(&self.t, r, anchor.clone(), "scenario", &s.name.text, s.span);
-        for g in &s.realizes {
-            if let Some(a) = lookup(&self.t.variants, &r.ctx, g) {
-                self.edge("realizes", &anchor, &a);
-                n.realizes.push(a);
-            }
-        }
+        n.realizes = self.realize_edges(r, &anchor, s);
+        n.erases = erases_of(s);
         n.fails_with = s.fails.iter().flatten().map(|i| i.text.clone()).collect();
         let mut w = Walk {
             t: &self.t,
@@ -1138,4 +1155,21 @@ fn collect_leaves(
         } => collect_leaves(o, out, leaves, leaf_of),
         _ => {}
     }
+}
+
+/// The `(label, window)` of each `erases` clause of a scenario, in written order (language-v2 L15).
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn erases_of(s: &crate::plan::Scenario) -> Vec<(String, String)> {
+    s.members
+        .iter()
+        .filter_map(|m| match m {
+            ScMember::Clause(c) => match &c.kind {
+                PClauseKind::Erases { label, within } => {
+                    Some((label.text.clone(), crate::text::quantity_text(within)))
+                }
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
 }

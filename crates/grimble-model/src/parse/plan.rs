@@ -687,11 +687,7 @@ impl Parser<'_> {
             let start_pos = self.pos;
             let start = self.peek().span;
             match self.erases_clause() {
-                Ok(c) => out.push(ScMember::Clause(PClause {
-                    id: c.id,
-                    span: c.span,
-                    kind: PClauseKind::Common(c),
-                })),
+                Ok(c) => out.push(ScMember::Clause(c)),
                 Err(e) => self.member_hole(start_pos, start, &e),
             }
         } else if word == "handle" && self.peek_n(1).tok == Tok::P(Punct::LBrace) {
@@ -721,9 +717,9 @@ impl Parser<'_> {
         }
     }
 
-    /// `erases LABEL everywhere within QUANTITY;`, parsed and refused as not built (slice L15).
-    // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
-    fn erases_clause(&mut self) -> PResult<crate::ast::Clause> {
+    /// `erases LABEL everywhere within QUANTITY;` (slice L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    fn erases_clause(&mut self) -> PResult<PClause> {
         let from = self.pos;
         let head = self.any_ident("`erases`")?;
         if head.text != "erases" {
@@ -732,7 +728,7 @@ impl Parser<'_> {
                 crate::keywords::renamed_message(&head.text).unwrap_or_default(),
             );
         }
-        self.any_ident("a label")?;
+        let label = self.any_ident("a label")?;
         if self.at_kw("within") {
             return fail(
                 self.peek().span,
@@ -741,13 +737,16 @@ impl Parser<'_> {
         }
         self.expect_kw("everywhere")?;
         self.expect_kw("within")?;
-        self.quantity()?;
-        let kind = self.unbuilt(from, "erases", "L15");
+        let within = self.quantity()?;
         let semi = self.expect_p(Punct::Semi)?;
         let id = self.id();
         let span = self.toks[from].span.to(semi.span);
         self.register(id, span.start, span.end, span.end, None);
-        Ok(crate::ast::Clause { id, kind, span })
+        Ok(PClause {
+            id,
+            kind: PClauseKind::Erases { label, within },
+            span,
+        })
     }
 
     /// Reports a broken scenario member and resynchronises inside the scenario block.

@@ -156,6 +156,14 @@ pub enum PClauseKind {
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// `survives REF, ...;` (goal leaf): the goal is met even when the named units are out (language-v3-exploration.md 5).
     Survives(Vec<RefPath>),
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    /// `erases LABEL everywhere within Q;` (scenario): the scenario erases the label from every node it rests in, within the quantity (design-guarantees.md 7).
+    Erases {
+        /// The label that is erased.
+        label: Ident,
+        /// The window.
+        within: Quantity,
+    },
     // frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
     /// `bound METRIC <= Q;` (goal leaf): a quantity bar on every scenario that realizes the goal (language-v3-exploration.md 5).
     Bound {

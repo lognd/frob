@@ -101,6 +101,14 @@ fn pclause_text(c: &PClause, step: Option<&RefPath>) -> String {
             format!("channel {}", parts.join(", "))
         }
         PClauseKind::Survives(rs) => format!("survives {}", ref_list_text(rs)),
+        // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+        PClauseKind::Erases { label, within } => {
+            format!(
+                "erases {} everywhere within {}",
+                label.text,
+                quantity_text(within)
+            )
+        }
         // frob:ticket 01MA301K2VX5ZK84SRBEC77FYZ
         PClauseKind::Bound { metric, limit } => {
             format!("bound {} <= {}", metric.text, quantity_text(limit))
@@ -176,6 +184,7 @@ fn clause_rank(k: &PClauseKind) -> u8 {
         | PClauseKind::NeverUses(_)
         | PClauseKind::Channel(_)
         | PClauseKind::Survives(_)
+        | PClauseKind::Erases { .. }
         | PClauseKind::Bound { .. }
         | PClauseKind::Sorry(_) => 3,
         PClauseKind::Common(_) | PClauseKind::Hole(_) => 5,

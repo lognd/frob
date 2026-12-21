@@ -35,6 +35,8 @@ pub mod flow010;
 pub mod flow011;
 /// Rule `FLOW012`.
 pub mod flow012;
+/// Rule `FLOW013`.
+pub mod flow013;
 /// Rule `FLOW014`.
 pub mod flow014;
 /// Rule `FLOW016`.
@@ -122,6 +124,7 @@ gob_rules::rule_set! {
     flow010 Flow010 Repo,
     flow011 Flow011 Repo,
     flow012 Flow012 Repo,
+    flow013 Flow013 Repo,
     flow014 Flow014 Repo,
     flow016 Flow016 Repo,
     flow018 Flow018 Repo,

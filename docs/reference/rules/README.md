@@ -284,6 +284,7 @@
 | [FLOW010](FLOW010.md) | flow-mediator-leak | error | manual | P+ | false | A mediator's surface unit names a type the mediated node owns. |
 | [FLOW011](FLOW011.md) | flow-data-against-verb | error | manual | P+ | false | A grant on a flow whose operation class does not fit the flow's verb. |
 | [FLOW012](FLOW012.md) | flow-critical-unclaimed | error | manual | P- | false | A goal marked `critical;` has no `survives all but` claim. |
+| [FLOW013](FLOW013.md) | flow-rest-unanswered | error | manual | P- | false | A label rests at a node with no answer for how it leaves. |
 | [FLOW014](FLOW014.md) | flow-wire-uncontracted | error | manual | P- | false | A direction of a wire flow has no versioned contract, or a persisted one is forward-only. |
 | [FLOW016](FLOW016.md) | flow-ships-unbacked | error | manual | P- | false | A `ships with` that no config row shows to be one deployable. |
 | [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |

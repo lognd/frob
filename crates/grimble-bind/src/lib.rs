@@ -60,6 +60,7 @@ pub mod owner;
 pub mod plan;
 mod proof_facts;
 pub mod relation;
+pub mod rest;
 pub mod shrink;
 mod sig_index;
 mod tier;
@@ -163,6 +164,9 @@ pub struct Binding {
     /// Every scenario against every unit it crosses into, for `explain outage`; empty unless the model
     /// has a `survives` claim or a `critical;` goal (language-v2 L12).
     pub outage: Vec<outage::OutageRow>,
+    /// Every owed label that rests at a keeping node, for `explain rest` (language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub rest: Vec<rest::RestRow>,
     /// The flow subjects whose edit needs a `flow` approval and has none (`grimble approve flows`).
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     pub flows: Vec<flow_approval::Pending>,
@@ -225,6 +229,7 @@ fn inapplicable_verdicts(
         ),
         ("FLOW012", outage::flow012_inapplicable(model)),
         ("FLOW009", seam::seam_inapplicable(model)),
+        ("FLOW013", rest::flow013_inapplicable(model)),
         ("FLOW014", wire::flow014_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
@@ -593,6 +598,7 @@ pub fn bind_with_error_facts(
         never_certs: out.never_certs,
         noflow_items: out.noflow_items,
         outage: outage_rows,
+        rest: rest::closure(&model),
         matrix: out.matrix,
         rows: rel.rows,
         findings: out.findings,

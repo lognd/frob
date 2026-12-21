@@ -60,6 +60,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "FLOW009",
     "FLOW010",
     "FLOW011",
+    "FLOW013",
     "FLOW014",
     "FLOW016",
     "FLOW019",
@@ -222,18 +223,18 @@ pub struct Explain {
     name: Option<String>,
 }
 
-/// `explain` arguments: a rule id, or `layers`, `links`, `flow NAME`, or `outage NODE`.
+/// `explain` arguments: a rule id, or `layers`, `links`, `flow NAME`, `outage NODE`, or `rest LABEL`.
 #[derive(Debug, Clone, gob_cli::clap::Args)]
 #[command(about = None, long_about = None)]
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "A rule id (CAP002), an error code (E-USAGE) or a verb path (vet refresh); or `links`, `layers`, `flow NAME`, `outage NODE`"
+        help = "A rule id (CAP002), an error code (E-USAGE) or a verb path (vet refresh); or `links`, `layers`, `flow NAME`, `outage NODE`, `rest LABEL`"
     )]
     rule: String,
     #[arg(
         value_name = "NAME",
-        help = "The flow or node to explain, after `flow` or `outage`; the second word of a verb path"
+        help = "The flow, node or label to explain, after `flow`, `outage` or `rest`; the second word of a verb path"
     )]
     name: Option<String>,
 }
@@ -281,6 +282,7 @@ impl Explain {
             // `explain links` is a view of the repository, not a rule page (links.md 4.4).
             "links" => crate::links_cmd::lines(&root())?,
             "outage" => self.outage_rows(&root())?,
+            "rest" => self.rest_rows(&root())?,
             "layers" | "flow" => self.flow_rows(&root(), &word)?,
             _ => return Ok(None),
         };
@@ -305,6 +307,24 @@ impl Explain {
             return Ok(vec![format!(
                 "no scenario crosses into `{name}`, or the model has no `survives` claim or `critical;` goal"
             )]);
+        }
+        Ok(rows)
+    }
+
+    /// `explain rest [LABEL]`: each node an owed label rests in, the flow that brought it and its answer (language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    fn rest_rows(&self, root: &std::path::Path) -> Result<Vec<String>, CliError> {
+        let b = grimble_check::bind_repo(root).map_err(crate::workspace::check_error)?;
+        let rows: Vec<String> = b
+            .rest
+            .iter()
+            .filter(|r| self.name.as_deref().is_none_or(|l| r.label == l))
+            .map(grimble_bind::rest::RestRow::line)
+            .collect();
+        if rows.is_empty() {
+            return Ok(vec![
+                "no owed label rests at a store, queue, cache or external node (`Pii` is always owed; others once a scenario writes `erases LABEL everywhere within Q;`); see `grimble explain FLOW013`".to_owned(),
+            ]);
         }
         Ok(rows)
     }

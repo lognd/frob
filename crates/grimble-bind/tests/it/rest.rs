@@ -1,0 +1,176 @@
+//! Rest and erasure (language-v2.md slice L15): the rest closure, FLOW013 `flow-rest-unanswered`
+//! with the reasons `no-erasure`, `no-delete` and `external-unacknowledged`, and a `declassify`
+//! boundary that removes a node from the closure.
+
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+
+use grimble_bind::{BindInput, Binding};
+use grimble_model::ModelFiles;
+
+/// Bind a repository whose only model file is `design/m.grmb`.
+fn bind(model_text: &str) -> Binding {
+    let dir = tempfile::tempdir().unwrap();
+    for (rel, text) in [
+        ("design/m.grmb", model_text),
+        ("a/lib.rs", "pub fn a() {}\n"),
+    ] {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, text).unwrap();
+    }
+    let model = ModelFiles::new().with_file("design/m.grmb", model_text.as_bytes().to_vec());
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+    grimble_bind::bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+}
+
+fn flow013(b: &Binding) -> Vec<&grimble_bind::BindFinding> {
+    b.findings.iter().filter(|f| f.rule == "FLOW013").collect()
+}
+
+const SCENARIO: &str = "system s {\n  actor u : human;\n  goal u { attr dimension = action; close; }\n  step u.go;\n  scenario sc satisfies u.close {\n    erases Pii everywhere within 30 d;\n    u.go -> end ok;\n  }\n}\n";
+
+/// A model with node `a`, the nodes in `nodes`, and the declarations in `extra`.
+fn model(nodes: &str, extra: &str) -> String {
+    format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ kind component; owns \"a/**\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n{nodes}\n{extra}\n"
+    )
+}
+
+const DB: &str = "node db : trusted { kind store; clearance Pii; }";
+
+// frob:tests crates/grimble-bind/src/rest.rs::no_erasure
+#[test]
+fn pii_resting_with_no_erases_is_no_erasure() {
+    let b = bind(&model(DB, "flow f : a writes db { sends Pii; }"));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.starts_with("no-erasure"), "{}", f[0].message);
+    assert!(f[0].message.contains("grimble explain rest Pii"));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::evaluate
+#[test]
+fn no_erasure_is_one_finding_per_model() {
+    let nodes = format!("{DB}\nnode q : trusted {{ kind queue; clearance Pii; }}");
+    let extra = "flow f : a writes db { sends Pii; }\nflow g : a writes q { sends Pii; }";
+    let b = bind(&model(&nodes, extra));
+    assert_eq!(flow013(&b).len(), 1, "{:?}", flow013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::unanswered
+#[test]
+fn an_erasing_scenario_makes_each_resting_node_no_delete() {
+    let nodes = format!("{DB}\nnode q : trusted {{ kind queue; clearance Pii; }}");
+    let extra = format!(
+        "flow f : a writes db {{ sends Pii; }}\nflow g : a writes q {{ sends Pii; }}\n{SCENARIO}"
+    );
+    let b = bind(&model(&nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 2, "{f:?}");
+    assert!(
+        f.iter().all(|x| x.message.starts_with("no-delete")),
+        "{f:?}"
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::RestRow::reason
+#[test]
+fn an_external_node_is_external_unacknowledged() {
+    let nodes = "node vendor : foreign { kind external; clearance Pii; }";
+    let extra = format!("flow f : a calls vendor {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.starts_with("external-unacknowledged"),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::arriving
+#[test]
+fn a_declassify_boundary_removes_the_node_from_the_closure() {
+    let extra = format!(
+        "flow f : a writes db {{ sends Pii; }}\nboundary b declassify f : Pii -> Public;\n{SCENARIO}"
+    );
+    let b = bind(&model(DB, &extra));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::closure
+#[test]
+fn a_node_that_keeps_nothing_is_not_a_resting_place() {
+    let nodes = "node c : trusted { kind component; owns \"a/**\"; clearance Pii; }";
+    let b = bind(&model(nodes, "flow f : a calls c { sends Pii; }"));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::arrivals
+#[test]
+fn a_returns_direction_rests_at_the_subject() {
+    let nodes = "node s : trusted { kind store; clearance Pii; }";
+    let b = bind(&model(nodes, "flow f : s reads a { returns Pii; }"));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.contains("rests in s (store)"),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::owed
+#[test]
+fn a_label_other_than_pii_is_not_owed_without_erases() {
+    let nodes = "node db : trusted { kind store; clearance Secret; }";
+    let b = bind(&model(nodes, "flow f : a writes db { sends Secret; }"));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::erasers
+#[test]
+fn erases_of_another_label_owes_it() {
+    let nodes = "node db : trusted { kind store; clearance Secret; }";
+    let scenario = SCENARIO.replace("Pii", "Secret");
+    let extra = format!("flow f : a writes db {{ sends Secret; }}\n{scenario}");
+    let b = bind(&model(nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.starts_with("no-delete"), "{}", f[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::open_end
+#[test]
+fn an_owed_label_to_an_unresolved_end_is_a_required_unresolved() {
+    let b = bind(&model("", "flow f : a writes nowhere { sends Pii; }"));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].required, "{f:?}");
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::RestRow::line
+#[test]
+fn the_closure_row_names_the_node_the_flow_and_the_reason() {
+    let b = bind(&model(DB, "flow f : a writes db { sends Pii; }"));
+    assert_eq!(b.rest.len(), 1);
+    assert_eq!(
+        b.rest[0].line(),
+        "Pii rests in db (store) via a writes db; answer: none (no-erasure)"
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::flow013_inapplicable
+#[test]
+fn flow013_is_not_applicable_when_nothing_carries_pii() {
+    let b = bind(&model(DB, "flow f : a writes db { sends Internal; }"));
+    assert!(b.not_applicable.contains_key("FLOW013"));
+}
