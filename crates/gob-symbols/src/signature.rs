@@ -164,9 +164,29 @@ fn rust_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSign
             }
             "struct_item" | "enum_item" | "union_item" | "type_item" | "trait_item" => {
                 rust_type(src, item, out);
+                if item.kind() == "trait_item" {
+                    rust_trait_methods(src, item, out);
+                }
             }
             _ => {}
         }
+    }
+}
+
+/// The methods a trait declares or provides, owned by the trait and public for its callers.
+// frob:ticket 01MADCYBYJGABF88PJFFRECCFM
+fn rust_trait_methods(src: &str, item: Node<'_>, out: &mut FileSignatures) {
+    let (Some(name), Some(body)) = (
+        item.child_by_field_name("name").map(|n| text(src, n)),
+        item.child_by_field_name("body"),
+    ) else {
+        return;
+    };
+    for f in named_children(body)
+        .into_iter()
+        .filter(|f| matches!(f.kind(), "function_item" | "function_signature_item"))
+    {
+        rust_fn(src, f, Some(name), true, out);
     }
 }
 
@@ -273,7 +293,7 @@ fn rust_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec
             out.push(SigType::Named(n.to_owned()));
         }
         "dynamic_type" => out.push(SigType::Opaque("dyn".to_owned())),
-        "abstract_type" => out.push(SigType::Opaque("impl".to_owned())),
+        "abstract_type" => impl_trait_types(src, t, generics, out),
         "function_type" => out.push(SigType::Opaque("fn pointer".to_owned())),
         "primitive_type" | "unit_type" | "never_type" | "lifetime" => {}
         _ => {
@@ -281,6 +301,92 @@ fn rust_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec
                 rust_types(src, c, generics, out);
             }
         }
+    }
+}
+
+/// Traits whose whole interface is the types in their arguments: what an `impl` of one of them
+/// can hand over is what the arguments name (`Into<String>` gives a `String`, `Iterator<Item = &T>`
+/// gives `T`s), so no hidden type is left to place.
+const STD_BOUNDS: &[&str] = &[
+    "Into",
+    "From",
+    "AsRef",
+    "AsMut",
+    "Borrow",
+    "Iterator",
+    "IntoIterator",
+    "ExactSizeIterator",
+    "DoubleEndedIterator",
+    "ToString",
+    "ToOwned",
+    "Display",
+    "Debug",
+    "Clone",
+    "Copy",
+    "Send",
+    "Sync",
+    "Sized",
+    "Unpin",
+    "Default",
+    "PartialEq",
+    "Eq",
+    "Hash",
+    "Ord",
+    "PartialOrd",
+];
+
+/// Whether `head` is a std trait of [`STD_BOUNDS`] (and not shadowed by a generic parameter).
+fn std_bound(head: &str, generics: &BTreeSet<String>) -> bool {
+    STD_BOUNDS.contains(&head) && !generics.contains(head)
+}
+
+/// The types an `impl Trait` names: the types in its arguments when every bound is a std trait
+/// of [`STD_BOUNDS`], otherwise one opaque `impl` (a trait of the repo can hide any type).
+// frob:ticket 01MADCYBYJGABF88PJFFRECCFM
+fn impl_trait_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<SigType>) {
+    let mut named = Vec::new();
+    if bound_types(src, t, generics, &mut named) {
+        out.extend(named);
+    } else {
+        out.push(SigType::Opaque("impl".to_owned()));
+    }
+}
+
+/// Collect the argument types of the bounds under `n`; `false` when a bound is not a std trait.
+// frob:ticket 01MADCYBYJGABF88PJFFRECCFM
+fn bound_types(
+    src: &str,
+    n: Node<'_>,
+    generics: &BTreeSet<String>,
+    out: &mut Vec<SigType>,
+) -> bool {
+    match n.kind() {
+        "abstract_type" | "bounded_type" => named_children(n)
+            .into_iter()
+            .all(|c| bound_types(src, c, generics, out)),
+        "type_identifier" | "scoped_type_identifier" => {
+            std_bound(last_segment(text(src, n)), generics)
+        }
+        "generic_type" => {
+            let head_ok = n
+                .child_by_field_name("type")
+                .is_some_and(|h| std_bound(last_segment(text(src, h)), generics));
+            if let Some(args) = n.child_by_field_name("type_arguments") {
+                for c in named_children(args) {
+                    if c.kind() == "type_binding" {
+                        // `Item = T`: the bound type is the binding's `type`.
+                        if let Some(ty) = c.child_by_field_name("type") {
+                            rust_types(src, ty, generics, out);
+                        }
+                    } else {
+                        rust_types(src, c, generics, out);
+                    }
+                }
+            }
+            head_ok
+        }
+        "lifetime" => true,
+        _ => false,
     }
 }
 
@@ -593,6 +699,32 @@ mod tests {
                 .contains(&SigType::Opaque("generic parameter T".into()))
         );
         assert!(s.fns[0].params.contains(&SigType::Opaque("dyn".into())));
+    }
+
+    #[test]
+    fn rust_impl_of_std_traits_names_its_argument_types() {
+        let s = rust(
+            "struct S; impl S { pub fn a(&mut self, n: impl Into<String>) {} pub fn b(&self) -> impl Iterator<Item = &Row> { todo!() } pub fn c(&self) -> impl Render { todo!() } }",
+        );
+        assert!(s.fns[0].params.contains(&SigType::Named("String".into())));
+        assert!(
+            !s.fns[0]
+                .params
+                .iter()
+                .any(|t| matches!(t, SigType::Opaque(_)))
+        );
+        assert!(s.fns[1].ret.contains(&SigType::Named("Row".into())));
+        assert!(!s.fns[1].ret.iter().any(|t| matches!(t, SigType::Opaque(_))));
+        assert_eq!(s.fns[2].ret, vec![SigType::Opaque("impl".into())]);
+    }
+
+    #[test]
+    fn rust_trait_methods_have_signatures_owned_by_the_trait() {
+        let s = rust("pub trait H { fn a(&self) -> Option<&Facts> { None } fn b(&self, x: Row); }");
+        assert_eq!(s.fns.len(), 2);
+        assert_eq!(s.fns[0].qual, vec!["H".to_owned(), "a".to_owned()]);
+        assert!(s.fns[0].ret.contains(&SigType::Named("Facts".into())));
+        assert!(s.fns[1].params.contains(&SigType::Named("Row".into())));
     }
 
     #[test]

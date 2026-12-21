@@ -1,0 +1,1 @@
+Signature facts read the types an `impl Trait` of a std trait (`Into`, `Iterator`, ...) names, and the signatures of trait methods, so FLOW011 can place more crossing callees instead of reporting them type-unresolved.
