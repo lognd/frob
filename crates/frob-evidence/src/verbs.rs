@@ -10,6 +10,7 @@ use crate::attestation::{self, Presence, Request};
 use crate::error::EvidenceError;
 use crate::events::{self, StoredEvidence};
 use crate::provider;
+use crate::reuse;
 use crate::record::{CoverageStatus, EvidenceRecord, Provider, Status};
 use crate::store::Fetched;
 use crate::workspace::Workspace;
@@ -70,7 +71,9 @@ impl EvidenceAdd {
                 view.summary.handle
             ))));
         }
-        let mut record = args.capture(&ws, &Presence::detect()).map_err(cli)?;
+        let (mut record, reused) = args
+            .capture_noting(&ws, &Presence::detect())
+            .map_err(cli)?;
         // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
         crate::design::stamp(&ws, id, &mut record);
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
@@ -81,8 +84,19 @@ impl EvidenceAdd {
             commit: appended.commit.to_string(),
             record: record.clone(),
         });
-        Ok(with_record_warnings(payload, &record))
+        Ok(with_reuse_note(with_record_warnings(payload, &record), reused))
     }
+}
+
+// frob:ticket 01MA66P27SS4Q1GWMRS9HBWCYH
+/// Tell the caller when the record is a shared run at this tree rather than a fresh measurement, and how to force one.
+fn with_reuse_note(payload: Payload<AddData>, reused: bool) -> Payload<AddData> {
+    if !reused {
+        return payload;
+    }
+    payload.with_warning(
+        "reused a passing run of this provider and ref at the same commit tree (no tests ran); add --fresh to measure again",
+    )
 }
 
 /// A ref matching more tests than this draws a warning from `evidence add`.
@@ -362,6 +376,12 @@ pub struct CaptureFlags {
         help = "Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only)"
     )]
     coverage: bool,
+    // frob:ticket 01MA66P27SS4Q1GWMRS9HBWCYH
+    #[arg(
+        long,
+        help = "Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass)"
+    )]
+    fresh: bool,
 }
 
 /// The `--provider`, `--ref` and `--accepts` flags every evidence-capturing verb shares.
@@ -385,6 +405,9 @@ pub struct CaptureArgs {
     // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
     /// Measure coverage alongside the tests (test-runner providers only).
     pub coverage: bool,
+    // frob:ticket 01MA66P27SS4Q1GWMRS9HBWCYH
+    /// Run again instead of reusing a shared passing run at the same tree.
+    pub fresh: bool,
 }
 
 impl CaptureArgs {
@@ -413,6 +436,7 @@ impl CaptureArgs {
             facts,
             accepts,
             coverage,
+            fresh,
             ..
         } = flags;
         // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
@@ -447,6 +471,7 @@ impl CaptureArgs {
             statement,
             facts,
             coverage,
+            fresh,
         })
     }
 
@@ -460,6 +485,20 @@ impl CaptureArgs {
         ws: &Workspace,
         presence: &Presence,
     ) -> crate::error::Result<EvidenceRecord> {
+        self.capture_noting(ws, presence).map(|(record, _)| record)
+    }
+
+    // frob:ticket 01MA66P27SS4Q1GWMRS9HBWCYH
+    /// [`CaptureArgs::capture`], also saying whether a shared run at the same tree was reused instead of measuring again.
+    ///
+    /// # Errors
+    ///
+    /// Whatever the provider or [`attestation::attest`] refuses with.
+    pub fn capture_noting(
+        &self,
+        ws: &Workspace,
+        presence: &Presence,
+    ) -> crate::error::Result<(EvidenceRecord, bool)> {
         if self.provider == Provider::Attestation {
             // frob:ticket 01M5CW05SGKV3HDVCTTMAQT9TT
             let mut record = attestation::attest(
@@ -472,15 +511,27 @@ impl CaptureArgs {
                 },
             )?;
             record.head = crate::guard::head_of(ws.ledger.repo());
-            return Ok(record);
+            return Ok((record, false));
         }
-        provider::capture_with(
+        let shareable = !self.coverage && reuse::reusable_provider(self.provider);
+        if shareable && !self.fresh {
+            if let Some(shared) =
+                reuse::lookup(ws, self.provider, &self.reference, &self.accepts)
+            {
+                return Ok((shared, true));
+            }
+        }
+        let record = provider::capture_with(
             ws,
             self.provider,
             &self.reference,
             &self.accepts,
             self.coverage,
-        )
+        )?;
+        if shareable {
+            reuse::remember(ws, self.provider, &self.reference, &record);
+        }
+        Ok((record, false))
     }
 }
 

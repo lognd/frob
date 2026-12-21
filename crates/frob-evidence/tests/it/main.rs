@@ -15,5 +15,6 @@ mod import_crunk;
 mod import_v1;
 mod js_path;
 mod providers;
+mod reuse;
 mod small_api;
 mod unity;

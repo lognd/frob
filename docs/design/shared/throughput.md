@@ -155,6 +155,16 @@ items 1-3 of the plan; if CI is green at least 80% of the time and the lander ke
   the batch gate and full CI.
 - **Duplicate evidence.** Key evidence by (tree digest of the run's cone, ref, toolchain) and let
   every ticket at that head bind the same record. Measured: 44% of recent runs were duplicates.
+- **b2 as built (decided).** `ticket evidence add` (and the milestone variant) keeps passing test-runner
+  runs (nextest, pytest, vitest, jest, dotnet, unity) in `<common git dir>/frob-evidence-runs/<key>.json`, shared by every
+  worktree. The key is blake3 of (`HEAD^{tree}`, provider, ref, toolchain); the toolchain is `cargo -vV` for nextest and
+  the provider name otherwise. A later add with the same key appends the stored record to its own ticket with its own
+  `--accepts` and the current head, runs no tests, and warns that it reused a run; `--fresh` forces a measurement. Only a
+  clean tracked tree is keyed, only a passing measured run with an intact blob is reused, and `command`, `file`,
+  `attestation` and `--coverage` runs never are. The cone is the whole tree for now, which is always sound; a narrower
+  cone (the crates a run depends on, from the symbol graph) is the deferred refinement and only changes the digest.
+  Deferred: sharing across clones (the cache is per repository), expiry of old run files, and a ledger-side index
+  that lists which tickets bound a run.
 - **Docs-only and generated-only changes.** CI already routes docs-only diffs to a cheap job
   (`crates/gob-dev/changes.toml`). Locally, a diff touching only `docs/design/`, `changelog.d/` or
   ledger files needs no nextest evidence; a criterion bound to "docs build" should take the gen or

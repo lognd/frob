@@ -1,0 +1,1 @@
+ticket evidence add now reuses a passing test-runner run of the same provider, ref and toolchain at the same commit tree instead of running the tests again, and says so; pass --fresh to measure again. Runs are shared by every worktree of the repository.

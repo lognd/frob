@@ -35,6 +35,7 @@ pub mod import_v1;
 pub(crate) mod pathtext;
 pub mod provider;
 pub mod record;
+pub mod reuse;
 pub mod scrub;
 pub mod store;
 pub mod verbs;
