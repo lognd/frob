@@ -61,3 +61,98 @@ node d : trusted { owns "design/**"; }
 flow w : web calls api { sends Public; }
 claim c { web depends on db only via api; }
 ```
+
+## Examples
+
+### FLOW010 flow-mediator-leak / Examples / Fires case 1 #1 (line 22) (fire)
+
+Config: `sigleak`
+
+```grmb
+grimble = "2";
+module m;
+node web : trusted { kind component; owns "web/**"; }
+node api : trusted { kind component; owns "api/**"; surface "api/facade.py::*"; }
+node db : trusted { kind component; owns "db/**"; }
+node d : trusted { owns "design/**"; }
+flow w : web calls api { sends Public; }
+claim c { web depends on db only via api; }
+```
+
+### FLOW010 flow-mediator-leak / Examples / Clean case 2 #2 (line 35) (clean)
+
+Config: `sigtwin`
+
+```grmb
+grimble = "2";
+module m;
+node web : trusted { kind component; owns "web/**"; }
+node api : trusted { kind component; owns "api/**"; surface "api/facade.py::*"; }
+node db : trusted { kind component; owns "db/**"; }
+node d : trusted { owns "design/**"; }
+flow w : web calls api { sends Public; }
+claim c { web depends on db only via api; }
+```
+
+### FLOW010 flow-mediator-leak / Examples / Fires case 1 #1 (line 22) (fire)
+
+```text
+grimble = "2";
+module m;
+node web : trusted { kind component; owns "web/**"; }
+node api : trusted { kind component; owns "api/**"; surface "api/facade.py::*"; }
+node db : trusted { kind component; owns "db/**"; }
+node d : trusted { owns "design/**"; }
+flow w : web calls api { sends Public; }
+claim c { web depends on db only via api; }
+=== web/__init__.py
+=== web/page.py
+from api.facade import get_account
+
+
+def show():
+    return get_account(1)
+=== db/__init__.py
+=== db/models.py
+class AccountRow:
+    id: int
+=== api/__init__.py
+=== api/facade.py
+from db.models import AccountRow
+
+
+def get_account(i: int) -> AccountRow:
+    return AccountRow()
+```
+
+### FLOW010 flow-mediator-leak / Examples / Clean case 2 #2 (line 53) (clean)
+
+```text
+grimble = "2";
+module m;
+node web : trusted { kind component; owns "web/**"; }
+node api : trusted { kind component; owns "api/**"; surface "api/facade.py::*"; }
+node db : trusted { kind component; owns "db/**"; }
+node d : trusted { owns "design/**"; }
+flow w : web calls api { sends Public; }
+claim c { web depends on db only via api; }
+=== web/__init__.py
+=== web/page.py
+from api.facade import get_account
+
+
+def show():
+    return get_account(1)
+=== db/__init__.py
+=== db/models.py
+class AccountRow:
+    id: int
+=== api/__init__.py
+=== api/facade.py
+class AccountDto:
+    id: int
+
+
+def get_account(i: int) -> AccountDto:
+    return AccountDto()
+```

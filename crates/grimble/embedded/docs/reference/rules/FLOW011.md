@@ -24,7 +24,7 @@ A grant on a flow whose operation class does not fit the flow's verb.
 
 ## What it does
 
-Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. The other reasons of the design (a, b, c) are not built yet.
+Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. Two reasons read the signatures of the crossing callees (Rust and Python): `returns-data` (a `writes` flow whose callee returns a value other than unit, a boolean or an error-only result) and `contract-wrong-side` (the contract's shape type is only returned by the callees of a `sends`, or only taken by those of a `returns`). A callee whose signature does not resolve is a required Unresolved (`type-unresolved`). The async-link reason (c) is not built: it needs link facts.
 
 ## Why it matters
 
