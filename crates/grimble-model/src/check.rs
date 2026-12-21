@@ -304,6 +304,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -320,6 +321,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "use"
                 | "provides"
                 | "surface"
+                | "config"
                 | "ships"
         ),
         EntityKind::Flow => matches!(
@@ -373,6 +375,7 @@ fn is_list(key: &str) -> bool {
             | "provides"
             | "exempt"
             | "surface"
+            | "config"
             | "ships"
             | "only"
             | "evidence"
@@ -2297,11 +2300,13 @@ impl<'a> Checker<'a> {
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
         match &c.kind {
             ClauseKind::Owns(s)
             | ClauseKind::Surface(s)
+            | ClauseKind::Config(s)
             | ClauseKind::Unit(s)
             | ClauseKind::StandsFor(StandsFor::Unit(s))
             | ClauseKind::Shape(s)

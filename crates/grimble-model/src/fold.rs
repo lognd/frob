@@ -787,6 +787,7 @@ impl Folder<'_> {
             ),
             ClauseKind::Owns(s) => sel_attr("owns", s, Place::Body),
             ClauseKind::Surface(s) => sel_attr("surface", s, Place::Body),
+            ClauseKind::Config(s) => sel_attr("config", s, Place::Body),
             ClauseKind::Unit(s) => sel_attr("unit", s, Place::Body),
             ClauseKind::StandsFor(StandsFor::Unit(s)) => sel_attr("stands_for", s, Place::Body),
             ClauseKind::StandsFor(StandsFor::Flow(r)) => (

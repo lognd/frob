@@ -57,7 +57,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
-| `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` is read by SYS014, reserved-words.md RW4) | [grmb-entities 4.1](grmb-entities.md) |
+| `node` | `owns`, `may`, `use NAME`, `surface`, `config` | owned code; grant; include a policy; intended public API; the files holding the node's own allow rows (L19) | adopted (`surface` is read by SYS014, reserved-words.md RW4) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
 | `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
@@ -367,6 +367,7 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | PLAN066 `plan-check-then-act`, PLAN067 `plan-exclusive-shape`, PLAN068 `plan-overlapping-repeat` | [CC 4.2](concurrency.md) | planned |
 | PLAN070 `plan-check-unit-unclear` | [CP 8.4](code-proofs.md) | not created: it is FLOW005 ([BD 13](boundaries.md)) |
 | SYS001 to SYS013 | [binding-rules](binding-rules.md) | adopted |
+| GUAR005 | [design-guarantees](design-guarantees.md) 9 | partial (`infra-graph-mismatch` over SQL `GRANT` rows in the files a node's `config` names: `permits-undeclared`, `verb-wider`, `wildcard`, `denies-declared`; `config-opaque` is a required Unresolved; `shared-identity` and other formats not built; language-v2 L19) |
 | SYS014 | [flows-v2](flows-v2.md) 5.1 | implemented (`sys-outside-surface`: a crossing edge outside the allowed surface, route line first; language-v2 L5) |
 | FLOW008 | [flows-v2](flows-v2.md) 5.1 | implemented for the `surface`, `budget`, `outage` and `ships` kinds (an unused `only` operand; a budget above the measure; a stale `all but` entry; a `ships with` no flow joins, Unresolved when the joining flow is not decided wire; Error until the warning level exists) |
 | FLOW012 `flow-critical-unclaimed` | [design-guarantees](design-guarantees.md) 6, [language-v2](language-v2.md) L12 | implemented; the `survives` claims it asks for read Rust error facts from the code (a closed `E` decides the variant set, anything else is undecided and CLAIM003), and weakening a claim (a wider `all but` list, a shorter `survives` list, a deleted claim) is class `flow` review approval, subject `claim:NAME`, through `grimble approve flows`; Python and TypeScript facts open |

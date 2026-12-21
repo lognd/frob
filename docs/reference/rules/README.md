@@ -305,6 +305,12 @@
 |---|---|---|---|---|---|---|
 | [GRL016](GRL016.md) | rule-example-mismatch | error | manual | P+ | false | A repository rule file whose example expectation does not match, or which fails to compile. |
 
+## GUAR
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [GUAR005](GUAR005.md) | infra-graph-mismatch | error | manual | P+ | false | The infrastructure permits what the model does not declare, or denies what it does. |
+
 ## GX
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

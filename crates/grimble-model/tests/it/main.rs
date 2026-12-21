@@ -5,6 +5,7 @@ mod callback_bound;
 mod cap_exception;
 mod ceiling;
 mod claim;
+mod config_clause;
 mod corpus;
 mod critical;
 mod cycle1_chains;

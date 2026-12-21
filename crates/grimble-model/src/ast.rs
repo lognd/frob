@@ -526,6 +526,9 @@ pub enum ClauseKind {
     Owns(Sel),
     /// `surface SEL;`
     Surface(Sel),
+    /// `config SEL;` on a node: the infrastructure files that hold its allow rules (language-v2 L19).
+    // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+    Config(Sel),
     /// `unit SEL;` on a `double`: the fake's own code.
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     Unit(Sel),

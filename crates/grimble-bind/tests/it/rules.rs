@@ -293,6 +293,9 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         write(root, "grimble.grants.toml", GRANT_LEDGER);
     }
     write(root, &case.file_name, &case.text);
+    for extra in &case.files {
+        write(root, &extra.file_name, &extra.text);
+    }
     let modeled = if has("modeled") {
         vec!["\"src/**\" & lang(rust)".to_owned()]
     } else {

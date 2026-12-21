@@ -1449,6 +1449,7 @@ impl Parser<'_> {
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+    // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1500,6 +1501,7 @@ impl Parser<'_> {
             "clearance" => ClauseKind::Clearance(self.any_ident("a label")?),
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
+            "config" => ClauseKind::Config(self.selector()?),
             "unit" => ClauseKind::Unit(self.selector()?),
             "stands_for" => ClauseKind::StandsFor(self.stands_for()?),
             "may" => self.may(from)?,

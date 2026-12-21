@@ -599,6 +599,9 @@ pub struct Entity {
     pub surface: Vec<Selector>,
     /// A flow's `only SEL, ...;` selectors: the units of its object node the subject may touch (SYS014, language-v2 L5); empty when none is written.
     pub only: Vec<Selector>,
+    /// A node's `config SEL;` selectors: the infrastructure files that hold the allow rows of its resource (language-v2 L19).
+    // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+    pub config: Vec<Selector>,
     /// The text of each `surface` and `only` operand as written, in the order of `surface` then `only`.
     pub seam_text: SeamText,
     /// A flow's `only (slot=V, ...)` groups as written: the part of a codeless object its grants may reach (language-v2 L10).
@@ -960,6 +963,7 @@ fn read_double(ent: &mut Entity, idx: &Index<'_>, ctx: &[String], kind: &ClauseK
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
+// frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -1027,6 +1031,12 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             }
             None => {
                 tracing::debug!(entity = %ent.anchor, atom = %x.atom.name, "excuse selector missing or did not parse; excuse skipped");
+            }
+        },
+        ClauseKind::Config(s) => match &s.parsed {
+            Ok(sel) => ent.config.push(sel.clone()),
+            Err(_) => {
+                tracing::debug!(entity = %ent.anchor, "config selector did not parse; clause skipped");
             }
         },
         ClauseKind::Surface(s) => match &s.parsed {
@@ -1247,6 +1257,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 derived_critical: false,
                 surface: Vec::new(),
                 only: Vec::new(),
+                config: Vec::new(),
                 seam_text: SeamText::default(),
                 only_slots: Vec::new(),
                 critical: false,

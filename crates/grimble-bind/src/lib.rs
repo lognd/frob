@@ -51,6 +51,8 @@ pub mod flow_sig;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
+pub mod infra;
+pub mod infra_sql;
 pub(crate) mod judge; // slice-6 seam: unwired, see its module doc
 pub mod live;
 pub mod model;
@@ -236,6 +238,7 @@ fn inapplicable_verdicts(
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW017", flow_double::flow017_inapplicable(model)),
+        ("GUAR005", infra::guar005_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
         ("FLOW019", flow_grants::flow019_inapplicable(model)),

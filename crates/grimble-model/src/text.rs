@@ -195,6 +195,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Clearance(_) => "clearance",
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
+        ClauseKind::Config(_) => "config",
         ClauseKind::Unit(_) => "unit",
         ClauseKind::StandsFor(_) => "stands_for",
         ClauseKind::ShipsWith(_) => "ships",
@@ -258,6 +259,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) | ClauseKind::Unit(_) => 4,
         ClauseKind::Surface(_)
+        | ClauseKind::Config(_)
         | ClauseKind::Only(..)
         | ClauseKind::ShipsWith(_)
         | ClauseKind::StandsFor(_) => 5,
@@ -393,6 +395,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Clearance(i) => format!("clearance {}", i.written()),
         ClauseKind::Owns(s) => format!("owns {}", selector_text(s)),
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),
+        ClauseKind::Config(s) => format!("config {}", selector_text(s)),
         ClauseKind::Unit(s) => format!("unit {}", selector_text(s)),
         ClauseKind::StandsFor(StandsFor::Unit(s)) => format!("stands_for {}", selector_text(s)),
         ClauseKind::StandsFor(StandsFor::Flow(r)) => format!("stands_for {}", r.written()),

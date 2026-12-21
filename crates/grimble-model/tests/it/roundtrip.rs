@@ -78,6 +78,7 @@ fn node_clause() -> impl Strategy<Value = String> {
         Just("clearance Internal;".to_owned()),
         selector().prop_map(|s| format!("owns {s};")),
         selector().prop_map(|s| format!("surface {s};")),
+        selector().prop_map(|s| format!("config {s};")),
         (selector(), prop::bool::ANY).prop_map(|(s, at)| if at {
             format!("may fs.read at {s};")
         } else {

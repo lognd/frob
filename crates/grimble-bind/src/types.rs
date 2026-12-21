@@ -161,6 +161,9 @@ pub enum Reason {
     /// No enabled detector covers the language (or the pack atom in it), so its uses are unknown.
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     NoDetector,
+    /// An allow row, a config file or a principal the infrastructure reader cannot decide (language-v2 L19).
+    // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+    ConfigOpaque,
     /// A dependency, package or macro the analysis does not know, so what it does is unknown.
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     UnknownDep,
@@ -179,6 +182,7 @@ impl Reason {
             Self::UnresolvedEdge => "unresolved-edge",
             Self::UnresolvedArgument => "unresolved-argument",
             Self::NoDetector => "no-detector",
+            Self::ConfigOpaque => "config-opaque",
             Self::UnknownDep => "unknown-dep",
         }
     }
@@ -197,6 +201,7 @@ impl Reason {
             Self::UnresolvedEdge,
             Self::UnresolvedArgument,
             Self::NoDetector,
+            Self::ConfigOpaque,
             Self::UnknownDep,
         ]
         .into_iter()
@@ -228,7 +233,8 @@ impl Reason {
             Self::UnseenRemainder
             | Self::UnresolvedArgument
             | Self::NoDetector
-            | Self::UnknownDep => UnresolvedReason::Opaque(self.code().to_owned()),
+            | Self::UnknownDep
+            | Self::ConfigOpaque => UnresolvedReason::Opaque(self.code().to_owned()),
             Self::MayOnlyOwner => UnresolvedReason::EdgeMay,
             Self::Fidelity => UnresolvedReason::Fidelity,
             Self::InferenceUnavailable => UnresolvedReason::Partial,
