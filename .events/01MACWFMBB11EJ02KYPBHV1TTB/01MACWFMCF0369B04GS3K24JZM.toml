@@ -1,0 +1,12 @@
+kind = "create"
+title = "Clear required-unresolved findings from experimental CI"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["required_unresolved drops: stdio grants for gob-serve, REL004 README mark, and each remaining finding fixed by precision or reported with its next step"]
+body = "Standalone: CI run 50850674367 frob check fails with 21 required-unresolved findings"
+at = "2026-12-21T18:05:38Z"
+actor = "lognd"
+rev = 1
