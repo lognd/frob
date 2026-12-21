@@ -143,9 +143,8 @@ fn a_double_standing_for_a_unit_is_not_read() {
 /// its own `Doc` with `fake_members`.
 fn shape_repo(fake_members: &str) -> Binding {
     let model = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; }\nnode b : trusted { kind component; owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\nflow f : a calls b { returns Data contract doc; }\ncontract doc { shape \"b/types.py::Doc\"; }\ndouble fake_b { unit \"t/fake.py::put\"; stands_for f; }\n";
-    let fake = format!(
-        "class Doc:\n{fake_members}\n\n\ndef put(x: int) -> Doc:\n    return Doc()\n"
-    );
+    let fake =
+        format!("class Doc:\n{fake_members}\n\n\ndef put(x: int) -> Doc:\n    return Doc()\n");
     bind(&[
         ("design/m.grmb", model),
         ("a/__init__.py", ""),
