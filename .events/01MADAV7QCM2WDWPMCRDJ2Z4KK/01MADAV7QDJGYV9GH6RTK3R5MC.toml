@@ -1,0 +1,12 @@
+kind = "create"
+title = "FLOW017 shape reason for flow doubles"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["FLOW017 shape fires for a fake whose contract-named type has other members, with tests, rule page and L18 row updated"]
+body = "Standalone: L18 deferred FLOW017 reasons: shape is now decidable from signature facts; error reasons need raise facts"
+at = "2026-12-21T22:16:39Z"
+actor = "lognd"
+rev = 1
