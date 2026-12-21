@@ -253,6 +253,7 @@ Flags a verb declares itself:
 | `milestone evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
 | `milestone evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
+| `milestone evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
 | `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
 | `milestone evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `milestone evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
@@ -309,6 +310,7 @@ Flags a verb declares itself:
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
 | `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
 | `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
+| `ticket evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
 | `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
 | `ticket evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `ticket evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |

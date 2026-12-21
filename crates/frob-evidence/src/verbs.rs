@@ -10,8 +10,8 @@ use crate::attestation::{self, Presence, Request};
 use crate::error::EvidenceError;
 use crate::events::{self, StoredEvidence};
 use crate::provider;
-use crate::reuse;
 use crate::record::{CoverageStatus, EvidenceRecord, Provider, Status};
+use crate::reuse;
 use crate::store::Fetched;
 use crate::workspace::Workspace;
 
@@ -71,9 +71,7 @@ impl EvidenceAdd {
                 view.summary.handle
             ))));
         }
-        let (mut record, reused) = args
-            .capture_noting(&ws, &Presence::detect())
-            .map_err(cli)?;
+        let (mut record, reused) = args.capture_noting(&ws, &Presence::detect()).map_err(cli)?;
         // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
         crate::design::stamp(&ws, id, &mut record);
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
@@ -84,7 +82,10 @@ impl EvidenceAdd {
             commit: appended.commit.to_string(),
             record: record.clone(),
         });
-        Ok(with_reuse_note(with_record_warnings(payload, &record), reused))
+        Ok(with_reuse_note(
+            with_record_warnings(payload, &record),
+            reused,
+        ))
     }
 }
 
@@ -514,12 +515,11 @@ impl CaptureArgs {
             return Ok((record, false));
         }
         let shareable = !self.coverage && reuse::reusable_provider(self.provider);
-        if shareable && !self.fresh {
-            if let Some(shared) =
-                reuse::lookup(ws, self.provider, &self.reference, &self.accepts)
-            {
-                return Ok((shared, true));
-            }
+        let reusable = (shareable && !self.fresh)
+            .then(|| reuse::lookup(ws, self.provider, &self.reference, &self.accepts))
+            .flatten();
+        if let Some(shared) = reusable {
+            return Ok((shared, true));
         }
         let record = provider::capture_with(
             ws,

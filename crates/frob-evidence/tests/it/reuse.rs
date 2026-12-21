@@ -3,11 +3,11 @@
 use std::path::Path;
 use std::time::Duration;
 
+use frob_evidence::Workspace;
 use frob_evidence::provider::{Capture, NonPassing, build_record};
 use frob_evidence::record::{EvidenceRecord, Provider};
 use frob_evidence::reuse;
 use frob_evidence::scrub::PathScrub;
-use frob_evidence::Workspace;
 use gob_exec::{Limits, Outcome as ExecOutcome, Program, Runner, Spec};
 
 fn git(dir: &Path, args: &[&str]) {
@@ -20,7 +20,12 @@ fn git(dir: &Path, args: &[&str]) {
         capture: true,
     };
     let out = Runner::new(Limits { jobs: 1 }).run(&spec).expect("git");
-    assert_eq!(out.status, ExecOutcome::Exited(0), "git {args:?}: {}", out.stderr);
+    assert_eq!(
+        out.status,
+        ExecOutcome::Exited(0),
+        "git {args:?}: {}",
+        out.stderr
+    );
 }
 
 fn repo() -> tempfile::TempDir {
@@ -83,9 +88,15 @@ fn a_new_tree_or_a_dirty_tree_shares_nothing() {
     let ws = Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("ws");
     reuse::remember(&ws, Provider::Pytest, "tests/", &passing(&ws, &[1]));
     std::fs::write(dir.path().join("data.txt"), "changed\n").expect("write");
-    assert!(reuse::lookup(&ws, Provider::Pytest, "tests/", &[1]).is_none(), "dirty");
+    assert!(
+        reuse::lookup(&ws, Provider::Pytest, "tests/", &[1]).is_none(),
+        "dirty"
+    );
     git(dir.path(), &["commit", "-qam", "second"]);
     let ws = Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("ws");
-    assert!(reuse::lookup(&ws, Provider::Pytest, "tests/", &[1]).is_none(), "new tree");
+    assert!(
+        reuse::lookup(&ws, Provider::Pytest, "tests/", &[1]).is_none(),
+        "new tree"
+    );
     assert!(!reuse::reusable_provider(Provider::Command));
 }
