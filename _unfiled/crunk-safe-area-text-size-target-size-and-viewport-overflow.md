@@ -4,9 +4,10 @@ title = "crunk: safe-area, text-size, target-size and viewport-overflow checks f
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-11-15T05:24:06Z"
-updated = "2026-12-18T07:07:26Z"
+updated = "2026-12-21T16:41:49Z"
 labels = ["no-story"]
 +++
 
