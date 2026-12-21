@@ -164,6 +164,12 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "grimble-bind/src/caps.rs",
         "01M9B0FXDB9PHVF25002MVT46A",
     ),
+    // Cargo auto-discovered target directories a callback caller can only live in (not a test path).
+    (
+        "gob_symbols::is_test_path",
+        "grimble-bind/src/caps/arg_flow.rs",
+        "01MAD2C92MF34K12STQ9ZB3NXB",
+    ),
     // the mdtest resource directory, not a test path.
     (
         "gob_symbols::is_test_path",
