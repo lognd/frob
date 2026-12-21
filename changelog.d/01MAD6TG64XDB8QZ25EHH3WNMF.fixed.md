@@ -1,0 +1,1 @@
+SYS013 no longer reports a call through a function value as an unplaced edge when the CAP analysis decides it (a closure literal, an alias of an item, or a parameter every caller of which passes a literal or fn item), so those edges stop being required-unresolved.

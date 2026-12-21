@@ -206,6 +206,55 @@ fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
         .any(|f| f.source().is_none_or(|src| spells_word(&src, name)))
 }
 
+/// Per-run state for deciding calls through function values: the scoped bindings of each file
+/// and the whole-tree caller analysis. Shared by CAP001 (here) and SYS013 (`edges.rs`).
+#[derive(Default)]
+pub(crate) struct FunctionValues {
+    /// The scoped literal bindings of each file, read on first use.
+    literals: BTreeMap<String, gob_symbols::LiteralFunctions>,
+    /// Whether every caller of a function passes a closure literal or a fn item.
+    flow: super::arg_flow::ArgFlow,
+}
+
+impl FunctionValues {
+    /// The scoped literal bindings of the file `path` (empty when it has no source).
+    fn literals_of(&mut self, cx: &Cx<'_>, path: &str) -> Option<&gob_symbols::LiteralFunctions> {
+        let code = cx.code.file(path)?;
+        Some(self.literals.entry(path.to_owned()).or_insert_with(|| {
+            code.source()
+                .map(|src| gob_symbols::literal_functions(&code.language, &src))
+                .unwrap_or_default()
+        }))
+    }
+
+    /// True when the call edge `e` through a function value adds nothing the analysis cannot see:
+    /// the name is bound only to function literals or to aliases of items (their bodies and
+    /// imports are analysed where they are written), or it is a parameter of a function whose
+    /// every caller in the tree passes a literal or a fn item.
+    // frob:ticket 01MAD6TG64XDB8QZ25EHH3WNMF
+    pub(crate) fn decided(&mut self, cx: &Cx<'_>, e: &StatusEdge) -> bool {
+        if !is_function_value_call(e) {
+            return false;
+        }
+        let path = e.from.path();
+        let name = spelled_name(e);
+        // a call with no known line falls back to the whole-file answer (line 0 is in no scope)
+        let line = e.line.map_or(0, |l| l as usize);
+        let escapes = |function: &str| below_names(cx, path, function);
+        let Some(decided) = self.literals_of(cx, path) else {
+            return false;
+        };
+        if decided.decides_in_crate(&name, line, &escapes) {
+            return true;
+        }
+        let rust = cx.code.file(path).is_some_and(|c| c.language == "rust");
+        if rust && let Some(site) = decided.param_site(&name, line) {
+            return self.flow.decides(cx, path, &site);
+        }
+        false
+    }
+}
+
 /// One uncertain `unbounded-effect/opaque-value` use for every call through a function value whose
 /// name the file does not bind only to function literals (C6). Added unless an earlier pass
 /// recorded the same atom on the same line of the same unit.
@@ -213,9 +262,9 @@ fn below_names(cx: &Cx<'_>, path: &str, name: &str) -> bool {
 #[allow(clippy::too_many_lines)] // one scan: decided, bounded and opaque call sites together
 pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
-    let mut literals: BTreeMap<String, gob_symbols::LiteralFunctions> = BTreeMap::new();
-    let mut flow = super::arg_flow::ArgFlow::default();
+    let mut values = FunctionValues::default();
     let bounds = Bounds::of(cx);
+    let no_literals = gob_symbols::LiteralFunctions::default();
     let mut added = 0usize;
     for e in cx
         .graph
@@ -228,25 +277,13 @@ pub(super) fn scan_function_values(cx: &Cx<'_>, uses: &mut Uses) {
         let Some(code) = cx.code.file(path) else {
             continue;
         };
-        let decided = literals.entry(path.to_owned()).or_insert_with(|| {
-            code.source()
-                .map(|src| gob_symbols::literal_functions(&code.language, &src))
-                .unwrap_or_default()
-        });
+        if values.decided(cx, e) {
+            tracing::debug!(file = path, line = ?e.line, name = %name, "function value is decided");
+            continue;
+        }
+        let decided = values.literals_of(cx, path).unwrap_or(&no_literals);
         // a call with no known line falls back to the whole-file answer (line 0 is in no scope)
         let line = e.line.map_or(0, |l| l as usize);
-        let escapes = |function: &str| below_names(cx, path, function);
-        if decided.decides_in_crate(&name, line, &escapes) {
-            tracing::debug!(file = path, line = ?e.line, name = %name, "function value is a literal: decided");
-            continue;
-        }
-        if code.language == "rust"
-            && let Some(site) = decided.param_site(&name, line)
-            && flow.decides(cx, path, &site)
-        {
-            tracing::debug!(file = path, line = ?e.line, name = %name, function = %site.function, "parameter decided by every caller in the tree");
-            continue;
-        }
         let unit = if cx.owners.units.contains_key(&e.from.to_string()) {
             e.from.to_string()
         } else {

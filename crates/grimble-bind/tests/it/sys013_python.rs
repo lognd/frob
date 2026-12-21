@@ -213,3 +213,38 @@ fn a_method_name_collision_is_no_edge_and_unknown_receivers_give_one_unresolved(
         .count();
     assert!(from_go <= 1, "{f:?}");
 }
+
+// frob:tests crates/grimble-bind/src/edges.rs::classify
+#[test]
+fn a_call_through_a_local_lambda_is_not_an_unplaced_edge() {
+    let m = model("backend/tests/**", "backend/src/**");
+    let b = bind(
+        &m,
+        &[
+            ("backend/src/lib.py", "def one():\n    return 1\n"),
+            (
+                "backend/tests/t.py",
+                "def run():\n    inc = lambda v: v + 1\n    return inc(1)\n",
+            ),
+        ],
+    );
+    assert!(sys013(&b).is_empty(), "{:?}", sys013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/edges.rs::classify
+#[test]
+fn a_call_through_a_parameter_stays_an_unplaced_edge() {
+    let m = model("backend/tests/**", "backend/src/**");
+    let b = bind(
+        &m,
+        &[
+            ("backend/src/lib.py", "def one():\n    return 1\n"),
+            ("backend/tests/t.py", "def run(g):\n    return g(1)\n"),
+        ],
+    );
+    let f = sys013(&b);
+    assert!(
+        f.iter().any(|f| f.message.contains("cannot be placed")),
+        "{f:?}"
+    );
+}

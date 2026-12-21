@@ -176,6 +176,7 @@ use crate::types::Reason;
 use python_modules::Modules;
 use rust_modules::RustModules;
 use silent::Dependencies;
+pub(crate) use silent::FunctionValues;
 
 /// How many example call sites one finding names.
 const EXAMPLES: usize = 3;

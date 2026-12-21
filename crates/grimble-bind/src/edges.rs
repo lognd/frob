@@ -113,6 +113,8 @@ struct Tally {
     soft: BTreeMap<(&'static str, String), (Reason, usize, Vec<String>)>,
     /// Callers that already carry an Unresolved for a call: one per caller names the reason.
     callers: BTreeSet<String>,
+    /// Calls through function values already decided, per file (shared with CAP001).
+    values: crate::caps::FunctionValues,
 }
 
 impl Tally {
@@ -186,6 +188,7 @@ fn is_test_owner(cx: &Cx<'_>, owner: &str) -> bool {
 // frob:ticket 01M9PV5Z0Z3Y3XYVP4DBKT1VY2
 // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:ticket 01MAD6TG64XDB8QZ25EHH3WNMF
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     out.count(RULE, 1);
     let from = end_of(cx, &edge.from.to_string());
@@ -203,6 +206,12 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
         // A gap: nothing can be claimed about the target, except that a package outside the
         // repository is not an edge between owners at all.
         if is_external_gap(edge) {
+            return;
+        }
+        // A call through a function value the analysis can read (a literal, an item alias, a
+        // parameter every caller of which passes a literal or item) names no new owner: the
+        // body or import it stands for is an edge of its own.
+        if t.values.decided(cx, edge) {
             return;
         }
         if first_call_of_caller(t, edge) {
