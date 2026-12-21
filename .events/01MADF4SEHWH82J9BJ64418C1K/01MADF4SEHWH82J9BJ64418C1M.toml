@@ -1,0 +1,12 @@
+kind = "create"
+title = "Clear CI 50917 frob check errors (acks, ERR002, stale accepts)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["frob check reports no DRIFT001, EXC005, ERR002 or CAP009 from these sites"]
+body = "Standalone: CI run 50917785906 frob check errors: stale acks, discarded result, stale CAP001 accepts"
+at = "2026-12-21T23:31:46Z"
+actor = "lognd"
+rev = 1
