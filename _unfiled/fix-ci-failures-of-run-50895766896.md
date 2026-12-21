@@ -1,0 +1,18 @@
++++
+id = "01MAD9DZYXVFHH923FSK884CV3"
+title = "Fix CI failures of run 50895766896"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+reporter = "lognd"
+created = "2026-12-21T21:51:56Z"
+updated = "2026-12-21T21:51:56Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "docs_rule_ids passes, plan_ack re-acked, fuzz flows carry no SYS016 or FLOW009"
+bound = false
++++
+
+Standalone: CI 50895766896 on experimental failed: docs_rule_ids names GUAR001-004, DRIFT001 on plan_ack, SYS016/FLOW009 on the fuzz flows

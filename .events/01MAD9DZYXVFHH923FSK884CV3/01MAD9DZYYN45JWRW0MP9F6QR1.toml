@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix CI failures of run 50895766896"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["docs_rule_ids passes, plan_ack re-acked, fuzz flows carry no SYS016 or FLOW009"]
+body = "Standalone: CI 50895766896 on experimental failed: docs_rule_ids names GUAR001-004, DRIFT001 on plan_ack, SYS016/FLOW009 on the fuzz flows"
+at = "2026-12-21T21:51:56Z"
+actor = "lognd"
+rev = 1
