@@ -5,10 +5,11 @@ type = "task"
 flavour = "user_story"
 category = "todo"
 priority = "low"
+points = 5
 parent = "01M2Y1SS0MVHB8M891RN134SE7"
 reporter = "human"
 created = "2026-09-20T00:00:00Z"
-updated = "2026-12-18T07:07:05Z"
+updated = "2026-12-21T16:40:57Z"
 aliases = ["T-5144"]
 labels = ["component:gates", "v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
