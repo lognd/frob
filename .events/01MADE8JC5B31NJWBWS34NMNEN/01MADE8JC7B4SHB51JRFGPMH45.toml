@@ -1,0 +1,12 @@
+kind = "create"
+title = "feat(init): init --level declares the adoption level"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob init --level N writes [adoption] level, raises never lowers, refuses levels above the evaluable maximum, names frob check next, is in --help and the ratchet tutorial"]
+body = "Standalone: Adoption ladder AD5 leftover: init has no way to declare the [adoption] level, so a new repo cannot opt in"
+at = "2026-12-21T23:16:21Z"
+actor = "lognd"
+rev = 1
