@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix CI 50878844116: shared_target COH002 and fuzz SYS013"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["frob check reports no COH002 for export_shared_target and no SYS013 for fuzz targets"]
+body = "Standalone: Fix experimental CI run 50878844116 (COH002 in export_shared_target, SYS013 on fuzz targets)"
+at = "2026-12-21T20:12:41Z"
+actor = "lognd"
+rev = 1
