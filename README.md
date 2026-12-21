@@ -196,7 +196,7 @@ use the toolchain pinned in `rust-toolchain.toml` and run
 Upgrading from v1? `pip install -U frob` moves you to v2, which has different
 commands and a different ticket layout. Read
 [docs/migration/upgrade-from-v1.md](docs/migration/upgrade-from-v1.md) first, or pin
-`frob==0.531.0`.
+`frob==0.531.0`. <!-- version: past -->
 
 ## A first look
 
