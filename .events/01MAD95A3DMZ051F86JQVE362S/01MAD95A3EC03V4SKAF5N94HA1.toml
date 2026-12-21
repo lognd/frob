@@ -1,0 +1,12 @@
+kind = "create"
+title = "Resolver: drop invisible cross-crate name-only candidates and type macro-argument local calls"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["a method of another crate with no pub is not a name-only candidate; a call to a local variable or nested fn inside a std macro is a local binding, not a Dynamic gap; negative tests keep public candidates and unknown shapes May"]
+body = "Standalone: reduce name-only May call fan-outs that leave SYS013 and CLAIM003 unresolved"
+at = "2026-12-21T21:47:11Z"
+actor = "lognd"
+rev = 1
