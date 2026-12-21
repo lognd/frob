@@ -87,21 +87,25 @@ fn idle(path: &Path, now: SystemTime) -> Option<Duration> {
 }
 
 /// Remove the slot `k` of `pool` (directory and owner file); returns whether the directory is gone.
+// frob:ticket 01MACYZ5YJ4PWD5F5F3967PB8K
 fn remove_slot(pool: &Path, k: u32) -> bool {
-    let _ = fs::remove_file(owner_file(pool, k));
+    // A missing or locked owner file only leaves a stale marker; the directory removal below decides success.
+    if let Err(e) = fs::remove_file(owner_file(pool, k)) {
+        tracing::debug!(error = %e, slot = k, "slot owner file not removed");
+    }
     let dir = slot_dir(pool, k);
     !dir.exists() || fs::remove_dir_all(&dir).is_ok()
 }
 
 /// Remove stale slots of `pool`: those numbered `size` or above, and those whose owner is gone
 /// and which were idle for at least `stale`. Returns the slot numbers removed.
-// frob:ticket 01MA6VJJBAC2PSPPKKQAERHPJW
+// frob:ticket 01MACYZ5YJ4PWD5F5F3967PB8K
 pub fn sweep(pool: &Path, size: u32, stale: Duration, now: SystemTime) -> Vec<u32> {
-    let Ok(entries) = fs::read_dir(pool) else {
+    let Ok(entries) = gob_fs::dir_entries(pool) else {
         return Vec::new();
     };
     let mut numbers: Vec<u32> = entries
-        .flatten()
+        .into_iter()
         .filter_map(|e| slot_number(&crate::pathtext::name_text(&e.file_name())))
         .collect();
     numbers.sort_unstable();

@@ -81,7 +81,7 @@ fn an_erasing_scenario_makes_each_resting_node_no_delete() {
     );
 }
 
-// frob:tests crates/grimble-bind/src/rest.rs::RestRow::reason
+// frob:tests crates/grimble-bind/src/rest.rs::RestRow.reason
 #[test]
 fn an_external_node_is_external_unacknowledged() {
     let nodes = "node vendor : foreign { kind external; clearance Pii; }";
@@ -157,7 +157,7 @@ fn an_owed_label_to_an_unresolved_end_is_a_required_unresolved() {
     assert!(f[0].required, "{f:?}");
 }
 
-// frob:tests crates/grimble-bind/src/rest.rs::RestRow::line
+// frob:tests crates/grimble-bind/src/rest.rs::RestRow.line
 #[test]
 fn the_closure_row_names_the_node_the_flow_and_the_reason() {
     let b = bind(&model(DB, "flow f : a writes db { sends Pii; }"));

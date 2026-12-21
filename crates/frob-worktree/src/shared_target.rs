@@ -137,48 +137,76 @@ fn toolchain_file(root: &Path) -> Option<String> {
 /// Export the shared `CARGO_TARGET_DIR` for the checkout at `root` to every cargo stage this process runs.
 ///
 /// Best effort: any failure is logged and the stages build in each checkout's own `target/`.
+// frob:ticket 01MACYZ5YJ4PWD5F5F3967PB8K
 pub fn export_shared_target(root: &Path) -> Exported {
-    export_unless_explicit(root, std::env::var_os(TARGET_VAR).is_some())
+    match decide_target(root, std::env::var_os(TARGET_VAR).is_some()) {
+        Decision::Done(e) => e,
+        Decision::Share {
+            cfg,
+            common,
+            toolchain,
+            dir,
+        } => {
+            let dir = slot_or(&cfg, &common, &toolchain, root).unwrap_or(dir);
+            if let Err(e) = std::fs::create_dir_all(&dir) {
+                tracing::warn!(error = %e, dir = %Shown::of(&dir), "shared cargo target not created");
+                return Exported::Skipped;
+            }
+            gob_exec::set_ambient_env(TARGET_VAR, &crate::pathtext::text(&dir));
+            tracing::info!(dir = %Shown::of(&dir), "cargo stages share one target directory");
+            Exported::Set(dir)
+        }
+    }
 }
 
-/// [`export_shared_target`] with the "caller already set `CARGO_TARGET_DIR`" fact passed in.
-fn export_unless_explicit(root: &Path, explicit: bool) -> Exported {
+/// What [`decide_target`] settled: a final answer, or a directory to share once slots are tried.
+enum Decision {
+    Done(Exported),
+    Share {
+        cfg: WorktreeConfig,
+        common: PathBuf,
+        toolchain: String,
+        dir: PathBuf,
+    },
+}
+
+/// Decide, with "caller already set `CARGO_TARGET_DIR`" passed in, whether and where to share a target.
+// frob:ticket 01MACYZ5YJ4PWD5F5F3967PB8K
+fn decide_target(root: &Path, explicit: bool) -> Decision {
     if explicit {
         tracing::debug!("CARGO_TARGET_DIR is set explicitly; not overriding it");
-        return Exported::Explicit;
+        return Decision::Done(Exported::Explicit);
     }
     let cfg = match WorktreeConfig::load(root) {
         Ok(cfg) if !cfg.shared_target => {
             tracing::debug!("[worktree] shared_target is off; checkouts keep their own target");
-            return Exported::Disabled;
+            return Decision::Done(Exported::Disabled);
         }
         Ok(cfg) => cfg,
         Err(e) => {
             tracing::warn!(error = %e, "worktree config unreadable; no shared cargo target");
-            return Exported::Skipped;
+            return Decision::Done(Exported::Skipped);
         }
     };
     let Ok(repo) = gob_git::Repo::discover_shared(root) else {
         tracing::debug!(root = %Shown::of(root), "not a git checkout; no shared cargo target");
-        return Exported::Skipped;
+        return Decision::Done(Exported::Skipped);
     };
     let common =
         gob_exec::canonical(repo.common_dir()).unwrap_or_else(|_| repo.common_dir().to_path_buf());
     let toolchain = checkout_toolchain(root);
-    let dir = match shared_target_dir(&common, &toolchain) {
-        Ok(dir) => slot_or(&cfg, &common, &toolchain, root).unwrap_or(dir),
+    match shared_target_dir(&common, &toolchain) {
+        Ok(dir) => Decision::Share {
+            cfg,
+            common,
+            toolchain,
+            dir,
+        },
         Err(e) => {
             tracing::warn!(error = %e, "no shared cargo target");
-            return Exported::Skipped;
+            Decision::Done(Exported::Skipped)
         }
-    };
-    if let Err(e) = std::fs::create_dir_all(&dir) {
-        tracing::warn!(error = %e, dir = %Shown::of(&dir), "shared cargo target not created");
-        return Exported::Skipped;
     }
-    gob_exec::set_ambient_env(TARGET_VAR, &crate::pathtext::text(&dir));
-    tracing::info!(dir = %Shown::of(&dir), "cargo stages share one target directory");
-    Exported::Set(dir)
 }
 
 /// The persistent slot for the checkout at `root` when `[worktree] target_slots` is above zero and one is free.
@@ -278,14 +306,22 @@ mod tests {
         assert_eq!(toolchain_key(None, Some("[toolchain]\n")), "default");
     }
 
-    // frob:tests crates/frob-worktree/src/shared_target.rs::export_shared_target
+    /// The answer of a decision that needs no directory.
+    fn settled(root: &Path, explicit: bool) -> Exported {
+        match decide_target(root, explicit) {
+            Decision::Done(e) => e,
+            Decision::Share { .. } => panic!("expected a settled decision"),
+        }
+    }
+
+    // frob:tests crates/frob-worktree/src/shared_target.rs::decide_target
     #[test]
     fn an_explicit_target_dir_is_never_overridden() {
         let dir = tempfile::tempdir().expect("tmp");
-        assert_eq!(export_unless_explicit(dir.path(), true), Exported::Explicit);
+        assert_eq!(settled(dir.path(), true), Exported::Explicit);
     }
 
-    // frob:tests crates/frob-worktree/src/shared_target.rs::export_shared_target
+    // frob:tests crates/frob-worktree/src/shared_target.rs::decide_target
     #[test]
     fn the_knob_opts_out() {
         let off = tempfile::tempdir().expect("tmp");
@@ -294,20 +330,14 @@ mod tests {
             "[worktree]\nshared_target = false\n",
         )
         .expect("write");
-        assert_eq!(
-            export_unless_explicit(off.path(), false),
-            Exported::Disabled
-        );
+        assert_eq!(settled(off.path(), false), Exported::Disabled);
     }
 
-    // frob:tests crates/frob-worktree/src/shared_target.rs::export_shared_target
+    // frob:tests crates/frob-worktree/src/shared_target.rs::decide_target
     #[test]
     fn a_non_git_dir_is_skipped() {
         let plain = tempfile::tempdir().expect("tmp");
-        assert_eq!(
-            export_unless_explicit(plain.path(), false),
-            Exported::Skipped
-        );
+        assert_eq!(settled(plain.path(), false), Exported::Skipped);
     }
 
     // frob:tests crates/frob-worktree/src/shared_target.rs::slot_or

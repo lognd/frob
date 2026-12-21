@@ -13,7 +13,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use gob_lock::{
-    Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions, file_name,
+    ContractPin, Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions,
+    file_name,
 };
 
 use crate::Binding;
@@ -327,46 +328,59 @@ fn apply_renames(
     Ok(())
 }
 
-/// Record the shape of the acked contract `anchor` as its pin (`[[contract_pin]]`), the base FLOW015
-/// diffs. A shape whose members cannot be read records nothing; FLOW015 then says why.
+/// The shape pin of the acked contract `anchor` (`[[contract_pin]]`), the base FLOW015 diffs. A shape
+/// whose members cannot be read yields no pin; FLOW015 then says why.
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
-fn pin_contract(cx: &AckCx<'_>, root: &Path, anchor: &str, plan: &mut Plan) {
-    let Some(id) = cx
+fn contract_pin(cx: &AckCx<'_>, root: &Path, anchor: &str) -> Option<ContractPin> {
+    let id = cx
         .ix
         .of_entity(anchor)
         .iter()
         .find(|r| r.role == Role::Shape && is_bound(r))
-        .and_then(|r| r.identity.clone())
-    else {
-        return;
-    };
-    let Some((path, ty)) = id.split_once("::") else {
-        return;
-    };
+        .and_then(|r| r.identity.clone())?;
+    let (path, ty) = id.split_once("::")?;
     let ty = ty.rsplit("::").next().unwrap_or(ty);
     let Ok(src) = std::fs::read_to_string(root.join(path)) else {
         tracing::warn!(%anchor, %path, "contract shape file unreadable; no pin recorded");
-        return;
+        return None;
     };
     let crate::skew::Members::Found(members) = crate::skew::members_of(path, &src, ty) else {
         tracing::warn!(%anchor, %path, "contract shape members not readable; no pin recorded");
-        return;
+        return None;
     };
     let current =
         cx.b.flow_contracts
             .values()
             .find(|c| c.anchor == anchor)
             .and_then(|c| c.current.as_deref());
-    let pin = crate::skew::pin_of(anchor, current, members);
-    let pins = &mut plan.lock.contract_pins;
-    if pins.contains(&pin) {
-        return;
-    }
-    pins.retain(|p| p.contract != anchor);
-    pins.push(pin);
-    pins.sort_by(|a, b| a.contract.cmp(&b.contract));
-    if !plan.acked.iter().any(|a| a == anchor) {
-        plan.acked.push(anchor.to_owned());
+    Some(crate::skew::pin_of(anchor, current, members))
+}
+
+/// The pins of every `contract/` target of `req`, read from the shape files.
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+fn contract_pins(cx: &AckCx<'_>, root: &Path, req: &AckRequest) -> Vec<(String, ContractPin)> {
+    req.targets
+        .iter()
+        .filter_map(|t| entity_anchor(cx, t))
+        .filter(|a| a.starts_with("contract/"))
+        .filter_map(|a| contract_pin(cx, root, &a).map(|p| (a, p)))
+        .collect()
+}
+
+/// Record `pins` in the plan's lock and mark their contracts acked.
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+fn record_pins(plan: &mut Plan, pins: Vec<(String, ContractPin)>) {
+    for (anchor, pin) in pins {
+        let pins = &mut plan.lock.contract_pins;
+        if pins.contains(&pin) {
+            continue;
+        }
+        pins.retain(|p| p.contract != anchor);
+        pins.push(pin);
+        pins.sort_by(|a, b| a.contract.cmp(&b.contract));
+        if !plan.acked.contains(&anchor) {
+            plan.acked.push(anchor);
+        }
     }
 }
 
@@ -422,11 +436,7 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
             dropped: Vec::new(),
         }
     };
-    for t in &req.targets {
-        if let Some(a) = entity_anchor(&cx, t).filter(|a| a.starts_with("contract/")) {
-            pin_contract(&cx, root, &a, &mut plan);
-        }
-    }
+    record_pins(&mut plan, contract_pins(&cx, root, req));
     tracing::info!(
         acked = plan.acked.len(),
         renamed = renamed.len(),
