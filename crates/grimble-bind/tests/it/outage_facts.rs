@@ -159,18 +159,18 @@ fn a_deleted_claim_stays_in_force_until_approved() {
     assert!(model.entities.values().any(|e| e.survives.is_some()));
 }
 
-// frob:tests crates/grimble-bind/src/claim_approval.rs::pending
-#[test]
-fn a_live_review_row_clears_the_widening() {
-    const DOC: &str = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
-    let dir = tempfile::tempdir().unwrap();
-    let p = dir
-        .path()
-        .join(gob_review::verdict_path(&gob_review::verdict_digest(DOC)));
+const DOC: &str = r#"{"packet":"p","restated":"r","decision":"approved","answers":[]}"#;
+
+/// Write the review verdict `DOC` under `dir` so a row citing it is live.
+fn write_verdict(dir: &std::path::Path) {
+    let p = dir.join(gob_review::verdict_path(&gob_review::verdict_digest(DOC)));
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
     std::fs::write(p, DOC).unwrap();
-    let (subject, fp) = ("claim:k", "survives=;all_but=api|db");
-    let row = gob_lock::ApprovalEntry {
+}
+
+/// An approved review row for `subject` at `fp` citing the `DOC` verdict.
+fn review_row(subject: &str, fp: &str) -> gob_lock::ApprovalEntry {
+    gob_lock::ApprovalEntry {
         subject: subject.to_owned(),
         class: "flow".to_owned(),
         fingerprint: fp.to_owned(),
@@ -188,7 +188,15 @@ fn a_live_review_row_clears_the_widening() {
         at: "2026-12-18T00:00:00Z".to_owned(),
         sig: None,
         self_override: None,
-    };
+    }
+}
+
+// frob:tests crates/grimble-bind/src/claim_approval.rs::pending
+#[test]
+fn a_live_review_row_clears_the_widening() {
+    let dir = tempfile::tempdir().unwrap();
+    write_verdict(dir.path());
+    let row = review_row("claim:k", "survives=;all_but=api|db");
     let j = Judge {
         attesters: Vec::new(),
         reviewers: vec!["rev".to_owned()],

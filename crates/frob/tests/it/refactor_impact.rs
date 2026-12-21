@@ -159,10 +159,13 @@ fn a_moved_markdown_page_lists_the_links_that_name_it() {
 fn the_json_validates_against_its_generated_schema() {
     let dir = fixture();
     let data = impact(dir.path(), "src/util.rs");
+    assert!(impact_validator().is_valid(&data), "{data:#}");
+}
+
+fn impact_validator() -> jsonschema::Validator {
     let schema = serde_json::to_value(schemars::schema_for!(frob_cli::refactor_cmd::ImpactData))
         .expect("schema value");
-    let validator = jsonschema::validator_for(&schema).expect("schema compiles");
-    assert!(validator.is_valid(&data), "{data:#}");
+    jsonschema::validator_for(&schema).expect("schema compiles")
 }
 
 // frob:tests crates/frob/src/refactor_cmd.rs::ImpactData

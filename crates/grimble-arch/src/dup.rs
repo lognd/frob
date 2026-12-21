@@ -473,12 +473,22 @@ fn table_regions(toks: &[Tok<'_>]) -> Vec<(usize, usize)> {
 }
 
 // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
-/// True for a non-exact clone whose every copy lies inside one table region of its file.
+// frob:ticket 01MA3J6JF62NN1AKRKS30AAE1B
+/// True for a non-exact clone whose every copy is mostly table: fewer than half its tokens lie
+/// outside the table regions of its file (a table plus the few shared lines that close it is
+/// still a table, not logic to extract).
 fn is_table_clone(c: &Clone, tables: &[Vec<(usize, usize)>]) -> bool {
     c.rung != Rung::Exact
         && c.sites
             .iter()
-            .all(|&(f, p)| tables[f].iter().any(|&(lo, hi)| lo <= p && p + c.len <= hi))
+            .all(|&(f, p)| 2 * outside_tables(&tables[f], p, c.len) < c.len)
+}
+
+/// How many of the tokens `p..p + len` lie outside every region of `regions`.
+fn outside_tables(regions: &[(usize, usize)], p: usize, len: usize) -> usize {
+    (p..p + len)
+        .filter(|&t| !regions.iter().any(|&(lo, hi)| lo <= t && t < hi))
+        .count()
 }
 
 /// The token stream of every file, or the token count reached when the walk passed `max_tokens`.
@@ -765,6 +775,22 @@ mod tests {
                 writeln!(src, "    {p}{i} {p}{i}Rule Repo,").expect("write to String");
             }
             src.push_str("}\n");
+        }
+        assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
+        assert!(!fires(src));
+    }
+
+    // frob:ticket 01MA3J6JF62NN1AKRKS30AAE1B
+    // frob:tests crates/grimble-arch/src/dup.rs::is_table_clone
+    #[test]
+    fn a_table_plus_its_short_shared_tail_is_still_a_table() {
+        let mut src = String::new();
+        for p in ["x", "y", "z"] {
+            src.push_str("gob_rules::rule_set! {\n");
+            for i in 0..30 {
+                writeln!(src, "    {p}{i} {p}{i}Rule Repo,").expect("write to String");
+            }
+            src.push_str("}\nrule_crate!(&[], &[]);\n");
         }
         assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
         assert!(!fires(src));

@@ -396,6 +396,14 @@ pub fn rows(lock: Option<&gob_lock::LockFile>) -> Vec<gob_lock::ApprovalEntry> {
     .unwrap_or_default()
 }
 
+/// True when the model has anything the approval gate judges: survival claims, a plan or a flow.
+// frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
+fn gate_applies(model: &Model) -> bool {
+    model.entities.values().any(|e| e.survives.is_some())
+        || !model.plan.is_empty()
+        || model.entities.values().any(|e| e.kind == EntityKind::Flow)
+}
+
 /// Gate `model` against the base of `root`: returns the pending flows after judging them absent.
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 pub fn gate(
@@ -405,11 +413,7 @@ pub fn gate(
     lock: Option<&gob_lock::LockFile>,
     j: &Judge,
 ) -> Vec<Pending> {
-    let claims = model.entities.values().any(|e| e.survives.is_some());
-    if !claims
-        && model.plan.is_empty()
-        && !model.entities.values().any(|e| e.kind == EntityKind::Flow)
-    {
+    if !gate_applies(model) {
         return Vec::new();
     }
     let base = match base_model(root, files) {
