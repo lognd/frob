@@ -44,9 +44,9 @@ pub use dual::{
     models_distinct, votes_distinct,
 };
 pub use file::{
-    AckLogEntry, AckLogKind, DIGEST_SCHEME, EntryKind, FlowEnd, FlowEntry, LOCK_VERSION, LockEntry,
-    LockError, LockFile, LockTarget, ReadyEntry, Reattest, ReviewEntry, ReviewVerdict,
-    SecondReview, file_name,
+    AckLogEntry, AckLogKind, ContractPin, DIGEST_SCHEME, EntryKind, FlowEnd, FlowEntry,
+    LOCK_VERSION, LockEntry, LockError, LockFile, LockTarget, PinMember, ReadyEntry, Reattest,
+    ReviewEntry, ReviewVerdict, SecondReview, file_name,
 };
 pub use plan::{Current, CurrentFlow, CurrentSymbol, FacetSet, Plan, PlanError, PlanOptions, plan};
 pub use review::{

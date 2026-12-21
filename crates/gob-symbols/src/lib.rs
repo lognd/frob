@@ -123,7 +123,7 @@ pub mod shell_spawn;
 mod shell_uses;
 pub use shell_uses::spawn_uses;
 pub use signature::{
-    FileSignatures, FnSignature, RetShape, SigLang, SigType, TypeDecl, file_signatures,
+    FileSignatures, FnSignature, Member, RetShape, SigLang, SigType, TypeDecl, file_signatures,
 };
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;

@@ -570,6 +570,8 @@ pub struct Entity {
     pub verb: Option<FlowVerb>,
     /// For a contract: the `compat=` value of its `versioning` clause (grmb-spec 4.3).
     pub compat: Option<String>,
+    /// For a contract: the `current=` value of its `versioning` clause.
+    pub current: Option<String>,
     /// For a claim `never NODE uses ATOM`: the subject node anchor and the canonical atom.
     // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
     pub never: Option<NeverClaim>,
@@ -660,6 +662,8 @@ pub struct FlowContract {
     pub anchor: String,
     /// The contract's `versioning compat=` value, when written.
     pub compat: Option<String>,
+    /// The contract's `versioning current=` value, when written.
+    pub current: Option<String>,
 }
 
 /// The source text of the `surface` and `only` operands of an entity (flow messages print them).
@@ -783,13 +787,22 @@ impl Model {
     }
 
     /// Flow anchor to the contract it names (the first of its `sends` and `returns`); flows naming none are absent.
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
     pub fn flow_contracts(&self) -> BTreeMap<String, FlowContract> {
         self.entities
             .values()
             .filter_map(|e| {
                 let anchor = e.contracts.first().cloned()?;
                 let compat = self.entities.get(&anchor).and_then(|c| c.compat.clone());
-                Some((e.anchor.clone(), FlowContract { anchor, compat }))
+                let current = self.entities.get(&anchor).and_then(|c| c.current.clone());
+                Some((
+                    e.anchor.clone(),
+                    FlowContract {
+                        anchor,
+                        compat,
+                        current,
+                    },
+                ))
             })
             .collect()
     }
@@ -902,6 +915,7 @@ fn callback_of(cb: &grimble_model::ast::Callback, file: &str, span: Span) -> Opt
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -1014,6 +1028,10 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
         ClauseKind::Versioning(v) => {
             ent.compat = v.attrs.iter().find_map(|kv| match &kv.value.value {
                 Value::Ident(i) if kv.key.text == "compat" => Some(i.clone()),
+                _ => None,
+            });
+            ent.current = v.attrs.iter().find_map(|kv| match &kv.value.value {
+                Value::Str(i) if kv.key.text == "current" => Some(i.clone()),
                 _ => None,
             });
         }
@@ -1175,6 +1193,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 contracts: Vec::new(),
                 verb: None,
                 compat: None,
+                current: None,
                 never: None,
                 noflow: None,
                 bound: None,

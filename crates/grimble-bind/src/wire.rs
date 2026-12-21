@@ -48,7 +48,7 @@ fn kind_in(n: &Entity, kinds: &[&str]) -> bool {
 
 /// The object of a flow with both ends resolved to declared nodes: `(flow, subject, object)`.
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
-fn wire_flows(model: &Model) -> impl Iterator<Item = (&Entity, &str, &Entity)> {
+pub(crate) fn wire_flows(model: &Model) -> impl Iterator<Item = (&Entity, &str, &Entity)> {
     model.entities.values().filter_map(|f| {
         if f.kind != EntityKind::Flow {
             return None;

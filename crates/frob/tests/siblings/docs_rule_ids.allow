@@ -159,7 +159,6 @@ CAP015|planned|planned in docs/design/grimble/test-scope.md (test-scope capabili
 MDL036|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
 MDL037|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
 MDL038|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
-FLOW015|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
 FLOW017|planned|planned in docs/design/grimble/design-guarantees.md (guarantee rules); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYS006|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
 SYS009|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md

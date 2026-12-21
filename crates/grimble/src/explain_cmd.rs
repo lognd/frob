@@ -62,6 +62,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "FLOW011",
     "FLOW013",
     "FLOW014",
+    "FLOW015",
     "FLOW016",
     "FLOW019",
     "FLOW020",

@@ -192,12 +192,10 @@ nothing reads. The text below is the historical design.
 - Not applicable (not Unresolved): a flow with no `contract`, or with only
   one end acked (no skew can exist: SYS009 or an "unacked" line in
   `grimble status`, not a finding here).
-- Versioning: `versioning compat=` of the contract (grmb-spec 4.3) says what
-  skew is ALLOWED to be: with `compat=backward` and a consumer ack behind,
-  the finding is meant to be Warn (the producer may have moved forward); with
-  `compat=none` or unspecified it is Error. The severity model has no Warn
-  yet, so every SYS006 skew is an Error today. The versioning attributes
-  never change whether skew exists, only its (intended) severity.
+- Versioning: SYS006 does not read `versioning`. Whether a change to a wire
+  contract is safe for its readers under `compat=` is FLOW015
+  `flow-skew-unsafe` (language-v2.md L17), judged against the member pin that
+  `grimble ack contract/NAME` writes to `grimble.lock`.
 - Required mark: yes (`must_measure`): an acked flow whose every contract
   facet became Unknown (a language downgrade) must not pass.
 

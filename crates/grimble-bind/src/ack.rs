@@ -327,6 +327,49 @@ fn apply_renames(
     Ok(())
 }
 
+/// Record the shape of the acked contract `anchor` as its pin (`[[contract_pin]]`), the base FLOW015
+/// diffs. A shape whose members cannot be read records nothing; FLOW015 then says why.
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+fn pin_contract(cx: &AckCx<'_>, root: &Path, anchor: &str, plan: &mut Plan) {
+    let Some(id) = cx
+        .ix
+        .of_entity(anchor)
+        .iter()
+        .find(|r| r.role == Role::Shape && is_bound(r))
+        .and_then(|r| r.identity.clone())
+    else {
+        return;
+    };
+    let Some((path, ty)) = id.split_once("::") else {
+        return;
+    };
+    let ty = ty.rsplit("::").next().unwrap_or(ty);
+    let Ok(src) = std::fs::read_to_string(root.join(path)) else {
+        tracing::warn!(%anchor, %path, "contract shape file unreadable; no pin recorded");
+        return;
+    };
+    let crate::skew::Members::Found(members) = crate::skew::members_of(path, &src, ty) else {
+        tracing::warn!(%anchor, %path, "contract shape members not readable; no pin recorded");
+        return;
+    };
+    let current =
+        cx.b.flow_contracts
+            .values()
+            .find(|c| c.anchor == anchor)
+            .and_then(|c| c.current.as_deref());
+    let pin = crate::skew::pin_of(anchor, current, members);
+    let pins = &mut plan.lock.contract_pins;
+    if pins.contains(&pin) {
+        return;
+    }
+    pins.retain(|p| p.contract != anchor);
+    pins.push(pin);
+    pins.sort_by(|a, b| a.contract.cmp(&b.contract));
+    if !plan.acked.iter().any(|a| a == anchor) {
+        plan.acked.push(anchor.to_owned());
+    }
+}
+
 // frob:doc docs/design/grimble/binding-identity.md#53-what-an-ack-means-for-b
 /// Works out the new lock for an ack without writing anything.
 ///
@@ -335,6 +378,7 @@ fn apply_renames(
 /// [`AckError`]: a missing reason, an unreadable lock, a target that does not resolve or is not Must and Exact, a
 /// rename that does not hold, or the planner's refusals (empty selection; stale lock without
 /// `--all --reason`, E-LOCK-REATTEST).
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
 pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckPlan, AckError> {
     let Some(reason) = req.reason.as_deref().filter(|r| !r.trim().is_empty()) else {
         return Err(AckError::ReasonRequired);
@@ -368,7 +412,7 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         ..PlanOptions::default()
     };
     let keys: Vec<String> = keys.into_iter().collect();
-    let plan = if renamed.is_empty() || !keys.is_empty() || req.all {
+    let mut plan = if renamed.is_empty() || !keys.is_empty() || req.all {
         gob_lock::plan(&lock, &cur, &keys, &options)?
     } else {
         Plan {
@@ -378,6 +422,11 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
             dropped: Vec::new(),
         }
     };
+    for t in &req.targets {
+        if let Some(a) = entity_anchor(&cx, t).filter(|a| a.starts_with("contract/")) {
+            pin_contract(&cx, root, &a, &mut plan);
+        }
+    }
     tracing::info!(
         acked = plan.acked.len(),
         renamed = renamed.len(),

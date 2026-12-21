@@ -74,6 +74,7 @@ pub mod flow_ends;
 pub mod host;
 pub mod rules;
 pub mod seam;
+pub mod skew;
 pub mod types;
 pub mod vmodel_status;
 pub mod wire;
@@ -231,6 +232,7 @@ fn inapplicable_verdicts(
         ("FLOW009", seam::seam_inapplicable(model)),
         ("FLOW013", rest::flow013_inapplicable(model)),
         ("FLOW014", wire::flow014_inapplicable(model)),
+        ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
@@ -529,6 +531,12 @@ pub fn bind_with_error_facts(
     directives::report_unscanned(&code, &mut out);
     let live = timed("live", || live::Live::build(&code));
     let flow_contracts = model.flow_contracts();
+    let lock_err = lock.as_ref().err().map(ToString::to_string);
+    skew::evaluate(
+        &cx,
+        lock.as_ref().map_err(|_| lock_err.as_deref().unwrap_or("")),
+        &mut out,
+    );
     match lock {
         Ok(lock) => drift::evaluate(
             &drift::DriftCx {

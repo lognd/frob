@@ -319,6 +319,32 @@ impl Reattest {
     }
 }
 
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+/// One member of a pinned contract shape.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PinMember {
+    /// The member's name.
+    pub name: String,
+    /// The member's type as written, whitespace removed.
+    pub ty: String,
+    /// True when a reader must find the member.
+    pub required: bool,
+}
+
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+/// The shape of a wire contract when it was last acked (`[[contract_pin]]`): the base that FLOW015 diffs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContractPin {
+    /// The contract's name.
+    pub contract: String,
+    /// The `current` of its `versioning` clause at that time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<String>,
+    /// The shape's members at that time, sorted by name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub member: Vec<PinMember>,
+}
+
 /// A whole lock file: header and typed entries keyed by symref string or flow key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LockFile {
@@ -343,6 +369,9 @@ pub struct LockFile {
     // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
     /// Independent-approval rows (`[[approval]]`), sorted by subject, fingerprint, claim, approver, time.
     pub approvals: Vec<ApprovalEntry>,
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
+    /// Contract shape pins (`[[contract_pin]]`), sorted by contract name.
+    pub contract_pins: Vec<ContractPin>,
 }
 
 impl Default for LockFile {
@@ -357,6 +386,7 @@ impl Default for LockFile {
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
             approvals: Vec::new(),
+            contract_pins: Vec::new(),
         }
     }
 }
@@ -451,6 +481,8 @@ struct FileV2 {
     ready: Vec<ReadyRow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     approval: Vec<ApprovalEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    contract_pin: Vec<ContractPin>,
 }
 
 impl LockFile {
@@ -475,6 +507,7 @@ impl LockFile {
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
             approvals: Vec::new(),
+            contract_pins: Vec::new(),
         }
     }
 
@@ -494,6 +527,7 @@ impl LockFile {
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
             approvals: v2.approval,
+            contract_pins: v2.contract_pin,
         };
         lock.approvals
             .sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
@@ -601,6 +635,11 @@ impl LockFile {
             approval: {
                 let mut rows = self.approvals.clone();
                 rows.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
+                rows
+            },
+            contract_pin: {
+                let mut rows = self.contract_pins.clone();
+                rows.sort_by(|a, b| a.contract.cmp(&b.contract));
                 rows
             },
         }

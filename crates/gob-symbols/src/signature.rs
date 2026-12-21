@@ -84,6 +84,20 @@ pub struct TypeDecl {
     pub name: String,
     /// The types its public fields name.
     pub fields: Vec<SigType>,
+    /// The named members with their type text and whether a reader must find them, or `None` for a
+    /// shape with no named members (an enum, a tuple struct, a class with none).
+    pub members: Option<Vec<Member>>,
+}
+
+/// One named member of a declared type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Member {
+    /// The member's name.
+    pub name: String,
+    /// The member's type as written, whitespace removed.
+    pub ty: String,
+    /// True when the member has no default and is not optional.
+    pub required: bool,
 }
 
 /// The signature facts of one file.
@@ -263,15 +277,22 @@ fn rust_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec
     }
 }
 
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
 fn rust_type(src: &str, item: Node<'_>, out: &mut FileSignatures) {
     let Some(name) = item.child_by_field_name("name").map(|n| text(src, n)) else {
         return;
     };
     let generics = generic_names(src, item);
     let mut fields = Vec::new();
+    let mut members = None;
     if let Some(body) = item.child_by_field_name("body") {
         match item.kind() {
-            "struct_item" | "union_item" => rust_struct_fields(src, body, &generics, &mut fields),
+            "struct_item" | "union_item" => {
+                rust_struct_fields(src, body, &generics, &mut fields);
+                if body.kind() == "field_declaration_list" {
+                    members = Some(rust_members(src, body));
+                }
+            }
             "enum_item" => {
                 for v in named_children(body)
                     .into_iter()
@@ -288,7 +309,44 @@ fn rust_type(src: &str, item: Node<'_>, out: &mut FileSignatures) {
     out.types.push(TypeDecl {
         name: name.to_owned(),
         fields,
+        members,
     });
+}
+
+/// The named members of a struct body; an `Option` type or a `serde(default)` attribute makes one
+/// not required.
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+fn rust_members(src: &str, body: Node<'_>) -> Vec<Member> {
+    let mut out = Vec::new();
+    let mut defaulted = false;
+    for c in named_children(body) {
+        match c.kind() {
+            "attribute_item" => {
+                let t = text(src, c);
+                if t.contains("serde") && t.contains("default") {
+                    defaulted = true;
+                }
+            }
+            "field_declaration" => {
+                let name = c.child_by_field_name("name").map_or("", |n| text(src, n));
+                let ty: String = c
+                    .child_by_field_name("type")
+                    .map_or("", |n| text(src, n))
+                    .chars()
+                    .filter(|ch| !ch.is_whitespace())
+                    .collect();
+                let optional = ty.starts_with("Option<") || ty.starts_with("std::option::Option<");
+                out.push(Member {
+                    name: name.to_owned(),
+                    required: !(optional || defaulted),
+                    ty,
+                });
+                defaulted = false;
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 fn rust_all_types(src: &str, n: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<SigType>) {
@@ -361,8 +419,10 @@ fn python_items(src: &str, node: Node<'_>, owner: Option<&str>, out: &mut FileSi
     }
 }
 
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
 fn python_class_fields(src: &str, name: &str, body: Node<'_>, out: &mut FileSignatures) {
     let mut fields = Vec::new();
+    let mut members = Vec::new();
     for st in named_children(body) {
         if st.kind() != "expression_statement" {
             continue;
@@ -377,11 +437,28 @@ fn python_class_fields(src: &str, name: &str, body: Node<'_>, out: &mut FileSign
             if public && let Some(t) = a.child_by_field_name("type") {
                 python_types(src, t, &mut fields);
             }
+            if let (Some(l), Some(t)) =
+                (a.child_by_field_name("left"), a.child_by_field_name("type"))
+                && l.kind() == "identifier"
+            {
+                let ty: String = text(src, t)
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect();
+                let optional =
+                    ty.starts_with("Optional[") || ty.ends_with("|None") || ty.starts_with("None|");
+                members.push(Member {
+                    name: text(src, l).to_owned(),
+                    required: a.child_by_field_name("right").is_none() && !optional,
+                    ty,
+                });
+            }
         }
     }
     out.types.push(TypeDecl {
         name: name.to_owned(),
         fields,
+        members: (!members.is_empty()).then_some(members),
     });
 }
 
@@ -576,6 +653,28 @@ mod tests {
     fn python_class_annotations_are_fields() {
         let s = py("class C:\n    a: Row\n    _b: Hidden\n");
         assert_eq!(s.types[0].fields, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn rust_members_mark_option_and_serde_default_not_required() {
+        let s =
+            rust("pub struct A { pub a: u32, pub b: Option<u32>, #[serde(default)] pub c: u32 }");
+        let m = s.types[0].members.clone().unwrap();
+        let req: Vec<_> = m.iter().map(|x| (x.name.as_str(), x.required)).collect();
+        assert_eq!(req, vec![("a", true), ("b", false), ("c", false)]);
+    }
+
+    #[test]
+    fn rust_enum_has_no_members() {
+        assert!(rust("pub enum E { A, B }").types[0].members.is_none());
+    }
+
+    #[test]
+    fn python_members_mark_defaults_and_optional() {
+        let s = py("class C:\n    a: int\n    b: int = 0\n    c: Optional[int]\n");
+        let m = s.types[0].members.clone().unwrap();
+        let req: Vec<_> = m.iter().map(|x| (x.name.as_str(), x.required)).collect();
+        assert_eq!(req, vec![("a", true), ("b", false), ("c", false)]);
     }
 
     #[test]
