@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble L16: erased answer (delete uses in effect summaries)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["A Must SQL delete in a unit a step of an erasing scenario binds answers the resting node; the same delete in an unbound unit does not; an open summary is a required Unresolved"]
+body = "Standalone: Grimble language slice L16: the erased answer for FLOW013 (language-v2.md L16)"
+at = "2026-12-21T16:57:08Z"
+actor = "lognd"
+rev = 1
