@@ -34,6 +34,7 @@ pub mod post_commit;
 pub mod python_env;
 pub mod ready_gate;
 pub mod shared_target;
+pub mod target_slots;
 pub mod verbs;
 pub mod wip;
 pub mod work;

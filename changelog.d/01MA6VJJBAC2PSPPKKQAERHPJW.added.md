@@ -1,0 +1,1 @@
+`[worktree] target_slots = N` gives builders a fixed pool of N persistent cargo target directories under the git common dir; each checkout reuses its own slot across tickets so builds start warm, a full pool falls back to the shared target, and slots past the pool size or abandoned for `target_slot_stale_days` are swept.

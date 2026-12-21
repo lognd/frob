@@ -48,4 +48,7 @@ See also [quickstart.md](../guides/quickstart.md) for the loop end to end and
   normalized when a worktree is created). The toolchain comes from `RUSTUP_TOOLCHAIN`, else
   `rust-toolchain.toml`, else `default`; cargo keeps `debug/` and `release/` apart inside it.
   An explicit `CARGO_TARGET_DIR` is never overridden, and `[worktree] shared_target = false`
-  keeps each checkout's own `target/`.
+  keeps each checkout's own `target/`. For a warm build per builder, set `[worktree] target_slots = N`:
+  each checkout then reuses one of N persistent targets (`frob/target-slots/<toolchain>/slot-K`)
+  across tickets, a full pool falls back to the shared target, and abandoned slots are swept
+  after `target_slot_stale_days`.

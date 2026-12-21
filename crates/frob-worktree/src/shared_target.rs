@@ -147,25 +147,26 @@ fn export_unless_explicit(root: &Path, explicit: bool) -> Exported {
         tracing::debug!("CARGO_TARGET_DIR is set explicitly; not overriding it");
         return Exported::Explicit;
     }
-    match WorktreeConfig::load(root) {
+    let cfg = match WorktreeConfig::load(root) {
         Ok(cfg) if !cfg.shared_target => {
             tracing::debug!("[worktree] shared_target is off; checkouts keep their own target");
             return Exported::Disabled;
         }
-        Ok(_) => {}
+        Ok(cfg) => cfg,
         Err(e) => {
             tracing::warn!(error = %e, "worktree config unreadable; no shared cargo target");
             return Exported::Skipped;
         }
-    }
+    };
     let Ok(repo) = gob_git::Repo::discover_shared(root) else {
         tracing::debug!(root = %Shown::of(root), "not a git checkout; no shared cargo target");
         return Exported::Skipped;
     };
     let common =
         gob_exec::canonical(repo.common_dir()).unwrap_or_else(|_| repo.common_dir().to_path_buf());
-    let dir = match shared_target_dir(&common, &checkout_toolchain(root)) {
-        Ok(dir) => dir,
+    let toolchain = checkout_toolchain(root);
+    let dir = match shared_target_dir(&common, &toolchain) {
+        Ok(dir) => slot_or(&cfg, &common, &toolchain, root).unwrap_or(dir),
         Err(e) => {
             tracing::warn!(error = %e, "no shared cargo target");
             return Exported::Skipped;
@@ -178,6 +179,37 @@ fn export_unless_explicit(root: &Path, explicit: bool) -> Exported {
     gob_exec::set_ambient_env(TARGET_VAR, &crate::pathtext::text(&dir));
     tracing::info!(dir = %Shown::of(&dir), "cargo stages share one target directory");
     Exported::Set(dir)
+}
+
+/// The persistent slot for the checkout at `root` when `[worktree] target_slots` is above zero and one is free.
+///
+/// Stale slots are swept first, so a pool shrunk in `frob.toml` or abandoned by deleted worktrees
+/// frees its disk on the next run.
+// frob:ticket 01MA6VJJBAC2PSPPKKQAERHPJW
+fn slot_or(cfg: &WorktreeConfig, common: &Path, toolchain: &str, root: &Path) -> Option<PathBuf> {
+    if cfg.target_slots == 0 {
+        return None;
+    }
+    let pool = crate::target_slots::pool_dir(common, toolchain);
+    let stale = std::time::Duration::from_secs(cfg.target_slot_stale_days.saturating_mul(86_400));
+    let swept = crate::target_slots::sweep(
+        &pool,
+        cfg.target_slots,
+        stale,
+        gob_time::Clock::now(&gob_time::SystemClock).to_system_time(),
+    );
+    if !swept.is_empty() {
+        tracing::info!(slots = ?swept, "stale cargo target slots removed");
+    }
+    let owner = gob_exec::canonical(root).unwrap_or_else(|_| root.to_path_buf());
+    let slot = crate::target_slots::claim(&pool, &crate::pathtext::text(&owner), cfg.target_slots);
+    if slot.is_none() {
+        tracing::info!(
+            pool = cfg.target_slots,
+            "every cargo target slot is held; using the shared target"
+        );
+    }
+    slot
 }
 
 #[cfg(test)]
@@ -276,5 +308,19 @@ mod tests {
             export_unless_explicit(plain.path(), false),
             Exported::Skipped
         );
+    }
+
+    // frob:tests crates/frob-worktree/src/shared_target.rs::slot_or
+    #[test]
+    fn slots_are_off_by_default_and_reused_when_on() {
+        let tmp = tempfile::tempdir().expect("tmp");
+        let root = tmp.path().join("wt");
+        std::fs::create_dir_all(&root).expect("root");
+        let common = tmp.path().join("repo.git");
+        let mut cfg = WorktreeConfig::load(&root).expect("defaults");
+        assert_eq!(slot_or(&cfg, &common, "stable", &root), None);
+        cfg.target_slots = 2;
+        let first = slot_or(&cfg, &common, "stable", &root).expect("slot");
+        assert_eq!(slot_or(&cfg, &common, "stable", &root), Some(first));
     }
 }

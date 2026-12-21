@@ -19,6 +19,12 @@ pub struct WorktreeConfig {
     /// Export one cargo target directory per toolchain, under the git common dir, as `CARGO_TARGET_DIR` to every cargo stage `frob check` and `frob land` run, so a second worktree reuses the first one's fingerprints; an explicit `CARGO_TARGET_DIR` always wins and `false` keeps each checkout's own `target/`.
     #[config(default = true)]
     pub shared_target: bool,
+    /// Size of a fixed pool of persistent per-checkout cargo target directories under the git common dir (`frob/target-slots/<toolchain>/slot-K`); above zero, each checkout reuses its own slot across tickets so a builder starts warm, and a full pool falls back to the shared target; 0 keeps the single shared target. An explicit `CARGO_TARGET_DIR` always wins.
+    #[config(default = 0)]
+    pub target_slots: u32,
+    /// Days a slot whose checkout is gone may sit unused before `frob gc` and the next claim remove it.
+    #[config(default = 14)]
+    pub target_slot_stale_days: u64,
 }
 
 impl WorktreeConfig {
