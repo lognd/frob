@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble L17 skew FLOW015"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["FLOW015 fires on unsafe member changes under declared compat and on unversioned shape change; defaulted member clean; unresolved when fidelity, unknown diff or no pin"]
+body = "Standalone: grimble L17: FLOW015 flow-skew-unsafe, contract pins, member-level skew classifier"
+at = "2026-12-21T17:17:48Z"
+actor = "lognd"
+rev = 1
