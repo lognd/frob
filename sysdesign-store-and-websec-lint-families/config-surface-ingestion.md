@@ -4,10 +4,11 @@ title = "config-surface ingestion"
 type = "task"
 category = "todo"
 priority = "low"
+points = 5
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-18T07:07:12Z"
+updated = "2026-12-21T16:41:11Z"
 aliases = ["T-6426"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
