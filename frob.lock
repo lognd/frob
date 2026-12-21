@@ -5721,13 +5721,13 @@ reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] onl
 identity = "crates/grimble-bind/src/ack.rs::plan_ack"
 symref = "crates/grimble-bind/src/ack.rs::plan_ack"
 sig = "61156084776703cb3af9d23ed86850438ee2666cc48a28ae1b3c8e5e35c16c54"
-body = "c0a1b50fea756e753d0dd784493c85ea3ad1fc1dafbb5a9d1850a83af329a031"
+body = "908486355039b3e99c6a3c12444a8f34a14e681f6ccfd339a7b4612c8ad2c044"
 doc = "b45fbbaf36a6d1e7567cfc3cfebcbbc68b69c922fbaa55ef635ca4b072d954cb"
 attr = "c9c1b410ddc864c47e45cba115cc96d0e83eae60eef195e1be6c585783e4c940"
 contract = "30476fc058c3fc0d2b4b1d6d6b21d49d4ebf8bff702306c85e40a5bfaadccaea"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-21T18:58:44.7189572Z"
-reason = "plan_ack still honours 5.3: contract pin reading split from recording, ack semantics unchanged"
+acked_at = "2026-12-21T21:49:56.5721907Z"
+reason = "plan_ack still honours 5.3: L20 added the flow seam-pin recording (FLOW021) beside the contract pins; ack semantics unchanged"
 
 [[symbol.targets]]
 ref = "docs/design/grimble/binding-identity.md#53-what-an-ack-means-for-b"
