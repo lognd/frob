@@ -18,7 +18,7 @@ use gob_walk::selector::{Expr, Node};
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
     FlowLabel, Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, Quantity, RefPath, Sel,
-    Spanned, Value,
+    Spanned, StandsFor, Value,
 };
 use crate::claim::Verdict;
 use crate::fold::{LABELS, TRUST_LEVELS};
@@ -357,6 +357,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
         EntityKind::Template => key == "exempt",
         EntityKind::Policy => matches!(key, "may" | "forbid" | "use"),
+        EntityKind::Double => matches!(key, "unit" | "stands_for" | "evidence" | "assumed"),
     }
 }
 
@@ -2143,6 +2144,7 @@ impl<'a> Checker<'a> {
             )],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
+            EntityKind::Double => &[("unit", &["unit"]), ("stands_for", &["stands_for"])],
             _ => &[],
         };
         if e.kind == EntityKind::Boundary && !e.extension {
@@ -2300,6 +2302,8 @@ impl<'a> Checker<'a> {
         match &c.kind {
             ClauseKind::Owns(s)
             | ClauseKind::Surface(s)
+            | ClauseKind::Unit(s)
+            | ClauseKind::StandsFor(StandsFor::Unit(s))
             | ClauseKind::Shape(s)
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
@@ -2311,7 +2315,16 @@ impl<'a> Checker<'a> {
                 self.only_slots(rec, groups, anchor);
             }
             // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
-            ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {
+            ClauseKind::StandsFor(StandsFor::Flow(name)) => {
+                self.resolve_kind(
+                    (rec.file, &rec.ctx),
+                    name,
+                    &[EntityKind::Flow],
+                    "MDL006",
+                    anchor,
+                );
+            }
+            ClauseKind::Evidence(Evidence::VerifiedBy(s) | Evidence::Outage(s)) => {
                 // a `verified_by` naming no file is `planned`, not MDL005 (grmb-selectors-exceptions 8.3)
                 self.selector_planned(rec, s, anchor);
             }

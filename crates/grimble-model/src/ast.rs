@@ -428,6 +428,20 @@ pub enum Evidence {
     VerifiedBy(Sel),
     /// A document anchor or code unit symref.
     Ref(Spanned<String>),
+    /// `verified_by SEL for outage;` on a `double`: the fault case that makes the fake fail the way
+    /// the real end does (design-guarantees.md 10, language-v2 L18).
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    Outage(Sel),
+}
+
+/// What a `double` stands for (`stands_for X;`): a code unit, or a flow whose object end the double plays.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum StandsFor {
+    /// A selector literal naming the real unit (a store double, evidence-foundations.md 6.2).
+    Unit(Sel),
+    /// The name of a flow.
+    Flow(RefPath),
 }
 
 /// The vmodel link keywords (grmb-spec 4.5).
@@ -512,6 +526,12 @@ pub enum ClauseKind {
     Owns(Sel),
     /// `surface SEL;`
     Surface(Sel),
+    /// `unit SEL;` on a `double`: the fake's own code.
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    Unit(Sel),
+    /// `stands_for X;` on a `double`.
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    StandsFor(StandsFor),
     /// `ships with N {, N};` on a node: one deployable with each named node, so no version skew
     /// between them and one outage unit (design-guarantees.md 8.2, language-v2 L13).
     // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
@@ -612,11 +632,14 @@ pub enum EntityKind {
     Template,
     /// `policy` (a named, reusable bundle of grants a node applies with `use`).
     Policy,
+    /// `double` (a test fake held to what it stands for; design-guarantees.md 10).
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    Double,
 }
 
 impl EntityKind {
     /// Every kind in canonical order (grmb-spec 9.3: node, flow, contract, claim, vmodel, boundary; pack first in files).
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Node,
         Self::Flow,
         Self::Contract,
@@ -626,6 +649,7 @@ impl EntityKind {
         Self::Pack,
         Self::Template,
         Self::Policy,
+        Self::Double,
     ];
 
     /// The keyword and the U unit kind.
@@ -640,6 +664,7 @@ impl EntityKind {
             Self::Pack => "pack",
             Self::Template => "template",
             Self::Policy => "policy",
+            Self::Double => "double",
         }
     }
 

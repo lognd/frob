@@ -1,0 +1,140 @@
+//! FLOW017 `flow-double-drift` (language-v2.md L18): a `double`'s unit against the crossing callee.
+
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+
+use grimble_bind::{BindInput, Binding};
+use grimble_model::ModelFiles;
+
+/// Bind a repository made of `files`; the model is `design/m.grmb`.
+fn bind(files: &[(&str, &str)]) -> Binding {
+    let dir = tempfile::tempdir().unwrap();
+    let mut model = ModelFiles::new();
+    for (rel, text) in files {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, text).unwrap();
+        if std::path::Path::new(rel)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("grmb"))
+        {
+            model = model.with_file(rel, text.as_bytes().to_vec());
+        }
+    }
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+    grimble_bind::bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+}
+
+fn of<'b>(b: &'b Binding, rule: &str) -> Vec<&'b grimble_bind::BindFinding> {
+    b.findings.iter().filter(|f| f.rule == rule).collect()
+}
+
+fn fired<'b>(b: &'b Binding, rule: &str) -> Vec<&'b grimble_bind::BindFinding> {
+    of(b, rule)
+        .into_iter()
+        .filter(|f| f.reason.is_none())
+        .collect()
+}
+
+fn unresolved<'b>(b: &'b Binding, rule: &str) -> Vec<&'b grimble_bind::BindFinding> {
+    of(b, rule)
+        .into_iter()
+        .filter(|f| f.reason.is_some())
+        .collect()
+}
+
+/// A repository where `a/run.py` calls `b/svc.py::put` and `t/fake.py` is the double's unit.
+fn repo(put: &str, fake: &str, double: &str) -> Binding {
+    let model = format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ kind component; owns \"a/**\"; }}\nnode b : trusted {{ kind component; owns \"b/**\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\nflow f : a calls b {{ sends Public; }}\n{double}\n"
+    );
+    bind(&[
+        ("design/m.grmb", &model),
+        ("a/__init__.py", ""),
+        (
+            "a/run.py",
+            "from b.svc import put\n\n\ndef run():\n    return put(1)\n",
+        ),
+        ("b/__init__.py", ""),
+        ("b/svc.py", put),
+        ("t/fake.py", fake),
+    ])
+}
+
+const DOUBLE: &str = "double fake_b { unit \"t/fake.py::put\"; stands_for f; }";
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_fake_with_a_different_return_type_fires_signature() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def put(x: int) -> str:\n    return \"\"\n",
+        DOUBLE,
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("signature"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_fake_with_a_different_parameter_fires_signature() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def put(x: str) -> int:\n    return 1\n",
+        DOUBLE,
+    );
+    assert_eq!(fired(&b, "FLOW017").len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_fake_that_matches_the_callee_is_clean() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def put(x: int) -> int:\n    return 0\n",
+        DOUBLE,
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn an_unannotated_fake_is_unresolved_never_clean() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def put(x):\n    return x\n",
+        DOUBLE,
+    );
+    assert!(fired(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::double_units
+#[test]
+fn a_unit_that_selects_no_file_is_unresolved() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "",
+        "double fake_b { unit \"t/none.py::put\"; stands_for f; }",
+    );
+    assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::evaluate
+#[test]
+fn a_double_standing_for_a_unit_is_not_read() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def put(x: str) -> int:\n    return 1\n",
+        "double fake_b { unit \"t/fake.py::put\"; stands_for \"b/svc.py::put\"; }",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}

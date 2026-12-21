@@ -34,6 +34,7 @@ mod sec {
     pub const BOUNDARY: u8 = 37;
     pub const TEMPLATE: u8 = 38;
     pub const POLICY: u8 = 40;
+    pub const DOUBLE: u8 = 39;
     pub const EXCEPTION: u8 = 41;
     pub const CEILING: u8 = 42;
     pub const IMPL: u8 = 50;
@@ -296,6 +297,7 @@ fn entity_place(e: &Entity, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
         (_, EntityKind::Boundary) => (sec::BOUNDARY, plain()),
         (_, EntityKind::Template) => (sec::TEMPLATE, plain()),
         (_, EntityKind::Policy) => (sec::POLICY, plain()),
+        (_, EntityKind::Double) => (sec::DOUBLE, plain()),
         (_, EntityKind::Vmodel) => (sec::OTHER_LEVEL, plain()),
     };
     (s, shape, e.extension)

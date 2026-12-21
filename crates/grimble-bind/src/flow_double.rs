@@ -1,0 +1,165 @@
+//! FLOW017 `flow-double-drift` (language-v2.md L18, design-guarantees.md 10).
+//!
+//! A `double` stands in for a flow's far end. Reason `signature`: a public unit of the double
+//! whose name matches a crossing callee of the flow but whose parameter or return types differ.
+//! Reason `type-unresolved` (a required Unresolved, never clean): the double's `unit` selects no
+//! readable file, or a compared signature names a type that cannot be read.
+//!
+//! Not built: the `shape`, `error-invented` and `error-missing` reasons.
+
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+
+use gob_rules::Severity;
+use gob_symbols::{FnSignature, SigLang, SigType, Symref};
+use grimble_model::ast::EntityKind;
+
+use crate::crossing::CrossingTable;
+use crate::eval::{Cx, Output};
+use crate::model::{Entity, Model};
+use crate::sig_index::SigIndex;
+use crate::types::Reason;
+
+/// The doubles that stand for a flow.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn flow_doubles(model: &Model) -> impl Iterator<Item = &Entity> {
+    model.entities.values().filter(|e| {
+        e.kind == EntityKind::Double && e.double.as_ref().is_some_and(|d| d.flow.is_some())
+    })
+}
+
+/// Why FLOW017 has no subject, or `None` when a `double` stands for a flow.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+pub fn flow017_inapplicable(model: &Model) -> Option<&'static str> {
+    flow_doubles(model)
+        .next()
+        .is_none()
+        .then_some("no `double` stands for a flow")
+}
+
+/// Evaluate FLOW017.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
+    let doubles: Vec<&Entity> = flow_doubles(cx.model).collect();
+    if doubles.is_empty() {
+        return;
+    }
+    let idx = SigIndex::build(cx);
+    let table = crate::crossing::build(cx);
+    for d in doubles {
+        check_double(cx, &idx, &table, d, out);
+    }
+}
+
+/// The distinct crossing callees of a flow's ends.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> {
+    let Some((Some(a), Some(b))) = &flow.ends else {
+        return Vec::new();
+    };
+    let set: std::collections::BTreeSet<String> = table
+        .edges
+        .iter()
+        .filter(|e| e.from_owner == *a && e.to_owner == *b)
+        .map(|e| e.to.to_string())
+        .collect();
+    set.iter().filter_map(|s| s.parse().ok()).collect()
+}
+
+/// The public units the double's `unit` selectors cover, and why some cannot be read.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn double_units(cx: &Cx<'_>, idx: &SigIndex, d: &Entity) -> (Vec<FnSignature>, Vec<String>) {
+    let facts = d.double.as_ref();
+    let sels = facts.map(|f| f.units.as_slice()).unwrap_or_default();
+    let (mut units, mut problems) = (Vec::new(), Vec::new());
+    for sel in sels {
+        let paths: Vec<String> = gob_walk::select_files(sel, &cx.code.walk)
+            .into_iter()
+            .map(|m| m.path)
+            .collect();
+        if paths.is_empty() {
+            problems.push("its `unit` selects no file".to_owned());
+        }
+        for path in paths {
+            let Some(file) = SigLang::of_path(&path).and_then(|_| idx.file(&path)) else {
+                problems.push(format!("`{path}` is not a readable language"));
+                continue;
+            };
+            units.extend(
+                file.fns
+                    .iter()
+                    .filter(|f| {
+                        f.public && gob_walk::selects_unit_or_enclosing(sel, &path, &f.qual)
+                    })
+                    .cloned(),
+            );
+        }
+    }
+    if sels.is_empty() {
+        problems.push("it declares no `unit`".to_owned());
+    }
+    (units, problems)
+}
+
+/// FLOW017 for one double.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, out: &mut Output) {
+    let Some(flow) = d
+        .double
+        .as_ref()
+        .and_then(|f| f.flow.as_deref())
+        .and_then(|a| cx.model.entities.get(a))
+    else {
+        return;
+    };
+    out.count("FLOW017", 1);
+    let site = Some((d.file.as_str(), (d.span.start, d.span.end)));
+    let (units, problems) = double_units(cx, idx, d);
+    for why in problems {
+        out.unresolved_required(
+            "FLOW017",
+            Reason::UnresolvedArgument,
+            &format!(
+                "`{}`: type-unresolved, {why}, so drift from the real callee is not ruled out",
+                d.anchor
+            ),
+            &format!("{}|type-unresolved|{why}", d.anchor),
+            site,
+        );
+    }
+    for to in flow_callees(table, flow) {
+        let Some(real) = idx.fn_of(&to) else { continue };
+        let Some(fake) = units.iter().find(|u| u.qual.last() == real.qual.last()) else {
+            continue;
+        };
+        compare(d, &to, real, fake, out);
+    }
+}
+
+/// Compare one fake unit to the real callee it stands for.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn compare(d: &Entity, to: &Symref, real: &FnSignature, fake: &FnSignature, out: &mut Output) {
+    let site = Some((d.file.as_str(), (d.span.start, d.span.end)));
+    let name = fake.qual.join("::");
+    let anchor = format!("{}|signature|{name}", d.anchor);
+    let opaque = |l: &[SigType]| l.iter().any(|t| matches!(t, SigType::Opaque(_)));
+    if [&real.params, &real.ret, &fake.params, &fake.ret]
+        .into_iter()
+        .any(|l| opaque(l))
+    {
+        out.unresolved_required(
+            "FLOW017",
+            Reason::UnresolvedArgument,
+            &format!("`{}`: a type in `{name}` or its real callee `{to}` does not resolve (type-unresolved), so signature drift is not ruled out", d.anchor),
+            &anchor,
+            site,
+        );
+    } else if real.params != fake.params || real.ret != fake.ret {
+        out.fire(
+            "FLOW017",
+            Severity::Error,
+            format!("signature: the double `{}` declares `{name}` with different parameter or return types than its real callee `{to}`. Make the fake match the real unit", d.anchor),
+            &anchor,
+            site,
+        );
+    }
+}

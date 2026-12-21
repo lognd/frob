@@ -1500,6 +1500,8 @@ impl Parser<'_> {
             "clearance" => ClauseKind::Clearance(self.any_ident("a label")?),
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
+            "unit" => ClauseKind::Unit(self.selector()?),
+            "stands_for" => ClauseKind::StandsFor(self.stands_for()?),
             "may" => self.may(from)?,
             "callback" => self.callback()?,
             "use" => ClauseKind::Use(self.name("a policy name")?),
@@ -1654,7 +1656,7 @@ impl Parser<'_> {
                 }
                 let sel = self.selector_for()?;
                 if self.at_kw("for") {
-                    return self.verified_part(from);
+                    return self.verified_part(from, sel);
                 }
                 ClauseKind::Evidence(Evidence::VerifiedBy(sel))
             }

@@ -671,9 +671,11 @@ fn directive_role(kind: EntityKind, role: Option<&str>) -> Result<Role, String> 
             Some(Ok(r @ Role::Ref)) => Ok(r),
             _ => Err("a vmodel binding needs `role=ref`".to_owned()),
         },
-        EntityKind::Boundary | EntityKind::Pack | EntityKind::Template | EntityKind::Policy => {
-            Err("a boundary, pack or template has no code binding".to_owned())
-        }
+        EntityKind::Boundary
+        | EntityKind::Pack
+        | EntityKind::Template
+        | EntityKind::Policy
+        | EntityKind::Double => Err("a boundary, pack or template has no code binding".to_owned()),
     }
 }
 

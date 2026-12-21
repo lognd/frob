@@ -288,6 +288,7 @@
 | [FLOW014](FLOW014.md) | flow-wire-uncontracted | error | manual | P- | false | A direction of a wire flow has no versioned contract, or a persisted one is forward-only. |
 | [FLOW015](FLOW015.md) | flow-skew-unsafe | error | manual | P- | false | The shape of a wire contract changed in a way its declared compat does not survive, or changed without a new version. |
 | [FLOW016](FLOW016.md) | flow-ships-unbacked | error | manual | P- | false | A `ships with` that no config row shows to be one deployable. |
+| [FLOW017](FLOW017.md) | flow-double-drift | error | manual | P+ | false | A double whose unit drifted from the real callee it stands in for. |
 | [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 | [FLOW019](FLOW019.md) | grant-off-flow | error | manual | P+ | false | A grant whose slot names a declared node is written on the node instead of the flow. |
 | [FLOW020](FLOW020.md) | offer-outside-surface | error | manual | P+ | false | An `offers ... via` provider lies outside the node's own `surface`. |

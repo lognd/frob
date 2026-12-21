@@ -39,7 +39,7 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | top-level exception | structure | `accept RULE on REF ...;` | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | planned (LK decisions 1 to 4) | [LK 4.1](links.md) |
-| `double` | code binding | `double NAME { unit; stands_for; verified_by }` | planned (EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
+| `double` | code binding | `double NAME { unit; stands_for; verified_by }` | partial (L18: item, `for outage`, FLOW017 `signature`; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
 | `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | open (DS 7 item 1; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
 | `taint` | capabilities | `taint NAME { source; sink; }` | open: designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
 
@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -156,6 +156,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `must` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
+| `double` | test fake of a flow | partial (L18: `double NAME { unit; stands_for; verified_by ... for outage }`, FLOW017) | B pass | [EF 6.2](evidence-foundations.md), [language-v2 L18](language-v2.md) |
 | `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
 | `include` | deprecated file include (MDL012); also a chain element | adopted; the file form is deleted at v1 | - | [grmb-lexical 3.2](grmb-lexical.md) |
 
@@ -207,7 +208,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `critical` | needs two kinds of evidence | adopted (ES slice 4b) | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
 | `artifact`, `decision` | V-model item heads | adopted | B pass (`decides`) | [ES 3](evidence-strength.md) |
 | `link`, `from`, `to`, `key` | a connection the tool cannot see | planned | weak both (owner's word) | [LK 4](links.md) |
-| `double`, `unit`, `stands_for` | a test fake admitted through conformance | planned | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
+| `double`, `unit`, `stands_for` | a test fake admitted through conformance | partial (L18) | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
 | `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
 | `always` | `always S uses A` | open | B wrong | [DS 3.1](distributed-stacks.md) |

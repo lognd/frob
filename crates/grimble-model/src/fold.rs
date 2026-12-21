@@ -17,7 +17,7 @@ use gob_walk::selector::{Cmp, Expr, Node, Value as SelValue};
 
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
-    FlowLabel, Header, Item, KeyVal, ParsedFile, Quantity, Sel, Value,
+    FlowLabel, Header, Item, KeyVal, ParsedFile, Quantity, Sel, StandsFor, Value,
 };
 use crate::directive::{DirectiveHit, scan};
 use crate::lex::CommentKind;
@@ -787,6 +787,15 @@ impl Folder<'_> {
             ),
             ClauseKind::Owns(s) => sel_attr("owns", s, Place::Body),
             ClauseKind::Surface(s) => sel_attr("surface", s, Place::Body),
+            ClauseKind::Unit(s) => sel_attr("unit", s, Place::Body),
+            ClauseKind::StandsFor(StandsFor::Unit(s)) => sel_attr("stands_for", s, Place::Body),
+            ClauseKind::StandsFor(StandsFor::Flow(r)) => (
+                attr("stands_for", sp, vec![reference(&r.written(), r.span)]),
+                Place::Body,
+            ),
+            ClauseKind::Evidence(Evidence::Outage(s)) => {
+                sel_attr("evidence_outage", s, Place::Body)
+            }
             ClauseKind::Only(v, groups) => {
                 let mut kids: Vec<T> = v.iter().map(select_t).collect();
                 kids.extend(groups.iter().map(|g| {

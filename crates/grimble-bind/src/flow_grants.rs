@@ -121,6 +121,7 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     grant_off_flow(cx.model, out);
     offer_outside_surface(cx, out);
     crate::flow_sig::evaluate(cx, out);
+    crate::flow_double::evaluate(cx, out);
 }
 
 /// The written form of a flow for messages: `A reads B`.

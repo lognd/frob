@@ -8,7 +8,8 @@ use gob_walk::Selector;
 use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
-    Atom, ClaimWhat, Clause, ClauseKind, Evidence, Exception, KeyVal, Quantity, RefPath, Sel, Value,
+    Atom, ClaimWhat, Clause, ClauseKind, Evidence, Exception, KeyVal, Quantity, RefPath, Sel,
+    StandsFor, Value,
 };
 
 /// A string literal with minimal escapes.
@@ -194,6 +195,8 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Clearance(_) => "clearance",
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
+        ClauseKind::Unit(_) => "unit",
+        ClauseKind::StandsFor(_) => "stands_for",
         ClauseKind::ShipsWith(_) => "ships",
         ClauseKind::Only(..) => "only",
         ClauseKind::May(_) => "may",
@@ -230,7 +233,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
 /// The clause keyword as the author wrote it (`verified_by` rather than the internal `evidence`).
 pub fn clause_written_key(k: &ClauseKind) -> &'static str {
     match k {
-        ClauseKind::Evidence(Evidence::VerifiedBy(_)) => "verified_by",
+        ClauseKind::Evidence(Evidence::VerifiedBy(_) | Evidence::Outage(_)) => "verified_by",
         ClauseKind::Forbid(_) => "never uses",
         ClauseKind::Provides(_) => "offers",
         ClauseKind::ShipsWith(_) => "ships with",
@@ -253,8 +256,11 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Forbid(_)
         | ClauseKind::Provides(_)
         | ClauseKind::Use(_) => 3,
-        ClauseKind::Excuse(_) => 4,
-        ClauseKind::Surface(_) | ClauseKind::Only(..) | ClauseKind::ShipsWith(_) => 5,
+        ClauseKind::Excuse(_) | ClauseKind::Unit(_) => 4,
+        ClauseKind::Surface(_)
+        | ClauseKind::Only(..)
+        | ClauseKind::ShipsWith(_)
+        | ClauseKind::StandsFor(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) => 10,
@@ -265,7 +271,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Assumed(_) => 19,
         ClauseKind::Evidence(Evidence::Tests(_) | Evidence::Ref(_)) => 20,
         ClauseKind::Ref(_) => 22,
-        ClauseKind::Evidence(Evidence::VerifiedBy(_)) => 23,
+        ClauseKind::Evidence(Evidence::VerifiedBy(_) | Evidence::Outage(_)) => 23,
         ClauseKind::Version(_) => 24,
         ClauseKind::Digest(_) => 25,
         ClauseKind::Critical => 21,
@@ -387,6 +393,9 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Clearance(i) => format!("clearance {}", i.written()),
         ClauseKind::Owns(s) => format!("owns {}", selector_text(s)),
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),
+        ClauseKind::Unit(s) => format!("unit {}", selector_text(s)),
+        ClauseKind::StandsFor(StandsFor::Unit(s)) => format!("stands_for {}", selector_text(s)),
+        ClauseKind::StandsFor(StandsFor::Flow(r)) => format!("stands_for {}", r.written()),
         ClauseKind::Only(v, groups) => format!(
             "only {}",
             v.iter()
@@ -547,6 +556,9 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Evidence(Evidence::Tests(s)) => format!("evidence tests {}", selector_text(s)),
         ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {
             format!("verified_by {}", selector_text(s))
+        }
+        ClauseKind::Evidence(Evidence::Outage(s)) => {
+            format!("verified_by {} for outage", selector_text(s))
         }
         ClauseKind::Evidence(Evidence::Ref(s)) => format!("evidence ref {}", quote(&s.value)),
         ClauseKind::Ref(s) => format!("ref {}", quote(&s.value)),

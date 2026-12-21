@@ -619,6 +619,23 @@ pub struct Entity {
     /// For a flow: each `declassify` boundary on it as `(from label, to label)`: the label arrives as the second (language-v2 L15).
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     pub declassified: Vec<(String, String)>,
+    /// For a `double`: what it stands for and the fake's units (language-v2 L18).
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    pub double: Option<DoubleFacts>,
+}
+
+/// A `double` item as the bind layer reads it (design-guarantees.md 10).
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+#[derive(Clone, Debug, Default)]
+pub struct DoubleFacts {
+    /// The selectors of the fake's `unit` clauses.
+    pub units: Vec<Selector>,
+    /// The flow anchor `stands_for` names, when it names a flow that resolves.
+    pub flow: Option<String>,
+    /// True when `stands_for` names a unit selector instead of a flow.
+    pub stands_for_unit: bool,
+    /// The number of `verified_by ... for outage` clauses.
+    pub outage_cases: usize,
 }
 
 /// One data direction of a flow: `sends LABEL [contract C]` or `returns LABEL [contract C]`.
@@ -910,8 +927,35 @@ fn callback_of(cb: &grimble_model::ast::Callback, file: &str, span: Span) -> Opt
     })
 }
 
+/// Fold one clause of a `double` into its facts.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn read_double(ent: &mut Entity, idx: &Index<'_>, ctx: &[String], kind: &ClauseKind) {
+    use grimble_model::ast::StandsFor;
+    if ent.kind != EntityKind::Double {
+        return;
+    }
+    let d = ent.double.get_or_insert_with(DoubleFacts::default);
+    match kind {
+        ClauseKind::Unit(s) => {
+            if let Ok(sel) = &s.parsed {
+                d.units.push(sel.clone());
+            }
+        }
+        ClauseKind::StandsFor(StandsFor::Unit(_)) => d.stands_for_unit = true,
+        ClauseKind::StandsFor(StandsFor::Flow(p)) => {
+            d.flow = idx.resolve(ctx, p).and_then(|r| {
+                (idx.kind(r.rec) == EntityKind::Flow)
+                    .then(|| format!("flow/{}", idx.entities[r.rec].full))
+            });
+        }
+        ClauseKind::Evidence(Evidence::Outage(_)) => d.outage_cases += 1,
+        _ => {}
+    }
+}
+
 /// Add the binding facts of one AST clause to `ent`.
-#[allow(clippy::too_many_lines)] // one arm per clause kind
+#[allow(clippy::too_many_lines)]
+// one arm per clause kind
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
@@ -1209,6 +1253,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 labels: Vec::new(),
                 directions: Vec::new(),
                 ships_with: Vec::new(),
+                double: None,
                 declassified: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
@@ -1355,6 +1400,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                     }),
                 });
             }
+            read_double(ent, &idx, &rec.ctx, &c.kind);
             if let ClauseKind::ShipsWith(names) = &c.kind {
                 ent.ships_with.extend(
                     names

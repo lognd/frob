@@ -8,7 +8,9 @@
 
 use super::{PResult, Parser, fail};
 use crate::args::SlotArg;
-use crate::ast::{ClaimWhat, ClauseKind, GrantSlot, KeyVal, RefPath, Sel, Unbuilt};
+use crate::ast::{
+    ClaimWhat, ClauseKind, Evidence, GrantSlot, KeyVal, RefPath, Sel, StandsFor, Unbuilt,
+};
 use crate::lex::{Punct, Tok};
 
 impl Parser<'_> {
@@ -279,8 +281,10 @@ impl Parser<'_> {
         self.selector_to(true)
     }
 
-    /// `for outage|sends|returns [keys]` after a `verified_by` selector (cursor on `for`).
-    pub(super) fn verified_part(&mut self, from: usize) -> PResult<ClauseKind> {
+    /// `for outage|sends|returns [keys]` after a `verified_by` selector (cursor on `for`): `outage`
+    /// is the fault case of a `double` (L18); `sends` and `returns` stay unbuilt.
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    pub(super) fn verified_part(&mut self, from: usize, sel: Sel) -> PResult<ClauseKind> {
         self.bump();
         let part = self.any_ident("`outage`, `sends` or `returns`")?;
         if !matches!(part.text.as_str(), "outage" | "sends" | "returns") {
@@ -289,8 +293,22 @@ impl Parser<'_> {
                 "a verified part is `outage`, `sends` or `returns`",
             );
         }
-        self.key_vals()?;
+        let keys = self.key_vals()?;
+        if part.text == "outage" && keys.is_empty() {
+            return Ok(ClauseKind::Evidence(Evidence::Outage(sel)));
+        }
         Ok(self.unbuilt(from, "verified_by for", "L18"))
+    }
+
+    /// `stands_for X;`: a selector literal names a unit, a bare name a flow (cursor after the word).
+    // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+    pub(super) fn stands_for(&mut self) -> PResult<StandsFor> {
+        if matches!(self.peek().tok, Tok::Str(_)) {
+            return Ok(StandsFor::Unit(self.selector()?));
+        }
+        Ok(StandsFor::Flow(
+            self.ref_path("a flow name or a unit selector")?,
+        ))
     }
 
     /// `(key=value, ...)` after `versioning` (language-v2.md 3.7: `name=value` lives in parentheses).

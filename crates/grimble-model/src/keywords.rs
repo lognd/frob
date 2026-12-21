@@ -21,6 +21,7 @@ pub const KEYWORDS: &[&str] = &[
     "decides",
     "decision",
     "digest",
+    "double",
     "endorse",
     "evidence",
     "exempt",

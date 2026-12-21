@@ -45,6 +45,7 @@ pub mod edges;
 pub mod error_facts;
 pub mod evidence;
 pub mod flow_approval;
+pub mod flow_double;
 pub mod flow_grants;
 pub mod flow_sig;
 pub mod frob_owned;
@@ -234,6 +235,7 @@ fn inapplicable_verdicts(
         ("FLOW014", wire::flow014_inapplicable(model)),
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
+        ("FLOW017", flow_double::flow017_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
         ("FLOW019", flow_grants::flow019_inapplicable(model)),

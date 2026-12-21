@@ -12,6 +12,7 @@ mod cycle1_decls;
 mod cycle1_spellings;
 mod dated_grant;
 mod debt_forms;
+mod double;
 mod explain_view;
 mod external_owns;
 mod flow_verbs;
