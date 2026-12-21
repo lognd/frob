@@ -345,6 +345,36 @@ pub struct ContractPin {
     pub member: Vec<PinMember>,
 }
 
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+/// One unit of a flow's crossing target set and the digest of its signature.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeamUnit {
+    /// The unit's symref (`path::qual`).
+    pub unit: String,
+    /// Hex digest of the unit's parameter and return types when it was acked.
+    pub digest: String,
+}
+
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+impl SeamUnit {
+    // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    /// The hex digest of the canonical signature text of one unit.
+    #[must_use]
+    pub fn digest_of(canonical: &str) -> String {
+        blake3::hash(canonical.as_bytes()).to_hex().to_string()
+    }
+}
+
+/// The signatures at a flow's seam when it was last acked (`[[seam_pin]]`): the base that FLOW021 compares.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeamPin {
+    /// The flow's anchor (`flow/NAME`).
+    pub flow: String,
+    /// The units its crossing calls, sorted by symref.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unit: Vec<SeamUnit>,
+}
+
 /// A whole lock file: header and typed entries keyed by symref string or flow key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LockFile {
@@ -372,6 +402,9 @@ pub struct LockFile {
     // frob:ticket 01MACSR191X642EF234Y9MBBMW
     /// Contract shape pins (`[[contract_pin]]`), sorted by contract name.
     pub contract_pins: Vec<ContractPin>,
+    // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    /// Flow seam pins (`[[seam_pin]]`), sorted by flow anchor.
+    pub seam_pins: Vec<SeamPin>,
 }
 
 impl Default for LockFile {
@@ -387,6 +420,7 @@ impl Default for LockFile {
             ready: BTreeMap::new(),
             approvals: Vec::new(),
             contract_pins: Vec::new(),
+            seam_pins: Vec::new(),
         }
     }
 }
@@ -483,6 +517,8 @@ struct FileV2 {
     approval: Vec<ApprovalEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     contract_pin: Vec<ContractPin>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    seam_pin: Vec<SeamPin>,
 }
 
 impl LockFile {
@@ -508,6 +544,7 @@ impl LockFile {
             ready: BTreeMap::new(),
             approvals: Vec::new(),
             contract_pins: Vec::new(),
+            seam_pins: Vec::new(),
         }
     }
 
@@ -528,6 +565,7 @@ impl LockFile {
             ready: BTreeMap::new(),
             approvals: v2.approval,
             contract_pins: v2.contract_pin,
+            seam_pins: v2.seam_pin,
         };
         lock.approvals
             .sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
@@ -640,6 +678,11 @@ impl LockFile {
             contract_pin: {
                 let mut rows = self.contract_pins.clone();
                 rows.sort_by(|a, b| a.contract.cmp(&b.contract));
+                rows
+            },
+            seam_pin: {
+                let mut rows = self.seam_pins.clone();
+                rows.sort_by(|a, b| a.flow.cmp(&b.flow));
                 rows
             },
         }

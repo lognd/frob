@@ -52,7 +52,7 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
 
 /// The distinct crossing callees of a flow's ends.
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
-fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> {
+pub(crate) fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> {
     let Some((Some(a), Some(b))) = &flow.ends else {
         return Vec::new();
     };

@@ -948,13 +948,14 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
 pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
         "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
         "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW010", "FLOW011", "FLOW012", "FLOW013",
-        "FLOW014", "FLOW015", "FLOW016", "FLOW017", "FLOW018", "FLOW019", "FLOW020", "GUAR005",
-        "CAP001", "CAP002", "CAP004",
+        "FLOW014", "FLOW015", "FLOW016", "FLOW017", "FLOW018", "FLOW019", "FLOW020", "FLOW021",
+        "GUAR005", "CAP001", "CAP002", "CAP004",
     ] {
         out.subjects.entry(rule).or_default();
     }

@@ -292,6 +292,7 @@
 | [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 | [FLOW019](FLOW019.md) | grant-off-flow | error | manual | P+ | false | A grant whose slot names a declared node is written on the node instead of the flow. |
 | [FLOW020](FLOW020.md) | offer-outside-surface | error | manual | P+ | false | An `offers ... via` provider lies outside the node's own `surface`. |
+| [FLOW021](FLOW021.md) | flow-seam-drift | error | manual | P+ | false | A flow whose crossing units changed their signatures since the flow was acked. |
 
 ## GATE
 

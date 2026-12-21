@@ -559,7 +559,7 @@ struct AckArgs {
     #[arg(
         num_args = 0..,
         value_name = "ENTITY|SYMREF|FLOW",
-        help = "A flow (flow/NAME), a contract, a symref or a path; acking a flow covers both ends"
+        help = "A flow (flow/NAME), a contract, a symref or a path; acking a flow pins the signatures of the units it crosses (FLOW021)"
     )]
     targets: Vec<String>,
     #[arg(

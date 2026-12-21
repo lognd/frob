@@ -4,7 +4,8 @@
 //! Honesty rules (5.3 item 1): only a Must row with Exact facets can be acked. A May row, an
 //! unbound identity, an F0 or F1 language or a facet with a parse hole is refused with the list
 //! of rows, because the tool cannot see what a human would be attesting. A flow binds no code of
-//! its own (its ends are derived from the crossing), so it is never acked; acking a contract
+//! its own (its ends are derived from the crossing), so acking it records no symbol, only the
+//! signature digests of its crossing units (`[[seam_pin]]`, FLOW021); acking a contract
 //! covers its shape identity; a node is never acked wholesale.
 
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
@@ -14,7 +15,7 @@ use std::path::Path;
 
 use gob_lock::{
     ContractPin, Current, CurrentSymbol, LockError, LockFile, Plan, PlanError, PlanOptions,
-    file_name,
+    SeamPin, file_name,
 };
 
 use crate::Binding;
@@ -233,7 +234,7 @@ pub fn unbound_entity_hint(target: &str) -> Option<String> {
     }
     match kind {
         "flow" => Some(format!(
-            "`{target}` binds no code of its own, so there is nothing to attest; the ends of a flow are derived from the code it crosses (language-v2.md 3.1), so ack the contract it names or the symbols at its ends"
+            "`{target}` binds no code of its own and has no seam to pin: `grimble ack flow/NAME` records the signatures of the units a flow crosses, and needs a flow with two distinct ends (language-v2.md 3.1, L20). Otherwise ack the contract it names or the symbols at its ends"
         )),
         "contract" => Some(format!(
             "`{target}` has no bound code, so there is nothing to attest; bind its shape with a `shape SEL;` clause or `// grimble:binds design:contract/{name}`, then rerun"
@@ -384,6 +385,43 @@ fn record_pins(plan: &mut Plan, pins: Vec<(String, ContractPin)>) {
     }
 }
 
+/// The anchor of the flow a target names when that flow has a seam to pin (`flow/NAME` or `NAME`).
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+fn seam_anchor(cx: &AckCx<'_>, t: &str) -> Option<String> {
+    let seams = &cx.b.seam_now;
+    if t.starts_with("flow/") {
+        return seams.contains_key(t).then(|| t.to_owned());
+    }
+    let anchor = format!("flow/{t}");
+    (entity_anchor(cx, t).is_none() && !t.contains("::") && seams.contains_key(&anchor))
+        .then_some(anchor)
+}
+
+/// The seam pins of the flow targets `anchors`, read from the live seam of the binding.
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+fn seam_pins(cx: &AckCx<'_>, anchors: &[String]) -> Vec<(String, SeamPin)> {
+    anchors
+        .iter()
+        .filter_map(|a| cx.b.seam_now.get(a).map(|s| (a.clone(), s.pin(a))))
+        .collect()
+}
+
+/// Record the seam `pins` in the plan's lock and mark their flows acked.
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+fn record_seams(plan: &mut Plan, pins: Vec<(String, SeamPin)>) {
+    for (anchor, pin) in pins {
+        let rows = &mut plan.lock.seam_pins;
+        if !rows.contains(&pin) {
+            rows.retain(|p| p.flow != anchor);
+            rows.push(pin);
+            rows.sort_by(|a, b| a.flow.cmp(&b.flow));
+        }
+        if !plan.acked.contains(&anchor) {
+            plan.acked.push(anchor);
+        }
+    }
+}
+
 // frob:doc docs/design/grimble/binding-identity.md#53-what-an-ack-means-for-b
 /// Works out the new lock for an ack without writing anything.
 ///
@@ -393,6 +431,7 @@ fn record_pins(plan: &mut Plan, pins: Vec<(String, ContractPin)>) {
 /// rename that does not hold, or the planner's refusals (empty selection; stale lock without
 /// `--all --reason`, E-LOCK-REATTEST).
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
+// frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
 pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckPlan, AckError> {
     let Some(reason) = req.reason.as_deref().filter(|r| !r.trim().is_empty()) else {
         return Err(AckError::ReasonRequired);
@@ -403,8 +442,13 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
     let renamed = req.renames.clone();
     let mut cur = Current::default();
     let mut keys: BTreeSet<String> = BTreeSet::new();
+    let mut flow_targets: Vec<String> = Vec::new();
     for t in &req.targets {
-        keys.extend(resolve(&cx, t, &mut cur)?);
+        if let Some(anchor) = seam_anchor(&cx, t) {
+            flow_targets.push(anchor);
+        } else {
+            keys.extend(resolve(&cx, t, &mut cur)?);
+        }
     }
     if req.all {
         for k in lock.entries.keys() {
@@ -426,7 +470,8 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         ..PlanOptions::default()
     };
     let keys: Vec<String> = keys.into_iter().collect();
-    let mut plan = if renamed.is_empty() || !keys.is_empty() || req.all {
+    let mut plan = if (renamed.is_empty() && flow_targets.is_empty()) || !keys.is_empty() || req.all
+    {
         gob_lock::plan(&lock, &cur, &keys, &options)?
     } else {
         Plan {
@@ -437,6 +482,7 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         }
     };
     record_pins(&mut plan, contract_pins(&cx, root, req));
+    record_seams(&mut plan, seam_pins(&cx, &flow_targets));
     tracing::info!(
         acked = plan.acked.len(),
         renamed = renamed.len(),
@@ -455,6 +501,7 @@ mod hint_tests {
     fn a_flow_says_it_binds_no_code() {
         let why = unbound_entity_hint("flow/f_walk").expect("hint");
         assert!(why.contains("binds no code of its own") && why.contains("language-v2.md"));
+        assert!(why.contains("no seam to pin"));
         assert!(unbound_entity_hint("src/a.rs").is_none());
         assert!(unbound_entity_hint("flow/").is_none());
     }

@@ -77,6 +77,7 @@ pub mod flow_ends;
 pub mod host;
 pub mod rules;
 pub mod seam;
+pub mod seam_pin;
 pub mod skew;
 pub mod types;
 pub mod vmodel_status;
@@ -174,6 +175,9 @@ pub struct Binding {
     /// The flow subjects whose edit needs a `flow` approval and has none (`grimble approve flows`).
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     pub flows: Vec<flow_approval::Pending>,
+    /// The live seam of each flow with two distinct ends, by flow anchor: what `grimble ack flow/NAME` pins.
+    // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    pub seam_now: BTreeMap<String, seam_pin::SeamNow>,
 }
 
 impl Binding {
@@ -238,6 +242,7 @@ fn inapplicable_verdicts(
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW017", flow_double::flow017_inapplicable(model)),
+        ("FLOW021", seam_pin::flow021_inapplicable(model)),
         ("GUAR005", infra::guar005_inapplicable(model)),
         ("FLOW010", flow_sig::flow010_inapplicable(model)),
         ("FLOW011", flow_grants::flow011_inapplicable(model)),
@@ -542,6 +547,14 @@ pub fn bind_with_error_facts(
         lock.as_ref().map_err(|_| lock_err.as_deref().unwrap_or("")),
         &mut out,
     );
+    // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    let seam_now = timed("seam-pin", || seam_pin::now(&cx));
+    seam_pin::evaluate(
+        &cx,
+        lock.as_ref().map_err(|_| lock_err.as_deref().unwrap_or("")),
+        &seam_now,
+        &mut out,
+    );
     match lock {
         Ok(lock) => drift::evaluate(
             &drift::DriftCx {
@@ -629,6 +642,7 @@ pub fn bind_with_error_facts(
         flow_contracts,
         grants,
         flows,
+        seam_now,
     }
 }
 
