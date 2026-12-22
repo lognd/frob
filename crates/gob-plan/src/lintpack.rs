@@ -167,14 +167,21 @@ mod tests {
     use crate::exec::Datum;
     use crate::grl::parse;
 
+    /// The side tables of a GRL source that must parse.
+    // frob:ticket 01MAEWKPBX7MNH100VCD7WPN5K
+    // frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
+    fn side_tables(src: &str) -> SideData {
+        let parsed = parse(gob_text::FileInterner::new().intern("p.grl"), src);
+        assert!(parsed.is_ok(), "{:?}", parsed.errors);
+        tables(src, &parsed.file).expect("tables")
+    }
+
     // frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
     // frob:tests crates/gob-plan/src/lintpack.rs::tables
     #[test]
     fn rule_rows_carry_slug_lang_line_and_counts() {
         let src = "rule A001 \"a\" {\n  lang rust\n  find c: comment\n  report c \"m\"\n  explain \"\"\"\n    e\n  \"\"\"\n}\n\nrule B001 \"b\" {\n  lang [rust, python]\n  find c: comment\n  report c \"m\"\n  example fire { diff [\"a\"] }\n  explain \"\"\"\n    e\n  \"\"\"\n}\n";
-        let parsed = parse(gob_text::FileInterner::new().intern("p.grl"), src);
-        assert!(parsed.is_ok(), "{:?}", parsed.errors);
-        let side = tables(src, &parsed.file).expect("tables");
+        let side = side_tables(src);
         let t = side.get("model.grl_rules").expect("rules");
         let known = |v: Scalar| Datum::Known(v);
         assert_eq!(t.cell(0, "lang"), known(Scalar::Str("rust".into())));

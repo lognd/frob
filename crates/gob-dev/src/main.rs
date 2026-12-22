@@ -257,6 +257,7 @@ fn run(command: Task) -> Result<std::process::ExitCode, Failed> {
             },
             compare.as_deref(),
             out,
+            std::env::var_os("GITHUB_STEP_SUMMARY"),
         )
         .map(|()| ok),
         Task::Publish {
@@ -672,18 +673,20 @@ fn changes_task(base: Option<&str>) -> Result<(), Failed> {
 
 // frob:ticket 01MAESBA5AGKRSEX7537RGA3ZV
 // frob:ticket 01M4CS7ZMEY096RVK91RWD03DW
+// frob:ticket 01MAEWKPBX7MNH100VCD7WPN5K
 /// Profile every leaf command, write the report and summary, and fail on a budget or exit breach.
 fn profile_commands(
     opts: &profile::Options,
     compare: Option<&std::path::Path>,
     out: Option<PathBuf>,
+    summary: Option<std::ffi::OsString>,
 ) -> Result<(), Failed> {
     let fail = |e: &dyn std::fmt::Display| {
         tracing::error!(error = %e, "profile failed");
         Failed(format!("error: {e}"))
     };
     let path = out.unwrap_or_else(|| opts.root.join(profile::REPORT_PATH));
-    let report = profile::run_profile(opts, &mut profile_line).map_err(|e| fail(&e))?;
+    let report = profile::run_profile(opts).map_err(|e| fail(&e))?;
     profile::write_report(&path, &report).map_err(|e| fail(&e))?;
     let mut markdown = profile::render::table(&report);
     if let Some(base) = compare {
@@ -698,8 +701,7 @@ fn profile_commands(
     }
     emit(&markdown);
     // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="the step summary is appended only when CI exports its path, so the environment picks the sink"
-    if let Some(summary) = std::env::var_os("GITHUB_STEP_SUMMARY") {
+    if let Some(summary) = summary {
         append_summary(std::path::Path::new(&summary), &markdown);
     }
     let breaches = profile::model::violations(&report);
@@ -737,14 +739,6 @@ fn append_summary(path: &std::path::Path, markdown: &str) {
 /// Print one progress line of a run through [`emit`]; the `say` callback of the runners.
 fn say_line(line: &str) {
     emit(line);
-}
-
-// frob:ticket 01MAESBA5AGKRSEX7537RGA3ZV
-/// Log one progress line of a profile run through tracing; the `say` callback of `run_profile`.
-///
-/// It does not go through [`emit`]: the profile runner takes the callback as a parameter, and a callback that writes stdout makes the runner's effect unbounded to the capability check.
-fn profile_line(line: &str) {
-    tracing::info!("{line}");
 }
 
 // frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA

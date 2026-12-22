@@ -198,13 +198,14 @@ pub fn check_coverage(leaves: &[String], file: &ScenarioFile) -> Result<(), Prof
     }
 }
 
-/// Run the profile described by `opts` and return the report; progress goes to `say`.
+/// Run the profile described by `opts` and return the report; progress is logged through tracing.
 ///
 /// # Errors
 /// [`ProfileError`] when the build, discovery, coverage check or a fixture fails. Budget and
 /// exit-code failures are in the returned report; see [`model::violations`].
 // frob:ticket 01M97P02CD0NJPZ753SK5S56JA
-pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileError> {
+// frob:ticket 01MAEWKPBX7MNH100VCD7WPN5K
+pub fn run_profile(opts: &Options) -> Result<Report, ProfileError> {
     let runner = Runner::new(Limits { jobs: 1 });
     let file = ScenarioFile::builtin()?;
     let dir = if let Some(d) = &opts.bin_dir {
@@ -213,7 +214,7 @@ pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, 
             ProfileError::Io(format!("{}: {e}", gob_path::Shown::with_home(d, None)))
         })?
     } else {
-        say("building frob, grimble and crunk with the profiling profile");
+        tracing::info!("building frob, grimble and crunk with the profiling profile");
         build(&runner, &opts.root)?
     };
     let leaves = all_leaves(&runner, &dir)?;
@@ -225,11 +226,11 @@ pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, 
             opts.only.is_empty() || opts.only.iter().any(|g| gob_walk::wildcard_match(g, l))
         })
         .collect();
-    say(&format!(
+    tracing::info!(
         "profiling {} of {} scenarios",
         selected.len(),
         file.scenario.len()
-    ));
+    );
 
     let mut shared: Option<Prepared> = None;
     let mut entries = Vec::new();
@@ -256,7 +257,7 @@ pub fn run_profile(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, 
             .or(shared.as_ref())
             .ok_or_else(|| ProfileError::Io("no fixture prepared".to_owned()))?;
         let (fixture, ticket) = (&prepared.fixture, &prepared.ticket);
-        say(&format!("  {command}"));
+        tracing::info!("  {command}");
         let args = measure::expand(&scenario.args, ticket);
         entries.push(measure::measure(
             &runner,
@@ -357,10 +358,8 @@ mod tests {
             only: Vec::new(),
             bin_dir: Some(tmp.path().join("no-such-dir")),
         };
-        let mut said = Vec::new();
-        let err = run_profile(&opts, &mut |s: &str| said.push(s.to_owned())).unwrap_err();
+        let err = run_profile(&opts).unwrap_err();
         assert!(matches!(err, ProfileError::Io(_)), "{err}");
-        assert!(said.is_empty(), "nothing was built or run: {said:?}");
     }
 
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
