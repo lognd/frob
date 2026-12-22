@@ -110,6 +110,18 @@ S14 status: the host relations landed in part: side relations `fs.files`, `diges
 rows), TEXT host functions beyond the existing `slug` (edit distance, normalization), `fs.files` rows for globs listing, the base-version `diff` ledger
 columns, and Unknown for a glob-set match (`matches ... in rel.col`) over an unavailable table (it sees an empty set).
 
+S15 status: plan codegen landed in part (01MADZH6318A3GJQQ393GVDBC9). `gob_plan::codegen::class::classify` computes the cost class C0 to C4 of section 4.2 from a lowered plan
+(one binder and no joins is C0; per-file joins C1; a GYO-acyclic hypergraph with a side-relation binder C2; cyclic with width at most 4 C3; any `reaches`
+closure or width above 4 C4), and `gob_plan::codegen::compiled::Compiled` fixes the strategy once per plan: C0 and C1 run the prefiltered per-subject
+loop, C2 the equality-join index, C3 and C4 the interpreter, with answers equal to the plain executor (tests hold each). Over the 16 shipped rules and
+cases the distribution is C0 6, C1 8, C2 1, C3 0, C4 1. `TODO001` classifies C1, not the C0 the table named, because its `no d: directive where d adjoins c`
+is a per-file semi-join. Benchmark (`crates/frob-check/benches/grl_vs_native.rs`, release, 3229 repository `.rs` files, loaded shared machine, best of 5):
+native `TODO001` 2.56 ms per file; GRL plan with models prebuilt 0.07 ms per file (0.03x); GRL end to end including the model build 9.14 ms per file (3.58x).
+So the 1.5x bar does not hold end to end, and the 5 ms per file alternative does not either; it holds for the plan alone, because the model parse is the cost,
+not the rule. The corpus had no marker findings, so the run measures cost only; parity is covered by S11. Deferred: a separate generated evaluator,
+caching `Prepared` across files, a hash-join generator beyond the existing index, a compiled-form `generate`, analysis of `def` bodies for the class,
+a corpus with real findings, and any native deletion (none was made).
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).
@@ -159,7 +171,7 @@ Each is a standalone script or a hand calculation; none needs cargo.
 | X6 | How wide are real shipped GRL rules (largest variable-interaction clique)? | parse the shipped `.grl` packs with a throwaway script | no |
 | X7 | How often do shipped rules use `.code ~` regex on call text? | `grep` over `packs/**/*.grl`; the audit already counted this qualitatively | partly (audit) |
 | X8 | Would the K3 gap matter on real data? | run E1 with formulas sampled from the shipped rule shapes rather than random | no |
-| X9 | Does a compiled plan reach 1.5x of native on a C0 rule? | needs S15; a prototype can be hand-written for TODO001 in Rust, but that is a build, so deferred | no |
+| X9 | Does a compiled plan reach 1.5x of native on a C0 rule? | S15 measured it: plan alone 0.03x, end to end 3.58x because the model build dominates (see S15 status) | no |
 | X10 | Are the mdtest corpora rich enough to distinguish native from GRL? | mutate a rule's GRL form (flip a negation) and count how many mdtest cases fail: if zero, the corpus is blind | no; proposed as the "mutation check" in chapter 03 section 6 |
 
 X5, X6, X8 and X10 are the next cheap steps and could be done by whoever picks up S2 or S7.

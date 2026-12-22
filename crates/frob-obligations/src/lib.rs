@@ -322,6 +322,13 @@ pub fn evaluate_file(
     file_rules(inputs, &tickets, file, path, text, &directives)
 }
 
+/// Native `TODO001` over one file with no directives: the baseline the GRL benchmark times.
+// frob:ticket 01MADZH6318A3GJQQ393GVDBC9
+#[must_use]
+pub fn evaluate_todo001(file: FileId, path: &str, text: &str) -> Vec<Finding> {
+    todo::todo001(file, path, text, &[])
+}
+
 /// A host over bare `inputs`, so the declared repo rules run without a product (no ledger facts).
 struct Standalone<'a>(&'a ObligationInputs<'a>);
 

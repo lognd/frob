@@ -311,11 +311,13 @@ atom) after normalization, computes a cheap upper bound on width, and assigns:
 
 | class | shape | cost | typical |
 |---|---|---|---|
-| C0 | one subject variable, no joins; all atoms on `x` or its fields | linear in subjects, no index | TODO001, A11Y101 |
-| C1 | per-file: subjects plus joins confined to one file or one parent | linear per file, parallel over files | NEAT031, DOC002 |
+| C0 | one subject variable, no joins; all atoms on `x` or its fields | linear in subjects, no index | CAP001, SCOPE001 |
+| C1 | per-file: subjects plus joins confined to one file or one parent | linear per file, parallel over files | TODO001, NEAT031, DOC002 |
 | C2 | acyclic (alpha-acyclic hypergraph, or a tree) | linear in input plus output (Yannakakis 1981) | VMOD001 orphan requirement |
 | C3 | bounded width `k`, `k <= 4` for packs | `O(n^k)`, worst-case-optimal join (Ngo, Porat, Re, Rudra 2012) | CAP001 grants join |
 | C4 | contains closure atoms or width above 4 | polynomial per closure, product BFS; budgeted | FLOW007 cycle, VMOD018 reach |
+
+The class is computed by `gob_plan::codegen::class::classify` (S15); a `no` or `some` over another kind is a join, so TODO001 is C1.
 
 Width is the largest number of simultaneously live variables in the join plan (v1 already reports this). The
 class is displayed by `rule check` and `rule catalog` and is part of the registry entry. Policy:

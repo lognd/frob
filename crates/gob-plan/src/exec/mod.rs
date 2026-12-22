@@ -16,4 +16,4 @@ pub use self::core::{
     BUCKET_ATTR, COMPONENT_ATTR, Datum, Doubt, ExecError, Input, Row, Run, Scalar, Val, Verdict,
     compare, count, run, run_with,
 };
-pub(crate) use self::core::{PATH_ATTR, WORKSPACE_ATTR, is_external_unit, is_test_word};
+pub(crate) use self::core::{PATH_ATTR, WORKSPACE_ATTR, free_vars, is_external_unit, is_test_word};

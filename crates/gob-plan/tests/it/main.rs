@@ -4,6 +4,7 @@ mod catalog;
 mod check_names;
 mod check_v2;
 mod codegen;
+mod compiled;
 mod cost_class;
 mod count_ratio;
 mod example_run;

@@ -6,6 +6,10 @@
 //! function of the plan: generating twice is byte-identical.
 
 // frob:ticket 01M3ZX7HGX4HXKW1X8VKHW9BKW
+// frob:ticket 01MADZH6318A3GJQQ393GVDBC9
+
+pub mod class;
+pub mod compiled;
 
 use std::fmt::Write as _;
 

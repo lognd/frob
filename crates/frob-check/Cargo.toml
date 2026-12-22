@@ -72,5 +72,9 @@ harness = false
 name = "ic_check"
 harness = false
 
+[[bench]]
+name = "grl_vs_native"
+harness = false
+
 [lints]
 workspace = true

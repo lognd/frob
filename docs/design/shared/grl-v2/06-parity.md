@@ -135,6 +135,8 @@ Expected end state: most C0-C2 rules (a majority of the 236 expressible-today) r
 remains for the C3/C4 and procedural rules, and the parity harness shrinks to the set where both still exist.
 This end state is a hypothesis; the experiment list (chapter 07) measures the 1.5x claim before anyone commits.
 
+First measurement (S15, `TODO001`, 3229 repository files): the compiled plan alone is 0.03x of native, but with the model build it is 3.58x (9.1 ms per file), so the bar does not hold end to end today and no native rule may be deleted on this evidence.
+
 ## 8. Risks and mitigations
 
 | risk | mitigation |

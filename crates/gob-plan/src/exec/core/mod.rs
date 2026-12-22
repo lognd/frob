@@ -409,7 +409,7 @@ fn bad_pattern(p: &PlanParts, src: &str, e: &dyn std::fmt::Display) -> ExecError
 }
 
 /// The free variables of the condition `id` (variables bound inside it are not free).
-fn free_vars(p: &PlanParts, id: OpId, out: &mut Vec<VarId>) {
+pub(crate) fn free_vars(p: &PlanParts, id: OpId, out: &mut Vec<VarId>) {
     fn operand(o: &Operand, out: &mut Vec<VarId>) {
         match o {
             Operand::Var(v) | Operand::Field(v, _) => out.push(*v),
