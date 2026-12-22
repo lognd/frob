@@ -16,6 +16,15 @@
 //!   (targets keep `::`).
 //! - Syntax errors become `hole(parse-error)` nodes, so the file reads as a partial parse.
 //!
+//! # C++ receiver typing (ticket 01MAF11NH81ZR09V1632CR30H9)
+//!
+//! A member call whose receiver is a typed local, parameter, in-file data member or `this` carries
+//! `Receiver::Typed` (see [`crate::c_recv`]); members are `method` units. Not yet covered, and left
+//! untyped (name-only edges, never guessed): `auto`/`decltype` receivers, call results and chained
+//! members, implicit-`this` calls, data members declared in another file, base-class members,
+//! overload selection by argument types (several same-class overloads are May), template
+//! specialization, `typedef`/`using` aliases, and `operator->` smart pointers.
+//!
 //! One adapter type serves both languages, as two registered tags: `c` (`.c`, `.h`) and `cpp`
 //! (`.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.hxx`). Both share the capability row of [`Lang::C`].
 
@@ -28,6 +37,7 @@ use tree_sitter::Node;
 use crate::adapter::{
     Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
 };
+use crate::c_recv::{FileTypes, FnScope, class_of};
 use crate::fold::{
     Cx, attach_callers, call_text, children, failed_file, finish_tree, line_of, span_of, text_of,
     text_unit,
@@ -120,6 +130,7 @@ fn has_extension(path: &str, exts: &[&str]) -> bool {
 
 /// Folds a parsed C or C++ file into one unit per function and per type.
 // frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
+// frob:ticket 01MAF11NH81ZR09V1632CR30H9
 fn fold_tree(
     tag: &'static str,
     text: &str,
@@ -129,7 +140,8 @@ fn fold_tree(
     let mut cx = Cx::new(input.path, tag, text);
     let mut kids = Vec::new();
     let mut raw_calls: Vec<(NodeId, CallSite)> = Vec::new();
-    collect(&mut cx, text, root, "", &mut kids, &mut raw_calls)?;
+    let ft = FileTypes::scan(text, root);
+    collect(&mut cx, text, root, "", &ft, &mut kids, &mut raw_calls)?;
     let (mut folded, by_node) = finish_tree(cx, &kids, input, tag)?;
     attach_callers(&mut folded.file, &by_node, raw_calls);
     folded.file.uses = using_uses(text, root, input.path);
@@ -155,11 +167,13 @@ fn type_kind(kind: &str) -> Option<&'static str> {
 }
 
 /// The units `node`'s children contribute, looking through namespaces, linkage blocks and templates.
+// frob:ticket 01MAF11NH81ZR09V1632CR30H9
 fn collect(
     cx: &mut Cx<'_>,
     text: &str,
     node: Node<'_>,
     prefix: &str,
+    ft: &FileTypes,
     out: &mut Vec<NodeId>,
     calls: &mut Vec<(NodeId, CallSite)>,
 ) -> R<()> {
@@ -170,10 +184,19 @@ fn collect(
                     .child_by_field_name("declarator")
                     .and_then(|d| declared_name(text, d))
                 {
-                    let id = unit(cx, text, n, "function", &join(prefix, &name))?;
+                    let full = join(prefix, &name);
+                    let class = class_of(&full);
+                    let kind = if class.is_some() {
+                        "method"
+                    } else {
+                        "function"
+                    };
+                    let id = unit(cx, text, n, kind, &full)?;
                     let mut found = Vec::new();
                     if let Some(body) = n.child_by_field_name("body") {
-                        collect_calls(text, body, &declared_names(text, n), &mut found);
+                        let names = declared_names(text, n);
+                        let scope = FnScope::new(text, n, class, &names, ft);
+                        collect_calls(text, body, &names, Some(&scope), &mut found);
                     }
                     found.sort_by_key(|c| c.start);
                     calls.extend(found.into_iter().map(|c| (id, c)));
@@ -183,26 +206,28 @@ fn collect(
             "namespace_definition"
             | "linkage_specification"
             | "template_declaration"
-            | "declaration_list" => collect(cx, text, n, prefix, out, calls)?,
+            | "declaration_list" => collect(cx, text, n, prefix, ft, out, calls)?,
             "declaration" | "type_definition" | "field_declaration" => {
                 for t in children(n) {
-                    type_unit(cx, text, t, prefix, out, calls)?;
+                    type_unit(cx, text, t, prefix, ft, out, calls)?;
                 }
             }
             "ERROR" => out.push(cx.hole(n)?),
             _ if n.is_missing() => out.push(cx.hole(n)?),
-            _ => type_unit(cx, text, n, prefix, out, calls)?,
+            _ => type_unit(cx, text, n, prefix, ft, out, calls)?,
         }
     }
     Ok(())
 }
 
 /// A unit for `n` when it is a type specifier with a body, plus the members defined inside it.
+// frob:ticket 01MAF11NH81ZR09V1632CR30H9
 fn type_unit(
     cx: &mut Cx<'_>,
     text: &str,
     n: Node<'_>,
     prefix: &str,
+    ft: &FileTypes,
     out: &mut Vec<NodeId>,
     calls: &mut Vec<(NodeId, CallSite)>,
 ) -> R<()> {
@@ -215,7 +240,7 @@ fn type_unit(
     };
     let full = join(prefix, text_of(text, name));
     out.push(unit(cx, text, n, kind, &full)?);
-    collect(cx, text, body, &full, out, calls)
+    collect(cx, text, body, &full, ft, out, calls)
 }
 
 /// `prefix.name`, or `name` at the top level.
@@ -228,7 +253,7 @@ fn join(prefix: &str, name: &str) -> String {
 }
 
 /// The name a declarator declares (`A::f` becomes `A.f`), looking through pointers and parentheses.
-fn declared_name(text: &str, d: Node<'_>) -> Option<String> {
+pub(crate) fn declared_name(text: &str, d: Node<'_>) -> Option<String> {
     let mut cur = d;
     loop {
         match cur.kind() {
@@ -295,7 +320,14 @@ fn callee_path(text: &str, f: Node<'_>) -> Option<Vec<String>> {
 }
 
 /// Every call and `new` expression under `body`, as caller-less call sites.
-fn collect_calls(text: &str, body: Node<'_>, bound: &[String], out: &mut Vec<CallSite>) {
+// frob:ticket 01MAF11NH81ZR09V1632CR30H9
+fn collect_calls(
+    text: &str,
+    body: Node<'_>,
+    bound: &[String],
+    scope: Option<&FnScope<'_>>,
+    out: &mut Vec<CallSite>,
+) {
     let mut stack = vec![body];
     while let Some(x) = stack.pop() {
         let (callee_node, ty) = match x.kind() {
@@ -327,7 +359,11 @@ fn collect_calls(text: &str, body: Node<'_>, bound: &[String], out: &mut Vec<Cal
                     method: member,
                     local,
                     in_macro: false,
-                    receiver: member.then_some(Receiver::Expr),
+                    receiver: member.then(|| {
+                        scope
+                            .zip(callee_node)
+                            .map_or(Receiver::Expr, |(sc, fe)| sc.receiver(text, fe))
+                    }),
                     opaque_qualifier: false,
                     macro_exact: None,
                     args: x
@@ -493,6 +529,98 @@ mod tests {
         let log_it = callee("log_it").expect("log_it call recorded for C");
         assert_eq!(log_it.caller.to_string(), "m.c::main");
         assert_eq!(&src[log_it.start..log_it.end], "log_it(\"hi\")");
+    }
+
+    /// The receiver recorded for the first member call of `callee` in `src`.
+    fn recv(src: &str, callee: &str) -> Receiver {
+        let f = fold_src(CAdapter::cpp(), "a.cpp", src);
+        f.file
+            .calls
+            .iter()
+            .find(|c| c.callee == callee && c.method)
+            .and_then(|c| c.receiver.clone())
+            .expect("member call with a receiver")
+    }
+
+    fn typed(t: &str) -> Receiver {
+        Receiver::Typed(t.to_owned())
+    }
+
+    // frob:ticket 01MAF11NH81ZR09V1632CR30H9
+    // frob:tests crates/gob-symbols/src/c_recv.rs::FnScope
+    #[test]
+    fn types_member_calls_on_locals_params_and_this() {
+        assert_eq!(recv("void f() { Foo x; x.run(); }", "run"), typed("Foo"));
+        assert_eq!(
+            recv("void f(const Foo& x) { x.run(); }", "run"),
+            typed("Foo")
+        );
+        assert_eq!(recv("void f(Foo* p) { p->run(); }", "run"), typed("Foo"));
+        assert_eq!(
+            recv("void f() { std::string s; s.size(); }", "size"),
+            typed("std::string")
+        );
+        assert_eq!(
+            recv(
+                "void f() { std::vector<int> v; v.push_back(1); }",
+                "push_back"
+            ),
+            typed("std::vector")
+        );
+        assert_eq!(
+            recv("void f() { struct Foo x; x.run(); }", "run"),
+            typed("Foo")
+        );
+        assert_eq!(
+            recv("class A { public: void g() { this->run(); } };", "run"),
+            typed("A")
+        );
+        assert_eq!(recv("void A::g() { this->run(); }", "run"), typed("A"));
+    }
+
+    // frob:ticket 01MAF11NH81ZR09V1632CR30H9
+    // frob:tests crates/gob-symbols/src/c_recv.rs::FileTypes
+    #[test]
+    fn types_member_calls_on_data_members_of_the_class() {
+        let src = "class A { Foo foo_; Bar* bar_; void g() { foo_.run(); bar_->go(); this->foo_.hop(); } };";
+        assert_eq!(recv(src, "run"), typed("Foo"));
+        assert_eq!(recv(src, "go"), typed("Bar"));
+        assert_eq!(recv(src, "hop"), typed("Foo"));
+        // A local of the same name shadows the member, with its own type.
+        let src = "class A { Foo foo_; void g() { Baz foo_; foo_.run(); } };";
+        assert_eq!(recv(src, "run"), typed("Baz"));
+        // A member of a class declared in another file is unknown here.
+        assert_eq!(recv("void A::g() { foo_.run(); }", "run"), Receiver::Expr);
+    }
+
+    // frob:ticket 01MAF11NH81ZR09V1632CR30H9
+    // frob:tests crates/gob-symbols/src/c_recv.rs::FnScope
+    #[test]
+    fn unprovable_receivers_stay_untyped() {
+        let expr = Receiver::Expr;
+        for (src, callee) in [
+            ("void f() { auto x = make(); x.run(); }", "run"),
+            ("void f() { make().run(); }", "run"),
+            ("void f() { a.b.run(); }", "run"),
+            ("void f() { Foo** pp; pp->run(); }", "run"),
+            ("void f() { Foo arr[3]; arr.run(); }", "run"),
+            // Indirection that does not match the call operator: `operator->` of a smart pointer.
+            ("void f() { std::unique_ptr<Foo> p; p->run(); }", "run"),
+            ("void f() { Foo x; x->run(); }", "run"),
+            ("void f() { Foo* p; p.run(); }", "run"),
+            // The same name declared twice with different types.
+            (
+                "void f(int c) { if (c) { Foo x; } else { Bar x; } x.run(); }",
+                "run",
+            ),
+            // Aliases and template parameters are not class names.
+            ("typedef Foo Alias; void f() { Alias x; x.run(); }", "run"),
+            ("using Alias = Foo; void f() { Alias x; x.run(); }", "run"),
+            ("template <typename T> void f(T x) { x.run(); }", "run"),
+            ("void f() { auto [a, b] = pair(); a.run(); }", "run"),
+        ] {
+            assert_eq!(recv(src, callee), expr, "{src}");
+        }
     }
 
     // frob:tests crates/gob-symbols/src/c.rs::is_c_path

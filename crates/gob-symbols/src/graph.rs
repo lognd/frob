@@ -2575,7 +2575,8 @@ impl SymbolGraph {
                     };
                     if let Some(ix) = flat {
                         let outcome = Self::resolve_flat(ix, call);
-                        self.record_call(&mut sink, call, outcome, None, false);
+                        let qualifier = Self::cpp_qualifier(call);
+                        self.record_call(&mut sink, call, outcome, qualifier, false);
                         continue;
                     }
                     // frob:ticket 01M43ARXMH7RJ63G8096KKJF80

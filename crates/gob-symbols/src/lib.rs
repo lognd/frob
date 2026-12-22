@@ -68,6 +68,7 @@ mod go_uses;
 // frob:ticket 01M64VBRFWT0EKCG800ANRZDTE
 mod c;
 mod c_errors;
+mod c_recv;
 mod c_test;
 mod c_uses;
 mod java;
