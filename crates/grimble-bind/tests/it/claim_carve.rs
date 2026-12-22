@@ -138,6 +138,26 @@ fn a_dependency_claim_over_a_node_with_an_unplaced_edge_is_claim003() {
     );
 }
 
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:tests crates/grimble-bind/src/dep_claims.rs::evaluate
+#[test]
+fn an_unplaced_edge_that_cannot_end_in_the_object_leaves_the_claim_closed() {
+    let m = model("never a depends on b;");
+    let b = bind_model(
+        &m,
+        &[
+            ("src/a/__init__.py", ""),
+            (
+                "src/a/x.py",
+                "def route(client):\n    return client.open_session()\n",
+            ),
+            ("src/b/y.rs", IDLE),
+        ],
+    );
+    // the Python call names no Rust code, and b owns only Rust
+    assert!(of(&b, "CLAIM003").is_empty(), "{:?}", of(&b, "CLAIM003"));
+}
+
 // frob:tests crates/grimble-bind/src/dep_claims.rs::evaluate
 #[test]
 fn a_dependency_claim_over_readable_nodes_holds_with_no_finding() {

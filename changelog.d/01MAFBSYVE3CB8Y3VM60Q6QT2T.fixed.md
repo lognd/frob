@@ -1,0 +1,1 @@
+CLAIM003 no longer stays Unresolved for an unplaced edge that cannot end in the claim object: a Rust edge names only the crates its file links and any other edge a file of its own language, and the finding shows example edges. crunk-tailwind helper.mjs gets stdio.write grants.

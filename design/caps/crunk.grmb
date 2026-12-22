@@ -46,6 +46,8 @@ extend node crunk {
   may stdio.read at "crates/crunk/src/**" because="reached through gob_cli, which reads stdin for confirms and payloads. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // stdio
   may stdio.read at "crates/crunk/src/review.rs" because="`crunk ack` asks whether stdin and stdout are a terminal before it prompts (review.rs:225)";
+  may stdio.write at "crates/crunk-tailwind/node/helper.mjs::emit" because="the Tailwind helper answers the Rust parent with one JSON response on stdout, which is its wire protocol (helper.mjs:52)";
+  may stdio.write at "crates/crunk-tailwind/node/helper.mjs::logError" because="the Tailwind helper writes one diagnostic line to stderr, never stdout, which is the wire protocol (helper.mjs:45)";
   may stdio.write at "crates/crunk-tailwind/src/runtime/mod.rs" because="the default notice sink prints the Tailwind helper's user-facing notice on stderr (mod.rs:166)";
   may stdio.write at "crates/crunk/src/**" because="verbs print their envelope through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may stdio.write at "crates/crunk/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";

@@ -43,8 +43,21 @@ pub(crate) struct CrossingTable {
     open: BTreeSet<String>,
     /// True when an edge starts in code owned at May only: any subject could be it.
     open_any: bool,
+    /// Every edge the model cannot place, with the nodes it could end in (dependency claims, CLAIM003).
+    hides: Vec<Hide>,
     /// Every edge between two Must-owned nodes (a different pair of owners), for the seam rules.
     pub(crate) edges: Vec<SeamEdge>,
+}
+
+/// One edge the model cannot place, kept for the dependency claims.
+#[derive(Debug)]
+struct Hide {
+    /// The node the edge starts in.
+    from: String,
+    /// The nodes the edge could end in, or `None` when nothing bounds them.
+    reach: Option<BTreeSet<String>>,
+    /// `path:line: from -> to`.
+    site: String,
 }
 
 /// One import or call edge between two different nodes, kept for SYS014 and FLOW008 (language-v2 L5).
@@ -93,6 +106,38 @@ impl CrossingTable {
         self.open_any || self.open.contains(a)
     }
 
+    /// True when an edge the model cannot place starts in `a` and could end in one of `targets`.
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    pub(crate) fn may_reach(&self, a: &str, targets: &BTreeSet<String>) -> bool {
+        self.open_any || !self.hidden_sites(a, targets, 1).is_empty()
+    }
+
+    /// The first `limit` sites of edges starting in `a` that could end in one of `targets`.
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    pub(crate) fn hidden_sites(
+        &self,
+        a: &str,
+        targets: &BTreeSet<String>,
+        limit: usize,
+    ) -> Vec<&str> {
+        self.hides
+            .iter()
+            .filter(|h| h.from == a && h.reach.as_ref().is_none_or(|r| !r.is_disjoint(targets)))
+            .map(|h| h.site.as_str())
+            .take(limit)
+            .collect()
+    }
+
+    fn hide(&mut self, from: &End, reach: Option<BTreeSet<String>>, site: String) {
+        if let End::Node(n) = from {
+            self.hides.push(Hide {
+                from: n.clone(),
+                reach,
+                site,
+            });
+        }
+    }
+
     fn open_from(&mut self, from: &End) {
         match from {
             End::Node(n) => {
@@ -109,6 +154,7 @@ impl CrossingTable {
 pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
     let mut t = CrossingTable::default();
     let mut seen = BTreeSet::new();
+    let mut bounds = Bounds::default();
     for edge in cx
         .graph
         .edges_with_status()
@@ -127,9 +173,12 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
         if matches!(from, End::Foreign) {
             continue;
         }
+        let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
+        let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
         let Some(to) = &edge.to else {
             if !is_external_gap(edge) {
                 t.open_from(&from);
+                t.hide(&from, gap_reach(cx, &mut bounds, edge.from.path()), site);
             }
             continue;
         };
@@ -139,8 +188,6 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
                 if a == &b {
                     continue;
                 }
-                let line = edge.line.map_or(String::new(), |l| format!(":{l}"));
-                let site = format!("{}{line}: {}", edge.from.path(), crate::edges::spell(edge));
                 t.edges.push(SeamEdge {
                     from: edge.from.to_string(),
                     from_owner: a.clone(),
@@ -154,12 +201,99 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
                     t.must.entry((a.clone(), b)).or_default().insert(site);
                 } else {
                     t.open_from(&from);
+                    t.hide(&from, Some(BTreeSet::from([b])), site);
                 }
             }
-            _ => t.open_from(&from),
+            _ => {
+                t.open_from(&from);
+                t.hide(&from, None, site);
+            }
         }
     }
     t
+}
+
+/// What bounds the nodes an unplaced edge could end in, built once per table.
+///
+/// An import or call is written in one language and names code of that language (a call across
+/// languages is a process, FFI or network use, which the capability rules judge, not an edge). A Rust
+/// file names only its own crate and the crates it links, so a gap there ends only in a node owning
+/// code of those crates. Any other language ends in a node owning a file of the same language.
+#[derive(Default)]
+struct Bounds {
+    /// Crate directory to its owners, `None` when one of its units may be owned by anyone.
+    crates: Option<BTreeMap<String, Option<BTreeSet<String>>>>,
+    /// Language to the owners of its files, `None` when one of them may be owned by anyone.
+    langs: Option<BTreeMap<String, Option<BTreeSet<String>>>>,
+}
+
+/// The owners of the units of `path`, or `None` when one is owned at May or Unknown. Unchecked
+/// (foreign) units name no node.
+fn owners_of_file(cx: &Cx<'_>, path: &str) -> Option<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    let Some(fo) = cx.owners.files.get(path) else {
+        return Some(out);
+    };
+    for u in &fo.units {
+        match end_of(cx, u) {
+            End::Node(n) => {
+                out.insert(n);
+            }
+            End::Uncertain => return None,
+            End::Foreign => {}
+        }
+    }
+    Some(out)
+}
+
+/// Fold `owners` into `slot`; `None` is absorbing.
+fn merge(slot: &mut Option<BTreeSet<String>>, owners: Option<BTreeSet<String>>) {
+    match (slot.as_mut(), owners) {
+        (Some(s), Some(o)) => s.extend(o),
+        _ => *slot = None,
+    }
+}
+
+/// The nodes an unplaced edge written in `path` could end in, or `None` when nothing bounds them.
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+fn gap_reach(cx: &Cx<'_>, bounds: &mut Bounds, path: &str) -> Option<BTreeSet<String>> {
+    let info = cx.graph.file_info(path)?;
+    if std::path::Path::new(path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("rs"))
+    {
+        let dirs = cx.graph.rust_reach(path)?;
+        let crates = bounds.crates.get_or_insert_with(|| {
+            let mut m: BTreeMap<String, Option<BTreeSet<String>>> = BTreeMap::new();
+            for (p, _) in cx.graph.files() {
+                if let Some(dir) = cx.graph.rust_crate_of(p) {
+                    let slot = m
+                        .entry(dir.to_owned())
+                        .or_insert_with(|| Some(BTreeSet::new()));
+                    merge(slot, owners_of_file(cx, p));
+                }
+            }
+            m
+        });
+        let mut out = Some(BTreeSet::new());
+        for d in dirs {
+            if let Some(o) = crates.get(&d) {
+                merge(&mut out, o.clone());
+            }
+        }
+        return out;
+    }
+    let langs = bounds.langs.get_or_insert_with(|| {
+        let mut m: BTreeMap<String, Option<BTreeSet<String>>> = BTreeMap::new();
+        for (p, i) in cx.graph.files() {
+            let slot = m
+                .entry(i.language.clone())
+                .or_insert_with(|| Some(BTreeSet::new()));
+            merge(slot, owners_of_file(cx, p));
+        }
+        m
+    });
+    langs.get(&info.language).cloned().flatten()
 }
 
 /// The resolved, distinct ends of `flow`, when both are nodes.

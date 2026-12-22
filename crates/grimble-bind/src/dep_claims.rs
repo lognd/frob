@@ -5,7 +5,9 @@
 //! known to hold while the code of a node it reads has an edge the model cannot place (a May edge, a
 //! gap, a May-owned end) or a file no adapter reads: that edge could be the path. So the claim is
 //! CLAIM003, Unresolved and required, never a pass. A node reads as "in the read part of the graph"
-//! when the declared dependency graph reaches it from the subject without entering a mediator.
+//! when the declared dependency graph reaches it from the subject without entering a mediator. An
+//! unplaced edge counts only when it could end in the object (or a node that reaches it): a Rust edge
+//! names the crates its file links, any other edge a file of its own language (`crossing::gap_reach`).
 //!
 //! Not built: the `proven` shortcut (with `E1` the claim owes no class C evidence). The P1 and P2
 //! premises of the certificate have no fact kind here, so a claim that holds on `E1` still owes its
@@ -38,6 +40,22 @@ fn read_part(
         }
     }
     seen
+}
+
+/// The nodes that reach `to` on the declared dependency graph without entering one of `avoid`, itself included.
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+fn reaching(
+    edges: &BTreeMap<&str, Vec<&str>>,
+    to: &str,
+    avoid: &BTreeSet<&str>,
+) -> BTreeSet<String> {
+    let mut back: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (a, bs) in edges {
+        for b in bs {
+            back.entry(b).or_default().push(a);
+        }
+    }
+    read_part(&back, to, avoid)
 }
 
 /// Why CLAIM003 has nothing to judge: the model declares no claim, so no verdict can be unresolved.
@@ -90,14 +108,27 @@ pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             // refuted on the declared graph already: a possible edge adds nothing
             continue;
         }
+        // an unplaced edge only matters when it could end in B, or in a node that reaches B on the
+        // declared graph: one whose every possible end is elsewhere cannot be the path
+        let targets = reaching(&edges, b, &avoid);
         let hidden: Vec<&str> = read
             .iter()
             .map(String::as_str)
-            .filter(|n| table.may_hide_from(n) || has_blind_file(cx, n))
+            .filter(|n| table.may_reach(n, &targets) || has_blind_file(cx, n))
             .collect();
         if hidden.is_empty() {
             continue;
         }
+        let sample: Vec<&str> = hidden
+            .iter()
+            .flat_map(|n| table.hidden_sites(n, &targets, 2))
+            .take(3)
+            .collect();
+        let sample = if sample.is_empty() {
+            String::new()
+        } else {
+            format!("; for example {}", sample.join("; "))
+        };
         let names = hidden
             .iter()
             .map(|n| n.split_once('/').map_or(*n, |(_, n)| n))
@@ -108,7 +139,7 @@ pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             "CLAIM003",
             Reason::UnresolvedEdge,
             &format!(
-                "`{}`: no declared dependency path breaks it, but an edge or a file of {names} cannot be placed and could be one (premise E1, edge-closed, does not hold), so the claim is not known to hold",
+                "`{}`: no declared dependency path breaks it, but an edge or a file of {names} cannot be placed and could be one (premise E1, edge-closed, does not hold), so the claim is not known to hold{sample}",
                 dep.text
             ),
             &format!("{}|e1", claim.anchor),

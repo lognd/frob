@@ -226,6 +226,12 @@ pub struct SymbolGraph {
     // frob:ticket 01M43ARXVD5PXP6ZBVFC2F4ZMQ
     /// The TypeScript module index kept after the build, to answer which unit an import binding names.
     ts: TsIndex,
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    /// Rust file to the directory of its crate, for [`SymbolGraph::rust_reach`].
+    rust_file_crate: HashMap<String, String>,
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    /// Crate directory to the directories of the crates its own code links (its dev-dependencies included, those of its dependencies not).
+    rust_reach: HashMap<String, Vec<String>>,
 }
 
 fn is_rust(path: &str) -> bool {
@@ -367,8 +373,7 @@ impl Index {
     /// Records what crate `owner` links: with and without its `[dev-dependencies]`.
     // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
     fn record_reach(&mut self, owner: &str, deps: &mut CrateDeps) {
-        self.reach
-            .insert(owner.to_owned(), deps.transitive_deps(owner));
+        self.reach.insert(owner.to_owned(), deps.linked_deps(owner));
         self.reach_src
             .insert(owner.to_owned(), deps.transitive_normal_deps(owner));
     }
@@ -979,6 +984,8 @@ impl SymbolGraph {
         g.link_refs(&files, &idx);
         lap("refs");
         g.ts = idx.ts;
+        g.rust_file_crate = idx.file_crate;
+        g.rust_reach = idx.reach;
         tracing::debug!(
             nodes = g.graph.node_count(),
             edges = g.graph.edge_count(),
@@ -3363,6 +3370,23 @@ impl SymbolGraph {
             return gob_ir::HotContext::disabled();
         }
         gob_ir::HotContext::new(&self.relation(&[EdgeKind::Calls]), roots.iter().cloned())
+    }
+
+    /// The directories of the crates a call or import in the Rust `file` can name: its own crate and
+    /// every crate that crate links, dev-dependencies included (a superset for a `src/` file). `None`
+    /// when the file is not Rust or has no Cargo package above it: nothing is ruled out then.
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    pub fn rust_reach(&self, file: &str) -> Option<Vec<String>> {
+        let own = self.rust_file_crate.get(file)?;
+        let mut dirs = vec![own.clone()];
+        dirs.extend(self.rust_reach.get(own).into_iter().flatten().cloned());
+        Some(dirs)
+    }
+
+    /// The directory of the crate owning the Rust `file`, when a Cargo package lies above it.
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    pub fn rust_crate_of(&self, file: &str) -> Option<&str> {
+        self.rust_file_crate.get(file).map(String::as_str)
     }
 
     /// Facts about a walked file: language, fidelity and parse status.

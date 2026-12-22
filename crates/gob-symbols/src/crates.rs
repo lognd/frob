@@ -351,6 +351,20 @@ impl CrateDeps {
         self.normal_closure[from].iter().cloned().collect()
     }
 
+    /// The crates a test, bench or example of `from` links: its direct dependencies with its own
+    /// `[dev-dependencies]`, and the normal dependencies of each of those. A dependency's own
+    /// dev-dependencies are not linked into its dependents.
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    pub fn linked_deps(&mut self, from: &str) -> Vec<String> {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for (_, d) in self.direct_deps(from) {
+            seen.insert(d.clone());
+            seen.extend(self.transitive_normal_deps(&d));
+        }
+        seen.remove(from);
+        seen.into_iter().collect()
+    }
+
     /// True when code in crate `from` can call code in crate `to` (itself or a transitive dependency).
     pub fn can_reach(&mut self, from: &str, to: &str) -> bool {
         if (is_csproj(from) && self.dotnet.is_unresolved(from))
