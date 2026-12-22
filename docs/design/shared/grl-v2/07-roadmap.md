@@ -1,0 +1,70 @@
+# 07. Implementation roadmap and experiments
+
+Slices are small and independently shippable. Points are rough estimates on the project's scale (3 = a day or two,
+5 = a few days, 8 = about a week); they have not been calibrated against these tasks. Every slice has a filed
+ticket. Slices S1-S6 are language; S7-S10 are parity infrastructure; S11-S13 are port waves; S14-S17 are support.
+
+## Slices
+
+| slice | title | pts | depends on | ticket |
+|---|---|---|---|---|
+| S1 | forbid/require surface with find/where sugar and pack migration | 5 | none | 01MADZGF0R19HXK50TC30DCPAM |
+| S2 | typing pass: range restriction, guarded negation, stratification, cost class, width cap | 5 | S1 | 01MADZGYMN8ZWVKEMBYS4K8FAA |
+| S3 | model catalog relations (node, unit, artifact, flow, requirement, trace, evidence) | 5 | audit side-relations ticket 01MADYTK8PXCMRECGB0WGDSH79 | 01MADZGZ7EYNRTHZTZS53R1R5B |
+| S4 | lattice sorts, dimensioned sorts, stratified aggregates | 5 | S2 | 01MADZGZTK6ZQRERW096ZBD4Y8 |
+| S5 | regular-path closure atom with within and AVOIDING | 5 | S2 | 01MADZH0DDF0C730P6CCEQCNSF |
+| S6 | fix tiers, overlap rejection, interference test | 3 | audit fixes ticket 01MADYTJKVFXH33RCN8T2D1028 | 01MADZH0ZFZ73REJBQZ536FA8X |
+| S7 | parity harness core and `frob rules parity` | 8 | S1 | 01MADZH1J3NCN4NEJT4YQPMRNQ |
+| S8 | divergence ledger, registry `grl` field, PARITY001 gate | 3 | S7 | 01MADZH23Z9J7S0QC18494G0KM |
+| S9 | reference interpreter, mutation fuzz, nightly lane | 5 | S7 | 01MADZH2P3MK15B9MZYZT3NBSF |
+| S10 | model generators and monotone-refinement properties | 5 | S3, S9 | 01MADZH38CVSBJXGPXVFR662YD |
+| S11 | port wave 1: snippet and YAML-key families | 8 | S7, S8 | 01MADZH3TCG0QAF5F5XWQ19VRM |
+| S12 | port wave 2: config-table and aggregate families | 5 | S11, S4 | 01MADZH4C96BHVCPH4Z5YFX2MW |
+| S13 | port wave 3: FLOW, VMOD, UNIT, MDL | 8 | S3, S4, S5, S10, S12 | 01MADZH4YNT7ETYXS4AQJMSRND |
+| S14 | host relations (stage, fs, digest, text, diff, tool) | 5 | S3 | 01MADZH5H49T0J6DB95ZYAHWZ7 |
+| S15 | plan codegen C0-C2 and compile-to-replace benchmark | 5 | S11 | 01MADZH6318A3GJQQ393GVDBC9 |
+| S16 | GRL lint pack | 3 | S1 | 01MADZH6NJDYA4EM1XC2H83MBE |
+| S17 | spec rewrite and migration guide | 3 | S1, S2, S4, S5 | 01MADZH77RHZE02XRVRXHP31H9 |
+
+Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
+features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.
+
+Overlap with the audit: the audit's own tickets (fixes, side relations, severity, field coverage, repo-rule
+execution, GPOL deprecation, docs drift, porting backlog) are prerequisites or siblings and are not duplicated:
+01MADYTJKVFXH33RCN8T2D1028 (fixes), 01MADYTK8PXCMRECGB0WGDSH79 (side relations), 01MADYTKXNB3PQKJ5SWC9FK5ZW
+(`frob check` executes repo rules), 01MADYTMJ7RNB3BWW7R6XC3ENS (severity), 01MADYTN683DVDMAKBH65VJBP7 (field
+coverage), 01MADYTPKG86T6YENHSAA91V7Z (docs drift), 01MADYTQ79566S34BZ5E5SPQDQ (porting backlog). S11-S13 refine
+that porting backlog with the parity requirement; whoever picks them up should read the audit ticket first.
+
+## Suggested order
+
+1. S1, S7 in parallel (surface and harness are independent: the harness can start on v1 forms).
+2. S8 then S11 (first parity value: wave 1 families pass with a ledger).
+3. S2, S4, S5, S6 as language capacity allows; S9 for the third voice.
+4. S3 then S14, S10, S12, S13 (model families last because they need the catalog and generators).
+5. S15 after wave 1 gives data; S16 and S17 any time after S1/S2.
+
+## Experiments that need no large build
+
+Each is a standalone script or a hand calculation; none needs cargo.
+
+| id | question | method | done in this design? |
+|---|---|---|---|
+| X1 | Is dual-pass K3 equal to Kleene and sound against brute-force completions? | `experiments/grl_toy.py` E1 | yes: 0 unsound, 0 disagreement; 0.73 percent incomplete |
+| X2 | Does the product automaton equal naive bounded walks? | E2 | yes: 400 of 400 |
+| X3 | Does the stratification check catch negative cycles and print the path? | E3 | yes |
+| X4 | Do overlapping fixes get detected and do batches reach a fixed point? | E4 | yes |
+| X5 | What fraction of std rules are C0, C1, C2, C3, C4? | script over the 430 mapping rows plus rule bodies; needs the rule bodies parsed, not just the table | no; the mapping table has no cost class column |
+| X6 | How wide are real shipped GRL rules (largest variable-interaction clique)? | parse the shipped `.grl` packs with a throwaway script | no |
+| X7 | How often do shipped rules use `.code ~` regex on call text? | `grep` over `packs/**/*.grl`; the audit already counted this qualitatively | partly (audit) |
+| X8 | Would the K3 gap matter on real data? | run E1 with formulas sampled from the shipped rule shapes rather than random | no |
+| X9 | Does a compiled plan reach 1.5x of native on a C0 rule? | needs S15; a prototype can be hand-written for TODO001 in Rust, but that is a build, so deferred | no |
+| X10 | Are the mdtest corpora rich enough to distinguish native from GRL? | mutate a rule's GRL form (flip a negation) and count how many mdtest cases fail: if zero, the corpus is blind | no; proposed as the "mutation check" in chapter 03 section 6 |
+
+X5, X6, X8 and X10 are the next cheap steps and could be done by whoever picks up S2 or S7.
+
+## What is not in scope
+
+- Replacing the grimble model description language (`.grmb`) is not proposed; see README open questions.
+- Incremental evaluation (DBSP-style) is not scheduled; revisit when a nightly rule exceeds its budget.
+- SMT-based rule analysis (shadowing, subsumption) is a possible later offline tool, not on this roadmap.

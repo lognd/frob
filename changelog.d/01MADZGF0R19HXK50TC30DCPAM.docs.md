@@ -1,0 +1,1 @@
+Add the GRL v2 design set under docs/design/shared/grl-v2: foundations, prior art, core semantics, surface syntax comparison, grimble unification with a 430-rule check mapping, a parity architecture, and a roadmap with filed tickets.
