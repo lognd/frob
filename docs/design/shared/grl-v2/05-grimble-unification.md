@@ -1,5 +1,7 @@
 # 05. Unification with grimble lang and the standard checks
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Interpretation note: "grimble lang" is read here as GRL plus the model-level constraints that the grimble families
 (SYS, CAP, FLOW, MDL, UNIT, PLAN, VMOD, links) enforce today in Rust. The goal is one rule language, not two: a
 grimble constraint is a GRL rule over a model catalog. If the owner meant a separate model-description language

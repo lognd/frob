@@ -1,5 +1,7 @@
 # 06. Parity architecture
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Goal: every standard check keeps its fast native Rust implementation and also has a GRL definition. A harness
 runs both over shared corpora and compares findings. Disagreement is a bug unless it is in a ticketed ledger.
 This turns the GRL definitions into a living specification and the native code into an optimized implementation of

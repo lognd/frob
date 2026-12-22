@@ -1,5 +1,7 @@
 # GRL v2: design from first principles
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Branch `design/grl-v2` (local, not pushed). Docs and one standalone Python experiment script; no Rust was built or
 run. GRL v2 is an evolution of the shipped GRL (`docs/design/shared/grl-spec.md`), not a replacement: v1 is already
 a mature three-valued, bounded rule language, and the audit found its problems are gaps (fixes unapplied, tiny

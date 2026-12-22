@@ -1,5 +1,7 @@
 # 05a. Standard-check mapping: every rule to its GRL form
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Inventory of all 430 rules in `docs/reference/rules/README.md`, classified by three delegated reviewers (one per third of the alphabet) from the Rust source locations and the GRL spec. **Nothing was executed.** Many rows are informed by the family shape and rule summary rather than a line-by-line read of the Rust; treat `class` as a triage, and confirm per rule when its parity slice is picked up (chapter 07). The reviewers listed their unsure families, repeated at the end.
 
 Classes: **expressible-today** = writable in v1 or v2 GRL with catalog relations that already exist or are listed as planned in the audit; **needs-primitive** = needs the named primitive from chapter 05 section 3; **inherently-procedural** = keeps only a native form (the parity ledger records it as `native-only` with a reason, chapter 06).

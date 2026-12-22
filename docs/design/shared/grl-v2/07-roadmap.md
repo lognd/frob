@@ -1,5 +1,7 @@
 # 07. Implementation roadmap and experiments
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Slices are small and independently shippable. Points are rough estimates on the project's scale (3 = a day or two,
 5 = a few days, 8 = about a week); they have not been calibrated against these tasks. Every slice has a filed
 ticket. Slices S1-S6 are language; S7-S10 are parity infrastructure; S11-S13 are port waves; S14-S17 are support.

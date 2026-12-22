@@ -1,5 +1,7 @@
 # 01. Foundations from mathematics
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 The rule here is: borrow a piece of mathematics only when it fixes a concrete decision in GRL. Each section ends
 with "what it decides". Pieces that decide nothing are listed at the end as decorative and dropped.
 

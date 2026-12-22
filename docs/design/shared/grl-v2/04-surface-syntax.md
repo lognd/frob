@@ -1,5 +1,7 @@
 # 04. Surface syntax experiments
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 The semantics in chapter 03 is independent of spelling. This chapter writes the same twelve rules in five
 surface syntaxes, compares them, picks one, and designs the error messages.
 

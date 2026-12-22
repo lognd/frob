@@ -1,5 +1,7 @@
 # 03. The GRL v2 core
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Status: design, pre-v1, nothing here is implemented. This chapter is the normative core; chapter 04 chooses the
 surface syntax, so rules in this chapter are written in the chosen surface (form A) and explained.
 

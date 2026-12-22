@@ -1,5 +1,7 @@
 # GRL expressivity audit, December 2026
 
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Ticket 01MADYT7SWNW836KT6EVTF6C0Q. Reading audit only: no cargo, no `frob check`, no tests were run.
 Sources: docs/design/shared/grl-spec.md, crates/gob-plan/src/{grl,check,lower,exec,examples,verbs},
 crates/frob-check/src/grl.rs, crates/crunk-rules/src/grl_rules.rs, docs/reference/grl/catalog.md, the

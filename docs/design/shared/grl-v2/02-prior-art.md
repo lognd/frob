@@ -1,5 +1,7 @@
 # 02. Prior art: what to steal and what to avoid
 
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
+
 Two research passes: one on Datalog-family and policy languages (pages fetched), one on pattern-matching tools and
 theory (three searches, thin verification). Links are listed where the page was read. Items marked [unverified]
 come from memory. This chapter does not repeat the existing 17-system survey in `notes/research/rule-languages.md`
