@@ -97,6 +97,18 @@ fn translate(argv: &[String]) -> Vec<String> {
         full.extend(argv.iter().skip(1).cloned());
         return full;
     }
+    // The Python spellings of verbs that moved under a noun (verb-cohesion.md section 4).
+    for (old, new) in [
+        ("diff", ["tokens", "diff"]),
+        ("rename", ["tokens", "rename"]),
+        ("edit", ["design", "edit"]),
+    ] {
+        if argv.first().is_some_and(|a| a == old) {
+            let mut full: Vec<String> = new.iter().map(|w| (*w).to_owned()).collect();
+            full.extend(argv.iter().skip(1).cloned());
+            return full;
+        }
+    }
     let tokens = argv.first().is_some_and(|a| a == "tokens");
     let query = argv.first().is_some_and(|a| a == "query");
     argv.iter()

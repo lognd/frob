@@ -24,10 +24,10 @@ use crate::rewrite::{Change, commit_atomic};
 /// Apply an id-addressed JSON Patch to a screen, component or content file.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "edit",
+    verb = "design edit",
     next = "check",
     topic = "menu",
-    example = "edit design/screens/home.json --patch patch.json --dry-run",
+    example = "design edit design/screens/home.json --patch patch.json --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

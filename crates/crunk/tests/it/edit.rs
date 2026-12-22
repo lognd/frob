@@ -1,4 +1,4 @@
-//! `crunk edit` end to end: id-addressed patches, atomic writes, schema refusal, touched findings.
+//! `crunk design edit` end to end: id-addressed patches, atomic writes, schema refusal, touched findings.
 
 // frob:ticket 01M4CXRA570ABD65ZDFAFVVZ8Y
 
@@ -63,7 +63,7 @@ fn json(out: &str) -> Value {
 /// Run an edit expecting refusal `code` and an untouched file.
 fn refused(dir: &Path, patch_text: &str, code: &str) {
     patch(dir, patch_text);
-    let (exit, out, err) = crunk(dir, &["edit", REL, "--patch", "p.json"]);
+    let (exit, out, err) = crunk(dir, &["design", "edit", REL, "--patch", "p.json"]);
     assert_ne!(exit, 0, "{out} {err}");
     assert!(
         out.contains(code) || err.contains(code),
@@ -82,7 +82,7 @@ fn edit_applies_by_id_and_reports_diff_and_touched_findings_only() {
         dir.path(),
         r#"[{"op":"replace","path":"/key/home.title/text","value":"Hello there, friend!"}]"#,
     );
-    let (code, out, err) = crunk(dir.path(), &["edit", REL, "--patch", "p.json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json"]);
     assert_eq!(code, 0, "{out} {err}");
     let v = json(&out);
     let data = &v["data"];
@@ -94,7 +94,7 @@ fn edit_applies_by_id_and_reports_diff_and_touched_findings_only() {
             .contains("+text = \"Hello there, friend!\"")
     );
     assert!(read(dir.path()).contains("Hello there, friend!"));
-    let (_, text, _) = crunk(dir.path(), &["edit", REL, "--patch", "p.json", "--text"]);
+    let (_, text, _) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json", "--text"]);
     assert!(text.contains("unchanged"), "{text}");
     assert_eq!(data["touched"], serde_json::json!(["home.title"]));
     let findings = data["findings"].as_array().unwrap();
@@ -155,7 +155,7 @@ fn edit_is_atomic_when_a_later_op_fails() {
 #[test]
 fn edit_empty_patch_and_dry_run_write_nothing() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["edit", REL, "--patch", "p.json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json"]);
     assert_eq!(code, 0, "{out} {err}");
     assert_eq!(json(&out)["data"]["changed"], false);
     assert_eq!(read(dir.path()), CONTENT);
@@ -164,7 +164,7 @@ fn edit_empty_patch_and_dry_run_write_nothing() {
         dir.path(),
         r#"[{"op":"replace","path":"/key/home.title/text","value":"Hi"}]"#,
     );
-    let (code, out, err) = crunk(dir.path(), &["edit", REL, "--patch", "p.json", "--dry-run"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json", "--dry-run"]);
     assert_eq!(code, 0, "{out} {err}");
     let data = &json(&out)["data"];
     assert_eq!(data["changed"], true);
@@ -179,7 +179,7 @@ fn edit_refuses_files_outside_the_project_or_of_the_wrong_kind() {
     let dir = project();
     std::fs::write(dir.path().join("other.toml"), "a = 1\n").unwrap();
     for target in ["other.toml", "crunk.toml", "../elsewhere.screen.toml"] {
-        let (exit, out, err) = crunk(dir.path(), &["edit", target, "--patch", "p.json"]);
+        let (exit, out, err) = crunk(dir.path(), &["design", "edit", target, "--patch", "p.json"]);
         assert_ne!(exit, 0, "{target}: {out} {err}");
         assert!(
             out.contains("E-EDIT-PATH") || err.contains("E-EDIT-PATH"),
@@ -214,7 +214,7 @@ fn edit_refuses_a_directory_link_that_leaves_the_project_without_echoing_the_fil
     );
     let (exit, out, err) = crunk(
         dir.path(),
-        &["edit", "design/content/escape/x.toml", "--patch", "p.json"],
+        &["design", "edit", "design/content/escape/x.toml", "--patch", "p.json"],
     );
     assert_ne!(exit, 0, "{out} {err}");
     assert!(
@@ -236,7 +236,7 @@ fn edit_text(text: &str, patch_text: &str) -> (i32, String) {
     let dir = project();
     std::fs::write(dir.path().join(REL), text).unwrap();
     patch(dir.path(), patch_text);
-    let (code, _, _) = crunk(dir.path(), &["edit", REL, "--patch", "p.json"]);
+    let (code, _, _) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json"]);
     (code, read(dir.path()))
 }
 

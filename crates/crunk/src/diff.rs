@@ -20,10 +20,10 @@ use crate::PRODUCT;
 /// List the tokens added, removed or changed in another spec.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "diff",
+    verb = "tokens diff",
     next = "tokens --check",
     topic = "menu",
-    example = "diff <other-spec>",
+    example = "tokens diff <other-spec>",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)

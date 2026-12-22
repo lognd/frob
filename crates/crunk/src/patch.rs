@@ -1,6 +1,6 @@
 //! An order-preserving document tree and an RFC 6902 engine addressed by stable id.
 //!
-//! `crunk edit` reads a design file (TOML) into a [`Node`], applies a JSON Patch to a clone and
+//! `crunk design edit` reads a design file (TOML) into a [`Node`], applies a JSON Patch to a clone and
 //! only then lets the caller validate and write the result, so a failed operation leaves the
 //! original untouched. A path segment that is not an index or `-` names an array element by its
 //! `id` (or, failing that, `name`) field: `/key/hero.title/text` edits the `text` of the content

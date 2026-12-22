@@ -31,7 +31,7 @@ authoritative flag lists); the generated rule index is [the rules index](../refe
 | `crunk map` | `crunk map` | Same inventory by `[org] buckets` order, plus strays. |
 | `crunk explain NAME` | `crunk explain NAME` | An unknown name exits 2 and lists close matches. |
 | `crunk preview` | `crunk preview` | `--color always` adds truecolor swatches; `NO_COLOR` suppresses escapes. |
-| `crunk diff OTHER` | `crunk diff OTHER` | Always exit 0. |
+| `crunk diff OTHER` | `crunk tokens diff OTHER` | Always exit 0. |
 | `crunk fix`, `crunk fix --dry-run` | `crunk check --fix`, `crunk check --fix --dry-run` | Applies the machine-applicable fixes to stylesheets only; a dry run prints the same diff and writes nothing. JSX style props are judged, never fixed. |
 | `crunk cache ls`, `crunk cache prune` | `crunk cache ls`, `crunk cache prune [--all] [--age N]` | Operate on the shared goblin cache; see "Cache" below. |
 | (none) | `crunk doctor`, `crunk schema`, `crunk serve` | Shared by every goblin binary. |

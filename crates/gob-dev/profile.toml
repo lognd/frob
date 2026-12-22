@@ -608,8 +608,8 @@ readonly = true
 exit = [0, 3]
 budget_ms = 500
 
-[scenario."crunk diff"]
-args = ["diff", "."]
+[scenario."crunk tokens diff"]
+args = ["tokens", "diff", "."]
 readonly = true
 exit = [0, 3]
 budget_ms = 500
@@ -632,7 +632,7 @@ skip = "opt-in behind the gallery cargo feature, absent from the default build t
 [scenario."crunk gallery check"]
 skip = "opt-in behind the gallery cargo feature, absent from the default build the profile times; covered by crates/crunk-gallery tests"
 
-[scenario."crunk edit"]
+[scenario."crunk design edit"]
 skip = "rewrites the project's stylesheet and token sources in place and needs a target and value argument, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/edit.rs"
 
 [scenario."crunk export csharp"]
@@ -676,7 +676,7 @@ budget_ms = 500
 [scenario."crunk handoff ready"]
 skip = "ready records a content hash in crunk.lock and rewrites the screen file, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/status_ready.rs"
 
-[scenario."crunk rename"]
+[scenario."crunk tokens rename"]
 skip = "renames a token or class across all sources in place and needs old and new names, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/rename.rs"
 
 [scenario."frob serve"]

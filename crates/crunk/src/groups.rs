@@ -23,6 +23,13 @@ pub const GROUPS: &[GroupDoc] = &[
         "cache ls",
     ),
     GroupDoc::new(
+        "design",
+        "Use when a design file (screen, component or content) must change without opening it: `design edit` applies an id-addressed JSON Patch.",
+        "check",
+        "edit",
+        "design edit design/screens/home.screen.toml --patch patch.json --dry-run",
+    ),
+    GroupDoc::new(
         "export",
         "Use when another tool needs the tokens: export them as CSS, Tailwind, USS, C#, Figma variables or DTCG.",
         "check",

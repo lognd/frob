@@ -1,4 +1,4 @@
-//! Agent authoring end to end: `crunk new` then `crunk edit --patch` report findings for touched nodes only.
+//! Agent authoring end to end: `crunk new` then `crunk design edit --patch` report findings for touched nodes only.
 
 // frob:ticket 01M5XCWA3KQZFNDX9F46YNRVA6
 
@@ -38,9 +38,9 @@ fn crunk(dir: &Path, args: &[&str]) -> (i32, Value) {
     (code, v)
 }
 
-/// `crunk edit file --patch patch`, expecting success; returns the `data` object.
+/// `crunk design edit file --patch patch`, expecting success; returns the `data` object.
 fn edit_ok(dir: &Path, file: &str, patch: &str) -> Value {
-    let (code, v) = crunk(dir, &["edit", file, "--patch", patch]);
+    let (code, v) = crunk(dir, &["design", "edit", file, "--patch", patch]);
     assert_eq!(code, 0, "{v}");
     v["data"].clone()
 }
@@ -144,7 +144,7 @@ fn edit_patch_to_a_missing_id_is_refused_naming_the_id_and_writes_nothing() {
     let before = std::fs::read_to_string(&path).unwrap();
     let (code, v) = crunk(
         dir.path(),
-        &["edit", SCREEN_FILE, "--patch", "missing_id.patch.json"],
+        &["design", "edit", SCREEN_FILE, "--patch", "missing_id.patch.json"],
     );
     // Exit 3 is the CLI's "refused" class; the ticket text says 2 (usage), which edit reserves for bad arguments.
     assert_eq!(code, 3, "{v}");

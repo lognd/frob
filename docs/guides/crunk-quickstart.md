@@ -130,7 +130,7 @@ missing or malformed `crunk.toml`, 4 is an internal error. A GitHub Actions job:
 - run: crunk tokens --check   # fails when tokens.css drifted from crunk.toml
 ```
 
-Next: [crunk.md](crunk.md) lists every verb (`crunk query`, `crunk rename`,
+Next: [crunk.md](crunk.md) lists every verb (`crunk query`, `crunk tokens rename`,
 `crunk tokens`, `crunk new`, ...); [the rules index](../reference/rules/README.md)
 every rule.
 

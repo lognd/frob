@@ -1,4 +1,4 @@
-//! `crunk diff OTHER`: added, removed and changed tokens between two spec directories.
+//! `crunk tokens diff OTHER`: added, removed and changed tokens between two spec directories.
 
 // frob:ticket 01M43ATD7ZGTNCY5036AYEJR7P
 
@@ -37,7 +37,7 @@ fn diff_lists_added_removed_and_changed_tokens() {
         "ink = \"#111111\"\nnew = \"#333333\"\n",
         "Mono",
     );
-    let (code, out, err) = crunk(&dir.path().join("a"), &["diff", "../b", "--format", "text"]);
+    let (code, out, err) = crunk(&dir.path().join("a"), &["tokens", "diff", "../b", "--format", "text"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(out.contains("+ --color-new #333333"), "{out}");
     assert!(out.contains("- --color-old #222222"), "{out}");
@@ -55,7 +55,7 @@ fn identical_specs_report_no_differences() {
     let dir = tempfile::tempdir().expect("tempdir");
     spec(dir.path(), "a", "ink = \"#111111\"\n", "Inter");
     spec(dir.path(), "b", "ink = \"#111111\"\n", "Inter");
-    let (code, out, _) = crunk(&dir.path().join("a"), &["diff", "../b", "--format", "text"]);
+    let (code, out, _) = crunk(&dir.path().join("a"), &["tokens", "diff", "../b", "--format", "text"]);
     assert_eq!(code, 0);
     assert!(out.contains("no differences"), "{out}");
 }

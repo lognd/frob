@@ -333,15 +333,12 @@ const READ_WORDS: [&str; 6] = ["show", "list", "status", "explain", "why", "diff
 /// Verbs not yet renamed (ticket 01MADZCXGPZT31WX5RKMDVE2B2). Shrink only: an entry here
 /// that the registry no longer violates fails the test, so rows are deleted as renames land.
 const NOT_YET_RENAMED: &[(&str, &str)] = &[
-    ("crunk", "diff"),
-    ("crunk", "edit"),
     ("crunk", "guidelines"),
     ("crunk", "map"),
     ("crunk", "new"),
     ("crunk", "outline"),
     ("crunk", "preview"),
     ("crunk", "query"),
-    ("crunk", "rename"),
     ("crunk", "review"),
     ("crunk", "stamp"),
     ("frob", "agent brief"),

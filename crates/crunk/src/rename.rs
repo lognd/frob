@@ -33,10 +33,10 @@ use crate::rewrite::{
 /// Rename a token (`--color-ink`) and rewrite every reference in CSS, TSX and spec files.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "rename",
+    verb = "tokens rename",
     next = "check",
     topic = "menu",
-    example = "rename <id> <new> --dry-run",
+    example = "tokens rename <id> <new> --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

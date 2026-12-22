@@ -64,7 +64,7 @@ fn the_migration_guide_states_a_rust_verb_or_removal_for_every_python_verb() {
         "crunk map",
         "crunk explain",
         "crunk preview",
-        "crunk diff",
+        "crunk tokens diff",
         "crunk fix",
         "crunk cache ls",
         "crunk cache prune",
@@ -100,11 +100,11 @@ fn the_design_doc_does_not_promise_verbs_and_flags_that_do_not_exist() {
         "measure now exists; document it"
     );
     for stale in [
-        "crunk diff --visual|--layout|--tokens|--a11y A B",
+        "crunk tokens diff --visual|--layout|--tokens|--a11y A B",
         "`crunk measure A B`,",
         "crunk import dtcg|penpot|figma-variables|css`",
     ] {
         assert!(!doc.contains(stale), "design doc still promises: {stale}");
     }
-    assert!(doc.contains("`crunk diff OTHER`"), "diff row is accurate");
+    assert!(doc.contains("`crunk tokens diff OTHER`"), "diff row is accurate");
 }
