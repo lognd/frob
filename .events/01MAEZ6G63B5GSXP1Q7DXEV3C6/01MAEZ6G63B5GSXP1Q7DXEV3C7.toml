@@ -1,0 +1,10 @@
+kind = "create"
+title = "Refactor leftovers: lease check, tutorial topic, lock row 5"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+acceptance = ["E-REFACTOR-NOT-LEASED built; tutorial topic refactor written; refactor list covers grimble.lock row 5; breadcrumb walk covers each"]
+at = "2026-12-22T13:31:34Z"
+actor = "lognd"
+rev = 1
