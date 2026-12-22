@@ -1,0 +1,10 @@
+kind = "create"
+title = "Audit all accepts toward zero and gate far-future or ticketless accepts"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+acceptance = ["Every accept in design/model.grmb, design/caps/*.grmb and frob:accept in .rs is fixed and removed, or kept with a real ticket, a real because and an until within the accept_max_days limit; a gate rejects far-future until and ticketless accepts; frob check summary reports accept count beside baseline count"]
+at = "2026-12-22T15:30:35Z"
+actor = "lognd"
+rev = 1
