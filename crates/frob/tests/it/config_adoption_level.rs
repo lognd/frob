@@ -79,21 +79,24 @@ fn level_raises_repeats_as_a_no_op_and_never_lowers() {
 
 #[test]
 // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+// frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
 // frob:tests crates/frob/src/config_adoption.rs::declare
-fn level_three_is_accepted_and_level_four_is_not() {
+fn level_four_is_accepted_and_level_five_is_not() {
     let dir = initialized();
-    let out = init(dir.path(), &["--adoption-level", "3"]);
-    assert_eq!(out.status.code(), Some(0));
-    assert_eq!(toml_level(dir.path()), Some(3));
-    let over = init(dir.path(), &["--adoption-level", "4"]);
+    for level in ["3", "4"] {
+        let out = init(dir.path(), &["--adoption-level", level]);
+        assert_eq!(out.status.code(), Some(0));
+    }
+    assert_eq!(toml_level(dir.path()), Some(4));
+    let over = init(dir.path(), &["--adoption-level", "5"]);
     assert_ne!(over.status.code(), Some(0));
-    assert_eq!(toml_level(dir.path()), Some(3));
+    assert_eq!(toml_level(dir.path()), Some(4));
 }
 
 #[test]
 fn a_level_above_the_evaluable_maximum_is_refused_with_the_tutorial() {
     let dir = initialized();
-    let out = init(dir.path(), &["--adoption-level", "5"]);
+    let out = init(dir.path(), &["--adoption-level", "6"]);
     assert_ne!(out.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&out.stdout).contains("frob tutorial ratchet"));
     assert_eq!(toml_level(dir.path()), None);

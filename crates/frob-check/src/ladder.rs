@@ -5,14 +5,16 @@
 //! removed against the `[check] base` ref, so the ratchet only goes up. A repository without the
 //! key is never judged: a heuristic never fails a build, only an opt-in does.
 //!
-//! Levels 0 to 3 are evaluable; a higher level is refused (an Error naming the highest) rather than
+//! Levels 0 to 4 are evaluable; a higher level is refused (an Error naming the highest) rather than
 //! trusted, so the file never lies. A predicate that cannot be evaluated (a git failure, an
-//! unreadable ledger config, a grimble run that fails) counts as unmet. Level 3 runs `grimble check`
-//! once, in process, and reads the model facts from that run.
+//! unreadable ledger config, a grimble run that fails) counts as unmet. Levels 3 and 4 run `grimble check`
+//! once, in process, and read the model, evidence and vet facts from that run; level 4 also reads the
+//! doc-binding rules of `frob-ack`. Level 5 stays refused until its predicates are specified.
 
 // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
 // frob:ticket 01MA5HPV1SY00HT06BKTEWB76D
 // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+// frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
 
 use std::path::Path;
 
@@ -23,14 +25,14 @@ use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::product::Frob;
 
-/// The highest level whose predicates are evaluated today (`Observe`, `Gate`, `Track` and `Model`).
-pub const MAX_LEVEL: u8 = 3;
+/// The highest level whose predicates are evaluated today (`Observe`, `Gate`, `Track`, `Model` and `Prove`).
+pub const MAX_LEVEL: u8 = 4;
 
 /// The `[adoption]` table of `frob.toml`.
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "adoption")]
 pub struct AdoptionTable {
-    /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track, 3 model); absent means no ratchet.
+    /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track, 3 model, 4 prove); absent means no ratchet.
     pub level: Option<u8>,
 }
 
@@ -39,7 +41,8 @@ pub struct AdoptionTable {
 /// With `[adoption] level = N` set, the rule fires once per predicate of levels 0 to N that no
 /// longer holds (level 1 needs a CI workflow that runs `frob check`; level 2 needs the tickets branch
 /// and a commit on the base ref that names a ticket; level 3 needs a grimble model that parses, owns
-/// every walked file and passes `grimble check`), and when the level is lower
+/// every walked file and passes `grimble check`; level 4 needs no standing evidence finding, no standing
+/// vet finding and a clean, non-empty set of `frob:doc` bindings), and when the level is lower
 /// at the working tree than at the `[check] base` ref, or removed. A level this frob cannot yet
 /// evaluate fires too, so the declared level is never taken on trust. A repository with no
 /// `[adoption]` level is never judged.
@@ -79,6 +82,12 @@ pub enum Predicate {
     ModelOwnsAll,
     /// `grimble check` leaves no standing Error finding.
     GrimbleCheckClean,
+    /// No standing `VMOD` finding: every goal and scenario is bound to evidence.
+    VmodelVerified,
+    /// No standing `VET` finding: every locked dependency is vetted.
+    VetClean,
+    /// At least one `frob:doc` binding exists and no standing `DRIFT` finding.
+    DriftRows,
 }
 
 impl Predicate {
@@ -93,6 +102,9 @@ impl Predicate {
             Self::ModelParses => "model.parses",
             Self::ModelOwnsAll => "model.owns_all",
             Self::GrimbleCheckClean => "grimble.check_clean",
+            Self::VmodelVerified => "vmodel.verified",
+            Self::VetClean => "vet.clean",
+            Self::DriftRows => "drift.rows",
         }
     }
 
@@ -121,6 +133,15 @@ impl Predicate {
             Self::GrimbleCheckClean => {
                 "`grimble check` reports an Error; fix it by code, `grimble check` lists each with its fix"
             }
+            Self::VmodelVerified => {
+                "a vmodel goal or scenario has no evidence bound to it (VMOD finding); `grimble check --only VMOD` lists each with its fix, bind it with `verified_by`"
+            }
+            Self::VetClean => {
+                "a locked dependency is unvetted or carries an advisory (VET finding); `grimble vet` lists each, and `grimble tutorial vet` shows how to request vetting"
+            }
+            Self::DriftRows => {
+                "no `frob:doc` binding exists, or one has drifted or dangles (DRIFT finding); bind modelled symbols to their docs, `frob stale` lists each with its fix"
+            }
         }
     }
 
@@ -134,6 +155,9 @@ impl Predicate {
             Self::ModelParses => facts.model.parses,
             Self::ModelOwnsAll => facts.model.owns_all,
             Self::GrimbleCheckClean => facts.model.check_clean,
+            Self::VmodelVerified => facts.model.vmodel_verified,
+            Self::VetClean => facts.model.vet_clean,
+            Self::DriftRows => facts.drift_rows,
         }
     }
 }
@@ -154,6 +178,11 @@ pub fn predicates(level: u8) -> Vec<Predicate> {
         out.push(Predicate::ModelOwnsAll);
         out.push(Predicate::GrimbleCheckClean);
     }
+    if level >= 4 {
+        out.push(Predicate::VmodelVerified);
+        out.push(Predicate::VetClean);
+        out.push(Predicate::DriftRows);
+    }
     out
 }
 
@@ -165,11 +194,13 @@ struct Facts<'a> {
     tickets_branch: bool,
     /// `land.used`.
     land_used: bool,
-    /// The level 3 model predicates.
+    /// The level 3 and 4 predicates read from the grimble run.
     model: ModelFacts,
+    /// `drift.rows`.
+    drift_rows: bool,
 }
 
-/// The level 3 predicates, read from one `grimble check` run.
+/// The level 3 and 4 predicates, read from one `grimble check` run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ModelFacts {
     /// `model.parses`.
@@ -178,6 +209,10 @@ struct ModelFacts {
     owns_all: bool,
     /// `grimble.check_clean`.
     check_clean: bool,
+    /// `vmodel.verified`.
+    vmodel_verified: bool,
+    /// `vet.clean`.
+    vet_clean: bool,
 }
 
 impl ModelFacts {
@@ -186,13 +221,17 @@ impl ModelFacts {
         parses: false,
         owns_all: false,
         check_clean: false,
+        vmodel_verified: false,
+        vet_clean: false,
     };
 
-    /// Every model predicate met: the value below level 3, where none is read.
+    /// Every model predicate met: the value below level 3 (and 4), where none is read.
     const NOT_JUDGED: Self = Self {
         parses: true,
         owns_all: true,
         check_clean: true,
+        vmodel_verified: true,
+        vet_clean: true,
     };
 }
 
@@ -206,26 +245,34 @@ const UNOWNED_RULE: &str = "SYS001";
 /// `model.parses` needs a model and no refused file (an `opaque` file is one the parser skipped on
 /// purpose, so it is not a failure); `model.owns_all` is the absence of a standing `SYS001` of any
 /// severity (it covers every walked file, a stricter reading than "top-level source dir");
-/// `grimble.check_clean` is the absence of a standing Error.
+/// `grimble.check_clean` is the absence of a standing Error. `vmodel.verified` and `vet.clean` are
+/// the absence of any standing `VMOD` or `VET` finding of any severity (an Unresolved one
+/// is an unmet claim, so it counts, stricter than `grimble.check_clean`).
 fn model_facts_of(statuses: &[&str], findings: &[(&str, bool)]) -> ModelFacts {
     ModelFacts {
         parses: !statuses.is_empty() && !statuses.contains(&"refused"),
         owns_all: !findings.iter().any(|(rule, _)| *rule == UNOWNED_RULE),
         check_clean: !findings.iter().any(|(_, is_error)| *is_error),
+        vmodel_verified: !findings
+            .iter()
+            .any(|(rule, _)| rule.starts_with("VMOD")),
+        vet_clean: !findings.iter().any(|(rule, _)| rule.starts_with("VET")),
     }
 }
 
 // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
-/// Run `grimble check` on `root` and read the model facts; a run that fails leaves every one unmet.
-fn model_facts(root: &Path) -> ModelFacts {
+/// Run `grimble check` on `root` (VET001 and VET003 diff the lockfile against `base`) and read the
+/// model facts; a run that fails leaves every one unmet.
+fn model_facts(root: &Path, base: Option<&str>) -> ModelFacts {
     let opts = grimble_check::CheckOptions {
         skip_telemetry: true,
+        base: base.map(str::to_owned),
         ..grimble_check::CheckOptions::default()
     };
     let run = match grimble_check::run(root, &opts) {
         Ok(run) => run,
         Err(err) => {
-            tracing::warn!(%err, "LADDER001: grimble check could not run; level 3 unmet");
+            tracing::warn!(%err, "LADDER001: grimble check could not run; levels 3 and 4 unmet");
             return ModelFacts::UNMET;
         }
     };
@@ -237,6 +284,32 @@ fn model_facts(root: &Path) -> ModelFacts {
         .map(|f| (f.rule.as_str(), f.severity == Severity::Error))
         .collect();
     model_facts_of(&statuses, &findings)
+}
+
+/// The id prefix of the doc-binding drift rules.
+const DRIFT_FAMILY: &str = "DRIFT";
+
+// frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+/// Whether `drift.rows` holds: the number of `frob:doc` bindings and the ids of the standing rule
+/// findings. Strict reading: at least one binding (no bindings is no proof of doc links) and no
+/// `DRIFT` finding of any severity.
+fn drift_rows_of(bindings: usize, rules: &[&str]) -> bool {
+    bindings > 0 && !rules.iter().any(|r| r.starts_with(DRIFT_FAMILY))
+}
+
+// frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+/// Evaluate the doc-binding rules of `frob-ack` on `root`; collection that fails leaves it unmet.
+fn drift_rows(root: &Path) -> bool {
+    let inputs = match frob_ack::Inputs::collect(root) {
+        Ok(inputs) => inputs,
+        Err(err) => {
+            tracing::warn!(%err, "LADDER001: doc bindings unreadable; level 4 unmet");
+            return false;
+        }
+    };
+    let found = frob_ack::check(&inputs);
+    let rules: Vec<&str> = found.iter().map(|f| f.rule.as_str()).collect();
+    drift_rows_of(inputs.docs.len(), &rules)
 }
 
 /// Most base-ref commits `land.used` looks through.
@@ -383,6 +456,7 @@ fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String
 }
 
 // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
+// frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
 /// The `LADDER001` messages of the repository at `root` against `base_ref` (the `[check] base` when `None`).
 ///
 /// Empty when the repository declares no level or its `[adoption]` table cannot be read. `frob check`
@@ -408,10 +482,11 @@ pub fn regressions(root: &Path, base_ref: Option<&str>) -> Vec<String> {
         tickets_branch: level < 2 || tickets_branch_exists(root),
         land_used: level < 2 || land_used(root, &base_ref),
         model: if (3..=MAX_LEVEL).contains(&level) {
-            model_facts(root)
+            model_facts(root, (level >= 4).then_some(base_ref.as_str()))
         } else {
             ModelFacts::NOT_JUDGED
         },
+        drift_rows: level < 4 || drift_rows(root),
     };
     tracing::debug!(?head, ?base, base_ref, "ladder judged");
     problems(head, base, &facts)
@@ -476,6 +551,7 @@ mod tests {
             tickets_branch,
             land_used,
             model: ModelFacts::NOT_JUDGED,
+            drift_rows: true,
         }
     }
 
@@ -610,6 +686,45 @@ mod tests {
     fn only_a_standing_error_breaks_the_grimble_check() {
         assert!(model_facts_of(&["parsed"], &[("MDL001", false)]).check_clean);
         assert!(!model_facts_of(&["parsed"], &[("MDL001", true)]).check_clean);
+    }
+
+    // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+    // frob:tests crates/frob-check/src/ladder.rs::model_facts_of
+    #[test]
+    fn a_standing_evidence_or_vet_finding_of_any_severity_breaks_its_predicate() {
+        let clean = model_facts_of(&["parsed"], &[("MDL001", false)]);
+        assert!(clean.vmodel_verified && clean.vet_clean);
+        assert!(!model_facts_of(&["parsed"], &[("VMOD021", false)]).vmodel_verified);
+        assert!(model_facts_of(&["parsed"], &[("VET001", false)]).vmodel_verified);
+        assert!(!model_facts_of(&["parsed"], &[("VET003", false)]).vet_clean);
+    }
+
+    // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+    // frob:tests crates/frob-check/src/ladder.rs::drift_rows_of
+    #[test]
+    fn doc_links_need_a_binding_and_no_drift() {
+        assert!(drift_rows_of(1, &["AFFECT001"]));
+        assert!(!drift_rows_of(0, &[]));
+        assert!(!drift_rows_of(2, &["DRIFT002"]));
+    }
+
+    // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+    // frob:tests crates/frob-check/src/ladder.rs::problems
+    #[test]
+    fn level_four_names_each_unmet_proof_predicate() {
+        let wf = ci("run: frob check");
+        let mut f = facts(&wf, true, true);
+        f.model = ModelFacts::UNMET;
+        f.model.parses = true;
+        f.model.owns_all = true;
+        f.model.check_clean = true;
+        f.drift_rows = false;
+        let found = problems(Some(4), None, &f);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].contains("vmodel.verified"), "{found:?}");
+        assert!(found[1].contains("vet.clean"), "{found:?}");
+        assert!(found[2].contains("drift.rows"), "{found:?}");
+        assert!(problems(Some(4), None, &facts(&wf, true, true)).is_empty());
     }
 
     // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF

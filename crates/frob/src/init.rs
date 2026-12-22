@@ -1017,7 +1017,7 @@ struct InitArgs {
     #[arg(
         long = "adoption-level",
         value_name = "N",
-        help = "Declare [adoption] level = N (0 observe, 1 gate, 2 track, 3 model); a new repository gets 1 by default, see `frob tutorial ratchet`"
+        help = "Declare [adoption] level = N (0 observe, 1 gate, 2 track, 3 model, 4 prove); a new repository gets 1 by default, see `frob tutorial ratchet`"
     )]
     adoption_level: Option<u8>,
 }
