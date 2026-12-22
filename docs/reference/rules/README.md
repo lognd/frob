@@ -558,6 +558,12 @@
 |---|---|---|---|---|---|---|
 | [REF001](REF001.md) | dangling-ticket-ref | error | manual | P+ | true | A `frob:ticket` directive names a ticket that is not in the ledger. |
 
+## REFAC
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [REFAC001](REFAC001.md) | hand-made-move | error | manual | P+ | false | A file or directory was moved by hand while a pin still names its old path. |
+
 ## REL
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
