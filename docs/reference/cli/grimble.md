@@ -21,6 +21,7 @@
 | `matrix` | yes | no | 0 ok, 2 usage, 4 internal | Print the capability matrix and how many cells of each kind it holds. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
+| `rule fix` | yes | no | 0 ok, 2 usage, 4 internal | Apply rule `ID`'s machine fixes to `FILE`; `--dry-run` shows the result without writing. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
@@ -78,6 +79,7 @@ Flags a verb declares itself:
 | `next` | `--all` | List every step, not only the first three |
 | `next` | `--ci` | Print the CI workflow step that runs `frob check` |
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
+| `rule fix` | `--dry-run` | Show the fixed text without writing the file |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |

@@ -79,6 +79,7 @@
 | `remote status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule dismiss` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history. |
+| `rule fix` | yes | no | 0 ok, 2 usage, 4 internal | Apply rule `ID`'s machine fixes to `FILE`; `--dry-run` shows the result without writing. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
@@ -284,6 +285,7 @@ Flags a verb declares itself:
 | `remote refresh` | `--background` | Start a detached refresh and return at once (used by git hooks) |
 | `remote refresh` | `--force` | Probe even inside the ttl or a failure backoff window |
 | `rule dismiss` | `--reason <REASON>` | Why this finding is dismissed |
+| `rule fix` | `--dry-run` | Show the fixed text without writing the file |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
