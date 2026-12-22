@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-22T16:08:26Z"
-updated = "2026-12-22T16:08:26Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "frob check on experimental has no errors and no required-unresolved from the SYS013/CLAIM003 accepts; confinement and facility_reuse tests pass"
