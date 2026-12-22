@@ -248,7 +248,9 @@ grimble rule why ENV001 src/lib.rs:16 --text
 ```
 
 `rule why` lists the candidates at that spot and the first clause that fails;
-here it prints `outcome: fire`. `grimble rule words` lists the words a rule
+here it prints `outcome: fire`. If the rule has `[machine]` fixes,
+`grimble rule fix ENV001 src/lib.rs --dry-run` shows the fixed text and
+without `--dry-run` rewrites the file. `grimble rule words` lists the words a rule
 may use (kinds, verbs and flags) and suggests the closest one for a typo.
 
 ## Where next

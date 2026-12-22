@@ -8,6 +8,7 @@
 
 pub mod catalog;
 pub mod check;
+pub mod fix;
 pub mod fmt;
 // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
 pub mod new;

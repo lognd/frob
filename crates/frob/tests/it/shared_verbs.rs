@@ -73,6 +73,7 @@ const IDENTICAL: &[&str] = &[
     "rule new",
     "rule fmt",
     "rule test",
+    "rule fix",
     "rule why",
     "rule words",
     "serve",

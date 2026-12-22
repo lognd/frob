@@ -190,6 +190,8 @@ impl Product for GrimbleProduct {
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             rule_cmd::RuleNew,
             rule_cmd::RuleWhy,
+            // frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+            rule_cmd::RuleFix,
         )
     }
 }

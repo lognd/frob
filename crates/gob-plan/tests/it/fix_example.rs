@@ -88,3 +88,28 @@ fn a_fixed_block_with_two_files_is_refused_with_the_remedy() {
     let e = run(&src).unwrap_err();
     assert!(e.to_string().contains("exactly one `file`"), "{e}");
 }
+
+const FIX_RULE: &str = "rule TST001 \"t\" {\n  lang rust\n  find c: `$X.unwrap()`\n  report c \"x\"\n  fix c -> `$X.expect(\"msg\")` [machine]\n  explain \"\"\"\n    Why.\n    ## Remedy\n    Fix.\n  \"\"\"\n}\n";
+
+// frob:tests crates/gob-plan/src/verbs/fix.rs::fix_source
+#[test]
+fn rule_fix_rewrites_the_file_text() {
+    let src = "fn main() {\n    let a = x.unwrap();\n}\n";
+    let r =
+        gob_plan::verbs::fix::fix_source("rules/T.grl", FIX_RULE, "TST001", "rust", src).unwrap();
+    assert!(r.changed && r.applied == 1 && r.rejected == 0, "{r:?}");
+    assert!(r.text.contains("x.expect(\"msg\")"), "{}", r.text);
+    let again =
+        gob_plan::verbs::fix::fix_source("rules/T.grl", FIX_RULE, "TST001", "rust", &r.text)
+            .unwrap();
+    assert!(!again.changed, "second run is a no-op");
+}
+
+// frob:tests crates/gob-plan/src/verbs/fix.rs::fix_source
+#[test]
+fn rule_fix_names_an_unknown_rule() {
+    let e =
+        gob_plan::verbs::fix::fix_source("rules/T.grl", FIX_RULE, "NOPE", "rust", "fn a() {}\n")
+            .unwrap_err();
+    assert!(e.to_string().contains("no rule `NOPE`"), "{e}");
+}

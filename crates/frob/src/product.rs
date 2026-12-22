@@ -138,7 +138,9 @@ impl Product for FrobProduct {
             .register::<crate::rule_cmd::RuleFmt>()
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             .register::<crate::rule_cmd::RuleNew>()
-            .register::<crate::rule_cmd::RuleWhy>();
+            .register::<crate::rule_cmd::RuleWhy>()
+            // frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+            .register::<crate::rule_cmd::RuleFix>();
         // frob:ticket 01M5ANA1DJ6V3MDF3NJZXAS6JW
         let cli = cli.register::<crate::explain_cmd::Explain>();
         let cli = cli.register::<crate::tutorial_cmd::Tutorial>();

@@ -64,6 +64,7 @@ mod release;
 mod release_cut;
 mod release_status;
 mod remedy_verbs;
+mod rule_fix;
 mod rule_why;
 mod serve_read_verbs;
 mod shared_files;

@@ -913,10 +913,10 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
   to the block byte for byte. Two edits that overlap (or insert at one point)
   are a critical pair: the later one is rejected, the example fails with GRL016
   and the message says so, because the next run would pick it up
-  (`gob_plan::exec::fix_batch::apply_machine_fixes`). The engine API is
-  available to products; a `--fix`/`--dry-run` product verb for rules is
-  follow-up (ticket 01MADYTJKVFXH33RCN8T2D1028), as is the re-run loop of
-  grl-v2 section 5.2 rule 3.
+  (`gob_plan::exec::fix_batch::apply_machine_fixes`). `rule fix ID FILE [--dry-run]`
+  (frob and grimble) applies the same batch to a real file and names `rule test`
+  or `rule check` when it cannot. Showing fixes in findings and the re-run loop of
+  grl-v2 section 5.2 rule 3 are follow-up (ticket 01MADYTJKVFXH33RCN8T2D1028).
 - `grimble rule test` runs every example, prints per-example results,
   and is part of `frob check` for std and repository packs. `frob check`
   runs it over every `.grl` file in the repository as rule GRL016 (one

@@ -600,5 +600,107 @@ macro_rules! rule_verbs {
             )))
         }
     }
+
+    // frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+
+    /// Apply rule `ID`'s machine fixes to `FILE`; `--dry-run` shows the result without writing.
+    #[derive(Debug, Clone, Default, gob_cli::Command)]
+    #[command(
+        verb = "rule fix",
+        next = "rule test",
+        topic = "menu",
+        example = "rule fix <id> src/lib.rs --dry-run",
+        product = $product,
+        idempotent = true,
+        exits(ok, usage, internal)
+    )]
+    pub struct RuleFix {
+        id: String,
+        file: String,
+        dry_run: bool,
+    }
+
+    /// Output of `rule fix`.
+    #[derive(Debug, Clone, Serialize, JsonSchema)]
+    pub struct RuleFixData {
+        /// The file the fixes were applied to.
+        pub file: String,
+        /// True when nothing was written.
+        pub dry_run: bool,
+        /// What the fixes produced; `text` is the file after the accepted edits.
+        #[serde(flatten)]
+        pub result: $crate::gob_plan::verbs::fix::FixResult,
+    }
+
+    /// `RuleFix` flags.
+    #[derive(Debug, Clone, clap::Args)]
+    #[command(about = None, long_about = None)]
+    struct FixArgs {
+        #[arg(required = true, value_name = "ID", help = "Rule id, such as NOPE001")]
+        id: String,
+        #[arg(required = true, value_name = "FILE", help = "The source file to fix")]
+        file: String,
+        #[arg(long, help = "Show the fixed text without writing the file")]
+        dry_run: bool,
+    }
+
+    impl Command for RuleFix {
+        type Data = RuleFixData;
+
+        fn configure(cmd: ClapCommand) -> ClapCommand {
+            gob_cli::augment::<FixArgs>(cmd)
+        }
+
+        fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+            let a = gob_cli::parse::<FixArgs>(m)?;
+            Ok(Self {
+                id: a.id,
+                file: a.file,
+                dry_run: a.dry_run,
+            })
+        }
+
+        // frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+        fn run(&self, ctx: &Context) -> Outcome<RuleFixData> {
+            let lang = self.file.rsplit_once('.').map_or("", |(_, ext)| ext);
+            let text = std::fs::read_to_string(ctx.cwd.join(&self.file))
+                .map_err(|e| CliError::Usage(format!("cannot read {}: {e}", self.file)))?;
+            let (base, paths) = rule_files(ctx, &[])?;
+            for path in paths {
+                let src = read_rule(&base, &path)?;
+                match $crate::gob_plan::verbs::fix::fix_source(&path, &src, &self.id, lang, &text) {
+                    Err($crate::gob_plan::verbs::fix::FixVerbError::NoRule(_)
+                        | $crate::gob_plan::verbs::fix::FixVerbError::Parse) => {}
+                    Err(e) => return Err(CliError::Usage(format!("{path}: {e}"))),
+                    Ok(result) => {
+                        if result.changed && !self.dry_run {
+                            std::fs::write(ctx.cwd.join(&self.file), &result.text).map_err(|e| {
+                                CliError::internal(format!("cannot write {}: {e}", self.file))
+                            })?;
+                            tracing::info!(file = %self.file, rule = %self.id, "rule fix applied");
+                        }
+                        let mut rows = vec![format!(
+                            "{}: {} fix edit(s) {}{}",
+                            self.file,
+                            result.applied,
+                            if self.dry_run { "would apply" } else { "applied" },
+                            if result.changed { "" } else { " (no change)" }
+                        )];
+                        rows.extend(result.note.clone());
+                        let data = RuleFixData {
+                            file: self.file.clone(),
+                            dry_run: self.dry_run,
+                            result,
+                        };
+                        return Ok($render(Payload::new(data), rows));
+                    }
+                }
+            }
+            Err(CliError::Usage(format!(
+                "no rule `{}` with machine fixes in any .grl file that parses under the workspace root; run `rule check` to find broken rule files, or `rule test` to see its examples",
+                self.id
+            )))
+        }
+    }
     };
 }
