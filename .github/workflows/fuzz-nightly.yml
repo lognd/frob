@@ -50,16 +50,6 @@ jobs:
         run: cargo install --locked cargo-fuzz --version 0.12.0
       - name: Fuzz every target
         run: cargo dev ci --step fuzz-build
-      - name: Parity mutation fuzz with a rotating seed
-        env:
-          FROB_PARITY_SEED: ${{ github.run_id }}
-          FROB_PARITY_ROUNDS: "2000"
-        run: cargo test -p frob-check --test it parity_fuzz
-      - name: Monotone-refinement property with a rotating seed
-        env:
-          FROB_PARITY_SEED: ${{ github.run_id }}
-          FROB_PARITY_ROUNDS: "5000"
-        run: cargo test -p gob-plan --test it monotone_refinement
       - name: Upload crash reproducers
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -78,3 +68,13 @@ jobs:
               --title "fuzz: $target crashed ($(basename "$crash"))" \
               --body "Nightly run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID found a crash in target $target. Reproducer: artifact fuzz-crashes, file $crash. Replay: cargo +nightly fuzz run $target $crash"
           done
+      - name: Parity mutation fuzz with a rotating seed
+        env:
+          FROB_PARITY_SEED: ${{ github.run_id }}
+          FROB_PARITY_ROUNDS: "2000"
+        run: cargo test -p frob-check --test it parity_fuzz
+      - name: Monotone-refinement property with a rotating seed
+        env:
+          FROB_PARITY_SEED: ${{ github.run_id }}
+          FROB_PARITY_ROUNDS: "5000"
+        run: cargo test -p gob-plan --test it monotone_refinement

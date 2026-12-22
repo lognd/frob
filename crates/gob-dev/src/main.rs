@@ -670,6 +670,7 @@ fn changes_task(base: Option<&str>) -> Result<(), Failed> {
     Ok(())
 }
 
+// frob:ticket 01MAESBA5AGKRSEX7537RGA3ZV
 // frob:ticket 01M4CS7ZMEY096RVK91RWD03DW
 /// Profile every leaf command, write the report and summary, and fail on a budget or exit breach.
 fn profile_commands(
@@ -682,7 +683,7 @@ fn profile_commands(
         Failed(format!("error: {e}"))
     };
     let path = out.unwrap_or_else(|| opts.root.join(profile::REPORT_PATH));
-    let report = profile::run_profile(opts, &mut say_line).map_err(|e| fail(&e))?;
+    let report = profile::run_profile(opts, &mut profile_line).map_err(|e| fail(&e))?;
     profile::write_report(&path, &report).map_err(|e| fail(&e))?;
     let mut markdown = profile::render::table(&report);
     if let Some(base) = compare {
@@ -736,6 +737,14 @@ fn append_summary(path: &std::path::Path, markdown: &str) {
 /// Print one progress line of a run through [`emit`]; the `say` callback of the runners.
 fn say_line(line: &str) {
     emit(line);
+}
+
+// frob:ticket 01MAESBA5AGKRSEX7537RGA3ZV
+/// Log one progress line of a profile run through tracing; the `say` callback of `run_profile`.
+///
+/// It does not go through [`emit`]: the profile runner takes the callback as a parameter, and a callback that writes stdout makes the runner's effect unbounded to the capability check.
+fn profile_line(line: &str) {
+    tracing::info!("{line}");
 }
 
 // frob:ticket 01MA4J3XTHYEZYVWWA45BMM0FA
