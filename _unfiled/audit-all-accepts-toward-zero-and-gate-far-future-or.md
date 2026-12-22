@@ -7,7 +7,7 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-22T15:30:35Z"
-updated = "2026-12-22T15:30:35Z"
+updated = "2026-12-22T21:31:37Z"
 
 [[acceptance]]
 text = "Every accept in design/model.grmb, design/caps/*.grmb and frob:accept in .rs is fixed and removed, or kept with a real ticket, a real because and an until within the accept_max_days limit; a gate rejects far-future until and ticketless accepts; frob check summary reports accept count beside baseline count"
