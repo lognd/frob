@@ -3,6 +3,7 @@
 mod catalog;
 mod check_names;
 mod codegen;
+mod cost_class;
 mod count_ratio;
 mod example_run;
 mod example_runner;
@@ -29,6 +30,7 @@ mod rule_new;
 mod rule_row;
 mod snippets;
 mod stmt_kinds;
+mod strata;
 mod structure;
 mod support;
 mod verbs;

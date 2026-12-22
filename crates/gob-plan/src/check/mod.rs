@@ -32,10 +32,12 @@
 //! positions, and that `NotApplicable` is a static property of a (rule, language) pair, so a rule
 //! naming a word none of its languages answers is a compile error, not a runtime value.
 
+mod cost;
 mod fixes;
 mod names;
 mod render;
 mod snippets;
+mod strata;
 mod structure;
 mod vocab;
 
@@ -46,7 +48,9 @@ use gob_text::{FileInterner, Span};
 use crate::catalog::ConfigSchema;
 use crate::grl::{self, ParseError};
 
+pub use cost::{Cost, CostClass, PACK_WIDTH_CAP, cost_of, over_width_cap};
 pub use render::render;
+pub use strata::{Edge, Strata, negative_cycle, stratify};
 
 /// How serious a diagnostic is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

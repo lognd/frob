@@ -1,0 +1,1 @@
+Added a GRL cost class (C0 to C4) with an elimination-order width bound and a pack width cap helper, and a stratification check that names the negative cycle, in `gob_plan::check`. Nothing is wired into diagnostics yet, so existing rules behave as before.
