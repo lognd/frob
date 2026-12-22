@@ -164,14 +164,21 @@ const FAILURES: &[(&str, &str, &str)] = &[
 fn an_accept_parks_an_unresolved_finding_only_with_a_known_reason_code() {
     let dir = repo("vouch unresolved-edge", "");
     let r = run(dir.path(), &opts()).expect("run");
-    assert!(of_rule(&r, "SIB001").is_empty(), "a vouching accept is merged");
+    assert!(
+        of_rule(&r, "SIB001").is_empty(),
+        "a vouching accept is merged"
+    );
     assert_eq!(r.suppressed.len(), 1, "the parked finding is carried");
     for mode in ["vouch -", "vouch trust-me"] {
         let dir = repo(mode, "");
         let r = run(dir.path(), &opts()).expect("run");
         let sib = of_rule(&r, "SIB001");
         assert_eq!(sib.len(), 1, "{mode}");
-        assert!(sib[0].message.contains("EXC016"), "{mode}: {}", sib[0].message);
+        assert!(
+            sib[0].message.contains("EXC016"),
+            "{mode}: {}",
+            sib[0].message
+        );
     }
 }
 

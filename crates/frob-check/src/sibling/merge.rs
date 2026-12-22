@@ -154,7 +154,10 @@ fn stage(
         })?;
         if matches!(s.finding.severity, Sev::Unresolved)
             && e.kind == "accept"
-            && !e.reason.as_deref().is_some_and(gob_rules::is_unknown_reason)
+            && !e
+                .reason
+                .as_deref()
+                .is_some_and(gob_rules::is_unknown_reason)
         {
             return Err(malformed(
                 "an accept parks an Unresolved finding without a known `reason=` code (EXC016)",

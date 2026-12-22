@@ -96,6 +96,19 @@ fn slow(args: &[String], secs: Option<&str>) {
     println!("{}", envelope(&valid(&Value::Null, &args.join(" "))));
 }
 
+// frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
+/// `vouch [reason]`: an accept parks an Unresolved finding, carrying `reason` (`-` for none).
+fn vouch(reason: Option<&str>) {
+    let mut doc = valid(&Value::Null, "");
+    doc["suppressed"][0]["finding"]["severity"] = json!("unresolved");
+    doc["exceptions"][0]["kind"] = json!("accept");
+    doc["exceptions"][0]["exit_state"] = json!("evaluated");
+    doc["exceptions"][0]["reason"] = reason
+        .filter(|r| *r != "-")
+        .map_or(Value::Null, Value::from);
+    println!("{}", envelope(&doc));
+}
+
 /// Behave per the `.fake-sibling` mode file and return the process exit code.
 fn run() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -123,19 +136,7 @@ fn run() -> i32 {
             }
             println!("{}", envelope(&valid(&ticket, &args.join(" "))));
         }
-        // frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
-        // : an accept parks an Unresolved finding, with  ( for none).
-        "vouch" => {
-            let mut doc = valid(&Value::Null, "");
-            doc["suppressed"][0]["finding"]["severity"] = json!("unresolved");
-            doc["exceptions"][0]["kind"] = json!("accept");
-            doc["exceptions"][0]["exit_state"] = json!("evaluated");
-            doc["exceptions"][0]["reason"] = words
-                .next()
-                .filter(|r| *r != "-")
-                .map_or(Value::Null, Value::from);
-            println!("{}", envelope(&doc));
-        }
+        "vouch" => vouch(words.next()),
         "incompatible" => {
             let mut doc = valid(&Value::Null, "");
             doc["schema_version"] = json!("gob.sibling/9");
