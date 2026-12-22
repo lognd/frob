@@ -3,7 +3,7 @@
 //! Every checker that skips, scans or exempts test code asks this question of a path, and the
 //! answer must not depend on which checker asks. [`is_test_path`] is the union of the universal
 //! conventions below and the per-language predicates of this crate
-//! ([`is_python_test_file`], [`is_typescript_test_file`], [`is_csharp_test_file`]).
+//! ([`is_python_test_file`], [`is_typescript_test_file`], [`is_csharp_test_file`], [`is_c_test_file`]).
 //!
 //! | Convention | Matches | Source |
 //! | --- | --- | --- |
@@ -13,6 +13,7 @@
 //! | Python | `test*.py`, `*_test.py`, `*_tests.py`, `conftest.py`, any `.py` under `tests` or `test` | pytest, unittest |
 //! | TypeScript and JavaScript | `*.test.*`, `*.spec.*`, `*.setup.*`; anything under `__tests__`, `tests`, `test`, `e2e`, `__mocks__` | vitest, jest, playwright |
 //! | C# | `*Test.cs`, `*Tests.cs`; anything under `Tests`, `Test`, `EditMode`, `PlayMode` | `NUnit`, `xUnit`, Unity |
+//! | C and C++ | a `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh` or `.hxx` file named `test_*`, `*_test`, `*_tests`, `*_unittest`, `*Test`, `*Tests`, or under `tests`, `test`, `unittest(s)`, `unit_tests` | `GoogleTest`, Catch2, doctest, Boost.Test, Unity, cmocka |
 //!
 //! A directory or file name outside the table is not a test path: `src/tests.rs` (a Rust test
 //! module), `src/contest.rs` and `crates/gob-testsupporter/` are all ordinary source.
@@ -20,7 +21,7 @@
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 
-use crate::{is_csharp_test_file, is_python_test_file, is_typescript_test_file};
+use crate::{is_c_test_file, is_csharp_test_file, is_python_test_file, is_typescript_test_file};
 
 /// True when a path component names a test-support crate.
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
@@ -53,6 +54,7 @@ pub fn is_test_path(path: &str) -> bool {
         || is_python_test_file(&norm)
         || is_typescript_test_file(&norm)
         || is_csharp_test_file(&norm)
+        || is_c_test_file(&norm)
 }
 
 /// True when a symref qualifier segment names a Rust test module (`mod tests`, `mod test`).

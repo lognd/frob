@@ -5,7 +5,7 @@ An if, a loop or a match in a test body (off unless the project enables it).
 
 ## What it does
 
-Fires in Rust, Python, TypeScript/JavaScript and C# test files for an `if`, a loop or a `match` inside a test body. Control flow in a test is a taste call, so the rule is off by default and is not applicable until the project opts in with `[rules.TESTQ003] severity = "error"` in `grimble.toml`; `severity = "off"` keeps it off. A code language with no test roles is reported Unresolved once, never clean.
+Fires in Rust, Python, TypeScript/JavaScript, C#, C and C++ test files for an `if`, a loop or a `match` inside a test body. Control flow in a test is a taste call, so the rule is off by default and is not applicable until the project opts in with `[rules.TESTQ003] severity = "error"` in `grimble.toml`; `severity = "off"` keeps it off. A code language with no test roles is reported Unresolved once, never clean.
 
 ## Why it matters
 

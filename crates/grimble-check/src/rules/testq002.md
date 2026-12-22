@@ -5,7 +5,7 @@ A sleep, wall-clock read or unseeded random source in a test body.
 
 ## What it does
 
-Fires in Rust, Python, TypeScript/JavaScript and C# test files for a call in a test body that makes the outcome depend on time or chance: a sleep, a wall-clock read (`time.time()`, `datetime.now()`, `SystemTime::now()`, `Date.now()`) or an unseeded random source (`random.random()`, `Math.random()`, `new Random()`). A test that pins the source (fake timers, a set system time, a stubbed `Math.random`, a seeded generator) stays quiet. Network calls are not covered. A code language with no test roles is reported Unresolved once, never clean.
+Fires in Rust, Python, TypeScript/JavaScript, C#, C and C++ test files for a call in a test body that makes the outcome depend on time or chance: a sleep, a wall-clock read (`time.time()`, `datetime.now()`, `SystemTime::now()`, `Date.now()`) or an unseeded random source (`random.random()`, `Math.random()`, `new Random()`). A test that pins the source (fake timers, a set system time, a stubbed `Math.random`, a seeded generator) stays quiet. Network calls are not covered. A code language with no test roles is reported Unresolved once, never clean.
 
 ## Why it matters
 

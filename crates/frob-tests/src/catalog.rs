@@ -79,6 +79,7 @@ fn parse_test_starts(text: &str) -> HashSet<usize> {
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
 /// True when `rec` is a test function; see the module docs for the heuristic.
 pub fn is_test_fn(rec: &SymbolRecord, text: Option<&str>) -> bool {
     // frob:ticket 01M43A5DJT8XBQYEK36F0KSGKF
@@ -92,6 +93,15 @@ pub fn is_test_fn(rec: &SymbolRecord, text: Option<&str>) -> bool {
             None => {
                 rec.kind == SymbolKind::Method
                     && gob_symbols::is_csharp_test_file(rec.symref.path())
+            }
+        };
+    }
+    if gob_symbols::is_c_path(rec.symref.path()) || gob_symbols::is_cpp_path(rec.symref.path()) {
+        // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+        return match text {
+            Some(text) => gob_symbols::is_c_test_fn(rec, text),
+            None => {
+                rec.kind == SymbolKind::Function && gob_symbols::is_c_test_file(rec.symref.path())
             }
         };
     }

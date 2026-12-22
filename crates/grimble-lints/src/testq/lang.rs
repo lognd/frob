@@ -15,6 +15,8 @@ pub(crate) enum Lang {
     Script,
     /// `C#` (`xUnit`, `NUnit`, `MSTest`).
     CSharp,
+    /// C and C++ (`GoogleTest`, Catch2, doctest, Boost.Test, Unity, cmocka).
+    C,
 }
 
 impl Lang {
@@ -27,6 +29,7 @@ impl Lang {
                 Some(Self::Script)
             }
             Language::CSharp => Some(Self::CSharp),
+            Language::C | Language::Cpp => Some(Self::C),
             _ => None,
         }
     }

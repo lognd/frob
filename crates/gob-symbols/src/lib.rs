@@ -67,6 +67,7 @@ mod go;
 mod go_uses;
 // frob:ticket 01M64VBRFWT0EKCG800ANRZDTE
 mod c;
+mod c_test;
 mod c_uses;
 mod java;
 // frob:ticket 01M6CN4WNECMHQ1T65JT6CSE34
@@ -160,6 +161,10 @@ pub use arg_flow::{
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};
+pub use c_test::{
+    CTest, CTestCase, CTestFramework, CTestScan, CTestUnknown, CmakeTest, c_test, c_test_scan,
+    cmake_tests, is_c_test_file, is_c_test_fn, is_c_test_text, is_cmake_path,
+};
 pub use call_args::{ArgValue, CallArgs, call_args, sql_call_args, subscript_args};
 pub use canon::{
     PathUse, PythonBinding, PythonModule, RustBinding, RustInclude, RustModule, path_uses,

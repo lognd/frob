@@ -64,3 +64,58 @@ fn control_flow_is_off_until_the_project_opts_in() {
     assert_eq!(on.len(), 1, "{on:?}");
     assert_eq!(on[0]["rule"], "TESTQ003");
 }
+
+/// A fixture repo with one test file per C/C++ framework; `(path, source)` pairs.
+const C_FIXTURE: &[(&str, &str)] = &[
+    (
+        "tests/gtest_a.cpp",
+        "#include <gtest/gtest.h>\nTEST(Suite, Empty) { int x = 1; }\nTEST(Suite, Ok) { EXPECT_EQ(1, 1); }\n",
+    ),
+    (
+        "tests/catch_a.cpp",
+        "#include <catch2/catch.hpp>\nTEST_CASE(\"ok\") { REQUIRE(1 == 1); }\n",
+    ),
+    (
+        "tests/doctest_a.cpp",
+        "#include <doctest/doctest.h>\nTEST_CASE(\"ok\") { CHECK(1 == 1); }\n",
+    ),
+    (
+        "tests/unity_a.c",
+        "#include \"unity.h\"\nvoid test_ok(void) { TEST_ASSERT_EQUAL(1, 1); }\n",
+    ),
+    (
+        "tests/cmocka_a.c",
+        "#include <cmocka.h>\nstatic void t(void **s) { assert_true(1); }\nint main(void) { const struct CMUnitTest ts[] = { cmocka_unit_test(t) }; return 0; }\n",
+    ),
+];
+
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+// frob:tests crates/grimble-check/src/testq_pass.rs::analyze
+// frob:tests crates/grimble-check/src/testq_pass.rs::scannable
+#[test]
+fn c_and_cpp_tests_have_roles_and_the_empty_one_is_the_only_hit() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("grimble.toml"), "[check]\n").unwrap();
+    std::fs::create_dir_all(dir.path().join("tests")).unwrap();
+    for (path, text) in C_FIXTURE {
+        std::fs::write(dir.path().join(path), text).unwrap();
+    }
+    let r = run(dir.path(), &CheckOptions::default()).unwrap();
+    let doc = sibling_document(&r);
+    let found: Vec<_> = doc["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["rule"].as_str().is_some_and(|r| r.starts_with("TESTQ")))
+        .collect();
+    assert!(
+        !found
+            .iter()
+            .any(|f| f.to_string().contains("no test roles")),
+        "{found:?}"
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["rule"], "TESTQ001");
+    assert_eq!(found[0]["severity"], "error", "{found:?}");
+    assert!(found[0].to_string().contains("gtest_a.cpp"), "{found:?}");
+}

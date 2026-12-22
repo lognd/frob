@@ -51,17 +51,19 @@ fn describe(kind: Kind, detail: &str) -> String {
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
-/// True when `file` holds tests worth scanning: Rust anywhere (in-file `#[test]`), others by name.
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+/// True when `file` holds tests worth scanning: Rust anywhere (in-file `#[test]`), C and C++ when
+/// the text declares a test (`TEST_F(..) {`) or the name says test, others by name.
 fn scannable(file: &PathFile<'_>) -> bool {
-    file.language == Language::Rust || gob_symbols::is_test_path(file.path)
+    file.language == Language::Rust
+        || gob_symbols::is_test_path(file.path)
+        || (matches!(file.language, Language::C | Language::Cpp)
+            && gob_symbols::is_c_test_text(file.text))
 }
 
 /// True when a language without test roles is a code language whose silence would hide a gap.
 fn unresolvable(language: Language) -> bool {
-    matches!(
-        language,
-        Language::Go | Language::Java | Language::C | Language::Cpp
-    )
+    matches!(language, Language::Go | Language::Java)
 }
 
 /// Whether `kind` runs under `opts`.

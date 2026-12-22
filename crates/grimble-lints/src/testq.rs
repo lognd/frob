@@ -30,6 +30,7 @@ mod ctx;
 mod lang;
 mod model;
 mod nondet;
+mod nondet_c;
 mod nondet_cs;
 mod nondet_script;
 
@@ -405,12 +406,72 @@ fn cs_test<'t>(cx: &Ctx<'t>, m: Node<'t>) -> Option<Test<'t>> {
     })
 }
 
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+/// The C or C++ test the function `f` is: a macro header rewritten to `void f()` at the start of
+/// `f`, or a plain function a framework convention (Unity `test_*`) or registration (cmocka) names.
+fn c_test<'t>(cx: &Ctx<'t>, f: Node<'t>) -> Option<Test<'t>> {
+    let body = f.child_by_field_name("body")?;
+    let declared = ctx::c_declared_name(f, cx.src);
+    let case = cx.c_cases.iter().find(|c| {
+        if c.function {
+            f.start_byte() <= c.start
+                && c.start < body.start_byte()
+                && declared.as_deref() == Some(c.name.as_str())
+        } else {
+            c.start == f.start_byte()
+        }
+    })?;
+    let name_node = if case.function {
+        f.child_by_field_name("declarator").unwrap_or(f)
+    } else {
+        f.child_by_field_name("type").unwrap_or(f)
+    };
+    Some(Test {
+        func: f,
+        name_node,
+        name: case.name.clone(),
+        marks: String::new(),
+        skipped: case.skipped,
+        exempt: case.expected_failure,
+        class_open: case.fixture,
+    })
+}
+
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+/// `text` with each macro test header (`TEST_F(Suite, Name)`) rewritten to `void f()`, padded with
+/// spaces to the same length so every offset and line number is unchanged, and so the grammar and
+/// the model see a function. Returns the headers it could not rewrite (shorter than `void f()`, or
+/// split by a line break in their first bytes).
+fn c_rewrite(text: &str, cases: &[gob_symbols::CTestCase]) -> (String, Vec<usize>) {
+    const HEAD: &[u8; 8] = b"void f()";
+    let mut bytes = text.as_bytes().to_vec();
+    let mut left = Vec::new();
+    for c in cases.iter().filter(|c| !c.function) {
+        let (from, to) = (c.start, c.header_end);
+        if to - from < HEAD.len() || bytes[from..from + HEAD.len()].contains(&b'\n') {
+            left.push(c.start);
+            continue;
+        }
+        for b in &mut bytes[from..to] {
+            if *b != b'\n' && *b != b'\r' {
+                *b = b' ';
+            }
+        }
+        bytes[from..from + HEAD.len()].copy_from_slice(HEAD);
+    }
+    match String::from_utf8(bytes) {
+        Ok(s) => (s, left),
+        Err(_) => (text.to_owned(), cases.iter().map(|c| c.start).collect()),
+    }
+}
+
 fn discover<'t>(cx: &Ctx<'t>, n: Node<'t>, out: &mut Vec<Test<'t>>) {
     let found = match (cx.lang, n.kind()) {
         (Lang::Rust, "function_item") => rust_test(cx, n),
         (Lang::Python, "function_definition") => py_test(cx, n),
         (Lang::Script, "call_expression") => js_test(cx, n),
         (Lang::CSharp, "method_declaration") => cs_test(cx, n),
+        (Lang::C, "function_definition") => c_test(cx, n),
         _ => None,
     };
     out.extend(found);
@@ -443,6 +504,16 @@ fn control_flow<'t>(lang: Lang, n: Node<'t>, out: &mut Vec<Node<'t>>) {
             "do_statement",
             "switch_statement",
             "ternary_expression",
+            "try_statement",
+        ],
+        Lang::C => &[
+            "if_statement",
+            "for_statement",
+            "for_range_loop",
+            "while_statement",
+            "do_statement",
+            "switch_statement",
+            "conditional_expression",
             "try_statement",
         ],
         Lang::CSharp => &[
@@ -493,6 +564,7 @@ fn control_flow<'t>(lang: Lang, n: Node<'t>, out: &mut Vec<Node<'t>>) {
 /// # Errors
 ///
 /// [`ScanError`] when the file does not parse.
+#[allow(clippy::too_many_lines)] // one pass: discover, judge, report
 pub fn scan(language: Language, text: &str) -> Result<Report, ScanError> {
     let Some(lang) = Lang::from_testq(language) else {
         tracing::debug!(language = language.name(), "test roles missing: unresolved");
@@ -501,12 +573,33 @@ pub fn scan(language: Language, text: &str) -> Result<Report, ScanError> {
             unresolved: vec![Kind::NoAssertion, Kind::Nondeterminism, Kind::ControlFlow],
         });
     };
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // C and C++ tests are macro invocations the grammar cannot read: scan lexically, then show the
+    // grammar and the model a function of the same length in place of each macro header.
+    let (c_cases, mut unplaced) = if lang == Lang::C {
+        let found = gob_symbols::c_test_scan(text);
+        let unknown = found
+            .unknown
+            .iter()
+            .map(|u| (u.start, u.macro_name.len(), u.macro_name.clone()))
+            .collect::<Vec<_>>();
+        (found.cases, unknown)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let (source, unwritten) = if lang == Lang::C {
+        c_rewrite(text, &c_cases)
+    } else {
+        (text.to_owned(), Vec::new())
+    };
+    let text = source.as_str();
     let tree = match parse(language, text, &ParseLimits::default()) {
         ParseResult::Parsed(tree) => tree,
         ParseResult::Unresolved(u) => return Err(ScanError::Parse(u.reason.to_string())),
     };
     let root = tree.root();
-    let cx = Ctx::build(lang, root, text);
+    let mut cx = Ctx::build(lang, root, text);
+    cx.c_cases = c_cases;
     let spans = model::function_spans(language, text)?;
     let mut tests = Vec::new();
     discover(&cx, root, &mut tests);
@@ -518,6 +611,16 @@ pub fn scan(language: Language, text: &str) -> Result<Report, ScanError> {
         kept
     });
 
+    // A declaration no test was built for (a header too short to rewrite, a function the model does
+    // not cover) is not a pass: it is reported Unknown below.
+    for c in cx.c_cases.iter().filter(|c| {
+        !tests
+            .iter()
+            .any(|t| t.func.start_byte() <= c.start && c.start < t.func.end_byte())
+    }) {
+        unplaced.push((c.start, c.macro_name.len(), c.macro_name.clone()));
+    }
+    unplaced.extend(unwritten.iter().map(|s| (*s, 1, String::new())));
     let mut sites = Vec::new();
     let mut push = |kind, node: Node<'_>, certainty, detail: String| {
         sites.push(Site {
@@ -566,6 +669,15 @@ pub fn scan(language: Language, text: &str) -> Result<Report, ScanError> {
                     n.kind().to_owned(),
                 );
             }
+        }
+    }
+    for (start, len, name) in unplaced {
+        let end = (start + len).min(text.len());
+        let Some(node) = root.descendant_for_byte_range(start, end) else {
+            continue;
+        };
+        for kind in [Kind::NoAssertion, Kind::Nondeterminism] {
+            push(kind, node, Certainty::Unknown, name.clone());
         }
     }
     sites.sort_by_key(|s| (s.range.start(), s.kind));
@@ -647,5 +759,69 @@ mod tests {
         let r = scan(Language::Rust, unknown).expect("parses");
         assert_eq!(r.sites.len(), 1);
         assert_eq!(r.sites[0].kind, Kind::NoAssertion);
+    }
+
+    fn c_sites(language: Language, src: &str, kind: Kind) -> Vec<Site> {
+        let r = scan(language, src).expect("parses");
+        r.sites.into_iter().filter(|s| s.kind == kind).collect()
+    }
+
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn gtest_without_an_assertion_is_a_certain_hit() {
+        let src = "#include <gtest/gtest.h>\nTEST(Suite, Empty) { int x = 1; }\n";
+        for language in [Language::Cpp, Language::C] {
+            let sites = c_sites(language, src, Kind::NoAssertion);
+            assert_eq!(sites.len(), 1, "{language:?}: {sites:?}");
+            assert_eq!(sites[0].certainty, Certainty::Certain);
+        }
+    }
+
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn gtest_catch2_doctest_and_boost_assertions_are_clean() {
+        let src = "#include <gtest/gtest.h>\n\
+            TEST(A, B) { EXPECT_EQ(1, 1); }\n\
+            TEST_CASE(\"c\") { REQUIRE(1 == 1); }\n\
+            BOOST_AUTO_TEST_CASE(d) { BOOST_CHECK(true); }\n";
+        let sites = c_sites(Language::Cpp, src, Kind::NoAssertion);
+        assert!(sites.is_empty(), "{sites:?}");
+    }
+
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn unity_and_cmocka_functions_are_read_as_tests() {
+        let unity = "#include \"unity.h\"\nvoid test_a(void) { int x = 1; }\nvoid test_b(void) { TEST_ASSERT_EQUAL(1, 1); }\n";
+        let sites = c_sites(Language::C, unity, Kind::NoAssertion);
+        assert_eq!(sites.len(), 1, "{sites:?}");
+        let cmocka = "#include <cmocka.h>\nstatic void t(void **s) { assert_int_equal(1, 1); }\nint main(void) { const struct CMUnitTest ts[] = { cmocka_unit_test(t) }; return 0; }\n";
+        let sites = c_sites(Language::C, cmocka, Kind::NoAssertion);
+        assert!(sites.is_empty(), "{sites:?}");
+    }
+
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn an_unknown_test_macro_is_unknown_never_clean() {
+        let src = "#include <gtest/gtest.h>\nMY_FANCY_TEST(Suite, Name) { int x = 1; }\n";
+        let r = scan(Language::Cpp, src).expect("parses");
+        assert!(!r.sites.is_empty(), "silent pass");
+        assert!(
+            r.sites.iter().all(|s| s.certainty == Certainty::Unknown),
+            "{:?}",
+            r.sites
+        );
+    }
+
+    // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn a_c_test_with_a_sleep_is_a_nondeterminism_hit() {
+        let src = "#include <gtest/gtest.h>\nTEST(A, B) { sleep(2); EXPECT_TRUE(true); }\n";
+        let sites = c_sites(Language::Cpp, src, Kind::Nondeterminism);
+        assert_eq!(sites.len(), 1, "{sites:?}");
     }
 }

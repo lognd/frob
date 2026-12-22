@@ -17,6 +17,8 @@ fn model_path(language: Language) -> &'static str {
         Language::Rust => "model.rs",
         Language::Python => "model.py",
         Language::CSharp => "model.cs",
+        Language::C => "model.c",
+        Language::Cpp => "model.cpp",
         other => effect::model_path(other),
     }
 }

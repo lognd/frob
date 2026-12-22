@@ -179,7 +179,55 @@ pub(super) fn name_asserts(lang: Lang, name: &str) -> bool {
         Lang::Python => name == "expect",
         Lang::Script => matches!(name, "expect" | "expectTypeOf" | "expectAsync" | "fail"),
         Lang::CSharp => false,
+        Lang::C => c_name_asserts(&lower),
     }
+}
+
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+/// True when the lowercase C or C++ call name is a test-framework assertion no prefix rule catches.
+///
+/// `GoogleTest` `FAIL`, `SUCCEED`, `ADD_FAILURE`, `GTEST_*`; Boost.Test `BOOST_CHECK*`,
+/// `BOOST_REQUIRE*`, `BOOST_TEST`, `BOOST_ERROR`, `BOOST_FAIL`; Unity `TEST_ASSERT*`, `TEST_FAIL*`,
+/// `TEST_PASS*`, `TEST_IGNORE*`; cmocka `fail`, `skip`; Catch2 and doctest `FAIL_CHECK`, `SUCCEED`.
+fn c_name_asserts(lower: &str) -> bool {
+    const EXACT: &[&str] = &[
+        "fail",
+        "fail_msg",
+        "fail_check",
+        "succeed",
+        "skip",
+        "add_failure",
+        "add_failure_at",
+        "mock_assert",
+    ];
+    const BOOST_NOT: &[&str] = &[
+        "boost_test_message",
+        "boost_test_context",
+        "boost_test_checkpoint",
+        "boost_test_passpoint",
+        "boost_test_info",
+    ];
+    EXACT.contains(&lower)
+        || [
+            "gtest_fail",
+            "gtest_succeed",
+            "gtest_skip",
+            "gtest_assert",
+            "test_assert",
+            "test_fail",
+            "test_pass",
+            "test_ignore",
+            "fast_check",
+            "fast_require",
+            "boost_check",
+            "boost_require",
+            "boost_error",
+            "boost_fail",
+            "boost_warn",
+        ]
+        .iter()
+        .any(|p| lower.starts_with(p))
+        || (lower.starts_with("boost_test") && !BOOST_NOT.contains(&lower))
 }
 
 /// True when `word` reads as test support (`helpers`, `fixtures`, `testing-library`).
@@ -257,6 +305,11 @@ impl<'a, 't> Resolver<'a, 't> {
                 Verdict::No => {}
             }
         }
+        // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+        // A body the C grammar could not read (`SECTION(..) { .. }`, an unknown macro) may hide the assertion.
+        if out == Verdict::No && self.cx.lang == Lang::C && body.has_error() {
+            return Verdict::Unknown;
+        }
         out
     }
 
@@ -276,6 +329,7 @@ impl<'a, 't> Resolver<'a, 't> {
             Lang::Python => STDLIB.contains(&root),
             Lang::Script => JS_STDLIB.contains(&root),
             Lang::CSharp => CS_STDLIB.contains(&root),
+            Lang::C => false,
         };
         if stdlib {
             return Verdict::No;
@@ -315,7 +369,7 @@ impl<'a, 't> Resolver<'a, 't> {
             if cx.lang == Lang::CSharp && cx.assert_statics {
                 return Verdict::Asserts;
             }
-            if cx.lang == Lang::CSharp && self.class_open {
+            if matches!(cx.lang, Lang::CSharp | Lang::C) && self.class_open {
                 return Verdict::Unknown;
             }
             return if cx.wildcards.iter().any(|(m, rel)| *rel || helperish(m)) {
@@ -332,7 +386,7 @@ impl<'a, 't> Resolver<'a, 't> {
                 return v;
             }
             let open = matches!(first, "super" | "base" | "crate")
-                || (matches!(cx.lang, Lang::Python | Lang::CSharp) && self.class_open);
+                || (matches!(cx.lang, Lang::Python | Lang::CSharp | Lang::C) && self.class_open);
             return if open { Verdict::Unknown } else { Verdict::No };
         }
         if cx.aliases.contains_key(first) {
@@ -344,7 +398,7 @@ impl<'a, 't> Resolver<'a, 't> {
         if cx.bodyless_mods.contains(first) {
             return Verdict::Unknown;
         }
-        if matches!(cx.lang, Lang::Script | Lang::CSharp) {
+        if matches!(cx.lang, Lang::Script | Lang::CSharp | Lang::C) {
             if let Some(v) = self.by_name(last, depth) {
                 return v;
             }

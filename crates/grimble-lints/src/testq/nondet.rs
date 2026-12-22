@@ -11,7 +11,7 @@ use tree_sitter::Node;
 
 use super::ctx::{Callee, Ctx};
 use super::lang::Lang;
-use super::{nondet_cs, nondet_script};
+use super::{nondet_c, nondet_cs, nondet_script};
 use crate::syntax::text;
 
 /// What kind of nondeterminism a call is.
@@ -157,6 +157,7 @@ pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>, marks: &str, root: Node<'t>
     match cx.lang {
         Lang::Script => return nondet_script::find_script(cx, func, root),
         Lang::CSharp => return nondet_cs::find(cx, func),
+        Lang::C => return nondet_c::find(cx, func),
         Lang::Rust | Lang::Python => {}
     }
     let Some(body) = func.child_by_field_name("body") else {
@@ -172,7 +173,7 @@ pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>, marks: &str, root: Node<'t>
                 || expanded.iter().any(|e| ends(e, &["time", "pause"]));
             (paused, paused, false)
         }
-        Lang::Script | Lang::CSharp => unreachable!("dispatched above"),
+        Lang::Script | Lang::CSharp | Lang::C => unreachable!("dispatched above"),
         Lang::Python => {
             let patched = calls.iter().zip(&expanded).any(|(c, e)| {
                 matches!(
@@ -199,7 +200,7 @@ pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>, marks: &str, root: Node<'t>
         let class = match cx.lang {
             Lang::Rust => rust_class(e),
             Lang::Python => py_class(e, args_empty(c.node)),
-            Lang::Script | Lang::CSharp => None,
+            Lang::Script | Lang::CSharp | Lang::C => None,
         };
         let Some(class) = class else { continue };
         let exempt = match class {

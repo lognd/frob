@@ -1,6 +1,7 @@
 //! One integration-test binary per crate (audit M17): fewer links, one process pool.
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod bump_mtimes;
+mod c_cpp;
 mod cargo_env;
 mod common;
 mod csharp;

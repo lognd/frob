@@ -53,6 +53,8 @@ pub(super) struct Ctx<'t> {
     /// Rust macro invocations (by byte offset of the macro name) the import system resolves, to
     /// the last segment of the path they denote (`use std::assert_eq as same;` places `same!`).
     pub macro_names: HashMap<usize, String>,
+    /// C and C++ test declarations found lexically (`TEST_F(..) {`, `void test_x(void)`).
+    pub c_cases: Vec<gob_symbols::CTestCase>,
 }
 
 /// Split `a::b::<T>::c` into its plain segments.
@@ -85,6 +87,7 @@ impl<'t> Ctx<'t> {
             local_types: HashSet::new(),
             assert_statics: false,
             macro_names: HashMap::new(),
+            c_cases: Vec::new(),
         };
         if lang == Lang::Rust {
             cx.resolve_macros();
@@ -124,6 +127,20 @@ impl<'t> Ctx<'t> {
                     self.defs.entry(name).or_default().push(n);
                 }
             }
+            // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+            (Lang::C, "function_definition") => {
+                if let Some(name) = c_declared_name(n, self.src) {
+                    self.defs.entry(name).or_default().push(n);
+                }
+            }
+            (Lang::C, "preproc_include") => {
+                if let Some(p) = n.child_by_field_name("path")
+                    && p.kind() == "string_literal"
+                {
+                    let path = text(p, self.src).trim_matches('"');
+                    self.wildcards.push((module_segs(path), false));
+                }
+            }
             (Lang::Rust, "use_declaration") => {
                 if let Some(arg) = n.child_by_field_name("argument") {
                     self.use_tree(arg, &[]);
@@ -142,6 +159,7 @@ impl<'t> Ctx<'t> {
                 Lang::Rust,
                 "struct_item" | "enum_item" | "trait_item" | "union_item" | "type_item",
             )
+            | (Lang::C, "class_specifier" | "struct_specifier" | "union_specifier")
             | (Lang::Python, "class_definition")
             | (Lang::Script, "class_declaration")
             | (
@@ -423,6 +441,20 @@ impl<'t> Ctx<'t> {
     pub fn callee(&self, call: Node<'t>) -> Option<Callee<'t>> {
         let mut f = call.child_by_field_name("function")?;
         let (segs, method) = match self.lang {
+            // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+            Lang::C => match f.kind() {
+                "identifier" => (vec![text(f, self.src).to_owned()], false),
+                "qualified_identifier" => (split_rust(text(f, self.src)), false),
+                "template_function" => {
+                    let name = f.child_by_field_name("name")?;
+                    (split_rust(text(name, self.src)), false)
+                }
+                "field_expression" => {
+                    let name = f.child_by_field_name("field")?;
+                    (vec![text(name, self.src).to_owned()], true)
+                }
+                _ => return None,
+            },
             Lang::Script | Lang::CSharp => {
                 let segs = self.chain(f);
                 let method = segs.first().is_some_and(|s| s == "?");
@@ -558,7 +590,7 @@ impl<'t> Ctx<'t> {
                 }
                 return;
             }
-            (Lang::Rust | Lang::Script, "call_expression")
+            (Lang::Rust | Lang::Script | Lang::C, "call_expression")
             | (Lang::Python, "call")
             | (Lang::CSharp, "invocation_expression") => {
                 if let Some(c) = self.callee(n) {
@@ -634,4 +666,29 @@ fn support_path(source: &str) -> bool {
         && module_segs(source)
             .iter()
             .any(|s| SUPPORT_DIRS.contains(&s.as_str()) || super::assert::helper_word(s))
+}
+
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+/// The name a C or C++ `function_definition` declares: the identifier at the bottom of its declarator
+/// chain, and the last segment of a qualified one (`A::b` is `b`).
+pub(super) fn c_declared_name(n: Node<'_>, src: &str) -> Option<String> {
+    let mut d = n.child_by_field_name("declarator")?;
+    loop {
+        match d.kind() {
+            "identifier" | "field_identifier" | "destructor_name" | "operator_name" => {
+                return Some(text(d, src).to_owned());
+            }
+            "qualified_identifier" => {
+                return text(d, src)
+                    .rsplit("::")
+                    .next()
+                    .map(|s| s.trim().to_owned());
+            }
+            _ => {
+                d = d
+                    .child_by_field_name("declarator")
+                    .or_else(|| d.child_by_field_name("name"))?;
+            }
+        }
+    }
 }

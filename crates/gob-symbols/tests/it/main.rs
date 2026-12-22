@@ -3,6 +3,7 @@
 mod api_surface;
 mod batch;
 mod c_java_calls;
+mod c_tests;
 mod call_edges;
 mod cicd;
 mod corpus;
