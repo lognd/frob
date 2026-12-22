@@ -20,6 +20,7 @@ use std::collections::BTreeSet;
 use gob_symbols::{ArgValue, CallArgs};
 use grimble_model::args::{UNKNOWN_ENGINE, is_table_name};
 
+use super::db_rust;
 use super::{UNBOUNDED_OPAQUE, Use, Uses, last_segment, owner_of_use, route, scan_files, unit_at};
 use crate::eval::Cx;
 use crate::sql::{Dialect, SqlFacts, SqlOp, classify, classify_any};
@@ -244,7 +245,10 @@ fn call_at<'c>(
 
 /// The SQL text of one folded argument; `Err` says why it is not a literal.
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
-fn literal_sql(arg: Option<&Option<ArgValue>>, splat: bool) -> Result<String, &'static str> {
+pub(super) fn literal_sql(
+    arg: Option<&Option<ArgValue>>,
+    splat: bool,
+) -> Result<String, &'static str> {
     match arg {
         Some(Some(ArgValue::Str(s))) => Ok(s.clone()),
         Some(Some(ArgValue::Prefix(_))) => Err("the SQL is built at run time"),
@@ -258,7 +262,11 @@ fn literal_sql(arg: Option<&Option<ArgValue>>, splat: bool) -> Result<String, &'
 /// unresolved.
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
-fn refined(sql: Result<String, &'static str>, engine: Option<Dialect>, base: Use) -> Vec<Use> {
+pub(super) fn refined(
+    sql: Result<String, &'static str>,
+    engine: Option<Dialect>,
+    base: Use,
+) -> Vec<Use> {
     let facts = match sql {
         Ok(text) => engine.map_or_else(|| classify_any(&text), |d| classify(d, &text)),
         Err(why) => SqlFacts {
@@ -327,6 +335,12 @@ pub(super) fn scan_drivers(cx: &Cx<'_>, uses: &mut Uses) {
         };
         let lang = code.language.as_str();
         let Some(src) = code.source() else { continue };
+        if lang == "rust" {
+            if db_rust::mentions_driver(&src) {
+                added += db_rust::scan_file(cx, path, &src, uses);
+            }
+            continue;
+        }
         if !mentions_driver(lang, &src) {
             continue;
         }

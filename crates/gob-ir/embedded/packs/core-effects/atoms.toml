@@ -654,8 +654,9 @@ kind = "callee"
 # The db sub-atoms are found in Python through the DB-API receiver families above (ticket
 # 01MA0FFQ79GJC9FJAJ70WDE5MW), and in Go (database/sql, pgx), TypeScript and JavaScript (pg,
 # better-sqlite3, sqlite3, knex raw) and Java (JDBC Statement and Connection.prepareStatement) through
-# the import-resolved driver calls grimble-bind reads (ticket 01MA1314Z8KXX4PBHG5NJSE7JV). Every other
-# language has no row, so a db grant there is a no-detector Unresolved.
+# the import-resolved driver calls grimble-bind reads (ticket 01MA1314Z8KXX4PBHG5NJSE7JV), and in Rust (sqlx::query,
+# diesel::sql_query and the rusqlite, postgres, tokio_postgres, mysql and diesel connection methods; core-effects 1.15.0,
+# ticket 01MAF11QNSVPH1BWNP8C0QB33H). Every other language has no row, so a db grant there is a no-detector Unresolved.
 [[detector]]
 atoms = ["db.query", "db.exec", "db.ddl", "db.admin"]
 lang = "python"
@@ -663,7 +664,7 @@ kind = "callee"
 
 [[detector]]
 atoms = ["db.query", "db.exec", "db.ddl", "db.admin"]
-langs = ["go", "typescript", "java"]
+langs = ["go", "typescript", "java", "rust"]
 kind = "callee"
 
 [[detector]]

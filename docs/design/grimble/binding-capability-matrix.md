@@ -268,6 +268,13 @@ The cell of `(n, a)` is computed, in this order:
    `using namespace std;`. Atoms with no libc vocabulary (`unsafe`, `db.*`) stay `unknown` in C
    and C++. Shell still has no
    grammar and is not covered.
+   Rust has `db.query`, `db.exec`, `db.ddl` and `db.admin` detector rows (core-effects 1.15.0,
+   ticket 01MAF11QNSVPH1BWNP8C0QB33H): calls of `sqlx::query` (and `query_as`, `query_scalar`,
+   `raw_sql`, the `_with` forms) and `diesel::sql_query`, and the SQL methods of receivers typed as
+   `rusqlite::Connection`, `postgres::Client`, `tokio_postgres::Client`, `mysql::Conn` and the diesel
+   connections, are refined by their literal SQL like the Go, TypeScript and Java drivers; a built
+   string is `unbounded-effect/opaque-value`. A receiver of unprovable type, diesel's query DSL and
+   the `sqlx::query!` macros are not read.
 
 Effect of May ownership. A use found at an identity in `Y(n)` is in `Use_hi`
 of n and not in `Use_lo`: it can prevent `declared-unused` (a use might

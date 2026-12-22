@@ -17,6 +17,7 @@ mod caps_callback_bound;
 mod caps_cross_node;
 mod caps_db;
 mod caps_db_drivers;
+mod caps_db_rust;
 mod caps_fail_closed;
 mod caps_gaps;
 mod caps_grant_window;

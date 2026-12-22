@@ -162,6 +162,7 @@ mod argdet;
 mod candidates;
 mod csopen;
 mod db;
+mod db_rust;
 mod python_modules;
 mod rstype;
 mod rust_modules;
