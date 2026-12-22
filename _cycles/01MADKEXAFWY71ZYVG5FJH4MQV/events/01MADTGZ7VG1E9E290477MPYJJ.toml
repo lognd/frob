@@ -1,0 +1,9 @@
+kind = "cycle"
+op = "over-commit"
+ticket = "01M43AVMZGQ4JYB8QYWAYA6294"
+committed = 21
+text = "first cycle after near-empty closed cycles; rolling capacity is 0, so the committed backlog is an accepted over-commit"
+capacity = 0
+at = "2026-12-22T02:50:38Z"
+actor = "lognd"
+rev = 1
