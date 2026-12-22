@@ -1050,6 +1050,8 @@ ledger has stayed empty long enough to replace it (section 7 there).
 | W2 | A ported form carries its own `example fire` and `example clean` blocks, and they pass under the example runner. |
 | W3 | Each ported rule has a parity test (`crates/frob-check/tests/it/parity_ci.rs`) that runs the native rule and the GRL form over the same fixture files and compares `(rule, path, line)` through `frob_check::parity`; a difference needs a ticketed ledger entry. |
 | W4 | Wave 1 ports `CI001` (`pinned-ref`) and `CI003` (`ci-permissions-write-all`); the YAML-key `key(path = ...)` addressing and `any { ... }` over a `directly inside` child carry the logic. |
+| W5 | A `lang -` rule is compared with `frob_check::parity::grl_side_observed`, which runs the plan over `SideData` (`diff.changed`, `lease.globs`, `lease.ticket`, `config.<table>`) with no source, and observes each fired finding at `(key of its report row, line 0)`; the native side is observed the same way (a finding with no span has line 0 and the path it names). |
+| W6 | Wave 2 ports `SCOPE001` (`packs/std/ported/SCOPE001.grl`, parity test `parity_scope.rs`). The GRL form does not replicate the native own-changelog-fragment exemption or the skip of globs covering other tickets' fragments; a parity fixture holds no `changelog.d` path. `INV002` and the aggregate rules are deferred (`docs/design/shared/grl-v2/07-roadmap.md`, S12 status). |
 
 ## 12. The ten rules, rewritten
 

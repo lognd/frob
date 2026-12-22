@@ -16,6 +16,9 @@
 
 use std::collections::BTreeSet;
 
+use gob_plan::exec::Input;
+use gob_plan::exec::outcome::{Kind, outcomes};
+use gob_plan::exec::relations::{Relations, SideData};
 use gob_plan::plan::Plan;
 use gob_rules::Finding;
 use gob_text::{FileInterner, LineIndex};
@@ -135,6 +138,63 @@ pub fn grl_observed(
         found.extend(judge(&refs, path, text, &mut interner));
     }
     Ok(observe(&found, &interner, files))
+}
+
+/// Run GRL rule file `rule_text` (named `rule_path`) over side tables only (`diff`, `lease`, `config`), as
+/// the example runner does for a `lang -` rule, keeping the fired findings of `rule`.
+///
+/// A finding whose report subject is a row of side table `table` is observed at `(keys[row index], line 0)`,
+/// so `keys` are that table's identifying column values in the order the rows were supplied. A finding
+/// not on such a row, or past `keys`, is observed at the empty path.
+///
+/// # Errors
+/// The rule file does not compile, has no rule `rule`, or the executor refuses the plan.
+// frob:ticket 01MADZH4C96BHVCPH4Z5YFX2MW
+pub fn grl_side_observed(
+    rule: &str,
+    rule_path: &str,
+    rule_text: &str,
+    side: SideData,
+    (table, keys): (&str, &[&str]),
+) -> Result<Vec<Observed>, String> {
+    let cfg = GrlTable {
+        enabled: true,
+        paths: Vec::new(),
+        disable: Vec::new(),
+        only: Vec::new(),
+    };
+    let plan = compile(rule_path, rule_text, &cfg)?
+        .into_iter()
+        .find(|p| p.rule() == rule)
+        .ok_or_else(|| format!("{rule_path} has no rule {rule}"))?;
+    let model = gob_symbols::model_of_source("markdown", "").map_err(|e| e.to_string())?;
+    let input = Input {
+        model: &model,
+        source: None,
+    };
+    let rels = Relations::new().with_side(side);
+    let out = outcomes(&plan, &input, &rels).map_err(|e| e.to_string())?;
+    let parts = plan.parts();
+    let found: Vec<(&str, u32)> = out
+        .findings
+        .iter()
+        .filter(|f| f.kind == Kind::Fire)
+        .map(|f| {
+            let row = parts
+                .reports
+                .get(f.report)
+                .and_then(|r| out.rows.get(f.row)?.side_row(r.subject))
+                .filter(|r| {
+                    parts
+                        .strings
+                        .get(r.table as usize)
+                        .is_some_and(|t| t == table)
+                });
+            let key = row.and_then(|r| keys.get(r.index as usize));
+            (key.copied().unwrap_or(""), 0)
+        })
+        .collect();
+    Ok(observe_lines(rule, &found))
 }
 
 /// Diff two sorted observation lists.

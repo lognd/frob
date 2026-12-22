@@ -76,6 +76,20 @@ S11 work: the other 15 CI rules and DK001-DK004 (Dockerfile kinds are a new prim
 form at the key or file, so each needs a ledger entry or a matching anchor), the snippet and text families (ERR, LOG,
 PATH001) which need source-AST relations in the std pack, UNITY003, and the registry `grl` field.
 
+S12 status: the config-table family landed in part: `SCOPE001` (`path-outside-lease`) has a GRL form in
+`packs/std/ported/SCOPE001.grl` with a parity test against native `frob_lease::scope001` over the same diff, lease and
+`config.lease.shared_files` inputs (`crates/frob-check/tests/it/parity_scope.rs`, spec section 11.3 rows W5 and W6). The
+slice adds `frob_check::parity::grl_side_observed`, the side-table counterpart of `grl_observed` (a `lang -` rule over
+`SideData`, each finding observed at the key of its row). Deferred to later S12 work: `INV001`/`INV002` (the native
+`INV002` matches a bare crate name anywhere in the path, folds `-` to `_` and compares `::` segments over the Rust
+symbol graph, none of which the spec form does, and the harness has no import-edge fixture), `SYS001` and the MDL
+parse-level rules (they need the S3 `model.*` fixtures in the harness), the native `SCOPE001` own-changelog-fragment
+exemption and its skip of globs that cover other tickets' fragments (the GRL form has neither, so a parity fixture
+must not contain a `changelog.d` path), and the whole aggregate family: the only native rules that count or size are
+`LARGE001` and `DUP001`-`DUP006` (Pn, measured in lines and tokens, which the catalog has no field for) and no native
+`NEAT` rule exists to compare `count(...)` against, so an aggregate port waits for a line or token measure (S4 follow-up)
+or for `NEAT031` to gain a native twin.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

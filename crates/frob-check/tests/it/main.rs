@@ -16,6 +16,7 @@ mod opens_once;
 mod parity;
 mod parity_ci;
 mod parity_fuzz;
+mod parity_scope;
 mod perf;
 mod proc001;
 mod proc002;
