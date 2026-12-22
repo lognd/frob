@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 467f46dc871489feecf8b16d93b37e3402ee3d4f but not closed: E-DONE-CRITERIA-UNBOUND: closing ~RCMNEEQ needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. The CI-failing COH001/COV001/TEST001 items and the generated GRL print round-trip are fixed by code (remedy: frob ticket evidence add ~RCMNEEQ --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~RCMNEEQ --outcome done --no-evidence --reason <why>)"
+at = "2026-12-22T20:16:39Z"
+actor = "lognd"
+rev = 1
