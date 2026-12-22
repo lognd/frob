@@ -266,6 +266,7 @@ fn spans_cover_every_clause_header_example_and_explain() {
                     "severity",
                     "scope",
                     "must_measure",
+                    "allow_width",
                     "needs",
                     "reads",
                     "rollup",

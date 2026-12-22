@@ -53,6 +53,18 @@ pub struct Cost {
 }
 
 // frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
+/// Every name `rule` binds with `find`, `for`, `some`, `no` or `count`.
+pub(super) fn declared_names(rule: &Rule) -> std::collections::BTreeSet<String> {
+    collect::collect(rule).declared
+}
+
+// frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
+/// The variables a binding's relations and filter mention (its own name included).
+pub(super) fn mentions(b: &crate::grl::ast::Binding) -> std::collections::BTreeSet<String> {
+    collect::mentions(b)
+}
+
+// frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
 /// Classify `rule`.
 pub fn cost_of(rule: &Rule) -> Cost {
     let c = collect::collect(rule);

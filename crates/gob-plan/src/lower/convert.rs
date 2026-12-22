@@ -514,6 +514,7 @@ fn header(out: &mut Lowered, h: &Header) -> Result<(), LowerError> {
         HeaderKind::Knob(_)
         | HeaderKind::Severity(_)
         | HeaderKind::MustMeasure
+        | HeaderKind::AllowWidth(_)
         | HeaderKind::Rollup(_) => {}
     }
     Ok(())

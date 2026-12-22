@@ -37,6 +37,14 @@ pub(super) fn collect(rule: &Rule) -> Collected {
     c
 }
 
+// frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
+/// Every variable a binding's relations and filter mention, its own name included.
+pub(super) fn mentions(b: &Binding) -> BTreeSet<String> {
+    let mut c = Collected::default();
+    c.binding(b);
+    c.atoms.into_iter().flat_map(|a| a.vars).collect()
+}
+
 impl Collected {
     // frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
     /// Record one atom over `vars`.

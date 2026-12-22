@@ -26,6 +26,11 @@
 //! | GRL017 | `certainly` or `possibly` in a negative position |
 //! | GRL018 | a word no language of the rule's `lang` answers |
 //! | GRL019 | a syntax error: the text is not a rule (the span is the offending token) |
+//! | GRL021 | a `some` or `no` in a `for` rule related to nothing in scope |
+//! | GRL022 | the sides of an `or` introduce different variables |
+//! | GRL023 | a variable used before it is introduced |
+//! | GRL024 | helpers that read each other through a negation, with the path |
+//! | GRL025 | a rule wider than the pack cap, without `allow_width` |
 //!
 //! GRL017 and GRL018 are not in the spec table yet: the formal review (2026-10-08, sections 2.3
 //! and 3) shows `certainly`/`possibly` are not monotone, so they are only sound in positive
@@ -33,13 +38,16 @@
 //! naming a word none of its languages answers is a compile error, not a runtime value.
 
 mod cost;
+mod cycles;
 mod fixes;
 mod names;
 mod render;
+mod scope;
 mod snippets;
 mod strata;
 mod structure;
 mod vocab;
+mod width;
 
 pub(crate) use vocab::suggest;
 
@@ -100,6 +108,16 @@ pub enum Code {
     Grl018,
     /// The text is not a rule: a syntax error.
     Grl019,
+    /// Quantifier related to nothing in scope.
+    Grl021,
+    /// `or` sides introduce different variables.
+    Grl022,
+    /// Variable used before it is introduced.
+    Grl023,
+    /// Negative cycle among helpers.
+    Grl024,
+    /// Rule wider than the pack cap.
+    Grl025,
 }
 
 impl Code {
@@ -124,11 +142,16 @@ impl Code {
             Self::Grl017 => "GRL017",
             Self::Grl018 => "GRL018",
             Self::Grl019 => "GRL019",
+            Self::Grl021 => "GRL021",
+            Self::Grl022 => "GRL022",
+            Self::Grl023 => "GRL023",
+            Self::Grl024 => "GRL024",
+            Self::Grl025 => "GRL025",
         }
     }
 
     /// Every code, in order.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 23] = [
         Self::Grl001,
         Self::Grl002,
         Self::Grl003,
@@ -147,6 +170,11 @@ impl Code {
         Self::Grl017,
         Self::Grl018,
         Self::Grl019,
+        Self::Grl021,
+        Self::Grl022,
+        Self::Grl023,
+        Self::Grl024,
+        Self::Grl025,
     ];
 
     /// `(what the code means, what to do)`.
@@ -223,6 +251,26 @@ impl Code {
             Self::Grl019 => (
                 "a syntax error: the text is not a rule, so nothing in the file was checked or run",
                 "Fix the construct the span points at; a misspelled header or clause word names the closest word as `= help: did you mean`, and the grammar is in the spec.",
+            ),
+            Self::Grl021 => (
+                "a `some` or `no` in a `for` rule that is related to nothing in scope, so it ranges over everything",
+                "Relate the variable to the subject, for example `inside` it or compare one of its fields with one of the subject's.",
+            ),
+            Self::Grl022 => (
+                "the sides of an `or` introduce different variables",
+                "Introduce the same variables on every side, or move the differing one out of the `or`.",
+            ),
+            Self::Grl023 => (
+                "a variable used before it is introduced",
+                "Introduce the variable with `for` or `some` first, and use it only after that.",
+            ),
+            Self::Grl024 => (
+                "helpers that read each other through `not`, `no` or `count`, so there is no order to compute them in",
+                "Break the cycle, or merge the helpers into one; the diagnostic prints the path.",
+            ),
+            Self::Grl025 => (
+                "a rule that joins more things at once than the pack width cap allows",
+                "Name the middle of the join with a `def`, split the rule, or raise the cap for this rule with `allow_width N`.",
             ),
         }
     }
@@ -386,6 +434,9 @@ pub fn check_file_as(
             d.extend(structure::check_rule(r));
             d.extend(snippets::check_rule(r));
             d.extend(fixes::check_rule(r, tier));
+            d.extend(scope::check_rule(r));
+            d.extend(cycles::check_rule(r));
+            d.extend(width::check_rule(r));
             d
         })
         .collect();

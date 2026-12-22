@@ -138,6 +138,8 @@ pub enum HeaderKind {
     Rollup(Rollup),
     /// `knob depth: int = 12 "doc"`
     Knob(Knob),
+    /// `allow_width 6`: the width the pack cap is raised to for this rule
+    AllowWidth(u64),
 }
 
 /// The languages a rule applies to.

@@ -148,6 +148,7 @@ const HEADER_WORDS: &[&str] = &[
     "severity",
     "scope",
     "must_measure",
+    "allow_width",
     "needs",
     "reads",
     "since",
@@ -445,6 +446,7 @@ impl Parser<'_> {
                 ],
             )?),
             "must_measure" => HeaderKind::MustMeasure,
+            "allow_width" => HeaderKind::AllowWidth(self.width_value()?),
             "since" => HeaderKind::Since(
                 self.plain_str("a release string such as \"0.5.0\" after `since`")?,
             ),
@@ -479,6 +481,16 @@ impl Parser<'_> {
             node,
             span: cover(start, self.prev_span()),
         })
+    }
+
+    // frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
+    /// The number after `allow_width`.
+    fn width_value(&mut self) -> PResult<u64> {
+        let Some(&TokenKind::Int(n)) = self.peek().map(|t| &t.kind) else {
+            return self.expected("a width such as `allow_width 6`");
+        };
+        self.bump();
+        Ok(n)
     }
 
     /// One `needs` entry: a capability name, or `vocab(NAME)` kept as the single word `vocab(NAME)`.

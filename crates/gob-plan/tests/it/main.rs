@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JFD9MVN1H1B6YHPX7GN
 mod catalog;
 mod check_names;
+mod check_v2;
 mod codegen;
 mod cost_class;
 mod count_ratio;

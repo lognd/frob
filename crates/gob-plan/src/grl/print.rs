@@ -113,6 +113,7 @@ fn header(h: &Header) -> String {
             }
         ),
         HeaderKind::MustMeasure => "must_measure".to_owned(),
+        HeaderKind::AllowWidth(n) => format!("allow_width {n}"),
         HeaderKind::Needs(names) => format!("needs {}", words(names)),
         HeaderKind::Reads(names) => format!("reads {}", words(names)),
         HeaderKind::Since(s) => format!("since {}", plain(&s.value)),
