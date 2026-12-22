@@ -4924,17 +4924,14 @@ reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] onl
 [[symbol]]
 identity = "crates/gob-dev/src/main.rs::profile_commands"
 symref = "crates/gob-dev/src/main.rs::profile_commands"
-sig = "03d75c34aeb33df62d242633989b647a7dd627e4d5f94e4cfddfba3e1077f415"
-body = "5a1d6f5baec0540a7d6a987aa9f03cf9f6d93e4f4ec396056b6d66ec9d9ff039"
+sig = "e3e17d7028fa161ae2e49d08209bdda8f9439cd11236258b1b78adf9878c0c15"
+body = "e162eb62c11d70a6d8bab05911391072ea57763c6cac1381a8d8b1de1bbdc972"
 doc = "1e46212c1a6cffea47bf32b18b5fa61b372abe689d9cc91738927f334a6778b6"
-attr = "63e9253ab66bb17e99fa8988909e9bd2bcda613e7a4f97ed5222f69a2b48e35e"
-contract = "746f2e6521ee755b358eb97f0848e687c03b646791f6cc4d8850e54347f81fe2"
+attr = "84a5d97f61651dfbc82d8f0d10c5f0ea65e5ce00b9a145dbbc6ec5a78a5c3ee0"
+contract = "2141f8e965bb0a02dbd5e78e5b4167129dcee19c0c88c16e25e1accc924f93a7"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-19T05:09:44.9942285Z"
-reason = "independent review of profile_commands: since the COH002 accept was acked the body only renamed profile::run to run_profile and passed the say_line function instead of a closure; the GITHUB_STEP_SUMMARY sink choice the accept excuses is unchanged"
-reviewer = "agent:independent-reviewer"
-reviewed = "74f04efde9ecb3b10d84c8b0bb45611a46ba289ece5a5bb4c6d06ce312cebd85"
-verdict = "24123797da43c877abefd5957ea00ce1a1d37c8019592df6f1be64452dc7a2d5"
+acked_at = "2026-12-22T16:20:09.2527888Z"
+reason = "ci_run/ci_task refactor and GITHUB_STEP_SUMMARY output; reviewed the diff"
 
 [[symbol]]
 identity = "crates/gob-dev/src/out.rs::emit"
