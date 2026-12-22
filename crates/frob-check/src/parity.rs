@@ -87,6 +87,22 @@ pub fn observe(
     out.into_iter().collect()
 }
 
+/// Observations of `rule` at `(path, line)` pairs, sorted and de-duplicated: the reference
+/// interpreter's findings in the shape the harness diffs.
+// frob:ticket 01MADZH2P3MK15B9MZYZT3NBSF
+#[must_use]
+pub fn observe_lines(rule: &str, found: &[(&str, u32)]) -> Vec<Observed> {
+    let set: BTreeSet<Observed> = found
+        .iter()
+        .map(|(path, line)| Observed {
+            rule: rule.to_owned(),
+            path: (*path).to_owned(),
+            line: *line,
+        })
+        .collect();
+    set.into_iter().collect()
+}
+
 /// Run GRL rule file `rule_text` (named `rule_path`) over each of `files`, as `frob check` runs a
 /// repository rule, keeping only findings of `rule`.
 ///

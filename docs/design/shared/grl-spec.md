@@ -1011,6 +1011,21 @@ A playground may come later; if it does it runs the same engine
 compiled to WASM, never a second implementation (survey L8: ast-grep's
 playground and CLI disagree).
 
+### 11.1 Reference interpreter and mutation fuzz
+
+`gob_plan::reference` is a test oracle, not a second product engine: it reads the parsed rule and a table of
+comment facts with naive nested loops and shares no code with the plan executor. It is the third voice of the
+parity harness (`docs/design/shared/grl-v2/06-parity.md`), so an engine bug that a native rule happens to share
+cannot pass as agreement.
+
+| Row | Rule |
+|---|---|
+| R1 | Subset: `comment` and `directive "name"` shapes; `find`, `for`, `where`, `some`, `no`; `and`, `or`, `not`, `any`; `~` against a regex literal or knob; `==`, `!=`, `<`, `<=`, `>`, `>=` on `text`, `line`, `name`; `before`, `after`, `adjoins`. |
+| R2 | Closed world: these facts never produce Unknown, so the reference answers Yes or No. |
+| R3 | Anything outside the subset is refused with a named error (`does not implement ...`), never guessed; a refused rule cannot count as parity. |
+| R4 | Mutation fuzz (`frob_check::parity_fuzz`) deletes, duplicates or swaps a token or a line of a fixture, seeded by `FROB_PARITY_SEED` (fixed default in CI, rotating in the nightly lane); a mutant that does not fold is skipped. |
+| R5 | On every mutant the reference must equal the production engine exactly, and the native rule must equal them modulo `parity-divergences.toml` on mutants that only reorder, repeat or drop whole lines (token-level mutants are checked reference against engine only). |
+
 ## 12. The ten rules, rewritten
 
 These are the acceptance examples: existing rules from the design set

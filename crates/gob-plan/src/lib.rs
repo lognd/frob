@@ -13,6 +13,8 @@ pub mod grl;
 pub mod limits;
 pub mod lower;
 pub mod plan;
+// frob:ticket 01MADZH2P3MK15B9MZYZT3NBSF
+pub mod reference;
 pub mod verbs;
 // frob:ticket 01M71T80ZZPW5Z00CKF3ANQ2X3
 pub mod workspace;

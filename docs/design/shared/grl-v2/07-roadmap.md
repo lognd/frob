@@ -46,6 +46,17 @@ inline `Known` and still fails on a stale one. Deferred to later S8 work: the sh
 (`grl = none` for native-only rules), the PARITY001 gate, and calling `validate` against the real ticket ledger
 from a command or CI lane.
 
+S9 status: the reference interpreter landed as `gob_plan::reference` (naive nested loops over parsed rule and a
+comment-fact table, shares no executor code; refuses any construct outside its subset with a named error) and the
+mutation fuzz as `frob_check::parity_fuzz` (seeded token and line mutations; `FROB_PARITY_SEED`, `FROB_PARITY_ROUNDS`).
+`crates/frob-check/tests/it/parity_fuzz.rs` checks reference = engine exactly and native = reference modulo the ledger
+on mutants of three TODO001 fixtures (native only on line-level mutants), and that a flipped negation is caught. The fuzz found three native-versus-GRL differences of TODO001 that have no ledger entry yet and are skipped in the native comparison: a multi-line block comment is reported at its last line by the native rule and its first by GRL, a `frob:todo` directive on the line below a marker owns it in GRL (`adjoins` is symmetric) but not natively, and the native rule validates the directive's ULID where GRL accepts any `directive "todo"`; each needs a ticketed ledger entry or a fix. The nightly lane is a step of
+`.github/workflows/fuzz-nightly.yml` that runs those tests with `FROB_PARITY_SEED` set to the run id. Deferred to
+later S9 work: kinds beyond `comment`/`directive` (calls, units, snippets, side relations, aggregates, `reaches`,
+K3 Unknown), mutation of mdtest corpora (T3 proper, needs S7's corpus fixtures), failing-seed minimization and
+storing a minimized case as a regression fixture, the rotating-seed lane inside `frob rules parity --corpus fuzz`
+(the command itself is S7 work), and a reference for rules other than TODO001 (only it ships as std GRL).
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

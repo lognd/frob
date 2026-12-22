@@ -8,11 +8,11 @@ use frob_check::parity::{Divergence, Observed, diff, grl_observed, observe};
 use frob_check::parity_ledger::Ledger;
 use frob_obligations::{InvariantsConfig, collect, evaluate_file};
 
-const GRL_TODO001: &str = include_str!("../../../../packs/std/rules/TODO001.grl");
+pub(crate) const GRL_TODO001: &str = include_str!("../../../../packs/std/rules/TODO001.grl");
 
 /// The native `TODO001` findings over `files`, written to a scratch repository first.
 // frob:ticket 01MADZH1J3NCN4NEJT4YQPMRNQ
-fn native_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
+pub(crate) fn native_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
     let dir = tempfile::tempdir().expect("tempdir");
     for (path, text) in files {
         let full = dir.path().join(path);
@@ -36,13 +36,13 @@ fn native_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
 
 /// The GRL `TODO001` findings over `files`.
 // frob:ticket 01MADZH1J3NCN4NEJT4YQPMRNQ
-fn grl_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
+pub(crate) fn grl_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
     grl_observed("TODO001", "TODO001.grl", GRL_TODO001, files).expect("GRL TODO001 runs")
 }
 
 /// The shipped ledger's entries that apply to `rule` over `files`.
 // frob:ticket 01MADZH23Z9J7S0QC18494G0KM
-fn ledger_for(rule: &str, files: &[(&str, &str)]) -> Vec<Divergence> {
+pub(crate) fn ledger_for(rule: &str, files: &[(&str, &str)]) -> Vec<Divergence> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let paths: Vec<&str> = files.iter().map(|(p, _)| *p).collect();
     Ledger::load(&root)
