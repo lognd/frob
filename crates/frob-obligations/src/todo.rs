@@ -49,6 +49,7 @@ fn inline_owner(rest: &str) -> bool {
 }
 
 /// TODO001 over one file: bare markers without a `frob:todo` on the same or previous line.
+// frob:ticket 01MAEF11J7GGJYC9BPJJ60807A
 // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub(crate) fn todo001(
     file: FileId,
@@ -73,19 +74,33 @@ pub(crate) fn todo001(
         })
         .collect();
     let mut out = Vec::new();
+    let mut last_anchor = None;
     for cl in comment_lines(language, text) {
         let Some((at, word)) = bare_marker(cl.text) else {
             continue;
         };
-        let start = cl.offset + at;
-        let line = index.try_line_at(start).unwrap_or(0);
+        // A comment is one unit, as in the GRL rule: one finding per comment, anchored on the
+        // comment's first line, and owned by a directive on that line or the line above.
+        if last_anchor == Some(cl.anchor) {
+            continue;
+        }
+        let line = index.try_line_at(cl.anchor).unwrap_or(0);
         if owner_lines.iter().any(|&l| l == line || l + 1 == line) {
             continue;
         }
+        last_anchor = Some(cl.anchor);
+        // On the comment's own line the finding spans the marker word; deeper in a block comment it
+        // runs from the comment start so it still anchors on the first line.
+        let from = if cl.offset == cl.anchor {
+            cl.offset + at
+        } else {
+            cl.anchor
+        };
+        let end = cl.offset + at + word.len();
         tracing::debug!(path, line, word, "bare work marker");
         out.push(finding(
             &Todo001,
-            Some(Span::new(file, range(start, word.len()))),
+            Some(Span::new(file, range(from, end - from))),
             format!(
                 "bare `{word}` in a comment; own it with a `frob:todo <ulid>` directive on this or the previous line"
             ),

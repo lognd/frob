@@ -10,20 +10,25 @@ use gob_languages::{Language, parse_comment_spans};
 pub(crate) struct CommentLine<'t> {
     /// Byte offset of `text` in the file.
     pub(crate) offset: usize,
+    /// Byte offset where the whole comment this line belongs to starts (equal to `offset` for the
+    /// first line of a comment).
+    pub(crate) anchor: usize,
     /// The line, markers included (`// x`, `<!-- x`), without its newline.
     pub(crate) text: &'t str,
 }
 
 // frob:ticket 01M418CXCED7DEBX4WV2PM2R2K
+// frob:ticket 01MAEF11J7GGJYC9BPJJ60807A
 // frob:ticket 01M43PEZ2CNVTHKJGPR02G4F97
 /// All comment lines of `text`.
 pub(crate) fn comment_lines(language: Language, text: &str) -> Vec<CommentLine<'_>> {
     let mut out = Vec::new();
     for span in parse_comment_spans(language, text) {
         let mut pos = span.start;
-        for line in text[span].split_inclusive('\n') {
+        for line in text[span.clone()].split_inclusive('\n') {
             out.push(CommentLine {
                 offset: pos,
+                anchor: span.start,
                 text: line.trim_end_matches(['\n', '\r']),
             });
             pos += line.len();

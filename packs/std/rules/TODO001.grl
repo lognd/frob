@@ -4,8 +4,8 @@ rule TODO001 "bare-work-marker" {
   knob markers: regex = /\b(TODO|FIXME|XXX|HACK)\b/ "words that need an owner"
 
   find c: comment where c.text ~ knob.markers
-  where not c.text ~ /\b[A-Z]+\([0-9A-Z]{26}\)/
-  no d: directive "todo" where d adjoins c
+  where not c.text ~ /\b[A-Z]+\([0-7][0-9A-HJKMNP-TV-Z]{25}\)/
+  no d: directive "todo" where d adjoins c and d.line <= c.line and d.text ~ /frob:todo\s+\S/
   report c "bare work marker: file a ticket, then add `frob:todo <ulid>`"
 
   example fire rust """

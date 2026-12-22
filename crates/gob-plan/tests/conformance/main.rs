@@ -42,7 +42,9 @@ fn rule_source(id: &str) -> String {
     let p = corpus::root()
         .join("packs/std/rules")
         .join(format!("{id}.grl"));
-    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p:?}: {e}"))
+    std::fs::read_to_string(&p)
+        .unwrap_or_else(|e| panic!("{p:?}: {e}"))
+        .replace("\r\n", "\n")
 }
 
 fn plan_file(id: &str) -> Plan {
@@ -154,7 +156,10 @@ fn a_divergent_generated_rule_fails_naming_the_rule_and_the_first_differing_find
     let c = &compiled()[0];
     let (rule, _) = lowered(c.id);
     // The "generated" side is a different rule body under the same id: it drops the `no`.
-    let edited = rule_source(c.id).replace("  no d: directive \"todo\" where d adjoins c\n", "");
+    let edited = rule_source(c.id).replace(
+        "  no d: directive \"todo\" where d adjoins c and d.line <= c.line and d.text ~ /frob:todo\\s+\\S/\n",
+        "",
+    );
     assert_ne!(edited, rule_source(c.id));
     let parsed = gob_plan::grl::parse(gob_text::FileInterner::new().intern("r.grl"), &edited);
     assert!(parsed.is_ok(), "{:?}", parsed.errors);
