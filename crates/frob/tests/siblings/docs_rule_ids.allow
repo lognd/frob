@@ -52,7 +52,7 @@ GRL025|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-sur
 GRL026|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL027|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL028|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
-GRL029|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL029|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL030|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL031|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL032|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6

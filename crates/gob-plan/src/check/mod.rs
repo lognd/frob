@@ -33,6 +33,7 @@
 //! | GRL025 | a rule wider than the pack cap, without `allow_width` |
 //! | GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member or name |
 //! | GRL034 | a `reaches` path that repeats a repetition (`calls+*`) or lists a branch twice (`a | a`) |
+//! | GRL029 | a machine fix that is not linear, or two machine fixes that edit the same place |
 //!
 //! GRL017 and GRL018 are not in the spec table yet: the formal review (2026-10-08, sections 2.3
 //! and 3) shows `certainly`/`possibly` are not monotone, so they are only sound in positive
@@ -41,6 +42,7 @@
 
 mod cost;
 mod cycles;
+mod fix_linear;
 mod fixes;
 mod lattice;
 mod names;
@@ -129,6 +131,8 @@ pub enum Code {
     Grl026,
     /// Path expression that repeats a repetition or a branch.
     Grl034,
+    /// Machine fix that is not linear or overlaps another.
+    Grl029,
 }
 
 impl Code {
@@ -160,6 +164,7 @@ impl Code {
             Self::Grl025 => "GRL025",
             Self::Grl026 => "GRL026",
             Self::Grl034 => "GRL034",
+            Self::Grl029 => "GRL029",
         }
     }
 
@@ -190,6 +195,7 @@ impl Code {
         Self::Grl025,
         Self::Grl026,
         Self::Grl034,
+        Self::Grl029,
     ];
 
     /// `(what the code means, what to do)`.
@@ -268,6 +274,13 @@ impl Code {
                 "a syntax error: the text is not a rule, so nothing in the file was checked or run",
                 "Fix the construct the span points at; a misspelled header or clause word names the closest word as `= help: did you mean`, and the grammar is in the spec.",
             ),
+            _ => self.explanation_v2(),
+        }
+    }
+
+    /// [`Self::explanation`] for GRL021 and later.
+    const fn explanation_v2(self) -> (&'static str, &'static str) {
+        match self {
             Self::Grl021 => (
                 "a `some` or `no` in a `for` rule that is related to nothing in scope, so it ranges over everything",
                 "Relate the variable to the subject, for example `inside` it or compare one of its fields with one of the subject's.",
@@ -292,10 +305,15 @@ impl Code {
                 "a `reaches` path that repeats a repetition, such as `calls+*`, or lists the same branch twice, such as `calls | calls`",
                 "Write one `*`, `+` or `?` per step and each branch of an alternative once: `reaches f via calls* within 6`.",
             ),
+            Self::Grl029 => (
+                "a `[machine]` fix that uses one captured part twice, or two `[machine]` fixes that edit the same place of the same variable",
+                "Use each captured part once and give each place one fix; mark a fix `[maybe-incorrect]` when it must stay, since only `[machine]` fixes are applied.",
+            ),
             Self::Grl025 => (
                 "a rule that joins more things at once than the pack width cap allows",
                 "Name the middle of the join with a `def`, split the rule, or raise the cap for this rule with `allow_width N`.",
             ),
+            _ => ("", ""),
         }
     }
 
@@ -458,6 +476,7 @@ pub fn check_file_as(
             d.extend(structure::check_rule(r));
             d.extend(snippets::check_rule(r));
             d.extend(fixes::check_rule(r, tier));
+            d.extend(fix_linear::check_rule(r));
             d.extend(scope::check_rule(r));
             d.extend(cycles::check_rule(r));
             d.extend(width::check_rule(r));

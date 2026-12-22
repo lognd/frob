@@ -1,0 +1,1 @@
+The rule compiler reports GRL029 for a [machine] fix that uses one captured metavariable twice and for two [machine] fixes of one rule that edit the same place of the same variable. Fix tiers are the existing applicabilities (machine is applied, maybe-incorrect and has-placeholders are shown); an unsafe tier, cross-rule interference testing and the re-run loop are not in yet.

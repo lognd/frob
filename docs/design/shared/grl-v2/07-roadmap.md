@@ -44,6 +44,16 @@ The code is GRL034 because GRL027 to GRL033 are taken in the 04 table. Lowering 
 Deferred, needs executor work: the path closure over a product of graph and automaton, lowering of `*`, `?`,
 alternation, sequence and `avoiding`, K3 lo/hi bounds in the executor, and the C4 declared-within rule.
 
+S6 status: GRL029 landed (`gob_plan::check::fix_linear`): a `[machine]` fix that uses one named metavariable twice
+(not linear), and two `[machine]` fixes of one rule that edit the same place of the same variable with different text
+(a critical pair; `fix before`, `fix after` and a rewrite or delete are three separate places). Tiers today are the
+shipped applicabilities: `machine` is the design's `safe` and is the only one applied, `maybe-incorrect` and
+`has-placeholders` are the design's `review` and are shown. Overlap between fixes of different variables stays the
+runtime check of `exec::fix_batch`. Deferred to later S6 work: renaming the applicabilities to `safe`/`review`/`unsafe`
+and an `unsafe` tier, the cross-rule interference test (apply every safe fix of every rule to every `fire` example and
+require no new Fire), the bounded re-run loop with `fix-stalled`, and a product `--fix` verb (ticket
+01MADYTJKVFXH33RCN8T2D1028).
+
 Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
 features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.
 

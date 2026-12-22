@@ -960,6 +960,7 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |
 | GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member, or a name declared twice | write each lattice once, lowest member first (grl-v2 03-core 3.3) |
 | GRL034 | a `reaches` path that repeats a repetition (`calls+*`) or lists the same branch twice (`calls \| calls`) | write one `*`, `+` or `?` per step and each branch once |
+| GRL029 | a `[machine]` fix that uses one captured metavariable twice, or two `[machine]` fixes of one rule that edit the same place of the same variable | use each capture once and give each place one fix, or mark one `[maybe-incorrect]` (grl-v2 03-core 5.2) |
 
 A plain verb list after `via` (`calls`, `calls, imports`, `(calls, imports)`) keeps its v1 meaning,
 one or more steps along any listed verb. Any `|`, `*`, `+`, `?`, juxtaposed sequence or `( a | b )`
