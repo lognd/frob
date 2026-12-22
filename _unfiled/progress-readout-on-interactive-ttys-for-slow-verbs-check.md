@@ -1,13 +1,13 @@
 +++
 id = "01M4GSCAWK6ERCXD20RF811C40"
 title = "Progress readout on interactive TTYs for slow verbs (check, land, test, ack, ticket doable): one self-overwriting status line with a spinner, phase name and counters, like ../cloc"
-type = "story"
+type = "task"
 category = "todo"
 priority = "low"
 points = 3
 reporter = "lognd"
 created = "2026-10-09T16:53:54Z"
-updated = "2026-10-28T12:56:51Z"
+updated = "2026-12-22T22:45:21Z"
 persona = "a developer on a terminal"
 capability = "see progress while slow verbs run"
 outcome_text = "I know the command is working and not hung"
