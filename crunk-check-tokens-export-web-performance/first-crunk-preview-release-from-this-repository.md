@@ -1,14 +1,14 @@
 +++
 id = "01M43AVMZGQ4JYB8QYWAYA6294"
 title = "First crunk preview release from this repository"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01M43ANVJYA7GHN0Y8GX0SN72M"
 reporter = "lognd"
 created = "2026-10-04T11:30:17Z"
-updated = "2026-12-17T19:06:35Z"
+updated = "2026-12-22T22:45:11Z"
 persona = "a crunk user"
 capability = "install a first preview release of crunk"
 outcome_text = "I can try crunk without building it from source"
