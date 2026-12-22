@@ -1,4 +1,4 @@
-//! A repository with no model: what `check`, `status`, `graph`, `matrix` and `exceptions list` say
+//! A repository with no model: what `check`, `status`, `graph show`, `status --view matrix` and `exceptions list` say
 //! about it. The envelope carries `no model: grimble init` as a warning and `next_command` is
 //! `grimble init`, so the first run in a fresh repository leads on instead of printing a bare
 //! "ok" (docs/design/shared/discoverability.md, slice DS14).

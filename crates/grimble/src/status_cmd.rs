@@ -48,6 +48,7 @@ pub struct Status {
     vmodel: bool,
     sorry: bool,
     plan: bool,
+    matrix: bool,
 }
 
 /// `Status` flags.
@@ -57,8 +58,8 @@ struct StatusArgs {
     #[arg(
         long,
         value_name = "VIEW",
-        value_parser = PossibleValuesParser::new(["vmodel", "sorry", "plan"]),
-        help = "Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) or `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3)"
+        value_parser = PossibleValuesParser::new(["vmodel", "sorry", "plan", "matrix"]),
+        help = "Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3) or `matrix` (the capability matrix: every non-denied node and atom cell with a census)"
     )]
     view: Option<String>,
 }
@@ -132,6 +133,8 @@ pub struct StatusData {
     pub sorries: Option<Vec<SorryRow>>,
     /// The deliverables report; present only under `--view plan`.
     pub plan: Option<crate::plan_view::PlanData>,
+    /// The capability matrix; present only under `--view matrix`.
+    pub matrix: Option<crate::matrix_cmd::MatrixData>,
 }
 
 /// One derived sorry: a skipped or `xfail` test a plan cites.
@@ -188,12 +191,14 @@ impl Command for Status {
         gob_cli::augment::<StatusArgs>(cmd)
     }
 
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<StatusArgs>(m)?;
         Ok(Self {
             vmodel: a.view.as_deref() == Some("vmodel"),
             sorry: a.view.as_deref() == Some("sorry"),
             plan: a.view.as_deref() == Some("plan"),
+            matrix: a.view.as_deref() == Some("matrix"),
         })
     }
 
@@ -209,6 +214,7 @@ impl Status {
     /// The report of the view asked for, over the repository at `root`.
     // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
     fn report(self, root: &Path) -> Outcome<StatusData> {
         if self.vmodel {
             let report = grimble_check::vmodel_report(root).map_err(check_error)?;
@@ -216,6 +222,13 @@ impl Status {
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = vmodel_view::render(&view);
             data.vmodel = Some(view);
+            return Ok(Payload::new(data).with_rendered(lines));
+        }
+        if self.matrix {
+            let printed = crate::matrix_cmd::print(root)?;
+            let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
+            let lines = printed.rendered.clone().unwrap_or_default();
+            data.matrix = Some(printed.data);
             return Ok(Payload::new(data).with_rendered(lines));
         }
         if self.plan {
@@ -328,6 +341,7 @@ fn to_data(
         vmodel: None,
         sorries: None,
         plan: None,
+        matrix: None,
     }
 }
 

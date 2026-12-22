@@ -1,4 +1,4 @@
-//! `grimble graph` end to end: planning status, level and obligations in the strict sibling schema.
+//! `grimble graph show` end to end: planning status, level and obligations in the strict sibling schema.
 
 // frob:ticket 01M4FDBBXG990QVX35HERF5VCQ
 
@@ -97,7 +97,7 @@ fn the_web_example_graph_carries_status_level_and_the_documented_obligations() {
     ] {
         write(dir.path(), rel, &corpus(rel));
     }
-    let (code, env, err) = grimble(dir.path(), &["graph", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["graph", "show", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     assert_valid_sibling(&env);
     let doc = &env["data"];
@@ -153,7 +153,7 @@ fn an_impl_matching_nothing_is_one_sys004_and_an_unbound_impl_obligation() {
         .filter(|f| f["rule"] == "SYS004")
         .collect();
     assert_eq!(sys004.len(), 1, "{sys004:#?}");
-    let (_, graph, _) = grimble(dir.path(), &["graph", "--json"]);
+    let (_, graph, _) = grimble(dir.path(), &["graph", "show", "--json"]);
     assert_valid_sibling(&graph);
     let unbound = graph["data"]["obligations"]
         .as_array()
@@ -399,7 +399,7 @@ fn graph_is_read_only_and_leaves_no_telemetry_or_precision_history() {
         "m.grmb",
         "grimble = \"2\";\nmodule m;\nsystem s {\n  actor customer : human;\n}\n",
     );
-    let (code, _, err) = grimble(dir.path(), &["graph", "--json"]);
+    let (code, _, err) = grimble(dir.path(), &["graph", "show", "--json"]);
     assert_eq!(code, 0, "{err}");
     assert!(!dir.path().join(".grimble/telemetry.jsonl").exists());
     assert!(!dir.path().join(".grimble/precision-history.json").exists());
@@ -422,7 +422,7 @@ fn graph_mermaid_prints_sequence_activity_and_use_case_diagrams() {
     ] {
         write(dir.path(), rel, &corpus(rel));
     }
-    let (code, env, err) = grimble(dir.path(), &["graph", "--mermaid", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["graph", "show", "--mermaid", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let text = env["data"]["mermaid"].as_str().expect("mermaid text");
     for want in [
@@ -521,7 +521,7 @@ fn graph_statuses(evidence: &str) -> (Value, Value) {
         "src/lib.rs",
         "pub fn pay() {}\n#[test]\nfn test_pay() {\n    assert!(true);\n}\n",
     );
-    let (code, env, err) = grimble(dir.path(), &["graph", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["graph", "show", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let row = |kind: &str| {
         env["data"]["entities"]

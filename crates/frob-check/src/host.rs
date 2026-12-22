@@ -122,7 +122,7 @@ impl PmHost for FrobInputs {
     fn design_graph(&self) -> Option<frob_ledger::design::DesignGraph> {
         self.design_graph
             .get_or_init(|| {
-                // A cold `grimble graph` binds the whole repository: bound it by the sibling timeout
+                // A cold `grimble graph show` binds the whole repository: bound it by the sibling timeout
                 // (the same run, the same cost) rather than a fixed 120 s that kills it mid-bind.
                 let timeout = gob_check::CheckTable::load(&self.root, "frob")
                     .map_or(Duration::from_secs(120), |t| {

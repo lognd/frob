@@ -23,6 +23,13 @@ pub const GROUPS: &[GroupDoc] = &[
         "exceptions list",
     ),
     GroupDoc::new(
+        "graph",
+        "Use when tools or diagrams need the model graph: `graph show` exports entities, bindings and obligations, or mermaid diagrams with `--mermaid`.",
+        "graph show",
+        "flows",
+        "graph show --mermaid",
+    ),
+    GroupDoc::new(
         "rule",
         "Use when writing or debugging a `.grl` rule: test, check, format, scaffold or trace it.",
         "rule test",

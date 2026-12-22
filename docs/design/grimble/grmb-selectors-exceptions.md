@@ -186,7 +186,7 @@ accept SYS004 on cli owner=lognd until=2027-01-31 because="one-way import by des
 | accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID (until=DATE or ticket="ULID" or both) because="..."` | `owner`, `because` (non-blank) and one exit, `until` or `ticket` (both: the earlier wins; with only `ticket=` the accept is live while that ticket is open in the ledger, else CAP007 and the finding returns) | `atom`, `at`, `reason`, and the other exit | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
 | defer | `defer RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | `until=DATE` | the `ticket` value is an opaque non-empty string to grimble, which checks nothing else (frob checks that it is a full ULID; an abbreviation is frob's DSL002, D178); standalone grimble reports UnresolvedExit |
 | hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | grimble itself sets no expiry from `[exceptions] hotfix_days` (the frob EXC rules, shared/rules.md, apply it); a hotfix of CAP001 or CAP002 carries `atom=`, `owner=` and `until=` like an accept and obeys the same horizon |
-| baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
+| baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph show` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
 
 THE DEBT KEY SET (D160). Every construct that records owned, expiring
 debt uses one set of attribute keys with one type each: `because="..."`
@@ -343,7 +343,7 @@ or an `attr` node and every downstream query (`attachments`,
 
 | Verb | Binds to | Effect inside a .grmb file |
 |---|---|---|
-| `frob:doc PATH#anchor` | entity or file | the design doc for this entity; DRIFT is evaluated between the doc's digest and the entity's Body and Doc facets through `grimble graph --json` (docs/design/grimble/grmb-spec.md section 20.2) |
+| `frob:doc PATH#anchor` | entity or file | the design doc for this entity; DRIFT is evaluated between the doc's digest and the entity's Body and Doc facets through `grimble graph show --json` (docs/design/grimble/grmb-spec.md section 20.2) |
 | `frob:ticket ULID` | entity or clause | the work item that changed this hunk; REF check by frob from the JSON |
 | `frob:todo ULID` | entity or clause | deferred work marker |
 | `frob:invariant`, `frob:decision`, `frob:deprecated`, `frob:until` | entity or clause | as in docs/design/shared/code-model.md section 4, bound to a unit |
@@ -353,7 +353,7 @@ or an `attr` node and every downstream query (`attachments`,
 | `grimble:accept`, `grimble:defer`, `grimble:hotfix` | none | MDL013: use the clause (section 7) |
 | `grimble:node`, `grimble:channel`, `grimble:boundary` | none | these are code-side attestations naming an entity; written in a .grmb file they are MDL013 |
 
-A `frob:` directive evaluated by frob needs `grimble graph --json`; a
+A `frob:` directive evaluated by frob needs `grimble graph show --json`; a
 frob without grimble reports it Unresolved (docs/design/grimble/grmb-spec.md section 20.2). The
 directive grammar, the verb registry and the typed validators are the
 shared ones of docs/design/shared/code-model.md section 4; this file adds no verb.
@@ -390,4 +390,4 @@ each reported MDL012 (Warn) with the replacement: `evidence tests SEL;`
 and `evidence ref "S";` on a claim, and the test vmodel of 4.5. A claim
 above L1 with an empty Evidence set that is not `assumed` is UNPROVABLE
 (kernel, G03); a `frob:tests` that names no entity is MDL006 reported from
-the .grmb side by `grimble graph`.
+the .grmb side by `grimble graph show`.

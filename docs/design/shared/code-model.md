@@ -237,7 +237,7 @@ gob-symbols             the adapters that produce U terms for Rust, markdown, Py
                         graph, effect sites; frob needs all of these: AFFECT, COV,
                         touched-set tests, INV forbidden-import, semver)
 grimble-model           the .grmb design language (its own parser, no tree-sitter);
-                        frob sees .grmb only through `grimble graph --json`
+                        frob sees .grmb only through `grimble graph show --json`
                         (grimble/grmb-spec.md section 20.2)
 ```
 

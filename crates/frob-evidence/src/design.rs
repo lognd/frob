@@ -1,7 +1,7 @@
 //! Design-entity digests on evidence records (grmb-spec 12.8 and 17.3, D206, D207).
 //!
 //! A record made for a ticket that a design entity names with `frob:ticket` stores that entity's
-//! `body_digest` from `grimble graph --json`. A record without it is outside every WINDOW, so a
+//! `body_digest` from `grimble graph show --json`. A record without it is outside every WINDOW, so a
 //! missing `grimble`, a repository without a model or an unreadable graph only leaves the field
 //! empty; it never fails the capture.
 
@@ -25,7 +25,7 @@ pub fn locate_grimble() -> Option<PathBuf> {
     beside.or_else(|| which::which("grimble").ok())
 }
 
-/// The digests of every entity in a `grimble graph --json` envelope whose `frob:ticket` directive names `ticket`.
+/// The digests of every entity in a `grimble graph show --json` envelope whose `frob:ticket` directive names `ticket`.
 pub fn bound_digests(graph: &Value, ticket: &str) -> Vec<DesignDigest> {
     let entities = graph["data"]["entities"]
         .as_array()
@@ -57,30 +57,30 @@ pub fn bound_digests(graph: &Value, ticket: &str) -> Vec<DesignDigest> {
     out
 }
 
-/// Run `grimble graph --json` with the binary `grimble` in the work tree and return the digests bound to `ticket`; empty on any failure.
+/// Run `grimble graph show --json` with the binary `grimble` in the work tree and return the digests bound to `ticket`; empty on any failure.
 pub fn digests_with(ws: &Workspace, grimble: &Path, ticket: TicketId) -> Vec<DesignDigest> {
     let program = Program::Hook {
         path: grimble.to_path_buf(),
     };
-    let args = vec!["graph".to_owned(), "--json".to_owned()];
+    let args = vec!["graph".to_owned(), "show".to_owned(), "--json".to_owned()];
     let out = match ws
         .runner()
         .run(&spec(program, args, &ws.root, ws.timeout()))
     {
         Ok(out) => out,
         Err(e) => {
-            tracing::warn!(error = %e, "grimble graph could not run; record gets no design digest");
+            tracing::warn!(error = %e, "grimble graph show could not run; record gets no design digest");
             return Vec::new();
         }
     };
     if out.status != Outcome::Exited(0) {
-        tracing::debug!(status = ?out.status, "grimble graph did not succeed (no model?); no design digest");
+        tracing::debug!(status = ?out.status, "grimble graph show did not succeed (no model?); no design digest");
         return Vec::new();
     }
     match serde_json::from_str::<Value>(&out.stdout_raw) {
         Ok(doc) => bound_digests(&doc, &ticket.to_string()),
         Err(e) => {
-            tracing::warn!(error = %e, "grimble graph printed no JSON; record gets no design digest");
+            tracing::warn!(error = %e, "grimble graph show printed no JSON; record gets no design digest");
             Vec::new()
         }
     }

@@ -288,7 +288,7 @@ fires when a unit's inferred class gets worse against the base branch
 (`--base`), so a pure helper that starts reading the clock is caught in
 review with no comment in the source. Projects that want the inferred
 classes visible get them from `grimble explain UNIT` and the effects
-column of `grimble graph`.
+column of `grimble graph show`.
 
 Consequences: `grimble:effects` stays (one verb, D120) and its typical
 density is low: boundaries and public contracts only. NEAT011

@@ -347,8 +347,6 @@ const NOT_YET_RENAMED: &[(&str, &str)] = &[
     ("frob", "agent brief"),
     ("frob", "mirror run"),
     ("grimble", "config"),
-    ("grimble", "graph"),
-    ("grimble", "matrix"),
 ];
 
 /// Every naming violation of `verbs`, each message naming the verb and the rule.

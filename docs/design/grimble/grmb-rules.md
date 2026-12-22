@@ -270,7 +270,7 @@ Moved to frob/pm-and-releases.md 10.5.
 
 ### 17.7 Renderings
 
-`grimble graph --mermaid` emits per scenario a sequence diagram (the
+`grimble graph show --mermaid` emits per scenario a sequence diagram (the
 actors and `system` as lifelines; `Succ` pairs as messages, a `-!>` hop
 dashed; one `alt` per `=>` match and per `handle` block, one branch per
 arm; `retry` a `loop` carrying its `max`/`within` bound, an `else` chain

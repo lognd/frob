@@ -13,8 +13,8 @@ on a shared, busy machine, so treat the numbers as rough:
 
 | Run | Wall time | Notes |
 | --- | --- | --- |
-| `frob check --skip-tools`, cold cache | 9m31s | About 800-900 MB. `file-rules` 186 s, `repo:cov001` 135 s, `error-flow` 48 s, `repo:ledger` 38 s, `repo:pm037` plus `repo:pm038` 29 s (two `grimble graph` runs). |
-| `frob check --skip-tools`, warm cache | 2m57s | After the single `grimble graph` run and the one-walk COV001. `error-flow` (48 s) and `repo:test001` (21 s) now dominate. |
+| `frob check --skip-tools`, cold cache | 9m31s | About 800-900 MB. `file-rules` 186 s, `repo:cov001` 135 s, `error-flow` 48 s, `repo:ledger` 38 s, `repo:pm037` plus `repo:pm038` 29 s (two `grimble graph show` runs). |
+| `frob check --skip-tools`, warm cache | 2m57s | After the single `grimble graph show` run and the one-walk COV001. `error-flow` (48 s) and `repo:test001` (21 s) now dominate. |
 | `frob check --ticket <handle> --skip-tools --base HEAD~1` | 3m51s | Measured before those two fixes. It still builds the whole graph (13 s), links error flow (55 s) and runs the repo-wide rules. |
 
 The scoped check narrows the findings, not the whole-repo stages, so it saves less than you would expect.

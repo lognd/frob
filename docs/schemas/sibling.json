@@ -1079,7 +1079,7 @@
     },
     "GraphDocument": {
       "additionalProperties": false,
-      "description": "The data payload of `grimble graph --json`.",
+      "description": "The data payload of `grimble graph show --json`.",
       "properties": {
         "bindings": {
           "description": "Same records as SiblingDocument.bindings.",

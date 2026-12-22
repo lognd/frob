@@ -1,4 +1,4 @@
-//! `matrix`: the capability matrix (`docs/design/grimble/binding.md` section 7) as text, with its census.
+//! `status --view matrix`: the capability matrix (`docs/design/grimble/binding.md` section 7) as text, with its census.
 //!
 //! The cells come from `grimble_bind::caps::grant_cells` through the binding (`GrimbleRun::cells`):
 //! grant cells plus the CAP001 `undeclared` and `unknown` ones. `uses` cells raise no finding and
@@ -8,27 +8,14 @@
 
 use std::collections::BTreeMap;
 
-use gob_cli::{CliError, Command, Context, Outcome, Payload};
+use gob_cli::{Outcome, Payload};
 use grimble_bind::caps::GrantCell;
 use grimble_capabilities::{Cell, Matrix, output};
 use grimble_check::CheckOptions;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::workspace::{check_error, locate_root};
-
-/// Print the capability matrix and how many cells of each kind it holds.
-#[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
-#[command(
-    verb = "matrix",
-    next = "shrink",
-    topic = "capabilities",
-    example = "matrix",
-    product = "grimble",
-    idempotent = true,
-    exits(ok, usage, internal)
-)]
-pub struct MatrixVerb;
+use crate::workspace::check_error;
 
 /// One non-`denied` cell.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -41,7 +28,7 @@ pub struct CellRow {
     pub cell: String,
 }
 
-/// Output of `matrix`.
+/// Output of `status --view matrix`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct MatrixData {
     /// The cells, sorted by node then atom.
@@ -52,23 +39,9 @@ pub struct MatrixData {
     pub unattributed: usize,
 }
 
-impl Command for MatrixVerb {
-    type Data = MatrixData;
-
-    fn from_matches(_matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
-    }
-
-    // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
-    fn run(&self, ctx: &Context) -> Outcome<MatrixData> {
-        let root = locate_root(&ctx.cwd);
-        print(&root).map(|p| crate::no_model::mark(p, &root))
-    }
-}
-
 /// The matrix of the repository at `root` as a payload.
 // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
-fn print(root: &std::path::Path) -> Outcome<MatrixData> {
+pub fn print(root: &std::path::Path) -> Outcome<MatrixData> {
     // Read-only view: leave no telemetry or precision history behind.
     let options = CheckOptions {
         skip_telemetry: true,

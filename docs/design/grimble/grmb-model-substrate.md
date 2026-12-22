@@ -169,7 +169,7 @@ works on code works on the model, and `grimble fmt` is the alpha-normal
 printer. frob cannot link grimble-model (products never depend on each
 other, D28), and the substrate `Language` registry cannot name a
 product adapter; so frob binds a `frob:` directive in a .grmb file only
-from `grimble graph --json` (schema `grimble.graph/1`, generated at
+from `grimble graph show --json` (schema `grimble.graph/1`, generated at
 docs/schemas/ next to sibling.json): the entity list with spans and
 Body and Doc facet digests, from which DRIFT between a design doc and
 its entity and REF from an entity to a ticket are evaluated. A frob
@@ -239,7 +239,7 @@ grimble never knows about tickets.
 
 - Tickets link to grimble entities with an `implements` link
   (`design:node/cli`); frob validates the target only through
-  `grimble graph --json` (Unresolved when grimble is absent). An epic can
+  `grimble graph show --json` (Unresolved when grimble is absent). An epic can
   be "implement flow f_parse", and the flow's SYS005 finding closes when
   the ticket lands.
 - Planning entities (`goal/...`, `scenario/...`, `impl/...`) are
@@ -255,5 +255,5 @@ grimble never knows about tickets.
   requirement -> design decision -> ticket -> test, all symbols, all
   checked.
 - `grimble status` renders the model with per-node drift counts;
-  `grimble graph --dot|--json` exports it; the frob GUI (shared/cli-contract.md) shows
+  `grimble graph show --dot|--json` exports it; the frob GUI (shared/cli-contract.md) shows
   the same through grimble's `--json`.

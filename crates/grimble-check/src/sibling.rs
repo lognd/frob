@@ -95,7 +95,7 @@ pub fn entities_json(run: &GrimbleRun) -> Vec<Value> {
 }
 
 // frob:ticket 01M9KTGD8N689709R0N16J3QAX
-/// The `grimble graph --json` payload of `run`: entities, bindings, flow and planning edges and obligations.
+/// The `grimble graph show --json` payload of `run`: entities, bindings, flow and planning edges and obligations.
 pub fn graph_document(run: &GrimbleRun) -> Value {
     let doc = sibling_document(run);
     let module = run

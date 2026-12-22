@@ -1,7 +1,7 @@
 //! `scenario show --prose` and `scenario trace`: a planning scenario as numbered English steps, and as its derived
 //! path from goals to steps with the paired verification status (grmb-spec 17.7, 14.5, C18).
 //!
-//! Both verbs re-read the `.grmb` models (as `graph --mermaid` does) and walk each scenario's
+//! Both verbs re-read the `.grmb` models (as `graph show --mermaid` does) and walk each scenario's
 //! chains in order, so prose and trace can never disagree with the model about an arm or a bound.
 
 // frob:ticket 01M6PYY41NPK1CHN3RZ9C821MB

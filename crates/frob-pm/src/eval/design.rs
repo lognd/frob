@@ -1,6 +1,6 @@
 //! `PM037`: a design obligation with no live implementing ticket (pm-and-releases.md 10.3).
 //!
-//! The pure core [`pm037`] takes the grimble graph and the overlay computed by
+//! The pure core [`pm037`] takes the grimble graph show and the overlay computed by
 //! [`frob_ledger::design::overlay`]; [`evaluate`] reads the ledger's `implements` links for `frob-check`.
 //! It stays silent until some live ticket carries an `implements` link, so a repo that has not adopted
 //! the planning join sees nothing.

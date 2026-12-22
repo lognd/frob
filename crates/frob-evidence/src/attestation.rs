@@ -180,7 +180,7 @@ pub fn validate_facts(ws: &Workspace, facts: &[String]) -> Result<Vec<String>> {
         };
         match kind {
             FactKind::Url => {}
-            // Existence is judged against `grimble graph --json` by the overlay, never on shape alone.
+            // Existence is judged against `grimble graph show --json` by the overlay, never on shape alone.
             FactKind::Anchor => tracing::debug!(fact, "design clause anchor accepted on shape"),
             FactKind::Commit => {
                 if ws

@@ -27,7 +27,7 @@ Companion pages: [why crunk](crunk.md), and the CLI list in the [grimble referen
 
 An earlier commit, `cf1ebaa95f` "name-only call edges no longer hide capability uses", is the opposite failure: a method guessed by name alone was treated as a resolved edge, so a same-named method on an unrelated class could hide a real use. The fix tags edges with how they were found and judges name-only edges like unresolved calls. Both directions matter: too eager reports teach people to ignore the rule, too lenient ones hide real use.
 
-**Caught by.** [CAP001](../reference/rules/CAP001.md) (use without grant), [CAP002](../reference/rules/CAP002.md) (grant never used), [CAP004](../reference/rules/CAP004.md) (an excuse hides a use), [CAP005](../reference/rules/CAP005.md) (grant without acknowledgement), [CAP006](../reference/rules/CAP006.md) (grant above the ceiling), [CAP007](../reference/rules/CAP007.md) (expired grant), [CAP009](../reference/rules/CAP009.md) (exception that silences nothing). Commands: `grimble check`, `grimble why <file:line|file::symbol>`, `grimble matrix`, `grimble shrink`, `grimble status`.
+**Caught by.** [CAP001](../reference/rules/CAP001.md) (use without grant), [CAP002](../reference/rules/CAP002.md) (grant never used), [CAP004](../reference/rules/CAP004.md) (an excuse hides a use), [CAP005](../reference/rules/CAP005.md) (grant without acknowledgement), [CAP006](../reference/rules/CAP006.md) (grant above the ceiling), [CAP007](../reference/rules/CAP007.md) (expired grant), [CAP009](../reference/rules/CAP009.md) (exception that silences nothing). Commands: `grimble check`, `grimble why <file:line|file::symbol>`, `grimble status --view matrix`, `grimble shrink`, `grimble status`.
 
 </details>
 
@@ -262,7 +262,7 @@ The lesson is that a quiet setting and a passing rule are different things: the 
 
 **Real story (this repository).** `654d74c351` "fix planning example and note spec drifts" and `2530b4aa5a` (which fixed SYS006 docs to "match the severity the code has") are small instances of the same failure the model checks for: a design text and the code saying different things.
 
-**Caught by.** [VMOD001](../reference/rules/VMOD001.md), [VMOD002](../reference/rules/VMOD002.md), [PLAN001](../reference/rules/PLAN001.md), [PLAN002](../reference/rules/PLAN002.md), [PLAN003](../reference/rules/PLAN003.md), [PLAN004](../reference/rules/PLAN004.md), [PLAN005](../reference/rules/PLAN005.md), [PLAN006](../reference/rules/PLAN006.md), [PLAN007](../reference/rules/PLAN007.md), [PLAN008](../reference/rules/PLAN008.md), [PLAN014](../reference/rules/PLAN014.md), [PLAN041](../reference/rules/PLAN041.md). Commands: `grimble scenario show`, `grimble scenario trace`, `grimble graph`.
+**Caught by.** [VMOD001](../reference/rules/VMOD001.md), [VMOD002](../reference/rules/VMOD002.md), [PLAN001](../reference/rules/PLAN001.md), [PLAN002](../reference/rules/PLAN002.md), [PLAN003](../reference/rules/PLAN003.md), [PLAN004](../reference/rules/PLAN004.md), [PLAN005](../reference/rules/PLAN005.md), [PLAN006](../reference/rules/PLAN006.md), [PLAN007](../reference/rules/PLAN007.md), [PLAN008](../reference/rules/PLAN008.md), [PLAN014](../reference/rules/PLAN014.md), [PLAN041](../reference/rules/PLAN041.md). Commands: `grimble scenario show`, `grimble scenario trace`, `grimble graph show`.
 
 </details>
 
@@ -277,7 +277,7 @@ The lesson is that a quiet setting and a passing rule are different things: the 
 
 **Real story (this repository).** `9d9bd40b9c` "read source as git stores it so a CRLF checkout caches LF symbol spans, which keeps a frob:accept on one function from suppressing the wrong findings" (2026-11-27). Its body: on a CRLF worktree the cached spans were one byte per line too far, so an accept bound to a function covered the wrong range and findings near the start of that function escaped it while the reported line stayed correct. A relative of the same family is `b61ae5cec4` (2026-11-29): on a CRLF checkout a finding on line 51 reported line 41.
 
-**Caught by.** [SYS001](../reference/rules/SYS001.md), [SYS002](../reference/rules/SYS002.md), [SYS003](../reference/rules/SYS003.md), [SYS004](../reference/rules/SYS004.md), [SYS005](../reference/rules/SYS005.md), [SYS007](../reference/rules/SYS007.md), [SYS008](../reference/rules/SYS008.md), [SYS010](../reference/rules/SYS010.md), [SYS011](../reference/rules/SYS011.md), [SYS012](../reference/rules/SYS012.md), [SYS013](../reference/rules/SYS013.md), [SYS015](../reference/rules/SYS015.md), [SYS016](../reference/rules/SYS016.md). Commands: `grimble ack`, `grimble why`, `grimble graph`.
+**Caught by.** [SYS001](../reference/rules/SYS001.md), [SYS002](../reference/rules/SYS002.md), [SYS003](../reference/rules/SYS003.md), [SYS004](../reference/rules/SYS004.md), [SYS005](../reference/rules/SYS005.md), [SYS007](../reference/rules/SYS007.md), [SYS008](../reference/rules/SYS008.md), [SYS010](../reference/rules/SYS010.md), [SYS011](../reference/rules/SYS011.md), [SYS012](../reference/rules/SYS012.md), [SYS013](../reference/rules/SYS013.md), [SYS015](../reference/rules/SYS015.md), [SYS016](../reference/rules/SYS016.md). Commands: `grimble ack`, `grimble why`, `grimble graph show`.
 
 </details>
 

@@ -663,7 +663,7 @@ pub struct Edge {
     pub scenario: Option<String>,
 }
 
-/// The data payload of `grimble graph --json`.
+/// The data payload of `grimble graph show --json`.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GraphDocument {
@@ -691,7 +691,7 @@ pub struct GraphDocument {
     pub obligations: Option<Vec<Obligation>>,
 }
 
-/// The strict schema of `<product> check --json` and `graph --json` stdout.
+/// The strict schema of `<product> check --json` and `graph show --json` stdout.
 ///
 /// The envelope wrapper (`SiblingOutput`) is fixed text; the two payload documents and every row
 /// type come from the derives above.
@@ -704,7 +704,7 @@ pub fn schema() -> Value {
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "SiblingOutput",
-        "description": "Stdout of a sibling product's `check --json` or `graph --json`: the envelope with the sibling document as `data`.",
+        "description": "Stdout of a sibling product's `check --json` or `graph show --json`: the envelope with the sibling document as `data`.",
         "type": "object",
         "required": ["already", "data", "error", "findings", "ok", "schema_version", "verb", "warnings"],
         "properties": {
@@ -726,7 +726,7 @@ pub fn schema() -> Value {
                 "description": "True when the product ran to completion; findings do not make it false.",
             },
             "schema_version": {"const": 1, "description": "Envelope layout version."},
-            "verb": {"type": "string", "description": "Dotted verb path, `check` or `graph`."},
+            "verb": {"type": "string", "description": "Dotted verb path, `check` or `graph show`."},
             "warnings": {"type": "array", "items": {"type": "string"}, "description": "Non-fatal notices."},
         },
         "if": {"properties": {"ok": {"const": true}}, "required": ["ok"]},

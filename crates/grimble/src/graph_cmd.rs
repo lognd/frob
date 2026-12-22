@@ -1,4 +1,4 @@
-//! `graph`: the model graph export (entities, bindings, planning edges and obligations).
+//! `graph show`: the model graph export (entities, bindings, planning edges and obligations).
 //!
 //! The payload is the `GraphDocument` of the strict sibling schema (`grimble.graph/1`); planning
 //! entities carry `status`, `status_hi` and `level`, and `obligations` lists the PLAN backlog.
@@ -18,10 +18,10 @@ use crate::workspace::{check_error, locate_root};
 /// Export the model graph with design status and obligations.
 #[derive(Debug, Clone, Copy, Default, gob_cli::Command)]
 #[command(
-    verb = "graph",
-    next = "matrix",
+    verb = "graph show",
+    next = "status --view matrix",
     topic = "flows",
-    example = "graph --mermaid",
+    example = "graph show --mermaid",
     product = "grimble",
     idempotent = true,
     exits(ok, usage, internal)

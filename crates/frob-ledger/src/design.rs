@@ -1,6 +1,6 @@
 //! The frob join with grimble planning entities (pm-and-releases.md section 10, grmb-spec.md 17).
 //!
-//! A ticket's `implements design:<anchor>` link is validated against `grimble graph --json`
+//! A ticket's `implements design:<anchor>` link is validated against `grimble graph show --json`
 //! (`grimble.graph/1`), and the ledger overlay (planned, in-progress, done, test verdict) is computed
 //! onto each linked anchor. grimble never reads tickets (D28); this module only reads its graph export.
 
@@ -23,7 +23,7 @@ use crate::model::{Category, Outcome};
 /// The prefix that marks a design link target (`design:impl/web_app.checkout.system.shows_total`).
 pub const LINK_PREFIX: &str = "design:";
 
-/// A failure to read or use the grimble graph export.
+/// A failure to read or use the grimble graph show export.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DesignError {
     /// The link is not `design:<kind>/<name>`.
@@ -32,7 +32,7 @@ pub enum DesignError {
     )]
     BadLink(String),
     /// The anchor is well formed but names no entity of the graph.
-    #[error("design anchor `{anchor}` is not in the grimble graph{hint}")]
+    #[error("design anchor `{anchor}` is not in the grimble graph show{hint}")]
     UnknownAnchor {
         /// The refused anchor.
         anchor: String,
@@ -40,7 +40,7 @@ pub enum DesignError {
         hint: String,
     },
     /// `grimble` is absent, failed, or printed something that is not a graph.
-    #[error("grimble graph is unavailable: {0}")]
+    #[error("grimble graph show is unavailable: {0}")]
     Unavailable(String),
 }
 
@@ -125,7 +125,7 @@ fn note_tool_failure(note: String) {
     }
 }
 
-/// The failures of `grimble graph` since the last call (each a ready report line), cleared by reading.
+/// The failures of `grimble graph show` since the last call (each a ready report line), cleared by reading.
 // frob:ticket 01MA5508ATAGFPBCYW8558FC21
 #[must_use]
 pub fn take_tool_notes() -> Vec<String> {
@@ -136,25 +136,25 @@ pub fn take_tool_notes() -> Vec<String> {
     )
 }
 
-/// The report line for a `grimble graph` that did not exit 0, naming the tool, the bound and how to raise it.
+/// The report line for a `grimble graph show` that did not exit 0, naming the tool, the bound and how to raise it.
 // frob:ticket 01MA5508ATAGFPBCYW8558FC21
 fn graph_failure_note(status: ExecOutcome, timeout: Duration) -> String {
     match status {
         ExecOutcome::TimedOut => format!(
-            "`grimble graph --json` timed out after {}s and was killed (bound: [check] sibling_timeout_secs); the design checks PM037 and PM038 were skipped. Raise [check] sibling_timeout_secs in frob.toml and land again",
+            "`grimble graph show --json` timed out after {}s and was killed (bound: [check] sibling_timeout_secs); the design checks PM037 and PM038 were skipped. Raise [check] sibling_timeout_secs in frob.toml and land again",
             timeout.as_secs()
         ),
         other => format!(
-            "`grimble graph --json` ended with {other:?}; the design checks PM037 and PM038 were skipped"
+            "`grimble graph show --json` ended with {other:?}; the design checks PM037 and PM038 were skipped"
         ),
     }
 }
 
-/// How long [`DesignGraph::load`] lets `grimble graph` run.
+/// How long [`DesignGraph::load`] lets `grimble graph show` run.
 const DEFAULT_GRAPH_TIMEOUT: Duration = Duration::from_secs(120);
 
 // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
-/// The `grimble graph --json` run in `root`, bounded by `timeout`.
+/// The `grimble graph show --json` run in `root`, bounded by `timeout`.
 fn graph_spec(root: &Path, timeout: Duration) -> Spec {
     // FROB_GRIMBLE pins the binary (tests, odd installs); otherwise the sibling beside frob, then PATH.
     let program = match std::env::var_os("FROB_GRIMBLE") {
@@ -167,7 +167,7 @@ fn graph_spec(root: &Path, timeout: Duration) -> Spec {
     };
     Spec {
         program,
-        args: vec!["graph".to_owned(), "--json".to_owned()],
+        args: vec!["graph".to_owned(), "show".to_owned(), "--json".to_owned()],
         cwd: Some(root.to_path_buf()),
         env: Vec::new(),
         timeout,
@@ -175,7 +175,7 @@ fn graph_spec(root: &Path, timeout: Duration) -> Spec {
     }
 }
 
-/// The parsed `grimble graph --json` export: entities, obligations and the design ancestry edges.
+/// The parsed `grimble graph show --json` export: entities, obligations and the design ancestry edges.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DesignGraph {
     entities: BTreeMap<String, Entity>,
@@ -213,7 +213,7 @@ pub fn link_of(anchor: &str) -> String {
 }
 
 impl DesignGraph {
-    /// Parse a `grimble graph --json` envelope (the entities live under `data`, or at top level).
+    /// Parse a `grimble graph show --json` envelope (the entities live under `data`, or at top level).
     ///
     /// # Errors
     ///
@@ -301,7 +301,7 @@ impl DesignGraph {
         Ok(graph)
     }
 
-    /// Run `grimble graph --json` in `root` and parse it; `grimble` is the sibling of the running executable, else on `PATH`.
+    /// Run `grimble graph show --json` in `root` and parse it; `grimble` is the sibling of the running executable, else on `PATH`.
     ///
     /// # Errors
     ///
@@ -313,7 +313,7 @@ impl DesignGraph {
     // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
     /// [`DesignGraph::load`] bounded by `timeout` instead of the 120 s default.
     ///
-    /// A cold `grimble graph` binds the whole repository, which outlasts 120 s on a CI runner; the
+    /// A cold `grimble graph show` binds the whole repository, which outlasts 120 s on a CI runner; the
     /// run is then killed and its work is lost, so `frob check` passes its sibling timeout.
     ///
     /// # Errors
@@ -322,16 +322,16 @@ impl DesignGraph {
     // frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
     pub fn load_with_timeout(root: &Path, timeout: Duration) -> Result<Self, DesignError> {
         let spec = graph_spec(root, timeout);
-        tracing::debug!(program = ?spec.program, root = ?root, ?timeout, "running grimble graph --json");
+        tracing::debug!(program = ?spec.program, root = ?root, ?timeout, "running grimble graph show --json");
         let out = Runner::new(Limits::default())
             .run(&spec)
             .map_err(|e| DesignError::Unavailable(format!("cannot run grimble: {e}")))?;
         if out.status != ExecOutcome::Exited(0) {
-            tracing::warn!(status = ?out.status, "grimble graph failed");
+            tracing::warn!(status = ?out.status, "grimble graph show failed");
             // frob:ticket 01MA5508ATAGFPBCYW8558FC21
             note_tool_failure(graph_failure_note(out.status, timeout));
             return Err(DesignError::Unavailable(format!(
-                "grimble graph ended with {:?}",
+                "grimble graph show ended with {:?}",
                 out.status
             )));
         }
@@ -620,7 +620,7 @@ pub struct DesignBoundGuard {
 }
 
 impl DesignBoundGuard {
-    /// A guard that loads the grimble graph from `root` only when the closing ticket implements a design anchor.
+    /// A guard that loads the grimble graph show from `root` only when the closing ticket implements a design anchor.
     pub fn new(root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),
@@ -704,7 +704,7 @@ mod tests {
     #[test]
     fn a_timed_out_graph_is_a_report_line_naming_the_tool_the_bound_and_the_key() {
         let note = graph_failure_note(ExecOutcome::TimedOut, Duration::from_secs(300));
-        assert!(note.contains("grimble graph"), "{note}");
+        assert!(note.contains("grimble graph show"), "{note}");
         assert!(note.contains("300s"), "{note}");
         assert!(note.contains("sibling_timeout_secs"), "{note}");
         note_tool_failure(note.clone());
@@ -750,7 +750,7 @@ mod tests {
     fn graph_run_takes_the_given_timeout_and_the_default_keeps_120_seconds() {
         let spec = graph_spec(Path::new("."), Duration::from_mins(25));
         assert_eq!(spec.timeout, Duration::from_mins(25));
-        assert_eq!(spec.args, ["graph", "--json"]);
+        assert_eq!(spec.args, ["graph", "show", "--json"]);
         assert_eq!(DEFAULT_GRAPH_TIMEOUT, Duration::from_secs(120));
     }
 

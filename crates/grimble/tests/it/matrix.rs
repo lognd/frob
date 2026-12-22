@@ -1,4 +1,4 @@
-//! `grimble matrix` end to end: the CAP findings of a repository as matrix cells with a census.
+//! `grimble status --view matrix` end to end: the CAP findings of a repository as matrix cells with a census.
 
 // frob:ticket 01M5A75BY0FCJY0YXHRN8ZASNE
 
@@ -16,9 +16,13 @@ fn write(dir: &Path, rel: &str, text: &str) {
 }
 
 fn matrix(dir: &Path) -> Value {
-    let (code, out, err) = run_for_test(&grimble::cli(), &["matrix", "--json"], dir);
+    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--view", "matrix", "--json"], dir);
     assert_eq!(code, 0, "{out} {err}");
-    serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"))
+    let mut doc: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"));
+    // The matrix is the `matrix` member of the status payload; tests read it as the data.
+    let view = doc["data"]["matrix"].take();
+    doc["data"] = view;
+    doc
 }
 
 // frob:tests crates/grimble/src/matrix_cmd.rs::matrix_of

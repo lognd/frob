@@ -177,7 +177,6 @@ impl Product for GrimbleProduct {
             // frob:ticket 01M4FDBBXG990QVX35HERF5VCQ
             graph_cmd::Graph,
             // frob:ticket 01M5A75BY0FCJY0YXHRN8ZASNE
-            matrix_cmd::MatrixVerb,
             // frob:ticket 01M5XNNJXHY369P16NZJMQ3SX6
             why_cmd::Why,
             // frob:ticket 01M6PYY41NPK1CHN3RZ9C821MB

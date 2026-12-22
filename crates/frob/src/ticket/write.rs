@@ -122,7 +122,7 @@ struct NewArgs {
     #[arg(
         long = "implements",
         value_name = "design:ANCHOR",
-        help = "Design anchor this ticket implements, validated against `grimble graph --json` (repeatable)"
+        help = "Design anchor this ticket implements, validated against `grimble graph show --json` (repeatable)"
     )]
     implements: Vec<String>,
     #[arg(long, value_name = "TEXT", help = "Markdown body")]
@@ -301,7 +301,7 @@ fn with_standalone_reason(body: &str, reason: Option<&str>) -> String {
     }
 }
 
-/// The `implements` links of `ticket new`, each checked against the grimble graph; an unknown anchor is refused.
+/// The `implements` links of `ticket new`, each checked against the grimble graph show; an unknown anchor is refused.
 // frob:ticket 01M6BYKR12BCNQ3P3BR3J3AR58
 fn validated_links(root: &std::path::Path, links: &[String]) -> Result<Vec<String>, CliError> {
     if links.is_empty() {

@@ -202,7 +202,7 @@ pub struct EvidenceRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coverage: Option<CoverageSummary>,
     // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
-    /// The `body_digest` of every design entity bound to the ticket when the record was made (`grimble graph --json`); empty when no entity is bound or grimble was unavailable, which puts the record outside every WINDOW (grmb-spec 12.8, D207).
+    /// The `body_digest` of every design entity bound to the ticket when the record was made (`grimble graph show --json`); empty when no entity is bound or grimble was unavailable, which puts the record outside every WINDOW (grmb-spec 12.8, D207).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub design: Vec<DesignDigest>,
 }
@@ -213,7 +213,7 @@ pub struct EvidenceRecord {
 pub struct DesignDigest {
     /// The entity anchor (`kind/full-name`).
     pub entity: String,
-    /// The entity's `body_digest` exactly as `grimble graph --json` printed it (`blake3:<hex>`).
+    /// The entity's `body_digest` exactly as `grimble graph show --json` printed it (`blake3:<hex>`).
     pub body_digest: String,
 }
 

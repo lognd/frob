@@ -1,0 +1,1 @@
+Renamed two grimble verbs with no aliases: `graph` is `graph show` and `matrix` is `status --view matrix` (the matrix is the `matrix` member of the status data). The sibling export is now `grimble graph show --json`.

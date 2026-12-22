@@ -455,7 +455,7 @@ Moved here from grimble/grmb-spec.md 17.2-17.6; the grmb spec keeps a pointer fo
 The ticket's `implements` link with a `design:` anchor
 (`implements design:impl/web_app.checkout.system.shows_total`) is the one
 link between a ticket and a planning entity; frob validates it against
-`grimble graph --json` as for every grimble entity (tickets.md 3,
+`grimble graph show --json` as for every grimble entity (tickets.md 3,
 grimble/grmb-spec.md 21). A `frob:ticket` directive on a .grmb entity
 (8.2) records provenance (which ticket changed that hunk) and is
 never read as the link (D131): one source of truth.
@@ -488,7 +488,7 @@ repository may remove it (it is not an integrity guard).
 
 ### 10.5 `frob ticket plan --from-design`
 
-A planner verb: reads `grimble graph --json`, proposes tickets, never
+A planner verb: reads `grimble graph show --json`, proposes tickets, never
 edits the model.
 
 - Mapping: goal to `epic`; scenario to `story` (parent: the epic of its

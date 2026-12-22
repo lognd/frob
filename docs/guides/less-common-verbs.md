@@ -71,11 +71,11 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `grimble exceptions list` | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts, to see which waivers are still in use. |
 | `grimble scenario trace` | Show a scenario's derived path from goals to steps with its verification status. |
 | `grimble why TARGET` | A finding or a pass is a surprise: explains why the call site `file:line` or the symbol `file::symbol` is allowed or denied. |
-| `grimble graph`, `grimble scenario show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `scenario show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
+| `grimble graph show`, `grimble scenario show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `scenario show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
 | `grimble config [--for FILE]`, `grimble config diff` | Which packs and rules apply to a file and the `grimble.toml` line that switched each pack on; `diff` compares the policy at `--base` with `--head`. |
 | `grimble rule test\|check\|fmt\|new\|why\|words` | Build and debug your own `.grl` rules; `rule check` compiles them (default: every one under the workspace) and exits 1 on an error. |
 | `grimble schema` | Print the JSON schema of the output envelope and of every config table; `--schema` on any verb prints that verb's data schema. |
-| `grimble status`, `grimble matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |
+| `grimble status`, `grimble status --view matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |
 
 The first-run tutorials are [grimble.md](grimble.md), [grimble-scenarios-and-rules.md](grimble-scenarios-and-rules.md), [ticket-triage.md](ticket-triage.md) and
 [crunk-quickstart.md](crunk-quickstart.md).

@@ -365,7 +365,7 @@ constraints; every other file uses these spellings.
 | `discovered-from` | `spawned` | provenance (agents spawn follow-ups constantly); acyclic; `spawned` is a link kind in its own right in code |
 | `enabler-for` | `enabled-by` | target is a story or quality objective |
 | `supersedes` | `superseded-by` | acyclic |
-| `implements` | none stored; the first-class frontmatter field `implements: [design:<anchor>]` (set by `ticket new --implements` and `frob ticket plan --from-design`) is validated against `grimble graph --json` on create, an unknown anchor is refused, and the overlay (unplanned, planned, in-progress, done, with the graph test verdict) is computed onto the anchor, never stored | target is an invariant or a grimble entity; a grimble entity is validated only through `grimble --json`, and is Unresolved when grimble is absent |
+| `implements` | none stored; the first-class frontmatter field `implements: [design:<anchor>]` (set by `ticket new --implements` and `frob ticket plan --from-design`) is validated against `grimble graph show --json` on create, an unknown anchor is refused, and the overlay (unplanned, planned, in-progress, done, with the graph test verdict) is computed onto the anchor, never stored | target is an invariant or a grimble entity; a grimble entity is validated only through `grimble --json`, and is Unresolved when grimble is absent |
 | `fixes` | none stored | target is a finding fingerprint |
 
 Cross-repo links use a `repo:` prefix and are resolved through the fleet
@@ -666,7 +666,7 @@ Changed and Evidence sections.
 
 A record added for a ticket that a design entity names with a
 `frob:ticket` directive also stores that entity's `body_digest` from
-`grimble graph --json` in its `design` list (`{entity, body_digest}`;
+`grimble graph show --json` in its `design` list (`{entity, body_digest}`;
 grmb-spec 12.8, D207). The digest is read when the record is captured;
 a missing `grimble`, a repository without a model, or an entity without
 a digest leaves the list empty, and such a record is outside every WINDOW.
@@ -854,7 +854,7 @@ anchor `KIND/NAME/verified_by[i]` (grmb-spec 9.1: the entity's logical
 location plus the i-th `verified_by` clause), the tie that lets a passed
 attestation be the pass verdict of a `manual` `verified_by` row. Like the
 `implements` link (section 3) the anchor is validated only through
-`grimble graph --json` (the entity exists and has a `manual` clause at that
+`grimble graph show --json` (the entity exists and has a `manual` clause at that
 index, read from the entity's `plan.manual_rows`) and is `not-run`, never
 accepted on shape alone, when grimble is absent or predates that key. The overlay (grmb-spec 17.3) reads a passed attestation carrying the
 anchor on a live ticket that implements the entity or a design ancestor as

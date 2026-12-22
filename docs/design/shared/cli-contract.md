@@ -381,7 +381,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `grimble check\|status\|graph\|shrink\|init` (`packs` is planned: packs-and-plugins.md) | grimble | grimble-check | yes | 0 1 2 3 4 | 2 | object: the model-drift noun of grimble |
 | `grimble doctor [--languages]` | grimble | grimble-check | yes, read-only | 0 2 4 | 2 | object: the doctor noun of grimble |
 | `grimble next [--all]` | grimble | gob-product (`next_verb!`) over gob-check adoption detectors | yes, read-only; lists only the adoption gaps whose command is a grimble command | 0 2 4 | 2 | object: the adoption gaps of the repository that grimble closes |
-| `grimble matrix` | grimble | grimble-capabilities over grimble-check | yes, read-only; prints the capability matrix (node by atom) and how many cells of each kind it holds, listing every non-`denied` cell | 0 2 4 | 2 | object: the capability matrix noun of grimble |
+| `grimble status --view matrix` | grimble | grimble-capabilities over grimble-check | yes, read-only; prints the capability matrix (node by atom) and how many cells of each kind it holds, listing every non-`denied` cell | 0 2 4 | 2 | object: the capability matrix noun of grimble |
 | `grimble why NODE:LINE` | grimble | grimble-check | yes, read-only; explains why a node holds a capability or a finding | 0 1 2 | 2 | object: the explanation noun of grimble |
 | `grimble fmt` | grimble | grimble-model (the alpha-normal printer) | yes | 0 2 4 | 2 | effect: rewrites model files |
 | `grimble compile [PATH...]` | grimble | gob-plan (the GRL checker) | yes, read-only; types `config.*` relations and row columns from the embedded docs/schemas/config.json (GRL001 on a misspelt key or column), unchecked with a warning if that schema is malformed or empty | 0 1 2 4 | 2 | object: the GRL checker |
@@ -762,7 +762,7 @@ the GUI and the CLI at once because the ledger is the only truth.
 | landing (a land in progress seen through the land lock and events, LAND-PROOF, failures with remedy) | `land` (synchronous), `ticket show --events` |
 | cycles and forecasts (velocity, capacity, burndown, P50/P85 dates, commitment ratio) | `cycle velocity`, `forecast`, `status --view stats` (pm-and-releases.md) |
 | triage inbox (accept, decline, snooze, duplicate) | `ticket triage ...` |
-| design (grimble model graph with per-node drift, capability matrix) | `grimble status --json`, `grimble graph --json` (grimble is a sibling binary; the GUI calls it like any other verb) |
+| design (grimble model graph with per-node drift, capability matrix) | `grimble status --json`, `grimble graph show --json` (grimble is a sibling binary; the GUI calls it like any other verb) |
 | check (findings grouped by rule with remedies, accept or defer from the UI writes the exception directive) | `check --json`, `fix` |
 
 ### 3.4 TUI

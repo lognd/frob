@@ -48,7 +48,7 @@ themselves with `product`.
 ```
 grimble check --json [--ticket-scope <path>...] [--base <ref>]
 crunk   check --json [--ticket-scope <path>...] [--base <ref>]
-grimble graph --json                       # the graph export, section 3.8
+grimble graph show --json                       # the graph export, section 3.8
 ```
 
 - `--ticket-scope <path>...` takes repository-relative paths (one flag
@@ -287,7 +287,7 @@ look dangling.
 
 ### 3.8 The graph export grimble.graph/1
 
-`grimble graph --json` prints the same envelope with `data` of
+`grimble graph show --json` prints the same envelope with `data` of
 `schema_version` `grimble.graph/1`: `product`, `product_version`,
 `compute_digest`, `module`, the same `entities` and `bindings` records
 as 3.7 (one definition, `$defs` in sibling.json) and `edges`: `kind`
@@ -788,7 +788,7 @@ The decisions homed here, moved from the old design/README.md log. The index is 
 
 ### D67
 
-The sibling JSON contract (sibling-contract.md, G03; draft pending review): `check --json` prints the cli-contract.md envelope with one document `gob.sibling/1` as `data` (grimble and crunk alike); the document carries the compute digest and echo, fidelity per language with capability precisions, findings extending `FindingRecord` with polarity, subject counts, reason and anchors, the mandatory `required` mark, every exception with an opaque `ticket` string evaluated only by frob, suppressed findings, entities with attached `frob:` directives and the rows of B; `grimble graph --json` is `grimble.graph/1`; frob accepts a declared set of majors and treats a mismatch, a different compute digest, an absent binary, a failure, a timeout or a malformed document as one required Unresolved `SIB001` (`sibling_missing`); frob reads marks, never exit codes, so a sibling cannot weaken the gate; fingerprints are namespaced `<product>:<hex>`; sibling time is outside the 2 s budget under `[check] sibling_timeout_secs`
+The sibling JSON contract (sibling-contract.md, G03; draft pending review): `check --json` prints the cli-contract.md envelope with one document `gob.sibling/1` as `data` (grimble and crunk alike); the document carries the compute digest and echo, fidelity per language with capability precisions, findings extending `FindingRecord` with polarity, subject counts, reason and anchors, the mandatory `required` mark, every exception with an opaque `ticket` string evaluated only by frob, suppressed findings, entities with attached `frob:` directives and the rows of B; `grimble graph show --json` is `grimble.graph/1`; frob accepts a declared set of majors and treats a mismatch, a different compute digest, an absent binary, a failure, a timeout or a malformed document as one required Unresolved `SIB001` (`sibling_missing`); frob reads marks, never exit codes, so a sibling cannot weaken the gate; fingerprints are namespaced `<product>:<hex>`; sibling time is outside the 2 s budget under `[check] sibling_timeout_secs`
 
 ### D69
 

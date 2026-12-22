@@ -1,4 +1,4 @@
-//! A repository with no model: `check`, `status`, `graph`, `matrix` and `exceptions list` say
+//! A repository with no model: `check`, `status`, `graph show`, `status --view matrix` and `exceptions list` say
 //! `no model: grimble init` in the envelope and name `grimble init` as the next command
 //! (docs/design/shared/discoverability.md slice DS14).
 // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
@@ -28,8 +28,8 @@ fn warned(env: &Value) -> bool {
 const VERBS: [&[&str]; 5] = [
     &["check"],
     &["status"],
-    &["graph"],
-    &["matrix"],
+    &["graph", "show"],
+    &["status", "--view", "matrix"],
     &["exceptions", "list"],
 ];
 

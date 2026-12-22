@@ -1,4 +1,4 @@
-//! Read-only grimble views (`exceptions`, `matrix`, `graph`) leave the repository untouched.
+//! Read-only grimble views (`exceptions`, `status --view matrix`, `graph show`) leave the repository untouched.
 
 // frob:ticket 01M6C6NBJSSAVBR59RBMPWW9VP
 
@@ -39,8 +39,8 @@ fn read_only_views_leave_no_new_files_in_the_repository() {
     let before = files(dir.path());
     for args in [
         &["exceptions", "list", "--json"][..],
-        &["matrix", "--json"][..],
-        &["graph", "--json"][..],
+        &["status", "--view", "matrix", "--json"][..],
+        &["graph", "show", "--json"][..],
     ] {
         let (code, out, err) = run_for_test(&grimble::cli(), args, dir.path());
         assert_eq!(code, 0, "{args:?}: {out} {err}");

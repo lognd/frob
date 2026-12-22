@@ -220,7 +220,7 @@ says `verified`: `covered` and every row passes (D201), verdicts `pass
 fail inconclusive error` (SysML, E25) and `not-run`. A test row's verdict
 is its latest frob record (frob/tickets.md 9), `inconclusive` when the records
 in its WINDOW disagree (flaky, PM049): those whose stored entity
-`body_digest` (frob stores the `grimble graph --json` value,
+`body_digest` (frob stores the `grimble graph show --json` value,
 shared/sibling-contract.md 3.7, on each record) equals the current one, and
 whose commit is the newest first-parent commit from HEAD that changed the
 test unit's file or a descendant of it (a commit outside HEAD's history
