@@ -649,7 +649,7 @@ fn a_require_makes_the_plan_p_minus() {
 // frob:tests crates/gob-plan/src/lower/convert.rs::settle_verdicts
 // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
 #[test]
-fn several_forbids_are_or_ed_and_mixing_with_require_is_p_minus() {
+fn several_forbids_are_or_ed() {
     let two = lower(&rule(&[
         "for c: call",
         "forbid c.name == \"a\"",
@@ -663,6 +663,11 @@ fn several_forbids_are_or_ed_and_mixing_with_require_is_p_minus() {
     ]))
     .expect("lowers");
     assert_eq!(two, or);
+}
+
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn require_mixed_with_forbid_is_p_minus() {
     let mixed = lower(&rule(&[
         "for c: call",
         "require c.line >= 1",

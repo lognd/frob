@@ -328,11 +328,9 @@ fn ensure_parent(root: &Path, to: &str) -> std::io::Result<()> {
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
 /// One rename step: `git mv` when git tracks the path, a plain rename otherwise.
 fn move_step(root: &Path, a: &str, b: &str) -> std::io::Result<()> {
-    if git_mv(root, a, b) {
-        Ok(())
-    } else {
-        std::fs::rename(root.join(a), root.join(b))
-    }
+    git_mv(root, a, b)
+        .then_some(())
+        .map_or_else(|| std::fs::rename(root.join(a), root.join(b)), Ok)
 }
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
