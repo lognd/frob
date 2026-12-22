@@ -284,3 +284,16 @@ impl SideData {
         self.tables.get(name)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/gob-plan/src/exec/relations/side.rs::SideTable.is_unavailable
+    // frob:tests crates/gob-plan/src/exec/relations/side.rs::SideTable.unavailable
+    #[test]
+    fn an_unavailable_table_says_so_and_an_ordinary_one_does_not() {
+        assert!(SideTable::unavailable(Vec::new()).is_unavailable());
+        assert!(!SideTable::new(Vec::new(), Vec::new()).is_unavailable());
+    }
+}

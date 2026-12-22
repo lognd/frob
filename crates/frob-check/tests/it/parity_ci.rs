@@ -77,16 +77,31 @@ fn ci001_agrees_on_a_fully_pinned_workflow() {
 
 // frob:tests crates/frob-check/src/parity.rs::grl_observed
 #[test]
-fn ci003_agrees_on_write_all_a_write_scope_and_read_only() {
-    let all = "permissions: write-all\njobs:\n  b:\n    runs-on: x\n";
-    let scoped =
+fn ci003_agrees_on_write_all() {
+    let text = "permissions: write-all\njobs:\n  b:\n    runs-on: x\n";
+    agree("CI003", GRL_CI003, &[(WF, text)], true);
+}
+
+// frob:tests crates/frob-check/src/parity.rs::grl_observed
+#[test]
+fn ci003_agrees_on_a_write_scope() {
+    let text =
         "name: x\npermissions:\n  contents: read\n  packages: write\njobs:\n  b:\n    runs-on: x\n";
-    let read = "permissions:\n  contents: read\njobs:\n  b:\n    runs-on: x\n";
-    let none = "jobs:\n  b:\n    permissions: write-all\n    runs-on: x\n";
-    agree("CI003", GRL_CI003, &[(WF, all)], true);
-    agree("CI003", GRL_CI003, &[(WF, scoped)], true);
-    agree("CI003", GRL_CI003, &[(WF, read)], false);
-    agree("CI003", GRL_CI003, &[(WF, none)], false);
+    agree("CI003", GRL_CI003, &[(WF, text)], true);
+}
+
+// frob:tests crates/frob-check/src/parity.rs::grl_observed
+#[test]
+fn ci003_agrees_on_read_only() {
+    let text = "permissions:\n  contents: read\njobs:\n  b:\n    runs-on: x\n";
+    agree("CI003", GRL_CI003, &[(WF, text)], false);
+}
+
+// frob:tests crates/frob-check/src/parity.rs::grl_observed
+#[test]
+fn ci003_agrees_on_a_job_level_write_all() {
+    let text = "jobs:\n  b:\n    permissions: write-all\n    runs-on: x\n";
+    agree("CI003", GRL_CI003, &[(WF, text)], false);
 }
 
 // frob:tests crates/gob-plan/src/examples/runner.rs::run_example

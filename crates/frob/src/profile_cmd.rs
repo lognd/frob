@@ -195,48 +195,78 @@ impl Command for ProfileSet {
     }
 }
 
+// frob:ticket 01MAEP3B28C58NTBQXMS10H4E9
+/// What `profile show`/`profile set` decided: the profile record to keep and the facts to report.
+struct Decision {
+    stored: Stored,
+    already: bool,
+    suggested: bool,
+    save: bool,
+    note: Option<String>,
+}
+
+// frob:ticket 01MAEP3B28C58NTBQXMS10H4E9
+/// Decide, without effects, what recording `set` and nudging a newcomer (`closed` tickets) changes.
+fn decide(stored: &Stored, set: Option<&String>, closed: Option<usize>) -> Decision {
+    let mut next = stored.clone();
+    let mut d = Decision {
+        stored: stored.clone(),
+        already: false,
+        suggested: false,
+        save: false,
+        note: None,
+    };
+    if let Some(choice) = set {
+        d.already = stored.profile.as_deref() == Some(choice.as_str());
+        if !d.already {
+            next.profile = Some(choice.clone());
+            d.save = true;
+        }
+    }
+    if next.profile.is_none() && !next.suggested && closed.is_some_and(|n| n >= SUGGEST_AFTER) {
+        d.suggested = true;
+        next.suggested = true;
+        d.save = true;
+        d.note = Some(format!(
+            "you have closed at least {} tickets here; `frob profile set experienced` drops the newcomer hints",
+            closed.unwrap_or_default()
+        ));
+    }
+    d.stored = next;
+    d
+}
+
 // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Show the profile, or record `set` first; the one body of `profile show` and `profile set`.
 fn run_profile(ctx: &Context, set: Option<&String>) -> Outcome<ProfileData> {
     let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
     let path = store_path(&root);
-    let mut stored = load(&path);
-    let mut already = false;
-    if let Some(choice) = set {
-        already = stored.profile.as_deref() == Some(choice.as_str());
-        if !already {
-            stored.profile = Some(choice.clone());
-            save(&path, &stored)?;
-        }
-        tracing::info!(profile = %choice, already, "profile set");
+    let stored = load(&path);
+    // Only a newcomer by default can be nudged, and only once.
+    let closed = if set.is_none() && stored.profile.is_none() && !stored.suggested {
+        count_closed(ctx)
+    } else {
+        None
+    };
+    let d = decide(&stored, set, closed);
+    if d.save {
+        save(&path, &d.stored)?;
     }
-    let mut closed = None;
-    let mut suggested = false;
-    let mut note = None;
-    if stored.profile.is_none() && !stored.suggested {
-        // Only a newcomer by default can be nudged, and only once.
-        closed = count_closed(ctx);
-        if closed.is_some_and(|n| n >= SUGGEST_AFTER) {
-            suggested = true;
-            stored.suggested = true;
-            save(&path, &stored)?;
-            note = Some(format!(
-                "you have closed at least {} tickets here; `frob profile set experienced` drops the newcomer hints",
-                closed.unwrap_or_default()
-            ));
-        }
+    if let Some(choice) = set {
+        tracing::info!(profile = %choice, already = d.already, "profile set");
     }
     let data = ProfileData {
-        profile: stored
+        profile: d
+            .stored
             .profile
             .clone()
             .unwrap_or_else(|| "newcomer".to_owned()),
-        chosen: stored.profile.is_some(),
+        chosen: d.stored.profile.is_some(),
         closed_by_actor: closed,
-        suggested,
+        suggested: d.suggested,
     };
-    let payload = Payload::new(data).with_already(already);
-    Ok(match note {
+    let payload = Payload::new(data).with_already(d.already);
+    Ok(match d.note {
         Some(n) => payload.with_warning(n),
         None => payload,
     })

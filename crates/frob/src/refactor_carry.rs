@@ -135,7 +135,7 @@ mod tests {
             "subject = \"{subject}\"\nclass = \"accept\"\nfingerprint = \"f\"\nclaim = \"c\"\ndecision = \"approved\"\ntier = \"review\"\napproved_by = \"human:a@b\"\nassurance = \"claimed\"\nat = \"t\"\n"
         );
         if let Some(s) = sig {
-            let _ = writeln!(text, "sig = \"{s}\"");
+            writeln!(text, "sig = \"{s}\"").expect("write to a String");
         }
         toml::from_str(&text).expect("approval row")
     }

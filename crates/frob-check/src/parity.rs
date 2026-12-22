@@ -157,25 +157,43 @@ pub fn grl_side_observed(
     side: SideData,
     (table, keys): (&str, &[&str]),
 ) -> Result<Vec<Observed>, String> {
+    let plan = plan_of(rule, rule_path, rule_text)?;
+    let found = fired_keys(&plan, side, table, keys)?;
+    Ok(observe_lines(rule, &found))
+}
+
+// frob:ticket 01MAEP3B28C58NTBQXMS10H4E9
+/// Compile `rule_text` and pick the plan of `rule`.
+fn plan_of(rule: &str, rule_path: &str, rule_text: &str) -> Result<Plan, String> {
     let cfg = GrlTable {
         enabled: true,
         paths: Vec::new(),
         disable: Vec::new(),
         only: Vec::new(),
     };
-    let plan = compile(rule_path, rule_text, &cfg)?
+    compile(rule_path, rule_text, &cfg)?
         .into_iter()
         .find(|p| p.rule() == rule)
-        .ok_or_else(|| format!("{rule_path} has no rule {rule}"))?;
+        .ok_or_else(|| format!("{rule_path} has no rule {rule}"))
+}
+
+// frob:ticket 01MAEP3B28C58NTBQXMS10H4E9
+/// Run `plan` over `side` and return the key of every `table` row it fires on (`""` for none).
+fn fired_keys<'k>(
+    plan: &Plan,
+    side: SideData,
+    table: &str,
+    keys: &[&'k str],
+) -> Result<Vec<(&'k str, u32)>, String> {
     let model = gob_symbols::model_of_source("markdown", "").map_err(|e| e.to_string())?;
     let input = Input {
         model: &model,
         source: None,
     };
     let rels = Relations::new().with_side(side);
-    let out = outcomes(&plan, &input, &rels).map_err(|e| e.to_string())?;
+    let out = outcomes(plan, &input, &rels).map_err(|e| e.to_string())?;
     let parts = plan.parts();
-    let found: Vec<(&str, u32)> = out
+    Ok(out
         .findings
         .iter()
         .filter(|f| f.kind == Kind::Fire)
@@ -193,8 +211,7 @@ pub fn grl_side_observed(
             let key = row.and_then(|r| keys.get(r.index as usize));
             (key.copied().unwrap_or(""), 0)
         })
-        .collect();
-    Ok(observe_lines(rule, &found))
+        .collect())
 }
 
 /// Diff two sorted observation lists.
