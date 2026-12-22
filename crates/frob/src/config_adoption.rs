@@ -44,27 +44,39 @@ fn with_level(text: &str, level: u8) -> String {
     out
 }
 
-/// Write `[adoption] level = <level>` into `<root>/frob.toml`.
-///
-/// Refuses a level above what this frob evaluates (the declared level must never claim more than is
-/// checked) and a level lower than the one already declared.
-// frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
-pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, CliError> {
+/// Refuse a level above what this frob evaluates.
+// frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+fn check_evaluable(level: u8) -> Result<(), CliError> {
     let max = frob_check::ladder::MAX_LEVEL;
     if level > max {
         return Err(CliError::Usage(format!(
             "--adoption-level {level} needs predicates this frob does not evaluate yet (highest: {max}); run `frob config sync --adoption-level {max}`, or `frob tutorial ratchet` for what each level means"
         )));
     }
-    let path = root.join("frob.toml");
-    let text = std::fs::read_to_string(&path).unwrap_or_default();
-    let table: toml::Table = toml::from_str(&text)
+    Ok(())
+}
+
+/// The `[adoption] level` already declared in a `frob.toml` text, if any.
+// frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+fn declared_level(text: &str) -> Result<Option<i64>, CliError> {
+    let table: toml::Table = toml::from_str(text)
         .map_err(|e| CliError::Usage(format!("frob.toml does not parse: {e}")))?;
-    let declared = table
+    Ok(table
         .get("adoption")
         .and_then(|a| a.get("level"))
-        .and_then(toml::Value::as_integer);
-    if let Some(d) = declared {
+        .and_then(toml::Value::as_integer))
+}
+
+/// Write `[adoption] level = <level>` into `<root>/frob.toml`.
+///
+/// Refuses a level above what this frob evaluates (the declared level must never claim more than is
+/// checked) and a level lower than the one already declared.
+// frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, CliError> {
+    check_evaluable(level)?;
+    let path = root.join("frob.toml");
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    if let Some(d) = declared_level(&text)? {
         if d > i64::from(level) {
             return Err(CliError::Usage(format!(
                 "frob.toml declares [adoption] level = {d}; --adoption-level {level} would lower it, which needs a reviewed approval (frob tutorial ratchet)"
@@ -86,7 +98,7 @@ pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, Cli
 mod tests {
     use super::*;
 
-    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    // frob:tests crates/frob/src/config_adoption.rs::with_level
     #[test]
     fn appends_a_table_when_none_exists() {
         assert_eq!(
@@ -95,20 +107,20 @@ mod tests {
         );
     }
 
-    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    // frob:tests crates/frob/src/config_adoption.rs::with_level
     #[test]
     fn replaces_a_lower_level_and_keeps_other_keys() {
         let got = with_level("[adoption]\nlevel = 0\n[check]\nbase = \"m\"\n", 2);
         assert_eq!(got, "[adoption]\nlevel = 2\n[check]\nbase = \"m\"\n");
     }
 
-    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    // frob:tests crates/frob/src/config_adoption.rs::with_level
     #[test]
     fn inserts_into_an_empty_adoption_table() {
         assert_eq!(with_level("[adoption]\n", 1), "[adoption]\nlevel = 1\n");
     }
 
-    // frob:tests crates/frob/src/init/adoption_level.rs::declare
+    // frob:tests crates/frob/src/config_adoption.rs::declare
     #[test]
     fn a_level_above_the_evaluable_maximum_is_refused() {
         let dir = tempfile::tempdir().expect("tempdir");

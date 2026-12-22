@@ -1331,19 +1331,34 @@ mod tests {
         assert_eq!(s.fns[0].qual, vec!["Lexer".to_string(), "at".to_string()]);
     }
 
-    // frob:ticket 01MADJJ4ZGCEYC1AKH1Y2VMK8F
+    // frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
     #[test]
-    fn python_raises_are_closed_only_without_calls_or_try() {
+    fn python_raises_are_closed_without_calls_or_try() {
         let f =
             &py("def f(x: int) -> int:\n    if x:\n        raise Gone(\"a\")\n    raise m.Bad\n")
                 .fns[0];
         assert_eq!(f.raises, vec!["Bad".to_string(), "Gone".to_string()]);
         assert!(f.raises_closed);
+    }
+
+    // frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+    #[test]
+    fn python_raises_are_open_when_a_call_precedes_them() {
         let g = &py("def g(x: int) -> int:\n    h(x)\n    raise Gone()\n").fns[0];
         assert_eq!(g.raises, vec!["Gone".to_string()]);
         assert!(!g.raises_closed);
+    }
+
+    // frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+    #[test]
+    fn python_raises_inside_try_are_not_listed() {
         let t = &py("def t(x: int) -> int:\n    try:\n        raise Gone()\n    except Gone:\n        pass\n").fns[0];
         assert!(t.raises.is_empty() && !t.raises_closed);
+    }
+
+    // frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+    #[test]
+    fn python_bare_raise_is_open() {
         let b = &py("def b(x: int) -> int:\n    raise\n").fns[0];
         assert!(!b.raises_closed);
     }
