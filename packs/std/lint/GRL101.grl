@@ -1,0 +1,38 @@
+rule GRL101 "rule-has-clean-example" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  for r: model.grl_rules
+  require r.clean_examples > 0
+  report r "rule {r.id} has no `example clean`: show one input it must leave alone"
+  fix manual "add an `example clean` close to the fire case but legal"
+
+  example fire {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        report c "m"
+        example fire { diff ["a"] }
+      }
+    """
+  }
+  example clean {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        report c "m"
+        example fire { diff ["a"] }
+        example clean { diff ["a"] }
+      }
+    """
+  }
+  explain """
+    A rule with no clean example is never shown to stay quiet, so a change that makes it fire on everything still passes.
+    ## Remedy
+    Add an `example clean` close to the fire case.
+  """
+}

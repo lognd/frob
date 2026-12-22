@@ -1,0 +1,38 @@
+rule GRL104 "rule-has-report" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  for r: model.grl_rules
+  require r.reports > 0
+  report r "rule {r.id} has no `report` clause, so it can never produce a finding"
+  fix manual "add a `report NAME \"message\"` clause"
+
+  example fire {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        example fire { diff ["a"] }
+        example clean { diff ["a"] }
+      }
+    """
+  }
+  example clean {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        report c "m"
+        example fire { diff ["a"] }
+        example clean { diff ["a"] }
+      }
+    """
+  }
+  explain """
+    A rule with no report clause cannot say what it found.
+    ## Remedy
+    Add a `report` clause naming the subject and the message.
+  """
+}

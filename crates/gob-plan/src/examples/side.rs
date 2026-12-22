@@ -257,6 +257,7 @@ fn named_config_tables(plan: &Plan) -> Vec<(String, bool)> {
 /// # Errors
 /// [`RunError::Model`] when the config text or a table is not accepted.
 // frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+// frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
 pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, RunError> {
     let refuse = |e: crate::exec::relations::SideError| RunError::Model(e.to_string());
     let mut side = SideData::new();
@@ -281,7 +282,22 @@ pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, Ru
         side.insert("lease.ticket", SideTable::new(cols, vec![row]))
             .map_err(refuse)?;
     }
-    if let Some(text) = &inputs.model {
+    if let Some(text) = inputs.model.as_ref().filter(|_| reads_grl_pack(plan)) {
+        // A lint rule over `model.grl_*` takes the `model` input as GRL pack text, not as grmb.
+        let parsed = crate::grl::parse(gob_text::FileInterner::new().intern("example.grl"), text);
+        // A `"""` block cannot nest, so a pack inside an example cannot carry its own `explain`; that one error is allowed.
+        let bad: Vec<_> = parsed
+            .errors
+            .iter()
+            .filter(|e| !matches!(e.kind, crate::grl::ParseErrorKind::MissingExplain(_)))
+            .collect();
+        if !bad.is_empty() {
+            return Err(RunError::Model(format!(
+                "the example `model` is not GRL: {bad:?}"
+            )));
+        }
+        crate::lintpack::fill(&mut side, text, &parsed.file).map_err(refuse)?;
+    } else if let Some(text) = &inputs.model {
         for (name, t) in model_tables(text)? {
             side.insert(name, t).map_err(refuse)?;
         }
@@ -310,6 +326,15 @@ pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, Ru
     }
     tracing::debug!(tables = written.len(), "example side data built");
     Ok(side)
+}
+
+/// Whether `plan` reads the lint relations `model.grl_*` (slice S16).
+// frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
+fn reads_grl_pack(plan: &Plan) -> bool {
+    plan.parts()
+        .strings
+        .iter()
+        .any(|w| w.starts_with("model.grl_"))
 }
 
 /// Whether `plan` ranges over the `cell` kind.

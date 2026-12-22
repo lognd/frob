@@ -122,6 +122,17 @@ not the rule. The corpus had no marker findings, so the run measures cost only; 
 caching `Prepared` across files, a hash-join generator beyond the existing index, a compiled-form `generate`, analysis of `def` bodies for the class,
 a corpus with real findings, and any native deletion (none was made).
 
+S16 status: the lint pack landed in part (01MADZH6NJDYA4EM1XC2H83MBE). The catalog exposes a parsed pack as three side relations under the `model` root:
+`model.grl_rules` (id, slug, lang, line, clean_examples, fire_examples, reports), `model.grl_clauses` (rule, kind, line, text) and `model.grl_examples` (rule, outcome, lang, line), filled by
+`gob_plan::lintpack::{tables, fill}`. The example runner reads a `model` input as pack text when a plan names a `model.grl_*` relation, so lint rules carry
+ordinary examples (an example's inner pack may omit `explain`, since a `"""` block cannot nest). The lowerer has no side relation inside a quantifier, so the
+lints read per-rule counts on `model.grl_rules` instead of `require some e: model.grl_examples`. Four policy lints ship in `packs/std/lint/` (not loaded by the repository checker): GRL101 every rule has a clean example, GRL102 every rule has a
+fire example, GRL104 every rule has a `report`, GRL105 no `.code ~` regex on call text. They check clean, their examples pass, and they fire on no shipped
+std or ported rule. The planned "every rule has an explain" lint is not written: the parser already refuses a rule without `explain`. The relations went under
+`model`, not a new `grl` root, because a ninth `Read` root means widening `ReadSet`, a plan codec bump and regenerated frozen std digests. Deferred: that `grl` root,
+a `frob rules lint` command or CI wiring of the pack, side relations inside quantifiers (so a lint can join `model.grl_examples` directly), a real `grl` example input block, and lints on slugs, ids and
+a rule's `lang` against its examples.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

@@ -1,0 +1,41 @@
+rule GRL105 "no-code-regex-on-call-text" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  for c: model.grl_clauses
+  forbid c.kind != "report" and c.text ~ /\.code\s*~/
+  report c "rule {c.rule} matches call source text with a regex; use the call's callee or decorator fields"
+  fix manual "replace the `.code ~` regex with a field comparison such as `c.callee == \"name\"`"
+
+  example fire {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        where c.code ~ /danger/
+        report c "m"
+        example fire { diff ["a"] }
+        example clean { diff ["a"] }
+      }
+    """
+  }
+  example clean {
+    model """
+      rule T001 "t" {
+        lang *
+        find c: comment
+        where c.callee == "danger"
+        report c "m"
+        example fire { diff ["a"] }
+        example clean { diff ["a"] }
+      }
+    """
+  }
+  explain """
+    A regex over a call's source text breaks on formatting and aliasing; the callee and decorator fields answer the same question structurally.
+    ## Remedy
+    Compare `callee`, `decorator` or another field instead of the source text.
+  """
+}

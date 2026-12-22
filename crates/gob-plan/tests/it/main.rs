@@ -24,6 +24,7 @@ mod grl_paths;
 mod host_relations;
 mod inline;
 mod lex;
+mod lint_pack;
 mod lower;
 mod lower_roles;
 mod lower_snippets;

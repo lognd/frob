@@ -11,6 +11,8 @@ pub mod examples;
 pub mod exec;
 pub mod grl;
 pub mod limits;
+// frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
+pub mod lintpack;
 pub mod lower;
 pub mod plan;
 // frob:ticket 01MADZH2P3MK15B9MZYZT3NBSF

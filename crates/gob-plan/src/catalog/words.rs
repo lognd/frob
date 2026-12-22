@@ -300,6 +300,42 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         ],
     },
     SideRelation {
+        name: "model.grl_clauses",
+        reads: "model",
+        source: "gob-plan",
+        columns: &[
+            ("rule", FieldType::Str),
+            ("kind", FieldType::Str),
+            ("line", FieldType::Int),
+            ("text", FieldType::Str),
+        ],
+    },
+    SideRelation {
+        name: "model.grl_examples",
+        reads: "model",
+        source: "gob-plan",
+        columns: &[
+            ("rule", FieldType::Str),
+            ("outcome", FieldType::Str),
+            ("lang", FieldType::Str),
+            ("line", FieldType::Int),
+        ],
+    },
+    SideRelation {
+        name: "model.grl_rules",
+        reads: "model",
+        source: "gob-plan",
+        columns: &[
+            ("id", FieldType::Str),
+            ("slug", FieldType::Str),
+            ("lang", FieldType::Str),
+            ("line", FieldType::Int),
+            ("clean_examples", FieldType::Int),
+            ("fire_examples", FieldType::Int),
+            ("reports", FieldType::Int),
+        ],
+    },
+    SideRelation {
         name: "model.nodes",
         reads: "model",
         source: "grimble-model",

@@ -393,6 +393,9 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | `model.artifacts` | `model` | grimble-model | path: string, kind: string |
 | `model.evidence` | `model` | grimble-model | kind: string, test: string, unit: string |
 | `model.flows` | `model` | grimble-model | from: string, to: string, label: string |
+| `model.grl_clauses` | `model` | gob-plan | rule: string, kind: string, line: int, text: string |
+| `model.grl_examples` | `model` | gob-plan | rule: string, outcome: string, lang: string, line: int |
+| `model.grl_rules` | `model` | gob-plan | id: string, slug: string, lang: string, line: int, clean_examples: int, fire_examples: int, reports: int |
 | `model.nodes` | `model` | grimble-model | name: string, kind: string, path: string |
 | `model.requirements` | `model` | grimble-model | id: string, text: string |
 | `model.selectors` | `model` | grimble-model | node: string, selector: string |
