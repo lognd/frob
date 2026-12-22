@@ -10,8 +10,14 @@
 //! (a member the contract lacks, a required member missing). A shape that cannot be read is a
 //! required Unresolved.
 //!
-//! Not built: `error-invented` and `error-missing`. Signature facts carry no raised errors, and
-//! the VMOD item that cites a variant does not exist, so neither can be decided honestly.
+//! Reasons `error-invented` and `error-missing` (Python only; the signature facts carry the errors
+//! a body raises directly and whether that set is closed). A set that is not known gives no
+//! finding. Built-in exceptions are ignored on both sides because any operation may raise them.
+//! `error-invented`: the fake raises a named error and the real callee's body is closed (no
+//! `try`, no bare or computed `raise`, no call but a raised constructor) and never raises it.
+//! `error-missing`: the fake declares errors (it raises at least one) and its body is closed, and
+//! the real callee directly raises an error the fake does not. A fake that raises nothing is a
+//! happy-path fake and is not read. Not built: the VMOD item that cites a variant.
 
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
 
@@ -143,6 +149,78 @@ fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, 
         };
         compare(d, &to, real, fake, out);
         shape(cx, idx, d, flow, (path, fake), out);
+        errors(d, &to, real, fake, out);
+    }
+}
+
+/// Exceptions any operation may raise, so naming one says nothing about the unit's contract.
+const BUILTIN_ERRORS: &[&str] = &[
+    "Exception",
+    "BaseException",
+    "ArithmeticError",
+    "AssertionError",
+    "AttributeError",
+    "ImportError",
+    "IndexError",
+    "KeyError",
+    "LookupError",
+    "NameError",
+    "NotImplementedError",
+    "OSError",
+    "IOError",
+    "OverflowError",
+    "RuntimeError",
+    "StopIteration",
+    "TimeoutError",
+    "TypeError",
+    "UnicodeError",
+    "ValueError",
+    "ZeroDivisionError",
+    "PermissionError",
+    "FileNotFoundError",
+    "ConnectionError",
+    "MemoryError",
+    "RecursionError",
+];
+
+/// The named, non built-in errors of a list.
+// frob:ticket 01MADJJ4ZGCEYC1AKH1Y2VMK8F
+fn custom_errors(l: &[String]) -> Vec<&str> {
+    l.iter()
+        .map(String::as_str)
+        .filter(|e| !BUILTIN_ERRORS.contains(e))
+        .collect()
+}
+
+/// Reasons `error-invented` and `error-missing`: the errors a fake raises against the real callee's.
+// frob:ticket 01MADJJ4ZGCEYC1AKH1Y2VMK8F
+fn errors(d: &Entity, to: &Symref, real: &FnSignature, fake: &FnSignature, out: &mut Output) {
+    let site = Some((d.file.as_str(), (d.span.start, d.span.end)));
+    let name = fake.qual.join("::");
+    let (rs, fs) = (custom_errors(&real.raises), custom_errors(&fake.raises));
+    if real.raises_closed {
+        let invented: Vec<&str> = fs.iter().copied().filter(|e| !rs.contains(e)).collect();
+        if !invented.is_empty() {
+            out.fire(
+                "FLOW017",
+                Severity::Error,
+                format!("error-invented: the double `{}` raises [{}] in `{name}`, which its real callee `{to}` never raises. Raise only the errors the real unit can raise", d.anchor, invented.join(", ")),
+                &format!("{}|error-invented|{name}", d.anchor),
+                site,
+            );
+        }
+    }
+    if !fs.is_empty() && fake.raises_closed {
+        let missing: Vec<&str> = rs.iter().copied().filter(|e| !fs.contains(e)).collect();
+        if !missing.is_empty() {
+            out.fire(
+                "FLOW017",
+                Severity::Error,
+                format!("error-missing: the double `{}` declares errors in `{name}` but not [{}], which its real callee `{to}` raises. Let the fake raise every error the real unit can", d.anchor, missing.join(", ")),
+                &format!("{}|error-missing|{name}", d.anchor),
+                site,
+            );
+        }
     }
 }
 

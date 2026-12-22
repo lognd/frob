@@ -198,3 +198,56 @@ fn a_fake_type_with_no_readable_members_is_unresolved_never_clean() {
     assert!(fired(&b, "FLOW017").is_empty(), "{:?}", b.findings);
     assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
 }
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_fake_raising_an_error_the_real_never_raises_fires_error_invented() {
+    let b = repo(
+        "def put(x: int) -> int:\n    if x:\n        raise Gone('a')\n    return x\n",
+        "def put(x: int) -> int:\n    raise Gone('a')\n    raise Boom('b')\n",
+        DOUBLE,
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-invented"));
+    assert!(hits[0].message.contains("Boom") && !hits[0].message.contains("Gone,"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn an_unknown_real_error_set_is_silent_for_error_invented() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return other(x)\n",
+        "def put(x: int) -> int:\n    raise Boom('b')\n",
+        DOUBLE,
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_fake_omitting_a_real_error_fires_error_missing() {
+    let b = repo(
+        "def put(x: int) -> int:\n    if x:\n        raise Gone('a')\n    raise Full('b')\n",
+        "def put(x: int) -> int:\n    raise Gone('a')\n",
+        DOUBLE,
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-missing"));
+    assert!(hits[0].message.contains("Full"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn matching_errors_builtins_and_happy_path_fakes_are_clean() {
+    let real =
+        "def put(x: int) -> int:\n    if x:\n        raise Gone('a')\n    raise ValueError('v')\n";
+    for fake in [
+        "def put(x: int) -> int:\n    raise Gone('a')\n",
+        "def put(x: int) -> int:\n    return x\n",
+    ] {
+        let b = repo(real, fake, DOUBLE);
+        assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    }
+}

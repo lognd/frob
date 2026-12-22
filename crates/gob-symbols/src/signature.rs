@@ -75,6 +75,14 @@ pub struct FnSignature {
     pub ret: Vec<SigType>,
     /// The coarse shape of the return.
     pub ret_shape: RetShape,
+    /// The error types the body raises directly (`raise X(...)`, `raise X`), by last segment, in
+    /// name order without repeats. Empty when none, when a `try` may swallow them, or when the
+    /// language is not scanned.
+    pub raises: Vec<String>,
+    /// True when `raises` is the whole set the unit can raise: the body is scanned (Python), holds
+    /// no bare or computed `raise`, no `try`, and no call other than the constructor a `raise`
+    /// names. False means more errors may escape.
+    pub raises_closed: bool,
 }
 
 /// A declared type and the types of its public fields (one level).
@@ -250,6 +258,8 @@ fn rust_fn(src: &str, f: Node<'_>, owner: Option<&str>, by_trait: bool, out: &mu
         params,
         ret,
         ret_shape: ret_node.map_or(RetShape::Unit, |t| rust_ret_shape(src, t)),
+        raises: Vec::new(),
+        raises_closed: false,
     });
 }
 
@@ -618,13 +628,80 @@ fn python_fn(src: &str, f: Node<'_>, owner: Option<&str>, out: &mut FileSignatur
         Some("bool") => RetShape::Bool,
         Some(_) => RetShape::Data,
     };
+    let (raises, raises_closed) = f
+        .child_by_field_name("body")
+        .map_or((Vec::new(), false), |b| python_raises(src, b));
     out.fns.push(FnSignature {
         qual,
         public,
         params,
         ret,
         ret_shape,
+        raises,
+        raises_closed,
     });
+}
+
+/// The errors a Python body raises directly, and whether that is the whole set. Nested functions,
+/// classes and lambdas are not the unit's own body and are skipped.
+// frob:ticket 01MADJJ4ZGCEYC1AKH1Y2VMK8F
+fn python_raises(src: &str, body: Node<'_>) -> (Vec<String>, bool) {
+    let mut raises = Vec::new();
+    let mut closed = true;
+    let mut tried = false;
+    let mut stack = vec![body];
+    while let Some(n) = stack.pop() {
+        match n.kind() {
+            "function_definition" | "class_definition" | "lambda" => {}
+            "try_statement" => tried = true,
+            "raise_statement" => {
+                let exc = named_children(n)
+                    .into_iter()
+                    .find(|c| c.kind() != "comment");
+                let name = exc.and_then(|e| match e.kind() {
+                    "identifier" => Some(text(src, e).to_owned()),
+                    "attribute" => e
+                        .child_by_field_name("attribute")
+                        .map(|a| text(src, a).to_owned()),
+                    "call" => e
+                        .child_by_field_name("function")
+                        .and_then(|f| match f.kind() {
+                            "identifier" => Some(text(src, f).to_owned()),
+                            "attribute" => f
+                                .child_by_field_name("attribute")
+                                .map(|a| text(src, a).to_owned()),
+                            _ => None,
+                        }),
+                    _ => None,
+                });
+                match name {
+                    Some(nm) => {
+                        if !raises.contains(&nm) {
+                            raises.push(nm);
+                        }
+                        // Calls inside the constructor's arguments may raise too.
+                        if let Some(e) = exc.filter(|e| e.kind() == "call")
+                            && let Some(args) = e.child_by_field_name("arguments")
+                        {
+                            stack.push(args);
+                        }
+                    }
+                    None => closed = false,
+                }
+            }
+            "call" => {
+                closed = false;
+                stack.extend(named_children(n));
+            }
+            _ => stack.extend(named_children(n)),
+        }
+    }
+    // A `try` may swallow what its body raises, so nothing it holds is known to escape.
+    if tried {
+        return (Vec::new(), false);
+    }
+    raises.sort();
+    (raises, closed)
 }
 
 /// Every type an annotation names; a string annotation is split into its names.
@@ -834,5 +911,22 @@ mod tests {
     fn a_generic_impl_owner_is_the_bare_type_name() {
         let s = rust("impl<'a> Lexer<'a> { fn at(&self, i: usize) -> Option<char> { None } }");
         assert_eq!(s.fns[0].qual, vec!["Lexer".to_string(), "at".to_string()]);
+    }
+
+    // frob:ticket 01MADJJ4ZGCEYC1AKH1Y2VMK8F
+    #[test]
+    fn python_raises_are_closed_only_without_calls_or_try() {
+        let f =
+            &py("def f(x: int) -> int:\n    if x:\n        raise Gone(\"a\")\n    raise m.Bad\n")
+                .fns[0];
+        assert_eq!(f.raises, vec!["Bad".to_string(), "Gone".to_string()]);
+        assert!(f.raises_closed);
+        let g = &py("def g(x: int) -> int:\n    h(x)\n    raise Gone()\n").fns[0];
+        assert_eq!(g.raises, vec!["Gone".to_string()]);
+        assert!(!g.raises_closed);
+        let t = &py("def t(x: int) -> int:\n    try:\n        raise Gone()\n    except Gone:\n        pass\n").fns[0];
+        assert!(t.raises.is_empty() && !t.raises_closed);
+        let b = &py("def b(x: int) -> int:\n    raise\n").fns[0];
+        assert!(!b.raises_closed);
     }
 }
