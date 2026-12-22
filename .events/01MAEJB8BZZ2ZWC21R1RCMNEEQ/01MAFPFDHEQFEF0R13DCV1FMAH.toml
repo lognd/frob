@@ -1,0 +1,8 @@
+kind = "land"
+base_ref = "refs/heads/experimental"
+commit = "467f46dc871489feecf8b16d93b37e3402ee3d4f"
+branch = "ticket/RCMNEEQ"
+pushed = true
+at = "2026-12-22T20:16:39Z"
+actor = "lognd"
+rev = 1
