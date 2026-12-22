@@ -1,0 +1,10 @@
+kind = "create"
+title = "Narrow opaque-value effects by typing callees (callback bounds or typed closures) so the node-level opaque-value accepts can go"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+acceptance = ["Callbacks of the residual opaque-value functions are typed or bounded so the seven node-level accept CAP001 opaque-value rows in design/model.grmb can be deleted and frob check reports no unbounded-effect/opaque-value finding"]
+at = "2026-12-22T14:04:32Z"
+actor = "lognd"
+rev = 1
