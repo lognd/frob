@@ -24,8 +24,8 @@ Unresolved; `unknown` is reported as Unresolved in the summary, one per
 node, never as clean. A language with no detectors yields a column of
 `unknown` and one summary Unresolved per node.
 `grimble-bind` enforces this for the languages it can see (ticket
-01M5XNNHET0VW6RFJAF0QH7RRS): one CAP001 Unresolved per node owning shell,
-Dockerfile or workflow code, naming the unknown atoms; TypeScript, JavaScript
+01M5XNNHET0VW6RFJAF0QH7RRS): one CAP001 Unresolved per node owning code in a language with no
+detector at all (Dockerfile and other opaque scripts), naming the unknown atoms; TypeScript, JavaScript
 and C# have detector rows for the process, filesystem, network, environment,
 eval and ffi atoms.
 
@@ -272,8 +272,9 @@ The cell of `(n, a)` is computed, in this order:
    `std::thread`, `std::jthread`, `std::async` and `std::random_device` (a type counts as certain
    where it is constructed, as a May use elsewhere), and the bare names under
    `using namespace std;`. Atoms with no libc vocabulary (`db.*`) stay `unknown` in C
-   and C++. Shell still has no
-   grammar and is not covered.
+   and C++. Shell has a tree-sitter grammar (gob-symbols `shell.rs`) and a command-word scanner
+   (`shell_uses.rs`, `sh.<command>` paths with rows in `capvocab`); it is covered by that scanner,
+   not by core-effects detector rows.
    Rust has `db.query`, `db.exec`, `db.ddl` and `db.admin` detector rows (core-effects 1.15.0,
    ticket 01MAF11QNSVPH1BWNP8C0QB33H): calls of `sqlx::query` (and `query_as`, `query_scalar`,
    `raw_sql`, the `_with` forms) and `diesel::sql_query`, and the SQL methods of receivers typed as
@@ -332,6 +333,63 @@ literal 0, 1 or 2; `fs.writeSync` is still also `fs.write`. A local object or pa
 names nothing, and strings and comments are never uses. `unsafe` is `not-applicable` in TypeScript
 and JavaScript: the language has no unsafe block or raw memory access, `@ts-ignore` and `as any` only silence the
 type checker, and `eval` and `Function` are `code.eval`. A readline interface over a file stream is not stdio.
+
+#### Status by language (ticket 01MAF11V8CG3QH501TK5FGD4A4)
+
+What the code does today, stated per language; a gap listed here is not detected and not claimed.
+
+- **Rust.** Full call graph. `db.query`, `db.exec`, `db.ddl`, `db.admin` rows (core-effects 1.15.0,
+  `caps/db_rust.rs`) and `code.eval` (core-effects 1.19.0, `caps/rust_eval.rs`) as described above.
+  Error facts: Exact when the function returns `Result<T, E>` and `E` resolves to a closed enum
+  (`error_facts.rs`); an erased or `#[non_exhaustive]` error, an ambiguous selector or an unreadable
+  file has no entry and is undecided.
+- **C and C++.** Adapter `CAdapter` (`c.rs`); uses are include-resolved by `c_uses.rs`
+  (`stdlib.h.system`, `std::system`, namespace aliases followed; transitive includes, a
+  `using namespace` that renames a bare name, member functions named like a library function and
+  method calls through a stored callable are not modelled, and macro or function-pointer callees are
+  Unresolved). Detector rows exist for `fs.read`, `fs.write`, `net.connect`, `net.listen`,
+  `env.read`, `env.write`, `process.spawn`, `ffi`, `clock`, `rng`, `exit`, `stdio.read`,
+  `stdio.write`, `thread` and `code.eval` (core-effects 1.14.0 to 1.17.0); `unsafe` and `db.*` stay
+  `unknown`.
+  - Error facts (`c_errors.rs`): never Exact. Each unit has an open `hi`; `lo` holds only a C++
+    `throw T(..)` outside a handled `try`, and `errno = EIO;` or `return -EIO;` as `errno::EIO`. An
+    unnamed `return -1;`, a dynamic `errno`, a bare `throw;`, a library, member or function-pointer
+    call, an overload set and every `new` only widen `hi` with a reason. `abort`, `exit`, `assert`,
+    `std::terminate` and a throw in a `noexcept` function are panic reasons. `noexcept` is an
+    unproven claim: the unit's facts are Unknown (`cpp:noexcept:claim`). Exact for a leaf function
+    (one that provably calls nothing that can fail) is not done.
+  - C++ member-call receiver typing (`c_recv.rs`): a receiver is typed only when it is a local or
+    parameter with a single spelled-out class type, a data member of the enclosing class declared in
+    the same file, or `this->`. Everything else is untyped (`Receiver::Expr`): `auto` and
+    `decltype`, call results, chained members, a `typedef`, `using` alias or template-parameter
+    type, a double pointer or array, a `->` on a value (overloaded `operator->`), an implicit
+    `this` (a bare `f()` inside a member), members inherited from a base class, overloads,
+    templates and namespaces. An unprovable receiver is never guessed.
+  - Tests (`c_test.rs`): gtest, Catch2, doctest, Boost.Test, Unity, CppUTest and cmocka are read
+    lexically; an unrecognised test-shaped macro is reported unknown. `cmake_tests` (CTest
+    `add_test` and the `*_discover_tests` helpers) exists and is unit-tested but nothing calls it
+    yet: it is unwired.
+  - Coverage (`frob-evidence` `coverage/cpp.rs`): gcov text and JSON, `llvm-cov export` JSON and
+    lcov, read into the shared lcov model and failing closed on a malformed or unknown report;
+    raw reports are read from `.frob/coverage/raw/cpp/` and imports from
+    `.frob/coverage/import/cpp/`.
+- **Python.** Receiver typing covers annotations, cursors, returned pairs, `os.open` flag names and
+  `Path` method directions. Error facts (`python_error_facts`): a `raise E(..)` outside a guarding
+  `try` is `lo`, `hi` stays open so the set is never Exact; a `raise` inside a `try` with `except`, or
+  of a local value, only widens `hi`; a bare `raise` adds nothing; same-file top-level callees
+  contribute their `hi`, every other call is opaque, and imports are not followed. A guarded,
+  unnameable or redefined unit is Unknown.
+- **TypeScript and JavaScript.** Import-resolved detectors for the process, filesystem, network,
+  environment, eval and ffi atoms, plus `stdio.read` and `stdio.write` (core-effects 1.16.0, literal
+  descriptors only); `unsafe` is `not-applicable`. Error facts (`typescript/fold.rs`): `throw new E(..)`
+  (or `new ns.E(..)`) outside a `try` with a `catch` is `lo`, `hi` stays open, never Exact. Not
+  recognised, so Unknown: `throw MyError()` without `new`, `Promise.reject(..)`, a thrown
+  variable or other expression, and any throw inside a `try` that has a `catch` (which only widens).
+- **C# and Java.** Import resolution as described above; C# declares the same callee atoms as TypeScript; Java
+  resolves single-type, wildcard and static imports, fully qualified names and typed locals.
+- **Shell.** Grammar and command-word scanner as above; PowerShell, batch and workflow `run:` scripts
+  have their own scanners (`powershell_uses`, `batch_uses`, `workflow_uses`) and read each other's
+  spawned scripts in place.
 
 ### 7.3 The not-applicable declaration
 
