@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Release 0.533.5 was never tagged; superseded by 0.533.6 which shipped; no open children."
+at = "2026-12-22T22:45:41Z"
+actor = "lognd"
+rev = 1
