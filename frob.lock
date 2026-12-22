@@ -6269,6 +6269,21 @@ reviewed = "21189983cb7b3197502a9d89b73233dc17ee47cc7adad8b7487bc02fe30749d8"
 verdict = "73e1304d5eac51cdd78096a17bc9c8c86c28f3d17162d57d5f546f8004ff7874"
 
 [[symbol]]
+identity = "docs/tutorial/crunk/tokens.md"
+symref = "docs/tutorial/crunk/tokens.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "d7aca94eed26ee603d6e8b75271164953746349fa9e12945f588718bbdb95707"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T04:10:52.3169366Z"
+reason = "crunk tokens page: tokens --check, --dry-run, --target, explain token, tokens extract flags"
+reviewer = "agent:independent-reviewer"
+reviewed = "e9efa4550c1f054699895cca2eb008c6e9d3caa6f1aa6913e6f5528f6da27513"
+verdict = "074007e0939429b8071a66c184c168c1dfd53d5fadf6b4d0b6af9a2f5f11f686"
+
+[[symbol]]
 identity = "docs/tutorial/frob/agents.md"
 symref = "docs/tutorial/frob/agents.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
