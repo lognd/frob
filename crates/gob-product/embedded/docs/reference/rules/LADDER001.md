@@ -22,7 +22,8 @@ A repository that declared an adoption level and no longer holds it.
 With `[adoption] level = N` set, the rule fires once per predicate of levels 0 to N that no
 longer holds (level 1 needs a CI workflow that runs `frob check`; level 2 needs the tickets branch
 and a commit on the base ref that names a ticket; level 3 needs a grimble model that parses, owns
-every walked file and passes `grimble check`), and when the level is lower
+every walked file and passes `grimble check`; level 4 needs no standing evidence finding, no standing
+vet finding and a clean, non-empty set of `frob:doc` bindings), and when the level is lower
 at the working tree than at the `[check] base` ref, or removed. A level this frob cannot yet
 evaluate fires too, so the declared level is never taken on trust. A repository with no
 `[adoption]` level is never judged.
@@ -229,12 +230,134 @@ jobs:
 === branch frob-tickets
 ```
 
-### LADDER001 adoption-regressed / Level 4 is not evaluated and fires #11 (line 203) (fire)
+### LADDER001 adoption-regressed / Level 4 with a model, a doc binding and no standing proof finding is clean #11 (line 203) (clean)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { owns "**"; clearance Internal; }
+=== frob.toml
+[adoption]
+level = 4
+=== src/lib.rs
+// frob:doc docs/guide.md#greeting
+pub fn greet() {}
+=== docs/guide.md
+# Guide
+
+## Greeting
+
+Greets a person by name.
+=== .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+=== .github/workflows/ci.yml
+name: ci
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ci
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```
+
+### LADDER001 adoption-regressed / Level 4 without any doc binding fires #12 (line 246) (fire)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { owns "**"; clearance Internal; }
+=== frob.toml
+[adoption]
+level = 4
+=== src/lib.rs
+pub fn greet() {}
+=== .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+=== .github/workflows/ci.yml
+name: ci
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ci
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```
+
+### LADDER001 adoption-regressed / Level 4 with a dangling doc binding fires #13 (line 282) (fire)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { owns "**"; clearance Internal; }
+=== frob.toml
+[adoption]
+level = 4
+=== src/lib.rs
+// frob:doc docs/guide.md#greting
+pub fn greet() {}
+=== docs/guide.md
+# Guide
+
+## Greeting
+
+Greets a person by name.
+=== .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+=== .github/workflows/ci.yml
+name: ci
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ci
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: frob check
+=== git land the work (ticket 01MA567V9PQ0KZY3ARC2VS2NWF)
+=== branch frob-tickets
+```
+
+### LADDER001 adoption-regressed / Level 5 is not evaluated and fires #14 (line 325) (fire)
 
 ```text
 === frob.toml
 [adoption]
-level = 4
+level = 5
 === .github/workflows/ci.yml
 name: ci
 on: push

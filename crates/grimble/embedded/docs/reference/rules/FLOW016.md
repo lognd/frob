@@ -24,7 +24,7 @@ A `ships with` that no config row shows to be one deployable.
 
 ## What it does
 
-Fires, always as a required Unresolved, once per `ships with` pair. The word says two nodes are built and released as one, and nothing in the repository's config is read yet to show it, so the claim is never silently trusted. Approving an `accept FLOW016` with `reason=config-opaque` is the exit for a pair whose deployment is outside the repository.
+Fires, as a required Unresolved, once per `ships with` pair that no config row backs. The word says two nodes are built and released as one; the config reader backs it only when both nodes' `config` clauses select one same Dockerfile (`Dockerfile*` or `*.Dockerfile`), so the claim is never silently trusted. Compose files, Kubernetes workloads and binary targets are not read yet. Approving an `accept FLOW016` with `reason=config-opaque` is the exit for a pair whose deployment is outside the repository.
 
 ## Why it matters
 

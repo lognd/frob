@@ -70,7 +70,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "ratchet"
-tokens = 449
+tokens = 481
 status = "built"
 
 [[topic]]
