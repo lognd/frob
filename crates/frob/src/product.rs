@@ -131,7 +131,8 @@ impl Product for FrobProduct {
         let cli = crate::release_cmd::register(cli);
         let cli = cli
             // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
-            .register::<crate::refactor_cmd::RefactorImpact>()
+            .register::<crate::refactor_cmd::RefactorList>()
+            .register::<crate::refactor_move::RefactorMove>()
             .register::<crate::rule_cmd::RuleTest>()
             .register::<crate::rule_cmd::RuleCheck>()
             .register::<crate::rule_cmd::RuleWords>()

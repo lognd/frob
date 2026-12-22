@@ -1,4 +1,4 @@
-//! The target of `frob refactor impact`: a file, a directory or a symbol, and how a pin key or glob is judged to name it.
+//! The target of `frob refactor list`: a file, a directory or a symbol, and how a pin key or glob is judged to name it.
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
 

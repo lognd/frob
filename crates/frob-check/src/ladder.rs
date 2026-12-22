@@ -705,9 +705,21 @@ mod tests {
     fn a_standing_evidence_or_vet_finding_of_any_severity_breaks_its_predicate() {
         let clean = model_facts_of(&["parsed"], &[("MDL001", false)]);
         assert!(clean.proof.vmodel_verified && clean.proof.vet_clean);
-        assert!(!model_facts_of(&["parsed"], &[("VMOD021", false)]).proof.vmodel_verified);
-        assert!(model_facts_of(&["parsed"], &[("VET001", false)]).proof.vmodel_verified);
-        assert!(!model_facts_of(&["parsed"], &[("VET003", false)]).proof.vet_clean);
+        assert!(
+            !model_facts_of(&["parsed"], &[("VMOD021", false)])
+                .proof
+                .vmodel_verified
+        );
+        assert!(
+            model_facts_of(&["parsed"], &[("VET001", false)])
+                .proof
+                .vmodel_verified
+        );
+        assert!(
+            !model_facts_of(&["parsed"], &[("VET003", false)])
+                .proof
+                .vet_clean
+        );
     }
 
     // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C

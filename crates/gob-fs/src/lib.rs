@@ -8,6 +8,7 @@
 // frob:ticket 01M43JETBHW7FYNMR6SGVWFAEV
 
 // frob:ticket 01M4M52WKHGXADHPQ08J1AS8BJ
+mod commit;
 mod ensure;
 mod gitdir;
 mod node_modules;
@@ -16,6 +17,7 @@ mod realdir;
 mod transient;
 mod tree;
 
+pub use commit::{CommitError, Edit, commit_atomic, commit_with};
 pub use ensure::{
     MAX_CONFIG_BYTES, copy_tree, ensure_parent, read_capped_bytes, read_optional,
     read_regular_capped, read_regular_capped_bytes, read_repo_file_capped,

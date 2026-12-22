@@ -1,4 +1,4 @@
-//! `frob refactor impact <path|symref>`: the read-only list of every pin a move or rename would break
+//! `frob refactor list <path|symref>`: the read-only list of every pin a move or rename would break
 //! (docs/design/shared/refactoring.md, slice R1). It writes nothing.
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
@@ -20,8 +20,8 @@ use crate::refactor_target::{Target, TargetError};
 use crate::refactor_text as text;
 use crate::workspace::Located;
 
-/// The schema id of `frob refactor impact --json` data.
-pub const SCHEMA_ID: &str = "frob.refactor.impact/1";
+/// The schema id of `frob refactor list --json` data.
+pub const SCHEMA_ID: &str = "frob.refactor.list/1";
 
 /// Pin rows of docs/design/shared/refactoring.md section 3 that this verb does not read yet.
 const NOT_REACHED: [&str; 5] = [
@@ -32,10 +32,10 @@ const NOT_REACHED: [&str; 5] = [
     "dynamic references: string-built paths, reflection and generated code are never found",
 ];
 
-/// Output of `frob refactor impact`.
+/// Output of `frob refactor list`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ImpactData {
-    /// Always `frob.refactor.impact/1`.
+    /// Always `frob.refactor.list/1`.
     pub schema: String,
     /// The target as pins spell it.
     pub target: String,
@@ -53,7 +53,7 @@ pub struct ImpactData {
     pub not_reached: Vec<String>,
 }
 
-/// The flags of `refactor impact`, declared once.
+/// The flags of `refactor list`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct Args {
@@ -68,16 +68,16 @@ struct Args {
 /// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "refactor impact",
+    verb = "refactor list",
     next = "check",
     topic = "menu",
-    example = "refactor impact crates/frob/src/lib.rs",
+    example = "refactor list crates/frob/src/lib.rs",
     read_only,
     product = "frob",
     idempotent = true,
     exits(ok, usage, refused, internal)
 )]
-pub struct RefactorImpact {
+pub struct RefactorList {
     target: String,
 }
 
@@ -92,12 +92,12 @@ fn refuse(e: &TargetError) -> CliError {
     };
     Refusal::new(code, RefusalClass::UsageError, message)
         .with_remedy("pass a repo-relative file, a directory with a trailing slash, or path::name")
-        .with_command(RemedyCommand::new("frob", "refactor impact").arg("crates/frob/src/lib.rs"))
+        .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
         .into()
 }
 
 /// The files the readers scan: the whole walk minus the cache and build output.
-fn walked(root: &Path) -> Result<Vec<FileEntry>, CliError> {
+pub(crate) fn walked(root: &Path) -> Result<Vec<FileEntry>, CliError> {
     let config = WalkConfig {
         exclude: vec!["/.frob/".to_owned(), "/target/".to_owned()],
         ..WalkConfig::default()
@@ -121,7 +121,7 @@ fn scope_rows(ctx: &Context, target: &Target, caveats: &mut Vec<String>) -> Vec<
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
 /// Join every reader's rows for `target`.
-fn gather(
+pub(crate) fn gather(
     ctx: &Context,
     root: &Path,
     target: &Target,
@@ -184,7 +184,7 @@ fn render(data: &ImpactData) -> Vec<String> {
     rows
 }
 
-impl Command for RefactorImpact {
+impl Command for RefactorList {
     type Data = ImpactData;
 
     fn configure(cmd: ClapCommand) -> ClapCommand {
@@ -220,7 +220,7 @@ impl Command for RefactorImpact {
             caveats,
             not_reached: NOT_REACHED.iter().map(|s| (*s).to_owned()).collect(),
         };
-        tracing::info!(target = %data.target, pins = data.pins.len(), "refactor impact");
+        tracing::info!(target = %data.target, pins = data.pins.len(), "refactor list");
         let rows = render(&data);
         Ok(Payload::new(data)
             .with_pretty(rows)

@@ -1,4 +1,4 @@
-//! The pin row of `frob refactor impact` and the readers that reuse the owners' loaders: `frob.lock` rows and approvals,
+//! The pin row of `frob refactor list` and the readers that reuse the owners' loaders: `frob.lock` rows and approvals,
 //! `frob:doc` bindings and baselines (docs/design/shared/refactoring.md section 3, rows 3, 4, 7 and 9).
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP

@@ -34,6 +34,10 @@ const ALLOWED: &[(&str, &str)] = &[
         "executable self-update swap: renames the running binary aside, renames the new one in, and rolls back; moves, never writes",
     ),
     (
+        "frob/src/refactor_move.rs",
+        "`refactor move` relocates a file the user named, falling back from git mv; moves, never writes",
+    ),
+    (
         "gob-trust/src/key.rs",
         "no-clobber hard-link publish so one creator wins",
     ),

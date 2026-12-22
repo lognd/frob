@@ -1,4 +1,4 @@
-//! Row 2 of `frob refactor impact`: `frob:tests` bindings that name the target, read with the shared directive scanner.
+//! Row 2 of `frob refactor list`: `frob:tests` bindings that name the target, read with the shared directive scanner.
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
 

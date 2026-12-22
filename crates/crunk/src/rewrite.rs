@@ -442,45 +442,10 @@ impl RewriteData {
     }
 }
 
-/// Why a commit failed.
-#[derive(Debug, thiserror::Error)]
-#[error("cannot write {}: {source} ({restored} earlier write(s) rolled back)", path.display())]
-pub struct CommitError {
-    /// The file that failed.
-    pub path: PathBuf,
-    /// The OS error.
-    #[source]
-    pub source: io::Error,
-    /// Files restored to their previous text.
-    pub restored: usize,
-}
+/// Why a commit failed (the shared engine's error).
+pub use gob_fs::CommitError;
 
-/// Put one already-written change back to its previous state; true when it was restored.
-fn rollback_one(done: &Change, write: &impl Fn(&Path, &[u8]) -> io::Result<()>) -> bool {
-    match &done.before {
-        Some(text) => write(&done.path, text.as_bytes()).is_ok(),
-        None => std::fs::remove_file(&done.path).is_ok(),
-    }
-}
-
-/// Refuse a write when the file no longer holds the text the plan was built from, so an edit made
-/// between planning and writing (an editor autosave, `crunk serve`) is never overwritten.
-fn check_unchanged(change: &Change) -> io::Result<()> {
-    let now = match crunk_spec::read_design_file(&change.path) {
-        Ok(text) => Some(text),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e),
-    };
-    if now == change.before {
-        Ok(())
-    } else {
-        Err(io::Error::other(
-            "the file changed since the plan was made; rerun the command",
-        ))
-    }
-}
-
-/// Write every change through `write`; if one fails, put every earlier file back and report it.
+/// Write every change through `write`, refusing a file edited since the plan; if one fails, put every earlier file back.
 ///
 /// # Errors
 ///
@@ -489,28 +454,15 @@ pub fn commit(
     changes: &[Change],
     write: impl Fn(&Path, &[u8]) -> io::Result<()>,
 ) -> Result<(), CommitError> {
-    for (i, change) in changes.iter().enumerate() {
-        let result =
-            check_unchanged(change).and_then(|()| write(&change.path, change.after.as_bytes()));
-        if let Err(source) = result {
-            tracing::warn!(path = %change.path.to_string_lossy(), error = %source, "write failed; rolling back");
-            let mut restored = 0;
-            for done in changes[..i].iter().rev() {
-                if rollback_one(done, &write) {
-                    restored += 1;
-                } else {
-                    tracing::error!(path = %done.path.to_string_lossy(), "rollback failed");
-                }
-            }
-            return Err(CommitError {
-                path: change.path.clone(),
-                source,
-                restored,
-            });
-        }
-        tracing::debug!(path = %change.path.to_string_lossy(), "wrote");
-    }
-    Ok(())
+    let edits: Vec<gob_fs::Edit> = changes
+        .iter()
+        .map(|c| gob_fs::Edit {
+            path: c.path.clone(),
+            before: c.before.clone(),
+            after: c.after.clone(),
+        })
+        .collect();
+    gob_fs::commit_with(&edits, crunk_spec::read_design_file, write)
 }
 
 /// Write `changes` with atomic per-file writes and all-or-nothing rollback.

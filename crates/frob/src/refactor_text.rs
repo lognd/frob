@@ -1,4 +1,4 @@
-//! The text-keyed pin readers of `frob refactor impact`: held ticket scopes (row 8), `.grmb` `owns`, accepts and grants
+//! The text-keyed pin readers of `frob refactor list`: held ticket scopes (row 8), `.grmb` `owns`, accepts and grants
 //! (rows 6 and 7) and doc links (row 12), each over the owner's loader (docs/design/shared/refactoring.md section 3).
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP

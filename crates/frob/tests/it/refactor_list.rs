@@ -1,4 +1,4 @@
-//! `frob refactor impact`: one fixture with one of each pin, the JSON schema, the pin-free case, `manual` for an
+//! `frob refactor list`: one fixture with one of each pin, the JSON schema, the pin-free case, `manual` for an
 //! unresolved reference, and the Q1 digest question of docs/design/shared/refactoring.md.
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
 
@@ -11,25 +11,25 @@ use crate::common;
 const UTIL: &str = "// frob:accept DOC001 fixture\n// frob:doc docs/guide.md#greeting\npub fn helper(x: u32) -> u32 {\n    x + 1\n}\n";
 const MODEL: &str = "grimble = \"2\";\nmodule fixture;\n\nnode core : trusted {\n  kind component;\n  clearance Internal;\n  owns \"src/**\";\n  accept CAP001 for env.read at \"src/util.rs::helper\" ticket=\"~AAAAAAA\" owner=lognd until=2027-01-01 because=\"fixture\";\n  may env.read at \"src/util.rs\" because=\"fixture grant\";\n}\n";
 
-fn write(root: &Path, rel: &str, text: &str) {
+pub(crate) fn write(root: &Path, rel: &str, text: &str) {
     let path = root.join(rel);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
     std::fs::write(path, text).expect("write");
 }
 
-fn frob(dir: &Path, args: &[&str]) -> (i32, String) {
+pub(crate) fn frob(dir: &Path, args: &[&str]) -> (i32, String) {
     let (code, out, err) = gob_cli::run_for_test(&frob_cli::cli(), args, dir);
     (code, format!("{out}{err}"))
 }
 
-fn ok(dir: &Path, args: &[&str]) -> String {
+pub(crate) fn ok(dir: &Path, args: &[&str]) -> String {
     let (code, text) = frob(dir, args);
     assert_eq!(code, 0, "{args:?}: {text}");
     text
 }
 
 /// A repository holding one pin of each kind that names `src/util.rs`.
-fn fixture() -> tempfile::TempDir {
+pub(crate) fn fixture() -> tempfile::TempDir {
     let dir = common::git_repo();
     let r = dir.path();
     write(
@@ -89,7 +89,7 @@ fn fixture() -> tempfile::TempDir {
 }
 
 fn impact(dir: &Path, target: &str) -> Value {
-    let text = ok(dir, &["--json", "refactor", "impact", target]);
+    let text = ok(dir, &["--json", "refactor", "list", target]);
     let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("not JSON ({e}): {text}"));
     v["data"].clone()
 }
@@ -111,7 +111,7 @@ fn rows(data: &Value) -> Vec<(u64, String, String)> {
     v
 }
 
-// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
 #[test]
 fn a_file_with_one_of_each_pin_lists_exactly_those_rows() {
     let dir = fixture();
@@ -139,7 +139,7 @@ fn a_file_with_one_of_each_pin_lists_exactly_those_rows() {
     }
 }
 
-// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
 #[test]
 fn a_moved_markdown_page_lists_the_links_that_name_it() {
     let dir = fixture();
@@ -173,17 +173,17 @@ fn impact_validator() -> jsonschema::Validator {
 fn the_json_names_its_schema() {
     let dir = fixture();
     let data = impact(dir.path(), "src/util.rs");
-    assert_eq!(data["schema"], "frob.refactor.impact/1");
+    assert_eq!(data["schema"], "frob.refactor.list/1");
 }
 
-// frob:tests crates/frob/src/refactor_cmd.rs::RefactorImpact
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
 #[test]
 fn a_pin_free_path_says_plain_git_mv_is_enough_and_points_on() {
     let dir = fixture();
     write(dir.path(), "tools/lonely.rs", "pub fn lonely() {}\n");
     let text = ok(
         dir.path(),
-        &["--text", "refactor", "impact", "tools/lonely.rs"],
+        &["--text", "refactor", "list", "tools/lonely.rs"],
     );
     assert!(text.contains("no pins; plain `git mv` is enough"), "{text}");
     assert!(text.contains("next:"), "{text}");
@@ -211,7 +211,7 @@ fn an_unresolved_reference_is_manual() {
 #[test]
 fn a_target_outside_the_repo_is_refused_with_a_remedy() {
     let dir = fixture();
-    let (code, text) = frob(dir.path(), &["refactor", "impact", "../elsewhere.rs"]);
+    let (code, text) = frob(dir.path(), &["refactor", "list", "../elsewhere.rs"]);
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("E-REFACTOR-TARGET"), "{text}");
 }
