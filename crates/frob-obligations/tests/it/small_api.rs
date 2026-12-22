@@ -87,3 +87,15 @@ fn bind_yields_one_rule_per_declared_rule() {
     let rules = frob_obligations::rules::bind::<Stub>();
     assert_eq!(rules.len(), frob_obligations::rules::METAS.len());
 }
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+// frob:tests crates/frob-obligations/src/lib.rs::evaluate_todo001
+#[test]
+fn evaluate_todo001_flags_a_bare_marker_and_only_that() {
+    let mut files = gob_text::FileInterner::new();
+    let id = files.intern("a.rs");
+    let bare = frob_obligations::evaluate_todo001(id, "a.rs", "// TODO fix this\nfn f() {}\n");
+    assert_eq!(common::ids(&bare), ["TODO001"], "{bare:?}");
+    let clean = frob_obligations::evaluate_todo001(id, "a.rs", "fn f() {}\n");
+    assert!(clean.is_empty(), "{clean:?}");
+}

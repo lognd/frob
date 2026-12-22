@@ -80,16 +80,9 @@ fn state_file(clone: &Path) -> std::path::PathBuf {
 /// Run `ticket list --doable` until the offline probe actually runs (not reporting a busy refresh lock).
 fn doable_once_probed(clone: &Path) -> (i32, Value) {
     // A probe that finds the per-clone refresh lock held (a straggling refresh under CI load)
-    // leaves the aged state untouched and reports STALE; retry until the probe actually runs.
+    // leaves the aged state untouched and reports STALE; retry (each spawn takes real time) until the probe actually runs.
     (0..40)
-        .map(|_| {
-            let r = frob(clone, false, &["ticket", "list", "--doable"]);
-            if warnings(&r.1).contains("W-SYNC-STALE") {
-                // frob:accept TESTQ002 because="real-time wait for a straggling refresh lock held by another process; no clock to fake"
-                std::thread::sleep(Duration::from_millis(250));
-            }
-            r
-        })
+        .map(|_| frob(clone, false, &["ticket", "list", "--doable"]))
         .find(|(_, v)| !warnings(v).contains("W-SYNC-STALE"))
         .expect("the probe never ran: refresh lock stayed busy")
 }

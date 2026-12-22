@@ -54,8 +54,8 @@ fn plan_of(src: &str) -> Plan {
 fn rule_files(dir: &str) -> Vec<(String, String)> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
     let mut out = Vec::new();
-    for e in std::fs::read_dir(root).unwrap() {
-        let p = e.unwrap().path();
+    for e in gob_fs::dir_entries(&root).unwrap() {
+        let p = e.path();
         if p.extension().is_some_and(|x| x == "grl") {
             let name = format!("rule{}", out.len());
             out.push((name, std::fs::read_to_string(&p).unwrap()));
@@ -83,7 +83,7 @@ fn a_reaches_rule_is_c4() {
     assert_eq!(classify(&plan_of(C4)), RuleClass::C4);
 }
 
-// frob:tests crates/gob-plan/src/codegen/compiled.rs::Strategy::of
+// frob:tests crates/gob-plan/src/codegen/compiled.rs::Strategy.of
 #[test]
 fn classes_pick_their_strategy() {
     assert_eq!(Strategy::of(RuleClass::C0), Strategy::PerSubjectLoop);
@@ -93,7 +93,7 @@ fn classes_pick_their_strategy() {
     assert_eq!(Strategy::of(RuleClass::C4), Strategy::Interpreted);
 }
 
-// frob:tests crates/gob-plan/src/codegen/compiled.rs::Compiled::run
+// frob:tests crates/gob-plan/src/codegen/compiled.rs::Compiled.run
 #[test]
 fn a_compiled_plan_finds_what_the_plan_finds() {
     let model = gob_symbols::model_of_source("typescript", TARGET).unwrap();
@@ -113,7 +113,7 @@ fn a_compiled_plan_finds_what_the_plan_finds() {
     }
 }
 
-// frob:tests crates/gob-plan/src/codegen/compiled.rs::Compiled::run
+// frob:tests crates/gob-plan/src/codegen/compiled.rs::Compiled.run
 #[test]
 fn a_compiled_plan_skips_a_file_lacking_its_subject_kind() {
     let model = gob_symbols::model_of_source("typescript", "const x = 1;\n").unwrap();
@@ -150,4 +150,12 @@ fn shipped_rules_classify_and_report_the_distribution() {
     }
     eprintln!("class distribution C0..C4: {counts:?}");
     assert!(counts.iter().sum::<usize>() >= 10);
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+// frob:tests crates/gob-plan/src/codegen/compiled.rs::Compiled.class
+#[test]
+fn a_compiled_plan_reports_its_class() {
+    assert_eq!(Compiled::new(plan_of(C0)).class(), RuleClass::C0);
+    assert_eq!(Compiled::new(plan_of(C4)).class(), RuleClass::C4);
 }

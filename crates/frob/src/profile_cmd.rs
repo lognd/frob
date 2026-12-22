@@ -236,22 +236,15 @@ fn decide(stored: &Stored, set: Option<&String>, closed: Option<usize>) -> Decis
     d
 }
 
-// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
-/// Show the profile, or record `set` first; the one body of `profile show` and `profile set`.
-fn run_profile(ctx: &Context, set: Option<&String>) -> Outcome<ProfileData> {
-    let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
-    let path = store_path(&root);
-    let stored = load(&path);
-    // Only a newcomer by default can be nudged, and only once.
-    let closed = if set.is_none() && stored.profile.is_none() && !stored.suggested {
-        count_closed(ctx)
-    } else {
-        None
-    };
-    let d = decide(&stored, set, closed);
-    if d.save {
-        save(&path, &d.stored)?;
-    }
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Whether a newcomer by default may be nudged: only once, and only with no choice made or being made.
+fn wants_closed_count(stored: &Stored, set: Option<&String>) -> bool {
+    set.is_none() && stored.profile.is_none() && !stored.suggested
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// The facts `profile show`/`profile set` report for decision `d`.
+fn report(d: &Decision, set: Option<&String>, closed: Option<usize>) -> Payload<ProfileData> {
     if let Some(choice) = set {
         tracing::info!(profile = %choice, already = d.already, "profile set");
     }
@@ -266,10 +259,41 @@ fn run_profile(ctx: &Context, set: Option<&String>) -> Outcome<ProfileData> {
         suggested: d.suggested,
     };
     let payload = Payload::new(data).with_already(d.already);
-    Ok(match d.note {
-        Some(n) => payload.with_warning(n),
+    match &d.note {
+        Some(n) => payload.with_warning(n.clone()),
         None => payload,
-    })
+    }
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Record the decided profile when it changed.
+fn persist(path: &Path, d: &Decision) -> Result<(), CliError> {
+    d.save.then(|| save(path, &d.stored)).transpose()?;
+    Ok(())
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Observe the store (and the ledger, for a newcomer) and decide; nothing is written.
+fn observe(
+    ctx: &Context,
+    set: Option<&String>,
+) -> Result<(PathBuf, Decision, Option<usize>), CliError> {
+    let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let path = store_path(&root);
+    let stored = load(&path);
+    let closed = wants_closed_count(&stored, set)
+        .then(|| count_closed(ctx))
+        .flatten();
+    let d = decide(&stored, set, closed);
+    Ok((path, d, closed))
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Show the profile, or record `set` first; the one body of `profile show` and `profile set`.
+fn run_profile(ctx: &Context, set: Option<&String>) -> Outcome<ProfileData> {
+    let (path, d, closed) = observe(ctx, set)?;
+    persist(&path, &d)?;
+    Ok(report(&d, set, closed))
 }
 
 /// Count tickets the running actor closed; `None` when there is no ledger or identity to count with.

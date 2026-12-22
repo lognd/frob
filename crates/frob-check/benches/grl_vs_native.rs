@@ -23,21 +23,39 @@ use gob_text::FileInterner;
 const RULE: &str = include_str!("../../../packs/std/rules/TODO001.grl");
 const ROUNDS: usize = 5;
 
-/// Rust files under `dir`, skipping build output and files that carry `frob:todo` directives.
-fn corpus(dir: &Path, out: &mut Vec<(String, String)>) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Whether a directory named `name` is searched: build output and dot directories are not.
+fn searched(name: &str) -> bool {
+    name != "target" && !name.starts_with('.')
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Whether a corpus file's text is kept: files that carry `frob:todo` directives are not.
+fn kept(text: &str) -> bool {
+    !text.contains("frob:todo")
+}
+
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+/// Whether a (path, text) corpus entry is used.
+fn wanted((path, text): &(String, String)) -> bool {
+    kept(text)
+        && path
+            .split(['/', '\\'])
+            .all(|c| c == "." || c == ".." || searched(c))
+}
+
+/// Every Rust file under `dir` as (path, text), reading only; `searched` and `kept` decide.
+// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
+fn read_all(dir: &Path, out: &mut Vec<(String, String)>) {
+    let Ok(rd) = gob_fs::dir_entries(dir) else {
         return;
     };
-    for e in rd.flatten() {
+    for e in rd {
         let p = e.path();
-        let name = e.file_name().display().to_string();
         if p.is_dir() {
-            if name != "target" && !name.starts_with('.') {
-                corpus(&p, out);
-            }
+            read_all(&p, out);
         } else if p.extension().is_some_and(|x| x == "rs")
             && let Ok(text) = std::fs::read_to_string(&p)
-            && !text.contains("frob:todo")
         {
             out.push((p.display().to_string(), text));
         }
@@ -59,7 +77,8 @@ fn best(mut f: impl FnMut()) -> Duration {
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
     let mut files = Vec::new();
-    corpus(&root, &mut files);
+    read_all(&root, &mut files);
+    files.retain(wanted);
     files.sort();
     let n = files.len();
     let parsed = gob_plan::grl::parse(FileInterner::new().intern("TODO001.grl"), RULE);
