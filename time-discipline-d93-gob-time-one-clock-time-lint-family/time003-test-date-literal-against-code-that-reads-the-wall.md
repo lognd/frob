@@ -1,14 +1,14 @@
 +++
 id = "01M44R5WJRXFM7RP45R24CQJDM"
 title = "TIME003: test date literal against code that reads the wall clock"
-type = "story"
+type = "task"
 category = "todo"
 priority = "low"
 points = 5
 parent = "01M44R5D47XBH3E2N3B8FNMT9F"
 reporter = "lognd"
 created = "2026-10-05T00:42:19Z"
-updated = "2026-12-17T19:07:43Z"
+updated = "2026-12-22T22:45:12Z"
 persona = "a developer writing tests"
 capability = "be warned when a test date literal meets wall clock code"
 outcome_text = "time dependent tests do not rot silently"
