@@ -1,0 +1,9 @@
+kind = "create"
+title = "Ledger hygiene: structural guardrails against unparented and stale tickets"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["Open unparented tickets cannot grow; new tickets are filed under an epic"]
+at = "2026-12-22T22:46:46Z"
+actor = "lognd"
+rev = 1
