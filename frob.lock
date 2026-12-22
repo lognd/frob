@@ -6284,6 +6284,21 @@ reviewed = "f1bf6457e27aaaa973587182b69f78eaec4bbc968b81ffbd9cdcb6b08c99300f"
 verdict = "6797a2c5d89fc66e5da13013758eaf32ef1f68a4b156681880570289927ce82d"
 
 [[symbol]]
+identity = "docs/tutorial/frob/config.md"
+symref = "docs/tutorial/frob/config.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "07acd5c1dd4519e10147ed6575e55e4e0b43a988290f3f7d0ca49faaf415968a"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T02:29:24.2330818Z"
+reason = "reviewed against the CLI help and code; accurate (work.md lease widen flag corrected to --glob in the preceding commit)"
+reviewer = "agent:independent-reviewer"
+reviewed = "65effeaa224ef57653abe119c6851c5433e548752327a139f133417d1ff979ca"
+verdict = "21a417a86d1db204a1076f8a3cbb540baadf08904abd6a593d85ecbc88e962a6"
+
+[[symbol]]
 identity = "docs/tutorial/frob/evidence.md"
 symref = "docs/tutorial/frob/evidence.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
