@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-22T14:03:54Z"
-updated = "2026-12-22T14:03:54Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "error facts for C and C++ (return-code checks, errno, abort, throw/noexcept) are produced by gob-symbols and read by grimble-bind error_facts.rs; fixture asserts a throwing C++ function carries a raise fact"
