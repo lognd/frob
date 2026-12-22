@@ -1,14 +1,14 @@
 +++
 id = "01M44YR210000KW1TS5WR4MGKG"
 title = "Migrate project-hullbreach game from frob v1 to v2 (post-0.532.0 trial)"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-17T19:06:28Z"
+updated = "2026-12-22T22:45:19Z"
 persona = "a hullbreach maintainer"
 capability = "migrate the game project from frob v1 to v2"
 outcome_text = "the game repo is governed by the current frob"
