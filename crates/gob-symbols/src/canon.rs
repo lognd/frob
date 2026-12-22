@@ -382,6 +382,18 @@ fn text_scanned_uses(language: &str, source: &str) -> Option<Vec<PathUse>> {
 // frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
 // frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 // frob:ticket 01MA1338J7JJFF79BJ63K9ATQF
+/// [`path_uses`] for Python with the names written in type annotations reported as references,
+/// for receiver typing (ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0).
+pub(crate) fn python_uses_with_annotations(source: &str) -> Vec<PathUse> {
+    let ParseResult::Parsed(tree) = parse(Language::Python, source, &ParseLimits::default()) else {
+        return Vec::new();
+    };
+    let mut out = python::scan_with(&tree.text, tree.root(), true);
+    out.sort_by_key(|u| u.offset);
+    out.dedup_by(|a, b| a.offset == b.offset && a.path == b.path);
+    out
+}
+
 /// Every import-resolved call and function-valued reference in `source`, in source order.
 /// `language` is the adapter tag (`rust`, `python`, or a `typescript`/`csharp` family tag, where
 /// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `shell`, `powershell` and
@@ -1546,6 +1558,7 @@ mod python {
             stars: Vec::new(),
             out: Vec::new(),
             depth: 0,
+            annotations: false,
         };
         cx.run(root);
         let map = cx.scopes.pop().map(|s| s.map).unwrap_or_default();
@@ -1554,6 +1567,12 @@ mod python {
 
     /// Scans a Python syntax tree.
     pub(super) fn scan(src: &str, root: Node<'_>) -> Vec<PathUse> {
+        scan_with(src, root, false)
+    }
+
+    /// Scans a Python syntax tree, optionally reporting the names in type annotations too.
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    pub(super) fn scan_with(src: &str, root: Node<'_>, annotations: bool) -> Vec<PathUse> {
         let mut cx = Cx {
             src,
             fold: Folder::python(src, root),
@@ -1561,6 +1580,7 @@ mod python {
             stars: Vec::new(),
             out: Vec::new(),
             depth: 0,
+            annotations,
         };
         cx.run(root);
         cx.out
@@ -1584,6 +1604,8 @@ mod python {
         out: Vec<PathUse>,
         /// Nesting of the constant `eval` source being scanned (0 for the file itself).
         depth: usize,
+        /// Also report the names written in type annotations (ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0).
+        annotations: bool,
     }
 
     /// The names a `match` pattern captures: a bare name, a `*rest`, a `**rest`, an `as` alias or a
@@ -2096,6 +2118,7 @@ mod python {
                 stars: self.stars.clone(),
                 out: Vec::new(),
                 depth: self.depth + 1,
+                annotations: self.annotations,
             };
             inner.run(root);
             Some(inner.out)
@@ -2238,6 +2261,30 @@ mod python {
             }
         }
 
+        /// The name an annotation on `n` writes (a parameter, an annotated assignment or a
+        /// function's return type), reported as a reference.
+        // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+        fn annotation_of(&mut self, n: Node<'_>) {
+            let field = match n.kind() {
+                "typed_parameter" | "typed_default_parameter" | "assignment" => "type",
+                "function_definition" => "return_type",
+                _ => return,
+            };
+            let Some(mut t) = n.child_by_field_name(field) else {
+                return;
+            };
+            if t.kind() == "type" {
+                let mut c = t.walk();
+                let Some(k) = t.named_children(&mut c).next() else {
+                    return;
+                };
+                t = k;
+            }
+            if matches!(t.kind(), "identifier" | "attribute") {
+                self.emit(t, false);
+            }
+        }
+
         fn visit(&mut self, n: Node<'_>) {
             let mut pushed = false;
             match n.kind() {
@@ -2328,6 +2375,9 @@ mod python {
                 }
                 "subscript" | "for_statement" | "for_in_clause" => self.read_name(n),
                 _ => {}
+            }
+            if self.annotations {
+                self.annotation_of(n);
             }
             let mut c = n.walk();
             let kids: Vec<_> = n.children(&mut c).collect();

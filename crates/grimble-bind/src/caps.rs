@@ -495,11 +495,13 @@ fn vocabularies_of<'a>(
 
 /// The atoms whose vocabulary in `lang` names the call `callee`, given the lazily computed type of
 /// its receiver.
+// frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
 fn atoms_of(
     vocabs: &[(&str, BTreeSet<&str>)],
     lang: &str,
     callee: &str,
     receiver_is_path: &mut dyn FnMut(&str) -> bool,
+    reaches_pathlib: bool,
 ) -> Vec<Hit> {
     let mut out = Vec::new();
     // The method forms are spelled once per call, not once per atom.
@@ -521,6 +523,27 @@ fn atoms_of(
             continue;
         };
         if !names.contains(dot_m.as_str()) {
+            // A `Path.m` entry without an any-receiver `.m` form (`mkdir`, `unlink`, `rename`, ..) is
+            // a Must use on a receiver proven a `pathlib.Path`, and a May use on an unproven one in
+            // a file that reaches `pathlib` for the methods only a path has (ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0).
+            if lang == "python" && names.contains(path_m.as_str()) {
+                if receiver_is_path(recv) {
+                    out.push(Hit {
+                        atom: atom.to_owned(),
+                        certain: true,
+                    });
+                } else if reaches_pathlib && PATH_ONLY_METHODS.contains(m) {
+                    tracing::debug!(
+                        callee,
+                        atom,
+                        "Path method on an unproven receiver in a pathlib file: May"
+                    );
+                    out.push(Hit {
+                        atom: atom.to_owned(),
+                        certain: false,
+                    });
+                }
+            }
             continue;
         }
         if lang == "python"
@@ -548,6 +571,10 @@ fn atoms_of(
     }
     out
 }
+
+/// `pathlib.Path` methods whose names few other receivers share: an unproven receiver calling one in
+/// a file that reaches `pathlib` is a May use. `replace`, `exists` and the like are left out (`str.replace`).
+const PATH_ONLY_METHODS: &[&str] = &["mkdir", "touch", "unlink", "rmdir", "rename"];
 
 /// Python receiver typing: is the expression `recv` a `pathlib.Path`? Textual and per file.
 mod pytype {
@@ -2064,6 +2091,7 @@ fn spelled_is_no_proof(
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[allow(clippy::too_many_lines)]
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+// frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
@@ -2109,6 +2137,12 @@ fn observe(cx: &Cx<'_>) -> Uses {
         } else {
             callee
         };
+        let reaches_pathlib = code.language == "python"
+            && sources
+                .entry(path.to_owned())
+                .or_insert_with(|| code.source())
+                .as_deref()
+                .is_some_and(|src| src.contains("pathlib"));
         let mut is_path = |recv: &str| {
             code.language == "python"
                 && sources
@@ -2120,7 +2154,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
         let vocab = vocabs
             .entry(code.language.clone())
             .or_insert_with(|| vocabularies(&code.language, cx.packs));
-        let hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        let hits = atoms_of(vocab, &code.language, callee, &mut is_path, reaches_pathlib);
         let hits = spelled_is_no_proof(&code.language, callee, hits, &mut is_path);
         // a parameter or literal local named like the callee's root is not the module (01M9NGEGJNYGC5K5WEP65CWY7V)
         if !hits.is_empty()
@@ -3057,7 +3091,9 @@ fn open_mode(c: &gob_symbols::CallArgs, receiver: bool) -> OpenMode {
 }
 
 /// Classify the `flags` of the `os.open` call `c` (ticket 01M6607NN6SJGYE41YHRVV6B3H) from its source
-/// text: literal `os.O_*` terms joined by `|` fold, anything else (or a splat) is `Unknown`.
+/// text: literal `os.O_*` (or imported bare `O_*`) terms joined by `|` fold, as does a name the file
+/// binds exactly once to such an expression; anything else (or a splat) is `Unknown`.
+// frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
 fn os_open_mode(src: &str, c: &gob_symbols::CallArgs) -> OpenMode {
     if c.splat {
         return OpenMode::Unknown;
@@ -3072,22 +3108,9 @@ fn os_open_mode(src: &str, c: &gob_symbols::CallArgs) -> OpenMode {
     let Some(flags) = flags else {
         return OpenMode::Unknown;
     };
-    let (mut writes, mut write_only, mut rdwr) = (false, false, false);
-    for term in flags.split('|').map(str::trim) {
-        match term.strip_prefix("os.") {
-            Some("O_WRONLY") => (writes, write_only) = (true, true),
-            Some("O_RDWR") => (writes, rdwr) = (true, true),
-            Some("O_APPEND" | "O_CREAT" | "O_TRUNC" | "O_EXCL") => writes = true,
-            Some(
-                "O_RDONLY" | "O_CLOEXEC" | "O_NONBLOCK" | "O_NOFOLLOW" | "O_DIRECTORY" | "O_NOCTTY"
-                | "O_BINARY" | "O_NOINHERIT",
-            ) => {}
-            _ => {
-                tracing::debug!(term, "os.open flag term not modeled");
-                return OpenMode::Unknown;
-            }
-        }
-    }
+    let Some((writes, write_only, rdwr)) = os_flag_terms(src, flags, 0) else {
+        return OpenMode::Unknown;
+    };
     if writes {
         OpenMode::Write {
             reads: rdwr || !write_only,
@@ -3095,6 +3118,91 @@ fn os_open_mode(src: &str, c: &gob_symbols::CallArgs) -> OpenMode {
     } else {
         OpenMode::Read
     }
+}
+
+/// `(writes, write_only, rdwr)` of the `|`-joined flag expression `flags`, or `None` when a term is
+/// not modeled. A plain name folds through its single `name = expr` binding in the file, unless the
+/// name is also a parameter somewhere (it could then be anything).
+// frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+fn os_flag_terms(src: &str, flags: &str, depth: usize) -> Option<(bool, bool, bool)> {
+    let (mut writes, mut write_only, mut rdwr) = (false, false, false);
+    for term in flags.split('|').map(str::trim) {
+        let flag = term.strip_prefix("os.").unwrap_or(term);
+        match flag {
+            "O_WRONLY" => (writes, write_only) = (true, true),
+            "O_RDWR" => (writes, rdwr) = (true, true),
+            "O_APPEND" | "O_CREAT" | "O_TRUNC" | "O_EXCL" => writes = true,
+            "O_RDONLY" | "O_CLOEXEC" | "O_NONBLOCK" | "O_NOFOLLOW" | "O_DIRECTORY" | "O_NOCTTY"
+            | "O_BINARY" | "O_NOINHERIT" => {}
+            name if depth < 3
+                && term == name
+                && !name.is_empty()
+                && name.chars().all(|ch| ch.is_alphanumeric() || ch == '_') =>
+            {
+                let rhs = single_binding(src, name)?;
+                let (w, wo, rw) = os_flag_terms(src, &rhs, depth + 1)?;
+                writes |= w;
+                write_only |= wo;
+                rdwr |= rw;
+            }
+            _ => {
+                tracing::debug!(term, "os.open flag term not modeled");
+                return None;
+            }
+        }
+    }
+    Some((writes, write_only, rdwr))
+}
+
+/// The right-hand side of the only `name = rhs` statement of `src`, or `None` when the name is bound
+/// any other way (a second assignment, a parameter, a loop target, an import, a `global`).
+// frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+fn single_binding(src: &str, name: &str) -> Option<String> {
+    let word = |line: &str| {
+        line.match_indices(name).any(|(i, _)| {
+            let before = line[..i].chars().next_back();
+            let after = line[i + name.len()..].chars().next();
+            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+                && !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        })
+    };
+    let mut found = None;
+    for line in src.lines() {
+        let t = line.trim_start();
+        if !word(t) {
+            continue;
+        }
+        if let Some(rest) = t.strip_prefix(name)
+            && let Some(rhs) = rest.trim_start().strip_prefix('=')
+            && !rhs.starts_with('=')
+        {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(rhs.trim().to_owned());
+            continue;
+        }
+        // any other line that mentions the name as a binder is not provable
+        let binder = t.starts_with("def ")
+            || t.starts_with("async def ")
+            || t.starts_with("for ")
+            || t.starts_with("import ")
+            || t.starts_with("from ")
+            || t.starts_with("global ")
+            || t.starts_with("nonlocal ")
+            || t.starts_with("with ")
+            || t.contains(" as ")
+            || t.contains(":=")
+            || t.contains("lambda")
+            || t.starts_with(name)
+                && t[name.len()..]
+                    .trim_start()
+                    .starts_with(['+', '-', '|', '&', ',', ':']);
+        if binder {
+            return None;
+        }
+    }
+    found
 }
 
 /// The calls of `code` keyed by line, in source order; empty when the source is unreadable.

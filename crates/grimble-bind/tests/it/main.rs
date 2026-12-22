@@ -31,6 +31,7 @@ mod caps_python_alias;
 mod caps_python_binding;
 mod caps_python_entry_points;
 mod caps_python_nfkc;
+mod caps_python_receiver_types;
 mod caps_python_receivers;
 mod caps_python_wildcard;
 mod caps_rust_names;

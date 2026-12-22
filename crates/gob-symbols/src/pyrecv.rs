@@ -76,6 +76,9 @@ enum Bound {
     Func(usize),
     /// The connection from `name.accept()`: only the first element of the unpacked pair.
     Accepted(String),
+    /// The result of `name.cursor()`: the same family as `name` (a DB-API cursor runs what its
+    /// connection runs).
+    Cursor(String),
     /// Anything else: a parameter, a loop target, an import, an unresolved call.
     Other,
 }
@@ -101,6 +104,8 @@ struct Scope {
     returns: Vec<Binding>,
     /// For a method, the class scope that owns it and the name of its first parameter.
     method_of: Option<(usize, String)>,
+    /// The type a function's `-> T` annotation names, when `T` is an import-resolved path.
+    ret_ann: Option<String>,
 }
 
 /// A receiver call awaiting resolution.
@@ -115,6 +120,8 @@ struct Pending {
 struct Walk<'a> {
     src: &'a str,
     ctors: BTreeMap<usize, String>,
+    /// Import-resolved non-call references by byte offset: what a type annotation can name.
+    refs: BTreeMap<usize, String>,
     scopes: Vec<Scope>,
     poisoned: BTreeSet<String>,
     imported: BTreeSet<String>,
@@ -152,20 +159,29 @@ pub fn python_receiver_calls(source: &str) -> PythonReceivers {
         .filter(|u| !u.dynamic && u.wildcards.is_empty())
         .map(|u| u.path.clone())
         .collect();
+    let sound =
+        |u: &crate::canon::PathUse| !u.dynamic && !u.computed && !u.maybe && u.wildcards.is_empty();
+    let refs = crate::canon::python_uses_with_annotations(source)
+        .iter()
+        .filter(|u| !u.call && sound(u))
+        .map(|u| (u.offset, u.path.clone()))
+        .collect();
     let ctors = uses
         .into_iter()
-        .filter(|u| u.call && !u.dynamic && !u.computed && !u.maybe && u.wildcards.is_empty())
+        .filter(|u| u.call && sound(u))
         .map(|u| (u.offset, u.path))
         .collect();
     let mut w = Walk {
         src: &tree.text,
         ctors,
+        refs,
         scopes: vec![Scope {
             parent: None,
             class: false,
             bound: BTreeMap::new(),
             returns: Vec::new(),
             method_of: None,
+            ret_ann: None,
         }],
         poisoned: BTreeSet::new(),
         imported: BTreeSet::new(),
@@ -264,22 +280,40 @@ impl Walk<'_> {
             "identifier" => Bound::Alias(self.text(v)),
             "call" => match v.child_by_field_name("function") {
                 Some(f) if f.kind() == "identifier" => Bound::Call(self.text(f)),
-                Some(f) => self.accepted_from(f).map_or(Bound::Other, Bound::Accepted),
+                Some(f) => self.method_on_name(f, "accept").map_or_else(
+                    || {
+                        self.method_on_name(f, "cursor")
+                            .map_or(Bound::Other, Bound::Cursor)
+                    },
+                    Bound::Accepted,
+                ),
                 None => Bound::Other,
             },
             _ => Bound::Other,
         }
     }
 
-    /// The receiver name when the callee `f` is `name.accept`.
+    /// The receiver name when the callee `f` is `name.<method>`.
     // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
-    fn accepted_from(&self, f: Node<'_>) -> Option<String> {
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    fn method_on_name(&self, f: Node<'_>, method: &str) -> Option<String> {
         let (obj, attr) = (
             f.child_by_field_name("object")?,
             f.child_by_field_name("attribute")?,
         );
-        (f.kind() == "attribute" && obj.kind() == "identifier" && self.text(attr) == "accept")
+        (f.kind() == "attribute" && obj.kind() == "identifier" && self.text(attr) == method)
             .then(|| self.text(obj))
+    }
+
+    /// The type a type annotation `t` names, when it is an import-resolved path.
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    fn annotated(&self, t: Node<'_>) -> Option<String> {
+        let inner = if t.kind() == "type" {
+            t.named_child(0)?
+        } else {
+            t
+        };
+        self.refs.get(&inner.start_byte()).cloned()
     }
 
     /// The qualified constructor path of `n` when it is a call of an import-resolved callee.
@@ -322,8 +356,12 @@ impl Walk<'_> {
         value: Option<Node<'_>>,
         scope: usize,
         end: Node<'_>,
+        ann: Option<String>,
     ) {
-        let bound = value.map_or(Bound::Other, |v| self.value_bound(v));
+        let mut bound = value.map_or(Bound::Other, |v| self.value_bound(v));
+        if let (Bound::Other | Bound::Call(_), Some(t)) = (&bound, ann) {
+            bound = Bound::Ctor(t);
+        }
         match target.kind() {
             "identifier" => {
                 let name = self.text(target);
@@ -335,7 +373,7 @@ impl Walk<'_> {
                 let mut c = target.walk();
                 for (i, k) in target.named_children(&mut c).enumerate() {
                     match (&bound, k.kind()) {
-                        (Bound::Ctor(_), "identifier") => {
+                        (Bound::Ctor(_) | Bound::Call(_), "identifier") => {
                             let name = self.text(k);
                             let b = self.binding(bound.clone(), end);
                             self.bind(scope, name, b);
@@ -364,8 +402,22 @@ impl Walk<'_> {
                     p.named_children(&mut k).find(|x| x.kind() == "identifier")
                 }
             };
-            if let Some(n) = name {
-                self.bind_pattern_other(n, scope);
+            let ann = p
+                .child_by_field_name("type")
+                .or_else(|| {
+                    let mut k = p.walk();
+                    p.named_children(&mut k).find(|x| x.kind() == "type")
+                })
+                .and_then(|t| self.annotated(t))
+                .filter(|_| matches!(p.kind(), "typed_parameter" | "typed_default_parameter"));
+            match (name, ann) {
+                (Some(n), Some(t)) if n.kind() == "identifier" => {
+                    let id = self.text(n);
+                    let b = self.binding(Bound::Ctor(t), n);
+                    self.bind(scope, id, b);
+                }
+                (Some(n), _) => self.bind_pattern_other(n, scope),
+                (None, _) => {}
             }
         }
     }
@@ -377,6 +429,7 @@ impl Walk<'_> {
             bound: BTreeMap::new(),
             returns: Vec::new(),
             method_of: None,
+            ret_ann: None,
         });
         self.scopes.len() - 1
     }
@@ -433,6 +486,9 @@ impl Walk<'_> {
             "function_definition" | "lambda" => {
                 inner = self.new_scope(scope, false);
                 self.bind_def(n, scope, inner);
+                self.scopes[inner].ret_ann = n
+                    .child_by_field_name("return_type")
+                    .and_then(|t| self.annotated(t));
                 if let Some(p) = n.child_by_field_name("parameters") {
                     if self.scopes[scope].class
                         && let Some(first) = p.named_child(0).filter(|f| f.kind() == "identifier")
@@ -460,7 +516,10 @@ impl Walk<'_> {
             "assignment" => {
                 if let Some(left) = n.child_by_field_name("left") {
                     let right = n.child_by_field_name("right");
-                    self.bind_value(left, right, scope, n);
+                    let ann = n
+                        .child_by_field_name("type")
+                        .and_then(|t| self.annotated(t));
+                    self.bind_value(left, right, scope, n, ann);
                 }
             }
             "augmented_assignment" | "named_expression" => {
@@ -485,7 +544,7 @@ impl Walk<'_> {
                     } else {
                         alias
                     };
-                    self.bind_value(target, value.filter(|v| v.kind() == "call"), scope, n);
+                    self.bind_value(target, value.filter(|v| v.kind() == "call"), scope, n, None);
                 }
             }
             "import_statement" | "import_from_statement" => {
@@ -625,6 +684,9 @@ impl Walk<'_> {
                 .resolve(o, scope, Some(b.off), b.looped, depth + 1)
                 .filter(|p| p.starts_with("socket."))
                 .map(|_| ACCEPTED.to_owned()),
+            Bound::Cursor(o) => self
+                .resolve(o, scope, Some(b.off), b.looped, depth + 1)
+                .filter(|p| !p.starts_with("socket.")),
             Bound::Alias(_) | Bound::Func(_) | Bound::Other => None,
         }
     }
@@ -675,6 +737,13 @@ impl Walk<'_> {
             let Bound::Func(i) = def.b else {
                 return None;
             };
+            if let Some(t) = &self.scopes[i].ret_ann {
+                match &found {
+                    Some(x) if x != t => return None,
+                    _ => found = Some(t.clone()),
+                }
+                continue;
+            }
             if self.scopes[i].returns.is_empty() {
                 return None;
             }
@@ -926,5 +995,63 @@ mod tests {
         assert!(python_receiver_calls("import socket\n").reaches("socket"));
         assert!(python_receiver_calls("from socket import socket\n").reaches("socket"));
         assert!(!python_receiver_calls("import os\n").reaches("socket"));
+    }
+
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn annotations_type_parameters_variables_and_returns() {
+        let t = tys("import socket\ndef go(s: socket.socket):\n    s.connect(1)\n");
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+        let t = tys("import socket\ndef go():\n    s: socket.socket = get()\n    s.connect(1)\n");
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+        let t = tys(
+            "import socket\ndef mk() -> socket.socket:\n    return get()\n\ndef go():\n    s = mk()\n    s.connect(1)\n",
+        );
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+        let t = tys("from socket import socket as S\ndef go(s: S):\n    s.send(1)\n");
+        assert_eq!(sock(&t, "send").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn unprovable_annotations_stay_untyped() {
+        for src in [
+            "def go(s: Sock):\n    s.connect(1)\n",
+            "import socket\nfrom typing import Optional\ndef go(s: Optional[socket.socket]):\n    s.connect(1)\n",
+            "def go(s: \"socket.socket\"):\n    s.connect(1)\n",
+        ] {
+            assert_eq!(sock(&tys(src), "connect"), None, "{src}");
+        }
+    }
+
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_cursor_has_its_connections_type_and_a_socket_has_no_cursor() {
+        let t = tys(
+            "import sqlite3\ndef go():\n    c = sqlite3.connect('x')\n    cur = c.cursor()\n    cur.execute('x')\n",
+        );
+        assert_eq!(sock(&t, "execute").as_deref(), Some("sqlite3.connect"));
+        let t = tys("import sqlite3\ndef go(c):\n    cur = c.cursor()\n    cur.execute('x')\n");
+        assert_eq!(sock(&t, "execute"), None);
+        let t = tys(
+            "import socket\ndef go():\n    c = socket.socket()\n    cur = c.cursor()\n    cur.send(1)\n",
+        );
+        assert_eq!(sock(&t, "send"), None);
+    }
+
+    // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_pair_returned_by_a_function_types_each_name() {
+        let t = tys(
+            "import socket\ndef pair():\n    return socket.socketpair()\n\ndef go():\n    a, b = pair()\n    a.send(1)\n",
+        );
+        assert_eq!(sock(&t, "send").as_deref(), Some("socket.socketpair"));
+        let t =
+            tys("def pair():\n    return get()\n\ndef go():\n    a, b = pair()\n    a.send(1)\n");
+        assert_eq!(sock(&t, "send"), None);
     }
 }

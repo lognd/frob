@@ -1,0 +1,1 @@
+Python receiver typing follows type annotations, cursors taken from a typed connection, tuple-unpacked pairs returned by functions, `os.open` flags folded through a lone local name or bare `O_*` name, and `Path` mkdir/unlink/rename/replace directions into the right fs, net and db uses; receivers and flags that cannot be proven stay unresolved.
