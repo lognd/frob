@@ -208,7 +208,11 @@ fn a_ships_with_over_a_decided_wire_is_not_slack() {
 fn one_dockerfile_both_nodes_select_backs_ships_with() {
     let m = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; config \"infra/Dockerfile\"; }\nnode d : trusted { owns \"design/**\"; }\n";
     let binding = bind_with(m, &[("infra/Dockerfile", "FROM scratch\n")]);
-    assert!(of(&binding, "FLOW016").is_empty(), "{:?}", of(&binding, "FLOW016"));
+    assert!(
+        of(&binding, "FLOW016").is_empty(),
+        "{:?}",
+        of(&binding, "FLOW016")
+    );
 }
 
 // frob:ticket 01MADV44YGJ67HMJPW5BDTXQTQ
@@ -216,9 +220,15 @@ fn one_dockerfile_both_nodes_select_backs_ships_with() {
 #[test]
 fn different_dockerfiles_or_one_side_leave_ships_with_unresolved() {
     let two = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/a.Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; config \"infra/b.Dockerfile\"; }\nnode d : trusted { owns \"design/**\"; }\n";
-    let files = [("infra/a.Dockerfile", "FROM scratch\n"), ("infra/b.Dockerfile", "FROM scratch\n")];
+    let files = [
+        ("infra/a.Dockerfile", "FROM scratch\n"),
+        ("infra/b.Dockerfile", "FROM scratch\n"),
+    ];
     let f = of(&bind_with(two, &files), "FLOW016").len();
     assert_eq!(f, 1);
     let one = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
-    assert_eq!(of(&bind_with(one, &[("infra/Dockerfile", "x\n")]), "FLOW016").len(), 1);
+    assert_eq!(
+        of(&bind_with(one, &[("infra/Dockerfile", "x\n")]), "FLOW016").len(),
+        1
+    );
 }

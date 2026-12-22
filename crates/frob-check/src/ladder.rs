@@ -253,9 +253,7 @@ fn model_facts_of(statuses: &[&str], findings: &[(&str, bool)]) -> ModelFacts {
         parses: !statuses.is_empty() && !statuses.contains(&"refused"),
         owns_all: !findings.iter().any(|(rule, _)| *rule == UNOWNED_RULE),
         check_clean: !findings.iter().any(|(_, is_error)| *is_error),
-        vmodel_verified: !findings
-            .iter()
-            .any(|(rule, _)| rule.starts_with("VMOD")),
+        vmodel_verified: !findings.iter().any(|(rule, _)| rule.starts_with("VMOD")),
         vet_clean: !findings.iter().any(|(rule, _)| rule.starts_with("VET")),
     }
 }
@@ -757,10 +755,15 @@ mod tests {
 
     // frob:tests crates/frob-check/src/ladder.rs::next_level_hint
     #[test]
-    fn the_hint_names_the_next_level_and_stops_at_the_highest() {
+    fn the_hint_names_the_next_level() {
         let dir = declaring(0, None);
         let hint = next_level_hint(dir.path()).expect("hint");
         assert!(hint.contains("--adoption-level 1"), "{hint}");
+    }
+
+    // frob:tests crates/frob-check/src/ladder.rs::next_level_hint
+    #[test]
+    fn the_hint_stops_at_the_highest_level() {
         let top = declaring(MAX_LEVEL, None);
         assert_eq!(next_level_hint(top.path()), None);
     }

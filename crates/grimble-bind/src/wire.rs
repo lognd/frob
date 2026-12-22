@@ -206,7 +206,12 @@ fn images(cx: &Cx<'_>, node: &Entity) -> std::collections::BTreeSet<String> {
     let mut out = std::collections::BTreeSet::new();
     for sel in &node.config {
         for m in gob_walk::select_files(sel, &cx.code.walk) {
-            let base = m.path.rsplit('/').next().unwrap_or(&m.path).to_ascii_lowercase();
+            let base = m
+                .path
+                .rsplit('/')
+                .next()
+                .unwrap_or(&m.path)
+                .to_ascii_lowercase();
             let is_image = base.starts_with("dockerfile")
                 || base.ends_with(".dockerfile")
                 || base.starts_with("containerfile");

@@ -156,6 +156,7 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         "init",
         "frob",
         &[
+            "adoption-level",
             "agent",
             "driver-command",
             "dry-run",
