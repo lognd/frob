@@ -5,9 +5,10 @@ type = "chore"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
 reporter = "lognd"
 created = "2026-12-22T04:15:51Z"
-updated = "2026-12-22T04:15:51Z"
+updated = "2026-12-22T22:22:09Z"
 labels = ["standalone"]
 
 [[acceptance]]
