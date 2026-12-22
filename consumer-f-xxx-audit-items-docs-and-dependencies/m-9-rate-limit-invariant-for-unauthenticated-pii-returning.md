@@ -1,7 +1,7 @@
 +++
 id = "01M1T07NZEDDE1G0AP41BKXXFD"
 title = "M-9: rate-limit invariant for unauthenticated PII-returning routes"
-type = "story"
+type = "task"
 flavour = "quality_objective"
 category = "todo"
 priority = "low"
@@ -9,7 +9,7 @@ points = 5
 parent = "01M1T07NZ7QPBX3WD3ZVWSJX8H"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:46Z"
+updated = "2026-12-22T22:45:07Z"
 aliases = ["T-4078"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_inv.py"]
