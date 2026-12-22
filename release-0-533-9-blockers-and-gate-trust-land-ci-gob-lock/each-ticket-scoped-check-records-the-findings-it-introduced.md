@@ -1,14 +1,14 @@
 +++
 id = "01M9NER3P31H14T6V0VXX5CGS3"
 title = "Each ticket-scoped check records the findings it introduced and whether the code at a cleared finding changed"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:43:03Z"
-updated = "2026-12-12T18:01:42Z"
+updated = "2026-12-22T22:45:34Z"
 persona = "the frob coordinator"
 capability = "see per ticket how many findings a change introduced, how many check rounds it took and how each finding went away"
 outcome_text = "later waves are gated on measured first-pass yield and clearance kinds instead of belief"
