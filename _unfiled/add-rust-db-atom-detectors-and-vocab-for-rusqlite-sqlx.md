@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-22T14:03:55Z"
-updated = "2026-12-22T14:03:55Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "db.query, db.exec, db.ddl and db.admin have Rust detector rows and vocab for rusqlite, sqlx, diesel, postgres and tokio-postgres; fixtures show each classified, and matrix cells are Exact not unknown"
