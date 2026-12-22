@@ -1308,6 +1308,7 @@ dependencies = [
  "gob-symbols",
  "gob-testsupport",
  "gob-text",
+ "gob-ticket-standing",
  "gob-time",
  "gob-trust",
  "gob-version",

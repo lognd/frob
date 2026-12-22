@@ -6,8 +6,8 @@
 //! rule file and judges one source file exactly as `frob check` does for repository rules.
 //!
 //! Divergences are never silent: [`Parity::assert_agrees`] fails on any difference not named by a
-//! [`Known`] entry, and fails on a [`Known`] entry that no longer differs (a fixed bug must delete its
-//! entry). `Known` is the hook S8 replaces with the ticketed `parity-divergences.toml` ledger.
+//! ledger [`Divergence`] (`parity-divergences.toml`, see `crate::parity_ledger`), and fails on an entry
+//! that no longer differs (a fixed bug must delete its entry).
 //!
 //! Trust boundary: both sides share the parser and model extraction, so parity tests rule logic, not
 //! the adapters.
@@ -21,6 +21,7 @@ use gob_rules::Finding;
 use gob_text::{FileInterner, LineIndex};
 
 use crate::grl_rules::{GrlTable, compile, judge};
+pub use crate::parity_ledger::Divergence;
 
 /// One finding reduced to what parity compares: rule id, path and 1-based line.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,23 +35,13 @@ pub struct Observed {
 }
 
 /// Which side reported a finding the other did not.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Side {
     /// Only the native rule reported it.
     Native,
     /// Only the GRL rule reported it.
     Grl,
-}
-
-/// A divergence the owner has accepted: the hook for the S8 ledger (ticket, expiry come with S8).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Known {
-    /// The side that over-reports.
-    pub side: Side,
-    /// The finding only that side reports.
-    pub observed: Observed,
-    /// Why they differ, for the failure message.
-    pub reason: &'static str,
 }
 
 /// The diff of one native run against one GRL run.
@@ -153,11 +144,11 @@ impl Parity {
     /// The failures once `known` divergences are set aside: an unlisted difference, and a listed one
     /// that no longer differs. Empty means parity holds.
     // frob:ticket 01MADZH1J3NCN4NEJT4YQPMRNQ
+    // frob:ticket 01MADZH23Z9J7S0QC18494G0KM
     #[must_use]
-    pub fn failures(&self, known: &[Known]) -> Vec<String> {
+    pub fn failures(&self, known: &[Divergence]) -> Vec<String> {
         let mut out = Vec::new();
-        let listed =
-            |side: Side, o: &Observed| known.iter().any(|k| k.side == side && &k.observed == o);
+        let listed = |side: Side, o: &Observed| known.iter().any(|k| k.covers(side, o));
         for o in &self.native_only {
             if !listed(Side::Native, o) {
                 out.push(format!(
@@ -173,13 +164,13 @@ impl Parity {
         }
         for k in known {
             let still = match k.side {
-                Side::Native => self.native_only.contains(&k.observed),
-                Side::Grl => self.grl_only.contains(&k.observed),
+                Side::Native => self.native_only.iter().any(|o| k.covers(Side::Native, o)),
+                Side::Grl => self.grl_only.iter().any(|o| k.covers(Side::Grl, o)),
             };
             if !still {
                 out.push(format!(
-                    "stale known divergence ({}): {} {}:{} no longer differs; delete the entry",
-                    k.reason, k.observed.rule, k.observed.path, k.observed.line
+                    "stale known divergence {} ({}): {} {} no longer differs; delete the entry",
+                    k.id, k.reason, k.rule, k.path
                 ));
             }
         }
@@ -191,7 +182,8 @@ impl Parity {
     /// # Panics
     /// When [`Parity::failures`] is not empty.
     // frob:ticket 01MADZH1J3NCN4NEJT4YQPMRNQ
-    pub fn assert_agrees(&self, known: &[Known]) {
+    // frob:ticket 01MADZH23Z9J7S0QC18494G0KM
+    pub fn assert_agrees(&self, known: &[Divergence]) {
         let failures = self.failures(known);
         assert!(
             failures.is_empty(),
@@ -227,10 +219,15 @@ mod tests {
     #[test]
     fn a_known_divergence_is_excused_and_a_stale_one_fails() {
         let p = diff(&[o(1)], &[]);
-        let known = Known {
+        let known = Divergence {
+            id: "D1".to_owned(),
+            rule: "X001".to_owned(),
             side: Side::Native,
-            observed: o(1),
-            reason: "native strips markers",
+            path: "a.rs".to_owned(),
+            line: Some(1),
+            reason: "native strips markers".to_owned(),
+            ticket: "01MADZH23Z9J7S0QC18494G0KM".to_owned(),
+            expires: None,
         };
         assert!(p.failures(std::slice::from_ref(&known)).is_empty());
         let fixed = diff(&[], &[]);

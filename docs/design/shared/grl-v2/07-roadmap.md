@@ -37,6 +37,15 @@ S7 status: the harness core landed as `frob_check::parity` (`Observed` = rule, p
 native TODO001 vs `packs/std/rules/TODO001.grl` (`crates/frob-check/tests/it/parity.rs`). Deferred to later S7 work:
 the `frob rules parity` command, mdtest corpora (T1) as fixtures, outcome/unresolved/fix comparison, message keys,
 `--changed` selection, and more pairs (only TODO001 has a shipped std GRL rule today).
+S8 status: the ledger landed as `frob_check::parity_ledger` and the repo-root `parity-divergences.toml` (shipped
+empty): entries name `id`, `rule`, `side` (`native`|`grl`), `path` (exact or `prefix*`), optional `line`, `reason`,
+`ticket` and optional `expires`; `Ledger::validate` rejects a non-ULID, closed, missing or unreadable ticket (via
+`gob_ticket_standing::Lookup`) and an expired entry; `Parity::failures` takes the ledger entries instead of the
+inline `Known` and still fails on a stale one. Deferred to later S8 work: the shrink-only baseline count, the
+`kind` field beyond `extra-native`/`extra-grl` (case ids come with mdtest corpora), the registry `grl` field
+(`grl = none` for native-only rules), the PARITY001 gate, and calling `validate` against the real ticket ledger
+from a command or CI lane.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

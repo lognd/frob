@@ -2,8 +2,10 @@
 //! fixture files, through the reusable harness `frob_check::parity` (GRL v2 slice S7).
 
 // frob:ticket 01MADZH1J3NCN4NEJT4YQPMRNQ
+// frob:ticket 01MADZH23Z9J7S0QC18494G0KM
 
-use frob_check::parity::{Observed, diff, grl_observed, observe};
+use frob_check::parity::{Divergence, Observed, diff, grl_observed, observe};
+use frob_check::parity_ledger::Ledger;
 use frob_obligations::{InvariantsConfig, collect, evaluate_file};
 
 const GRL_TODO001: &str = include_str!("../../../../packs/std/rules/TODO001.grl");
@@ -38,6 +40,16 @@ fn grl_todo001(files: &[(&str, &str)]) -> Vec<Observed> {
     grl_observed("TODO001", "TODO001.grl", GRL_TODO001, files).expect("GRL TODO001 runs")
 }
 
+/// The shipped ledger's entries that apply to `rule` over `files`.
+// frob:ticket 01MADZH23Z9J7S0QC18494G0KM
+fn ledger_for(rule: &str, files: &[(&str, &str)]) -> Vec<Divergence> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let paths: Vec<&str> = files.iter().map(|(p, _)| *p).collect();
+    Ledger::load(&root)
+        .expect("shipped parity-divergences.toml loads")
+        .applicable(rule, &paths)
+}
+
 // frob:tests crates/frob-check/src/parity.rs::diff
 #[test]
 fn native_and_grl_todo001_agree_on_markers_owned_and_unowned() {
@@ -48,7 +60,7 @@ fn native_and_grl_todo001_agree_on_markers_owned_and_unowned() {
     let native = native_todo001(&files);
     let grl = grl_todo001(&files);
     assert!(!native.is_empty(), "the fixture must make the rule fire");
-    diff(&native, &grl).assert_agrees(&[]);
+    diff(&native, &grl).assert_agrees(&ledger_for("TODO001", &files));
 }
 
 // frob:tests crates/frob-check/src/parity.rs::grl_observed
@@ -56,11 +68,13 @@ fn native_and_grl_todo001_agree_on_markers_owned_and_unowned() {
 fn native_and_grl_todo001_agree_on_a_clean_file_and_a_directive_owned_marker() {
     let clean = [("src/lib.rs", "fn a() {}\n// nothing to do\n")];
     assert!(native_todo001(&clean).is_empty());
-    diff(&native_todo001(&clean), &grl_todo001(&clean)).assert_agrees(&[]);
+    diff(&native_todo001(&clean), &grl_todo001(&clean))
+        .assert_agrees(&ledger_for("TODO001", &clean));
 
     let owned = [(
         "src/lib.rs",
         "// frob:todo 01J9QKX3M8Z4T7N2V5B6C0D1E2 later\n// TODO owned by the line above\nfn a() {}\n",
     )];
-    diff(&native_todo001(&owned), &grl_todo001(&owned)).assert_agrees(&[]);
+    diff(&native_todo001(&owned), &grl_todo001(&owned))
+        .assert_agrees(&ledger_for("TODO001", &owned));
 }
