@@ -1,4 +1,4 @@
-//! `mirror render`: print the tracker-independent `IssueProjection` of one ticket (tickets.md section 12.1).
+//! `mirror show`: print the tracker-independent `IssueProjection` of one ticket (tickets.md section 12.1).
 //!
 //! Other adapters (GitLab, Jira) develop and test from recorded projections of this output; the JSON
 //! schema it validates against is `docs/schemas/issue-projection.json`.
@@ -23,13 +23,14 @@ use gob_cli::{CliError, Command, Context, Outcome as CliOutcome, Payload};
 use crate::ticket::{TicketArg, cli_err, open, resolve};
 use crate::workspace::Located;
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "mirror render",
+    verb = "mirror show",
     next = "mirror run",
     topic = "tickets",
-    example = "mirror render <ticket>",
+    example = "mirror show <ticket>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -59,7 +60,7 @@ impl Command for MirrorRender {
         let repository = repo.remote_url("origin").unwrap_or_default();
         let facts = facts_of(&ledger, &view, repository)?;
         let projection = projection::project(&facts, &BTreeSet::new(), env!("CARGO_PKG_VERSION"));
-        tracing::info!(ticket = %id, digest = %projection.provenance.render_digest, "mirror render");
+        tracing::info!(ticket = %id, digest = %projection.provenance.render_digest, "mirror show");
         Ok(Payload::new(projection))
     }
 }

@@ -1,4 +1,4 @@
-//! `frob trust`: refuses off a terminal with exit 3 and takes no `--yes`.
+//! `frob pack trust`: refuses off a terminal with exit 3 and takes no `--yes`.
 // frob:ticket 01M3ZX7VDVTM9DJCW5228YRZ8Z
 
 use serde_json::Value;
@@ -21,7 +21,7 @@ fn non_tty_stdin_exits_3_and_is_marked_requires_human() {
     let dir = repo();
     let out = common::frob_command()
         .current_dir(dir.path())
-        .args(["--json", "trust"])
+        .args(["--json", "pack", "trust"])
         .output()
         .expect("run frob");
     assert_eq!(
@@ -43,7 +43,7 @@ fn yes_is_an_unknown_flag() {
     let dir = repo();
     let out = common::frob_command()
         .current_dir(dir.path())
-        .args(["trust", "--yes"])
+        .args(["pack", "trust", "--yes"])
         .output()
         .expect("run frob");
     assert_eq!(out.status.code(), Some(2));

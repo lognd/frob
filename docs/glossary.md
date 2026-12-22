@@ -77,7 +77,7 @@ Inspect with `frob cycle show` (default: the current cycle) and
 Close one with `frob cycle close <cycle>`, where the cycle is a ULID,
 a `~handle` or a `START..END` alias. Closing carries incomplete work
 to the next cycle and records the ratio and retro. It is refused
-while live work is still in progress, so land or `frob requeue` those
+while live work is still in progress, so land or `frob ticket requeue` those
 tickets first.
 
 See also: [ticket lease](#ticket-lease).
@@ -110,7 +110,7 @@ Where the rules live:
 - Directive syntax is in `docs/reference/directives.md`.
 
 An obligation is discharged by satisfying it, or excepted with a
-reasoned `frob:waive`; `frob dismiss` records a finding as dismissed
+reasoned `frob:waive`; `frob rule dismiss` records a finding as dismissed
 in the precision history.
 
 See also: [ticket lease](#ticket-lease), [cycle](#cycle).
@@ -139,7 +139,7 @@ Lifecycle, as exposed by `frob lease --help`:
   re-takes the lease.
 - `frob lease rekind <ticket> [--agent LABEL]` re-claims the lease as a
   human (or as the labelled agent), switching its idle window.
-- `frob requeue <ticket>` releases the lease and returns the ticket to
+- `frob ticket requeue <ticket>` releases the lease and returns the ticket to
   the queue.
 
 See also: [ticket design](design/frob/tickets.md).

@@ -83,9 +83,9 @@ run against a repository:
   query in a way that leaks data outside the repository it was started
   against, is in scope.
 - **Repository-supplied packs and configuration.** Packs, tool stages and
-  `frob.toml` from a repository run with your permissions. `frob trust`
+  `frob.toml` from a repository run with your permissions. `frob pack trust`
   reviews untrusted packs interactively. A report that a pack or config gets
-  an effect without the review that `frob trust` and the threat model
+  an effect without the review that `frob pack trust` and the threat model
   require is in scope.
 
 **Explicitly out of scope**, unless your report shows something beyond

@@ -15,13 +15,13 @@ frob work notes --here
 frob lease list --text
 ```
 
-The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease widen` re-reads the ticket scope (add globs with `--glob`, or `--new-glob` for files the ticket will create). When you stop without landing, `frob requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
+The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease widen` re-reads the ticket scope (add globs with `--glob`, or `--new-glob` for files the ticket will create). When you stop without landing, `frob ticket requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
 
 ```sh
 frob init
 frob ticket new --title "Read the notes" --type task --acceptance "the notes file is read" --scope "src/**" --points 2 --standalone --reason "tutorial example" --alias notes
 frob work notes --here
-frob requeue notes --reason "switching to another ticket" --text
+frob ticket requeue notes --reason "switching to another ticket" --text
 ```
 
 A blocked scope refuses the lease; `--wait SECS` queues for it, and `--steal` (with `--reason`) takes over a lease someone else holds.

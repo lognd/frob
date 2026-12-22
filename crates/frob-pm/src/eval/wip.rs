@@ -227,7 +227,7 @@ pub fn pm013(limits: WipLimits, wip: &Wip) -> Evaluation {
             Severity::Error,
             None,
             format!(
-                "{} tickets are in progress, over the [pm.wip] in_progress limit of {limit}; holders: {}; finish or requeue one (frob requeue <ticket> --reason <why>) or raise the limit",
+                "{} tickets are in progress, over the [pm.wip] in_progress limit of {limit}; holders: {}; finish or requeue one (frob ticket requeue <ticket> --reason <why>) or raise the limit",
                 wip.standard.len(),
                 holders(&wip.standard)
             ),
@@ -242,7 +242,7 @@ pub fn pm013(limits: WipLimits, wip: &Wip) -> Evaluation {
             Severity::Error,
             None,
             format!(
-                "{} expedite tickets are in progress, over the [pm.classes] expedite_max of {max}; holders: {}; finish or requeue one (frob requeue <ticket> --reason <why>) or raise expedite_max",
+                "{} expedite tickets are in progress, over the [pm.classes] expedite_max of {max}; holders: {}; finish or requeue one (frob ticket requeue <ticket> --reason <why>) or raise expedite_max",
                 wip.expedite.len(),
                 holders(&wip.expedite)
             ),

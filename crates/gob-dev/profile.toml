@@ -104,8 +104,8 @@ readonly = true
 exit = [0, 3]
 budget_ms = 1500
 
-[scenario."frob board"]
-args = ["board"]
+[scenario."frob board show"]
+args = ["board", "show"]
 readonly = true
 runs = 3
 exit = [0, 3]
@@ -429,12 +429,12 @@ args = ["work", "{ticket}"]
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob requeue"]
-args = ["requeue", "{ticket}", "--reason", "profile probe"]
+[scenario."frob ticket requeue"]
+args = ["ticket", "requeue", "{ticket}", "--reason", "profile probe"]
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob ledger merge-driver"]
+[scenario."frob ledger merge"]
 skip = "git runs it with four file paths during a conflicted merge and it is hidden from help; the cost is dominated by the merge, not the verb"
 
 [scenario."frob test"]
@@ -652,7 +652,7 @@ skip = "prints or writes a design-token export that needs a configured token sou
 [scenario."crunk export uss"]
 skip = "prints or writes a design-token export that needs a configured token source and optional output path, which the repo fixture does not provide; covered by crates/crunk/tests/export_verb.rs"
 
-[scenario."crunk export figma-variables"]
+[scenario."crunk export figma"]
 skip = "prints or writes a design-token export that needs a configured token source and optional output path, which the repo fixture does not provide; covered by crates/crunk/tests/export_verb.rs"
 
 [scenario."crunk export dtcg"]
@@ -802,7 +802,7 @@ skip = "recreates a remote mirror repository and needs credentials and network, 
 [scenario."frob mirror run"]
 skip = "needs a configured [mirror] section, which the repo fixture does not provide"
 
-[scenario."frob mirror render"]
+[scenario."frob mirror show"]
 skip = "needs a configured [mirror] section and a remote, which the repo fixture does not provide"
 
 [scenario."frob stats"]
@@ -821,7 +821,7 @@ skip = "mutates the proposal queue and needs a pending proposal id, which the re
 [scenario."frob ticket proposals list"]
 skip = "reads the proposal queue, which is empty on the repo fixture, so the timing is not representative"
 
-[scenario."frob trust"]
+[scenario."frob pack trust"]
 skip = "writes trust records under the home directory, so it is unsafe to profile against the repo fixture"
 
 [scenario."grimble config"]
@@ -858,7 +858,7 @@ runs = 3
 budget_ms = 4000
 exit = [0, 3]
 
-[scenario."frob dismiss"]
+[scenario."frob rule dismiss"]
 skip = "rewrites precision-history.json in the telemetry directory and needs a rule id, a fingerprint and a reason, so it is not safe to time against the repo fixture; the cost is one small file read-modify-write"
 
 [scenario."frob approve"]
@@ -957,4 +957,4 @@ skip = "rewrites the baseline and needs a rule id, a reason and an owning ticket
 skip = "rewrites the baseline after one full crunk check, so it mutates the repo fixture and its cost is that of `crunk check`"
 
 [scenario."frob ledger"]
-skip = "a namespace whose only verb, merge-driver, is hidden from help, so help shows it as a leaf; see frob ledger merge-driver"
+skip = "a namespace whose only verb, merge, is hidden from help, so help shows it as a leaf; see frob ledger merge"

@@ -23,6 +23,21 @@ pub const GROUPS: &[GroupDoc] = &[
         "menu",
         "refactor list crates/frob/src/lib.rs",
     ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "board",
+        "Use when you want the scrumban view of the ledger: `board show` prints the columns with WIP limits, the expedite lane and card ages.",
+        "ticket doable",
+        "tickets",
+        "board show --brief",
+    ),
+    GroupDoc::new(
+        "pack",
+        "Use when a rule pack or tool stage needs a person's review: `pack trust` reviews untrusted packs at a terminal.",
+        "check",
+        "menu",
+        "pack trust",
+    ),
     GroupDoc::new(
         "baseline",
         "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
@@ -84,7 +99,7 @@ pub const GROUPS: &[GroupDoc] = &[
         "Used by git when it merges ticket files, not by hand: the ledger merge driver `frob init` installs.",
         "ticket doctor",
         "tickets",
-        "ledger merge-driver %O %A %B %P",
+        "ledger merge %O %A %B %P",
     ),
     GroupDoc::new(
         "milestone",
@@ -112,7 +127,7 @@ pub const GROUPS: &[GroupDoc] = &[
         "Use when tickets are mirrored to an issue tracker: render, run, alias or recreate mirrored issues.",
         "mirror run",
         "tickets",
-        "mirror render <ticket>",
+        "mirror show <ticket>",
     ),
     GroupDoc::new(
         "release",

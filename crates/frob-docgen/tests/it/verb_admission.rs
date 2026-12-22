@@ -299,3 +299,197 @@ fn the_shipped_verb_table_matches_the_registry() {
     let found = problems(&rows, &registry);
     assert!(found.is_empty(), "verb table drift:\n{}", found.join("\n"));
 }
+
+// ---- Verb naming (docs/design/shared/verb-cohesion.md section 8) ----
+
+/// One registered verb with the one fact the naming rules need.
+#[derive(Clone, Debug)]
+struct Registered {
+    product: String,
+    verb: String,
+    read_only: bool,
+}
+
+/// One-word verbs of every product (verb-cohesion.md 8.4).
+const SHARED_ONE_WORD: [&str; 15] = [
+    "ack", "approve", "check", "doctor", "explain", "fmt", "init", "migrate", "next", "serve",
+    "schema", "stale", "status", "tutorial", "why",
+];
+/// One-word verbs per product.
+const PRODUCT_ONE_WORD: [(&str, &str); 7] = [
+    ("frob", "land"),
+    ("frob", "work"),
+    ("grimble", "shrink"),
+    ("grimble", "vet"),
+    ("crunk", "render"),
+    ("crunk", "snapshot"),
+    ("crunk", "tokens"),
+];
+/// Paths whose last word reads as a noun although the verb is an entry point or an act.
+const NOUN_SECOND_WORD: [&str; 2] = ["agent hook", "teach reset"];
+/// The read names (G5), plus the shared heads that may end a path (`ticket doctor`).
+const READ_WORDS: [&str; 6] = ["show", "list", "status", "explain", "why", "diff"];
+
+/// Verbs not yet renamed (ticket 01MADZCXGPZT31WX5RKMDVE2B2). Shrink only: an entry here
+/// that the registry no longer violates fails the test, so rows are deleted as renames land.
+const NOT_YET_RENAMED: &[(&str, &str)] = &[
+    ("crunk", "diff"),
+    ("crunk", "edit"),
+    ("crunk", "guidelines"),
+    ("crunk", "map"),
+    ("crunk", "new"),
+    ("crunk", "outline"),
+    ("crunk", "preview"),
+    ("crunk", "query"),
+    ("crunk", "rename"),
+    ("crunk", "review"),
+    ("crunk", "stamp"),
+    ("frob", "agent brief"),
+    ("frob", "find"),
+    ("frob", "graph affects"),
+    ("frob", "mirror run"),
+    ("frob", "plan"),
+    ("frob", "profile"),
+    ("frob", "refresh"),
+    ("frob", "stats"),
+    ("frob", "teach"),
+    ("frob", "test"),
+    ("frob", "ticket doable"),
+    ("frob", "tour"),
+    ("frob", "update"),
+    ("grimble", "config"),
+    ("grimble", "graph"),
+    ("grimble", "matrix"),
+];
+
+/// Every naming violation of `verbs`, each message naming the verb and the rule.
+fn naming_problems(verbs: &[Registered], exceptions: &[(&str, &str)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for v in verbs {
+        let key = (v.product.as_str(), v.verb.as_str());
+        let mut why = Vec::new();
+        if v.verb.contains('-') {
+            why.push("a hyphen in a verb path (G1)");
+        }
+        let words: Vec<&str> = v.verb.split(' ').collect();
+        if words.len() == 1 {
+            let allowed = SHARED_ONE_WORD.contains(&words[0])
+                || PRODUCT_ONE_WORD.contains(&(v.product.as_str(), words[0]));
+            if !allowed {
+                why.push("a one-word verb not on the allowlist (move it under a noun)");
+            }
+        } else if v.read_only
+            && !NOUN_SECOND_WORD.contains(&v.verb.as_str())
+            && !words
+                .last()
+                .is_some_and(|w| READ_WORDS.contains(w) || SHARED_ONE_WORD.contains(w))
+        {
+            why.push("a read-only verb whose last word is not show, list, status, explain, why or diff (G5)");
+        }
+        let excepted = exceptions.contains(&key);
+        match (why.is_empty(), excepted) {
+            (false, false) => out.push(format!("`{} {}`: {}", v.product, v.verb, why.join("; "))),
+            (true, true) => out.push(format!(
+                "`{} {}` is on the not-yet-renamed list but passes: delete its row",
+                v.product, v.verb
+            )),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn registered(items: &[(&str, &str, bool)]) -> Vec<Registered> {
+    items
+        .iter()
+        .map(|(p, v, r)| Registered {
+            product: p.to_string(),
+            verb: v.to_string(),
+            read_only: *r,
+        })
+        .collect()
+}
+
+// frob:ticket 01MADZCY499N01867EWE0075C8
+// frob:tests crates/gob-cli/src/meta.rs::all_commands
+#[test]
+fn a_hyphenated_verb_path_fails() {
+    let found = naming_problems(
+        &registered(&[("crunk", "export figma-variables", false)]),
+        &[],
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("hyphen"), "{found:?}");
+}
+
+// frob:ticket 01MADZCY499N01867EWE0075C8
+// frob:tests crates/gob-cli/src/meta.rs::all_commands
+#[test]
+fn an_off_allowlist_one_word_verb_fails_and_an_allowed_one_passes() {
+    let found = naming_problems(
+        &registered(&[
+            ("frob", "board", true),
+            ("frob", "work", false),
+            ("crunk", "work", false),
+            ("shared", "check", false),
+        ]),
+        &[],
+    );
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found[0].contains("`frob board`") && found[0].contains("one-word"),
+        "{found:?}"
+    );
+    assert!(found[1].contains("`crunk work`"), "{found:?}");
+}
+
+// frob:ticket 01MADZCY499N01867EWE0075C8
+// frob:tests crates/gob-cli/src/meta.rs::all_commands
+#[test]
+fn a_read_only_verb_must_end_in_a_read_word() {
+    let found = naming_problems(
+        &registered(&[
+            ("frob", "ticket doable", true),
+            ("frob", "ticket show", true),
+            ("frob", "ticket fragment", false),
+            ("frob", "agent hook", true),
+            ("frob", "teach reset", true),
+        ]),
+        &[],
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("`frob ticket doable`"), "{found:?}");
+}
+
+// frob:ticket 01MADZCY499N01867EWE0075C8
+// frob:tests crates/gob-cli/src/meta.rs::all_commands
+#[test]
+fn the_not_yet_renamed_list_only_shrinks() {
+    let verbs = registered(&[("frob", "board", true), ("frob", "ticket show", true)]);
+    assert!(naming_problems(&verbs, &[("frob", "board")]).is_empty());
+    let found = naming_problems(&verbs, &[("frob", "board"), ("frob", "ticket show")]);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("delete its row"), "{found:?}");
+}
+
+// frob:ticket 01MADZCY499N01867EWE0075C8
+// frob:tests crates/gob-cli/src/meta.rs::all_commands
+#[test]
+fn the_registered_verbs_follow_the_naming_convention() {
+    std::hint::black_box((frob_cli::cli(), grimble::cli(), crunk::cli()));
+    let mut verbs: Vec<Registered> = gob_cli::all_commands()
+        .filter(|m| m.deprecated_form().is_none())
+        .map(|m| Registered {
+            product: m.product.to_string(),
+            verb: m.verb.to_string(),
+            read_only: m.read_only,
+        })
+        .collect();
+    verbs.sort_by(|a, b| (&a.product, &a.verb).cmp(&(&b.product, &b.verb)));
+    let found = naming_problems(&verbs, NOT_YET_RENAMED);
+    assert!(
+        found.is_empty(),
+        "verb naming drift (docs/design/shared/verb-cohesion.md section 8):\n{}",
+        found.join("\n")
+    );
+}

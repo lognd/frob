@@ -98,7 +98,7 @@ fn an_empty_doable_list_names_ticket_new() {
 #[test]
 fn an_empty_board_names_ticket_new() {
     let dir = initialised();
-    let next = next_of(dir.path(), &["board"]);
+    let next = next_of(dir.path(), &["board", "show"]);
     assert_eq!(next.verb_path(), "ticket new");
 }
 

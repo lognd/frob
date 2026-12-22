@@ -1,4 +1,4 @@
-//! `frob mirror render` output validates against the generated `docs/schemas/issue-projection.json`.
+//! `frob mirror show` output validates against the generated `docs/schemas/issue-projection.json`.
 // frob:ticket 01M3ZX836BNV9H9K9ZCKNMAEDB
 
 use serde_json::Value;
@@ -32,7 +32,7 @@ fn render_output_validates_against_the_committed_schema() {
         .as_str()
         .expect("id")
         .to_owned();
-    let out = frob(p, &["mirror", "render", &id, "--json"]);
+    let out = frob(p, &["mirror", "show", &id, "--json"]);
     assert_eq!(out["ok"], true, "{out}");
     let schema_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../docs/schemas/issue-projection.json");

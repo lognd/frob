@@ -26,13 +26,13 @@ use crate::workspace::Located;
 
 /// Merge driver arguments (`%O` ancestor, `%A` ours, `%B` theirs, `%P` path), after the program.
 /// The arguments after the program in the driver command; git substitutes the `%` placeholders.
-const DRIVER_ARGS: [&str; 6] = ["ledger", "merge-driver", "%O", "%A", "%B", "%P"];
+const DRIVER_ARGS: [&str; 6] = ["ledger", "merge", "%O", "%A", "%B", "%P"];
 /// The portable program name, used when `frob` on `PATH` is the running executable.
 const BARE_PROGRAM: &str = "frob";
 /// The git config key holding the ledger merge driver command.
 pub(crate) const DRIVER_KEY: &str = "merge.frob-ledger.driver";
 /// Human label stored in git config next to the driver.
-const DRIVER_NAME: &str = "frob ledger merge-driver";
+const DRIVER_NAME: &str = "frob ledger merge";
 /// Attribute name selecting the driver in `.gitattributes`.
 const DRIVER_ATTR: &str = frob_ledger::layout::MERGE_DRIVER_ATTR;
 /// Lines that already ignore the cache directory.
@@ -706,6 +706,12 @@ pub(crate) enum DriverVerdict {
 
 /// Judge `command` against the running executable.
 pub(crate) fn judge_driver(command: &str) -> Result<DriverVerdict, CliError> {
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    if command.contains(" merge-driver ") {
+        return Ok(DriverVerdict::Unresolvable(
+            "it names the retired `ledger merge-driver` verb, now `ledger merge`; `frob init` rewrites it".to_owned(),
+        ));
+    }
     let exe = running_exe()?;
     let Some(program) = driver_program(command) else {
         return Ok(DriverVerdict::Unresolvable(
@@ -1339,7 +1345,7 @@ base = \"main\"
         let argv: Vec<Arg> = [
             "C:/Program Files/frob/frob.exe",
             "ledger",
-            "merge-driver",
+            "merge",
             "%O",
             "%A",
             "%B",
@@ -1349,7 +1355,7 @@ base = \"main\"
         .map(Arg::from)
         .collect();
         assert_eq!(line, command_line(driver_shell(), &argv));
-        assert!(line.ends_with(" ledger merge-driver %O %A %B %P"), "{line}");
+        assert!(line.ends_with(" ledger merge %O %A %B %P"), "{line}");
         assert_eq!(
             driver_program(&line).as_deref(),
             Some("C:/Program Files/frob/frob.exe")

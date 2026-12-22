@@ -629,13 +629,14 @@ impl From<&Requeued> for RequeueData {
     }
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Release a ticket's lease and move it back to todo.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "requeue",
+    verb = "ticket requeue",
     next = "ticket doable",
     topic = "tickets",
-    example = "requeue <ticket> --reason \"<why>\"",
+    example = "ticket requeue <ticket> --reason \"<why>\"",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

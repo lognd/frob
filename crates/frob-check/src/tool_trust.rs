@@ -8,7 +8,7 @@
 //!   a repository's own unchanged stages run on every machine and in CI; an added or edited stage is
 //!   untrusted. The user store is not read.
 //! - Without it, a stage's program must be granted in the user's trust store at its binary digest
-//!   (`frob trust --tools`); nothing is trusted automatically, not even a stage unchanged on the remote.
+//!   (`frob pack trust --tools`); nothing is trusted automatically, not even a stage unchanged on the remote.
 //!
 //! Everything else is Unresolved `untrusted`, never run, and required (it fails the check).
 
@@ -26,7 +26,7 @@ use gob_trust::{MachineKey, RepoIdentity, TrustStore, Verdict, resolve_key_path}
 const TOOL_PREFIX: &str = "tool:";
 
 /// The exact command the untrusted message prints for a local grant.
-pub const GRANT_COMMAND: &str = "frob trust --tools";
+pub const GRANT_COMMAND: &str = "frob pack trust --tools";
 
 /// The trust-store subject of the tool program `pack` as launched by `stage`: command name, binary
 /// digest and the stage's fingerprint (name, args, env, requires, ...).
@@ -340,7 +340,7 @@ mod tests {
         assert!(!t.is_trusted(&stage(&[]), &pack("blake3:aa")));
         assert!(
             t.trust_command(&stage(&[]), &pack("blake3:aa"))
-                .contains("`frob trust --tools`")
+                .contains("`frob pack trust --tools`")
         );
     }
 

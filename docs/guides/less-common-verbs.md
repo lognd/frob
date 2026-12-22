@@ -14,7 +14,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 |---|---|
 | `frob baseline adopt RULE --reason TEXT --ticket T` | A rule is red on existing code and `fail_on = "error"` blocks everything. Records the standing findings of `RULE` as debt owned by ticket `T`; new findings still fail. |
 | `frob baseline prune` | Some baselined findings are fixed. Removes the keys whose finding no longer occurs (judged by one full unscoped check). |
-| `frob dismiss RULE FINGERPRINT --reason TEXT` | One finding is a false positive: record it in the precision history instead of excepting it in code. |
+| `frob rule dismiss RULE FINGERPRINT --reason TEXT` | One finding is a false positive: record it in the precision history instead of excepting it in code. |
 | `frob approve accept:PATH:RULE` | A `frob:accept` needs the second-identity approval its policy asks for. |
 
 ## frob: landing, claims and parallel work
@@ -23,7 +23,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 |---|---|
 | `frob train status\|run\|drain\|drop` | Several tickets are ready to land. The land train batches them (`[land] train`, `train_max`): `status` shows the queue, `run` lands one round, `drain` runs rounds until empty, `drop` removes an entry with a reason. |
 | `frob claim touch\|hold\|resume\|notices\|evict\|restore` | A claim is the holder's right to a ticket, with an idle clock (`[claims]`). `touch` is the heartbeat an agent hook sends, `hold` pauses the clock while you are away, `evict` parks an idle holder's work and frees the ticket, `restore` brings it back as `ticket/<handle>`. A claim is not a [lease](../glossary.md#ticket-lease), which is the file globs. |
-| `frob requeue TICKET --reason TEXT` | You leased a ticket and will not finish it now. Releases the lease and moves the ticket back to `todo` so someone else can take it. |
+| `frob ticket requeue TICKET --reason TEXT` | You leased a ticket and will not finish it now. Releases the lease and moves the ticket back to `todo` so someone else can take it. |
 | `frob config show\|sync` | `show` prints every config table merged (defaults, then `frob.toml`) with provenance; `sync` adds the knobs a materialized table is missing to `frob.toml` and keeps your comments (rule CFG001 flags the absent ones). |
 | `frob migrate --reason TEXT --ticket T` | Once, when upgrading from v1: converts `frob-ratchet.lock.json` into `frob-baseline.toml` and deletes the lock. See [../migration/upgrade-from-v1.md](../migration/upgrade-from-v1.md). |
 | `frob coord status` | List the live full `frob check` runs of every worktree of the repository. |
@@ -58,7 +58,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--dry-run` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
 | `frob plan` | Propose (or create) tickets for design entities that no live ticket implements. |
 | `frob tour`, `frob teach`, `frob profile` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
-| `frob trust` | Review untrusted packs; needs a terminal and a person. |
+| `frob pack trust` | Review untrusted packs; needs a terminal and a person. |
 | `frob update` | Check GitHub releases and install a newer frob, then offer grimble and crunk. `--check` only reports; `--nightly` takes the dev build. See [update](../design/frob/update.md). |
 
 ## grimble

@@ -34,7 +34,7 @@ impl From<LeaseError> for CliError {
                         "the overlap is only generated lockfiles: ({overlap}) add them to `[lease] shared_files` in frob.toml, or delete that key to get the default lockfile list, so tickets can run in parallel; or wait until the lease on {ticket} ends"
                     )),
                     LeaseError::Held { ticket, .. } => r.with_command(
-                        RemedyCommand::new("frob", "requeue")
+                        RemedyCommand::new("frob", "ticket requeue")
                             .arg(ticket.to_string())
                             .flag("reason", "<why>"),
                     ),

@@ -828,7 +828,7 @@ fn vet(
         Category::InProgress if leased => Ok(()),
         Category::InProgress => Err(WorktreeError::not_workable(
             format!("{handle} is in progress with no live lease"),
-            Some(format!("frob requeue {handle} --reason <why>")),
+            Some(format!("frob ticket requeue {handle} --reason <why>")),
         )),
         Category::Done => Err(WorktreeError::not_workable(
             format!("{handle} is done"),

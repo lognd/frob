@@ -87,7 +87,7 @@ pub fn expedite_refusal(max: u32, holdings: &[Holding], handle: &str) -> Option<
         running.len()
     );
     write_holders(&mut msg, running.into_iter());
-    let remedy = "finish or requeue the running expedite ticket (frob requeue <ticket> --reason <why>), or raise [pm.classes] expedite_max in frob.toml";
+    let remedy = "finish or requeue the running expedite ticket (frob ticket requeue <ticket> --reason <why>), or raise [pm.classes] expedite_max in frob.toml";
     Some(Refusal::new(EXPEDITE_CODE, RefusalClass::GuardNeedsAction, msg).with_remedy(remedy))
 }
 
@@ -111,13 +111,13 @@ pub fn refusal(
         for s in stale {
             write!(
                 msg,
-                "\n  {} {} - since {}; requeue it with: frob requeue {} --reason stale",
+                "\n  {} {} - since {}; requeue it with: frob ticket requeue {} --reason stale",
                 s.handle, s.title, s.since, s.handle
             )
             .ok();
         }
     }
-    let remedy = "finish or requeue one of the holders (frob requeue <ticket> --reason <why>), or raise [pm.wip] in_progress in frob.toml";
+    let remedy = "finish or requeue one of the holders (frob ticket requeue <ticket> --reason <why>), or raise [pm.wip] in_progress in frob.toml";
     Some(Refusal::new(CODE, RefusalClass::GuardNeedsAction, msg).with_remedy(remedy))
 }
 

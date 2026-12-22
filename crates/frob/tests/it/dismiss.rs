@@ -1,4 +1,4 @@
-//! `frob dismiss` through the real verb: it persists a dismissal and rejects a missing or blank reason.
+//! `frob rule dismiss` through the real verb: it persists a dismissal and rejects a missing or blank reason.
 // frob:ticket 01M68K5GXB2C7G082PGAA9C2BY
 
 use crate::common;
@@ -11,6 +11,7 @@ fn a_dismissal_with_a_reason_is_recorded_in_the_precision_history() {
     let (code, stdout, stderr) = gob_cli::run_for_test(
         &frob_cli::cli(),
         &[
+            "rule",
             "dismiss",
             "DOC001",
             "abc123",
@@ -39,8 +40,8 @@ fn a_missing_or_blank_reason_is_rejected_and_nothing_is_written() {
     let dir = common::git_repo();
     std::fs::write(dir.path().join("frob.toml"), "").unwrap();
     for args in [
-        &["dismiss", "DOC001", "abc123"][..],
-        &["dismiss", "DOC001", "abc123", "--reason", "  "][..],
+        &["rule", "dismiss", "DOC001", "abc123"][..],
+        &["rule", "dismiss", "DOC001", "abc123", "--reason", "  "][..],
     ] {
         let (code, stdout, stderr) = gob_cli::run_for_test(&frob_cli::cli(), args, dir.path());
         assert_eq!(code, 2, "{args:?}: {stdout}{stderr}");

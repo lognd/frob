@@ -92,7 +92,7 @@ Every verb, every time:
   reads `frob.toml` gets when the file is absent. The remedy is `frob
   init` inside a git work tree, or `git init` first when the directory
   is not in one. The verbs that work without `frob.toml` are `doctor`,
-  `init`, `schema`, `config show`, `config sync` and `merge-driver`, plus
+  `init`, `schema`, `config show`, `config sync` and `ledger merge`, plus
   `--help` and `--schema` on any verb.
 - There is no "job failed" class in milestone 1: `land` is synchronous
   (D25, as amended by D137: the train driver also runs in the foreground), so a failed check inside `land` is a guard that needs action.
@@ -342,15 +342,15 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket done-report` | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: writes the done report |
 | `ticket usage` | frob | frob (bin) | no, each call appends an audit event | 0 2 3 4 | 1 | effect: appends a token-usage event to the ticket ledger for `stats` cost per token |
 | `ticket evidence fetch` (the action `fetch` is a positional of `ticket evidence`) | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: fetches evidence into the ledger |
-| `work [--here]`, `requeue` (top-level: lease and worktree lifecycle) | frob | frob-lease | `work --here` only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
+| `work [--here]`, `ticket requeue` (top-level: lease and worktree lifecycle) | frob | frob-lease | `work --here` only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
 | `ticket close\|drop\|reopen` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: closes, drops or reopens a ticket |
 | `ticket closeout --reason TEXT` | frob | frob-ledger | yes; closes done after the fact under the same evidence, changelog and merge guards, takes no lease, and the close reason is prefixed `retroactive closeout: ` so the ticket counts in no cycle's delivery | 0 2 3 4 | 1 | effect: closes, drops or reopens a ticket |
 | `ticket review` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: records a ticket review |
 | `ticket doctor` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: repairs the ledger |
 | `ticket reconcile` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: repairs the ledger |
-| `ledger merge-driver` (hidden, git invokes it) | frob | frob-ledger | yes, pure union and re-fold | git contract: 0 merged, 1 conflict | 1 | effect: merges ledger files for git |
+| `ledger merge` (hidden, git invokes it) | frob | frob-ledger | yes, pure union and re-fold | git contract: 0 merged, 1 conflict | 1 | effect: merges ledger files for git |
 | `cycle new\|assign\|plan\|close`; the one forecast is a line printed by `ticket show` and `release status`, not a verb | frob | frob-pm | yes | 0 2 3 4 | 2 | object: the cycle noun, with the one forecast |
-| `board [--brief] [--live]` | frob | frob-pm | yes, read-only | 0 2 4 | 1 | policy: WIP limits shared with PM013 |
+| `board show [--brief] [--live]` | frob | frob-pm | yes, read-only | 0 2 4 | 1 | policy: WIP limits shared with PM013 |
 | `lease list [--contention]` | frob | frob-lease | yes, read-only | 0 2 4 | 1 | object: the lease noun |
 | `work <ticket>\|--next` | frob | frob-worktree | only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
 | `worktree sweep\|remove` | frob | frob-worktree | yes | 0 2 3 4 | 2 | effect: removes worktrees **Planned, not built: there is no `worktree` verb; `work` and `requeue` own the worktree lifecycle.** |
@@ -364,7 +364,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `baseline prune` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: removes baseline keys whose finding no longer occurs |
 | `stale [--class CLASS]` | frob | frob-ack | yes, read-only; exits 1 when something is stale | 0 1 2 4 | 2 | object: the stale-link and unacknowledged-tutorial list; lists every stale link and unacked tutorial topic with the `frob ack` command to copy |
 | `tutorial [TOPIC]` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the offline guided walkthrough, topics embedded in the binary |
-| `dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
+| `rule dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
 | `approve <SUBJECT> [--override-self REASON]` | frob | frob (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: writes the independent `[[approval]]` row of a subject (such as `accept:PATH:RULE`) in frob.lock and commits it; refused for an agent session or for the subject's own author (`E-APPROVE-SELF`, `E-ATTEST-NOT-HUMAN`) |
 | `find WORDS...` | frob | frob (bin) | yes, read-only | 0 1 2 4 | 2 | object: the index of public fns, searched by name, signature and doc line with the matching `owners.toml` rows first, to see whether something already does a job |
 | `fix` | frob | frob-check | yes | 0 2 3 4 | 2 | effect: rewrites files to fix findings **Planned, not built: there is no top-level `frob fix`; `check --fix` and `ticket doctor --fix` fix.** |
@@ -408,7 +408,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `milestone new\|add\|list\|show` | frob | frob (bin) | yes; `list` and `show` are read-only | 0 2 3 4 | 1 | object: the milestone noun |
 | `coord status` | frob | frob (bin) | yes, read-only | 0 2 3 4 | 1 | object: the live full `frob check` runs across worktrees, the coordination noun |
 | `milestone criterion add\|remove`, `milestone evidence add\|list` | frob | frob (bin) | `criterion add` yes, the others no; `evidence list` is read-only | 0 2 3 4 | 1 | effect: writes milestone criteria and their evidence |
-| `mirror render\|recreate` | frob | frob (bin) | `render` yes, read-only; `recreate` no | 0 2 3 4 | 1 | effect: `recreate` rewrites the tickets mirror |
+| `mirror show\|recreate` | frob | frob (bin) | `show` yes, read-only; `recreate` no | 0 2 3 4 | 1 | effect: `recreate` rewrites the tickets mirror |
 | `mirror run` | frob | frob (bin) | yes, read-only (ledger-side report; no tracker calls) | 0 2 3 4 | 1 | object: the ledger-side mirror reconcile report |
 | `mirror alias` | frob | frob (bin) | yes, a repeat reports `added: false` | 0 2 3 4 | 1 | effect: records a tracker key as an alias of a ticket in the ledger |
 | `profile` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the measured verb timings |
@@ -425,7 +425,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket migrate\|reindex\|url` | frob | frob (bin) | yes | 0 1 2 3 4 | 1 | effect: rewrites ledger indexes and ticket locations |
 | `ticket proposals list\|accept\|decline` | frob | frob (bin) | `accept` no, the others yes | 0 2 3 4 | 1 | object: the proposals queue of the ticket noun |
 | `tour` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: scaffolds the guided tour files |
-| `trust` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: records trust in the repository |
+| `pack trust` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: records trust in the repository |
 | `gallery check\|enumerate\|render\|triage` | crunk | crunk | per crunk | 0 1 2 3 4 | 1 | object: the gallery noun |
 | crunk verbs (notes/v1/crunk.md section 1) | crunk | crunk-* | per crunk | the shared table in section 1.2 | 2 | object: the crunk product's own nouns |
 

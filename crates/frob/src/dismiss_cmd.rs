@@ -1,4 +1,4 @@
-//! `frob dismiss RULE FINGERPRINT --reason TEXT`: record a finding as dismissed in the precision history.
+//! `frob rule dismiss RULE FINGERPRINT --reason TEXT`: record a finding as dismissed in the precision history.
 //!
 //! The dismissal lands in `precision-history.json` in the product's telemetry directory through
 //! [`gob_check::dismiss`]. That file is a plain read-modify-write with no lock: two concurrent
@@ -17,7 +17,7 @@ use crate::pretty::PrettyExt;
 use crate::workspace::Located;
 use frob_check::Frob;
 
-/// Output of `frob dismiss`.
+/// Output of `frob rule dismiss`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct DismissData {
     /// The rule whose finding was dismissed.
@@ -50,13 +50,14 @@ struct DismissArgs {
     reason: String,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "dismiss",
+    verb = "rule dismiss",
     next = "check",
     topic = "ratchet",
-    example = "dismiss <rule> <fingerprint> --reason \"<why>\"",
+    example = "rule dismiss <rule> <fingerprint> --reason \"<why>\"",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]

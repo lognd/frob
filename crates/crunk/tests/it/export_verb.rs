@@ -1,4 +1,4 @@
-//! `crunk export css|tailwind|uss|csharp|figma-variables` end to end: print, `--out`, and the unknown target.
+//! `crunk export css|tailwind|uss|csharp|figma` end to end: print, `--out`, and the unknown target.
 
 // frob:ticket 01M5XCVMQBQWARH7HT8RYHA0KY
 
@@ -71,7 +71,7 @@ fn every_target_verb_renders_and_out_writes_the_file() {
 #[test]
 fn export_figma_variables_prints_json_and_matches_tokens_target() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["export", "figma-variables", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["export", "figma", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env: Value = serde_json::from_str(&out).unwrap();
     assert_eq!(env["data"]["target"], "figma-variables");
@@ -85,7 +85,7 @@ fn export_figma_variables_prints_json_and_matches_tokens_target() {
     assert_eq!(via["data"]["content"], env["data"]["content"]);
     let (code, out, _) = crunk(
         dir.path(),
-        &["export", "figma-variables", "--out", "f.json", "--json"],
+        &["export", "figma", "--out", "f.json", "--json"],
     );
     assert_eq!(code, 0, "{out}");
     assert!(dir.path().join("f.json").is_file());

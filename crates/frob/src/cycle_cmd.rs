@@ -275,7 +275,7 @@ fn refusal(e: &CycleError) -> CliError {
         CycleError::LiveLease { .. } => {
             Refusal::new("E-CYCLE-LEASE", GuardNeedsAction, e.to_string()).with_command(
                 // frob:ticket 01M40YQZF4422S88TN6992AN0Q
-                RemedyCommand::new("frob", "requeue")
+                RemedyCommand::new("frob", "ticket requeue")
                     .arg("<ticket>")
                     .flag("reason", "<why>"),
             )

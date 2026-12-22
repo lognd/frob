@@ -13,7 +13,7 @@ frob check --text
 frob explain BASE001 --text
 ```
 
-A finding you cannot fix today becomes debt: `frob baseline adopt RULE --reason TEXT --ticket TICKET` records it, and the table can only shrink (see `frob tutorial ratchet`). A finding that says a file changed under a pin is cleared by reading it, then `frob ack PATH --reason TEXT`; `frob stale` lists every pin waiting for that, with the command to copy. `frob dismiss` records a false positive but never unblocks a land.
+A finding you cannot fix today becomes debt: `frob baseline adopt RULE --reason TEXT --ticket TICKET` records it, and the table can only shrink (see `frob tutorial ratchet`). A finding that says a file changed under a pin is cleared by reading it, then `frob ack PATH --reason TEXT`; `frob stale` lists every pin waiting for that, with the command to copy. `frob rule dismiss` records a false positive but never unblocks a land.
 
 `frob land TICKET --dry-run` runs the land gates without merging: a clean tree, a lease, evidence, a green base and the checks above. Read what it refuses:
 

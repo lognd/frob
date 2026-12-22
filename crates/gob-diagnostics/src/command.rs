@@ -139,12 +139,12 @@ mod tests {
     /// Given a command with args, a switch and a valued flag, when rendered, then it reads as one shell line.
     #[test]
     fn renders_as_a_shell_line() {
-        let c = RemedyCommand::new("frob", "requeue")
+        let c = RemedyCommand::new("frob", "ticket requeue")
             .arg("<t>")
             .flag("reason", "<why>")
             .switch("force");
-        assert_eq!(c.render(), "frob requeue <t> --reason <why> --force");
-        assert_eq!(c.verb_path(), "requeue");
+        assert_eq!(c.render(), "frob ticket requeue <t> --reason <why> --force");
+        assert_eq!(c.verb_path(), "ticket requeue");
     }
 
     // frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF

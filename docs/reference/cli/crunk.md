@@ -19,7 +19,7 @@
 | `export csharp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the C# constants export, or write it to `--out`. |
 | `export css` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the CSS custom-property export, or write it to `--out`. |
 | `export dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the stored DTCG document, or write it to `--out`. |
-| `export figma-variables` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Figma variables JSON export, or write it to `--out`. |
+| `export figma` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Figma variables JSON export, or write it to `--out`. |
 | `export tailwind` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Tailwind theme export, or write it to `--out`. |
 | `export uss` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the Unity USS variable sheet, or write it to `--out`. |
 | `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite the design's JSON files in canonical form. |
@@ -98,8 +98,8 @@ Flags a verb declares itself:
 | `export dtcg` | `--dry-run` | Report what would change without changing it |
 | `export dtcg` | `--from <PATH>` | The stored document to read (default design/tokens.dtcg.json) |
 | `export dtcg` | `--out <PATH>` | Write here instead of printing |
-| `export figma-variables` | `--dry-run` | Report what would change without changing it |
-| `export figma-variables` | `--out <PATH>` | Write here instead of printing |
+| `export figma` | `--dry-run` | Report what would change without changing it |
+| `export figma` | `--out <PATH>` | Write here instead of printing |
 | `export tailwind` | `--dry-run` | Report what would change without changing it |
 | `export tailwind` | `--out <PATH>` | Write here instead of printing |
 | `export uss` | `--dry-run` | Report what would change without changing it |

@@ -63,7 +63,7 @@ frob init --agent
 writes `.claude/settings.json`: the frob MCP server (`frob serve`, under
 `mcpServers.frob`; the absolute path of the running frob when `PATH` does not
 find it) and a `permissions.allow` list for the read-only verbs
-(`ticket show|list|doable`, `lease list`, `board`, `check`, `stats`, `doctor`,
+(`ticket show|list|doable`, `lease list`, `board show`, `check`, `stats`, `doctor`,
 `explain`, `config show`, `agent status`, `next`, `tutorial`). It only merges: unrelated keys, other
 servers and your own `mcpServers.frob` entry are kept, entries are never
 duplicated, and a second run changes nothing. A file that is not valid JSON (or
@@ -215,13 +215,13 @@ is dirty or the fragment is missing. `--dry-run` shows the plan.
 ## 9. Look around
 
 ```sh
-frob board
+frob board show
 frob cycle show
 frob stats --section velocity
 frob release status
 ```
 
-`board` shows the columns with WIP limits (default two in progress) and card
+`board show` shows the columns with WIP limits (default two in progress) and card
 ages. `cycle close` carries unfinished work to the next cycle and records the
 ratio; after three closed cycles `velocity` gives the capacity `cycle assign`
 uses. `release status` reports readiness of a milestone: create one with

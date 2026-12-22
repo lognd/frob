@@ -1,4 +1,4 @@
-//! The `ticket` verbs and `merge-driver`: thin CLI layer over `frob-ledger`.
+//! The `ticket` verbs and `ledger merge`: thin CLI layer over `frob-ledger`.
 //!
 //! Every verb opens the [`Ledger`] from the repository containing `--cwd`,
 //! resolves ticket references (full ULID, `~handle` or alias), calls one

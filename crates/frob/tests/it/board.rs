@@ -1,4 +1,4 @@
-//! `frob board`: the text snapshot at a fixed width and clock, card age from events, and the JSON shape.
+//! `frob board show`: the text snapshot at a fixed width and clock, card age from events, and the JSON shape.
 // frob:ticket 01M4069W45P08YPC4YH4XZVMNC
 
 use crate::common;
@@ -442,8 +442,8 @@ fn repo() -> tempfile::TempDir {
 fn json_shape_carries_the_lane_and_the_five_columns() {
     // frob:tests crates/frob/src/board_cmd.rs::BoardVerb
     let dir = repo();
-    let v = ok(dir.path(), &["--json", "board"]);
-    assert_eq!(v["verb"], "board");
+    let v = ok(dir.path(), &["--json", "board", "show"]);
+    assert_eq!(v["verb"], "board.show");
     let data = &v["data"];
     assert!(data.get("lines").is_none(), "text rows stay out of JSON");
     let board = &data["board"];
@@ -479,7 +479,7 @@ fn json_shape_carries_the_lane_and_the_five_columns() {
 fn text_mode_prints_ascii_rows_at_the_requested_width() {
     // frob:tests crates/frob/src/board_cmd.rs::BoardVerb
     let dir = repo();
-    let out = frob(dir.path(), &["--text", "board", "--width", "96"]);
+    let out = frob(dir.path(), &["--text", "board", "show", "--width", "96"]);
     assert_eq!(out.status.code(), Some(0));
     let text = String::from_utf8(out.stdout).expect("utf8");
     assert!(text.is_ascii());
@@ -673,7 +673,10 @@ fn observe_reads_only_recorded_events_and_latest_wins() {
 fn brief_flag_prints_ascii_sections_and_json_carries_the_brief() {
     // frob:tests crates/frob/src/board_cmd.rs::BoardVerb
     let dir = repo();
-    let out = frob(dir.path(), &["--text", "board", "--brief", "--width", "80"]);
+    let out = frob(
+        dir.path(),
+        &["--text", "board", "show", "--brief", "--width", "80"],
+    );
     assert_eq!(out.status.code(), Some(0));
     let text = String::from_utf8(out.stdout).expect("utf8");
     assert!(
@@ -690,7 +693,7 @@ fn brief_flag_prints_ascii_sections_and_json_carries_the_brief() {
     ] {
         assert!(text.contains(needle), "{needle} in\n{text}");
     }
-    let v = ok(dir.path(), &["--json", "board", "--brief"]);
+    let v = ok(dir.path(), &["--json", "board", "show", "--brief"]);
     assert!(v["data"].get("board").is_none());
     assert_eq!(v["data"]["brief"]["working"][0]["title"], "abandoned");
     assert_eq!(v["data"]["brief"]["working"][0]["last"]["kind"], "moved");
@@ -733,8 +736,8 @@ fn board_syncs_and_walks_events_once_however_many_tickets() {
         }
     }
     // Warm the index so the count below sees only the board's own reads.
-    ok(p, &["--json", "board"]);
-    let args = ["-vv", "--json", "board", "--brief"];
+    ok(p, &["--json", "board", "show"]);
+    let args = ["-vv", "--json", "board", "show", "--brief"];
     let walks = log_count(p, &args, "events walked once");
     // The board's own bulk walk plus the ready-to-land batch of the held tickets: a constant
     // number of walks, never one read per ticket.
@@ -795,7 +798,7 @@ fn board_next_and_ticket_doable_agree_on_the_order() {
         &["data", "tickets"],
     );
     let next = titles(
-        &ok(p, &["--json", "board", "--brief"]),
+        &ok(p, &["--json", "board", "show", "--brief"]),
         &["data", "brief", "next"],
     );
     assert!(

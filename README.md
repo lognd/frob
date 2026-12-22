@@ -42,7 +42,7 @@ criterion is bound to measured evidence and `frob check` is green.
 
 ```sh no-run
 frob ticket new --title "Add multiply" --scope 'src/**' --points 2
-frob board
+frob board show
 ```
 
 ```text
@@ -208,7 +208,7 @@ frob init
 frob check
 frob ticket new --title "Add multiply" --scope 'src/**' --points 2
 frob ticket list
-frob board
+frob board show
 ```
 
 `frob init` writes `frob.toml` and `.gitattributes` (the ledger merge driver)

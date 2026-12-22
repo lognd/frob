@@ -1570,7 +1570,7 @@ mod tests {
             self.0.contains(&pack.digest)
         }
         fn trust_command(&self, _stage: &ToolStage, pack: &ProcessPack) -> String {
-            format!("run `frob trust --tool {}`", pack.name)
+            format!("run `frob pack trust --tool {}`", pack.name)
         }
     }
 
@@ -1638,7 +1638,7 @@ mod tests {
         assert_eq!(f.severity, Severity::Unresolved);
         assert!(f.message.contains("untrusted"), "{}", f.message);
         assert!(
-            f.message.contains("frob trust --tool tool"),
+            f.message.contains("frob pack trust --tool tool"),
             "{}",
             f.message
         );

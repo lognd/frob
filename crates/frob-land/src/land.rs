@@ -1657,7 +1657,7 @@ fn baseline_hint(has_baseline: bool, used: Option<&ratchet::BaselineUse>, base: 
     if has_baseline {
         write!(
             hint,
-            "; note: land honours the baseline on {base} and each table this branch adopts with `frob baseline adopt`, but never keys this branch adds to a table {base} already has (BASE001); fix the findings or adopt a new table; `frob dismiss` does not unblock land"
+            "; note: land honours the baseline on {base} and each table this branch adopts with `frob baseline adopt`, but never keys this branch adds to a table {base} already has (BASE001); fix the findings or adopt a new table; `frob rule dismiss` does not unblock land"
         )
         .ok();
     }
@@ -2849,7 +2849,7 @@ mod tests {
         let hint = baseline_hint(true, None, "main");
         assert!(hint.contains("each table this branch adopts with `frob baseline adopt`"));
         assert!(hint.contains("never keys this branch adds to a table main already has (BASE001)"));
-        assert!(hint.contains("`frob dismiss` does not unblock land"));
+        assert!(hint.contains("`frob rule dismiss` does not unblock land"));
         let mut used = ratchet::BaselineUse {
             from: "main".to_owned(),
             keys: 20,

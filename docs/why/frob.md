@@ -96,7 +96,7 @@ commit shows the honest answers, a changed limit and explicit drops.
 
 **Public story.** None verified for this card; omitted rather than guessed.
 
-**Covers.** [`frob board`](../reference/cli/frob.md), `cycle`, `milestone`,
+**Covers.** [`frob board show`](../reference/cli/frob.md), `cycle`, `milestone`,
 `plan`, `stats`; rules [PM008](../reference/rules/PM008.md) (ticket aged),
 [PM009](../reference/rules/PM009.md) (ready unsized),
 [PM010](../reference/rules/PM010.md) (cycle over capacity),
@@ -114,7 +114,7 @@ commit shows the honest answers, a changed limit and explicit drops.
 `fail_on`. Tool stages declared in the repository run only when they are trusted.
 `--trust-from REF` trusts only the pack lock at a protected ref (in CI, the
 base branch): a pack absent from it is reported Unresolved as
-`untrusted-in-change`. `frob trust` reviews untrusted packs, at a terminal, with
+`untrusted-in-change`. `frob pack trust` reviews untrusted packs, at a terminal, with
 a person.
 
 **Why it matters.** A change that edits the checker's own configuration can
@@ -138,7 +138,7 @@ unverified speculation about motive; only the hand-over, the dependency and the
 version facts are used here. The lesson for `--trust-from`: reviewing a new
 dependency or pack is a separate decision from trusting its predecessor.
 
-**Covers.** [`frob check`](../reference/cli/frob.md), `frob trust`; rules
+**Covers.** [`frob check`](../reference/cli/frob.md), `frob pack trust`; rules
 [PACK001](../reference/rules/PACK001.md) (pack lock mismatch),
 [CI001](../reference/rules/CI001.md) (pinned ref),
 [CI002](../reference/rules/CI002.md) (permissions missing). Guide:
@@ -175,7 +175,7 @@ the check that works.
 
 **Covers.** [PACK001](../reference/rules/PACK001.md),
 [PACK002](../reference/rules/PACK002.md),
-[PACK005](../reference/rules/PACK005.md), `frob trust`.
+[PACK005](../reference/rules/PACK005.md), `frob pack trust`.
 
 </details>
 
@@ -241,7 +241,7 @@ specific repository commit with a quotable body. Omitted rather than guessed.
 <summary><strong>Baselines, dismissals and reviews</strong>: <code>baseline adopt, dismiss, approve</code></summary>
 
 **What it does.** `baseline adopt` records the standing findings of a rule as
-debt under a reason and an owning ticket. `dismiss` records a finding as
+debt under a reason and an owning ticket. `rule dismiss` records a finding as
 dismissed with a reason in the precision history. `approve accept:PATH:RULE` records a
 second-identity review of an inline `frob:accept`.
 
@@ -262,7 +262,7 @@ commits are the work of paying it back.
 
 **Public story.** None verified for this card; omitted rather than guessed.
 
-**Covers.** `frob baseline`, `frob dismiss`, `frob approve`; rules
+**Covers.** `frob baseline`, `frob rule dismiss`, `frob approve`; rules
 [BASE001](../reference/rules/BASE001.md),
 [BASE002](../reference/rules/BASE002.md) (baseline ticket dead); the
 [less-common verbs](../guides/less-common-verbs.md) guide.

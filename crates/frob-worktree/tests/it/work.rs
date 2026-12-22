@@ -603,8 +603,11 @@ fn cli_work_twice_reports_already_and_other_actor_gets_exit_3() {
 
     let (code, out, _) = gob_cli::run_for_test(&cli, &["work", &ticket, "--steal"], &fx.root);
     assert_eq!(code, 2, "--steal needs --reason: {out}");
-    let (code, out, _) =
-        gob_cli::run_for_test(&cli, &["requeue", &ticket, "--reason", "no"], &fx.root);
+    let (code, out, _) = gob_cli::run_for_test(
+        &cli,
+        &["ticket", "requeue", &ticket, "--reason", "no"],
+        &fx.root,
+    );
     assert_eq!(code, 3, "other actor cannot requeue a live lease: {out}");
 }
 
@@ -846,7 +849,7 @@ fn a_stale_in_progress_ticket_does_not_count_and_is_named() {
         .expect_err("two live holders now");
     let msg = refusal_message(&err);
     assert!(msg.contains("Stale") && msg.contains("Abandoned"), "{msg}");
-    assert!(msg.contains("frob requeue"), "{msg}");
+    assert!(msg.contains("frob ticket requeue"), "{msg}");
 }
 
 // frob:tests crates/frob-worktree/src/verbs.rs::Work

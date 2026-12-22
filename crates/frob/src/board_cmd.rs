@@ -1,4 +1,4 @@
-//! `frob board`: the scrumban board as text columns, or the same data as JSON.
+//! `frob board show`: the scrumban board as text columns, or the same data as JSON.
 //!
 //! The board is built by [`frob_pm::board::build`] from the one WIP count
 //! (`frob_pm::eval::wip::read`, shared with `PM013` and `work`), so limits and
@@ -44,7 +44,7 @@ use crate::workspace::{Located, config_refusal};
 /// Width used when stdout is not a terminal and `--width` is not given.
 pub const FALLBACK_WIDTH: usize = 100;
 
-/// Output of `board`.
+/// Output of `board show`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct BoardData {
     /// The board, in JSON mode.
@@ -127,13 +127,14 @@ fn last_commit(runner: &Runner, root: &Path, branch: &str) -> Option<Stamp> {
     out.stdout.trim().parse::<i64>().ok().map(Stamp::from_unix)
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Show the scrumban board: columns by category with WIP limits, the expedite lane and card ages.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "board",
+    verb = "board show",
     next = "ticket doable",
     topic = "tickets",
-    example = "board --brief",
+    example = "board show --brief",
     read_only,
     product = "frob",
     idempotent = true,

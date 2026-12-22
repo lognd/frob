@@ -32,7 +32,7 @@ pub const READ_ALLOWLIST: &[&str] = &[
     "Bash(frob ticket list:*)",
     "Bash(frob ticket doable:*)",
     "Bash(frob lease list:*)",
-    "Bash(frob board:*)",
+    "Bash(frob board show:*)",
     "Bash(frob check:*)",
     "Bash(frob stats:*)",
     "Bash(frob doctor:*)",
@@ -246,7 +246,7 @@ mod tests {
         write(
             dir.path(),
             r#"{"model":"x","mcpServers":{"other":{"command":"o"}},
-                "permissions":{"deny":["Bash(rm:*)"],"allow":["Bash(ls:*)","Bash(frob board:*)"]}}"#,
+                "permissions":{"deny":["Bash(rm:*)"],"allow":["Bash(ls:*)","Bash(frob board show:*)"]}}"#,
         );
         assert!(configure(dir.path(), "frob", false).unwrap());
         let v = read(dir.path());
@@ -255,7 +255,12 @@ mod tests {
         assert_eq!(v["permissions"]["deny"], json!(["Bash(rm:*)"]));
         let a = allow(&v);
         assert_eq!(a[0], "Bash(ls:*)");
-        assert_eq!(a.iter().filter(|e| **e == "Bash(frob board:*)").count(), 1);
+        assert_eq!(
+            a.iter()
+                .filter(|e| **e == "Bash(frob board show:*)")
+                .count(),
+            1
+        );
         assert_eq!(a.len(), READ_ALLOWLIST.len() + 1);
         assert!(!dir.path().join(".claude/settings.json.frob-bak").exists());
     }

@@ -484,7 +484,7 @@ fn refuse_holder_criteria_edit(
         ),
     )
     .with_command(
-        RemedyCommand::new("frob", "requeue")
+        RemedyCommand::new("frob", "ticket requeue")
             .arg(id.to_string())
             .flag("reason", "<why the criterion is wrong>"),
     )

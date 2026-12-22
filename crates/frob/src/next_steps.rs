@@ -47,7 +47,7 @@ pub(crate) fn after_doable(first: Option<&str>) -> RemedyCommand {
     first.map_or_else(ticket_new, |h| RemedyCommand::new("frob", "work").arg(h))
 }
 
-/// After `board`: pick work from the doable list, or create a first ticket on an empty board.
+/// After `board show`: pick work from the doable list, or create a first ticket on an empty board.
 pub(crate) fn after_board(empty: bool) -> RemedyCommand {
     if empty {
         ticket_new()

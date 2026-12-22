@@ -19,7 +19,7 @@
 | `approve` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a human's independent approval of a subject on the `[[approval]]` row. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
-| `board` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the scrumban board: columns by category with WIP limits, the expedite lane and card ages. |
+| `board show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the scrumban board: columns by category with WIP limits, the expedite lane and card ages. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and report findings; exit 1 at or above `fail_on`. |
 | `claim evict` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Evict an idle claim: park the holder's work, free the ticket and report the remaining daily rate. |
 | `claim hold` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Stop a claim's idle clock until a date, for a holder who is away. |
@@ -37,7 +37,6 @@
 | `cycle plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose filling a cycle from ready work in rank order, preferring the next milestone, never past capacity; `--apply` assigns. |
 | `cycle show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show one cycle (default: the current one) with its members, carried work, ratio and retro. |
 | `cycle unassign` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Take a ticket out of a cycle; idempotent when it was not a member. |
-| `dismiss` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history. |
 | `doc remap` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rewrite markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `doctor` | yes | no | 0 ok, 3 refused | Report toolchain, git, cache, config and ledger health; never fails on findings. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
@@ -51,7 +50,7 @@
 | `lease rekind` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Re-claim the caller's lease as a human (or as `--agent LABEL`), switching its idle window. |
 | `lease release` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Give up the caller's lease on a finished-but-unlanded ticket; the ticket stays in-progress and `land` re-takes the lease. |
 | `lease widen` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Re-read the ticket scope (optionally adding globs to it) and rescope the caller's lease to match. |
-| `ledger merge-driver` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Union both sides' event files of a conflicted ticket.md and re-fold it (git invokes this). |
+| `ledger merge` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Union both sides' event files of a conflicted ticket.md and re-fold it (git invokes this). |
 | `migrate` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Convert `frob-ratchet.lock.json` into `frob-baseline.toml` once, then delete the lock. |
 | `milestone add` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add an epic to a milestone; a repeat returns `already`, a non-epic is refused. |
 | `milestone criterion add` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add an exit criterion to a milestone; an identical criterion already there returns `already`. |
@@ -63,9 +62,10 @@
 | `milestone show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show one milestone with its member epics and exit criteria. |
 | `mirror alias` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a tracker key (such as PROJ-123) as an alias of a ticket, so `ticket show` finds it by that key. |
 | `mirror recreate` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Replace the issue the tracker deleted (a 410) with a new one; a person runs this at a terminal. |
-| `mirror render` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `mirror run` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call). |
+| `mirror show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
+| `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
 | `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
@@ -78,8 +78,8 @@
 | `release cut` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Cut a release: bump, compile CHANGELOG, one commit on the base branch, tags, ledger record. |
 | `release notes` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print one version's CHANGELOG section body for `gh release create --notes-file` (`--text` prints it raw). |
 | `release status` | yes | no | 0 ok, 3 refused, 4 internal | Report release readiness: criteria, open tickets, PM034, fragments, what is unresolved; never fails. |
-| `requeue` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Release a ticket's lease and move it back to todo. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
+| `rule dismiss` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
@@ -110,6 +110,7 @@
 | `ticket proposals list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the pending tracker proposals, escaped and capped. |
 | `ticket reindex` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Move ticket files to the paths their titles and parents imply, in one `tickets(reindex)` commit; `--check` changes nothing and exits 1 with the diff when the branch is stale. |
 | `ticket reopen` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Reopen a done ticket into todo with a required reason. |
+| `ticket requeue` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Release a ticket's lease and move it back to todo. |
 | `ticket show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show one ticket from the index; `--events` adds its timeline, `--format md` prints it as markdown. |
 | `ticket triage accept` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Accept tickets from the inbox: triage becomes todo, all in one ledger commit. |
 | `ticket triage decline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Decline tickets from the inbox: close them as wont-fix with a required reason. |
@@ -124,7 +125,6 @@
 | `train drop` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove one queue entry of the land train with a reason. |
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
-| `trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 | `update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
@@ -179,9 +179,9 @@ Flags a verb declares itself:
 | `approve` | `--override-self <REASON>` | DANGEROUS: approve your own work as the only human of a single-member group; recorded, counted and listed at release |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket that owns paying it down |
-| `board` | `--brief` | Compact view: in progress with last signal, next, blocked |
-| `board` | `--cards <N>` | Most cards per column (0 lists all); in-progress is never cut [default: 8] |
-| `board` | `--width <COLUMNS>` | Text width; default the terminal's COLUMNS, else 100 |
+| `board show` | `--brief` | Compact view: in progress with last signal, next, blocked |
+| `board show` | `--cards <N>` | Most cards per column (0 lists all); in-progress is never cut [default: 8] |
+| `board show` | `--width <COLUMNS>` | Text width; default the terminal's COLUMNS, else 100 |
 | `check` | `--allow-concurrent` | Run even if another full check holds this worktree's lock (recorded in .frob/check-overrides.log) |
 | `check` | `--base <REF>` | Ref the --ticket diff is taken against (default: [check] base) |
 | `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity (default: [check] fail_on) |
@@ -216,7 +216,6 @@ Flags a verb declares itself:
 | `cycle new` | `--start <TEXT>` | First day, YYYY-MM-DD |
 | `cycle plan` | `--apply` | Assign the proposed tickets (idempotent); without it nothing is written |
 | `cycle plan` | `--points <TEXT>` | Fill to this many points instead of the cycle's capacity (needed while capacity is not enforced) |
-| `dismiss` | `--reason <REASON>` | Why this finding is dismissed |
 | `doc remap` | `--dry-run` | Report what would change without changing it |
 | `doctor` | `--gc-plan` | Also run the dry-run garbage-collection plan (slower): what a pass would reclaim |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
@@ -267,6 +266,8 @@ Flags a verb declares itself:
 | `next` | `--all` | List every step, not only the first three |
 | `next` | `--ci` | Print the CI workflow step that runs `frob check` |
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
+| `pack trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
+| `pack trust` | `--yes` | With --tools, skip the confirmation question |
 | `plan` | `--apply` | Create the tickets (default: only propose them) |
 | `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
 | `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
@@ -284,7 +285,7 @@ Flags a verb declares itself:
 | `release cut` | `--push` | Push the base branch and the tags to origin (starts the release job); default is local only |
 | `release cut` | `--reason <TEXT>` | Why readiness is overridden (with --override) |
 | `release notes` | `--version <X>` | Release version whose CHANGELOG section to print (for example 0.532.0) |
-| `requeue` | `--reason <TEXT>` | Why the ticket goes back to todo |
+| `rule dismiss` | `--reason <REASON>` | Why this finding is dismissed |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
@@ -367,6 +368,7 @@ Flags a verb declares itself:
 | `ticket reindex` | `--check` | Write nothing; print the diff and exit 1 when the ticket branch is not current |
 | `ticket reindex` | `--code-readme` | Also regenerate the marked tickets region of the code repository's README.md; with --check, report GEN001 when it is stale |
 | `ticket reopen` | `--reason <TEXT>` | Why the ticket is reopened |
+| `ticket requeue` | `--reason <TEXT>` | Why the ticket goes back to todo |
 | `ticket show` | `--events` | Include the event timeline |
 | `ticket triage accept` | `--label <TEXT>` | Select every ticket in the inbox with this label |
 | `ticket triage accept` | `--reason <TEXT>` | Why the tickets are accepted (optional) |
@@ -406,8 +408,6 @@ Flags a verb declares itself:
 | `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
-| `trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
-| `trust` | `--yes` | With --tools, skip the confirmation question |
 | `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
 | `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
 | `update` | `--dry-run` | Report what would change without changing it |

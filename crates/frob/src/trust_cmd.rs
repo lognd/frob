@@ -1,11 +1,11 @@
-//! `frob trust`: the interactive trust review (security.md 2.3).
+//! `frob pack trust`: the interactive trust review (security.md 2.3).
 //!
 //! The pack review takes no arguments and no flags: there is no `--yes`, no `--all` and no scope flag,
 //! so nothing can pre-decide the answer. It refuses (exit 3) unless stdin and stdout are terminals and
 //! no agent marker is set, and the refusal never names a pack or prints a command line a script
 //! could act on; the envelope carries `requires_human = true`.
 //!
-//! `frob trust --tools` grants the `[[check.tool]]` programs the work tree's `frob.toml` declares
+//! `frob pack trust --tools` grants the `[[check.tool]]` programs the work tree's `frob.toml` declares
 //! (security.md 2.4): it lists every stage and program it would grant, then asks (`--yes` skips only
 //! that question). It passes the same terminal gate, so a script or agent cannot grant.
 
@@ -28,7 +28,7 @@ use serde::Serialize;
 /// Refusal code when the review cannot run in this session.
 const CODE_NEEDS_HUMAN: &str = "E-TRUST-NEEDS-HUMAN";
 
-/// Output of `frob trust`.
+/// Output of `frob pack trust`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct TrustData {
     /// Packs the person approved in this session.
@@ -56,13 +56,14 @@ struct TrustArgs {
     yes: bool,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Review untrusted packs interactively; needs a terminal and a person.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "trust",
+    verb = "pack trust",
     next = "check",
     topic = "menu",
-    example = "trust",
+    example = "pack trust",
     product = "frob",
     exits(ok, refused, usage, internal)
 )]
@@ -174,7 +175,7 @@ fn granted_rows(plan: &[ToolGrant]) -> Vec<String> {
         .collect()
 }
 
-/// What `frob trust --tools` found: the store to write, the plan and its notes.
+/// What `frob pack trust --tools` found: the store to write, the plan and its notes.
 struct ToolSession {
     store: TrustStore,
     identity: RepoIdentity,
@@ -273,7 +274,7 @@ fn granted_payload(session: ToolSession) -> Payload<TrustData> {
     .with_pretty(rows)
 }
 
-/// `frob trust --tools`: list, confirm, grant.
+/// `frob pack trust --tools`: list, confirm, grant.
 fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
     let mut session = open_tool_session(ctx)?;
     if session.plan.is_empty() {
@@ -314,7 +315,7 @@ fn needs_human(why: Presence) -> Refusal {
         _ => "trust is a review a person performs at a terminal",
     };
     Refusal::new(CODE_NEEDS_HUMAN, RefusalClass::GuardNeedsAction, message)
-        .with_command(RemedyCommand::new("frob", "trust"))
+        .with_command(RemedyCommand::new("frob", "pack trust"))
         .requiring_human()
 }
 

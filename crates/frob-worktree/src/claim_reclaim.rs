@@ -43,7 +43,7 @@ fn plan_refusal(why: ReclaimRefusal, handle: &str) -> WorktreeError {
                 format!("{handle} is held by {by} now; coordinate with them before reclaiming"),
             )
             .with_command(
-                RemedyCommand::new("frob", "requeue")
+                RemedyCommand::new("frob", "ticket requeue")
                     .arg(handle)
                     .flag("reason", "<why>"),
             ),

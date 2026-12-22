@@ -345,7 +345,7 @@ fn the_command_allowlist_only_shrinks() {
 // frob:tests crates/gob-cli/src/cli.rs::Cli.verb_flags
 #[test]
 fn the_scan_reads_fences_continuations_and_spans() {
-    let page = "Run `frob check --ticket X` now.\n\n```sh\nfrob ticket new \\\n    --title t\ncat x | frob board\n```\n\n```toml\nfrob check\n```\n";
+    let page = "Run `frob check --ticket X` now.\n\n```sh\nfrob ticket new \\\n    --title t\ncat x | frob board show\n```\n\n```toml\nfrob check\n```\n";
     let quotes = quotes_in("p.md", page);
     let words: Vec<&str> = quotes.iter().map(|q| q.words.as_str()).collect();
     assert_eq!(words, ["check --ticket X", "ticket new     --title t"]);

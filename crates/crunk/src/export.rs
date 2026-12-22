@@ -1,4 +1,4 @@
-//! `export css|tailwind|uss|csharp|figma-variables`: print one token export, or write it to `--out`.
+//! `export css|tailwind|uss|csharp|figma`: print one token export, or write it to `--out`.
 //!
 //! A thin verb over [`crunk_tokens::export`]: it renders through the same code path as
 //! `tokens --target` (see `tokens::preview`) and adds only `--out`. `export dtcg` is the
@@ -178,13 +178,14 @@ pub struct ExportCsharp {
 }
 export_command!(ExportCsharp, Target::Csharp);
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Print the Figma variables JSON export, or write it to `--out`.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "export figma-variables",
+    verb = "export figma",
     next = "check",
     topic = "menu",
-    example = "export figma-variables --out variables.json",
+    example = "export figma --out variables.json",
     product = "crunk",
     idempotent = true,
     dry_run,
