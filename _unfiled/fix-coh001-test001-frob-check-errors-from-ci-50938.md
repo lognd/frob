@@ -1,0 +1,18 @@
++++
+id = "01MADNF99KGBHJJ05CEFNQ5DC7"
+title = "Fix COH001/TEST001 frob check errors from CI 50938"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+reporter = "lognd"
+created = "2026-12-22T01:22:21Z"
+updated = "2026-12-22T01:22:21Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "frob check reports no COH001 or TEST001 for config_adoption.rs and gob-symbols signature.rs"
+bound = false
++++
+
+Standalone: CI run 50938434222 frob check errors: COH001 on adoption declare and a python raises test, TEST001 wrong symref paths
