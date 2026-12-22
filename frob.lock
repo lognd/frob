@@ -6368,6 +6368,21 @@ acked_at = "2026-12-18T09:12:54.0494428Z"
 reason = "reviewed tickets: commands run as the page says (init/check exit 0, explain DOC001, ticket new/link/doable/update exit 0, task without criterion exits 3), --type story not taught, embedded copy identical, MANIFEST tokens match body bytes/4"
 
 [[symbol]]
+identity = "docs/tutorial/frob/work.md"
+symref = "docs/tutorial/frob/work.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "5f9528d82f8ffd9f2fd4223d0d11553a5d8ff9408a3aff36b963f0de31edd3f3"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T02:25:54.2021869Z"
+reason = "reviewed against the CLI help and code; accurate (work.md lease widen flag corrected to --glob in the preceding commit)"
+reviewer = "agent:independent-reviewer"
+reviewed = "e5cd6582e972a572efbd1e1f26f3d420b479789abe0518f18d7fdc16b785adee"
+verdict = "e4845c078ccf3f62a85b19c3fc74621824b521a1d7be775c7e4ea151d3c82dcd"
+
+[[symbol]]
 identity = "docs/tutorial/grimble/capabilities.md"
 symref = "docs/tutorial/grimble/capabilities.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
