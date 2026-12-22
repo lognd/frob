@@ -65,17 +65,18 @@
 | `mirror show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
-| `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
+| `profile set` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Set the reader profile to `newcomer` or `experienced`. |
+| `profile show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
 | `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`. |
-| `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness. |
-| `refresh status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
 | `release changelog` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Compile changelog.d fragments into a new CHANGELOG.md section for a version. |
 | `release cut` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Cut a release: bump, compile CHANGELOG, one commit on the base branch, tags, ledger record. |
 | `release notes` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print one version's CHANGELOG section body for `gh release create --notes-file` (`--text` prints it raw). |
 | `release status` | yes | no | 0 ok, 3 refused, 4 internal | Report release readiness: criteria, open tickets, PM034, fragments, what is unresolved; never fails. |
+| `remote refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `remote status` prints the cached one-line freshness. |
+| `remote status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule dismiss` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the finding `FINGERPRINT` of `RULE` as dismissed for a stated reason in the precision history. |
 | `rule fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference. |
@@ -85,16 +86,14 @@
 | `rule words` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
 | `self update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `stale` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every stale link and unacked tutorial topic, with the `frob ack` command to copy. |
-| `stats` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Show velocity, capacity, points remaining, throughput, cycle and lead times and cost per point; a figure with too little history is Unresolved with its sample count. |
-| `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks. |
+| `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks; `--view stats` shows velocity, capacity, points remaining, throughput, cycle and lead times and cost per point instead (a figure with too little history is Unresolved with its sample count). |
 | `symbol list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
-| `teach` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
-| `test` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
+| `teach reset` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
+| `test run` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
 | `ticket branch init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create the local `[tickets] branch` through gob-git compare-and-swap, adopting origin's copy when it has one (else a fresh orphan with a README placeholder), leaving the code checkout alone. |
 | `ticket close` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Close a ticket with an outcome once every close guard passes; repeating is a no-op. |
 | `ticket closeout` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Close a finished ticket after the fact: needs bound evidence and a reason, takes no lease and counts toward no cycle. |
 | `ticket comment` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Add a comment (note, decision, question or answer) to a ticket. |
-| `ticket doable` | yes | no | 0 ok, 2 usage, 4 internal | List tickets that can be started: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first, with start notes; `--crate` and `--product` keep tickets whose scope touches that crate or product. |
 | `ticket doctor` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Re-fold every ticket, milestone and cycle and report frontmatter drift, dangling links and event-order problems. |
 | `ticket drop` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Drop a ticket: close it as wont-fix with a required reason. |
 | `ticket evidence add` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Capture evidence with a provider and append it to a ticket: `ticket evidence add <ticket>`. |
@@ -102,7 +101,7 @@
 | `ticket evidence list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the evidence records of a ticket with their effective status: `ticket evidence list <ticket>`. |
 | `ticket fragment` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Write `changelog.d/<ULID>.<type>.md` from the ticket title (or `--sentence`, required for bug, security and incident; `--text` is the global output format); never commits. |
 | `ticket link` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add a typed link between two tickets; repeating it is a no-op. |
-| `ticket list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox. |
+| `ticket list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox; `--doable` lists what can start (todo, no open blocker, scope not leased), in dispatch order, with `--newcomer`, `--crate` and `--product` narrowing it. |
 | `ticket migrate` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Copy the legacy ledger onto the orphan ticket branch and verify it; `--dry-run` prints the mapping and writes nothing. |
 | `ticket new` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create a ticket; with `--idempotency-key` a repeat returns the first ticket. |
 | `ticket plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
@@ -120,13 +119,13 @@
 | `ticket unlink` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove a typed link between two tickets; removing a missing link is a no-op. |
 | `ticket update` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Patch fields of a ticket: `--set key=value`, dedicated flags, label, scope and acceptance edits. |
 | `ticket url` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the current blob URL of the ticket file on the ticket branch, and the mirrored issue URL when one exists. |
-| `ticket usage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record token usage on a ticket as an audit event; `frob stats` sums these into cost per token. |
-| `tour` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository tour: one stop at a time on a terminal, every stop otherwise. |
+| `ticket usage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record token usage on a ticket as an audit event; `frob status --view stats` sums these into cost per token. |
 | `train drain` | yes | no | 0 ok, 3 refused, 4 internal | Run land train rounds until the queue is empty. |
 | `train drop` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove one queue entry of the land train with a reason. |
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
+| `tutorial tour` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository tour: one stop at a time on a terminal, every stop otherwise. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
 
 ## Flags
@@ -282,6 +281,8 @@ Flags a verb declares itself:
 | `release cut` | `--push` | Push the base branch and the tags to origin (starts the release job); default is local only |
 | `release cut` | `--reason <TEXT>` | Why readiness is overridden (with --override) |
 | `release notes` | `--version <X>` | Release version whose CHANGELOG section to print (for example 0.532.0) |
+| `remote refresh` | `--background` | Start a detached refresh and return at once (used by git hooks) |
+| `remote refresh` | `--force` | Probe even inside the ttl or a failure backoff window |
 | `rule dismiss` | `--reason <REASON>` | Why this finding is dismissed |
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
@@ -295,11 +296,12 @@ Flags a verb declares itself:
 | `self update` | `-y, --yes` | Update grimble and crunk too without asking |
 | `stale` | `--class <CLASS>` | Only this class: doc-code, code or tutorial |
 | `stale` | `--diff <ID>` | Print the diff of one listed anchor from the commit that acked it to the work tree |
-| `stats` | `--section <NAME>` | Sections to show: velocity, remaining, throughput, times, cost (default all) |
-| `test` | `--all` | Run every test of the workspace instead of the touched set |
-| `test` | `--base <REF>` | Ref to diff the work tree against (required unless --all) |
-| `test` | `--dry-run` | Report what would change without changing it |
-| `test` | `--record-failures` | Also record failing runs as evidence (each is one ledger commit; by default only passing runs are recorded) |
+| `status` | `--section <NAME>` | With --view stats, the sections to show: velocity, remaining, throughput, times, cost (default all) |
+| `status` | `--view <VIEW>` | Report another view instead of the standing: `stats` (velocity, capacity, points remaining, throughput, cycle and lead times, cost per point) |
+| `test run` | `--all` | Run every test of the workspace instead of the touched set |
+| `test run` | `--base <REF>` | Ref to diff the work tree against (required unless --all) |
+| `test run` | `--dry-run` | Report what would change without changing it |
+| `test run` | `--record-failures` | Also record failing runs as evidence (each is one ledger commit; by default only passing runs are recorded) |
 | `ticket close` | `--no-changelog` | Close without a changelog fragment; needs --reason and is audited |
 | `ticket close` | `--no-evidence` | Close without measured evidence; needs --reason and is audited |
 | `ticket close` | `--no-land` | Close done although the ticket branch holds commits not merged into the base; needs --reason and is audited |
@@ -308,10 +310,6 @@ Flags a verb declares itself:
 | `ticket closeout` | `--reason <TEXT>` | Why the ticket is closed after the fact; recorded on the close event |
 | `ticket comment` | `--body <TEXT>` | Comment text (markdown) |
 | `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
-| `ticket doable` | `--crate <TEXT>` | Only tickets whose scope touches this crate |
-| `ticket doable` | `--limit <TEXT>` | Show at most this many tickets |
-| `ticket doable` | `--newcomer` | Only good-first tickets, smallest first, with their start notes |
-| `ticket doable` | `--product <TEXT>` | Only tickets whose scope touches a crate of this product |
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
 | `ticket doctor` | `--ratchet` | CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows |
 | `ticket doctor` | `--update-baseline` | Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count |
@@ -332,12 +330,16 @@ Flags a verb declares itself:
 | `ticket list` | `--at <TEXT>` | With --category triage: list the inbox as of this date or RFC 3339 time (default now) |
 | `ticket list` | `--blocked` | Only tickets blocked by an open blocker |
 | `ticket list` | `--category <VALUE>` | Only this category |
+| `ticket list` | `--crate <TEXT>` | With --doable: only tickets whose scope touches this crate |
 | `ticket list` | `--depth <TEXT>` | With --tree: show this many levels (1 = top only); deeper tickets fold into a count |
+| `ticket list` | `--doable` | Only tickets that can start: todo, no open blocker, scope not leased, in dispatch order (takes --limit, --newcomer, --crate, --product) |
 | `ticket list` | `--full` | Also emit every listed ticket's aliases and events, read in one pass |
 | `ticket list` | `--label <TEXT>` | Only tickets with this label |
 | `ticket list` | `--limit <TEXT>` | List at most this many tickets; `total` in the output still counts every match |
+| `ticket list` | `--newcomer` | With --doable: only good-first tickets, smallest first, with their start notes |
 | `ticket list` | `--offset <TEXT>` | Skip this many matching tickets first (default 0) |
 | `ticket list` | `--parent <TEXT>` | Only children of this ticket |
+| `ticket list` | `--product <TEXT>` | With --doable: only tickets whose scope touches a crate of this product |
 | `ticket list` | `--search <TEXT>` | Only tickets whose title or body contains this text, ignoring case |
 | `ticket list` | `--tree` | The backlog as a parent hierarchy with points roll-ups and percent done |
 | `ticket list` | `--type <VALUE>` | Only this type |
@@ -411,11 +413,10 @@ Flags a verb declares itself:
 | `ticket usage` | `--cache-read <N>` | Input tokens read from the prompt cache |
 | `ticket usage` | `--input <N>` | Fresh input tokens |
 | `ticket usage` | `--output <N>` | Output tokens |
-| `tour` | `--all` | Print every stop in order even on a terminal |
 | `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
-| `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
+| `tutorial tour` | `--all` | Print every stop in order even on a terminal |
 | `work` | `--anyway` | Work on a ticket another clone has claimed, without taking the claim (needs --reason) |
 | `work` | `--anyway-days <N>` | Days until the --anyway escape expires (default 7) |
 | `work` | `--anyway-scope <GLOB>` | Limit the --anyway work to these globs instead of the ticket's scope (repeatable) |

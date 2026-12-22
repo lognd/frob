@@ -198,6 +198,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/grl-v2/05a-check-mapping.md](design/shared/grl-v2/05a-check-mapping.md) | 05a. Standard-check mapping: every rule to its GRL form | draft | grimble |
 | [design/shared/grl-v2/06-parity.md](design/shared/grl-v2/06-parity.md) | 06. Parity architecture | draft | grimble |
 | [design/shared/grl-v2/07-roadmap.md](design/shared/grl-v2/07-roadmap.md) | 07. Implementation roadmap and experiments | draft | grimble |
+| [design/shared/grl-v2/08-migration.md](design/shared/grl-v2/08-migration.md) | 08. Migrating a v1 rule to the v2 surface | draft | grimble |
 | [design/shared/grl-v2/README.md](design/shared/grl-v2/README.md) | GRL v2: design from first principles | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
 | [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | draft | frob |
