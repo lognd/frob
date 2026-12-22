@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["gob-cli accepts --/flag as an ease-of-use way to disable a flag; --help and the tutorial say so"]
+moved = []
+at = "2026-12-22T22:44:46Z"
+actor = "lognd"
+rev = 1
