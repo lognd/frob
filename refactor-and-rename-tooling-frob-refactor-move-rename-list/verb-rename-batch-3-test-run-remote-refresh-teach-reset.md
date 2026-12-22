@@ -5,10 +5,10 @@ type = "chore"
 category = "todo"
 priority = "medium"
 points = 3
-parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
+parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-22T09:07:10Z"
-updated = "2026-12-22T22:29:20Z"
+updated = "2026-12-22T22:52:04Z"
 
 [[acceptance]]
 text = "frob test, refresh, teach and profile become test run, remote refresh/status, teach reset and profile show/set; stale update/plan references fixed"
