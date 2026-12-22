@@ -64,6 +64,7 @@ pub(super) fn check_rule(rule: &Rule, tier: Tier) -> Vec<Diagnostic> {
 }
 
 /// The diagnostic for a plugin fix whose target is not a variable some `report` names.
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
 fn outside_span(
     rule: &Rule,
     reports: &[(Span, &crate::grl::ast::Report)],
@@ -91,7 +92,7 @@ fn outside_span(
         .clauses
         .iter()
         .find_map(|c| match &c.node {
-            ClauseKind::Find(b) if b.name.text == target.text => match &b.source {
+            ClauseKind::Find(b) | ClauseKind::For(b) if b.name.text == target.text => match &b.source {
                 Source::Shape(s) => match &s.node {
                     ShapeKind::Kind { kind, .. } => Some(format!("the whole {}", kind.text)),
                     _ => None,

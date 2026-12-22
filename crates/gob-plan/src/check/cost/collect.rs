@@ -46,10 +46,15 @@ impl Collected {
 
     // frob:ticket 01MADZGYMN8ZWVKEMBYS4K8FAA
     /// One clause; defs and fixes hold no joins of their own.
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
     fn clause(&mut self, clause: &Clause) {
         match &clause.node {
-            ClauseKind::Find(b) | ClauseKind::Quant { binding: b, .. } => self.binding(b),
-            ClauseKind::Where(cond) => self.cond(cond),
+            ClauseKind::Find(b) | ClauseKind::For(b) | ClauseKind::Quant { binding: b, .. } => {
+                self.binding(b);
+            }
+            ClauseKind::Where(cond) | ClauseKind::Forbid(cond) | ClauseKind::Require(cond) => {
+                self.cond(cond);
+            }
             ClauseKind::Report(r) => {
                 self.push(BTreeSet::from([r.target.text.clone()]), true);
                 r.when.iter().for_each(|w| self.cond(w));

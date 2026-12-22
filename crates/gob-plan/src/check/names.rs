@@ -162,14 +162,12 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01M4E0BVMZHYZYC7PHEA0YWS08
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
     fn run(&mut self, rule: &Rule) {
         for cl in &rule.clauses {
             match &cl.node {
-                ClauseKind::Find(b) => {
-                    if let Some(v) = self.declare(b, "find") {
-                        self.finds.push(v);
-                    }
-                }
+                ClauseKind::Find(b) => self.declare_find(b, "find"),
+                ClauseKind::For(b) => self.declare_find(b, "for"),
                 ClauseKind::Def(d) => {
                     self.defs.push((d.name.text.clone(), d.params.len()));
                     self.def_asts.push(d.clone());
@@ -179,8 +177,10 @@ impl<'a> Checker<'a> {
         }
         for cl in &rule.clauses {
             match &cl.node {
-                ClauseKind::Find(b) => self.binding_body(b),
-                ClauseKind::Where(c) => self.cond(c),
+                ClauseKind::Find(b) | ClauseKind::For(b) => self.binding_body(b),
+                ClauseKind::Where(c) | ClauseKind::Forbid(c) | ClauseKind::Require(c) => {
+                    self.cond(c);
+                }
                 ClauseKind::Quant { quant, binding } => self.quant(*quant, binding),
                 ClauseKind::Def(d) => self.def(d),
                 _ => {}
@@ -259,6 +259,14 @@ impl<'a> Checker<'a> {
                 }
             })
             .cloned()
+    }
+
+    /// Declare a subject binder of a `find` or `for` clause and remember it for the unused check.
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+    fn declare_find(&mut self, b: &Binding, keyword: &str) {
+        if let Some(v) = self.declare(b, keyword) {
+            self.finds.push(v);
+        }
     }
 
     /// Bind the head of `binding`; GRL004 when the name is already visible. `None` on a clash.

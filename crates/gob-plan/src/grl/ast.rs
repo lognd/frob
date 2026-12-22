@@ -258,8 +258,14 @@ pub type Clause = Spanned<ClauseKind>;
 pub enum ClauseKind {
     /// `find NAME: SOURCE ...`
     Find(Binding),
+    /// `for NAME: SOURCE ...`: the subject of a v2 rule, read exactly like `find`.
+    For(Binding),
     /// `where COND`
     Where(Cond),
+    /// `forbid COND`: fires on a subject when the condition holds.
+    Forbid(Cond),
+    /// `require COND`: fires on a subject when the condition does not hold.
+    Require(Cond),
     /// `some NAME: ...` or `no NAME: ...` written as a clause.
     Quant {
         /// Exists or absent.

@@ -168,10 +168,14 @@ fn type_ref(t: &TypeRef) -> String {
 // ---- clauses ----
 
 /// One clause's text.
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
 fn clause(c: &Clause) -> String {
     match &c.node {
         ClauseKind::Find(b) => format!("find {}", binding(b)),
+        ClauseKind::For(b) => format!("for {}", binding(b)),
         ClauseKind::Where(cd) => format!("where {}", cond(cd, 0)),
+        ClauseKind::Forbid(cd) => format!("forbid {}", cond(cd, 0)),
+        ClauseKind::Require(cd) => format!("require {}", cond(cd, 0)),
         ClauseKind::Quant { quant, binding: b } => {
             format!("{} {}", quant_word(*quant), binding(b))
         }

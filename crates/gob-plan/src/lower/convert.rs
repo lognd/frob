@@ -236,6 +236,10 @@ pub(super) struct Lowered {
     pub repo_scope: bool,
     pub finds: Vec<FindItem>,
     pub wheres: Vec<Cond>,
+    /// The `forbid` conditions, until [`settle_verdicts`] folds them into `wheres`.
+    pub forbids: Vec<Cond>,
+    /// The `require` conditions, until [`settle_verdicts`] folds them into `wheres`.
+    pub requires: Vec<Cond>,
     pub unresolved: Vec<(Cond, String)>,
     pub reports: Vec<ReportItem>,
     /// The fixes, in text order.
@@ -279,6 +283,7 @@ fn unsupported<T>(what: &'static str, span: Span) -> Result<T, LowerError> {
     Err(LowerError::Unsupported { what, span })
 }
 
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
 pub(super) fn convert(rule: &Rule) -> Result<Lowered, LowerError> {
     let mut out = Lowered {
         id: rule.id.text.clone(),
@@ -290,6 +295,8 @@ pub(super) fn convert(rule: &Rule) -> Result<Lowered, LowerError> {
         repo_scope: false,
         finds: Vec::new(),
         wheres: Vec::new(),
+        forbids: Vec::new(),
+        requires: Vec::new(),
         unresolved: Vec::new(),
         reports: Vec::new(),
         fixes: Vec::new(),
@@ -315,7 +322,7 @@ pub(super) fn convert(rule: &Rule) -> Result<Lowered, LowerError> {
         },
     };
     for c in &rule.clauses {
-        if let ClauseKind::Find(b) = &c.node {
+        if let ClauseKind::Find(b) | ClauseKind::For(b) = &c.node {
             if cx.scope.contains(&b.name.text) {
                 return Err(LowerError::Duplicate {
                     name: b.name.text.clone(),
@@ -343,7 +350,36 @@ pub(super) fn convert(rule: &Rule) -> Result<Lowered, LowerError> {
     for c in &rule.clauses {
         clause(&mut out, &mut cx, c)?;
     }
+    settle_verdicts(&mut out);
     Ok(out)
+}
+
+/// Fold the `forbid` and `require` clauses into the v1 shape: any `require` makes the plan P-
+/// and its good-thing formula is every `require` and no `forbid`; `forbid` alone is a P+ condition
+/// that holds when any of them does.
+///
+/// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+fn settle_verdicts(out: &mut Lowered) {
+    let forbids = std::mem::take(&mut out.forbids);
+    let mut good = std::mem::take(&mut out.requires);
+    if good.is_empty() {
+        out.wheres.extend(one_of(forbids, Cond::Or));
+        return;
+    }
+    out.polarity = Polarity::Pminus;
+    if let Some(bad) = one_of(forbids, Cond::Or) {
+        good.push(Cond::Not(Box::new(bad)));
+    }
+    out.wheres.extend(one_of(good, Cond::And));
+}
+
+/// The condition itself when there is one, the joined conditions when there are several.
+fn one_of(mut conds: Vec<Cond>, join: fn(Vec<Cond>) -> Cond) -> Option<Cond> {
+    match conds.len() {
+        0 => None,
+        1 => conds.pop(),
+        _ => Some(join(conds)),
+    }
 }
 
 /// The knob name in a `vocab(NAME)` need word.
@@ -497,10 +533,11 @@ fn roles_binder(b: &Binding) -> Vec<(String, &'static str)> {
     }
 }
 
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
 fn clause(out: &mut Lowered, cx: &mut Cx, c: &Clause) -> Result<(), LowerError> {
     cx.fresh = 0;
     match &c.node {
-        ClauseKind::Find(b) => {
+        ClauseKind::Find(b) | ClauseKind::For(b) => {
             let (src, attached) = binding_parts(cx, b, true)?;
             out.finds.push(FindItem {
                 name: b.name.text.clone(),
@@ -536,6 +573,8 @@ fn clause(out: &mut Lowered, cx: &mut Cx, c: &Clause) -> Result<(), LowerError> 
             }
         }
         ClauseKind::Where(cond) => out.wheres.push(cond_of(cx, cond)?),
+        ClauseKind::Forbid(cond) => out.forbids.push(cond_of(cx, cond)?),
+        ClauseKind::Require(cond) => out.requires.push(cond_of(cx, cond)?),
         ClauseKind::Quant { quant, binding } => out.wheres.push(quantifier(cx, *quant, binding)?),
         ClauseKind::Report(r) => {
             require_bound(cx, &r.target)?;

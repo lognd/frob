@@ -67,3 +67,15 @@ fn a_fire_example_whose_source_has_no_violation_fails() {
     assert!(!r[0].passed);
     assert_eq!(r[0].code, Some("GRL016"));
 }
+
+// frob:tests crates/gob-plan/src/examples/runner.rs::run_example
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn a_for_forbid_rule_fires_on_the_forbidden_call() {
+    let src = RULE.replace(
+        "find c: call where c.callee == \"danger\"",
+        "for c: call\n  forbid c.callee == \"danger\"",
+    );
+    let r = results(&src);
+    assert!(r[0].passed, "{}", r[0].diff);
+}

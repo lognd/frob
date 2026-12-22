@@ -11,6 +11,9 @@ use crate::grl::token::{Token, TokenKind};
 /// Words that start a clause.
 pub(super) const CLAUSE_WORDS: &[&str] = &[
     "find",
+    "for",
+    "forbid",
+    "require",
     "where",
     "some",
     "no",
@@ -23,6 +26,7 @@ pub(super) const CLAUSE_WORDS: &[&str] = &[
 
 impl Parser<'_> {
     /// Parse the clause starting at the cursor (its keyword is a clause word).
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
     pub(super) fn clause(&mut self) -> PResult<Clause> {
         let start = self.here();
         let word = self.word().unwrap_or_default();
@@ -31,9 +35,21 @@ impl Parser<'_> {
                 self.bump();
                 ClauseKind::Find(self.binding("find")?)
             }
+            "for" => {
+                self.bump();
+                ClauseKind::For(self.binding("for")?)
+            }
             "where" => {
                 self.bump();
                 ClauseKind::Where(self.cond()?)
+            }
+            "forbid" => {
+                self.bump();
+                ClauseKind::Forbid(self.cond()?)
+            }
+            "require" => {
+                self.bump();
+                ClauseKind::Require(self.cond()?)
             }
             "some" | "no" => {
                 let (quant, _) = self.quant_word()?;

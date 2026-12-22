@@ -73,12 +73,17 @@ impl<'r> Walker<'r> {
         }
     }
 
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
     fn rule(&mut self, rule: &'r Rule) {
         let mut next_def = 0;
         for cl in &rule.clauses {
             match &cl.node {
-                ClauseKind::Find(b) | ClauseKind::Quant { binding: b, .. } => self.binding(b),
-                ClauseKind::Where(c) => self.cond(c),
+                ClauseKind::Find(b) | ClauseKind::For(b) | ClauseKind::Quant { binding: b, .. } => {
+                    self.binding(b);
+                }
+                ClauseKind::Where(c) | ClauseKind::Forbid(c) | ClauseKind::Require(c) => {
+                    self.cond(c);
+                }
                 ClauseKind::Def(d) => {
                     self.bound.extend(d.params.iter().map(|p| p.text.as_str()));
                     self.current = Some(next_def);

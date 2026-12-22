@@ -613,3 +613,62 @@ fn a_key_path_pattern_lowers_to_an_anchored_regex_where_star_stays_in_one_segmen
     .expect("lowers");
     assert!(format!("{deep:?}").contains(r"^/a\\.b/.*$"), "{deep:?}");
 }
+
+// frob:tests crates/gob-plan/src/lower/convert.rs::settle_verdicts
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn a_for_with_forbid_lowers_like_find_where_and_stays_p_plus() {
+    let v2 = lower(&rule(&[
+        "for c: call",
+        "forbid c.name == \"unwrap\"",
+        "report c \"x\"",
+    ]))
+    .expect("lowers");
+    let v1 = lower(&rule(&[
+        "find c: call where c.name == \"unwrap\"",
+        "report c \"x\"",
+    ]))
+    .expect("lowers");
+    assert_eq!(v2.polarity(), Polarity::Pplus);
+    assert_eq!(v2, v1);
+}
+
+// frob:tests crates/gob-plan/src/lower/convert.rs::settle_verdicts
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn a_require_makes_the_plan_p_minus() {
+    let plan = lower(&rule(&[
+        "for f: function",
+        "require f.name == \"main\"",
+        "report f \"x\"",
+    ]))
+    .expect("lowers");
+    assert_eq!(plan.polarity(), Polarity::Pminus);
+}
+
+// frob:tests crates/gob-plan/src/lower/convert.rs::settle_verdicts
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn several_forbids_are_or_ed_and_mixing_with_require_is_p_minus() {
+    let two = lower(&rule(&[
+        "for c: call",
+        "forbid c.name == \"a\"",
+        "forbid c.name == \"b\"",
+        "report c \"x\"",
+    ]))
+    .expect("lowers");
+    let or = lower(&rule(&[
+        "find c: call where c.name == \"a\" or c.name == \"b\"",
+        "report c \"x\"",
+    ]))
+    .expect("lowers");
+    assert_eq!(two, or);
+    let mixed = lower(&rule(&[
+        "for c: call",
+        "require c.line >= 1",
+        "forbid c.name == \"a\"",
+        "report c \"x\"",
+    ]))
+    .expect("lowers");
+    assert_eq!(mixed.polarity(), Polarity::Pminus);
+}

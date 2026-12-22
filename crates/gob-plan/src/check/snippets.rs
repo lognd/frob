@@ -274,10 +274,15 @@ fn unbound(c: &Collected<'_>, out: &mut Vec<Diagnostic>) {
 }
 
 impl<'r> Collected<'r> {
+    // frob:ticket 01MADZGF0R19HXK50TC30DCPAM
     fn clause(&mut self, c: &'r ClauseKind) {
         match c {
-            ClauseKind::Find(b) | ClauseKind::Quant { binding: b, .. } => self.binding(b),
-            ClauseKind::Where(cond) => self.cond(cond),
+            ClauseKind::Find(b) | ClauseKind::For(b) | ClauseKind::Quant { binding: b, .. } => {
+                self.binding(b);
+            }
+            ClauseKind::Where(cond) | ClauseKind::Forbid(cond) | ClauseKind::Require(cond) => {
+                self.cond(cond);
+            }
             ClauseKind::Def(d) => self.cond(&d.body),
             ClauseKind::Report(r) => r.when.iter().for_each(|w| self.cond(w)),
             ClauseKind::Unresolved(u) => self.cond(&u.when),

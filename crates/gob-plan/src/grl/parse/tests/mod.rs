@@ -619,3 +619,14 @@ fn every_grl_example_in_grl_spec_parses() {
         "only {parsed_blocks} blocks were parsed"
     );
 }
+
+// frob:ticket 01MADZGF0R19HXK50TC30DCPAM
+#[test]
+fn for_forbid_and_require_parse_with_their_own_clause_kinds() {
+    let src = "rule TST001 \"t\" {\n  lang rust\n  for f: function\n  forbid f.name == \"a\"\n  require f.line >= 1\n  report f \"x\"\n  explain \"\"\"\n    Why.\n  \"\"\"\n}\n";
+    let p = clean(src);
+    let kinds: Vec<&ClauseKind> = p.file.rules[0].clauses.iter().map(|c| &c.node).collect();
+    assert!(matches!(kinds[0], ClauseKind::For(_)));
+    assert!(matches!(kinds[1], ClauseKind::Forbid(_)));
+    assert!(matches!(kinds[2], ClauseKind::Require(_)));
+}

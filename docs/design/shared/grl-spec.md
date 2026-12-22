@@ -756,6 +756,12 @@ is a built-in.
   `p matches lease.globs` is true if any glob matches. There is no
   second spelling.
 
+### 7.1a `for`, `forbid` and `require`
+
+`for x: Kind` binds a subject exactly like `find x: Kind`. `forbid C` makes the rule fire for a subject when C is Yes; `require C` makes it fire when C is No (that is, `forbid not C`). Several `forbid` clauses are OR-ed together. `find x: K where C` remains sugar for `for x: K` with `forbid C`.
+
+Lowering: a rule with only `forbid` clauses lowers with P+ polarity and a `where` equal to the OR of the forbids. A rule with any `require` lowers with P- polarity: the good-thing formula is every `require` AND NOT (any `forbid`), and an explicit `polarity` header is overridden. A rule has one `report`; per-clause reports, `let`, `exists`/`all` and `table` are not yet implemented. `for`, `forbid` and `require` are reserved words.
+
 ### 7.2 Three values and polarity
 
 Every condition evaluates to Yes, No or Unknown (Kleene's strong
