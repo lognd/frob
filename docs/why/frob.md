@@ -184,7 +184,7 @@ the check that works.
 <details>
 <summary><strong>Only the tests the change reaches, and the proof</strong>: <code>test, ticket evidence</code></summary>
 
-**What it does.** `frob test` runs only the tests that reach the files changed
+**What it does.** `frob test run` runs only the tests that reach the files changed
 against a base and records the evidence; `ticket evidence` binds that proof to
 an acceptance criterion. A ticket cannot close until its criteria have bound
 evidence.
@@ -208,7 +208,7 @@ committed to staged rollouts and performance profiling in the test suite.
 Source (fetched):
 <https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/>.
 
-**Covers.** [`frob test`](../reference/cli/frob.md), `frob ticket evidence`;
+**Covers.** [`frob test run`](../reference/cli/frob.md), `frob ticket evidence`;
 rules [COV001](../reference/rules/COV001.md),
 [COV003](../reference/rules/COV003.md),
 [COV004](../reference/rules/COV004.md),
@@ -396,7 +396,7 @@ notes`; [REL003](../reference/rules/REL003.md). Guide:
 <summary><strong>doctor, refresh and the stale-build warning</strong>: <code>doctor, refresh</code></summary>
 
 **What it does.** `frob doctor` reports toolchain, git, cache, config and ledger
-health and never fails on findings. `frob refresh` probes the remote for
+health and never fails on findings. `frob remote refresh` probes the remote for
 freshness, bounded and without prompting. frob and its sibling binaries compare
 build ids and warn when they differ.
 
@@ -426,7 +426,7 @@ projects, 5,000 comments and 700 user accounts) were lost. Source (fetched):
 Checks that nobody reads, or that fail with no one watching, are the pattern
 `doctor` exists to break.
 
-**Covers.** [`frob doctor`](../reference/cli/frob.md), `frob refresh`,
+**Covers.** [`frob doctor`](../reference/cli/frob.md), `frob remote refresh`,
 `frob ticket doctor`; rule [READ001](../reference/rules/READ001.md) (unreadable
 file).
 

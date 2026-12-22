@@ -491,7 +491,7 @@ step coordinator {
     no_reason verified_by "crates/frob/tests/it/triage.rs::snooze_needs_a_future_date_and_decline_a_reason";
   }
 
-  /// `frob plan --from-design`: one ticket per design anchor, idempotent, `requires` becomes blocked-by.
+  /// `frob ticket plan --from-design`: one ticket per design anchor, idempotent, `requires` becomes blocked-by.
   plans_from_design {
     in node frob;
     cli plan "crates/frob/src/plan_cmd.rs";

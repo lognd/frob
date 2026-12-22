@@ -308,7 +308,7 @@ to Unknown; the earlier `Certain | ImportVerified | NameOnly`
 confidences map to Must, Must and May. Public callees are real edges
 (v1 omitted them, which caused the COV006 false positives). Bounded BFS
 for closure and affects as in v1. A selection built from this graph
-(`check --ticket`, `frob test`) is a lower bound whenever an Unknown
+(`check --ticket`, `frob test run`) is a lower bound whenever an Unknown
 edge leaves a touched symbol: the run reports one Unresolved
 ("selection incomplete: N unresolved call sites") and widens to the
 file's crate (docs/design/shared/rules.md section 4, shared/build-test-ci.md).

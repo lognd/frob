@@ -16,6 +16,6 @@ frob ticket evidence add notes --provider command --ref "git status"
 frob land notes --dry-run # exit 3
 ```
 
-Evidence is a measured record on the ticket: `frob test --base main` runs only the tests your change reaches and records them, or `frob ticket evidence add` captures a command, file or nextest run. `frob land` refuses without it (E-EVIDENCE-MISSING), and refuses on the base branch because there is nothing to land. From the ticket's own worktree it merges, closes the ticket and cleans up.
+Evidence is a measured record on the ticket: `frob test run --base main` runs only the tests your change reaches and records them, or `frob ticket evidence add` captures a command, file or nextest run. `frob land` refuses without it (E-EVIDENCE-MISSING), and refuses on the base branch because there is nothing to land. From the ticket's own worktree it merges, closes the ticket and cleans up.
 
 fails closed: a dirty tree, a missing lease or missing evidence is an error with the command to fix it, never a silent land. Next, cut a release.

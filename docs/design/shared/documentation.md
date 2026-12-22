@@ -794,7 +794,7 @@ Two reader profiles, used in two places:
   finish it, how to read the repository) and "Working here" (verbs,
   workflow, gates, reindex, mirror). Every guide page says at the top
   which profile it is for and links to the other.
-- **In the tools**: a local profile, `frob profile newcomer|experienced`
+- **In the tools**: a local profile, `frob profile set newcomer|experienced`
   (stored in `.frob/profile.toml`, local and disposable, default
   newcomer until the person has closed three tickets in this
   repository, then a one-time note suggests switching):

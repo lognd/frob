@@ -1,5 +1,6 @@
 ---
 source: crates/frob/tests/it/cli.rs
+assertion_line: 241
 expression: v
 ---
 {
@@ -434,7 +435,7 @@ expression: v
       "type": "object"
     },
     "LandsInfo": {
-      "description": "Local lands not on origin: the row 52 count `frob refresh` prints, as a doctor section.",
+      "description": "Local lands not on origin: the row 52 count `frob remote refresh` prints, as a doctor section.",
       "properties": {
         "evicted": {
           "description": "Tickets whose latest lease event is an eviction.",
@@ -749,7 +750,7 @@ expression: v
           "type": "array"
         },
         "pytest": {
-          "description": "First line of `pytest --version` as `frob test` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.",
+          "description": "First line of `pytest --version` as `frob test run` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.",
           "type": [
             "string",
             "null"

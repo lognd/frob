@@ -236,7 +236,7 @@ fn moved_by(
 /// Retry the create-only push for each live lease whose `ticket/<handle>` branch exists here but not on the remote; returns how many claims reached the remote.
 ///
 /// This is the sync half of `W-CLAIM-UNPUBLISHED`: `work` proceeded offline,
-/// and the next `frob refresh` publishes the branch. Best effort per claim; a
+/// and the next `frob remote refresh` publishes the branch. Best effort per claim; a
 /// lost claim is logged, never published over.
 ///
 /// # Errors

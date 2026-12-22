@@ -54,7 +54,7 @@ Cells: `Implemented` (with its precision), `NotApplicable` (the language has no 
 
 ## Support matrix
 
-What `frob test`, ticket evidence and `--coverage` do per language. `Selection` means `frob test --base <ref>` maps a change to the tests it reaches.
+What `frob test run`, ticket evidence and `--coverage` do per language. `Selection` means `frob test run --base <ref>` maps a change to the tests it reaches.
 
 | Language | Test selection | Evidence provider | Coverage |
 |---|---|---|---|
@@ -64,7 +64,7 @@ What `frob test`, ticket evidence and `--coverage` do per language. `Selection` 
 | C# | yes | `dotnet`, `unity` | `dotnet` with `coverlet.collector` (no Unity editor coverage) |
 | Go, Java, C, C++ | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | none (`command` refuses `--coverage`) |
 
-A language marked `no` is still parsed at its fidelity below and checked by the rules its cells allow; `frob test --base` reports that it cannot select tests for it instead of running any.
+A language marked `no` is still parsed at its fidelity below and checked by the rules its cells allow; `frob test run --base` reports that it cannot select tests for it instead of running any.
 
 ## rust
 

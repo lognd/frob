@@ -14,7 +14,7 @@ pub enum SpawnClass {
     RepoHook,
     /// `git fetch` of one ticket-branch ref; 1 per bootstrap of a missing local ticket branch.
     GitFetch,
-    /// `git ls-remote` freshness probe of `frob refresh`; at most 1 per ttl per clone.
+    /// `git ls-remote` freshness probe of `frob remote refresh`; at most 1 per ttl per clone.
     GitLsRemote,
     /// `git push` over SSH until gix push is stable; 1 per `--push`.
     GitPush,

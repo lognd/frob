@@ -1074,7 +1074,7 @@ config (`[evidence.unity] editor`), defaulting to the version in
 install locations; a missing editor or license refuses with a remedy,
 never a silent skip. PlayMode tests need a graphics-less runner flag
 and are slower; the provider runs EditMode by default and PlayMode when
-the selected tests need it. `frob test` maps touched C# symbols to test
+the selected tests need it. `frob test run` maps touched C# symbols to test
 ids through the same reach graph as Rust and Python.
 
 ### 14.5 Sequencing

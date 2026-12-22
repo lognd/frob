@@ -1,4 +1,4 @@
-//! `frob profile`: the default, setting it, and the one-time switch suggestion.
+//! `frob profile show`: the default, setting it, and the one-time switch suggestion.
 
 use crate::common;
 
@@ -90,16 +90,19 @@ fn code(out: &Output) -> i32 {
 #[test]
 fn fresh_clone_is_newcomer_and_experienced_is_recorded() {
     let repo = Repo::new();
-    let v = repo.ok(&["profile"]);
+    let v = repo.ok(&["profile", "show"]);
     assert_eq!(v["data"]["profile"], "newcomer");
     assert_eq!(v["data"]["chosen"], false);
-    let set = repo.ok(&["profile", "experienced"]);
+    let set = repo.ok(&["profile", "set", "experienced"]);
     assert_eq!(set["data"]["profile"], "experienced");
     let stored = std::fs::read_to_string(repo.dir.path().join(".frob/profile.toml"))
         .expect("profile.toml written");
     assert!(stored.contains("profile = \"experienced\""), "{stored}");
-    assert_eq!(repo.ok(&["profile"])["data"]["profile"], "experienced");
-    assert_eq!(repo.ok(&["profile", "experienced"])["already"], true);
+    assert_eq!(
+        repo.ok(&["profile", "show"])["data"]["profile"],
+        "experienced"
+    );
+    assert_eq!(repo.ok(&["profile", "set", "experienced"])["already"], true);
 }
 
 #[test]
@@ -108,19 +111,19 @@ fn third_closed_ticket_suggests_switching_once() {
     for t in ["a", "b"] {
         repo.close_one(t);
     }
-    let before = repo.ok(&["profile"]);
+    let before = repo.ok(&["profile", "show"]);
     assert_eq!(before["data"]["suggested"], false, "{before}");
     repo.close_one("c");
-    let third = repo.ok(&["profile"]);
+    let third = repo.ok(&["profile", "show"]);
     assert_eq!(third["data"]["suggested"], true, "{third}");
     assert_eq!(third["data"]["closed_by_actor"], 3);
     assert!(
         third["warnings"][0]
             .as_str()
-            .is_some_and(|w| w.contains("frob profile experienced")),
+            .is_some_and(|w| w.contains("frob profile set experienced")),
         "{third}"
     );
-    let again = repo.ok(&["profile"]);
+    let again = repo.ok(&["profile", "show"]);
     assert_eq!(again["data"]["suggested"], false, "{again}");
     assert_eq!(again["data"]["profile"], "newcomer");
 }
@@ -132,7 +135,7 @@ fn the_closed_count_stops_at_the_suggestion_threshold() {
     for t in ["a", "b", "c", "d", "e"] {
         repo.close_one(t);
     }
-    let first = repo.ok(&["profile"]);
+    let first = repo.ok(&["profile", "show"]);
     assert_eq!(first["data"]["suggested"], true, "{first}");
     assert_eq!(
         first["data"]["closed_by_actor"], 3,

@@ -89,14 +89,14 @@ exit = [0, 2, 3]
 budget_ms = 500
 
 # frob:ticket 01M5FNMEZGVK7EJVKJ5C5VQ4J2
-[scenario."frob refresh status"]
-args = ["refresh", "status"]
+[scenario."frob remote status"]
+args = ["remote", "status"]
 readonly = true
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob refresh"]
-skip = "rebuilds the derived caches, which writes the working copy and is not safe to time against the repo fixture; refresh status is the read-only scenario"
+[scenario."frob remote refresh"]
+skip = "rebuilds the derived caches, which writes the working copy and is not safe to time against the repo fixture; remote status is the read-only scenario"
 
 [scenario."frob next"]
 args = ["next"]
@@ -437,8 +437,8 @@ budget_ms = 500
 [scenario."frob ledger merge"]
 skip = "git runs it with four file paths during a conflicted merge and it is hidden from help; the cost is dominated by the merge, not the verb"
 
-[scenario."frob test"]
-args = ["test", "--base", "experimental", "--dry-run"]
+[scenario."frob test run"]
+args = ["test", "run", "--base", "experimental", "--dry-run"]
 readonly = true
 runs = 3
 exit = [0, 1, 3]
@@ -693,8 +693,11 @@ skip = "a long-running stdio MCP server that blocks on stdin; there is no run to
 [scenario."crunk serve"]
 skip = "a long-running stdio MCP server that blocks on stdin; there is no run to time (per-tool costs are the underlying read verbs)"
 
-[scenario."frob profile"]
-args = ["profile"]
+[scenario."frob profile set"]
+skip = "writes the per-user profile choice, so it is unsafe to profile against the repo fixture"
+
+[scenario."frob profile show"]
+args = ["profile", "show"]
 exit = [0, 2, 3]
 budget_ms = 500
 
@@ -845,7 +848,7 @@ skip = "grimble: needs a project the repo fixture does not provide"
 [scenario."grimble vet refresh"]
 skip = "grimble: the verb writes the advisory snapshot from a checkout the repo fixture does not provide"
 
-[scenario."frob teach"]
+[scenario."frob teach reset"]
 skip = "interactive teaching mode reads and writes per-user seen state, so it is unsafe to profile against the repo fixture"
 
 [scenario."frob doc remap"]

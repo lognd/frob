@@ -1,0 +1,1 @@
+Renamed four more frob verbs to the noun verb grammar with no aliases: `test` is `test run`, `refresh` is `remote refresh` and `refresh status` is `remote status`, `teach` is `teach reset`, and `profile` is `profile show` plus `profile set newcomer|experienced`. Run `frob test run --base REF`, `frob remote refresh`, `frob teach reset`, and `frob profile set experienced` instead.

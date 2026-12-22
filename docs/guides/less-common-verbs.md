@@ -45,7 +45,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob ticket triage accept\|decline\|snooze\|duplicate` | Clearing the inbox of `triage` tickets: accept them into `todo`, close them as wont-fix with a reason, hide them until a date, or close one as a duplicate of another. |
 | `frob ticket proposals list\|accept\|decline` | A tracker asked for a field change on a ticket: `list` shows the pending proposals, `accept` (at a terminal) shows the diff then applies it, `decline` records a reason and leaves the ticket alone. |
 | `frob ack [SYMREF\|PATH]...` | A code symbol and a doc are bound and one changed on purpose (see [ack](../glossary.md)): records the digests in `frob.lock` and commits it; `--all` re-acks every acked symbol and `frob:doc` binding. |
-| `frob refresh`, `frob refresh status` | Probe the remote for freshness (bounded, never prompts), or print the cached one-line freshness; see [hooks.md](hooks.md). |
+| `frob remote refresh`, `frob remote status` | Probe the remote for freshness (bounded, never prompts), or print the cached one-line freshness; see [hooks.md](hooks.md). |
 | `frob doc remap` | A document moved: rewrites markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `frob agent status\|digest` | `status` reports drift between the repository's agent manifest and each agent's home (exit 1 on drift); `digest CMD...` runs a command, stores its full output and prints the head, tail and error lines, for long logs an agent should not paste whole. |
 | `frob graph list\|why` | The transitive dependents of a symbol grouped by file; or the bindings and acks that make a finding fire for it. |
@@ -57,7 +57,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob mirror run\|render\|alias\|recreate` | Mirroring tickets to an issue tracker. `run` lists what would be mirrored without calling the tracker, `render` prints one ticket's tracker-independent projection, `alias` records a tracker key (PROJ-123) so `ticket show` finds it, `recreate` replaces an issue the tracker deleted. Design: [../design/mirror/model.md](../design/mirror/model.md). |
 | `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--dry-run` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
 | `frob ticket plan` | Propose (or create) tickets for design entities that no live ticket implements. |
-| `frob tour`, `frob teach`, `frob profile` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
+| `frob tour`, `frob teach`, `frob profile show` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
 | `frob pack trust` | Review untrusted packs; needs a terminal and a person. |
 | `frob self update` | Check GitHub releases and install a newer frob, then offer grimble and crunk. `--check` only reports; `--nightly` takes the dev build. See [update](../design/frob/update.md). |
 

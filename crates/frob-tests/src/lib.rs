@@ -3,7 +3,7 @@
 //!
 //! # Flow
 //!
-//! `frob test --base <ref>`: [`build_repo_graph`] builds the symbol graph of
+//! `frob test run --base <ref>`: [`build_repo_graph`] builds the symbol graph of
 //! the work tree, [`touched_set`] diffs it against `<ref>` (files, and the
 //! symbols whose signature or body digest changed), [`select_tests`] keeps the
 //! test functions that reach those symbols through `SymbolGraph::affects` plus

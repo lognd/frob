@@ -128,7 +128,7 @@ fn check_ticket_renews_the_worktree_lease() {
 // frob:ticket 01M48YXQM2E6EFTH71NQ6XGMR7
 #[test]
 fn test_verb_renews_the_worktree_lease() {
-    assert_renews(&["test", "--all"], false);
+    assert_renews(&["test", "run", "--all"], false);
 }
 
 // frob:ticket 01M5DDB53D00DCC2FVJWHZ3DX9

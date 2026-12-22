@@ -183,7 +183,7 @@ pub fn assess(
                 view,
                 age,
                 "a branch diverged from its remote copy",
-                "Run frob refresh to unite the ledger and merge the base by hand",
+                "Run frob remote refresh to unite the ledger and merge the base by hand",
                 "",
             ),
         ));
@@ -223,7 +223,7 @@ pub fn assess(
                 view,
                 age,
                 "the host rate-limited the probe",
-                "Run frob refresh later",
+                "Run frob remote refresh later",
                 warn_knob,
             ),
         )),
@@ -235,7 +235,7 @@ pub fn assess(
                 view,
                 age,
                 "the remote is unreachable",
-                "Run frob refresh when online",
+                "Run frob remote refresh when online",
                 warn_knob,
             ),
         )),
@@ -247,7 +247,7 @@ pub fn assess(
                 view,
                 age,
                 "the probe timed out",
-                "Run frob refresh when online",
+                "Run frob remote refresh when online",
                 warn_knob,
             ),
         )),
@@ -274,7 +274,7 @@ pub fn assess(
                 "local base",
                 age,
                 "dirty checkout blocks the fast-forward",
-                "Commit or stash, then run frob refresh",
+                "Commit or stash, then run frob remote refresh",
                 "",
             ),
         ));
@@ -293,7 +293,7 @@ pub fn assess(
                 view,
                 age,
                 cause,
-                "Run frob refresh",
+                "Run frob remote refresh",
                 warn_knob,
             ),
         ));
@@ -307,7 +307,7 @@ pub fn assess(
                 view,
                 age,
                 "too old to claim from",
-                "Run frob refresh, or pass --offline --reason",
+                "Run frob remote refresh, or pass --offline --reason",
                 "[sync] stale_error_secs",
             ),
         ));
@@ -327,7 +327,7 @@ pub fn assess(
     }
 }
 
-/// The signals the last `frob refresh` recorded in `state`.
+/// The signals the last `frob remote refresh` recorded in `state`.
 #[must_use]
 pub fn signals_of(state: &RefreshState) -> Signals {
     Signals {
@@ -362,7 +362,7 @@ pub fn assess_repo(repo: &Repo, sync: &crate::config::SyncTable, now: i64) -> Fr
 ///
 /// # Errors
 ///
-/// A [`Refusal`] (`E-SYNC-STALE`) naming the notice and the `frob refresh` remedy.
+/// A [`Refusal`] (`E-SYNC-STALE`) naming the notice and the `frob remote refresh` remedy.
 // frob:ticket 01M713HQC2TF14B5F316HMYVT3
 pub fn refuse_if_blocked(fresh: &Freshness) -> Result<(), Refusal> {
     let Some(notice) = fresh.stale_error() else {
@@ -378,7 +378,7 @@ pub fn refuse_if_blocked(fresh: &Freshness) -> Result<(), Refusal> {
         RefusalClass::DomainNegative,
         notice.message.clone(),
     )
-    .with_command(RemedyCommand::new("frob", "refresh")))
+    .with_command(RemedyCommand::new("frob", "remote refresh")))
 }
 
 /// The `[sync]` table of the repository at `root`, or `None` (logged) when the config cannot be read, so the verb's own config load reports it.
@@ -607,7 +607,7 @@ mod tests {
         let f = assess(&st(ProbeClass::Ok, 0), true, Signals::default(), 7200, t());
         assert_eq!(f.notices[0].code, "W-SYNC-STALE");
         assert!(f.notices[0].message.contains("as of 2h ago"));
-        assert!(f.notices[0].message.contains("Run frob refresh"));
+        assert!(f.notices[0].message.contains("Run frob remote refresh"));
         assert!(
             f.notices[0]
                 .message

@@ -1,4 +1,4 @@
-//! The freshness probe state behind `frob refresh` (`distributed-tickets.md` section 5): a per-clone `refresh.toml`, a non-blocking lock, exponential backoff and a bounded `git ls-remote`.
+//! The freshness probe state behind `frob remote refresh` (`distributed-tickets.md` section 5): a per-clone `refresh.toml`, a non-blocking lock, exponential backoff and a bounded `git ls-remote`.
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 
 use std::collections::BTreeMap;
@@ -84,13 +84,13 @@ pub struct RefreshState {
     pub next_attempt_at: i64,
     /// Human text of the last problem (empty when ok).
     pub detail: String,
-    /// The last `frob refresh` found a branch diverged from its remote copy.
+    /// The last `frob remote refresh` found a branch diverged from its remote copy.
     #[serde(default)]
     pub diverged: bool,
-    /// The last `frob refresh` left concurrent ledger edits unresolved.
+    /// The last `frob remote refresh` left concurrent ledger edits unresolved.
     #[serde(default)]
     pub ledger_conflict: bool,
-    /// The last `frob refresh` could not fast-forward the base (dirty checkout).
+    /// The last `frob remote refresh` could not fast-forward the base (dirty checkout).
     #[serde(default)]
     pub base_blocked: bool,
 }
@@ -100,7 +100,7 @@ pub struct RefreshState {
 pub enum ProbeMode {
     /// Skip while inside the ttl or a backoff window.
     Auto,
-    /// An explicit `frob refresh`: skip only inside a failure backoff window.
+    /// An explicit `frob remote refresh`: skip only inside a failure backoff window.
     Explicit,
     /// `--force`: always probe.
     Force,

@@ -155,7 +155,7 @@ pub struct GitTable {
     pub cas_retries: u32,
 }
 
-/// Settings of the freshness probe behind `frob refresh` (`distributed-tickets.md` section 5).
+/// Settings of the freshness probe behind `frob remote refresh` (`distributed-tickets.md` section 5).
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "sync", materialize)]
@@ -181,10 +181,10 @@ pub struct SyncTable {
     /// Milliseconds a mutating verb may spend probing in the foreground before it falls back to the cache.
     #[config(default = 3000)]
     pub foreground_budget_ms: u32,
-    /// Milliseconds a `frob refresh` fetch or push may run before it is killed.
+    /// Milliseconds a `frob remote refresh` fetch or push may run before it is killed.
     #[config(default = 10000)]
     pub fetch_timeout_ms: u32,
-    /// Whether `frob refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).
+    /// Whether `frob remote refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).
     #[config(default = true)]
     pub push_wip: bool,
     /// Whether `frob work` pushes the claim branch; off keeps claims local with no push and no `W-CLAIM-UNPUBLISHED` warning.

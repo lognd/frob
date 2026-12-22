@@ -4,7 +4,7 @@
 //! and [`crate::evict::holder_return`] (the `W-CLAIM-EVICTED` warning and the
 //! next parked ref). This module gathers their inputs from the remote, the
 //! lease store and the ledger events, maps refusals to coded [`WorktreeError`]s,
-//! and offers the notice scan `frob refresh` runs for the claims of this clone.
+//! and offers the notice scan `frob remote refresh` runs for the claims of this clone.
 
 // frob:ticket 01M5DFKY6K8AH7K75XGTQMVAVA
 

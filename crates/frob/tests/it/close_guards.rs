@@ -1062,5 +1062,5 @@ fn closing_a_never_started_bug_names_frob_work_not_frob_test() {
     assert_eq!(json(&out)["error"]["code"], "E-EVIDENCE-MISSING");
     let text = refusal_text(&out);
     assert!(text.contains("frob work"), "{text}");
-    assert!(!text.contains("frob test --base"), "{text}");
+    assert!(!text.contains("frob test run --base"), "{text}");
 }

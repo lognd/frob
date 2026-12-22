@@ -1487,7 +1487,7 @@ fn the_command_evidence_line_offers_every_criterion_only_when_asked() {
         command_evidence("~A", false).render(),
         "frob ticket evidence add ~A --provider command --ref <test-command>"
     );
-    assert_eq!(test_command().render(), "frob test --base <ref>");
+    assert_eq!(test_command().render(), "frob test run --base <ref>");
 }
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
@@ -1502,6 +1502,6 @@ fn a_ticket_never_started_is_sent_to_work_and_a_started_one_to_test() {
     );
     assert_eq!(
         missing_next_command("~A", Category::InProgress).render(),
-        "frob test --base <ref>"
+        "frob test run --base <ref>"
     );
 }

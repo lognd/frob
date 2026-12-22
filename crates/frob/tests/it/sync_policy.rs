@@ -105,7 +105,7 @@ fn doable_probes_in_the_foreground() {
     let (code, v) = doable_once_probed(clone.path());
     assert_eq!(code, 0, "{v}");
     assert!(state_file(clone.path()).exists(), "foreground probe ran");
-    let (_, v) = frob(clone.path(), false, &["refresh", "status"]);
+    let (_, v) = frob(clone.path(), false, &["remote", "status"]);
     assert_eq!(v["data"]["status"], "frob:ok", "{v}");
 }
 
@@ -138,7 +138,7 @@ fn offline_with_view_at(origin: &Path, clone: &Path, stamp: impl Fn(i64) -> i64)
 #[test]
 fn doable_warns_when_offline_and_the_view_is_old() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     offline_with_view_at(origin.path(), clone.path(), |ok| ok - 7200);
     let (code, v) = doable_once_probed(clone.path());
     assert_eq!(code, 0, "{v}");
@@ -155,7 +155,7 @@ fn doable_warns_when_offline_and_the_view_is_old() {
 #[test]
 fn doable_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     offline_with_view_at(origin.path(), clone.path(), |_| 1);
     let (code, v) = frob(clone.path(), false, &["ticket", "doable"]);
     assert_ne!(code, 0, "{v}");
@@ -169,7 +169,7 @@ fn doable_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
 #[test]
 fn doable_marks_rows_may_be_taken_when_a_stale_view_is_tolerated() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     let (code, v) = frob(
         clone.path(),
         true,
@@ -196,7 +196,7 @@ fn doable_marks_rows_may_be_taken_when_a_stale_view_is_tolerated() {
 #[test]
 fn list_and_show_carry_the_freshness_field() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     let (_, v) = frob(
         clone.path(),
         true,
@@ -246,7 +246,7 @@ fn reads_kick_a_background_refresh() {
 #[test]
 fn work_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     let (_, v) = frob(
         clone.path(),
         true,
@@ -266,7 +266,7 @@ fn work_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
 #[test]
 fn work_offline_with_a_reason_skips_the_stale_gate_and_records_it() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     let (_, v) = frob(
         clone.path(),
         true,
@@ -316,7 +316,7 @@ fn work_syncs_in_the_foreground_before_claiming() {
 #[test]
 fn land_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     offline_with_view_at(origin.path(), clone.path(), |_| 1);
     let (code, v) = frob(clone.path(), false, &["land", "T-0001"]);
     assert_ne!(code, 0, "{v}");
@@ -330,7 +330,7 @@ fn land_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
 #[test]
 fn land_refuses_e_sync_stale_unless_offline_with_a_reason() {
     let (origin, clone) = clone_with_origin();
-    frob(clone.path(), false, &["refresh"]);
+    frob(clone.path(), false, &["remote", "refresh"]);
     offline_with_view_at(origin.path(), clone.path(), |_| 1);
     let (code, v) = frob(clone.path(), false, &["land", "T-0001"]);
     assert_ne!(code, 0, "{v}");

@@ -1,9 +1,9 @@
-//! The `refresh` verb: probe the configured remote for freshness and report the cached answer (`distributed-tickets.md` section 5).
+//! The `remote refresh` verb: probe the configured remote for freshness and report the cached answer (`distributed-tickets.md` section 5).
 //!
 //! After a healthy probe the verb fetches only the changed refs (base and ledger branch), unions
 //! the ledger into the local ref by plumbing, publishes it with a server-side compare-and-swap and
 //! fast-forwards the base when that is safe (`distributed-tickets.md` sections 3.2, 4.6, 5.1).
-//! `refresh status` reads the cache and never touches the network.
+//! `remote status` reads the cache and never touches the network.
 
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 // frob:ticket 01M5CW049SPSRGGP5ENQD7BPB3
@@ -43,13 +43,14 @@ struct RefreshArgs {
     background: bool,
 }
 
-/// Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness.
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+/// Probe the remote for freshness (bounded, never prompts); `remote status` prints the cached one-line freshness.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "refresh",
-    next = "status",
+    verb = "remote refresh",
+    next = "remote status",
     topic = "menu",
-    example = "refresh",
+    example = "remote refresh",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
@@ -59,7 +60,7 @@ pub struct Refresh {
     background: bool,
 }
 
-/// What `frob refresh` reports.
+/// What `frob remote refresh` reports.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct RefreshReport {
     /// The one-line freshness, e.g. `frob:ok` or `frob:2h-stale`.
@@ -503,7 +504,9 @@ fn conflict_refusal(conflicts: &[(String, String)]) -> CliError {
         RefusalClass::DomainNegative,
         format!("the ledger cannot be united automatically ({list})"),
     )
-    .with_remedy("resolve the listed ledger paths on the remote or locally, then run frob refresh")
+    .with_remedy(
+        "resolve the listed ledger paths on the remote or locally, then run frob remote refresh",
+    )
     .into()
 }
 
@@ -664,7 +667,7 @@ fn fast_forward_base(repo: &Repo, plan: &SyncPlan<'_>) -> String {
                 &local_ref,
                 Some(local),
                 theirs,
-                "frob refresh: fast-forward base",
+                "frob remote refresh: fast-forward base",
             )
             .map_err(|e| e.to_string()),
     };
@@ -794,20 +797,21 @@ fn finish(done: &ProbeReport, now: i64, ttl: u32) -> CliOutcome<RefreshReport> {
     Err(refusal.into())
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Print the cached one-line freshness; no network, no state change.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "refresh status",
-    next = "refresh",
+    verb = "remote status",
+    next = "next",
     topic = "menu",
-    example = "refresh status",
+    example = "remote status",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
 pub struct RefreshStatus;
 
-/// `refresh status` takes no flags.
+/// `remote status` takes no flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct RefreshStatusArgs {}

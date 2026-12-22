@@ -2127,7 +2127,7 @@
     },
     "sync": {
       "additionalProperties": false,
-      "description": "Settings of the freshness probe behind `frob refresh` (`distributed-tickets.md` section 5).",
+      "description": "Settings of the freshness probe behind `frob remote refresh` (`distributed-tickets.md` section 5).",
       "properties": {
         "backoff_max_secs": {
           "default": 3600,
@@ -2138,7 +2138,7 @@
         },
         "fetch_timeout_ms": {
           "default": 10000,
-          "description": "Milliseconds a `frob refresh` fetch or push may run before it is killed.",
+          "description": "Milliseconds a `frob remote refresh` fetch or push may run before it is killed.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -2164,7 +2164,7 @@
         },
         "push_wip": {
           "default": true,
-          "description": "Whether `frob refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).",
+          "description": "Whether `frob remote refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).",
           "type": "boolean"
         },
         "remote": {
@@ -2213,7 +2213,7 @@
     },
     "tests": {
       "additionalProperties": false,
-      "description": "How `frob test` and the `pytest` provider find the Python interpreter (`[tests]`).",
+      "description": "How `frob test run` and the `pytest` provider find the Python interpreter (`[tests]`).",
       "properties": {
         "non_passing_counts": {
           "default": [],
@@ -2230,7 +2230,7 @@
         },
         "rust_exclude": {
           "default": [],
-          "description": "Workspace crates `frob test --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none.",
+          "description": "Workspace crates `frob test run --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none.",
           "items": {
             "type": "string"
           },

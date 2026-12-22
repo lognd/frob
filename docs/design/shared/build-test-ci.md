@@ -98,7 +98,7 @@ Jobs, all on PR and main:
 | test linux | nextest, all features | 5 min |
 | test macos, windows | nextest, default features | 6 min |
 | generate check | `cargo dev gen --check` | 1 min |
-| self check | `frob check` on this repo (milestone 1: frob only; merging grimble and crunk findings is Milestone 2 or later (D36)), `frob test --base origin/main` | 2 min |
+| self check | `frob check` on this repo (milestone 1: frob only; merging grimble and crunk findings is Milestone 2 or later (D36)), `frob test run --base origin/main` | 2 min |
 | spawn budget | snapshot test of subprocess counts per CLI scenario (docs/design/shared/architecture.md section 2.7) | in test linux |
 | command profile | `cargo dev profile`: every leaf command of frob, grimble and crunk against `profile.toml` budgets, report artifact, deltas against the last experimental run (Command profile below) | 20 min |
 | bench (scheduled) | criterion cold and warm check on the 100k-line fixture, regression threshold (docs/design/shared/architecture.md section 1.2) | 10 min |
@@ -237,10 +237,10 @@ zero executed tests (a name filter that selected nothing, or every test skipped)
 run the `fake-dotnet` helper binary of `gob-testsupport` (a stand-in that copies a canned
 TRX to the results directory; a native executable, not a shell script, so it runs on
 Windows too).
-The `pytest` provider and `frob test` start pytest through the project interpreter
+The `pytest` provider and `frob test run` start pytest through the project interpreter
 (~FP0SDK3): `[tests] python` when set (a name on `PATH`, or a path relative to the
 repository root), else `.venv/bin/python` in the repository root when it exists, else
-`pytest` on `PATH`; the first two run `<python> -m pytest`, and `frob test --dry-run`
+`pytest` on `PATH`; the first two run `<python> -m pytest`, and `frob test run --dry-run`
 prints the resolved launcher as `pytest_runner`. Exit 2, 3 or 4 (interrupted, internal or
 usage and collection errors) means pytest could not run the tests: the run refuses with
 `E-EVIDENCE-RUNNER-ERROR` (reason `runner-error`) naming the files that failed to
@@ -250,7 +250,7 @@ leaves those tests out of the executed set, and reports them apart as `Capture.n
 (`skipped`, `xfailed`, `xpassed`), never folded into the passing count. Measured on this
 code before the change: skip and xfail were already excluded; a non-strict `XPASS` was
 counted as passed. `[tests] non_passing_counts` (any of skipped, xfailed, xpassed) opts them in to satisfy evidence; counts are surfaced separately.
-`[tests] rust_exclude = ["crate"]` makes `frob test --all` run `cargo nextest run --workspace --exclude crate`, for crates that cannot build in the environment (a nextest filter would still build them). vitest/jest pending, skipped, todo and disabled tests are counted as skipped.
+`[tests] rust_exclude = ["crate"]` makes `frob test run --all` run `cargo nextest run --workspace --exclude crate`, for crates that cannot build in the environment (a nextest filter would still build them). vitest/jest pending, skipped, todo and disabled tests are counted as skipped.
 Tests that run pytest (frob-evidence and frob-tests) need `python3` and
 `pytest` on `PATH` and skip with a named reason when they are absent
 (`gob_testsupport::python_test_prerequisites`); setting
@@ -470,7 +470,7 @@ MiB:
 | `frob release status` | 1581 | - | 44 | 0 | 4800 |
 | `frob requeue` | 22 | - | 19 | 0 | 500 |
 | `frob schema` | 7 | - | 13 | 0 | 500 |
-| `frob test` | 4918 | - | 455 | 0 | 14800 |
+| `frob test run` | 4918 | - | 455 | 0 | 14800 |
 | `frob ticket branch init` | 20 | - | 15 | 0 | 500 |
 | `frob ticket close` | 57 | - | 24 | 3 | 500 |
 | `frob ticket comment` | 157 | - | 47 | 0 | 500 |
@@ -505,7 +505,7 @@ Findings from the first run, filed as follow-ups rather than fixed here:
 `frob check` takes about 13 s warm in a fresh clone against the 2 s warm
 budget of docs/design/shared/architecture.md section 1.2 (cold 196 s against 20-30 s measured
 in release by the `full_check` bench), `frob ticket doctor` about 9 s,
-`frob cycle velocity` 3.5 s, `frob test` 4.9 s, and `frob board` and
+`frob cycle velocity` 3.5 s, `frob test run` 4.9 s, and `frob board` and
 `frob doctor` 2 to 3 s; their budgets above are the measured numbers, not
 targets.
 
@@ -770,7 +770,7 @@ and the post-merge CI net (items 3 and 4 above) apply unchanged.
 cargo dev gen                   # after adding a rule / command / config key
 cargo nextest run -p <crate>    # focused
 frob check --ticket <id>        # the gate, scoped
-frob test --base main           # touched tests via frob's own selection
+frob test run --base main           # touched tests via frob's own selection
 cargo dev ci                    # exactly what CI runs on Linux, before reporting
 cargo dev test-size             # sum target/debug/deps executables against the 3 GB budget
 ```
@@ -870,7 +870,7 @@ is selected even when the edge is Ambiguous. Selection is a lower bound:
 when an Unknown edge leaves a touched symbol, the run reports one
 Unresolved ("selection incomplete: N unresolved call sites") and widens
 to the file's crate instead of recording Passed over an incomplete set
-(docs/design/shared/code-model.md section 6). `frob test` runs the
+(docs/design/shared/code-model.md section 6). `frob test run` runs the
 selection through nextest and records evidence on the lease-holding
 ticket; TEST001 is owned by frob-tests.
 

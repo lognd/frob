@@ -110,7 +110,7 @@ pub fn work_findings(
             (
                 "WORK011",
                 format!(
-                    "{} is {} but {commit} on {base_ref} names it; `frob refresh` closes it, or close it with the landing evidence",
+                    "{} is {} but {commit} on {base_ref} names it; `frob remote refresh` closes it, or close it with the landing evidence",
                     s.handle, s.category
                 ),
             )

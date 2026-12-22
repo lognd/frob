@@ -145,7 +145,7 @@ SCOPE001; widen the lease with `frob lease widen ~Q5FEE2P --glob PATH` (or
 ## 5. Run only the tests the change reaches
 
 ```sh
-frob test --base main
+frob test run --base main
 ```
 
 `test` maps the files changed since the base to the tests that reach them, runs

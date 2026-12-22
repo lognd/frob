@@ -185,8 +185,8 @@ fn full_loop_in(branch: &str, orphan: bool) {
     );
 
     // test --base <branch>
-    let test = Fresh::ok(&wt, &["test", "--base", branch]);
-    assert_eq!(test["verb"], "test");
+    let test = Fresh::ok(&wt, &["test", "run", "--base", branch]);
+    assert_eq!(test["verb"], "test.run");
     assert_eq!(test["data"]["passed"], true);
     assert_eq!(test["data"]["base"], branch);
     assert_eq!(test["data"]["executed"][0], "tests::adds");

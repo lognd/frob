@@ -1,4 +1,4 @@
-//! The `test` verb: `frob test --base <ref> [--all] [--dry-run]`.
+//! The `test run` verb: `frob test run --base <ref> [--all] [--dry-run]`.
 
 use frob_evidence::guard::command_evidence;
 use frob_evidence::provider::{build_record, pytest_runner};
@@ -53,7 +53,7 @@ fn unselectable_languages(files: &[String]) -> Vec<&'static str> {
 
 // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
 // frob:ticket 01M9R5HB8BWCAVWPSTM1JPCB3Z
-/// The warning when selection found no tests: plain when the touched files are all selectable languages, and naming the languages `frob test` cannot select for otherwise.
+/// The warning when selection found no tests: plain when the touched files are all selectable languages, and naming the languages `frob test run` cannot select for otherwise.
 fn nothing_selected_warning(touched: &[String]) -> String {
     let base = "no tests reach the touched set; nothing was run";
     let langs = unselectable_languages(touched);
@@ -61,7 +61,7 @@ fn nothing_selected_warning(touched: &[String]) -> String {
         return base.to_owned();
     }
     format!(
-        "{base}. `frob test` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md#6-languages-without-a-provider)",
+        "{base}. `frob test run` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md#6-languages-without-a-provider)",
         langs.join(", ")
     )
 }
@@ -142,7 +142,7 @@ fn recordable(run: &crate::run::FrameworkRun, record_failures: bool) -> bool {
     run.capture.passed || record_failures
 }
 
-/// Output of `frob test`.
+/// Output of `frob test run`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct TestData {
     /// The base ref the touched set was computed against (absent with `--all`).
@@ -182,13 +182,14 @@ pub struct TestData {
     pub evidence_all: Vec<EvidenceAdded>,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Run only the tests that reach the files changed against a base, and record the evidence.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "test",
+    verb = "test run",
     next = "land <ticket>",
     topic = "tickets",
-    example = "test --base main",
+    example = "test run --base main",
     product = "frob",
     dry_run,
     exits(ok, negative, refused, usage, internal)

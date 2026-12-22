@@ -1,4 +1,4 @@
-//! The bounded, non-prompting `git ls-remote` probe behind `frob refresh` (`distributed-tickets.md` section 5.2).
+//! The bounded, non-prompting `git ls-remote` probe behind `frob remote refresh` (`distributed-tickets.md` section 5.2).
 
 use std::time::Duration;
 

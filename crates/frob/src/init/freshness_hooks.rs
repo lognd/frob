@@ -1,4 +1,4 @@
-//! Git freshness hooks (`distributed-tickets.md` section 5.4): `post-checkout` and `post-merge` kick a background `frob refresh`.
+//! Git freshness hooks (`distributed-tickets.md` section 5.4): `post-checkout` and `post-merge` kick a background `frob remote refresh`.
 //!
 //! The hook body lives between two marker lines so installation is idempotent and reversible: a hook file
 //! frob did not write keeps its own lines, and removal strips only the marked block.
@@ -23,7 +23,7 @@ fn block() -> String {
 if [ -z \"${{CI:-}}\" ] && [ -z \"${{FROB_SYNC_INNER:-}}\" ]; then\n\
   gd=$(git rev-parse --git-dir 2>/dev/null)\n\
   if [ -n \"$gd\" ] && [ ! -d \"$gd/rebase-merge\" ] && [ ! -d \"$gd/rebase-apply\" ]; then\n\
-    (command -v frob >/dev/null 2>&1 && frob refresh --background --quiet >/dev/null 2>&1) || true\n\
+    (command -v frob >/dev/null 2>&1 && frob remote refresh --background --quiet >/dev/null 2>&1) || true\n\
   fi\n\
 fi\n\
 {END}\n"
@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(first.len(), 2);
         let body = std::fs::read_to_string(dir.path().join("post-merge")).unwrap();
         assert!(body.starts_with("#!/bin/sh\n"));
-        assert!(body.contains("frob refresh --background --quiet"));
+        assert!(body.contains("frob remote refresh --background --quiet"));
         assert!(body.contains("rebase-merge"));
         assert!(install(dir.path(), false).unwrap().is_empty());
         #[cfg(unix)]

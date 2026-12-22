@@ -80,7 +80,7 @@ fn base_baseline_text(wt: &Repo, base_oid: &str) -> Result<Option<String>, LandE
         needs_action(
             CODE_BASELINE,
             format!("{BASELINE_FILE} at {base_oid} cannot be read: {why}"),
-            "frob refresh, then frob land again",
+            "frob remote refresh, then frob land again",
         )
     };
     match wt.read_blob_at_capped(base_oid, BASELINE_FILE, MAX_BASELINE_BYTES) {

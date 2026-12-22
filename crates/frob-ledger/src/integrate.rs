@@ -129,7 +129,7 @@ impl Ledger {
         let theirs = self.repo.rev_parse(theirs_ref)?;
         let Some(ours) = self.tip_of(ours_ref)? else {
             self.repo
-                .create_ref(ours_ref, theirs, "frob refresh: create ledger ref")?;
+                .create_ref(ours_ref, theirs, "frob remote refresh: create ledger ref")?;
             tracing::info!(ours_ref, %theirs, "local ledger ref created from the remote");
             return Ok(Integration::Created(theirs));
         };
@@ -144,8 +144,12 @@ impl Ledger {
             return Ok(Integration::Unchanged);
         }
         if base == Some(ours) {
-            self.repo
-                .update_ref_cas(ours_ref, Some(ours), theirs, "frob refresh: fast-forward")?;
+            self.repo.update_ref_cas(
+                ours_ref,
+                Some(ours),
+                theirs,
+                "frob remote refresh: fast-forward",
+            )?;
             return Ok(Integration::FastForward(theirs));
         }
         self.merge_diverged(ours_ref, ours, theirs, base, refold)
@@ -268,7 +272,7 @@ impl Ledger {
             ours,
             theirs,
             &rel,
-            "frob refresh: union merge of the ledger",
+            "frob remote refresh: union merge of the ledger",
             &opts,
         )?;
         tracing::info!(%commit, events, refolded, "ledger merged by union");

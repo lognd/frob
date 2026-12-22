@@ -1,4 +1,4 @@
-//! `frob profile [newcomer|experienced]`: the local reader profile (`docs/design/shared/documentation.md section 11.4.1`).
+//! `frob profile show` and `frob profile set newcomer|experienced`: the local reader profile (`docs/design/shared/documentation.md section 11.4.1`).
 //!
 //! The profile lives in `.frob/profile.toml`, a local and disposable store. It changes
 //! presentation only, never what a check decides and never a gate.
@@ -35,7 +35,7 @@ struct Stored {
     suggested: bool,
 }
 
-/// Output of `frob profile`.
+/// Output of `frob profile show` and `frob profile set`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ProfileData {
     /// The effective profile: `newcomer` or `experienced`.
@@ -48,19 +48,34 @@ pub struct ProfileData {
     pub suggested: bool,
 }
 
-/// Show the reader profile, or set it to `newcomer` or `experienced`.
-#[derive(Debug, Clone, gob_cli::Command)]
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+/// Show the reader profile.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "profile",
+    verb = "profile show",
     next = "next",
     topic = "first",
-    example = "profile newcomer",
+    example = "profile show",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
-pub struct ProfileVerb {
-    set: Option<String>,
+pub struct ProfileVerb;
+
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+/// Set the reader profile to `newcomer` or `experienced`.
+#[derive(Debug, Clone, gob_cli::Command)]
+#[command(
+    verb = "profile set",
+    next = "profile show",
+    topic = "first",
+    example = "profile set newcomer",
+    product = "frob",
+    idempotent = true,
+    exits(ok, refused, usage, internal)
+)]
+pub struct ProfileSet {
+    set: String,
 }
 
 fn store_path(root: &Path) -> PathBuf {
@@ -129,74 +144,102 @@ fn closed_by(
     Ok(mine.len().min(limit))
 }
 
-/// `ProfileVerb` flags.
+/// `profile show` takes no flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
-struct ProfileArgs {
+struct ProfileShowArgs {}
+
+/// `ProfileSet` flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct ProfileSetArgs {
     #[arg(
         value_name = "PROFILE",
         value_parser = ["newcomer", "experienced"],
-        help = "Set the profile; omit to show it"
+        help = "The profile to record"
     )]
-    profile: Option<String>,
+    profile: String,
 }
 
 impl Command for ProfileVerb {
     type Data = ProfileData;
 
     fn configure(cmd: ClapCommand) -> ClapCommand {
-        gob_cli::augment::<ProfileArgs>(cmd)
+        gob_cli::augment::<ProfileShowArgs>(cmd)
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<ProfileArgs>(m)?;
+        gob_cli::parse::<ProfileShowArgs>(m)?;
+        Ok(Self)
+    }
+
+    fn run(&self, ctx: &Context) -> Outcome<ProfileData> {
+        run_profile(ctx, None)
+    }
+}
+
+impl Command for ProfileSet {
+    type Data = ProfileData;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<ProfileSetArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<ProfileSetArgs>(m)?;
         Ok(Self { set: a.profile })
     }
 
     fn run(&self, ctx: &Context) -> Outcome<ProfileData> {
-        let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
-        let path = store_path(&root);
-        let mut stored = load(&path);
-        let mut already = false;
-        if let Some(choice) = &self.set {
-            already = stored.profile.as_deref() == Some(choice.as_str());
-            if !already {
-                stored.profile = Some(choice.clone());
-                save(&path, &stored)?;
-            }
-            tracing::info!(profile = %choice, already, "profile set");
-        }
-        let mut closed = None;
-        let mut suggested = false;
-        let mut note = None;
-        if stored.profile.is_none() && !stored.suggested {
-            // Only a newcomer by default can be nudged, and only once.
-            closed = count_closed(ctx);
-            if closed.is_some_and(|n| n >= SUGGEST_AFTER) {
-                suggested = true;
-                stored.suggested = true;
-                save(&path, &stored)?;
-                note = Some(format!(
-                    "you have closed at least {} tickets here; `frob profile experienced` drops the newcomer hints",
-                    closed.unwrap_or_default()
-                ));
-            }
-        }
-        let data = ProfileData {
-            profile: stored
-                .profile
-                .clone()
-                .unwrap_or_else(|| "newcomer".to_owned()),
-            chosen: stored.profile.is_some(),
-            closed_by_actor: closed,
-            suggested,
-        };
-        let payload = Payload::new(data).with_already(already);
-        Ok(match note {
-            Some(n) => payload.with_warning(n),
-            None => payload,
-        })
+        run_profile(ctx, Some(&self.set))
     }
+}
+
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+/// Show the profile, or record `set` first; the one body of `profile show` and `profile set`.
+fn run_profile(ctx: &Context, set: Option<&String>) -> Outcome<ProfileData> {
+    let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let path = store_path(&root);
+    let mut stored = load(&path);
+    let mut already = false;
+    if let Some(choice) = set {
+        already = stored.profile.as_deref() == Some(choice.as_str());
+        if !already {
+            stored.profile = Some(choice.clone());
+            save(&path, &stored)?;
+        }
+        tracing::info!(profile = %choice, already, "profile set");
+    }
+    let mut closed = None;
+    let mut suggested = false;
+    let mut note = None;
+    if stored.profile.is_none() && !stored.suggested {
+        // Only a newcomer by default can be nudged, and only once.
+        closed = count_closed(ctx);
+        if closed.is_some_and(|n| n >= SUGGEST_AFTER) {
+            suggested = true;
+            stored.suggested = true;
+            save(&path, &stored)?;
+            note = Some(format!(
+                "you have closed at least {} tickets here; `frob profile set experienced` drops the newcomer hints",
+                closed.unwrap_or_default()
+            ));
+        }
+    }
+    let data = ProfileData {
+        profile: stored
+            .profile
+            .clone()
+            .unwrap_or_else(|| "newcomer".to_owned()),
+        chosen: stored.profile.is_some(),
+        closed_by_actor: closed,
+        suggested,
+    };
+    let payload = Payload::new(data).with_already(already);
+    Ok(match note {
+        Some(n) => payload.with_warning(n),
+        None => payload,
+    })
 }
 
 /// Count tickets the running actor closed; `None` when there is no ledger or identity to count with.
@@ -214,5 +257,5 @@ fn count_closed(ctx: &Context) -> Option<usize> {
 
 /// Register the profile verb.
 pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-    cli.register::<ProfileVerb>()
+    cli.register::<ProfileVerb>().register::<ProfileSet>()
 }

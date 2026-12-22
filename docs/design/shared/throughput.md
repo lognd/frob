@@ -23,7 +23,7 @@ ceremony around closing tickets. Build-farm tuning gives about 2x in machine tim
 | 1 | Pre-push fast gate on the batch (fmt, typos, clippy and rustdoc on touched crates plus reverse deps, ticket doctor, profile coverage, self-check scoped to the batch), then push | a/b | red rate 73% to under 25% [E]; lead time to `main` from about 2 days to under 4 h | 3 | low |
 | 2 | Ticket doctor and other ledger-state ratchets out of the required CI set (scheduled job or pinned ledger oid) | a | removes 7 of 29 reds [M] that no code change caused | 1 | low |
 | 3 | Persistent warm builder slots: fixed worktree path plus fixed target dir per slot, reused across tickets, never deleted | a | cold 3.5 min plus disk churn per ticket to about 30-60 s warm [E]; sccache hits up from 43% [E] | 1 | low |
-| 4 | One evidence run shared by every ticket at the same head and suite; evidence from `frob test --base` selection, not `-p crate` | b | 44% of nextest evidence runs are duplicates [M]; selection runs about 5-10x fewer tests [E] | 3 | low |
+| 4 | One evidence run shared by every ticket at the same head and suite; evidence from `frob test run --base` selection, not `-p crate` | b | 44% of nextest evidence runs are duplicates [M]; selection runs about 5-10x fewer tests [E] | 3 | low |
 | 5 | Windows nextest sharded (archive once, 3 partitions) and `rust-lld` on Windows | a/b | CI critical path 42-52 min to about 20-25 min [E] | 3 | medium |
 | 6 | Generated aggregates (docs/README.md, rules README, frob.lock, tutorial MANIFEST) regenerated once per batch by the lander, never in builder commits | a/b | removes the top conflict hotspots [M] and one of the two gen runs per slice | 2 | low |
 | 7 | Close on land: a landed commit that is an ancestor of the base closes its ticket without a lease and a separate measured run | b | 362 `E-EVIDENCE-MISSING` close failures [M] become zero | 2 | medium |
@@ -148,7 +148,7 @@ items 1-3 of the plan; if CI is green at least 80% of the time and the lander ke
 
 ## 4. Savings we miss
 
-- **Affected-only testing exists and is unused for evidence.** `frob test --base <ref>`
+- **Affected-only testing exists and is unused for evidence.** `frob test run --base <ref>`
   (crates/frob-tests: `touched_set`, `select_tests` over the symbol graph, widening to the crate on
   an unresolved edge) selects tests reaching the changed symbols. Every recent evidence record is a
   whole `-p crate` run instead. Use selection for evidence and the dev loop; keep whole crates for
@@ -228,7 +228,7 @@ the title given is the proposed one.
 | a1 | Coordinator pre-push gate, as a script over existing commands: `cargo fmt --all --check`; `typos`; `cargo clippy -p <touched+rdeps> --all-targets --all-features -- -D warnings`; `cargo doc --no-deps -p <touched>` with `RUSTDOCFLAGS=-D warnings`; `cargo nextest run -p frob-docgen -p gob-dev` (parity and coverage tests); ticket doctor; one self-check per batch (not per ticket) when RAM allows. Push to `experimental` once per green batch, not per land | reds from 73% to under 25%; each avoided red saves 40-60 min | 2 | low | new: "pre-push batch gate for the lander" |
 | a2 | Ticket doctor: remove from `ci required` (keep the step, `continue-on-error`, or move to a scheduled workflow) | -7 of 29 reds | 1 | low: hygiene still reported | new |
 | a3 | Builder brief: persistent slots `C:/t/slotN` (worktree) plus `C:/t/slotN-target`, reused across tickets; `git switch -c` per ticket; delete only on disk pressure | 2-3 min per ticket; disk churn gone | 1 | low | brief change, no ticket |
-| a4 | Builder brief: evidence from `frob test --base origin/dev-next`; whole crates only when selection reports unresolved edges | 5-6 min per slice to about 1 min | 1 | low: batch gate and CI still run all | brief change |
+| a4 | Builder brief: evidence from `frob test run --base origin/dev-next`; whole crates only when selection reports unresolved edges | 5-6 min per slice to about 1 min | 1 | low: batch gate and CI still run all | brief change |
 | a5 | `.cargo/config.toml`: `[target.x86_64-pc-windows-msvc] linker = "rust-lld"` (measure a cold `cargo nextest run --no-run -p frob-cli` before and after) | links 2-4x faster, Windows CI and local | 1 | low, revertable | new |
 | a6 | nextest `ci` profile: `retries = 1`, flaky list surfaced in the junit report and the CI summary | flake reds become reports | 1 | low | new |
 | a7 | Builders stop committing generated aggregates (docs/README.md, rules README, tutorial MANIFEST, frob.lock where generated); lander runs `cargo dev gen` once per batch | conflicts on the 4 hottest files gone; one gen per slice | 1 | low | brief change plus lander step |

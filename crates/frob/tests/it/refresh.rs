@@ -1,4 +1,4 @@
-//! `frob refresh` probes the remote once, caches the answer, and `refresh status` reads the cache alone.
+//! `frob remote refresh` probes the remote once, caches the answer, and `refresh status` reads the cache alone.
 // frob:ticket 01M5CW046DKVK5QSJR8TMEN0F2
 
 use crate::common;
@@ -61,11 +61,11 @@ fn clone_with_origin() -> (tempfile::TempDir, tempfile::TempDir) {
 #[test]
 fn refresh_probes_then_status_reads_the_cache() {
     let (_origin, clone) = clone_with_origin();
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["outcome"], "probed");
     assert_eq!(v["data"]["class"], "ok");
-    let (code, v) = frob(clone.path(), &["refresh", "status"]);
+    let (code, v) = frob(clone.path(), &["remote", "status"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["status"], "frob:ok");
     assert_eq!(v["data"]["outcome"], "status");
@@ -81,10 +81,10 @@ fn no_remote_is_local_only_without_warnings() {
         "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
-    let (code, v) = frob(repo.path(), &["refresh"]);
+    let (code, v) = frob(repo.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["status"], "frob:local-only");
-    let (code, v) = frob(repo.path(), &["refresh", "status"]);
+    let (code, v) = frob(repo.path(), &["remote", "status"]);
     assert_eq!(code, 0);
     assert_eq!(v["data"]["status"], "frob:local-only");
 }
@@ -98,7 +98,7 @@ fn missing_base_exits_one_with_e_sync_no_base() {
         "[tickets]\nref = \"experimental\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 1, "{v}");
     assert_eq!(v["error"]["code"], "E-SYNC-NO-BASE", "{v}");
 }
@@ -108,7 +108,7 @@ fn missing_base_exits_one_with_e_sync_no_base() {
 fn unreachable_remote_exits_three() {
     let (origin, clone) = clone_with_origin();
     std::fs::remove_dir_all(origin.path().join(".git")).expect("rm");
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 3, "{v}");
     assert_eq!(v["error"]["code"], "W-SYNC-OFFLINE", "{v}");
 }
@@ -137,7 +137,7 @@ fn refresh_fast_forwards_a_behind_base() {
             .stdout,
     )
     .expect("utf8");
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["base_sync"], "fast-forwarded", "{v}");
     let got = String::from_utf8(
@@ -157,7 +157,7 @@ fn refresh_fast_forwards_a_behind_base() {
 #[test]
 fn refresh_reports_an_ahead_base_without_failing() {
     let (_origin, clone) = clone_with_origin();
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["pushed"], false);
     assert_eq!(v["data"]["ledger"], "none");
@@ -175,7 +175,7 @@ fn status_reports_age_and_ranked_stale_notices() {
         "probed_at = 1\nclass = \"ok\"\nremote = \"origin\"\nbase = \"main\"\nfailures = 0\nnext_attempt_at = 0\ndetail = \"\"\n[oids]\n",
     )
     .expect("state");
-    let (code, v) = frob(clone.path(), &["refresh", "status"]);
+    let (code, v) = frob(clone.path(), &["remote", "status"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["freshness"], "stale", "{v}");
     assert!(v["data"]["age_secs"].as_i64().expect("age") > 86_400, "{v}");
@@ -201,7 +201,7 @@ fn status_reports_age_and_ranked_stale_notices() {
 #[test]
 fn fresh_probe_reports_age_zero_and_no_warnings() {
     let (_origin, clone) = clone_with_origin();
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["freshness"], "fresh", "{v}");
     assert!(v["data"]["age_secs"].as_i64().expect("age") < 60, "{v}");
@@ -217,7 +217,7 @@ fn background_returns_at_once_and_quiet_prints_nothing() {
         .env_remove("FROB_LOG")
         .env_remove("CI")
         .env_remove("FROB_SYNC_INNER")
-        .args(["--json", "refresh", "--background"])
+        .args(["--json", "remote", "refresh", "--background"])
         .output()
         .expect("run frob");
     assert_eq!(
@@ -237,7 +237,7 @@ fn background_returns_at_once_and_quiet_prints_nothing_part_2() {
     let out = common::frob_command()
         .current_dir(quiet.path())
         .env_remove("FROB_LOG")
-        .args(["--text", "--quiet", "refresh", "--force"])
+        .args(["--text", "--quiet", "remote", "refresh", "--force"])
         .output()
         .expect("run frob");
     assert_eq!(out.status.code(), Some(0));
@@ -263,7 +263,7 @@ fn diverged_history() -> (tempfile::TempDir, tempfile::TempDir) {
 #[test]
 fn refresh_exits_one_when_the_base_truly_diverged() {
     let (_origin, clone) = diverged_history();
-    let (code, v) = frob(clone.path(), &["refresh"]);
+    let (code, v) = frob(clone.path(), &["remote", "refresh"]);
     assert_eq!(code, 1, "{v}");
     assert!(v.to_string().contains("E-SYNC-DIVERGED"), "{v}");
 }
@@ -291,7 +291,7 @@ fn refresh_keeps_independent_roots_report_only() {
         "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
-    let (code, v) = frob(local.path(), &["refresh"]);
+    let (code, v) = frob(local.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["base_sync"], "unrelated", "{v}");
 }
@@ -328,9 +328,9 @@ fn diverged_ledgers() -> (tempfile::TempDir, tempfile::TempDir, tempfile::TempDi
     git(first.path(), &["config", "user.name", "Test"]);
     git(first.path(), &["config", "user.email", "test@example.com"]);
     assert_eq!(frob(first.path(), &["ticket", "branch", "init"]).0, 0);
-    assert_eq!(frob(first.path(), &["refresh"]).0, 0);
+    assert_eq!(frob(first.path(), &["remote", "refresh"]).0, 0);
     let second = orphan_clone(origin.path());
-    let (code, v) = frob(second.path(), &["refresh"]);
+    let (code, v) = frob(second.path(), &["remote", "refresh"]);
     assert_eq!(code, 0, "second clone fetches the ledger: {v}");
     let (code, v) = frob(
         first.path(),
@@ -342,7 +342,7 @@ fn diverged_ledgers() -> (tempfile::TempDir, tempfile::TempDir, tempfile::TempDi
         &["ticket", "new", "--title", "Filed in the second clone"],
     );
     assert_eq!(code, 0, "{v}");
-    assert_eq!(frob(first.path(), &["refresh", "--force"]).0, 0);
+    assert_eq!(frob(first.path(), &["remote", "refresh", "--force"]).0, 0);
     (origin, first, second)
 }
 
@@ -378,7 +378,7 @@ fn ledger_listing(dir: &Path) -> String {
 #[test]
 fn merged_ledger_refresh_leaves_pages_naming_both_clones_tickets() {
     let (_origin, _first, second) = diverged_ledgers();
-    let (code, v) = frob(second.path(), &["refresh", "--force"]);
+    let (code, v) = frob(second.path(), &["remote", "refresh", "--force"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["ledger"], "merged", "{v}");
     assert_eq!(v["data"]["pushed"], true, "{v}");

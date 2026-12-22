@@ -29,12 +29,10 @@ pub struct TeachResetData {
     pub path: String,
 }
 
-/// The flags of `teach`, declared once.
+/// The flags of `teach reset`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct TeachArgs {
-    #[arg(value_parser = ["reset"], help = "What to do: `reset` forgets what was taught")]
-    action: String,
     #[arg(
         value_name = "RULE",
         help = "Reset only this rule (default: every rule)"
@@ -42,10 +40,11 @@ struct TeachArgs {
     rule: Option<String>,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "teach",
+    verb = "teach reset",
     next = "check",
     topic = "first",
     example = "teach reset",

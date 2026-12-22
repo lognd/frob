@@ -725,7 +725,7 @@ pub struct PytestRunner {
 }
 
 impl PytestRunner {
-    /// The command line as shown by `frob test --dry-run` (the interpreter relative to the repository when it lives there).
+    /// The command line as shown by `frob test run --dry-run` (the interpreter relative to the repository when it lives there).
     pub fn label(&self) -> &str {
         &self.label
     }

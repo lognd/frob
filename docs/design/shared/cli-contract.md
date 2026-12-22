@@ -82,7 +82,7 @@ Every verb, every time:
 | Code | Class | `retryable` | When | Examples |
 |---|---|---|---|---|
 | 0 | ok | not present | the verb did what was asked; domain states that are answers are not failures | `check` with findings and no `--fail-on` (and no required Unresolved, see below); an idempotent repeat (`already: true`); `cycle assign` within capacity; `forecast` below `min_history` (reported as Unresolved with the sample count) |
-| 1 | domain negative | false | the caller asked for the verb's yes/no answer as an exit code and the answer is no | `check --fail-on error` (or `[check] fail_on`) with a finding at or above the level; `check` with a required Unresolved finding under `[check] fail_on_unresolved`; `test` when a selected test fails |
+| 1 | domain negative | false | the caller asked for the verb's yes/no answer as an exit code and the answer is no | `check --fail-on error` (or `[check] fail_on`) with a finding at or above the level; `check` with a required Unresolved finding under `[check] fail_on_unresolved`; `test run` when a selected test fails |
 | 2 | usage | false | bad flags, unknown verb, input that fails its schema | `E-USAGE` with did-you-mean |
 | 3 | guard, clears by waiting | true | a guard that clears without caller action; `retry_after_ms` is set | `E-LEASE-HELD` (holder named), land lock held, ledger CAS lost after `[git] cas_retries`, `E-WAIT-TIMEOUT` (a `--wait <secs>` expired before the lock freed) |
 | 3 | guard, needs action | false | a guard that needs the caller to change something; `remedy` is the exact command | `ticket close` with missing evidence (`E-CLOSE-EVIDENCE`), dirty root, `E-STATE-TRACKED` (git tracks a state or cache directory), empty scope, `cycle assign` over capacity (remedy `--over-commit --reason`), `land` whose check failed (`E-LAND-CHECK`), stale plan token (`E-PLAN-STALE`), a file changed between `check` and `check --fix` (`E-FIX-STALE`, remedy rerun `frob check` then `--fix`) |
@@ -217,7 +217,7 @@ An interactive excuse prompt is not implemented yet.
   lease for the current checkout and records that checkout's root as the
   holder path, and pins the commit it started from on the lease (`base`, the
   first pin is kept). `frob check --ticket` diffs against that base (an explicit
-  `--base` wins, `[check] base` is the fallback), and `frob test --base <rev>`
+  `--base` wins, `[check] base` is the fallback), and `frob test run --base <rev>`
   uses it when `<rev>` is the current HEAD. An unknown key in `frob.toml` is
   refused with `E-CONFIG` by `init`, `doctor` and `check` alike. `frob work --next` takes no ticket: it picks the best
   doable ticket, claims it, and when the claim race is lost or the
@@ -226,7 +226,7 @@ An interactive excuse prompt is not implemented yet.
   claimable it refuses with `E-NO-DOABLE-TICKET` (remedy `frob ticket
   doable`). `--next` conflicts with a ticket argument and with `--here`.
   `work` and `start` first probe the remote within `[sync] foreground_budget_ms`
-  and refuse `E-SYNC-STALE` (remedy `frob refresh`) when the cached view is
+  and refuse `E-SYNC-STALE` (remedy `frob remote refresh`) when the cached view is
   older than `[sync] stale_error`; `--offline --reason TEXT` claims without
   syncing, logs the reason and returns it in a `W-SYNC-OFFLINE` warning.
   `frob work <ticket> --anyway --reason TEXT` is the escape valve over
@@ -411,15 +411,15 @@ described in their own files, and are Milestone 2 or later (D36).
 | `mirror show\|recreate` | frob | frob (bin) | `show` yes, read-only; `recreate` no | 0 2 3 4 | 1 | effect: `recreate` rewrites the tickets mirror |
 | `mirror run` | frob | frob (bin) | yes, read-only (ledger-side report; no tracker calls) | 0 2 3 4 | 1 | object: the ledger-side mirror reconcile report |
 | `mirror alias` | frob | frob (bin) | yes, a repeat reports `added: false` | 0 2 3 4 | 1 | effect: records a tracker key as an alias of a ticket in the ledger |
-| `profile` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the measured verb timings |
-| `refresh` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: rebuilds the derived caches |
+| `profile show\|set` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the measured verb timings |
+| `remote refresh\|status` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: `refresh` rebuilds the derived caches; `status` reads them |
 | `release adopt\|bump\|cut\|notes` | frob | frob (bin) | `cut` no, the others yes | 0 2 3 4 | 1 | object: the release noun |
 | `rule words\|check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
 | `fmt [--check]` | frob | frob (bin) | yes | 0 1 2 4 | 1 | effect: rewrites ledger-adjacent files to canonical form, or reports them with `--check` |
 | `status` | frob | frob (bin) | yes, read-only | 0 2 4 | 1 | object: the one standing summary of a repo |
 | `grimble approve grants` | grimble | grimble (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: an independent reviewer approves new or widened `may` grants; refused for an author |
 | `grimble scenario show\|trace` | grimble | grimble (bin) | yes, read-only | 0 2 4 | 2 | object: the scenario noun |
-| `teach` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the agent teaching text |
+| `teach reset` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the agent teaching text |
 | `ticket branch init` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: creates the tickets branch |
 | `ticket fragment` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: writes a changelog fragment |
 | `ticket migrate\|reindex\|url` | frob | frob (bin) | yes | 0 1 2 3 4 | 1 | effect: rewrites ledger indexes and ticket locations |
@@ -787,7 +787,7 @@ The decisions homed here, moved from the old design/README.md log. The index is 
 
 ### D13
 
-CLI contract: JSON envelope off-TTY, exit codes 0/1/2/3/4 per the cli-contract.md table (domain state is never a failure; `--fail-on` and `test` opt into exit 1), idempotent verbs, batch updates; no jobs (D25)
+CLI contract: JSON envelope off-TTY, exit codes 0/1/2/3/4 per the cli-contract.md table (domain state is never a failure; `--fail-on` and `test run` opt into exit 1), idempotent verbs, batch updates; no jobs (D25)
 
 ### D25
 

@@ -325,7 +325,7 @@ impl DoneGuard {
                 bare.join("; ")
             ),
             remedy: Some(format!(
-                "run the test with `frob test`, or give the command an executed-test count via an `[evidence] report_fields` entry, then \
+                "run the test with `frob test run`, or give the command an executed-test count via an `[evidence] report_fields` entry, then \
                  frob ticket evidence add {} --provider nextest --ref <test filter> --accepts <N>; \
                  or, audited, frob ticket close {} --outcome done --no-evidence --reason <why>",
                 cx.handle, cx.handle

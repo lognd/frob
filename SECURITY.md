@@ -55,7 +55,7 @@ short, the surfaces below are in scope, for `frob`, `grimble` and `crunk`
 run against a repository:
 
 - **Spawn processes.** frob runs `git`, the test runners behind
-  `frob test` and `frob ticket evidence add` (nextest, pytest, vitest,
+  `frob test run` and `frob ticket evidence add` (nextest, pytest, vitest,
   jest, dotnet, unity, and the `command` provider), and the `[[check.tool]]`
   stages of `frob.toml`. Process spawns are limited to the crates listed in
   `[check] process_spawners` (`gob-exec` and `gob-git` here). A report

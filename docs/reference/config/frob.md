@@ -516,18 +516,18 @@ Materialized: no.
 
 ## `[sync]`
 
-Settings of the freshness probe behind `frob refresh` (`distributed-tickets.md` section 5).
+Settings of the freshness probe behind `frob remote refresh` (`distributed-tickets.md` section 5).
 
 Materialized: yes.
 
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `backoff_max_secs` | `u32` | `3600` | no | Ceiling in seconds of the exponential backoff after failed probes. |
-| `fetch_timeout_ms` | `u32` | `10000` | no | Milliseconds a `frob refresh` fetch or push may run before it is killed. |
+| `fetch_timeout_ms` | `u32` | `10000` | no | Milliseconds a `frob remote refresh` fetch or push may run before it is killed. |
 | `foreground_budget_ms` | `u32` | `3000` | no | Milliseconds a mutating verb may spend probing in the foreground before it falls back to the cache. |
 | `probe_timeout_ms` | `u32` | `2500` | no | Milliseconds before a hung `git ls-remote` is killed. |
 | `publish_claims` | `bool` | `true` | no | Whether `frob work` pushes the claim branch; off keeps claims local with no push and no `W-CLAIM-UNPUBLISHED` warning. |
-| `push_wip` | `bool` | `true` | no | Whether `frob refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged). |
+| `push_wip` | `bool` | `true` | no | Whether `frob remote refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged). |
 | `remote` | `String` | `"origin"` | no | The one authoritative remote; other remotes are never probed. |
 | `stale_error_secs` | `u32` | `86400` | no | Seconds of cache age past which mutating verbs refuse (`E-SYNC-STALE`) when the remote cannot be reached. |
 | `ttl_secs` | `u32` | `300` | no | Seconds a successful probe stays fresh before the next one is due. |
@@ -545,7 +545,7 @@ Materialized: no.
 
 ## `[tests]`
 
-How `frob test` and the `pytest` provider find the Python interpreter (`[tests]`).
+How `frob test run` and the `pytest` provider find the Python interpreter (`[tests]`).
 
 Materialized: yes.
 
@@ -553,7 +553,7 @@ Materialized: yes.
 |---|---|---|---|---|
 | `non_passing_counts` | `Vec<String>` | `[]` | no | Non-passing pytest outcomes (`skipped`, `xfailed`, `xpassed`) that count as executed tests and so may satisfy evidence; empty (the default) lets none, and they are counted apart either way. |
 | `python` | `String` | `""` | no | Interpreter that runs `-m pytest` (a name on `PATH` or a path, relative ones from the repository root); empty uses `.venv` in the repository root when it has one, else `pytest` on `PATH`. |
-| `rust_exclude` | `Vec<String>` | `[]` | no | Workspace crates `frob test --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none. |
+| `rust_exclude` | `Vec<String>` | `[]` | no | Workspace crates `frob test run --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none. |
 
 ## `[tickets]`
 

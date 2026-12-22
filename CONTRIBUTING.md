@@ -23,7 +23,7 @@ document is [docs/README.md](docs/README.md).
 - `frob doctor` confirms toolchain, git, cache, config and ledger health.
 - `frob check` is the gate: built-in rules plus the tool stages of
   `frob.toml` (rustfmt, clippy, generated-file freshness).
-- `frob test --base <base>` runs only the tests your diff reaches and
+- `frob test run --base <base>` runs only the tests your diff reaches and
   records the evidence.
 
 ## Ticket workflow
@@ -50,7 +50,7 @@ keeps it on the orphan `frob-tickets` branch
    runs (rustfmt, clippy for the host and `x86_64-pc-windows-gnu`, rustdoc
    with `-D warnings`, nextest `--profile ci`, `cargo dev gen all --check`,
    the pinned zizmor and actionlint, `frob doctor`, `frob check`,
-   `frob test --dry-run`).
+   `frob test run --dry-run`).
    On Windows use `cargo dev-isolated ci` (a running `gob-dev.exe` cannot be rebuilt).
    `--keep-going` runs every step, `--step <name>` one, `--list` names them.
    Before every push, run the pre-push gate `cargo dev ci --fast --since
@@ -73,7 +73,7 @@ keeps it on the orphan `frob-tickets` branch
    requires `ci.yml` to install each one. Run
    `cargo dev gen all` after any change to a rule, knob, directive or
    verb (generated pages under `docs/reference/` and `docs/schemas/`).
-4. Evidence: `frob test --base <base>` runs the tests your diff reaches and
+4. Evidence: `frob test run --base <base>` runs the tests your diff reaches and
    records them as evidence. To bind a criterion yourself, use
    `frob ticket evidence add <handle> --provider nextest --ref <filter>
    --accepts <N>`, where `<N>` is the acceptance criterion number.
@@ -247,7 +247,7 @@ crates/<crate>/
 clippy (`-D warnings`, host and Windows target), rustdoc (`-D warnings`),
 nextest, `cargo dev gen all --check`, and on Linux the self-hosted gates
 `frob doctor`, `frob check` and a dry run of
-`frob test --base origin/experimental`. Each check is `cargo dev ci --step
+`frob test run --base origin/experimental`. Each check is `cargo dev ci --step
 <name>` (`cargo dev-isolated` on Windows); the argv lives in `crates/gob-dev/src/ci.rs` and a parity test
 fails when the workflow and `cargo dev ci` disagree. A change that does not pass
 `frob check` is not merged.
@@ -260,7 +260,7 @@ explain it in review. Unreviewed generated diffs, boilerplate that ignores
 this repository, sweeping changes without a prior ticket, and tests that
 only restate current behavior are not accepted. Agents follow the workflow
 above exactly: `frob ticket doable`, `frob work`, stay in scope, run
-`frob check --ticket` and `frob test --base` before claiming done, keep
+`frob check --ticket` and `frob test run --base` before claiming done, keep
 every directive intact, report gate results honestly, and never merge
 their own work. An agent-authored PR still needs a named human author.
 

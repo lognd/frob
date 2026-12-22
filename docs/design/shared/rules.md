@@ -1641,7 +1641,7 @@ the tests first and then the provider's coverage command, and records the
 per-language summary on the evidence record. A coverage failure never fails the
 capture. The flag belongs to test-runner providers only: `file`, `attestation`
 and `command` are rejected with a usage error. `unity` is accepted but has no
-registered provider, so it records `NotRun`. `frob test` has no `--coverage`
+registered provider, so it records `NotRun`. `frob test run` has no `--coverage`
 flag; coverage is captured only through `ticket evidence add`.
 
 #### 12.9.4 The [coverage] require_reports knob

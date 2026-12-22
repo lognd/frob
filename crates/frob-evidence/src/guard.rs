@@ -131,7 +131,7 @@ fn failed_latest_message(handle: &str, ty: TicketType, failure: &str) -> String 
 }
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
-/// The refusal text when the ticket has no evidence at all: `frob test` first, and the line it prints when it selects nothing.
+/// The refusal text when the ticket has no evidence at all: `frob test run` first, and the line it prints when it selects nothing.
 fn no_record_message(handle: &str, ty: TicketType) -> String {
     format!(
         "run `{}`: closing {handle} ({ty}) needs at least one measured evidence record; when it selects no tests, \
@@ -142,22 +142,22 @@ fn no_record_message(handle: &str, ty: TicketType) -> String {
 }
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
-/// The refusal text for a ticket that was never started: `frob work` first, since `frob test` records against a lease.
+/// The refusal text for a ticket that was never started: `frob work` first, since `frob test run` records against a lease.
 fn never_started_message(handle: &str, ty: TicketType) -> String {
     format!(
-        "run `frob work {handle}` first: closing {handle} ({ty}) needs a measured evidence record, and `frob test` \
+        "run `frob work {handle}` first: closing {handle} ({ty}) needs a measured evidence record, and `frob test run` \
          records it against a lease, but this ticket was never started"
     )
 }
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
-/// `frob test --base <ref>`: measure the change against its base and record the run.
+/// `frob test run --base <ref>`: measure the change against its base and record the run.
 pub fn test_command() -> RemedyCommand {
-    RemedyCommand::new("frob", "test").flag("base", "<ref>")
+    RemedyCommand::new("frob", "test run").flag("base", "<ref>")
 }
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
-/// `frob ticket evidence add <handle> --provider command --ref <test-command>`: the way to record a check `frob test`
+/// `frob ticket evidence add <handle> --provider command --ref <test-command>`: the way to record a check `frob test run`
 /// cannot select, offered for every criterion when `accepts_all` (a ticket without criteria refuses `--accepts-all`).
 pub fn command_evidence(handle: &str, accepts_all: bool) -> RemedyCommand {
     let add = RemedyCommand::new("frob", "ticket evidence add")
@@ -173,7 +173,7 @@ pub fn command_evidence(handle: &str, accepts_all: bool) -> RemedyCommand {
 
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
 /// The command an `E-EVIDENCE-MISSING` refusal leads with for `handle` in `category`: `frob work` for a ticket
-/// never started, else `frob test --base <ref>`.
+/// never started, else `frob test run --base <ref>`.
 pub fn missing_next_command(handle: &str, category: Category) -> RemedyCommand {
     if category == Category::Todo {
         RemedyCommand::new("frob", "work").arg(handle)
@@ -187,8 +187,8 @@ pub fn missing_next_command(handle: &str, category: Category) -> RemedyCommand {
 pub const EVIDENCE_MISSING: gob_cli::ErrorDoc = gob_cli::ErrorDoc {
     code: CODE_MISSING,
     product: Some("frob"),
-    summary: "A code-changing ticket has no measured passing evidence; the refusal leads with `frob work` for a ticket never started, else `frob test`, and when `frob test` selects nothing it prints the `frob ticket evidence add --provider command` line to run.",
-    next: "test --base <ref>",
+    summary: "A code-changing ticket has no measured passing evidence; the refusal leads with `frob work` for a ticket never started, else `frob test run`, and when `frob test run` selects nothing it prints the `frob ticket evidence add --provider command` line to run.",
+    next: "test run --base <ref>",
     topic: "tickets",
 };
 

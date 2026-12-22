@@ -57,7 +57,7 @@ pub const ADMISSION: &[Admission] = &[
         "frob:tests",
         "which test covers which symbol is not computable",
         "binds evidence; silences nothing",
-        "COV rules, frob test, ticket evidence",
+        "COV rules, frob test run, ticket evidence",
     ),
     row(
         "frob:invariant",

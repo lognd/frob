@@ -85,7 +85,7 @@ pub struct UnityTable {
 }
 
 // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
-/// How `frob test` and the `pytest` provider find the Python interpreter (`[tests]`).
+/// How `frob test run` and the `pytest` provider find the Python interpreter (`[tests]`).
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "tests", materialize)]
 pub struct TestsTable {
@@ -97,7 +97,7 @@ pub struct TestsTable {
     #[config(default = Vec::<String>::new())]
     pub non_passing_counts: Vec<String>,
     // frob:ticket 01M4W7KGANMJNZYEBTTNW7Q9WN
-    /// Workspace crates `frob test --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none.
+    /// Workspace crates `frob test run --all` leaves out of the cargo nextest run (one `--exclude` each), for crates that cannot build in this environment; empty excludes none.
     #[config(default = Vec::<String>::new())]
     pub rust_exclude: Vec<String>,
 }

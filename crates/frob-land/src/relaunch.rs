@@ -100,7 +100,7 @@ pub fn relaunch(
         needs_action(
             "E-RELAUNCH-NO-REMOTE",
             format!("no remote-tracking ref {remote}"),
-            "frob refresh",
+            "frob remote refresh",
         )
     })?;
     let commit = repo.rev_parse(&landed.commit)?;

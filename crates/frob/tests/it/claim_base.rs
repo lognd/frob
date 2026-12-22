@@ -45,7 +45,7 @@ fn work_here_base_keeps_a_committed_change_in_the_test_diff() {
     std::fs::write(p.join("a/x.txt"), "hi\n").expect("write");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "change on main"]);
-    let planned = frob(p, &["test", "--base", "main", "--dry-run"]);
+    let planned = frob(p, &["test", "run", "--base", "main", "--dry-run"]);
     let files = planned["data"]["touched"]["files"].to_string();
     assert!(files.contains("a/x.txt"), "{planned}");
 }
@@ -67,7 +67,7 @@ fn test_without_base_uses_the_base_the_lease_pinned_and_says_so() {
     std::fs::write(p.join("a/x.txt"), "hi\n").expect("write");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "change"]);
-    let planned = frob(p, &["test", "--dry-run"]);
+    let planned = frob(p, &["test", "run", "--dry-run"]);
     assert_eq!(planned["ok"], true, "{planned}");
     let files = planned["data"]["touched"]["files"].to_string();
     assert!(files.contains("a/x.txt"), "{planned}");
@@ -85,7 +85,7 @@ fn test_without_base_and_without_a_lease_is_still_a_usage_error() {
     assert!(frob(p, &["init"])["ok"].as_bool().unwrap_or(false));
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);
-    let out = frob(p, &["test", "--dry-run"]);
+    let out = frob(p, &["test", "run", "--dry-run"]);
     assert_eq!(out["ok"], false, "{out}");
     assert!(
         out["error"]["message"].to_string().contains("--base"),

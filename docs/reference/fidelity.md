@@ -149,7 +149,7 @@ the doc facet and calls with qualifiers. Binders follow Python scoping
 
 A test is a module-level `test*` function or a `test*` method of a class in a
 `test*.py`, `*_test.py` or `*_tests.py` module (pytest and unittest naming).
-`frob test` still lists changed Python files as unresolved until pytest selection lands.
+`frob test run` still lists changed Python files as unresolved until pytest selection lands.
 
 ## TypeScript and JavaScript
 
@@ -202,7 +202,7 @@ A test item is a `describe`, `suite`, `it`, `test` or `test.describe` call (modi
 `*.spec.*`, under `__tests__`, `tests`, `e2e`); `gob_symbols::test_items` lists them (framework `globals` when
 not imported).
 
-`frob test` runs TypeScript tests (~RNQ92ZK). A runner call is a unit (`test$<title>`, `suite$<title>`), and a
+`frob test run` runs TypeScript tests (~RNQ92ZK). A runner call is a unit (`test$<title>`, `suite$<title>`), and a
 selected one maps to the test file's member (the nearest `package.json`) and runner: vitest when the package lists
 `vitest`, has a `vitest.config.*` or the file imports `vitest`; jest likewise (`jest`, `@jest/globals`, `ts-jest`,
 `jest.config.*`). It runs `vitest run` or `jest --ci` in the member directory on the files of the selected tests
@@ -262,7 +262,7 @@ the `[dupN]` mark and the `implements` text, as in Rust. Accessibility follows t
 
 ## Test selection
 
-`frob test` reports changed files without an adapter in
+`frob test run` reports changed files without an adapter in
 `touched.unresolved_files` and as a warning (an Unresolved `TEST001`
 finding): selection is undecided for them instead of ignoring them.
 

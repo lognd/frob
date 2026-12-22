@@ -139,7 +139,7 @@ claim that these tools would have prevented the incident.
 
 - **"CI is green" is not "the change is safe".** Cloudflare, 2 July 2019: its
   post-mortem says the test suite passed but that what it "didn't do was test for
-  runaway CPU utilization by the WAF". `frob test` runs the tests that reach the
+  runaway CPU utilization by the WAF". `frob test run` runs the tests that reach the
   change and binds the result to an acceptance criterion; a ticket cannot close
   without it.
   [Full card: evidence and tests](docs/why/frob.md#evidence-and-tests).

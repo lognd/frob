@@ -755,7 +755,7 @@ listed. The transcript (stdout then stderr) goes through the same redaction,
 path scrub and non-ASCII escape as every provider, so the stored text is
 ASCII. A ref matching more than 50 tests draws a warning from `evidence add`
 that suggests exact-name refs. Exit code 5 (nothing collected) is `E-EVIDENCE-NO-TESTS`, not a failed
-measurement. `frob test` selects Python tests the same way as Rust ones (the
+measurement. `frob test run` selects Python tests the same way as Rust ones (the
 Python adapter puts their symbols and calls in the graph; a changed `.py`
 file is no longer an `unresolved_files` entry), runs
 `pytest <node id>...` for them after the nextest run, and appends one
@@ -1172,7 +1172,7 @@ broken links to old paths, is removed by never linking paths (section 2.3).
 | `E-TICKET-PATH` | CLI error | a file path was given where a ticket id is expected |
 | `frob ticket reindex [--check] [--code-readme]` | verb | regenerate the ticket branch (and the README region) |
 | `frob ticket url <id>` | verb | current web URLs for a ticket |
-| `frob profile newcomer\|experienced` | verb | local presentation profile |
+| `frob profile set newcomer\|experienced` | verb | local presentation profile |
 | `frob tour` | verb | the repository tour in the terminal |
 
 ### 11.6 Owner decisions (2026-10-04)

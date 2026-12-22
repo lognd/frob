@@ -92,7 +92,7 @@ pub struct Toolchain {
     pub cargo: Option<String>,
     /// First line of `python3 --version` (else `python --version`), when found; the Python adapters and tool stages need it.
     pub python: Option<String>,
-    /// First line of `pytest --version` as `frob test` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.
+    /// First line of `pytest --version` as `frob test run` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.
     pub pytest: Option<String>,
     /// How to install pytest, when it did not run.
     pub pytest_remedy: Option<String>,
@@ -258,7 +258,7 @@ pub struct LeaseInfo {
     pub quarantined: Option<Vec<String>>,
 }
 
-/// Local lands not on origin: the row 52 count `frob refresh` prints, as a doctor section.
+/// Local lands not on origin: the row 52 count `frob remote refresh` prints, as a doctor section.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct LandsInfo {
     /// `ok`, or `skipped: <why>` when there is no work tree, remote base ref or readable ledger.
@@ -342,8 +342,8 @@ pub(crate) fn probe_with(
     }
 }
 
-/// How to get a pytest that `frob test` can run, shown when the probe finds none.
-const PYTEST_REMEDY: &str = "install it into the interpreter frob test uses (`python -m pip install pytest`, in the repository `.venv` or the interpreter `[tests] python` names)";
+/// How to get a pytest that `frob test run` can run, shown when the probe finds none.
+const PYTEST_REMEDY: &str = "install it into the interpreter frob test run uses (`python -m pip install pytest`, in the repository `.venv` or the interpreter `[tests] python` names)";
 
 /// The `[tests] python` interpreter name of the repository at `root`; empty when unset or unreadable.
 // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
@@ -357,7 +357,7 @@ fn tests_python_knob(root: &std::path::Path) -> String {
     )
 }
 
-/// The version line of the pytest `frob test` would run (`[tests] python`, else the repository `.venv`, else `pytest` on `PATH`), probed the way it is launched.
+/// The version line of the pytest `frob test run` would run (`[tests] python`, else the repository `.venv`, else `pytest` on `PATH`), probed the way it is launched.
 // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
 fn probe_pytest(
     runner: &Runner,

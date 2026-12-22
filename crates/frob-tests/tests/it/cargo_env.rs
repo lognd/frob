@@ -1,4 +1,4 @@
-//! `frob test` hands the caller's cargo build-profile environment to the cargo it spawns (~P8YV3RW).
+//! `frob test run` hands the caller's cargo build-profile environment to the cargo it spawns (~P8YV3RW).
 
 // frob:ticket 01M4K8HPJ38DWG338WBP8YV3RW
 

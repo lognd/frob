@@ -13,7 +13,7 @@ log and dispatch tables of the milestone-1 build are gone; the history is in the
 - One worktree per ticket: `frob work <handle>` takes the lease and creates `../frob-wt/<id>` on
   branch `ticket/<id>`. Work only inside it and only inside the lease scope; widen with
   `frob lease widen <handle> --glob <path>` when SCOPE001 fires.
-- Verify with `frob test --base experimental` and `frob check --ticket <handle>`, bind evidence
+- Verify with `frob test run --base experimental` and `frob check --ticket <handle>`, bind evidence
   with `frob ticket evidence add`, and let the coordinator run `frob land`. Do not pre-merge
   experimental by hand except as the ticket asks.
 - A done-report cites the design section it implements and records any deviation as a

@@ -99,7 +99,7 @@ fn sibling_verbs_print_schemas() {
     // --schema waives every verb's required positionals.
     let cases: [&[&str]; 7] = [
         &["work", "--schema"],
-        &["test", "--schema"],
+        &["test", "run", "--schema"],
         &["ack", "--schema"],
         &["ticket", "evidence", "add", "--schema"],
         &["ticket", "evidence", "list", "--schema"],
@@ -123,7 +123,7 @@ fn close_of_a_task_without_evidence_is_refused_with_the_test_remedy() {
     let dir = repo();
     let id = new_ticket(dir.path(), "needs evidence", "task", "src/**");
     // A never-started ticket is told to start first; once leased, the remedy
-    // is the `frob test` command that records the evidence.
+    // is the `frob test run` command that records the evidence.
     let never = frob(dir.path(), &["ticket", "close", &id, "--outcome", "done"]);
     assert_eq!(code(&never), 3);
     let nv = json(&never);
@@ -144,7 +144,7 @@ fn close_of_a_task_without_evidence_is_refused_with_the_test_remedy() {
         v["error"]["remedy"]
             .as_str()
             .expect("remedy")
-            .starts_with("frob test"),
+            .starts_with("frob test run"),
         "{v}"
     );
 }

@@ -1,4 +1,4 @@
-//! Push this clone's claimed `ticket/<handle>` branches as WIP during `frob refresh` (`distributed-tickets.md` section 5.2 step 4).
+//! Push this clone's claimed `ticket/<handle>` branches as WIP during `frob remote refresh` (`distributed-tickets.md` section 5.2 step 4).
 //!
 //! Pushing is what keeps a working holder visibly alive to other clones. It is a plain
 //! compare-and-swap against the cached remote tip, so it can only fast-forward the remote

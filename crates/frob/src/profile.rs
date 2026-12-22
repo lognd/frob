@@ -353,8 +353,11 @@ mod tests {
         assert_ne!(code, 0);
         assert!(!err.contains(GUIDE_PAGE), "{err}");
 
-        let (code, _, _) =
-            gob_cli::run_for_test(&cli, &["profile", "experienced", "--json"], dir.path());
+        let (code, _, _) = gob_cli::run_for_test(
+            &cli,
+            &["profile", "set", "experienced", "--json"],
+            dir.path(),
+        );
         assert_eq!(code, 0);
         let second = new_chore(dir.path(), "Three");
         let out = close_text(dir.path(), &second);
@@ -370,7 +373,7 @@ mod tests {
         let cli = crate::cli();
         let run = |args: &[&str]| gob_cli::run_for_test(&cli, args, dir.path());
         let (c1, out1, _) = run(&["check", "--json"]);
-        let (code, _, _) = run(&["profile", "experienced", "--json"]);
+        let (code, _, _) = run(&["profile", "set", "experienced", "--json"]);
         assert_eq!(code, 0);
         let (c2, out2, _) = run(&["check", "--json"]);
         assert_eq!(c1, c2);

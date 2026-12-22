@@ -750,7 +750,7 @@ fn missing_evidence_on_a_leased_ticket_leads_with_frob_test() {
     let r = refusal(&err);
     assert_eq!(r.code, "E-EVIDENCE-MISSING", "{r:?}");
     assert!(
-        r.message.starts_with("run `frob test --base <ref>`:"),
+        r.message.starts_with("run `frob test run --base <ref>`:"),
         "{}",
         r.message
     );
@@ -763,7 +763,7 @@ fn missing_evidence_on_a_leased_ticket_leads_with_frob_test() {
         r.message
     );
     let next = r.next_command.as_deref().expect("next command");
-    assert_eq!(next.render(), "frob test --base <ref>");
+    assert_eq!(next.render(), "frob test run --base <ref>");
 }
 
 #[test]

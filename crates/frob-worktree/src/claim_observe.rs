@@ -1,4 +1,4 @@
-//! Feed claim activity observation from `frob refresh` (`distributed-tickets.md` section 4.2).
+//! Feed claim activity observation from `frob remote refresh` (`distributed-tickets.md` section 4.2).
 //!
 //! Every sync fetches the claim branch of each live lease and folds its new
 //! commits and the holder's ledger events into `claims-observed.toml`, so

@@ -155,7 +155,7 @@ against force pushes. Code branches never carry ledger commits.
 
 | Ref | Holds | Writer | Conflict rule |
 |---|---|---|---|
-| `refs/heads/frob-tickets` | events, folded ticket files, generated pages | frob only (CAS), pushed by `frob refresh` | union of event files, refold, regenerate derived files; never last-writer |
+| `refs/heads/frob-tickets` | events, folded ticket files, generated pages | frob only (CAS), pushed by `frob remote refresh` | union of event files, refold, regenerate derived files; never last-writer |
 | `refs/heads/ticket/<handle>` on origin | the code of one ticket; its existence IS the claim | the claimant | create-only push; never force-pushed by anyone else |
 | `refs/heads/<base>` | landed code | `land` | ff or CAS push; on non-ff fetch, merge base into the ticket branch, recheck, retry |
 
@@ -237,7 +237,7 @@ readable remote tip). Recovery: restore connectivity and run a sync
 (section 5), which publishes the branch; if another clone published first
 in the meantime, the sync reports the lost claim as described above.
 
-The sync half is `claim::republish_unpublished`, called from `frob refresh`
+The sync half is `claim::republish_unpublished`, called from `frob remote refresh`
 after the ledger sync: for each live lease whose `ticket/<handle>` branch
 exists locally but has no remote-tracking ref, it repeats the create-only
 push from the local branch tip. A rejected push is classified as in `publish`
@@ -459,7 +459,7 @@ parked/<handle>-<n>` starts from the parked work.
 
 ### 4.6 The holder comes back
 
-- frob refresh on the holder's clone fetches before it pushes, sees the
+- frob remote refresh on the holder's clone fetches before it pushes, sees the
   `evict` event naming them, and does NOT push to `ticket/<handle>`;
   it pushes their new local commits to `parked/<handle>-<n+1>` and
   shows `W-CLAIM-EVICTED: ~X evicted by B on <local date> after 3.2
@@ -550,7 +550,7 @@ returns "sync running" and uses the cache. Sync takes the land lock
 non-blocking for base work and skips the base if a land holds it.
 
 Budget: read verbs never touch the network; they stat `sync.toml` and,
-when it is older than ttl, start a detached `frob refresh --background
+when it is older than ttl, start a detached `frob remote refresh --background
 --quiet` (one spawn per ttl per clone; this adds a line to shared/architecture.md
 section 3). Mutating verbs run the probe in the foreground within
 `foreground_budget` (3 s), then fall back to the cache. Failures back
@@ -565,34 +565,34 @@ off exponentially (ttl doubling to 1 h) and reset on success.
 | ticket show, list, board, stats | background kick | footer `tickets as of 2h ago (offline)` only when older than `warn_after` (1 h) |
 | ticket new, update, comment, evidence | background kick | events queue; pushed by the next sync |
 | doable | foreground probe | cache plus `W-SYNC-*`; past `stale_error` (24 h) each row is marked `may be taken` |
-| work ~X | foreground sync, then create-only push | offline and cache younger than `stale_error` and not claimed in cache: proceed with an unpublished claim and `W-SYNC-OFFLINE`; older: refuse `E-SYNC-STALE` (remedy `frob refresh`, or `--offline --reason`); steal, evict, take-a-leaf: refuse |
+| work ~X | foreground sync, then create-only push | offline and cache younger than `stale_error` and not claimed in cache: proceed with an unpublished claim and `W-SYNC-OFFLINE`; older: refuse `E-SYNC-STALE` (remedy `frob remote refresh`, or `--offline --reason`); steal, evict, take-a-leaf: refuse |
 | work --next | foreground sync | as work; never evicts offline |
 | land | foreground sync | offline: land locally, `W-LAND-LOCAL` (pushed later, base first); ticket branch diverged from its remote, or base diverged: refuse `E-SYNC-DIVERGED` |
 | doctor | foreground probe | full freshness table; never fails |
-| frob refresh --status | never | one line from the cache for shell prompts (`frob:2h-stale 1-conflict`), under 10 ms |
-| frob refresh [--quiet] | always | exit 0 ok, 3 retryable (offline, auth, rate limit), 1 needs action (diverged, ledger conflict) |
+| frob remote status | never | one line from the cache for shell prompts (`frob:2h-stale 1-conflict`), under 10 ms |
+| frob remote refresh [--quiet] | always | exit 0 ok, 3 retryable (offline, auth, rate limit), 1 needs action (diverged, ledger conflict) |
 
 Refresh base policy (shipped): a base with a merge base that is neither
-tip is `diverged`; `frob refresh` still fills the report, then refuses
+tip is `diverged`; `frob remote refresh` still fills the report, then refuses
 `E-SYNC-DIVERGED` (exit 1). A local and remote base with no shared
 history are `unrelated` (independent-root clones): report only, exit 0.
 
 Message class: `<CODE>: <what> as of <age> (<cause>). <command to
 fix>. <how to silence>`, for example `W-SYNC-OFFLINE: ticket view is
-3h12m old (probe timed out after 2.5s). Run frob refresh when online.
+3h12m old (probe timed out after 2.5s). Run frob remote refresh when online.
 Silence with [sync] warn_after.` Silencing is config, never an
 environment variable a session inherits. Ranked, highest first:
 diverged branch, ledger field conflict, auth failure, rate limited,
 offline, base not fast-forwardable (dirty checkout), stale.
 
 Implementation status (DT08, partial): every `frob ticket` verb kicks
-a detached `frob refresh` when the cache is older than `[sync] ttl`
+a detached `frob remote refresh` when the cache is older than `[sync] ttl`
 (one spawn per ttl, marked by `<common>/frob/kick`); `doable` probes
 in the foreground within `[sync] foreground_budget_ms` and appends the
 `W-SYNC-*` notice; `CI` disables both. `[sync]` gained `warn_after_secs`,
 `stale_error_secs` and `foreground_budget_ms`, and the refresh state
 records `last_ok_at`. Still open: `land` foreground sync and
-`--background`/`--quiet` on `frob refresh`. Landed: `work` (and
+`--background`/`--quiet` on `frob remote refresh`. Landed: `work` (and
 `start`) probe in the foreground (`freshness::sync_then_gate`), then
 refuse `E-SYNC-STALE`; `--offline --reason TEXT` skips both, logs the
 reason and answers with a `W-SYNC-OFFLINE` warning carrying it; `doable` refuses
@@ -607,12 +607,12 @@ holds the classifier (hard: non-empty human commit, holder `evidence`
 event; soft: empty commit, holder comment/field/link/transition;
 none: bot, `Frob-Sync` and others' events), the
 `<common>/frob/claims-observed.toml` state with local first-seen times,
-and zero-clamped idle. `frob refresh` sync now feeds it
+and zero-clamped idle. `frob remote refresh` sync now feeds it
 (`frob_worktree::claim_observe`): each live lease's claim branch is
 fetched and its new commits and holder events recorded. Still open:
 `claim touch` (DT12 consumes `idle_secs`).
 
-Implementation status (push_wip): `frob refresh` sync pushes each live
+Implementation status (push_wip): `frob remote refresh` sync pushes each live
 lease's `ticket/<handle>` branch as WIP when `[sync] push_wip` is true
 (default; `frob_worktree::claim_wip`). It is a CAS push against the cached
 remote tip, so only a strictly-ahead branch moves; behind, diverged and
@@ -635,13 +635,13 @@ Still open: review and CI pauses, which have no ledger signal yet.
 ### 5.4 Hooks, so nobody has to remember
 
 - `frob init` installs git `post-checkout` and `post-merge` hooks that
-  run `frob refresh --background --quiet` (returns at once; no-op inside
+  run `frob remote refresh --background --quiet` (returns at once; no-op inside
   ttl). No `pre-push` hook: frob's own pushes set `FROB_SYNC_INNER` and
   would recurse.
 - `frob agent sync` registers a session-start hook in each agent home
-  running `frob refresh --quiet` in the foreground (3 s budget) and
+  running `frob remote refresh --quiet` in the foreground (3 s budget) and
   printing claim notices, evictions and conflicts to the agent.
-- Loops and cron: `frob refresh --quiet`, using its exit codes.
+- Loops and cron: `frob remote refresh --quiet`, using its exit codes.
 - CI sets nothing: `CI` disables background sync and every claim verb;
   the workflow fetches the ledger ref as today.
 
@@ -810,9 +810,9 @@ Phase 0: correctness and the flip (8 pts)
 Phase 1: automatic freshness (15 pts)
 
 - DT05 sync state and probe (3): `sync.toml`, bounded non-prompting
-  `ls-remote`, backoff, lock, `frob refresh --status`, remote and base
+  `ls-remote`, backoff, lock, `frob remote status`, remote and base
   validation.
-- DT06 `frob refresh` integrate and publish (5): fetch changed refs,
+- DT06 `frob remote refresh` integrate and publish (5): fetch changed refs,
   plumbing union merge with conflict report and integrity gate, CAS
   push, safe base fast-forward. Depends DT05, DT02.
 - DT07 freshness in envelopes and the `W-SYNC`/`E-SYNC` classes (2).
@@ -872,9 +872,9 @@ Decisions made by the owner (2026-10-20):
   though the milestone is overcommitted. DT15 to DT23 are the first to
   slip if it must.
 - D-2 verb names must not share vocabulary: `frob claim ...` for the
-  claim family (claims are not leases) and `frob refresh` for the
+  claim family (claims are not leases) and `frob remote refresh` for the
   ledger freshness verb, because `frob sync` collides with
-  `frob agent sync`. Earlier sections say `frob refresh` after this edit.
+  `frob agent sync`. Earlier sections say `frob remote refresh` after this edit.
 - D-3 the idle window counts calendar days (`count = "all"`).
 - D-4 human-held claims evict automatically (`evict_human = "auto"`).
   The park branch and `claim restore` are the safety net. Scenario

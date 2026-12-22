@@ -1,4 +1,4 @@
-//! `frob test --base` bumps changed files' mtimes so later cargo builds recompile them (~PSDN1CC).
+//! `frob test run --base` bumps changed files' mtimes so later cargo builds recompile them (~PSDN1CC).
 
 use frob_tests::bump_mtimes;
 

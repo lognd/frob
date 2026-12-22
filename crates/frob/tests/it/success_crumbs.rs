@@ -120,7 +120,10 @@ fn stats_without_a_cycle_names_cycle_new() {
 #[test]
 fn refresh_names_status() {
     let dir = initialised();
-    assert_eq!(next_of(dir.path(), &["refresh"]).render(), "frob status");
+    assert_eq!(
+        next_of(dir.path(), &["remote", "refresh"]).render(),
+        "frob status"
+    );
 }
 
 // frob:tests crates/frob/src/ticket/read.rs::List

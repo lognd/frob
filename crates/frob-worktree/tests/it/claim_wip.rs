@@ -1,4 +1,4 @@
-//! `frob refresh` pushes claimed ticket branches as WIP, fast-forward only (system git required).
+//! `frob remote refresh` pushes claimed ticket branches as WIP, fast-forward only (system git required).
 // frob:ticket 01M7179W20SP4SF3GP0G32HAM7
 
 use std::path::{Path, PathBuf};

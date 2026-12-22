@@ -999,7 +999,7 @@ home = "design/grimble/grmb-spec.md#d131"
 [[decision]]
 id = "D132"
 date = "2026-10-09"
-decision = "`frob plan --from-design` is a planner verb that never edits the model: goal to epic, scenario to story, impl to task, idempotency key = anchor, scope and per-arm acceptance seeded, `requires` to blocked-by, tickets unsized until the scrum gates size them; `--findings` turns MDL022, MDL023 and SYS015 into tasks"
+decision = "`frob ticket plan --from-design` is a planner verb that never edits the model: goal to epic, scenario to story, impl to task, idempotency key = anchor, scope and per-arm acceptance seeded, `requires` to blocked-by, tickets unsized until the scrum gates size them; `--findings` turns MDL022, MDL023 and SYS015 into tasks"
 status = "accepted"
 home = "design/grimble/grmb-spec.md#d132"
 

@@ -194,6 +194,38 @@ pub const GROUPS: &[GroupDoc] = &[
         "menu",
         "self update --check",
     ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "remote",
+        "Use when the ledger and base need to agree with the remote: `remote refresh` probes it, syncs the ledger and fast-forwards the base, `remote status` prints the cached freshness line.",
+        "remote status",
+        "menu",
+        "remote refresh",
+    ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "profile",
+        "Use when the hints are too many or too few: `profile show` prints the reader profile, `profile set experienced` drops the newcomer hints.",
+        "next",
+        "first",
+        "profile show",
+    ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "teach",
+        "Use when a rule's full explanation should appear again: `teach reset` forgets what this repository was taught, one rule or all.",
+        "check",
+        "first",
+        "teach reset",
+    ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "test",
+        "Use when you need evidence for a ticket: `test run --base BASE` runs only the tests the diff reaches and records the result on the ticket.",
+        "land <ticket>",
+        "tickets",
+        "test run --base main",
+    ),
     GroupDoc::new(
         "train",
         "Use when lands are queued with `land --train`: show, run, drain or drop the merge train.",

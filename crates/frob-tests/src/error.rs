@@ -39,7 +39,7 @@ impl TestsError {
                 format!("cannot resolve --base `{spec}`: {detail}"),
             )
             .with_command(
-                gob_diagnostics::RemedyCommand::new("frob", "test")
+                gob_diagnostics::RemedyCommand::new("frob", "test run")
                     .flag("base", "<an existing ref>"),
             )
             .into(),

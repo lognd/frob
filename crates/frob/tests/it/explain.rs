@@ -105,7 +105,7 @@ fn explain_of_a_mistyped_verb_offers_it_as_the_next_command() {
 fn explain_of_the_land_loop_codes_names_test_and_work() {
     let cwd = std::env::temp_dir();
     for (code_id, next) in [
-        ("E-EVIDENCE-MISSING", "Next: frob test --base <ref>"),
+        ("E-EVIDENCE-MISSING", "Next: frob test run --base <ref>"),
         ("E-LAND-NOT-LEASED", "Next: frob work <ticket>"),
     ] {
         let (code, json, _) = run_for_test(&frob_cli::cli(), &["explain", code_id, "--json"], &cwd);

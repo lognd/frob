@@ -511,7 +511,7 @@ fn msrv_step(rv: &str) -> Step {
     }
 }
 
-/// The `test-dry-run` step: `frob test` against the experimental base without running anything.
+/// The `test-dry-run` step: `frob test run` against the experimental base without running anything.
 fn test_dry_run() -> Step {
     Step {
         linux_only: true,
@@ -523,6 +523,7 @@ fn test_dry_run() -> Step {
                 "frob-cli",
                 "--",
                 "test",
+                "run",
                 "--base",
                 "origin/experimental",
                 "--dry-run",

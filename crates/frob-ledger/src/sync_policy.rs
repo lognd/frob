@@ -87,11 +87,11 @@ pub fn notice(state: &RefreshState, now: i64, cfg: &SyncTable) -> Option<String>
     };
     let text = match view_age(state, now) {
         Some(age) => format!(
-            "{code}: ticket view is {} old ({cause}). Run frob refresh when online. Silence with [sync] warn_after_secs.",
+            "{code}: ticket view is {} old ({cause}). Run frob remote refresh when online. Silence with [sync] warn_after_secs.",
             human_age(age)
         ),
         None => format!(
-            "{code}: ticket view was never refreshed from {} ({cause}). Run frob refresh when online.",
+            "{code}: ticket view was never refreshed from {} ({cause}). Run frob remote refresh when online.",
             state.remote
         ),
     };
@@ -120,7 +120,7 @@ pub fn stale_gate(
             warn!(?level, %age, "refusing: ticket view too old");
             Err(StaleRefusal {
                 message: format!(
-                    "E-SYNC-STALE: ticket view last refreshed {age} ago (limit {}). Run frob refresh, or pass --offline --reason.",
+                    "E-SYNC-STALE: ticket view last refreshed {age} ago (limit {}). Run frob remote refresh, or pass --offline --reason.",
                     human_age(i64::from(cfg.stale_error_secs))
                 ),
             })
@@ -187,7 +187,7 @@ pub fn spawn_refresh(exe: &Path, cwd: &Path) -> Result<u32, ExecError> {
         program: Program::Hook {
             path: exe.to_path_buf(),
         },
-        args: vec!["refresh".to_owned()],
+        args: vec!["remote".to_owned(), "refresh".to_owned()],
         cwd: Some(cwd.to_path_buf()),
         env: vec![(INNER_VAR.to_owned(), "1".to_owned())],
         timeout: Duration::ZERO,

@@ -22,7 +22,7 @@ frob ticket evidence add '~ABC1234' --provider dotnet  --ref "cs/Calc.Tests" --c
 
 Go, Java, C and C++ have no test selection or coverage provider; see the
 support matrix in [languages](../reference/languages.md#support-matrix).
-There is no `--coverage` flag on `frob test`; the flag lives on
+There is no `--coverage` flag on `frob test run`; the flag lives on
 `ticket evidence add`, which runs the tests and then the coverage tool.
 
 | Language | Provider | Tool it needs | Also needs |
@@ -99,7 +99,7 @@ Why this exists: see the evidence card in [why/frob.md](../why/frob.md#evidence-
 
 ## 6. Languages without a provider
 
-`frob test` cannot select tests for Go, Java, C or C++, so it reports that no
+`frob test run` cannot select tests for Go, Java, C or C++, so it reports that no
 tests reach the touched set. Record the language's own test command through the
 `command` evidence provider instead. The program must be in `[evidence]
 allowed_tools` in `frob.toml`, or the run is refused with `E-EVIDENCE-TOOL`.

@@ -199,7 +199,7 @@ n_trust_gate                  3          3         3      2      2         0
 
 ### 5.2 Impact
 
-`grimble vmodel impact NODE`, and `--diff BASE..HEAD` which takes the changed anchors, tests, cases and units, then their ancestors, then a runnable test selection (usable as `frob test --select`) and the tickets that previously touched them. A changed requirement body marks downstream evidence `stale` until re-run or acked.
+`grimble vmodel impact NODE`, and `--diff BASE..HEAD` which takes the changed anchors, tests, cases and units, then their ancestors, then a runnable test selection (usable as `frob test run --select`) and the tickets that previously touched them. A changed requirement body marks downstream evidence `stale` until re-run or acked.
 
 ### 5.3 Next actions
 

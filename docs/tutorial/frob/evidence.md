@@ -5,7 +5,7 @@ status: built
 next: gates | Hold the line on findings
 ---
 
-Evidence is a measured record on the ticket, and `frob land` refuses a ticket without it (E-EVIDENCE-MISSING). The quickest source is `frob test --base BASE`: it runs only the tests your change reaches and records the passing run on the leased ticket. `--all` runs every test, `--dry-run` reports what would run, and `--record-failures` also records failing runs.
+Evidence is a measured record on the ticket, and `frob land` refuses a ticket without it (E-EVIDENCE-MISSING). The quickest source is `frob test run --base BASE`: it runs only the tests your change reaches and records the passing run on the leased ticket. `--all` runs every test, `--dry-run` reports what would run, and `--record-failures` also records failing runs.
 
 When a test run is not the right proof, `frob ticket evidence add TICKET --provider NAME` captures it with a provider: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation. `--ref` names what to run or read, and `--accepts N` offers it for one numbered acceptance criterion of the ticket:
 

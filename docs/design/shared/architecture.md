@@ -527,7 +527,7 @@ through the same runner.
 | three-way merge of a worktree branch into the land staging tree when gix's merge reports conflicts needing rename detection or a custom driver | git's merge-ort is the reference; reimplementing conflict resolution is out of scope | at most 1 spawn per land |
 | `git worktree add` if the gix worktree write path is not yet complete at the pinned version | verified at build time by a feature test; removed when gix covers it | at most 1 per `work` |
 | repo-configured hooks (`pre-commit`, `pre-push`) | they are user programs by definition | 1 per commit or push when enabled |
-| `git ls-remote` freshness probe (`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`, killed at `[sync] probe_timeout_ms`) | gix has no cheap bounded remote ref listing; a spawn can be killed, an in-process transport cannot | at most 1 per ttl per clone, from `frob refresh` |
+| `git ls-remote` freshness probe (`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`, killed at `[sync] probe_timeout_ms`) | gix has no cheap bounded remote ref listing; a spawn can be killed, an in-process transport cannot | at most 1 per ttl per clone, from `frob remote refresh` |
 | `git push` over SSH | gix supports fetch; push transport is newer; use git until gix push is stable | 1 per `--push` |
 | user-invoked escape hatch `frob git -- ...` | debugging | explicit |
 
@@ -636,7 +636,7 @@ back to index-vs-worktree status plus a tree-to-index diff over the
 subtrees that are present, and reports every file under an absent
 subtree as modified (conservative: it may over-select tests, never
 under-select). If the base tree itself is absent the result is
-`E-GIT-SHALLOW-BASE`, surfaced by `frob test` as `E-TESTS-SHALLOW-BASE`
+`E-GIT-SHALLOW-BASE`, surfaced by `frob test run` as `E-TESTS-SHALLOW-BASE`
 with the remedy to fetch the base history or pass a base that is present.
 
 ## 3. Disciplines: paths and time
