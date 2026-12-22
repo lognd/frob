@@ -15,6 +15,7 @@ pub mod rules;
 pub mod rules_index;
 pub mod schemas;
 pub mod std_rules;
+pub mod vocab;
 
 /// The generator version stamped into every marker.
 pub const GENERATOR_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -31,6 +32,7 @@ pub fn source_of(kind: &str) -> &'static str {
         "decisions" => "docs/decisions/decisions.toml",
         "docs-index" => "status headers of the documents under docs",
         "keywords" => "KEYWORDS in grimble-model",
+        "vocab" => "keyword tables in grimble-model, the GRL catalog in gob-plan and the language reference",
         "crate-map" => "crate manifests under crates",
         "std-rules" => "std GRL sources (packs/std/rules)",
         "embedded" => "docs/tutorial topic files and the files the crates embed",

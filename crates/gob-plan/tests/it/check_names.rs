@@ -360,3 +360,11 @@ fn code_page_answers_a_grl_id_in_any_case_and_none_for_a_rule_id() {
     assert!(page.contains("## Remedy"), "{page}");
     assert!(Code::page("DEAD001").is_none());
 }
+
+// frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
+#[test]
+fn the_instantiates_verb_checks_clean() {
+    let h = "lang rust";
+    let body = "  find f: function\n  where some t: type where f instantiates t\n  report f \"m\"";
+    assert!(codes(h, body).is_empty());
+}

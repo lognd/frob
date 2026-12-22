@@ -332,6 +332,7 @@ followed). A grant with no argument allows any.
 ## Where next
 
 - `grimble --help` and `grimble check --help`: every verb and flag.
+- [../reference/vocabulary.md](../reference/vocabulary.md): the cheat sheet of every grimble and GRL word, grouped by concept, with its status.
 - [../reference/config/frob.md](../reference/config/frob.md): every `grimble.toml` key.
 - [grmb-spec](../design/grimble/grmb-spec.md): the full `.grmb` language.
 - [packs/](../packs/grimble-websec.md): the shipped rule packs ([sysdesign](../packs/grimble-sysdesign.md), [websec](../packs/grimble-websec.md)).

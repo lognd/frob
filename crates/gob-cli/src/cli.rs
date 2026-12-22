@@ -674,9 +674,14 @@ impl Cli {
 }
 
 // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
-/// The two lines that point a newcomer at the entry verb and the tutorial menu.
+// frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
+/// The lines that point a newcomer at the entry verb and the tutorial menu; grimble adds the word cheat sheet.
 pub(crate) fn front_door_lines(product: &str) -> String {
-    format!("start here: {product} next\nlearn: {product} tutorial")
+    let mut lines = format!("start here: {product} next\nlearn: {product} tutorial");
+    if product == "grimble" {
+        lines.push_str("\nwords: docs/reference/vocabulary.md lists every grimble and GRL word");
+    }
+    lines
 }
 
 // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV

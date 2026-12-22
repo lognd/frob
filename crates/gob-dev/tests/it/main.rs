@@ -14,3 +14,4 @@ mod owners;
 mod readme_status;
 mod rule_pages;
 mod small_api;
+mod vocab_drift;

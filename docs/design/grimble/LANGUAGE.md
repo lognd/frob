@@ -111,13 +111,16 @@ Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `offers` | names the sanctioned wrapper for an effect (and, in a distributed stack, a dimension value) | adopted; was `provides` | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
 | `policy`, `use` | a named bundle of grants; include it (also the file include) | adopted | B pass | [grmb-lexical 3.2](grmb-lexical.md) |
 | `surface` | intended public API; the allowed surface of every inbound flow that writes no `only` | adopted; read by SYS014 `sys-outside-surface` and FLOW009 | B pass; R `api` | [LA 5.1](language-audit.md) |
-| `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
+| `flow` | a data path between nodes; the data it carries is named by `sends`/`returns` | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
+| `label` | the old flow confidentiality word | not a keyword: removed pre-v1; refused with MDL000 naming `sends`/`returns` (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
 | `transport` | flow annotation no rule reads yet | adopted (`transport` kept only if LK reads it; `growth`, `fanout`, `condition`, `utilization` deleted, reserved-words.md RW1 and RW2) | B unverifiable | [LA 5.1](language-audit.md) |
-| `producer`, `consumer` | code ends of a flow | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
+| `producer` | the old code end of a flow | not a keyword: removed pre-v1; the ends of a flow are derived from the code (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
+| `consumer` | the old code end of a flow | not a keyword: removed pre-v1; the ends of a flow are derived from the code (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `contract`, `shape`, `versioning` | a data shape | adopted | - | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | wrapper for one proposition | adopted | - | [grmb-entities 4.4](grmb-entities.md) |
-| `noflow`, `reach` | no path, or some path, between nodes over declared flows | adopted | B pass; R `isolated` | [grmb-entities 4.4](grmb-entities.md) |
+| `noflow` | the old no-path claim | not a keyword: removed pre-v1; refused with MDL000 naming `never A flows to B` (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
+| `reach` | the old some-path claim | not a keyword: removed pre-v1; refused with MDL000 naming `A flows to B` (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `never` | `never N uses A`: a negative guarantee over code | adopted | pass | [CAP 8.2](capabilities.md) |
 | `bound` | a quantity limit; on a claim `bound METRIC TARGET <= Q;`, on a goal leaf `bound METRIC <= Q;` (language v3 row 10: the same claim on every scenario that realizes the goal; UNIT001 to UNIT004 and UNIT007 for the metric and unit, CLAIM001 when the declared path sum exceeds the limit, CLAIM003 when it cannot be decided, including a goal no scenario realizes) | adopted | B pass | [grmb-entities 4.4](grmb-entities.md) |
 | `attests` | an owner's sentence with no proposition | not a keyword: removed pre-v1; refused with MDL000 naming `assumed` (`renamed_word`) | B pass | [DF 4.2](debt-forms.md) |

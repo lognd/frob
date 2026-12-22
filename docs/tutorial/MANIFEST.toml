@@ -166,7 +166,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "menu"
-tokens = 28
+tokens = 49
 status = "built"
 
 [[topic]]

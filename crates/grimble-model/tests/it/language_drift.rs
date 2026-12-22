@@ -57,3 +57,34 @@ fn every_refused_old_word_is_shown_as_not_a_keyword() {
         );
     }
 }
+
+// frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
+// frob:tests crates/grimble-model/src/keywords.rs::CONTEXTUAL_WORDS
+#[test]
+fn every_contextual_word_is_matched_by_spelling_in_the_parser_sources() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut text = String::new();
+    let mut dirs = vec![src];
+    while let Some(dir) = dirs.pop() {
+        for e in std::fs::read_dir(dir).expect("src").flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                dirs.push(p);
+            } else if p.extension().is_some_and(|x| x == "rs")
+                && !p.ends_with("keywords.rs")
+            {
+                text.push_str(&std::fs::read_to_string(&p).expect("read"));
+            }
+        }
+    }
+    for w in grimble_model::keywords::CONTEXTUAL_WORDS {
+        assert!(
+            text.contains(&format!("\"{w}\"")),
+            "`{w}` is listed as contextual but no source matches it by spelling"
+        );
+        assert!(
+            !grimble_model::keywords::is_keyword(w),
+            "`{w}` is contextual, so it must not be reserved"
+        );
+    }
+}

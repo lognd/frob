@@ -91,6 +91,9 @@ use grimble_model::ModelFiles;
 /// The reserved words of the grimble language (`KEYWORDS`), for the docs generator.
 pub const RESERVED_WORDS: &[&str] = grimble_model::keywords::KEYWORDS;
 
+/// The word tables of the grimble language, for the vocabulary registry in the docs generator.
+pub use grimble_model::keywords;
+
 /// What a `grimble check` run was asked to do.
 #[derive(Debug, Clone, Default)]
 pub struct CheckOptions {

@@ -14,4 +14,4 @@ topic: connect
 topic: guarantees
 ---
 
-Pick a topic. Each one is short, offline, and every example in it is run by the real tool in the test suite.
+Pick a topic. Each one is short, offline, and every example in it is run by the real tool in the test suite. Every word the language knows is listed, by concept, in docs/reference/vocabulary.md.
