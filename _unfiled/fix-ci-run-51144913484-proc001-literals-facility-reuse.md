@@ -1,0 +1,18 @@
++++
+id = "01MAFPGP4Z7K5JRFB9104R1529"
+title = "Fix CI run 51144913484: PROC001 literals, facility reuse, confinement, languages page, typo"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+reporter = "lognd"
+created = "2026-12-22T20:19:05Z"
+updated = "2026-12-22T20:19:05Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "CI run 51144913484 failures are fixed"
+bound = false
++++
+
+Standalone: CI repair
