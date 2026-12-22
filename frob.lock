@@ -6254,6 +6254,21 @@ acked_at = "2026-12-17T18:18:30.10353Z"
 reason = "Tutorial topics adopted as the first acked baseline of the file-anchor link rows (drift-lock-v2 DL3); text unchanged from the digests the generator last wrote"
 
 [[symbol]]
+identity = "docs/tutorial/crunk/rules.md"
+symref = "docs/tutorial/crunk/rules.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "7afd46c44e0e9c0d5fb8922e6667dfcbaacbaad34109e91dc341dd472c9868f0"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T04:09:57.3637993Z"
+reason = "crunk rules page: pack rules opt-in, rule list, explain, check --only and --fail-on, unknown rule exits 2"
+reviewer = "agent:independent-reviewer"
+reviewed = "21189983cb7b3197502a9d89b73233dc17ee47cc7adad8b7487bc02fe30749d8"
+verdict = "73e1304d5eac51cdd78096a17bc9c8c86c28f3d17162d57d5f546f8004ff7874"
+
+[[symbol]]
 identity = "docs/tutorial/frob/agents.md"
 symref = "docs/tutorial/frob/agents.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
