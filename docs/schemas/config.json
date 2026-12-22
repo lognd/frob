@@ -1543,6 +1543,44 @@
       },
       "type": "object"
     },
+    "grl": {
+      "additionalProperties": false,
+      "description": "The `[grl]` table of `frob.toml`: which repository rule files `frob check` runs.",
+      "properties": {
+        "disable": {
+          "default": [],
+          "description": "Rule ids that do not run (`\"NOPE001\"`); the rule file still compiles and its examples still run.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "default": true,
+          "description": "Run the repository's `.grl` rules over the repository; false leaves only the `GRL016` example check.",
+          "type": "boolean"
+        },
+        "only": {
+          "default": [],
+          "description": "When not empty, only these rule ids run (`disable` still removes from them).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "paths": {
+          "default": [
+            "rules/"
+          ],
+          "description": "Rule files to run: a directory prefix ending in `/` or one `.grl` file, relative to the repository root.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "invariants": {
       "additionalProperties": false,
       "description": "Architecture invariants enforced over the import graph (INV002).",

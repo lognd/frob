@@ -312,6 +312,19 @@ Materialized: yes.
 | `strict` | `bool` | `false` | no | Deprecated no-op: every grimble rule is an Error (rules.md 6.1.6); still accepted, logs a deprecation, removed after one release. |
 | `unknowns` | `String` | `"error"` | no | How a capability use the checker cannot decide (an unresolved edge or argument, a language with no detector, an argument past the fold budget, an unowned callee, a file that does not parse, an unknown dependency) is judged: `error` (default) gates the run for every atom and trust level, passing only through a covering grant with the slot open or an `accept` with `owner`, `until` and `reason=`; `warn` lists it without gating; `trusted-exempt` is a migration value that gates only nodes below `trusted`. |
 
+## `[grl]`
+
+The `[grl]` table of `frob.toml`: which repository rule files `frob check` runs.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `disable` | `Vec<String>` | `[]` | no | Rule ids that do not run (`"NOPE001"`); the rule file still compiles and its examples still run. |
+| `enabled` | `bool` | `true` | no | Run the repository's `.grl` rules over the repository; false leaves only the `GRL016` example check. |
+| `only` | `Vec<String>` | `[]` | no | When not empty, only these rule ids run (`disable` still removes from them). |
+| `paths` | `Vec<String>` | `["rules/"]` | no | Rule files to run: a directory prefix ending in `/` or one `.grl` file, relative to the repository root. |
+
 ## `[invariants]`
 
 Architecture invariants enforced over the import graph (INV002).
