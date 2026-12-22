@@ -958,6 +958,11 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL017 | `certainly` or `possibly` in a negative position (under `not` or `no`) | "move it out of the negation, or drop the word: the rule's polarity already decides whether Must or May edges count" (7.0.4) |
 | GRL018 | a word no language of `lang` answers (the rule would be NotApplicable everywhere) | add a language that answers it to `lang`, or remove the clause (7.0.7) |
 | GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |
+| GRL021 | a v2 rule (one with `for`) quantifies a variable that no condition relates to anything in scope | relate it to the `for` variable: `where c inside f` (migration guide section 2) |
+| GRL022 | the two sides of an `or` introduce different variables | introduce the same variables on both sides, or lift one out |
+| GRL023 | a variable used before the clause that introduces it | move the `find` or quantifier above the use |
+| GRL024 | `def`s that depend on each other through a `no` or an aggregate | break the cycle or merge the defs |
+| GRL025 | a join wider than the pack cap, or a closure with no `within` | name the middle with `def` or add `within N` |
 | GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member, or a name declared twice | write each lattice once, lowest member first (grl-v2 03-core 3.3) |
 | GRL034 | a `reaches` path that repeats a repetition (`calls+*`) or lists the same branch twice (`calls \| calls`) | write one `*`, `+` or `?` per step and each branch once |
 | GRL029 | a `[machine]` fix that uses one captured metavariable twice, or two `[machine]` fixes of one rule that edit the same place of the same variable | use each capture once and give each place one fix, or mark one `[maybe-incorrect]` (grl-v2 03-core 5.2) |
@@ -1591,3 +1596,12 @@ GRL, the one rule language (~4QBTKCK): rules start from pasted code (`find d: `d
 Formal review 2026-10-08: (1) `within N` is a budget, truncation is Unknown with reason budget, never No; (2) an unbounded `reaches` is legal (two-pass fixpoint) and GRL010 is retired; (3) answers that depend on a certainly/possibly collapse are conditional (reason assumed:certainly@span) and a conditional fire is capped at Advisory; (4) `report ... when` in a P- rule is a compile error; (5) a Belnap conflict between sources takes the knowledge meet over the whole fact and is Unresolved with reason conflict:a-vs-b; (6) P0 is the P+ map over an equality
 
 Also logged against: formal review 2026-10-08 and grl-spec 7.0.
+
+## 16. The v2 surface and migrating from v1
+
+The v2 surface (`for` with `forbid` and `require`, anchored quantifiers, lattices, regular paths, linear fixes) is
+specified in [grl-v2](grl-v2/README.md) and is a superset of what sections 1 to 15 describe: every v1 rule still
+parses, checks and runs. [grl-v2/08-migration.md](grl-v2/08-migration.md) is the migration guide; its rules are
+parsed, checked and run by `crates/gob-plan/tests/it/migration_guide.rs`, so the guide cannot drift from the
+implementation. The checker codes that exist today are GRL021 to GRL026, GRL029 and GRL034 (the table in section 10);
+GRL020, GRL027, GRL028 and GRL030 to GRL033 are reserved and not yet emitted.

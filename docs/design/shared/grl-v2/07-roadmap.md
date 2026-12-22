@@ -150,6 +150,15 @@ and an `unsafe` tier, the cross-rule interference test (apply every safe fix of 
 require no new Fire), the bounded re-run loop with `fix-stalled`, and a product `--fix` verb (ticket
 01MADYTJKVFXH33RCN8T2D1028).
 
+S17 status: the migration guide landed in part (01MADZH77RHZE02XRVRXHP31H9). `08-migration.md` pairs v1 and v2 spellings of two rules (a
+`find`/`no` marker rule against `for`/`forbid`, and an anchored `no` against `require some`), maps v1 clauses to v2, and lists the
+checker codes that exist; `crates/gob-plan/tests/it/migration_guide.rs` parses, checks and runs every block of it, requires each
+`pair=` to keep its rule id and example count, and proves the unanchored form is GRL021. `grl-spec.md` gained the GRL021-GRL025
+rows of the section 10 table and a section 16 pointing at the guide. Deferred to later S17 work: rewriting sections 1 to 15 of
+`grl-spec.md` in v2 spelling (the ten rules of section 12 are still v1), the audit docs-drift list (ticket 01MADYTPKG86T6YENHSAA91V7Z),
+pairs for lattices, regular paths, aggregates and fix tiers (each waits on its executor work), table rows for the unemitted codes
+GRL020, GRL027, GRL028 and GRL030-GRL033, running the spec's own fenced rules through GRL016, and a `frob rules migrate` rewriter.
+
 Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
 features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.
 

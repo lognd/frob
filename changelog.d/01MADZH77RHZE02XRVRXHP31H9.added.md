@@ -1,0 +1,1 @@
+Added the GRL v2 migration guide (docs/design/shared/grl-v2/08-migration.md) with v1 and v2 rule pairs that a gob-plan test parses, checks and runs, plus GRL021-GRL025 rows and a v2 section in grl-spec.md.

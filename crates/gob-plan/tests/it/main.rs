@@ -28,6 +28,7 @@ mod lint_pack;
 mod lower;
 mod lower_roles;
 mod lower_snippets;
+mod migration_guide;
 mod model_catalog;
 mod model_gen;
 mod monotone_refinement;
