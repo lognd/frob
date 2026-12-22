@@ -1,6 +1,7 @@
 //! `frob refactor move FROM TO [--apply]`: move a file or directory and rewrite the text pins that name it
 //! (docs/design/shared/refactoring.md, slice R2). The plan is the default; `--apply` writes it through the shared
-//! all-or-nothing rewrite engine (`gob_fs::commit_atomic`). Lock, approval and baseline rows are not touched here (slice R3).
+//! all-or-nothing rewrite engine (`gob_fs::commit_atomic`). Slice R3 also carries `frob.lock` rows and baseline keys of a
+//! pure move to the new path (`refactor_rekey`, `refactor_stage`); approval rows and grants stay deferred (slice R4).
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
 
@@ -15,7 +16,9 @@ use serde::Serialize;
 
 use crate::pretty::PrettyExt;
 use crate::refactor_cmd::gather;
-use crate::refactor_pins::{MANUAL, Pin, REWRITE};
+use crate::refactor_pins::{MANUAL, Pin, REKEY, REWRITE};
+use crate::refactor_rekey::{LockPlan, carried, lock_path, lock_plan, old_keys, probe};
+use crate::refactor_stage::{Job, StageError, Staged, stage};
 use crate::refactor_target::{Target, TargetError};
 use crate::workspace::Located;
 
@@ -91,7 +94,7 @@ struct Args {
     plan_digest: Option<String>,
 }
 
-/// Use when you move a file or directory and want every frob text pin that names it rewritten; prints the plan, `--apply` writes it.
+/// Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor move",
@@ -161,7 +164,7 @@ fn path_char(c: char) -> bool {
 }
 
 /// `line` with every standalone mention of `old` replaced by `new`; a mention is not part of a longer path, and a directory mention is followed by `/`.
-fn replace_path(line: &str, old: &str, new: &str, is_dir: bool) -> (String, usize) {
+pub(crate) fn replace_path(line: &str, old: &str, new: &str, is_dir: bool) -> (String, usize) {
     let mut out = String::with_capacity(line.len());
     let (mut rest, mut count) = (line, 0);
     while let Some(i) = rest.find(old) {
@@ -266,7 +269,7 @@ fn plan_edits(root: &Path, pins: &[Pin], target: &Target, to: &str) -> Vec<Plann
     out
 }
 
-/// A pin this slice leaves to the command in its `fix_command` (slice R3 rekeys lock and baseline rows).
+/// A pin this slice leaves to the command in its `fix_command` (approvals and grants are slice R4).
 fn deferred(pin: &Pin) -> Step {
     let manual = pin.effect == MANUAL;
     Step {
@@ -281,7 +284,7 @@ fn deferred(pin: &Pin) -> Step {
 }
 
 /// The digest over what the plan was built from: both paths and every before text.
-fn digest(from: &str, to: &str, edits: &[Planned]) -> String {
+fn digest(from: &str, to: &str, edits: &[Planned], lock: &LockPlan) -> String {
     let mut h = blake3::Hasher::new();
     for part in [from, to] {
         h.update(part.as_bytes());
@@ -291,6 +294,10 @@ fn digest(from: &str, to: &str, edits: &[Planned]) -> String {
         h.update(e.file.as_bytes());
         h.update(&[0]);
         h.update(e.before.as_bytes());
+        h.update(&[0]);
+    }
+    for r in lock.all() {
+        h.update(r.old.as_bytes());
         h.update(&[0]);
     }
     h.finalize().to_hex().to_string()
@@ -382,8 +389,47 @@ fn check_paths(root: &Path, from: &Target, to: &Target) -> Result<(), CliError> 
     Ok(())
 }
 
-/// The plan's steps: the move, one rewrite per edited file, then every pin left to a later command.
-fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin]) -> Vec<Step> {
+/// The rekey steps of the lock plan: one per carried key, digests and attester unchanged.
+fn lock_steps(lock: &LockPlan) -> Vec<Step> {
+    lock.all()
+        .map(|r| Step {
+            class: REKEY.to_owned(),
+            kind: "lock".to_owned(),
+            file: "frob.lock".to_owned(),
+            line: None,
+            status: "planned".to_owned(),
+            note: format!(
+                "{} -> {}: the key moves, digests and attester stay (refused if a digest would change)",
+                r.old, r.new
+            ),
+            command: None,
+        })
+        .collect()
+}
+
+/// A baseline key that names the path: replaced at `--apply` when a full check finds the same finding at the new path.
+fn baseline_step(pin: &Pin) -> Step {
+    Step {
+        class: REKEY.to_owned(),
+        kind: "baseline".to_owned(),
+        file: pin.file.clone(),
+        line: None,
+        status: "planned".to_owned(),
+        note: format!(
+            "{}: replaced by the same finding's fingerprint at the new path when a full check finds it, else left; BASE001 reads a new key as growth until reviewed",
+            pin.key
+        ),
+        command: None,
+    }
+}
+
+/// True for a pin this slice rekeys itself (a live lock row or a baseline key) instead of deferring.
+fn rekeyed_here(pin: &Pin) -> bool {
+    (pin.kind == "lock" && pin.effect == REKEY) || pin.kind == "baseline"
+}
+
+/// The plan's steps: the move, one rewrite per edited file, the rekeys, then every pin left to a later command.
+fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], lock: &LockPlan) -> Vec<Step> {
     let mut steps = vec![Step {
         class: "git".to_owned(),
         kind: "move".to_owned(),
@@ -406,10 +452,17 @@ fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin]) -> Vec<Step
             });
         }
     }
+    steps.extend(lock_steps(lock));
+    steps.extend(
+        pins.iter()
+            .filter(|p| p.kind == "baseline")
+            .map(baseline_step),
+    );
     steps.extend(
         pins.iter()
             .filter(|p| p.effect != REWRITE || !TEXT_KINDS.contains(&p.kind.as_str()))
             .filter(|p| p.effect != "follows")
+            .filter(|p| !rekeyed_here(p))
             .map(deferred),
     );
     steps
@@ -432,7 +485,7 @@ fn render(data: &PlanData) -> Vec<String> {
         }
     }
     rows.push(if data.applied {
-        "next: cargo check, then frob check; run the deferred commands above".to_owned()
+        "next: cargo check, then frob check (lock rows and baseline keys were rekeyed, digests unchanged); run the deferred commands above".to_owned()
     } else {
         format!(
             "next: frob refactor move {} {} --apply --plan-digest {}",
@@ -469,7 +522,8 @@ impl Command for RefactorMove {
         let mut edits = plan_edits(&root, &pins, &from, &to.path);
         let linked = md_edits(&root, &from, &to.path, &mut edits);
         edits.extend(linked);
-        let plan_digest = digest(&from.path, &to.path, &edits);
+        let (lock, pre) = lock_rekeys(&root, &from, &to.path);
+        let plan_digest = digest(&from.path, &to.path, &edits, &lock);
         if self
             .plan_digest
             .as_deref()
@@ -490,11 +544,18 @@ impl Command for RefactorMove {
             kind: if from.is_dir { "dir" } else { "file" }.to_owned(),
             applied: self.apply,
             plan_digest,
-            steps: plan_steps(&from.path, &to.path, &edits, &pins),
-            files: edits.iter().map(|e| e.file.clone()).collect(),
+            steps: plan_steps(&from.path, &to.path, &edits, &pins, &lock),
+            files: planned_files(&edits, &lock, &root),
         };
         let data = if self.apply {
-            apply(&root, &from, &to.path, &edits, data)?
+            let job = Job {
+                root: &root,
+                target: &from,
+                to: &to.path,
+                plan: &lock,
+                pre: &pre,
+            };
+            apply(ctx, &job, &edits, data)?
         } else {
             data
         };
@@ -608,18 +669,116 @@ fn mark_done(mut data: PlanData) -> PlanData {
     data
 }
 
-// frob:ticket 01MAE08QD24HNS913A3J604SVY
-/// Move the path, then write every edit all-or-nothing at its final path; a failed write moves the path back.
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// The lock keys a move carries and the digests their old keys have now; empty when no row names the path.
+fn lock_rekeys(root: &Path, from: &Target, to: &str) -> (LockPlan, BTreeMap<String, String>) {
+    let lock = gob_lock::LockFile::load(&lock_path(root)).unwrap_or_default();
+    let all = lock_plan(&lock, from, to);
+    let pre = frob_ack::Inputs::collect(root)
+        .map(|i| probe(&i, &old_keys(&all)))
+        .unwrap_or_default();
+    (carried(&all, &pre), pre)
+}
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// The files the plan writes: the text edits and, when rows move, the lock.
+fn planned_files(edits: &[Planned], lock: &LockPlan, root: &Path) -> Vec<String> {
+    let mut files: Vec<String> = edits.iter().map(|e| e.file.clone()).collect();
+    if !lock.is_empty() {
+        files.push(gob_lock::file_name(frob_ack::PRODUCT));
+    }
+    let _ = root;
+    files
+}
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// The edits that put every text edit back, for a failed second commit.
+fn reverted(edits: &[Planned]) -> Vec<Planned> {
+    edits
+        .iter()
+        .map(|e| Planned {
+            file: e.file.clone(),
+            before: e.after.clone(),
+            after: e.before.clone(),
+            lines: Vec::new(),
+        })
+        .collect()
+}
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// Refuse a rekey: put the text edits and the move back, then name why nothing was written.
+fn refuse_rekey(job: &Job<'_>, edits: &[Planned], why: &StageError) -> CliError {
+    let (code, message, remedy) = match why {
+        StageError::Digest(rows) => (
+            "E-REKEY-DIGEST",
+            format!(
+                "the move would change the digests of {}; a lock row is never rewritten to hide that",
+                rows.join(", ")
+            ),
+            "move the file with a plain `git mv`, then re-attest the rows with `frob ack`",
+        ),
+        StageError::Other(e) => (
+            "E-REKEY-FAILED",
+            e.clone(),
+            "print the plan again and review it",
+        ),
+    };
+    let text_back = write_edits(job.root, &reverted(edits));
+    let moved_back = move_path(job.root, job.to, &job.target.path);
+    refusal(
+        code,
+        RefusalClass::GuardNeedsAction,
+        format!(
+            "{message}; the move was {} and the text edits were {}",
+            if moved_back.is_ok() {
+                "undone"
+            } else {
+                "NOT undone"
+            },
+            if text_back.is_ok() {
+                "undone"
+            } else {
+                "NOT undone"
+            },
+        ),
+        remedy,
+        preview(&job.target.path, job.to),
+    )
+}
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// Mark each baseline key the check did not find at the new path as left for `frob baseline prune`.
+fn settle_baseline(mut data: PlanData, staged: &Staged) -> PlanData {
+    for m in staged.baseline.iter().filter(|m| m.new.is_none()) {
+        let prefix = format!("{} {}", m.rule, m.old);
+        for s in data
+            .steps
+            .iter_mut()
+            .filter(|s| s.kind == "baseline" && s.note.starts_with(&prefix))
+        {
+            "manual".clone_into(&mut s.status);
+            "manual".clone_into(&mut s.class);
+            s.note = format!("{prefix}: no same finding at the new path; the old key is left");
+            s.command = Some("frob baseline prune".to_owned());
+        }
+    }
+    data
+}
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// Move the path, write every text edit all-or-nothing, then write the lock and baseline rekeys the same way; a failure puts everything back.
 fn apply(
-    root: &Path,
-    from: &Target,
-    to: &str,
+    ctx: &Context,
+    job: &Job<'_>,
     edits: &[Planned],
     data: PlanData,
 ) -> Result<PlanData, CliError> {
-    move_path(root, &from.path, to).map_err(CliError::internal)?;
-    write_edits(root, edits).map_err(|e| undo_move(root, from, to, &e))?;
-    Ok(mark_done(data))
+    move_path(job.root, &job.target.path, job.to).map_err(CliError::internal)?;
+    write_edits(job.root, edits).map_err(|e| undo_move(job.root, job.target, job.to, &e))?;
+    let staged = stage(ctx, job).map_err(|e| refuse_rekey(job, edits, &e))?;
+    gob_fs::commit_atomic(&staged.edits)
+        .map_err(|e| refuse_rekey(job, edits, &StageError::Other(e.to_string())))?;
+    Ok(mark_done(settle_baseline(data, &staged)))
 }
 
 #[cfg(test)]

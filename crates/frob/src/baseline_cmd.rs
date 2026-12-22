@@ -116,7 +116,7 @@ pub fn adopt_text(
 }
 
 /// One full, unscoped check of the workspace at `root`, as land's head run does it.
-fn full_run(ctx: &Context, root: &Path) -> Result<CheckReport, CliError> {
+pub(crate) fn full_run(ctx: &Context, root: &Path) -> Result<CheckReport, CliError> {
     let ledger = open(ctx)?;
     let options = CheckOptions {
         ledger: Some(ledger.config().clone()),

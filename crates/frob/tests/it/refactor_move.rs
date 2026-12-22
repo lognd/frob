@@ -208,3 +208,101 @@ fn a_case_only_rename_works() {
     assert!(names.contains(&"Util_test.rs".into()), "{names:?}");
     assert!(!names.contains(&"util_test.rs".into()), "{names:?}");
 }
+
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+/// The lock text with every `src/util.rs` key replaced, to compare rows before and after a move.
+fn lock_rows_at(root: &Path, path: &str) -> Vec<String> {
+    read(root, "frob.lock")
+        .lines()
+        .filter(|l| l.contains(path))
+        .map(str::to_owned)
+        .collect()
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+#[test]
+fn a_pure_move_rekeys_the_lock_rows_and_keeps_their_digests_and_attester() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    assert!(before.contains("src/util.rs::helper"), "{before}");
+    let data = plan_json(r, &["--apply"], "src/util.rs", "src/helpers.rs");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("src/helpers.rs::helper"), "{after}");
+    assert!(lock_rows_at(r, "src/util.rs::helper").is_empty() || after.contains("renamed"));
+    for digest in before.lines().filter(|l| l.contains("digest")) {
+        assert!(
+            after.contains(digest),
+            "digest line kept: {digest}\n{after}"
+        );
+    }
+    for who in before.lines().filter(|l| l.contains("acked_by")) {
+        assert!(after.contains(who), "attester kept: {who}\n{after}");
+    }
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+#[test]
+fn the_dry_run_lists_the_lock_rekeys_and_writes_nothing() {
+    let dir = fixture();
+    let r = dir.path();
+    let snapshot = tree(r);
+    let data = plan_json(r, &[], "src/util.rs", "src/helpers.rs");
+    assert_eq!(data["applied"], false);
+    assert!(data["steps"].as_array().expect("steps").iter().any(|s| {
+        s["kind"] == "lock"
+            && s["class"] == "rekey"
+            && s["status"] == "planned"
+            && s["note"]
+                .as_str()
+                .is_some_and(|n| n.contains("src/helpers.rs::helper"))
+    }));
+    assert_eq!(tree(r), snapshot, "a dry run writes nothing");
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+#[test]
+fn a_directory_move_rekeys_every_row_under_it() {
+    let dir = fixture();
+    let r = dir.path();
+    let data = plan_json(r, &["--apply"], "src", "lib");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("lib/util.rs::helper"), "{after}");
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+#[test]
+fn a_markdown_move_rekeys_the_doc_target_refs() {
+    let dir = fixture();
+    let r = dir.path();
+    let data = plan_json(r, &["--apply"], "docs/guide.md", "docs/manual.md");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("docs/manual.md#greeting"), "{after}");
+    assert!(!after.contains("docs/guide.md#greeting"), "{after}");
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+#[test]
+fn a_fake_baseline_key_is_left_and_named_manual() {
+    let dir = fixture();
+    let r = dir.path();
+    let data = plan_json(r, &["--apply"], "src/util.rs", "src/helpers.rs");
+    assert!(
+        data["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .any(|s| s["kind"] == "baseline"
+                && s["class"] == "manual"
+                && s["command"] == "frob baseline prune"),
+        "{data:#}"
+    );
+}

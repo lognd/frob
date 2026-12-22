@@ -57,6 +57,8 @@ pub mod profile_cmd;
 pub mod refactor_cmd;
 mod refactor_move;
 mod refactor_pins;
+mod refactor_rekey;
+mod refactor_stage;
 mod refactor_target;
 mod refactor_tests;
 mod refactor_text;
