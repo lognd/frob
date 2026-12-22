@@ -24,6 +24,7 @@ mod lex;
 mod lower;
 mod lower_roles;
 mod lower_snippets;
+mod model_catalog;
 mod needs_capabilities;
 mod print_stability;
 mod role_binding;

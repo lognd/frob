@@ -240,6 +240,32 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         columns: &[("id", FieldType::Str), ("handle", FieldType::Str)],
     },
     SideRelation {
+        name: "model.artifacts",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[("path", FieldType::Str), ("kind", FieldType::Str)],
+    },
+    SideRelation {
+        name: "model.evidence",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[
+            ("kind", FieldType::Str),
+            ("test", FieldType::Str),
+            ("unit", FieldType::Str),
+        ],
+    },
+    SideRelation {
+        name: "model.flows",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[
+            ("from", FieldType::Str),
+            ("to", FieldType::Str),
+            ("label", FieldType::Str),
+        ],
+    },
+    SideRelation {
         name: "model.nodes",
         reads: "model",
         source: "grimble-model",
@@ -250,10 +276,33 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         ],
     },
     SideRelation {
+        name: "model.requirements",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[("id", FieldType::Str), ("text", FieldType::Str)],
+    },
+    SideRelation {
         name: "model.selectors",
         reads: "model",
         source: "grimble-model",
         columns: &[("node", FieldType::Str), ("selector", FieldType::Str)],
+    },
+    SideRelation {
+        name: "model.traces",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[("from", FieldType::Str), ("to", FieldType::Str)],
+    },
+    SideRelation {
+        name: "model.units",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[
+            ("id", FieldType::Str),
+            ("name", FieldType::Str),
+            ("file", FieldType::Str),
+            ("node", FieldType::Str),
+        ],
     },
 ];
 

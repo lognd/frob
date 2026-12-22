@@ -377,7 +377,7 @@ the compiler and the engine read one source. `grimble rule catalog
 | `config.<table>` | side relation | config schema | typed from docs/schemas/config.json |
 | `diff.changed`, `diff.added` | side relation | gob-git | declare `reads diff` |
 | `lease.globs`, `lease.ticket` | side relation | frob-lease | declare `reads lease` |
-| `model.nodes`, `model.selectors` | side relation | grimble-model | declare `reads model` |
+| `model.nodes`, `model.selectors`, `model.units`, `model.artifacts`, `model.flows`, `model.requirements`, `model.traces`, `model.evidence` | side relation | grimble-model | declare `reads model` |
 | `is integer` | flag | built in | a string value that is a whole signed integer; `auto` and units are not, so `x in config.layers.value` (never true for `auto`) plus `x == "auto"` exempts the keyword |
 | `is bem_kebab`, `is bem_snake`, `is bem_camel` | flag | built in | a string whose BEM segments (split on a doubled `_` or `-`) are each in that case; select the case by comparing `config.org.class_case` with a literal |
 | `glob(s)`, `resolve(path, from)`, `slug(s)`, `valid_glob` | function | built in | typed signatures in the catalog |

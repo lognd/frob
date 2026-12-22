@@ -1,7 +1,7 @@
 //! Typed side relations: rows supplied by tools outside the code model (docs/design/shared/grl-spec.md section 6).
 //!
-//! `diff.changed`, `diff.added`, `lease.globs`, `lease.ticket`, `model.nodes` and
-//! `model.selectors` have fixed columns in the catalog; a table supplied under one of those
+//! `diff.changed`, `diff.added`, `lease.globs`, `lease.ticket`, `model.nodes`, `model.selectors` and the other `model.*` relations (`units`, `artifacts`, `flows`, `requirements`, `traces`, `evidence`)
+//! have fixed columns in the catalog; a table supplied under one of those
 //! names must match them exactly. `config.<table>` rows take whatever columns the caller types.
 //! A `find p: diff.changed` binds `p` to each row in the order supplied, and `p.path` reads the
 //! column.

@@ -386,8 +386,14 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | `diff.changed` | `diff` | gob-git | path: string, status: string |
 | `lease.globs` | `lease` | frob-lease | glob: string |
 | `lease.ticket` | `lease` | frob-lease | id: string, handle: string |
+| `model.artifacts` | `model` | grimble-model | path: string, kind: string |
+| `model.evidence` | `model` | grimble-model | kind: string, test: string, unit: string |
+| `model.flows` | `model` | grimble-model | from: string, to: string, label: string |
 | `model.nodes` | `model` | grimble-model | name: string, kind: string, path: string |
+| `model.requirements` | `model` | grimble-model | id: string, text: string |
 | `model.selectors` | `model` | grimble-model | node: string, selector: string |
+| `model.traces` | `model` | grimble-model | from: string, to: string |
+| `model.units` | `model` | grimble-model | id: string, name: string, file: string, node: string |
 
 ## Comment markers
 
