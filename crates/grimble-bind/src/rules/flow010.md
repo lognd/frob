@@ -5,7 +5,7 @@ A mediator's surface unit names a type the mediated node owns.
 
 ## What it does
 
-Applies to a claim `A depends on B only via C`. Fires once per public unit of `C`'s `surface` whose parameters or return name a type that node `B` owns, and once per unit whose returned `C`-owned type has a public field naming such a type (one level). Rust and Python signatures are read. A type that cannot be placed is a required Unresolved (`type-unresolved`), never clean: a name no file declares, a name declared in files of different owners, `dyn`, `impl`, a generic parameter, `Any`, a missing Python annotation, a surface in a language whose signatures are not read, a mediator with no `surface`. The check reads the whole surface of the mediator, not only the units a crossing edge reaches.
+Applies to a claim `A depends on B only via C`. Fires once per public unit of `C`'s `surface` whose parameters or return name a type that node `B` owns, and once per unit whose returned `C`-owned type has a public field naming such a type (one level). Rust, Python, TypeScript and TSX signatures are read; an unexported TypeScript unit is not public. A type that cannot be placed is a required Unresolved (`type-unresolved`), never clean: a name no file declares, a name declared in files of different owners, `dyn`, `impl`, a generic parameter, `Any`, a missing Python or TypeScript annotation, `any`, `unknown`, a surface in a language whose signatures are not read, a mediator with no `surface`. The check reads the whole surface of the mediator, not only the units a crossing edge reaches.
 
 ## Why it matters
 

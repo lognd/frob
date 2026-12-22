@@ -6,7 +6,7 @@
 //! missing Python annotation). A caller resolves a name against the declarations of the whole
 //! snapshot and fails closed on whatever it cannot place.
 //!
-//! Read: Rust and Python. Other languages return `None`.
+//! Read: Rust, Python, TypeScript and TSX. Other languages return `None`.
 
 // frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
 
@@ -24,6 +24,10 @@ pub enum SigLang {
     Rust,
     /// Python (`def`, `class`).
     Python,
+    /// TypeScript (`function`, `class`, `interface`, `type`).
+    TypeScript,
+    /// TypeScript with JSX (`.tsx`).
+    Tsx,
 }
 
 impl SigLang {
@@ -33,6 +37,8 @@ impl SigLang {
         match path.rsplit('.').next()? {
             "rs" => Some(Self::Rust),
             "py" => Some(Self::Python),
+            "ts" | "mts" | "cts" => Some(Self::TypeScript),
+            "tsx" => Some(Self::Tsx),
             _ => None,
         }
     }
@@ -123,6 +129,8 @@ pub fn file_signatures(lang: SigLang, source: &str) -> Option<FileSignatures> {
     let l = match lang {
         SigLang::Rust => Language::Rust,
         SigLang::Python => Language::Python,
+        SigLang::TypeScript => Language::TypeScript,
+        SigLang::Tsx => Language::Tsx,
     };
     let ParseResult::Parsed(tree) = parse(l, source, &ParseLimits::default()) else {
         return None;
@@ -131,6 +139,7 @@ pub fn file_signatures(lang: SigLang, source: &str) -> Option<FileSignatures> {
     match lang {
         SigLang::Rust => rust_items(&tree.text, tree.root(), None, &mut out),
         SigLang::Python => python_items(&tree.text, tree.root(), None, &mut out),
+        SigLang::TypeScript | SigLang::Tsx => ts_items(&tree.text, tree.root(), &mut out),
     }
     Some(out)
 }
@@ -740,6 +749,305 @@ fn python_name(n: &str) -> SigType {
     }
 }
 
+// ---- TypeScript ----
+
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_items(src: &str, node: Node<'_>, out: &mut FileSignatures) {
+    for item in named_children(node) {
+        if item.kind() == "export_statement" {
+            if let Some(d) = item.child_by_field_name("declaration") {
+                ts_decl(src, d, true, out);
+            }
+        } else {
+            ts_decl(src, item, false, out);
+        }
+    }
+}
+
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_decl(src: &str, d: Node<'_>, exported: bool, out: &mut FileSignatures) {
+    match d.kind() {
+        "function_declaration" | "generator_function_declaration" => {
+            if let Some(name) = d.child_by_field_name("name").map(|n| text(src, n)) {
+                ts_fn(src, d, vec![name.to_owned()], exported, out);
+            }
+        }
+        "lexical_declaration" | "variable_declaration" => {
+            for v in named_children(d) {
+                let (Some(n), Some(f)) = (
+                    v.child_by_field_name("name"),
+                    v.child_by_field_name("value"),
+                ) else {
+                    continue;
+                };
+                if n.kind() == "identifier"
+                    && matches!(f.kind(), "arrow_function" | "function_expression")
+                {
+                    ts_fn(src, f, vec![text(src, n).to_owned()], exported, out);
+                }
+            }
+        }
+        "class_declaration" | "abstract_class_declaration" => {
+            let (Some(name), Some(body)) = (
+                d.child_by_field_name("name").map(|n| text(src, n)),
+                d.child_by_field_name("body"),
+            ) else {
+                return;
+            };
+            ts_class(src, name, body, exported, out);
+        }
+        "interface_declaration" => {
+            let (Some(name), Some(body)) = (
+                d.child_by_field_name("name").map(|n| text(src, n)),
+                d.child_by_field_name("body"),
+            ) else {
+                return;
+            };
+            ts_shape(src, name, body, out);
+        }
+        "type_alias_declaration" => {
+            let (Some(name), Some(v)) = (
+                d.child_by_field_name("name").map(|n| text(src, n)),
+                d.child_by_field_name("value"),
+            ) else {
+                return;
+            };
+            if v.kind() == "object_type" {
+                ts_shape(src, name, v, out);
+            } else {
+                // A union, an alias or a mapped type has no named members to list.
+                let mut fields = Vec::new();
+                let generics = ts_generics(src, d);
+                ts_types(src, v, &generics, &mut fields);
+                out.types.push(TypeDecl {
+                    name: name.to_owned(),
+                    fields,
+                    members: None,
+                });
+            }
+        }
+        "enum_declaration" => {
+            if let Some(name) = d.child_by_field_name("name").map(|n| text(src, n)) {
+                out.types.push(TypeDecl {
+                    name: name.to_owned(),
+                    fields: Vec::new(),
+                    members: None,
+                });
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The names of the type parameters `n` declares.
+fn ts_generics(src: &str, n: Node<'_>) -> BTreeSet<String> {
+    n.child_by_field_name("type_parameters")
+        .map(|tp| {
+            named_children(tp)
+                .into_iter()
+                .filter_map(|p| {
+                    p.child_by_field_name("name")
+                        .map(|n| text(src, n).to_owned())
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Whether a class member is hidden from outside callers (`private`, `protected`, `#name`).
+fn ts_hidden(src: &str, m: Node<'_>) -> bool {
+    named_children(m).into_iter().any(|c| {
+        c.kind() == "private_property_identifier"
+            || (c.kind() == "accessibility_modifier" && text(src, c).trim() != "public")
+    })
+}
+
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_class(src: &str, name: &str, body: Node<'_>, exported: bool, out: &mut FileSignatures) {
+    let mut fields = Vec::new();
+    let mut members = Vec::new();
+    for m in named_children(body) {
+        match m.kind() {
+            "method_definition" => {
+                let Some(n) = m.child_by_field_name("name").map(|n| text(src, n)) else {
+                    continue;
+                };
+                let hidden = ts_hidden(src, m);
+                let before = out.fns.len();
+                ts_fn(src, m, vec![name.to_owned(), n.to_owned()], exported, out);
+                if hidden && let Some(f) = out.fns.get_mut(before) {
+                    f.public = false;
+                }
+            }
+            "public_field_definition" => {
+                let Some(n) = m.child_by_field_name("name") else {
+                    continue;
+                };
+                if ts_hidden(src, m) {
+                    continue;
+                }
+                let t = m.child_by_field_name("type");
+                if let Some(t) = t {
+                    ts_types(src, t, &BTreeSet::new(), &mut fields);
+                }
+                members.push(ts_member(
+                    src,
+                    n,
+                    t,
+                    has_token(m, "?") || m.child_by_field_name("value").is_some(),
+                ));
+            }
+            _ => {}
+        }
+    }
+    out.types.push(TypeDecl {
+        name: name.to_owned(),
+        fields,
+        members: (!members.is_empty()).then_some(members),
+    });
+}
+
+fn has_token(n: Node<'_>, kind: &str) -> bool {
+    let mut c = n.walk();
+    n.children(&mut c).any(|k| k.kind() == kind)
+}
+
+/// One member: its type text with whitespace and the leading colon removed.
+fn ts_member(src: &str, name: Node<'_>, ty: Option<Node<'_>>, optional: bool) -> Member {
+    let ty: String = ty
+        .map_or("", |t| text(src, t))
+        .trim_start_matches(':')
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    let nullable = ty.ends_with("|undefined") || ty.starts_with("undefined|");
+    Member {
+        name: text(src, name).to_owned(),
+        required: !optional && !nullable,
+        ty,
+    }
+}
+
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_shape(src: &str, name: &str, body: Node<'_>, out: &mut FileSignatures) {
+    let mut fields = Vec::new();
+    let mut members = Vec::new();
+    for m in named_children(body) {
+        if m.kind() != "property_signature" {
+            continue;
+        }
+        let Some(n) = m.child_by_field_name("name") else {
+            continue;
+        };
+        let t = m.child_by_field_name("type");
+        if let Some(t) = t {
+            ts_types(src, t, &BTreeSet::new(), &mut fields);
+        }
+        members.push(ts_member(src, n, t, has_token(m, "?")));
+    }
+    out.types.push(TypeDecl {
+        name: name.to_owned(),
+        fields,
+        members: (!members.is_empty()).then_some(members),
+    });
+}
+
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_fn(src: &str, f: Node<'_>, qual: Vec<String>, public: bool, out: &mut FileSignatures) {
+    let generics = ts_generics(src, f);
+    let mut params = Vec::new();
+    if let Some(ps) = f.child_by_field_name("parameters") {
+        for p in named_children(ps) {
+            if !matches!(p.kind(), "required_parameter" | "optional_parameter") {
+                continue;
+            }
+            let pat = p.child_by_field_name("pattern");
+            if pat.is_some_and(|n| n.kind() == "this") {
+                continue;
+            }
+            if let Some(t) = p.child_by_field_name("type") {
+                ts_types(src, t, &generics, &mut params);
+            } else {
+                let n = pat.map_or("?", |n| text(src, n));
+                params.push(SigType::Opaque(format!("unannotated parameter {n}")));
+            }
+        }
+    } else if let Some(p) = f.child_by_field_name("parameter") {
+        // `x => ...` with no parentheses
+        params.push(SigType::Opaque(format!(
+            "unannotated parameter {}",
+            text(src, p)
+        )));
+    }
+    let last = qual.last().map(String::as_str).unwrap_or_default();
+    let ret_node = f.child_by_field_name("return_type");
+    let mut ret = Vec::new();
+    match ret_node {
+        Some(t) => ts_types(src, t, &generics, &mut ret),
+        None if last != "constructor" => ret.push(SigType::Opaque("unannotated return".to_owned())),
+        None => {}
+    }
+    let compact: String = ret_node
+        .map_or("", |t| text(src, t))
+        .trim_start_matches(':')
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    let inner = compact
+        .strip_prefix("Promise<")
+        .and_then(|r| r.strip_suffix('>'))
+        .unwrap_or(&compact);
+    let ret_shape = match (ret_node, inner) {
+        (None, _) => RetShape::Unknown,
+        (_, "void" | "undefined" | "never") => RetShape::Unit,
+        (_, "boolean") => RetShape::Bool,
+        _ => RetShape::Data,
+    };
+    out.fns.push(FnSignature {
+        qual,
+        public,
+        params,
+        ret,
+        ret_shape,
+        raises: Vec::new(),
+        raises_closed: false,
+    });
+}
+
+/// Every type `t` names, by last segment; opaque for `any`, `unknown`, a function type and a
+/// generic parameter.
+fn ts_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<SigType>) {
+    match t.kind() {
+        "type_identifier" => {
+            let n = text(src, t);
+            out.push(if generics.contains(n) {
+                SigType::Opaque(format!("generic parameter {n}"))
+            } else {
+                SigType::Named(n.to_owned())
+            });
+        }
+        "nested_type_identifier" => {
+            let n = t.child_by_field_name("name").map_or("", |n| text(src, n));
+            out.push(SigType::Named(n.to_owned()));
+        }
+        "predefined_type" => {
+            let n = text(src, t);
+            if matches!(n, "any" | "unknown") {
+                out.push(SigType::Opaque(n.to_owned()));
+            }
+        }
+        "function_type" | "constructor_type" => {
+            out.push(SigType::Opaque("function type".to_owned()));
+        }
+        "literal_type" | "this_type" | "comment" => {}
+        _ => {
+            for c in named_children(t) {
+                ts_types(src, c, generics, out);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -750,6 +1058,116 @@ mod tests {
 
     fn py(src: &str) -> FileSignatures {
         file_signatures(SigLang::Python, src).expect("parses")
+    }
+
+    fn ts(src: &str) -> FileSignatures {
+        file_signatures(SigLang::TypeScript, src).expect("parses")
+    }
+
+    #[test]
+    fn ts_function_names_param_and_return_types() {
+        let s =
+            ts("export async function get(id: string, n?: Opts): Promise<db.Row[]> { return []; }");
+        let f = &s.fns[0];
+        assert_eq!(f.qual, vec!["get".to_owned()]);
+        assert!(f.public);
+        assert_eq!(f.params, vec![SigType::Named("Opts".into())]);
+        assert_eq!(
+            f.ret,
+            vec![
+                SigType::Named("Promise".into()),
+                SigType::Named("Row".into())
+            ]
+        );
+        assert_eq!(f.ret_shape, RetShape::Data);
+    }
+
+    #[test]
+    fn ts_unexported_is_not_public_and_untyped_is_opaque() {
+        let s = ts("function f(a) { }");
+        assert!(!s.fns[0].public);
+        assert!(matches!(s.fns[0].params[0], SigType::Opaque(_)));
+        assert!(matches!(s.fns[0].ret[0], SigType::Opaque(_)));
+        assert_eq!(s.fns[0].ret_shape, RetShape::Unknown);
+    }
+
+    #[test]
+    fn ts_void_promise_is_unit_and_boolean_is_bool() {
+        let s = ts(
+            "export function a(): void {} export async function b(): Promise<void> {} export const c = (x: Row): boolean => true;",
+        );
+        assert_eq!(s.fns[0].ret_shape, RetShape::Unit);
+        assert_eq!(s.fns[1].ret_shape, RetShape::Unit);
+        assert_eq!(s.fns[2].ret_shape, RetShape::Bool);
+        assert_eq!(s.fns[2].params, vec![SigType::Named("Row".into())]);
+    }
+
+    #[test]
+    fn ts_any_and_generics_are_opaque() {
+        let s = ts("export function f<T>(a: T, b: any, c: (x: Row) => void) {}");
+        assert!(
+            s.fns[0]
+                .params
+                .iter()
+                .all(|p| matches!(p, SigType::Opaque(_)))
+        );
+        assert_eq!(s.fns[0].params.len(), 3);
+    }
+
+    #[test]
+    fn ts_class_methods_are_qualified_and_hidden_ones_are_private() {
+        let s = ts(
+            "export class Repo { get(id: Id): Row { return r; } private x(): Row { return r; } #y(): Row { return r; } }",
+        );
+        let names: Vec<_> = s.fns.iter().map(|f| (f.qual.join("."), f.public)).collect();
+        assert_eq!(
+            names,
+            vec![
+                ("Repo.get".to_owned(), true),
+                ("Repo.x".to_owned(), false),
+                ("Repo.#y".to_owned(), false)
+            ]
+        );
+    }
+
+    #[test]
+    fn ts_interface_members_mark_optional() {
+        let s = ts("export interface Msg { id: string; body?: Body; note: string | undefined; }");
+        let t = &s.types[0];
+        let m = t.members.as_ref().unwrap();
+        assert_eq!(
+            m.iter()
+                .map(|m| (m.name.as_str(), m.required))
+                .collect::<Vec<_>>(),
+            vec![("id", true), ("body", false), ("note", false)]
+        );
+        assert_eq!(t.fields, vec![SigType::Named("Body".into())]);
+    }
+
+    #[test]
+    fn ts_type_alias_object_has_members_and_union_has_none() {
+        let s = ts("type A = { x: number }; type B = A | Row; enum E { P }");
+        assert!(s.types[0].members.is_some());
+        assert!(s.types[1].members.is_none());
+        assert_eq!(s.types[1].fields.len(), 2);
+        assert!(s.types[2].members.is_none());
+    }
+
+    #[test]
+    fn ts_tsx_parses() {
+        let s = file_signatures(
+            SigLang::Tsx,
+            "export function V(p: Props): JSX.Element { return <div/>; }",
+        )
+        .unwrap();
+        assert_eq!(s.fns[0].params, vec![SigType::Named("Props".into())]);
+    }
+
+    #[test]
+    fn ts_extensions_map() {
+        assert_eq!(SigLang::of_path("a/b.ts"), Some(SigLang::TypeScript));
+        assert_eq!(SigLang::of_path("a/b.tsx"), Some(SigLang::Tsx));
+        assert_eq!(SigLang::of_path("a/b.js"), None);
     }
 
     #[test]

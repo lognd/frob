@@ -46,7 +46,8 @@ pub enum Members {
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
 #[must_use]
 pub fn members_of(path: &str, source: &str, ty: &str) -> Members {
-    let Some(lang) = SigLang::of_path(path) else {
+    // TypeScript shapes are not diffed (~6ZD3259): a reader of them stays on `fidelity`.
+    let Some(lang @ (SigLang::Rust | SigLang::Python)) = SigLang::of_path(path) else {
         return Members::Language;
     };
     let Some(sigs) = file_signatures(lang, source) else {

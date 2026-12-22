@@ -280,3 +280,61 @@ fn a_returns_contract_only_taken_by_the_callee_fires() {
     );
     assert_eq!(fired(&b, "FLOW011").len(), 1, "{:?}", b.findings);
 }
+
+// ---- TypeScript (ticket 01MADM91Q2GGCYEGQEXXFBFSVG) ----
+
+/// A TypeScript repository whose `api/facade.ts` is `facade`.
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_repo(facade: &str) -> Binding {
+    let model = leak_model("api/facade.ts", true);
+    bind(&[
+        ("design/m.grmb", &model),
+        (
+            "web/page.ts",
+            "export function show(): number { return 1; }\n",
+        ),
+        (
+            "db/models.ts",
+            "export interface AccountRow {\n  id: number;\n}\n",
+        ),
+        ("api/facade.ts", facade),
+    ])
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::mediator_leaks
+#[test]
+fn typescript_mediator_returning_the_object_type_fires() {
+    let b =
+        ts_repo("export async function getAccount(i: number): Promise<AccountRow> { throw 1; }\n");
+    let hits = fired(&b, "FLOW010");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(
+        hits[0].message.contains("returns `AccountRow`"),
+        "{}",
+        hits[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::mediator_leaks
+#[test]
+fn typescript_mediator_returning_its_own_dto_is_clean() {
+    let b = ts_repo(
+        "export interface AccountDto { id: number }\nexport function getAccount(i: number): AccountDto { throw 1; }\n",
+    );
+    assert!(of(&b, "FLOW010").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::mediator_leaks
+#[test]
+fn a_typescript_parameter_typed_any_is_unresolved_not_clean() {
+    let b = ts_repo("export function save(r: any): void {}\n");
+    assert!(fired(&b, "FLOW010").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW010").len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::mediator_leaks
+#[test]
+fn an_unexported_typescript_unit_of_the_surface_is_not_read() {
+    let b = ts_repo("function getAccount(): AccountRow { throw 1; }\n");
+    assert!(of(&b, "FLOW010").is_empty(), "{:?}", b.findings);
+}

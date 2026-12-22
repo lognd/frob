@@ -21,6 +21,19 @@ use crate::eval::Cx;
 /// Names no declaration is needed for: the standard library's value and wrapper types.
 const BUILTIN: &[&str] = &[
     "Self",
+    // TypeScript built-ins and utility types.
+    "Promise",
+    "Array",
+    "ReadonlyArray",
+    "Map",
+    "Record",
+    "Partial",
+    "Readonly",
+    "Required",
+    "Pick",
+    "Omit",
+    "Date",
+    "Uint8Array",
     "String",
     "Vec",
     "Option",
