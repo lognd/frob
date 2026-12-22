@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-22T12:46:20Z"
-updated = "2026-12-22T12:46:20Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "run_profile takes no callback; profile_commands has no accept; lintpack test one level"
