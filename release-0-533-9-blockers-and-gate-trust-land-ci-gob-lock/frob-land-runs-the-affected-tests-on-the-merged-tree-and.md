@@ -1,14 +1,14 @@
 +++
 id = "01M9NENH2AD4QA0X3P0FEY9VDS"
 title = "frob land runs the affected tests on the merged tree and refuses when one fails"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:41:39Z"
-updated = "2026-12-12T15:41:39Z"
+updated = "2026-12-22T22:45:30Z"
 persona = "coordinator landing agent tickets"
 capability = "land only a change whose affected tests pass on the merged tree"
 outcome_text = "no ticket lands with a failing test and a semantic merge break stops before the push"
