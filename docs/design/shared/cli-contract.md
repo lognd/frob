@@ -327,6 +327,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `exceptions audit\|convert\|prune\|budget` | frob | frob-obligations | yes | 0 2 3 4 | 2 | effect: rewrites the exceptions store |
 | `narrative move` | frob | frob-obligations | yes | 0 2 3 4 | 2 | effect: moves narrative text into a ticket |
 | `rule test` (also `grimble rule test`) | frob, grimble | gob-rules | yes, read-only | 0 1 2 4 | 2 | object: the rule noun |
+| `rule fix <RULE> <FILE> [--dry-run]` (also `grimble rule fix`) | frob, grimble | gob-product | yes, a second run finds nothing to change | 0 1 2 4 | 2 | effect: applies the rule's machine fixes to FILE in bounded rounds |
 | `rule why` (also `grimble rule why`) | frob, grimble | gob-rules | yes, read-only | 0 2 | 2 | object: the rule noun |
 | `batch` | frob | frob-ledger | yes, all or nothing | 0 2 3 4 | 2 | effect: applies many ledger writes atomically |
 | `ticket new` | frob | frob-ledger | only with `--idempotency-key` or an identical request | 0 2 3 4 | 1 | effect: creates a ticket |
