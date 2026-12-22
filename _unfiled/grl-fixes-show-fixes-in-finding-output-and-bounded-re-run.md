@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
+parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T12:23:36Z"
-updated = "2026-12-22T20:16:39Z"
+updated = "2026-12-22T22:31:59Z"
 
 [[acceptance]]
 text = "A GRL finding with a fix shows the fix (tier and edit) in frob, grimble and crunk output; rule fix re-runs up to 3 rounds and reports fix-stalled (builds on rule fix landed under 01MADYTJKVFXH33RCN8T2D1028)"
