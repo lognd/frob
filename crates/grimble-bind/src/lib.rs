@@ -40,6 +40,7 @@ pub mod claim_approval;
 pub mod code;
 pub mod dep_claims;
 pub mod directives;
+pub mod double_outage;
 pub mod drift;
 pub mod edges;
 pub mod error_facts;
@@ -615,6 +616,11 @@ pub fn bind_with_error_facts(
     });
     // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
     let erase = plan::erase_facts(&model, &rel, reach, &out.deletes);
+    // frob:ticket 01MADSSWAK9EBJA8ZYMTM60JEG
+    let outage_hits = double_outage::evaluate(&model, &rel, reach);
+    for hit in outage_hits {
+        hit.fire(&mut out);
+    }
     out.findings.extend(lifted.findings);
     for (rule, n) in lifted.subjects {
         out.count(rule, n);

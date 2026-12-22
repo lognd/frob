@@ -1,0 +1,1 @@
+VMOD021 `no-outage-case` fires when an item cited for an outage variant has a test that reaches a flow `double` which cites no `verified_by ... for outage` case; an open reach or an unresolved link stays quiet.

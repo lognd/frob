@@ -11,6 +11,8 @@ An owner is critical when it writes `critical;` (a goal variant, scenario, impl 
 
 A cited test whose counting verdict is undecided, or a May match, could fill the missing slot, so the finding is Unresolved, never a pass. The baseline never mutes VMOD021: a baseline is an adoption aid, not a waiver. The one exit is an `accept VMOD021` with an owner and an expiry.
 
+Reason `no-outage-case` (Error): a `double` that stands for a flow cites no `verified_by ... for outage` case, while an item on it is cited for an outage variant. The item is a waypoint's `verified_by SEL for STEP.VARIANT` where `VARIANT` is a target of that waypoint's outcome map (`=>`); it runs on the double when a test the clause cites reaches, over resolved Must calls, a unit the double's `unit` selectors cover. The link is explicit: nothing is read from file proximity, and a test whose reach is open (an unresolved or May call on the way) or that reaches no unit of the double gives no finding. The remedy is a `verified_by SEL for outage` in the double that makes the fake fail the way the real far end does.
+
 Not yet read: `critical;` written on an artifact, claim, flow or contract (their evidence obligations are not built in the check), and the automatic `static` items of claims (a `never A flows to B` claim's item is built in `grimble-bind` but no obligation reads it yet; a `never` claim has none).
 
 ## Why it matters

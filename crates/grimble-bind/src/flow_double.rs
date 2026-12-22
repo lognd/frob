@@ -17,7 +17,7 @@
 //! `try`, no bare or computed `raise`, no call but a raised constructor) and never raises it.
 //! `error-missing`: the fake declares errors (it raises at least one) and its body is closed, and
 //! the real callee directly raises an error the fake does not. A fake that raises nothing is a
-//! happy-path fake and is not read. Not built: the VMOD item that cites a variant.
+//! happy-path fake and is not read. The VMOD item that cites a variant is read by `double_outage` (VMOD021 `no-outage-case`).
 
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
 

@@ -43,6 +43,7 @@ mod corpus;
 mod crlf_spans;
 mod crossing;
 mod directive_enrol;
+mod double_outage;
 mod drift;
 mod edges;
 mod evidence_counts;
