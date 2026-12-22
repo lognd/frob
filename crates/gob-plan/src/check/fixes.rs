@@ -92,13 +92,15 @@ fn outside_span(
         .clauses
         .iter()
         .find_map(|c| match &c.node {
-            ClauseKind::Find(b) | ClauseKind::For(b) if b.name.text == target.text => match &b.source {
-                Source::Shape(s) => match &s.node {
-                    ShapeKind::Kind { kind, .. } => Some(format!("the whole {}", kind.text)),
-                    _ => None,
-                },
-                Source::Side(_) => None,
-            },
+            ClauseKind::Find(b) | ClauseKind::For(b) if b.name.text == target.text => {
+                match &b.source {
+                    Source::Shape(s) => match &s.node {
+                        ShapeKind::Kind { kind, .. } => Some(format!("the whole {}", kind.text)),
+                        _ => None,
+                    },
+                    Source::Side(_) => None,
+                }
+            }
             _ => None,
         })
         .unwrap_or_else(|| "text outside the finding".to_string());
