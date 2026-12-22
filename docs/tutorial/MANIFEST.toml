@@ -3,6 +3,18 @@
 
 [[topic]]
 product = "crunk"
+id = "cheat"
+tokens = 309
+status = "built"
+
+[[topic]]
+product = "crunk"
+id = "edit"
+tokens = 312
+status = "built"
+
+[[topic]]
+product = "crunk"
 id = "first"
 tokens = 45
 status = "built"
@@ -11,6 +23,18 @@ status = "built"
 product = "crunk"
 id = "menu"
 tokens = 28
+status = "built"
+
+[[topic]]
+product = "crunk"
+id = "rules"
+tokens = 250
+status = "built"
+
+[[topic]]
+product = "crunk"
+id = "tokens"
+tokens = 302
 status = "built"
 
 [[topic]]
