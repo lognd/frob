@@ -1,0 +1,28 @@
+rule CI003 "ci-permissions-write-all" {
+  lang yaml
+  severity error
+
+  find k: key(path = "/permissions")
+  where any { k.value == "write-all", some c: key directly inside k where c.value == "write" }
+  report k "top-level `permissions` grants write to every job; set `contents: read` here and widen per job"
+
+  example fire yaml """
+    permissions: write-all   #~ error
+    jobs: {}
+  """
+  example fire yaml """
+    permissions:             #~ error
+      contents: write
+    jobs: {}
+  """
+  example clean yaml """
+    permissions:
+      contents: read
+    jobs: {}
+  """
+  explain """
+    Write permissions at the top level go to every job.
+    ## Remedy
+    Set `contents: read` at the top and give the one job that needs write its own `permissions`.
+  """
+}

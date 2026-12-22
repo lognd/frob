@@ -333,6 +333,33 @@ pub(crate) fn key_path(model: &Model, node: NodeId) -> String {
     path
 }
 
+/// The scalar value written on the line of a YAML or TOML-style `key: value` pair, from the pair's source
+/// text: the text after the first `:` on its first line, without a trailing ` #` comment and without one pair of
+/// matching quotes. `None` when the pair holds no inline scalar (a nested mapping or sequence, a flow
+/// collection, a block scalar, or nothing).
+// frob:ticket 01MADZH3TCG0QAF5F5XWQ19VRM
+pub(crate) fn key_scalar(pair: &str) -> Option<String> {
+    let first = pair.lines().next()?;
+    let (_, rest) = first.split_once(':')?;
+    let mut value = rest.trim();
+    if !value.starts_with(['"', '\'']) {
+        value = value.find(" #").map_or(value, |at| value[..at].trim_end());
+    }
+    if value.is_empty() || value.starts_with(['{', '[', '|', '>', '&', '*', '!']) {
+        return None;
+    }
+    for q in ['"', '\''] {
+        if let Some(inner) = value
+            .strip_prefix(q)
+            .and_then(|v| v.strip_suffix(q))
+            .filter(|_| value.len() >= 2)
+        {
+            return Some(inner.to_owned());
+        }
+    }
+    Some(value.to_owned())
+}
+
 /// A unit that is not the `sig` facet child of another unit (one identity is one subject).
 pub(crate) fn is_canonical_unit(model: &Model, node: NodeId) -> bool {
     let n = model.term().node(node);
@@ -375,4 +402,26 @@ pub(crate) fn may_hide_members(model: &Model) -> bool {
         let op = term.node(n).op();
         op.is_opaque() || op.is_hole()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::key_scalar;
+
+    // frob:tests crates/gob-plan/src/exec/core/kind.rs::key_scalar
+    #[test]
+    fn a_key_scalar_drops_comments_and_quotes_and_refuses_collections() {
+        assert_eq!(key_scalar("uses: a/b@v4").as_deref(), Some("a/b@v4"));
+        assert_eq!(
+            key_scalar("uses: a/b@v4  # pin me").as_deref(),
+            Some("a/b@v4")
+        );
+        assert_eq!(key_scalar("v: \"x # y\"").as_deref(), Some("x # y"));
+        assert_eq!(key_scalar("v: 'q'").as_deref(), Some("q"));
+        assert_eq!(key_scalar("v: ''").as_deref(), Some(""));
+        assert_eq!(key_scalar("permissions:\n  a: b"), None);
+        assert_eq!(key_scalar("p: { a: b }"), None);
+        assert_eq!(key_scalar("run: |\n  x"), None);
+        assert_eq!(key_scalar("novalue"), None);
+    }
 }

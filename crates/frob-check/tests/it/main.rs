@@ -14,6 +14,7 @@ mod ledger_missing;
 mod opaque;
 mod opens_once;
 mod parity;
+mod parity_ci;
 mod parity_fuzz;
 mod perf;
 mod proc001;

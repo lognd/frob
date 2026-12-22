@@ -360,7 +360,7 @@ the compiler and the engine read one source. `grimble rule catalog
 | `call(.callee, .args)` | fields | Q13, Q20 | `.callee` is the callee as written (`exit`, `sys.exit`, `std::process::exit`); `.callee.name` its last segment |
 | `link(.target, .text)` | fields | Q11 | `.target` is the destination as written; `.target.path`, `.target.anchor`, `.target.scheme`, `is relative`; `.text` is the visible text |
 | `function(.name, .params, .returns)` | fields | Q15 | `is public`, `is async` where the language has them |
-| `key(.path, .name, .value)` | fields | Q19 | `.path` is the slash path from the document root: `/` then the enclosing key names and the key itself joined by `/` (`/jobs/build/steps/0`; sequence items are named by zero-based index). In `key(path = "...")` the string is a pattern: `*` matches within one segment, `**` crosses segments, the rest is literal. Only simple keys (ASCII alphanumerics, `_`, `-`) are keys; quoted, dotted and flow-collection keys and the contents of flow mappings are not, duplicate keys are each a member, an empty document has none |
+| `key(.path, .name, .value)` | fields | Q19 | `.path` is the slash path from the document root: `/` then the enclosing key names and the key itself joined by `/` (`/jobs/build/steps/0`; sequence items are named by zero-based index). In `key(path = "...")` the string is a pattern: `*` matches within one segment, `**` crosses segments, the rest is literal. Only simple keys (ASCII alphanumerics, `_`, `-`) are keys; quoted, dotted and flow-collection keys and the contents of flow mappings are not, duplicate keys are each a member, an empty document has none. `.value` is the inline scalar on the key's first line (trailing ` #` comment and one pair of matching quotes removed); a key that holds a mapping, a sequence, a flow collection or a block scalar has no `.value`, so a comparison on it is false |
 | `comment(.text)`, `literal(.value)`, `heading(.text, .level, .slug)` | fields | Q10, Q14, Q11 | |
 | `.bucket`, `.component` | field | Q02 | path-derived, on every kind and via `.file`: `.bucket` is the name of the file's immediate parent directory, `.component` its file stem (`css/components/card.css` is bucket `components`, component `card`); absent when the path has none. A host that knows the style root stamps the file root with the `file.bucket` and `file.component` attributes (exported as `BUCKET_ATTR`, `COMPONENT_ATTR`); a stamp, found on the node or its nearest stamped ancestor, wins over the path, and an empty stamp means the file has no bucket or component (a crunk `bucket_for` result relative to `css_root`); `crunk-ingest` stamps both (`sheet_attrs`) plus a `file.outside_css_root` flag (`"true"` for an ungoverned `.css` file outside `css_root`, via `outside_attrs`) for ORG005 |
 | `.unit` | field | Q05 | the nearest enclosing unit (not any ancestor) |
@@ -1038,6 +1038,18 @@ models, so Unknown (a May edge) is exercised where fixtures rarely reach it.
 | M3 | Only Unresolved may change. Fire stays Fire and Clean stays Clean; Fire to Unresolved, Fire to Clean and Clean to Fire all fail the property. |
 | M4 | The property runs over P+ and P- plans using `some`, `no` and two-clause conjunctions, and none of them may use `certainly` or `possibly`. |
 | M5 | `certainly` and `possibly` collapse Unknown and are the documented exception (7.0.4); a test requires the same check to flag a `certainly` plan, so the property cannot pass by being blind. |
+
+### 11.3 Ported std forms
+
+Wave-1 ports (`docs/design/shared/grl-v2/06-parity.md` section 6) keep the native rule authoritative until the parity
+ledger has stayed empty long enough to replace it (section 7 there).
+
+| Row | Rule |
+|---|---|
+| W1 | A ported GRL form lives in `packs/std/ported/<ID>.grl`, outside the `rules/*.grl` glob the std pack provides, so it is neither compiled into `packs/std/generated` nor run by `frob check` beside the native rule. Moving it to `rules/` and running `cargo dev gen std-rules` is the promotion step. |
+| W2 | A ported form carries its own `example fire` and `example clean` blocks, and they pass under the example runner. |
+| W3 | Each ported rule has a parity test (`crates/frob-check/tests/it/parity_ci.rs`) that runs the native rule and the GRL form over the same fixture files and compares `(rule, path, line)` through `frob_check::parity`; a difference needs a ticketed ledger entry. |
+| W4 | Wave 1 ports `CI001` (`pinned-ref`) and `CI003` (`ci-permissions-write-all`); the YAML-key `key(path = ...)` addressing and `any { ... }` over a `directly inside` child carry the logic. |
 
 ## 12. The ten rules, rewritten
 

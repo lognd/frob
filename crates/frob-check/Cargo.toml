@@ -59,6 +59,7 @@ gob-log = { path = "../gob-log", features = ["test-util"] }
 gob-mdtest = { path = "../gob-mdtest" }
 criterion = { version = "0.5", default-features = false }
 gob-testsupport = { path = "../gob-testsupport" }
+grimble-ci = { version = "0.533.8", path = "../grimble-ci" }
 tempfile = "3"
 gungraun = "0.20.0"
 

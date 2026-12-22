@@ -1,0 +1,30 @@
+rule CI001 "pinned-ref" {
+  lang yaml
+  severity error
+
+  find k: key(path = "/jobs/**/uses")
+  where k.path ~ /^\/jobs\/[^\/]+(\/steps\/[0-9]+)?\/uses$/
+  where not k.value ~ /^\.[\/\\]/
+  where not k.value ~ /^docker:\/\/.*@sha256:/
+  where not (k.value ~ /@[0-9a-fA-F]{40}$/ and not k.value ~ /^docker:/)
+  report k "`uses` is not pinned to a full 40-hex commit SHA"
+
+  example fire yaml """
+    jobs:
+      build:
+        steps:
+          - uses: actions/checkout@v4   #~ error
+  """
+  example clean yaml """
+    jobs:
+      build:
+        steps:
+          - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+          - uses: ./local
+  """
+  explain """
+    A tag or branch can be moved under you.
+    ## Remedy
+    Pin `owner/action@<40-hex sha>` and keep the version in a trailing comment.
+  """
+}

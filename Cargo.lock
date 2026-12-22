@@ -1314,6 +1314,7 @@ dependencies = [
  "gob-version",
  "gob-walk",
  "grimble-check",
+ "grimble-ci",
  "gungraun",
  "rayon",
  "schemars",

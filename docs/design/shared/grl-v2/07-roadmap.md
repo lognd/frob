@@ -67,6 +67,15 @@ property on the GRL-compiled plans of shipped rules and on the native form (only
 facts), the oracle comparison of generated worlds against the reference interpreter (its subset has no graph relations),
 and failing-seed minimization with a stored regression case.
 
+S11 status: the first wave landed as `packs/std/ported/CI001.grl` and `CI003.grl` (YAML-key family) with parity tests The slice also implements the documented-but-missing `key.value` field in the executor (`key_scalar` in `gob-plan`): the inline scalar of a key, comment and quotes removed, absent for collections and block scalars.
+against the native `grimble-ci` rules (`crates/frob-check/tests/it/parity_ci.rs`, spec section 11.3) and their own
+examples. The ports sit outside `packs/std/rules` on purpose: promoting one there needs `cargo dev gen std-rules`, the
+conformance `compiled()` registration and a decision that the rule runs once, not beside its native twin. Deferred to later
+S11 work: the other 15 CI rules and DK001-DK004 (Dockerfile kinds are a new primitive), the `allow_tag_pins_for` and
+`max_timeout` knobs for CI001 and CI005, `CI002`/`CI004` (the native finding anchors at the `jobs:` or `on:` line, the GRL
+form at the key or file, so each needs a ledger entry or a matching anchor), the snippet and text families (ERR, LOG,
+PATH001) which need source-AST relations in the std pack, UNITY003, and the registry `grl` field.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

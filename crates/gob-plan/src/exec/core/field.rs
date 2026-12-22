@@ -15,7 +15,7 @@ use gob_text::SourceText;
 
 use super::kind::{
     BUCKET_ATTR, COMPONENT_ATTR, PATH_ATTR, directive_name, is_canonical_unit, is_key, key_path,
-    self_and_ancestors,
+    key_scalar, self_and_ancestors,
 };
 use crate::plan::CmpOp;
 
@@ -210,6 +210,7 @@ impl<'a> Reader<'a> {
     /// Reads the field `name` of `node`.
     ///
     /// Dotted names read through a node-valued field: `callee.name`, `file.path`.
+    // frob:ticket 01MADZH3TCG0QAF5F5XWQ19VRM
     pub(crate) fn field(&self, node: NodeId, name: &str) -> Datum {
         if let Some((head, rest)) = name.split_once('.') {
             return self.dotted(node, head, rest);
@@ -229,6 +230,10 @@ impl<'a> Reader<'a> {
             "text" => self.text(node),
             "code" => self.code(node),
             "public" | "exported" => self.visibility(node),
+            "value" if is_key(self.model, node) => self
+                .slice(node)
+                .and_then(key_scalar)
+                .map_or(Datum::Absent, Datum::text),
             "value" => match self.style(node, name) {
                 Datum::Absent => self.markup(node, name),
                 declared => declared,
