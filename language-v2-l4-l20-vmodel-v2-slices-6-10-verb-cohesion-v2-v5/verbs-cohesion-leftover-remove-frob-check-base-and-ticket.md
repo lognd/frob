@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
-parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-17T21:38:09Z"
-updated = "2026-12-17T21:38:09Z"
+updated = "2026-12-22T22:50:46Z"
 labels = ["blocked-on-owner"]
 
 [[acceptance]]
