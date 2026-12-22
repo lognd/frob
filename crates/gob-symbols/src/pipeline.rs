@@ -172,6 +172,28 @@ pub fn workspace_rust_error_facts(files: &[(&FileEntry, &str)]) -> Vec<crate::Fn
     crate::rust::rust_error_facts_linked(&refs)
 }
 
+// frob:ticket 01MAF11PZD3P7Z6PZSGBCRJHT5
+/// Error-flow facts for every function of the C and C++ files in `files` (entry plus its text);
+/// other entries are ignored and a file that does not fold is logged and left out.
+pub fn workspace_c_error_facts(files: &[(&FileEntry, &str)]) -> Vec<crate::UnitErrorFacts> {
+    let mut out = Vec::new();
+    for (entry, text) in files {
+        let cpp = crate::is_cpp_path(&entry.path);
+        if !cpp && !crate::is_c_path(&entry.path) {
+            continue;
+        }
+        let digest = entry.digest.to_string();
+        let input = input_of(entry, &digest, text.len());
+        match crate::c_error_facts(cpp, text, &input) {
+            Ok(v) => out.extend(v),
+            Err(err) => {
+                tracing::error!(path = %entry.path, %err, "adapter bug: c error facts failed");
+            }
+        }
+    }
+    out
+}
+
 fn opaque_fold(input: &FileInput<'_>) -> Result<Folded, crate::FoldError> {
     let ext = Path::new(input.path)
         .extension()

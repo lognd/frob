@@ -67,6 +67,7 @@ mod go;
 mod go_uses;
 // frob:ticket 01M64VBRFWT0EKCG800ANRZDTE
 mod c;
+mod c_errors;
 mod c_test;
 mod c_uses;
 mod java;
@@ -161,6 +162,7 @@ pub use arg_flow::{
 pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use batch::{BatchAdapter, is_batch_path};
 pub use c::{CAdapter, is_c_path, is_cpp_path};
+pub use c_errors::c_error_facts;
 pub use c_test::{
     CTest, CTestCase, CTestFramework, CTestScan, CTestUnknown, CmakeTest, c_test, c_test_scan,
     cmake_tests, is_c_test_file, is_c_test_fn, is_c_test_text, is_cmake_path,
@@ -218,7 +220,8 @@ pub use nodejs::{
 pub use opaque::OpaqueAdapter;
 pub use pipeline::{
     BuildStats, EXTRACTOR_VERSION, SkipKind, SkippedFile, build_graph, build_graph_with_stats,
-    build_graph_with_stats_typed, extract_file, fold_file, key, workspace_rust_error_facts,
+    build_graph_with_stats_typed, extract_file, fold_file, key, workspace_c_error_facts,
+    workspace_rust_error_facts,
 };
 pub use powershell::{PowerShellAdapter, is_powershell_path};
 pub use pyrecv::{PythonReceivers, ReceiverCall, python_receiver_calls};
