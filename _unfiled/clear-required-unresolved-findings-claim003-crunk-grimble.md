@@ -5,9 +5,10 @@ type = "chore"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T17:11:54Z"
-updated = "2026-12-22T20:16:39Z"
+updated = "2026-12-22T22:42:47Z"
 
 [[acceptance]]
 text = "grimble check over the repo reports zero required-unresolved findings, fixed in the model or resolver, not by accept/vouch/baseline"
