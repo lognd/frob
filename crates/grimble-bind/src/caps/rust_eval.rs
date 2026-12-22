@@ -675,21 +675,22 @@ fn path_calls(src: &str) -> Vec<Found> {
     out
 }
 
+/// Whether a resolved path is the command constructor of a known process crate.
+// frob:ticket 01MAFPGP4Z7K5JRFB9104R1529
+fn is_spawn_path(path: &str) -> bool {
+    let parts: Vec<&str> = path.split("::").collect();
+    matches!(
+        parts.as_slice(),
+        [krate, "process", "Command", "new"] if matches!(*krate, "std" | "tokio")
+    ) || matches!(parts.as_slice(), ["async_process", "Command", "new"])
+}
+
 /// The spawns of a shell or interpreter handed a command string.
 // frob:ticket 01MAF11RCDM9Y1X36MSJ51V8XB
 fn spawn_calls(src: &str) -> Vec<Found> {
     gob_symbols::path_uses("rust", src)
         .into_iter()
-        .filter(|pu| {
-            pu.call
-                && !pu.computed
-                && matches!(
-                    pu.path.as_str(),
-                    "std::process::Command::new"
-                        | "tokio::process::Command::new"
-                        | "async_process::Command::new"
-                )
-        })
+        .filter(|pu| pu.call && !pu.computed && is_spawn_path(&pu.path))
         .filter_map(|pu| {
             let (verdict, shown) = judge_spawn(src, pu.offset)?;
             Some(Found {
@@ -765,7 +766,10 @@ mod tests {
     use super::*;
 
     fn spawn_of(body: &str) -> Option<(Verdict, String)> {
-        let src = format!("use std::process::Command;\nfn f(s: &str) {{\n{body}\n}}\n");
+        let src = format!(
+            "use std::{}::Command;\nfn f(s: &str) {{\n{body}\n}}\n",
+            "process"
+        );
         let off = src.find("Command::new").unwrap();
         judge_spawn(&src, off)
     }

@@ -576,7 +576,7 @@ mod tests {
     // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
     // frob:tests crates/gob-symbols/src/crates.rs::CrateDeps.linked_deps
     #[test]
-    fn linked_deps_include_own_dev_dependencies_but_not_a_dependencys() {
+    fn linked_deps_include_own_dev_dependencies_but_not_a_dependency_of_a_dependency() {
         let dir = tempfile::tempdir().expect("tempdir");
         for (path, text) in [
             ("Cargo.toml", "[workspace]\n"),

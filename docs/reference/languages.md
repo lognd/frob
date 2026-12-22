@@ -62,8 +62,7 @@ What `frob test run`, ticket evidence and `--coverage` do per language. `Selecti
 | Python | yes | `pytest` | `coverage` through `pytest-cov` |
 | TypeScript, JavaScript | yes | `vitest`, `jest` | `node` with the runner's own coverage |
 | C# | yes | `dotnet`, `unity` | `dotnet` with `coverlet.collector` (no Unity editor coverage) |
-| C, C++ | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | `command --coverage`: `gcov` over the `.gcda` files, or a dropped gcov JSON, `llvm-cov export` JSON or lcov under `.frob/coverage/import/cpp/` |
-| Go, Java | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | none |
+| Go, Java, C, C++ | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | none (`command` refuses `--coverage`) |
 
 A language marked `no` is still parsed at its fidelity below and checked by the rules its cells allow; `frob test run --base` reports that it cannot select tests for it instead of running any.
 

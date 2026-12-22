@@ -43,7 +43,7 @@ const TEST_HEADERS: &[&str] = &[
     "<catch.hpp>",
     "doctest/doctest.h",
     "<doctest.h>",
-    "<boost/test/",
+    "<boost/test",
 ];
 
 /// Line and branch hit counts of one source file, keyed as the lcov model keys them.
@@ -514,53 +514,36 @@ pub fn to_lcov_text(bytes: &[u8]) -> Result<String, CoverageError> {
     ))
 }
 
-/// Report files (`.gcov`, `.json`, `.info`) under `dir`, sorted.
-fn report_files(dir: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in rd.flatten() {
-            let p = e.path();
-            if gob_fs::is_real_dir(&p) {
-                stack.push(p);
-            } else if p
+// frob:ticket 01MAFPGP4Z7K5JRFB9104R1529
+/// Files under `root` with one of `exts` as extension, sorted, outside the directories in `skip`.
+fn files_with_ext(root: &Path, skip: &[&str], exts: &[&str]) -> Vec<PathBuf> {
+    let mut config = gob_walk::WalkConfig::source_scan(&[]);
+    config.skip_dirs = skip.iter().map(|d| (*d).to_owned()).collect();
+    let Ok(walked) = gob_walk::walk_paths(root, &config) else {
+        return Vec::new();
+    };
+    let mut found: Vec<PathBuf> = walked
+        .files
+        .iter()
+        .filter(|f| {
+            Path::new(&f.path)
                 .extension()
-                .is_some_and(|x| x == "gcov" || x == "json" || x == "info")
-            {
-                found.push(p);
-            }
-        }
-    }
+                .is_some_and(|x| exts.iter().any(|e| x == *e))
+        })
+        .map(|f| root.join(&f.path))
+        .collect();
     found.sort();
     found
 }
 
-/// Whether `dir` has any `.gcda` file (so `gcov` has data to read), outside skipped directories.
+/// Report files (`.gcov`, `.json`, `.info`) under `dir`, sorted.
+fn report_files(dir: &Path) -> Vec<PathBuf> {
+    files_with_ext(dir, &[], &["gcov", "json", "info"])
+}
+
+/// The `.gcda` files (so `gcov` has data to read) under `root`, outside skipped directories.
 fn gcda_files(root: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    let mut stack = vec![root.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in rd.flatten() {
-            let p = e.path();
-            if gob_fs::is_real_dir(&p) {
-                let skip = gob_path::exact_text(Path::new(&e.file_name()))
-                    .is_none_or(|n| SKIPPED.contains(&n));
-                if !skip {
-                    stack.push(p);
-                }
-            } else if p.extension().is_some_and(|x| x == "gcda") {
-                found.push(p);
-            }
-        }
-    }
-    found.sort();
-    found
+    files_with_ext(root, SKIPPED, &["gcda"])
 }
 
 // frob:ticket 01MAF11P8B6QB96FGKJQP3G580

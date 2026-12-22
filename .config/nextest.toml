@@ -84,3 +84,11 @@ slow-timeout = { period = "30s", terminate-after = 10 }
 [[profile.ci.overrides]]
 filter = "package(frob-land) & test(twelve_ready_tickets_with_one_failing_land_eleven_and_return_the_culprit)"
 slow-timeout = { period = "30s", terminate-after = 10 }
+
+# frob:ticket 01MAFPGP4Z7K5JRFB9104R1529
+# grimble-check it corpus mdtest_corpus runs the whole mdtest corpus in one test (15 s on Linux CI) and
+# exceeded the 120 s hang guard on a loaded windows-latest run. It gets the same reviewed 300 s
+# allowance as the frob-check corpus test.
+[[profile.ci.overrides]]
+filter = "package(grimble-check) & binary(it) & test(mdtest_corpus)"
+slow-timeout = { period = "30s", terminate-after = 10 }
