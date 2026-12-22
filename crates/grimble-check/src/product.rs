@@ -1566,9 +1566,18 @@ impl Product for Grimble {
         let rows = snap.inputs.view.bound();
         let ctx = ExceptionCtx { files };
         // EXC016: an accept never parks an Unresolved finding.
+        // frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+        // Unless the tightest covering accept names a known `reason=` and an `at=` site (the
+        // shared gob-rules vouch), which then parks it like frob-obligations does.
         let (kept_back, mut parked): (Vec<_>, Vec<_>) =
             resolved.suppressed.into_iter().partition(|(f, e)| {
-                f.severity == Severity::Unresolved && e.kind == ExceptionKind::Accept
+                f.severity == Severity::Unresolved
+                    && e.kind == ExceptionKind::Accept
+                    && !rows
+                        .iter()
+                        .filter(|(_, b)| b.covers(f, &ctx))
+                        .min_by_key(|(_, b)| b.width())
+                        .is_some_and(|(i, _)| snap.inputs.view.exceptions[*i].vouches)
             });
         resolved
             .findings

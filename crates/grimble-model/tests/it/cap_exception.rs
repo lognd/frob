@@ -378,3 +378,13 @@ fn an_unbounded_effect_atom_names_a_known_cause() {
         "{bad:?}"
     );
 }
+
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn an_accept_of_any_rule_may_vouch_a_reason_and_a_site() {
+    let got = exception_findings(
+        "accept SYS005 at \"src/**\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\" reason=\"unresolved-edge\";",
+    );
+    assert!(got.is_empty(), "{got:?}");
+}

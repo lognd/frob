@@ -42,7 +42,7 @@ node crunk : trusted {
   accept CAP001 for fs.write at "crates/crunk-rules/src/token_timing.rs::over_max" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`std::iter::once(..).chain(..).filter_map(..)` (token_timing.rs:12) are iterator adapters matched by name over an unresolved edge to gob-symbols view.rs:444 `write!(last, ..)`, a `String` write; `over_max` filters durations in memory and writes no file" reason="unresolved-edge";
   accept CAP001 for fs.write at "crates/crunk-scene/src/doc.rs::parse_scene_html" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`fold_file(..)` (doc.rs:204) is gob_symbols::fold_file, which reaches view.rs:444 `write!(last, '[dup{c}]')` appending to a `String` segment name (see the gob accept at number_duplicates); parse_scene_html parses in-memory text and writes no file" reason="unresolved-edge";
   accept CAP001 for "unbounded-effect/opaque-value" at "crates/{crunk-*,crunk}/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/{crunk-*,crunk}/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// The ticket goblin.
@@ -74,7 +74,7 @@ node frob : trusted {
   accept CAP001 for "unbounded-effect/unvouched-dependency" at "crates/frob/src/doctor.rs::verb_tests.a_python_project_still_gets_the_pytest_remedy_when_it_is_missing" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`Doctor::default().run(..)` (doctor.rs:1888) is matched by name over an unresolved edge to gob_review::export_head; the test only reads doctor rows and unpacks no archive (see the gob accept at crates/gob-review/src/export.rs::export_head)" reason="unknown-dep";
   accept CAP001 for "unbounded-effect/unvouched-dependency" at "crates/frob/src/doctor.rs::verb_tests.the_toolchain_rows_name_python_and_pytest_even_when_absent" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`Doctor::default().run(..)` (doctor.rs:1906) is matched by name over an unresolved edge to gob_review::export_head; the test only reads doctor rows and unpacks no archive (see the gob accept at crates/gob-review/src/export.rs::export_head)" reason="unknown-dep";
   accept CAP001 for "unbounded-effect/opaque-value" at "crates/{frob-*,frob}/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/frob*/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// The shared substrate.
@@ -94,7 +94,7 @@ node gob : trusted {
   may stdio.read at "crates/gob-serve/src/lib.rs" because="`gob serve` speaks its JSON protocol over the process stdin, which `Server::serve_stdio` reads (lib.rs:318)";
   may stdio.write at "crates/gob-serve/src/lib.rs" because="`gob serve` speaks its JSON protocol over the process stdout, which `Server::serve_stdio` writes (lib.rs:320); stdout is the wire protocol, not a log";
   accept CAP001 for "unbounded-effect/opaque-value" at "crates/gob-*/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/gob*/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// The design goblin.
@@ -109,7 +109,7 @@ node grimble : trusted {
   accept CAP001 for "unbounded-effect/unvouched-dependency" at "crates/grimble/src/ack.rs::judge_grants" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`gob_review::review_packets(..)` (ack.rs:786) is the review-packet reader; the only `tar` call below it is export_head's `tar::Archive::new(..).unpack(..)` into a fresh temp dir (see the gob accept at crates/gob-review/src/export.rs::export_head); judge_grants unpacks no archive itself" reason="unknown-dep";
   accept CAP001 for "unbounded-effect/unvouched-dependency" at "crates/grimble/src/approve_flows.rs::judged" ticket="01MA7AMSRH4ZSHW60EV5C77QRA" owner=lognd until=2027-03-12 because="`gob_review::review_packets(..)` (approve_flows.rs:80) is the review-packet reader; the only `tar` call below it is export_head's `tar::Archive::new(..).unpack(..)` into a fresh temp dir (see the gob accept at crates/gob-review/src/export.rs::export_head); judged unpacks no archive itself" reason="unknown-dep";
   accept CAP001 for "unbounded-effect/opaque-value" at "crates/{grimble-*,grimble}/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/grimble*/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// The developer runner (`cargo dev`): it generates docs and runs gates over the crunk and grimble crates, so it sits outside the shared substrate.
@@ -119,7 +119,7 @@ node gob_tools : trusted {
   owns "crates/gob-dev/**";
   surface "crates/gob-dev/src/**";
   accept CAP001 for "unbounded-effect/opaque-value" at "crates/gob-dev/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/gob-dev/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// Tests of substrate crates that drive a product crate (a gob-plan test runs grimble-check, a gob-product test runs crunk-check, a gob-macros test derives over frob-ledger): test code exercises the design, it is not a component data moves through.
@@ -234,7 +234,7 @@ node repo_support : trusted {
   accept CAP001 for "unbounded-effect/opaque-value" at "packaging/smoke/archive-smoke.sh" ticket="01M9ZPRRQCCV141HEAHC58VZSP" owner=lognd until=2027-03-16 because="the quoted-variable commands `$exe --version` and `$exe doctor` (archive-smoke.sh:55, 60) have no static callee; they run the product binary the smoke test just unpacked, which is what it tests" reason="unresolved-edge";
   accept CAP001 for ffi at "fuzz/fuzz_targets/crunk_toml.rs" ticket="01M9ZQFH1ZBNJ8M63VA7R6ZJDE" owner=lognd until=2027-01-29 because="`parse_spec(..)` (crunk_toml.rs:11) is matched to gob-fs ensure.rs:161 `libc::O_NONBLOCK` over an unresolved edge; crunk_spec::parse_spec parses an in-memory string and opens no file" reason="unresolved-edge";
   accept CAP001 for "unbounded-effect/opaque-value" at "{tests,scripts,fuzz,packaging,.github}/**" ticket="01MAF12W4E5QVJFZXDY7Z3BNBX" owner=lognd until=2027-03-19 because="calls through a function value or parameter (closure, fn pointer, generic callback) have no resolvable callee, so their effects cannot be bounded; per-function `callback` bounds are the planned fix" reason="unresolved-edge";
-  accept SYS013 owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit";
+  accept SYS013 at "crates/**" owner=lognd until=2027-03-19 ticket="01MAF12WTQQ15EGN95P5509311" because="unresolved call edges (dynamic dispatch, closures, macro-generated calls) cannot be placed on a node; precision work in the resolver is the exit" reason="unresolved-edge";
 }
 
 /// The std rules compiled to Rust by `cargo dev gen std-rules`: no grants, so any ambient effect in them is CAP001.

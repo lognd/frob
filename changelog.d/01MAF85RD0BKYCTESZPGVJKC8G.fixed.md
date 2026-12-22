@@ -1,0 +1,1 @@
+A grimble `accept` of any rule may now carry `reason=` and `at=`; with a known reason and a site it parks an Unresolved finding, as in frob-obligations. The design model uses this for its SYS013 and CLAIM003 accepts.

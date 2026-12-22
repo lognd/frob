@@ -76,6 +76,8 @@ pub struct ExceptionRow {
     pub lapsed: Option<String>,
     /// The binding `gob_rules` matches findings against, when the rule id is well formed.
     pub bound: Option<BoundException>,
+    /// A non-capability `accept` that names a known `reason=` and a site `at=`: the only form that parks an Unresolved finding (EXC016).
+    pub vouches: bool,
     /// A capability exception with `atom=` and no `at=`: it covers every use of the atom in the node (debt-forms.md 6.2).
     pub atom_wide: bool,
 }
@@ -209,6 +211,10 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
             path: site.cover_file.to_owned(),
             range: Some(site.cover.0..site.cover.1),
         });
+    let vouches = x.kind == ExcKind::Accept
+        && !grimble_model::check::is_cap_exception_rule(&x.rule.text)
+        && gob_rules::Vouch::of(attr("reason").as_deref(), attr("at").is_some())
+            == gob_rules::Vouch::Parks;
     ExceptionRow {
         id: exception_id(kind, &x.rule.text, site.file, site.start),
         kind,
@@ -221,6 +227,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         ticket,
         lapsed: None,
         bound,
+        vouches,
         atom_wide,
     }
 }

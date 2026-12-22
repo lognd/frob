@@ -66,13 +66,11 @@ fn every_contextual_word_is_matched_by_spelling_in_the_parser_sources() {
     let mut text = String::new();
     let mut dirs = vec![src];
     while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(dir).expect("src").flatten() {
+        for e in gob_fs::dir_entries(&dir).expect("src") {
             let p = e.path();
             if p.is_dir() {
                 dirs.push(p);
-            } else if p.extension().is_some_and(|x| x == "rs")
-                && !p.ends_with("keywords.rs")
-            {
+            } else if p.extension().is_some_and(|x| x == "rs") && !p.ends_with("keywords.rs") {
                 text.push_str(&std::fs::read_to_string(&p).expect("read"));
             }
         }

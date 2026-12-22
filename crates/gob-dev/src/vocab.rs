@@ -157,6 +157,7 @@ fn is_planned(status: &str) -> bool {
 }
 
 /// The concept a grimble word belongs to.
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
 fn keyword_group(word: &str) -> &'static str {
     const GROUPS: &[(&str, &[&str])] = &[
         (
@@ -238,10 +239,14 @@ fn keyword_group(word: &str) -> &'static str {
             ],
         ),
     ];
-    GROUPS
-        .iter()
-        .find(|(_, words)| words.contains(&word))
-        .map_or("planning bodies", |(g, _)| g)
+    // A plain loop: a `.find(..)` call is matched by name to unrelated `find` methods the
+    // capability pass cannot type, which reads as a clock use over an unresolved edge.
+    for (group, words) in GROUPS {
+        if words.contains(&word) {
+            return group;
+        }
+    }
+    "planning bodies"
 }
 
 /// The grimble rows: code words from the keyword tables, refused words from the doc rows.
@@ -379,13 +384,14 @@ pub fn rows(root: &Path) -> Result<Vec<Row>, VocabError> {
 
 /// The text a fixture search runs over: every `.grmb` and `.grl` file, the markdown test corpora and
 /// tutorials, and the integration-test sources (rules and models written inline), below `root`.
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
 pub fn fixture_text(root: &Path) -> String {
     const SKIP: &[&str] = &["target", ".git", "node_modules", "embedded", "dist"];
     fn walk(dir: &Path, root: &Path, out: &mut String) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
+        let Ok(entries) = gob_fs::dir_entries(dir) else {
             return;
         };
-        for e in entries.flatten() {
+        for e in entries {
             let path = e.path();
             if path.is_dir() {
                 if !path
@@ -402,7 +408,7 @@ pub fn fixture_text(root: &Path) -> String {
                 .unwrap_or_default();
             let is_ext = |want: &str| path.extension().is_some_and(|x| x == want);
             // Markdown corpora, tutorials and the test sources that carry inline rules and models.
-            let in_tests = rel.starts_with("crates/") && rel.contains("/tests/");
+            let in_tests = rel.starts_with("crates/") && gob_symbols::is_test_path(&rel);
             let corpus = (is_ext("md") && (rel.starts_with("docs/tutorial/") || in_tests))
                 || (is_ext("rs") && in_tests && !rel.starts_with("crates/gob-dev/"));
             if (is_ext("grmb") || is_ext("grl") || corpus)

@@ -3557,6 +3557,7 @@ version = "0.533.8"
 dependencies = [
  "gob-caps",
  "gob-directives",
+ "gob-fs",
  "gob-ir",
  "gob-languages",
  "gob-mdtest",

@@ -3110,9 +3110,12 @@ impl<'a> Checker<'a> {
         if is_cap_exception_rule(&x.rule.text) && x.kind == crate::ast::ExcKind::Accept {
             // A capability exception names the atom it covers and expires.
             required.push("atom");
+        }
+        // frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+        if x.kind == crate::ast::ExcKind::Accept {
+            // The kind of undecidable use the accept passes and the site it vouches for: an
+            // Unresolved finding is parked only with both (the shared gob-rules vouch).
             optional.push("at");
-            // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
-            // The kind of undecidable use the exception passes; an unknown is parked only with it.
             optional.push("reason");
         }
         if let Some((_, fix)) = GUARD_RULES.iter().find(|(r, _)| *r == x.rule.text) {
