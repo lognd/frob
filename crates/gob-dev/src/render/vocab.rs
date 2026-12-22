@@ -1,7 +1,6 @@
 //! `docs/reference/vocabulary.md`: the cheat sheet of every grimble and GRL word, grouped by concept.
 
 // frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
-use std::fmt::Write as _;
 use std::path::Path;
 
 use super::md_header;
@@ -28,10 +27,9 @@ Not covered yet (follow-up tickets): rule ids, reason words, units, channels and
     for r in rows {
         if r.concept_group != group {
             group = &r.concept_group;
-            let _ = write!(
-                out,
+            out.push_str(&format!(
                 "\n## {group}\n\n| Word | Kind | Status | Owner | Documented in |\n|---|---|---|---|---|\n"
-            );
+            ));
         }
         let doc = if r.doc_anchor.is_empty() {
             "-".to_owned()
@@ -41,15 +39,14 @@ Not covered yet (follow-up tickets): rule ids, reason words, units, channels and
             let name = name.rsplit('/').next().unwrap_or(name);
             format!("[{name}](../{path})")
         };
-        let _ = writeln!(
-            out,
-            "| `{}` | {} | {} | {} | {} |",
+        out.push_str(&format!(
+            "| `{}` | {} | {} | {} | {} |\n",
             r.word,
             r.kind.name(),
             r.status.name(),
             r.owner_crate,
             doc
-        );
+        ));
     }
     out
 }

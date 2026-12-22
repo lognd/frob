@@ -121,7 +121,10 @@ pub fn doc_rows(doc: &str, path: &str) -> Vec<DocRow> {
     let mut in_table = false;
     let mut rows = Vec::new();
     for line in doc.lines() {
-        if let Some(h) = line.strip_prefix("### ").or_else(|| line.strip_prefix("## ")) {
+        if let Some(h) = line
+            .strip_prefix("### ")
+            .or_else(|| line.strip_prefix("## "))
+        {
             anchor = format!("{path}#{}", slug(h));
             in_section = h.trim_start().starts_with("3.");
             in_table = false;
@@ -159,14 +162,36 @@ fn keyword_group(word: &str) -> &'static str {
         (
             "structure and identity",
             &[
-                "module", "part", "of", "namespace", "as", "alias", "renamed_from", "attr", "for",
-                "on", "include", "use", "pack", "version", "digest", "template", "extend",
+                "module",
+                "part",
+                "of",
+                "namespace",
+                "as",
+                "alias",
+                "renamed_from",
+                "attr",
+                "for",
+                "on",
+                "include",
+                "use",
+                "pack",
+                "version",
+                "digest",
+                "template",
+                "extend",
             ],
         ),
         (
             "nodes and trust",
             &[
-                "node", "kind", "owns", "clearance", "boundary", "endorse", "declassify", "when",
+                "node",
+                "kind",
+                "owns",
+                "clearance",
+                "boundary",
+                "endorse",
+                "declassify",
+                "when",
                 "surface",
             ],
         ),
@@ -179,20 +204,38 @@ fn keyword_group(word: &str) -> &'static str {
         (
             "flows and data",
             &[
-                "flow", "rate", "age", "size", "latency", "transport", "contract", "shape",
-                "versioning", "double",
+                "flow",
+                "rate",
+                "age",
+                "size",
+                "latency",
+                "transport",
+                "contract",
+                "shape",
+                "versioning",
+                "double",
             ],
         ),
         (
             "claims and evidence",
             &[
-                "claim", "bound", "evidence", "tests", "ref", "satisfies", "decides", "artifact",
-                "decision", "supersedes",
+                "claim",
+                "bound",
+                "evidence",
+                "tests",
+                "ref",
+                "satisfies",
+                "decides",
+                "artifact",
+                "decision",
+                "supersedes",
             ],
         ),
         (
             "planning heads",
-            &["system", "actor", "goal", "step", "scenario", "impl", "page"],
+            &[
+                "system", "actor", "goal", "step", "scenario", "impl", "page",
+            ],
         ),
     ];
     GROUPS
@@ -280,12 +323,20 @@ fn grl_rows() -> Vec<Row> {
     };
     let mut rows = Vec::new();
     for f in COMMON_FIELDS {
-        rows.push(row(format!(".{}", f.name), "grl common fields", Kind::Property));
+        rows.push(row(
+            format!(".{}", f.name),
+            "grl common fields",
+            Kind::Property,
+        ));
     }
     for k in KINDS {
         rows.push(row(k.word.to_owned(), "grl kinds", Kind::GrlAtom));
         for f in k.fields {
-            rows.push(row(format!("{}.{}", k.word, f.name), "grl kind fields", Kind::Property));
+            rows.push(row(
+                format!("{}.{}", k.word, f.name),
+                "grl kind fields",
+                Kind::Property,
+            ));
         }
     }
     for v in VERBS {
@@ -336,27 +387,29 @@ pub fn fixture_text(root: &Path) -> String {
         };
         for e in entries.flatten() {
             let path = e.path();
-            let name = e.file_name().to_string_lossy().into_owned();
             if path.is_dir() {
-                if !SKIP.contains(&name.as_str()) {
+                if !path
+                    .file_name()
+                    .is_some_and(|n| SKIP.iter().any(|s| n == *s))
+                {
                     walk(&path, root, out);
                 }
                 continue;
             }
             let rel = path
                 .strip_prefix(root)
-                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .map(gob_path::forward_slashes)
                 .unwrap_or_default();
-            let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
+            let is_ext = |want: &str| path.extension().is_some_and(|x| x == want);
             // Markdown corpora, tutorials and the test sources that carry inline rules and models.
             let in_tests = rel.starts_with("crates/") && rel.contains("/tests/");
-            let corpus = (ext == "md" && (rel.starts_with("docs/tutorial/") || in_tests))
-                || (ext == "rs" && in_tests && !rel.starts_with("crates/gob-dev/"));
-            if matches!(ext, "grmb" | "grl") || corpus {
-                if let Ok(text) = std::fs::read_to_string(&path) {
-                    out.push_str(&text);
-                    out.push('\n');
-                }
+            let corpus = (is_ext("md") && (rel.starts_with("docs/tutorial/") || in_tests))
+                || (is_ext("rs") && in_tests && !rel.starts_with("crates/gob-dev/"));
+            if (is_ext("grmb") || is_ext("grl") || corpus)
+                && let Ok(text) = std::fs::read_to_string(&path)
+            {
+                out.push_str(&text);
+                out.push('\n');
             }
         }
     }
@@ -375,9 +428,11 @@ pub fn used_in(word: &str, text: &str) -> bool {
         .unwrap_or(word);
     let needle = if word.contains('.') && !word.starts_with('.') && word.split('.').count() > 1 {
         // a side relation keeps its dotted name; a kind field is read by its field word
-        if word.split('.').next().is_some_and(|root| {
-            gob_plan::catalog::SIDE_ROOTS.contains(&root)
-        }) {
+        if word
+            .split('.')
+            .next()
+            .is_some_and(|root| gob_plan::catalog::SIDE_ROOTS.contains(&root))
+        {
             word
         } else {
             needle
@@ -411,7 +466,10 @@ pub fn drift(rows: &[Row], docs: &[DocRow], catalog_page: &str, fixtures: &str) 
             out.push(format!("code word `{}` has no doc row", r.word));
         }
         if r.status == Status::Adopted && !used_in(&r.word, fixtures) {
-            out.push(format!("defined word `{}` is used in no fixture or pack", r.word));
+            out.push(format!(
+                "defined word `{}` is used in no fixture or pack",
+                r.word
+            ));
         }
     }
     let by_word: BTreeMap<&str, &Row> = rows.iter().map(|r| (r.word.as_str(), r)).collect();
@@ -479,7 +537,12 @@ mod tests {
     #[test]
     fn a_defined_word_used_nowhere_is_a_finding() {
         let r = row("zed", Status::Adopted);
-        let f = drift(&[r.clone()], &[doc("zed", "adopted")], "", "zedx other");
+        let f = drift(
+            std::slice::from_ref(&r),
+            &[doc("zed", "adopted")],
+            "",
+            "zedx other",
+        );
         assert!(f.iter().any(|m| m.contains("no fixture")), "{f:?}");
         assert!(drift(&[r], &[doc("zed", "adopted")], "", "a zed b").is_empty());
     }

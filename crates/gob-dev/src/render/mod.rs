@@ -32,7 +32,9 @@ pub fn source_of(kind: &str) -> &'static str {
         "decisions" => "docs/decisions/decisions.toml",
         "docs-index" => "status headers of the documents under docs",
         "keywords" => "KEYWORDS in grimble-model",
-        "vocab" => "keyword tables in grimble-model, the GRL catalog in gob-plan and the language reference",
+        "vocab" => {
+            "keyword tables in grimble-model, the GRL catalog in gob-plan and the language reference"
+        }
         "crate-map" => "crate manifests under crates",
         "std-rules" => "std GRL sources (packs/std/rules)",
         "embedded" => "docs/tutorial topic files and the files the crates embed",

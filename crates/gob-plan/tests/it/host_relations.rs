@@ -207,9 +207,15 @@ fn a_rule_reading_a_host_root_checks_clean_and_undeclared_is_refused() {
 
 // frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
 #[test]
-fn the_effect_use_kind_and_diff_added_check_clean() {
+fn the_effect_use_kind_checks_clean() {
     let find = "  find u: effect_use\n  report u \"m\"";
     assert_eq!(codes("model", find), Vec::<Code>::new());
-    let diff = "  for a: diff.added\n  forbid a.line > 100\n  report a \"{a.path} adds a long line\"";
+}
+
+// frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
+#[test]
+fn the_diff_added_relation_checks_clean() {
+    let diff =
+        "  for a: diff.added\n  forbid a.line > 100\n  report a \"{a.path} adds a long line\"";
     assert_eq!(codes("diff", diff), Vec::<Code>::new());
 }
