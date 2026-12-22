@@ -113,3 +113,30 @@ fn rule_fix_names_an_unknown_rule() {
             .unwrap_err();
     assert!(e.to_string().contains("no rule `NOPE`"), "{e}");
 }
+
+// frob:ticket 01MAEVA2CFMCDT6XF6RHG03QJ7
+// frob:tests crates/gob-plan/src/verbs/fix.rs::fix_rounds
+#[test]
+fn fix_rounds_converges_and_is_not_stalled() {
+    let src = "fn main() {\n    let a = x.unwrap();\n}\n";
+    let r =
+        gob_plan::verbs::fix::fix_rounds("rules/T.grl", FIX_RULE, "TST001", "rust", src).unwrap();
+    assert!(r.changed && !r.stalled && r.rounds == 1, "{r:?}");
+    assert!(r.text.contains("x.expect(\"msg\")"));
+}
+
+// frob:ticket 01MAEVA2CFMCDT6XF6RHG03QJ7
+// frob:tests crates/gob-plan/src/verbs/fix.rs::fix_rounds
+#[test]
+fn fix_rounds_reports_fix_stalled_after_three_rounds() {
+    // The fix re-introduces an `.unwrap()` call, so every round fires again.
+    let rule = FIX_RULE.replace("`$X.expect(\"msg\")`", "`$X.a().unwrap()`");
+    let src = "fn main() {\n    let a = x.unwrap();\n}\n";
+    let r = gob_plan::verbs::fix::fix_rounds("rules/T.grl", &rule, "TST001", "rust", src).unwrap();
+    assert!(r.stalled && r.rounds == 3 && r.applied == 3, "{r:?}");
+    let note = r.note.unwrap();
+    assert!(
+        note.starts_with("fix-stalled") && note.contains("frob rule test TST001"),
+        "{note}"
+    );
+}

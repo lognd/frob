@@ -47,7 +47,14 @@ pub struct FixResult {
     pub rejected: usize,
     /// What to run next, when edits were refused.
     pub note: Option<String>,
+    /// How many fix rounds ran (1 for a single [`fix_source`] pass).
+    pub rounds: usize,
+    /// True when the fixes were still changing the text after the last bounded round.
+    pub stalled: bool,
 }
+
+/// The most fix rounds `rule fix` runs before it reports `fix-stalled`.
+pub const MAX_FIX_ROUNDS: usize = 3;
 
 /// Apply the machine fixes of rule `id` (in `rule_src`) to `text` written in `lang`.
 ///
@@ -87,5 +94,61 @@ pub fn fix_source(
         rejected: batch.rejected.len(),
         note: batch.rejection_note(),
         text: batch.text,
+        rounds: 1,
+        stalled: false,
     })
+}
+
+// frob:ticket 01MAEVA2CFMCDT6XF6RHG03QJ7
+/// Fold one more round's result into the running total.
+fn merge_round(total: FixResult, round: FixResult, original: &str) -> FixResult {
+    FixResult {
+        changed: round.text != original,
+        applied: total.applied + round.applied,
+        rejected: total.rejected + round.rejected,
+        note: round.note.or(total.note),
+        text: round.text,
+        rounds: total.rounds + 1,
+        ..total
+    }
+}
+
+// frob:ticket 01MAEVA2CFMCDT6XF6RHG03QJ7
+/// The note naming a stalled fix loop and what to run next.
+fn stalled_note(id: &str, rounds: usize) -> String {
+    format!(
+        "fix-stalled: `{id}` fixes were still changing the file after {rounds} rounds; review the diff and run `frob rule test {id}` to check the rule's `fix` clauses converge"
+    )
+}
+
+// frob:ticket 01MAEVA2CFMCDT6XF6RHG03QJ7
+/// Apply rule `id`'s machine fixes repeatedly, at most [`MAX_FIX_ROUNDS`] rounds, until a round
+/// changes nothing. When the last round still changed the text and another pass would too, the
+/// result is `stalled` and `note` starts with `fix-stalled`.
+///
+/// # Errors
+/// [`FixVerbError`] as for [`fix_source`].
+pub fn fix_rounds(
+    rule_path: &str,
+    rule_src: &str,
+    id: &str,
+    lang: &str,
+    text: &str,
+) -> Result<FixResult, FixVerbError> {
+    let mut total = fix_source(rule_path, rule_src, id, lang, text)?;
+    while total.changed && total.rounds < MAX_FIX_ROUNDS {
+        let round = fix_source(rule_path, rule_src, id, lang, &total.text)?;
+        if !round.changed {
+            break;
+        }
+        total = merge_round(total, round, text);
+    }
+    if total.changed && total.rounds >= MAX_FIX_ROUNDS {
+        let probe = fix_source(rule_path, rule_src, id, lang, &total.text)?;
+        if probe.changed {
+            total.stalled = true;
+            total.note = Some(stalled_note(id, total.rounds));
+        }
+    }
+    Ok(total)
 }

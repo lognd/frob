@@ -668,7 +668,7 @@ macro_rules! rule_verbs {
             let (base, paths) = rule_files(ctx, &[])?;
             for path in paths {
                 let src = read_rule(&base, &path)?;
-                match $crate::gob_plan::verbs::fix::fix_source(&path, &src, &self.id, lang, &text) {
+                match $crate::gob_plan::verbs::fix::fix_rounds(&path, &src, &self.id, lang, &text) {
                     Err($crate::gob_plan::verbs::fix::FixVerbError::NoRule(_)
                         | $crate::gob_plan::verbs::fix::FixVerbError::Parse) => {}
                     Err(e) => return Err(CliError::Usage(format!("{path}: {e}"))),
@@ -680,9 +680,10 @@ macro_rules! rule_verbs {
                             tracing::info!(file = %self.file, rule = %self.id, "rule fix applied");
                         }
                         let mut rows = vec![format!(
-                            "{}: {} fix edit(s) {}{}",
+                            "{}: {} fix edit(s) over {} round(s) {}{}",
                             self.file,
                             result.applied,
+                            result.rounds,
                             if self.dry_run { "would apply" } else { "applied" },
                             if result.changed { "" } else { " (no change)" }
                         )];
