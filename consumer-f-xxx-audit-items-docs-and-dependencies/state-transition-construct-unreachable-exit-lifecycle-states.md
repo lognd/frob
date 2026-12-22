@@ -1,7 +1,7 @@
 +++
 id = "01M1T07NY7WADPN0G6N1M6NZ7K"
 title = "state/transition construct: unreachable-exit lifecycle states"
-type = "story"
+type = "task"
 flavour = "quality_objective"
 category = "todo"
 priority = "low"
@@ -9,7 +9,7 @@ points = 5
 parent = "01M1T07NY4QCBYNNMPSJDNWN5E"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:44Z"
+updated = "2026-12-22T22:44:52Z"
 aliases = ["T-4039"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/strata/_models.py"]
