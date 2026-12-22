@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-22T11:49:20Z"
-updated = "2026-12-22T11:49:20Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "Generated docs match generators; fuzz-nightly upload-artifact step sits at the granted index; run_profile callback finding resolved in code"
