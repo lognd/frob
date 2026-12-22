@@ -1,0 +1,15 @@
++++
+id = "01MAF11KE2J4J001N2C9YDPNGP"
+title = "Add C and C++ vocab and detectors for clock, rng, exit, stdio, env.write and thread"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+reporter = "lognd"
+created = "2026-12-22T14:03:50Z"
+updated = "2026-12-22T14:03:50Z"
+
+[[acceptance]]
+text = "capvocab has C and C++ entries (incl. std::chrono, std::random_device, std::thread, std::cout/cin, std::ofstream, std::filesystem) for clock, rng, exit, stdio.read, stdio.write, env.write and thread, with matching detector rows and fixtures asserting each is Exact"
+bound = false
++++
