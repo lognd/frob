@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-22T14:03:50Z"
-updated = "2026-12-22T14:03:50Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "capvocab has C and C++ entries (incl. std::chrono, std::random_device, std::thread, std::cout/cin, std::ofstream, std::filesystem) for clock, rng, exit, stdio.read, stdio.write, env.write and thread, with matching detector rows and fixtures asserting each is Exact"
