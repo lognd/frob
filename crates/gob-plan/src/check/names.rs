@@ -597,8 +597,13 @@ impl<'a> Checker<'a> {
                 target,
                 via,
                 within,
+                avoiding,
+                ..
             } => {
                 self.object(target);
+                if let Some(b) = avoiding {
+                    self.object(b);
+                }
                 for v in via {
                     self.verb(v);
                 }

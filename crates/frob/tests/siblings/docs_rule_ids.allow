@@ -57,6 +57,7 @@ GRL030|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table;
 GRL031|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL032|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL033|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL034|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-spec.md), reported by frob explain, not a #[rule]; ticket 01MADZH0DDF0C730P6CCEQCNSF
 GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3

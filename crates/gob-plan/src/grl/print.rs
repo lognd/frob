@@ -26,9 +26,9 @@ use super::ast::{
     Applicability, ApplicabilityKind, ArithOp, Binding, BlockLit, Call, Cast, CastKind, Certainty,
     Clause, ClauseKind, CmpOp, Cond, CondKind, Containment, Def, Example, ExampleBody, ExpectKind,
     Explain, File, Fix, FixKind, Header, HeaderKind, Input, InputKind, Knob, LangSet, Literal,
-    LiteralKind, Message, MessagePart, Object, Path, Placement, Position, Quant, Rel, RelKind,
-    Rollup, Rule, Scope, Severity, Shape, ShapeKind, Source, StrLit, Term, TermKind, TypeKind,
-    TypeRef, Word,
+    LiteralKind, Message, MessagePart, Object, Path, PathKind, PathRe, Placement, Position, Quant,
+    Rel, RelKind, Rollup, Rule, Scope, Severity, Shape, ShapeKind, Source, StrLit, Term, TermKind,
+    TypeKind, TypeRef, Word,
 };
 use super::token::{Regex, Snippet};
 
@@ -366,11 +366,19 @@ fn rel(r: &Rel) -> String {
         RelKind::Reaches {
             target,
             via,
+            path,
             within,
+            avoiding,
         } => {
-            let mut s = format!("reaches {} via {}", object(target), via_list(via));
+            let route = path
+                .as_ref()
+                .map_or_else(|| via_list(via), |p| path_re(p, 0));
+            let mut s = format!("reaches {} via {}", object(target), route);
             if let Some(w) = within {
                 write!(s, " within {}", term(w)).ok();
+            }
+            if let Some(b) = avoiding {
+                write!(s, " avoiding {}", object(b)).ok();
             }
             s
         }
@@ -425,6 +433,32 @@ fn cond(c: &Cond, level: u8) -> String {
 }
 
 /// One verb bare; several in parentheses, so a verb list never runs into a following `,`.
+// frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
+/// A path expression as GRL source text.
+pub fn print_path(p: &PathRe) -> String {
+    path_re(p, 0)
+}
+
+// frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
+/// A path expression; `level` is 0 for an alternative, 1 inside a sequence, 2 under a repetition.
+fn path_re(p: &PathRe, level: u8) -> String {
+    let join = |parts: &[PathRe], by: &str, inner: u8| {
+        parts
+            .iter()
+            .map(|q| path_re(q, inner))
+            .collect::<Vec<_>>()
+            .join(by)
+    };
+    match &p.node {
+        PathKind::Verb(w) => w.text.clone(),
+        PathKind::Alt(parts) => wrap(level > 0, &join(parts, " | ", 1)),
+        PathKind::Seq(parts) => wrap(level > 1, &join(parts, " ", 2)),
+        PathKind::Star(q) => format!("{}*", path_re(q, 2)),
+        PathKind::Plus(q) => format!("{}+", path_re(q, 2)),
+        PathKind::Opt(q) => format!("{}?", path_re(q, 2)),
+    }
+}
+
 fn via_list(via: &[Word]) -> String {
     if via.len() == 1 {
         words(via)

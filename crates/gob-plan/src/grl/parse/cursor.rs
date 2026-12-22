@@ -365,6 +365,7 @@ pub(super) fn describe(tok: Option<&Token>) -> String {
         TokenKind::Plus => "`+`".to_owned(),
         TokenKind::Minus => "`-`".to_owned(),
         TokenKind::Star => "`*`".to_owned(),
+        TokenKind::Question => "`?`".to_owned(),
         TokenKind::Arrow => "`->`".to_owned(),
     }
 }

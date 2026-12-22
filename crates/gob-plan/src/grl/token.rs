@@ -85,6 +85,8 @@ pub enum TokenKind {
     Minus,
     /// `*`
     Star,
+    /// `?` (an optional step in a path expression)
+    Question,
     /// `->`
     Arrow,
 }

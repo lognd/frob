@@ -37,6 +37,12 @@ S7 status: the harness core landed as `frob_check::parity` (`Observed` = rule, p
 native TODO001 vs `packs/std/rules/TODO001.grl` (`crates/frob-check/tests/it/parity.rs`). Deferred to later S7 work:
 the `frob rules parity` command, mdtest corpora (T1) as fixtures, outcome/unresolved/fix comparison, message keys,
 `--changed` selection, and more pairs (only TODO001 has a shipped std GRL rule today).
+S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
+plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
+`check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).
+The code is GRL034 because GRL027 to GRL033 are taken in the 04 table. Lowering takes `verb` and `verb+` only.
+Deferred, needs executor work: the path closure over a product of graph and automaton, lowering of `*`, `?`,
+alternation, sequence and `avoiding`, K3 lo/hi bounds in the executor, and the C4 declared-within rule.
 
 Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
 features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.

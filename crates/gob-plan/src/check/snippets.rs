@@ -334,8 +334,16 @@ impl<'r> Collected<'r> {
             | RelKind::Position { object, .. }
             | RelKind::Verb { object, .. } => self.object(object),
             RelKind::Under { term } => self.term(term),
-            RelKind::Reaches { target, within, .. } => {
+            RelKind::Reaches {
+                target,
+                within,
+                avoiding,
+                ..
+            } => {
                 self.object(target);
+                if let Some(b) = avoiding {
+                    self.object(b);
+                }
                 if let Some(t) = within {
                     self.term(t);
                 }

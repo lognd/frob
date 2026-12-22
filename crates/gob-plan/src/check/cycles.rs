@@ -188,8 +188,16 @@ impl Reads<'_> {
             | RelKind::Position { object, .. }
             | RelKind::Verb { object, .. } => self.object(object, neg),
             RelKind::Under { term } => self.term(term, neg),
-            RelKind::Reaches { target, within, .. } => {
+            RelKind::Reaches {
+                target,
+                within,
+                avoiding,
+                ..
+            } => {
                 self.object(target, neg);
+                if let Some(b) = avoiding {
+                    self.object(b, neg);
+                }
                 if let Some(w) = within {
                     self.term(w, neg);
                 }

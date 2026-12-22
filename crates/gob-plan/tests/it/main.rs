@@ -19,6 +19,7 @@ mod fix_render;
 mod fixes;
 mod fmt_source;
 mod grammar_ambiguity;
+mod grl_paths;
 mod inline;
 mod lex;
 mod lower;

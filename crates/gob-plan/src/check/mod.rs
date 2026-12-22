@@ -32,6 +32,7 @@
 //! | GRL024 | helpers that read each other through a negation, with the path |
 //! | GRL025 | a rule wider than the pack cap, without `allow_width` |
 //! | GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member or name |
+//! | GRL034 | a `reaches` path that repeats a repetition (`calls+*`) or lists a branch twice (`a | a`) |
 //!
 //! GRL017 and GRL018 are not in the spec table yet: the formal review (2026-10-08, sections 2.3
 //! and 3) shows `certainly`/`possibly` are not monotone, so they are only sound in positive
@@ -43,12 +44,14 @@ mod cycles;
 mod fixes;
 mod lattice;
 mod names;
+mod path;
 mod render;
 mod scope;
 mod snippets;
 mod strata;
 mod structure;
 mod vocab;
+mod walk;
 mod width;
 
 pub(crate) use vocab::suggest;
@@ -62,6 +65,7 @@ pub use cost::{Cost, CostClass, PACK_WIDTH_CAP, cost_of, over_width_cap};
 pub use lattice::{LatticeSort, sorts_of};
 pub use render::render;
 pub use strata::{Edge, Strata, negative_cycle, stratify};
+pub use walk::{PathEdge, Reach, reach};
 
 /// How serious a diagnostic is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +127,8 @@ pub enum Code {
     Grl025,
     /// Lattice header that is not a chain.
     Grl026,
+    /// Path expression that repeats a repetition or a branch.
+    Grl034,
 }
 
 impl Code {
@@ -153,11 +159,12 @@ impl Code {
             Self::Grl024 => "GRL024",
             Self::Grl025 => "GRL025",
             Self::Grl026 => "GRL026",
+            Self::Grl034 => "GRL034",
         }
     }
 
     /// Every code, in order.
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Grl001,
         Self::Grl002,
         Self::Grl003,
@@ -182,9 +189,11 @@ impl Code {
         Self::Grl024,
         Self::Grl025,
         Self::Grl026,
+        Self::Grl034,
     ];
 
     /// `(what the code means, what to do)`.
+    #[allow(clippy::too_many_lines, reason = "one flat arm per diagnostic code")]
     const fn explanation(self) -> (&'static str, &'static str) {
         match self {
             Self::Grl001 => (
@@ -278,6 +287,10 @@ impl Code {
             Self::Grl026 => (
                 "a `lattice` header that is not a chain: fewer than two members, a repeated member, or a name declared twice",
                 "Write each lattice once with at least two distinct members, lowest first: `lattice label { public < internal < secret }`.",
+            ),
+            Self::Grl034 => (
+                "a `reaches` path that repeats a repetition, such as `calls+*`, or lists the same branch twice, such as `calls | calls`",
+                "Write one `*`, `+` or `?` per step and each branch of an alternative once: `reaches f via calls* within 6`.",
             ),
             Self::Grl025 => (
                 "a rule that joins more things at once than the pack width cap allows",

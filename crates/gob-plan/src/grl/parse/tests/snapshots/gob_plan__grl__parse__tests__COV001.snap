@@ -244,6 +244,7 @@ File {
                               span: @274..279 
                             }
                           ],
+                          path: None,
                           within: Some(
                             Spanned {
                                node: Knob(
@@ -254,7 +255,8 @@ File {
                               ),
                               span: @287..297 
                             }
-                          ) 
+                          ),
+                          avoiding: None 
                         },
                         span: @260..297 
                       } 

@@ -280,8 +280,12 @@ rel        = [ "directly" ] ( "inside" | "has" ) object
            | "under" term                           (* module or path segments, not characters *)
            | ( "before" | "after" | "adjoins" ) object
            | VERB object
-           | "reaches" object "via" ( VERB { "," VERB } | "(" VERB { "," VERB } ")" ) [ "within" term ]
+           | "reaches" object "via" ( VERB { "," VERB } | "(" VERB { "," VERB } ")" | path ) [ "within" term ] [ "avoiding" object ]
            | [ "certainly" | "possibly" ] VERB object ;
+path       = pseq { "|" pseq } ;                    (* regular path over edge verbs, grl-v2 03-core 3.6 *)
+pseq       = ppost { ppost } ;                      (* juxtaposition continues only at "(" or a verb word *)
+ppost      = patom [ "*" | "+" | "?" ] ;
+patom      = VERB | "(" path ")" ;
 object     = term | shape ;                         (* a bound variable, or an anonymous shape *)
 term       = NAME { "." NAME } | literal | "knob" "." NAME | count | term ARITH term ;
 count      = "count" "(" NAME ":" source { rel } [ "where" cond ] ")" ;
@@ -955,6 +959,16 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL018 | a word no language of `lang` answers (the rule would be NotApplicable everywhere) | add a language that answers it to `lang`, or remove the clause (7.0.7) |
 | GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |
 | GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member, or a name declared twice | write each lattice once, lowest member first (grl-v2 03-core 3.3) |
+| GRL034 | a `reaches` path that repeats a repetition (`calls+*`) or lists the same branch twice (`calls \| calls`) | write one `*`, `+` or `?` per step and each branch once |
+
+A plain verb list after `via` (`calls`, `calls, imports`, `(calls, imports)`) keeps its v1 meaning,
+one or more steps along any listed verb. Any `|`, `*`, `+`, `?`, juxtaposed sequence or `( a | b )`
+group is a regular path with its exact regex meaning, so `calls*` includes the empty walk and
+`(calls | imports)` is exactly one step. `avoiding OBJ` asks for a walk in the graph without the
+nodes of `OBJ`, endpoints included; it is a boundary, not a negation, so stratification is unaffected.
+`check::reach` is the reference evaluator (Yes, Maybe through a May edge, No, Budget when `within`
+cut the walk). The lowering takes `verb` and `verb+` only; every other path and `avoiding` is an
+unsupported-construct error until the executor gains a path closure.
 
 `lattice label { public < internal < secret }` declares a finite chain sort. Its `join` is the
 higher member and its `meet` the lower, computed from the written order (`check::LatticeSort`);

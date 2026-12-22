@@ -659,15 +659,74 @@ pub enum RelKind {
         /// The target.
         object: Object,
     },
-    /// `reaches OBJ via VERBS [within TERM]`
+    /// `reaches OBJ via PATH [within TERM] [avoiding OBJ]`
     Reaches {
         /// The target.
         target: Object,
-        /// The verbs followed.
+        /// Every verb the path names, in written order (all of them for a legacy verb list).
         via: Vec<Word>,
+        /// The regular path expression, when `via` is written with `|`, `*`, `+`, `?`, a sequence or
+        /// a group; `None` for a plain verb list, which keeps its v1 meaning (one or more steps).
+        path: Option<PathRe>,
         /// The bound on the closure; `None` is reported later as GRL010.
         within: Option<Term>,
+        /// `avoiding OBJ`: the walk may not touch a node matching this (the boundary).
+        avoiding: Option<Box<Object>>,
     },
+}
+
+/// A regular path expression over edge verbs (docs/design/shared/grl-v2/03-core.md section 3.6).
+pub type PathRe = Spanned<PathKind>;
+
+/// The forms of a regular path expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PathKind {
+    /// One edge verb.
+    Verb(Word),
+    /// `a b`: the parts one after the other (two or more).
+    Seq(Vec<PathRe>),
+    /// `a | b`: any of the parts (two or more).
+    Alt(Vec<PathRe>),
+    /// `p*`: zero or more times.
+    Star(Box<PathRe>),
+    /// `p+`: one or more times.
+    Plus(Box<PathRe>),
+    /// `p?`: zero or one time.
+    Opt(Box<PathRe>),
+}
+
+impl PathKind {
+    /// The path a plain verb list means: one or more steps along any of them, `(a | b)+`.
+    pub fn of_verbs(verbs: &[Word]) -> Option<PathRe> {
+        let first = verbs.first()?;
+        let last = verbs.last()?;
+        let span = Span::new(first.span.file, first.span.range.cover(last.span.range));
+        let one = |w: &Word| Spanned {
+            node: Self::Verb(w.clone()),
+            span: w.span,
+        };
+        let body = if verbs.len() == 1 {
+            one(first)
+        } else {
+            Spanned {
+                node: Self::Alt(verbs.iter().map(one).collect()),
+                span,
+            }
+        };
+        Some(Spanned {
+            node: Self::Plus(Box::new(body)),
+            span,
+        })
+    }
+
+    /// Every verb of the expression, in written order.
+    pub fn verbs<'a>(path: &'a PathRe, out: &mut Vec<&'a Word>) {
+        match &path.node {
+            Self::Verb(w) => out.push(w),
+            Self::Seq(ps) | Self::Alt(ps) => ps.iter().for_each(|p| Self::verbs(p, out)),
+            Self::Star(p) | Self::Plus(p) | Self::Opt(p) => Self::verbs(p, out),
+        }
+    }
 }
 
 /// Containment direction.

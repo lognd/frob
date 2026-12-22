@@ -659,7 +659,9 @@ fn rel() -> BoxedStrategy<Rel> {
             .prop_map(|(target, via, within)| sn(RelKind::Reaches {
                 target,
                 via,
-                within
+                path: None,
+                within,
+                avoiding: None
             })),
     ]
     .boxed()

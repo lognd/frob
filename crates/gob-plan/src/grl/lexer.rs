@@ -343,6 +343,7 @@ impl<'a> Lexer<'a> {
             '|' => TokenKind::Pipe,
             '+' => TokenKind::Plus,
             '*' => TokenKind::Star,
+            '?' => TokenKind::Question,
             '!' if self.eat('=') => TokenKind::Ne,
             other => return self.err(LexErrorKind::BadCharacter(other), start, self.pos),
         };

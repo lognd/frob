@@ -16,7 +16,7 @@ use super::{Code, Diagnostic, vocab};
 use crate::catalog;
 use crate::grl::ast::{
     Binding, Call, ClauseKind, Cond, CondKind, ExpectKind, FixKind, HeaderKind, LangSet, Object,
-    Path, Rel, RelKind, Rule, Source, Term, TermKind, TypeKind,
+    Path, PathRe, Rel, RelKind, Rule, Source, Term, TermKind, TypeKind,
 };
 
 /// Check one rule's structure; diagnostics are in discovery order (the caller sorts by span).
@@ -26,6 +26,7 @@ pub(super) fn check_rule(rule: &Rule) -> Vec<Diagnostic> {
     w.rule(rule);
     defs(rule, &w, &mut out);
     closures(rule, &w, &mut out);
+    super::path::check(&w.paths, &mut out);
     examples(rule, &mut out);
     remedy(rule, &mut out);
     reads(rule, &w, &mut out);
@@ -43,6 +44,8 @@ struct Walker<'r> {
     calls: Vec<(Option<usize>, &'r Call)>,
     /// Closures without `within`.
     unbounded: Vec<&'r Rel>,
+    /// The regular path expressions of closures.
+    paths: Vec<&'r PathRe>,
     /// Paths that start at a side-relation root, outside `config`.
     sides: Vec<&'r Path>,
     /// Every name a rule binds, so a variable called `diff` is not mistaken for the root.
@@ -68,6 +71,7 @@ impl<'r> Walker<'r> {
             current: None,
             calls: Vec::new(),
             unbounded: Vec::new(),
+            paths: Vec::new(),
             sides: Vec::new(),
             bound: BTreeSet::new(),
         }
@@ -189,8 +193,18 @@ impl<'r> Walker<'r> {
             | RelKind::Position { object, .. }
             | RelKind::Verb { object, .. } => self.object(object),
             RelKind::Under { term } => self.term(term),
-            RelKind::Reaches { target, within, .. } => {
+            RelKind::Reaches {
+                target,
+                within,
+                avoiding,
+                path,
+                ..
+            } => {
+                self.paths.extend(path);
                 self.object(target);
+                if let Some(b) = avoiding {
+                    self.object(b);
+                }
                 match within {
                     Some(t) => self.term(t),
                     None => self.unbounded.push(rel),

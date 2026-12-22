@@ -98,9 +98,17 @@ impl Collected {
                 vars.extend(self.object(object));
             }
             RelKind::Under { term } => vars.extend(self.term(term)),
-            RelKind::Reaches { target, within, .. } => {
+            RelKind::Reaches {
+                target,
+                within,
+                avoiding,
+                ..
+            } => {
                 self.closures += 1;
                 vars.extend(self.object(target));
+                if let Some(b) = avoiding {
+                    vars.extend(self.object(b));
+                }
                 if let Some(w) = within {
                     vars.extend(self.term(w));
                 }

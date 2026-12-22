@@ -4,8 +4,8 @@ use super::cursor::{PResult, Parser, cover, is_reserved};
 use super::error::ParseErrorKind;
 use crate::grl::ast::{
     ArithOp, Binding, Call, Cast, CastKind, Certainty, CmpOp, Cond, CondKind, Containment, FieldEq,
-    LiteralKind, Object, Path, Position, Quant, Rel, RelKind, Shape, ShapeKind, Source, Spanned,
-    Term, TermKind, Word,
+    LiteralKind, Object, Path, PathKind, PathRe, Position, Quant, Rel, RelKind, Shape, ShapeKind,
+    Source, Spanned, Term, TermKind, Word,
 };
 use crate::grl::token::{Token, TokenKind};
 use gob_text::Span;
@@ -563,6 +563,7 @@ impl Parser<'_> {
         Ok(verb)
     }
 
+    // frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
     fn reaches(&mut self) -> PResult<Rel> {
         let start = self.here();
         self.bump();
@@ -571,11 +572,18 @@ impl Parser<'_> {
             "via",
             "`via` and the verbs to follow, as in `reaches f via calls within 6`",
         )?;
-        let (via, mut end) = self.via_list()?;
+        let (via, path, mut end) = self.via_path()?;
         let within = if self.eat_word("within").is_some() {
             let term = self.term()?;
             end = term.span;
             Some(term)
+        } else {
+            None
+        };
+        let avoiding = if self.eat_word("avoiding").is_some() {
+            let boundary = self.object()?;
+            end = boundary.span();
+            Some(Box::new(boundary))
         } else {
             None
         };
@@ -584,27 +592,112 @@ impl Parser<'_> {
             node: RelKind::Reaches {
                 target,
                 via,
+                path,
                 within,
+                avoiding,
             },
         })
     }
 
-    /// `VERB`, `VERB, VERB` (not inside `any { }`, where a comma separates items) or `(VERB, VERB)`.
-    fn via_list(&mut self) -> PResult<(Vec<Word>, Span)> {
-        if let Some(open) = self.eat(&TokenKind::LParen) {
-            let mut via = vec![self.verb("a verb after `(`")?];
-            while self.eat(&TokenKind::Comma).is_some() {
-                via.push(self.verb("a verb after `,`")?);
-            }
-            let close = self.expect(&TokenKind::RParen, "`)` to close the verb list")?;
-            return Ok((via, cover(open, close)));
-        }
-        let mut via = vec![self.verb("a verb after `via`")?];
+    // frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
+    /// The path after `via`: a plain verb list (`calls`, `calls, imports`, `(calls, imports)`)
+    /// keeps its v1 meaning and comes back as `(verbs, None)`; any `|`, `*`, `+`, `?`, sequence or
+    /// `(a | b)` group makes it a regular path expression `(verbs, Some(path))`.
+    fn via_path(&mut self) -> PResult<(Vec<Word>, Option<PathRe>, Span)> {
+        let mut legacy = true;
+        let mut alts = vec![self.path_alt(&mut legacy)?];
         while !self.in_any && self.eat(&TokenKind::Comma).is_some() {
-            via.push(self.verb("a verb after `,`")?);
+            alts.push(self.path_alt(&mut legacy)?);
         }
-        let end = via[via.len() - 1].span;
-        Ok((via, end))
+        let end = alts[alts.len() - 1].span;
+        let path = if alts.len() == 1 {
+            alts.remove(0)
+        } else {
+            let span = cover(alts[0].span, end);
+            Spanned {
+                node: PathKind::Alt(alts),
+                span,
+            }
+        };
+        let mut verbs = Vec::new();
+        PathKind::verbs(&path, &mut verbs);
+        let verbs: Vec<Word> = verbs.into_iter().cloned().collect();
+        Ok((verbs, (!legacy).then_some(path), end))
+    }
+
+    /// `seq { "|" seq }`; clears `legacy` on the first `|`.
+    fn path_alt(&mut self, legacy: &mut bool) -> PResult<PathRe> {
+        let first = self.nest(|p| p.path_seq(legacy))?;
+        let mut parts = vec![first];
+        while self.eat(&TokenKind::Pipe).is_some() {
+            *legacy = false;
+            parts.push(self.nest(|p| p.path_seq(legacy))?);
+        }
+        Ok(join_path(parts, PathKind::Alt))
+    }
+
+    /// One or more repeated atoms written one after the other; clears `legacy` for two or more.
+    fn path_seq(&mut self, legacy: &mut bool) -> PResult<PathRe> {
+        let mut parts = vec![self.path_post(legacy)?];
+        while self.at_verb_start() {
+            *legacy = false;
+            parts.push(self.path_post(legacy)?);
+        }
+        Ok(join_path(parts, PathKind::Seq))
+    }
+
+    /// An atom with any `*`, `+` or `?` after it; a repetition clears `legacy`.
+    fn path_post(&mut self, legacy: &mut bool) -> PResult<PathRe> {
+        let mut atom = self.path_atom(legacy)?;
+        loop {
+            let (mk, at): (fn(Box<PathRe>) -> PathKind, Span) = match self.peek().map(|t| &t.kind) {
+                Some(TokenKind::Star) => (PathKind::Star, self.here()),
+                Some(TokenKind::Plus) => (PathKind::Plus, self.here()),
+                Some(TokenKind::Question) => (PathKind::Opt, self.here()),
+                _ => return Ok(atom),
+            };
+            self.bump();
+            *legacy = false;
+            let span = cover(atom.span, at);
+            atom = Spanned {
+                node: mk(Box::new(atom)),
+                span,
+            };
+        }
+    }
+
+    /// A verb, or `( alt { ("," | "|") alt } )`; a comma group of plain verbs stays legacy.
+    fn path_atom(&mut self, legacy: &mut bool) -> PResult<PathRe> {
+        if let Some(open) = self.eat(&TokenKind::LParen) {
+            let mut parts = vec![self.path_alt(legacy)?];
+            while self.eat(&TokenKind::Comma).is_some() {
+                parts.push(self.path_alt(legacy)?);
+            }
+            let close = self.expect(&TokenKind::RParen, "`)` to close the path group")?;
+            let inner = join_path(parts, PathKind::Alt);
+            return Ok(Spanned {
+                span: cover(open, close),
+                ..inner
+            });
+        }
+        let verb = self.verb("a verb after `via`")?;
+        Ok(Spanned {
+            span: verb.span,
+            node: PathKind::Verb(verb),
+        })
+    }
+
+    /// Whether the next token starts another step of a sequence: `(` or a known edge verb.
+    fn at_verb_start(&self) -> bool {
+        match self.peek().map(|t| &t.kind) {
+            Some(TokenKind::LParen) => true,
+            Some(TokenKind::Ident(w)) => {
+                !is_reserved(w)
+                    && (crate::catalog::verb(w).is_some()
+                        || MULTI_WORD_VERBS.iter().any(|(first, _)| first == w))
+            }
+            _ => false,
+        }
     }
 
     /// The object of a relation: an anonymous shape or a term.
@@ -841,6 +934,18 @@ fn join(ctor: fn(Vec<Cond>) -> CondKind, parts: Vec<Cond>) -> Cond {
     let span = cover(parts[0].span, parts[parts.len() - 1].span);
     Spanned {
         node: ctor(parts),
+        span,
+    }
+}
+
+/// One part as itself, two or more under `make`, covering them all.
+fn join_path(mut parts: Vec<PathRe>, make: fn(Vec<PathRe>) -> PathKind) -> PathRe {
+    if parts.len() == 1 {
+        return parts.remove(0);
+    }
+    let span = cover(parts[0].span, parts[parts.len() - 1].span);
+    Spanned {
+        node: make(parts),
         span,
     }
 }

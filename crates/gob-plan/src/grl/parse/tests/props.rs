@@ -96,6 +96,7 @@ fn arb_kind(_len: u32) -> impl Strategy<Value = TokenKind> {
         Just(TokenKind::Plus),
         Just(TokenKind::Minus),
         Just(TokenKind::Star),
+        Just(TokenKind::Question),
         Just(TokenKind::Arrow),
     ];
     prop_oneof![

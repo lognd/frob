@@ -1,0 +1,1 @@
+Added regular path expressions to the rule language: `reaches X via (calls | imports)* within 6 avoiding Y` parses, prints and is checked (GRL034 flags a repeated repetition or duplicate branch), with a reference evaluator in `gob_plan::check`. Rules lower only for `verb` and `verb+`; other paths and `avoiding` are refused until the executor supports them.

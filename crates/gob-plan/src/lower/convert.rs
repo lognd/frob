@@ -7,7 +7,7 @@ use gob_text::Span;
 use super::LowerError;
 use crate::grl::ast::{
     self, Binding, CastKind, Clause, ClauseKind, CondKind, FixKind, Header, HeaderKind, LangSet,
-    LiteralKind, MessagePart, Object, RelKind, Rule, ShapeKind, Source, Term, TermKind,
+    LiteralKind, MessagePart, Object, PathKind, RelKind, Rule, ShapeKind, Source, Term, TermKind,
 };
 use crate::plan::{
     ANY_NODES, Certainty, CmpOp, MAX_SCALE_PLACES, Polarity, Position, Quant, Read, Scale,
@@ -683,6 +683,11 @@ fn def_item(out: &mut Lowered, cx: &mut Cx, d: &ast::Def) -> Result<(), LowerErr
     cx.defs.push((d.name.text.clone(), params.len()));
     Ok(())
 }
+
+/// Why a regular path expression does not lower: the plan's `Reaches` follows one verb, one or
+/// more times (roadmap S5, deferred part).
+const PATH_UNSUPPORTED: &str =
+    "a path expression other than one verb with `+`: the plan has no regular path closure yet";
 
 /// The `within` bound of a `reaches`: an integer literal or an int knob (at its declared
 /// default), from 1 to 65535 edges.
@@ -1638,10 +1643,29 @@ fn rel_cond(cx: &mut Cx, subject: &str, r: &ast::Rel) -> Result<Cond, LowerError
         RelKind::Reaches {
             target,
             via,
+            path,
             within,
+            avoiding,
         } => {
-            let [verb] = via.as_slice() else {
-                return unsupported("`reaches` over more than one verb", r.span);
+            // frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
+            if avoiding.is_some() {
+                return unsupported(
+                    "`reaches ... avoiding`: the plan has no path closure over a restricted graph yet",
+                    r.span,
+                );
+            }
+            let verb = match path {
+                None => match via.as_slice() {
+                    [verb] => verb,
+                    _ => return unsupported("`reaches` over more than one verb", r.span),
+                },
+                Some(p) => match &p.node {
+                    PathKind::Plus(q) => match &q.node {
+                        PathKind::Verb(verb) => verb,
+                        _ => return unsupported(PATH_UNSUPPORTED, p.span),
+                    },
+                    _ => return unsupported(PATH_UNSUPPORTED, p.span),
+                },
             };
             let Some(within) = within else {
                 return unsupported("`reaches` without `within`", r.span);
