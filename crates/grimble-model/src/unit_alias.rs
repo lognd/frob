@@ -154,7 +154,16 @@ fn pass<'a>(
     for d in ready {
         match resolve_alias(table, d) {
             Ok((r, kind)) => {
-                let _ = table.add_alias(&d.alias.name.text, r, kind);
+                if let Err(e) = table.add_alias(&d.alias.name.text, r, kind) {
+                    // `clash` rejects a taken name first; an error here is still reported, not dropped
+                    issues.push(Issue {
+                        file: d.file,
+                        span: d.alias.span,
+                        rule: "UNIT008",
+                        message: format!("unit alias `{}` was not added: {e}", d.alias.name.text),
+                        name: d.alias.name.text.clone(),
+                    });
+                }
             }
             Err(i) => issues.push(i),
         }

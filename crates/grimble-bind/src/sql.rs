@@ -423,7 +423,10 @@ fn with_markers(why: String, markers: &[String]) -> String {
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 fn facts_of(statement: &Statement) -> SqlFacts {
     let mut walk = Walk::default();
-    let _ = statement.visit(&mut walk);
+    // `Walk` never breaks (`Break = ()`), so the flow carries no failure to report.
+    if statement.visit(&mut walk).is_break() {
+        walk.opaque("the statement walk stopped early");
+    }
     if let Some(why) = walk.unmapped {
         return SqlFacts::unresolved(why);
     }
