@@ -1,0 +1,22 @@
+---
+id: evidence
+title: Record the evidence a land needs
+status: built
+next: gates | Hold the line on findings
+---
+
+Evidence is a measured record on the ticket, and `frob land` refuses a ticket without it (E-EVIDENCE-MISSING). The quickest source is `frob test --base BASE`: it runs only the tests your change reaches and records the passing run on the leased ticket. `--all` runs every test, `--dry-run` reports what would run, and `--record-failures` also records failing runs.
+
+When a test run is not the right proof, `frob ticket evidence add TICKET --provider NAME` captures it with a provider: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation. `--ref` names what to run or read, and `--accepts N` offers it for one numbered acceptance criterion of the ticket:
+
+```sh
+frob init
+frob ticket new --title "Read the notes" --type task --acceptance "the notes file is read" --scope "src/**" --points 2 --standalone --reason "tutorial example" --alias notes
+frob work notes --here
+frob ticket evidence add notes --provider command --ref "git status" --accepts 1 --text
+frob ticket evidence list notes --text
+```
+
+`frob ticket evidence list TICKET` shows each record with its effective status, so you can see a record gone stale before the land does. An attestation is a person's statement: it needs a terminal, a listed attester, `--statement TEXT` and at least one `--fact` (an https URL, commit id or ticket handle). An agent cannot attest.
+
+fails closed: a failing run is not recorded as proof, a ticket with no evidence does not land, and a statement with no fact is refused. Next, hold the line on findings.

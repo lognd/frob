@@ -21,14 +21,38 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "cheat"
+tokens = 422
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "ci"
 tokens = 200
 status = "built"
 
 [[topic]]
 product = "frob"
+id = "config"
+tokens = 297
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "evidence"
+tokens = 381
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "first"
 tokens = 127
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "gates"
+tokens = 302
 status = "built"
 
 [[topic]]
@@ -59,6 +83,12 @@ status = "built"
 product = "frob"
 id = "tickets"
 tokens = 284
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "work"
+tokens = 406
 status = "built"
 
 [[topic]]
