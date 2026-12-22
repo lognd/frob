@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Release repair shipped in 0.533.2 (tag exists); no open children."
+at = "2026-12-22T22:45:39Z"
+actor = "lognd"
+rev = 1
