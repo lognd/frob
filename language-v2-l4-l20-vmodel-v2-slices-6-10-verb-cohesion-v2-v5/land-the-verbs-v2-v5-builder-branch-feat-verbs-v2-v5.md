@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 1
-parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-17T21:38:11Z"
-updated = "2026-12-17T21:38:11Z"
+updated = "2026-12-22T22:51:17Z"
 
 [[acceptance]]
 text = "the branch is landed with frob land or dropped, and tickets V2 to V5 are closed with the landing evidence"
