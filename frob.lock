@@ -6230,6 +6230,21 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-06T10:18:08.503992078Z"
 
 [[symbol]]
+identity = "docs/tutorial/crunk/edit.md"
+symref = "docs/tutorial/crunk/edit.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "47873741686baeef7a4823a04f0a72e3a5b752d814e0adbfa02eb2d3359cf8f0"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T04:11:58.5183768Z"
+reason = "crunk edit page: RFC 6902 patch by id, --dry-run, E-EDIT-READ refusal exit 3"
+reviewer = "agent:independent-reviewer"
+reviewed = "662bd78b5b8685b059d9a4ad49ce7534564cea0c81c0935e32b4a651bf1b697c"
+verdict = "b0c532904b5c62217e7535c2bb5ca156a49bd848bf1dfde8a6bc2bcfe6137c9f"
+
+[[symbol]]
 identity = "docs/tutorial/crunk/first.md"
 symref = "docs/tutorial/crunk/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
