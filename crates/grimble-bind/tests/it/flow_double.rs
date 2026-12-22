@@ -251,3 +251,71 @@ fn matching_errors_builtins_and_happy_path_fakes_are_clean() {
         assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
     }
 }
+
+/// A Rust repository where `src/a/mod.rs` calls `src/b/mod.rs::put` and `src/t/mod.rs` is the double.
+// frob:ticket 01MADXQHEJQ4AMQBT10SFK80PM
+fn rs_repo(put: &str, fake: &str) -> Binding {
+    let model = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"src/a/**\"; }\nnode b : trusted { kind component; owns \"src/b/**\"; }\nnode d : trusted { owns \"design/**\"; }\nflow f : a calls b { sends Public; }\ndouble fake_b { unit \"src/t/mod.rs::put\"; stands_for f; }\n";
+    bind(&[
+        ("design/m.grmb", model),
+        (
+            "Cargo.toml",
+            "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        ),
+        ("src/lib.rs", "pub mod a;\npub mod b;\npub mod t;\n"),
+        (
+            "src/a/mod.rs",
+            "use crate::b::put;\n\npub fn run() {\n    let _ = put(1);\n}\n",
+        ),
+        ("src/b/mod.rs", put),
+        ("src/t/mod.rs", fake),
+    ])
+}
+
+const RS_REAL: &str = "pub fn put(x: i32) -> Result<i32, E> {\n    if x == 0 {\n        return Err(E::Gone);\n    }\n    Ok(x)\n}\n";
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_rust_fake_returning_an_error_the_real_never_returns_fires_error_invented() {
+    let b = rs_repo(
+        RS_REAL,
+        "pub fn put(x: i32) -> Result<i32, E> {\n    if x == 0 {\n        return Err(E::Gone);\n    }\n    Err(E::Boom(x))\n}\n",
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-invented"));
+    assert!(hits[0].message.contains("Boom") && !hits[0].message.contains("Gone"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_rust_fake_omitting_a_real_error_fires_error_missing() {
+    let b = rs_repo(
+        "pub fn put(x: i32) -> Result<i32, E> {\n    if x == 0 {\n        return Err(E::Gone);\n    }\n    Err(E::Full)\n}\n",
+        "pub fn put(x: i32) -> Result<i32, E> {\n    Err(E::Gone)\n}\n",
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-missing"));
+    assert!(hits[0].message.contains("Full"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn an_open_rust_real_body_is_silent_for_error_invented() {
+    let b = rs_repo(
+        "pub fn put(x: i32) -> Result<i32, E> {\n    let v = other(x)?;\n    Ok(v)\n}\n",
+        "pub fn put(x: i32) -> Result<i32, E> {\n    Err(E::Boom(x))\n}\n",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_rust_happy_path_fake_is_not_read_for_errors() {
+    let b = rs_repo(
+        RS_REAL,
+        "pub fn put(x: i32) -> Result<i32, E> {\n    Ok(x)\n}\n",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}

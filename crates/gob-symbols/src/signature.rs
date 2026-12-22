@@ -86,8 +86,8 @@ pub struct FnSignature {
     /// language is not scanned.
     pub raises: Vec<String>,
     /// True when `raises` is the whole set the unit can raise: the body is scanned (Python and
-    /// TypeScript), holds no bare or computed `raise`/`throw`, no `try`, and no call other than the
-    /// constructor a `raise`/`throw` names. False means more errors may escape.
+    /// TypeScript and Rust), holds no bare or computed `raise`/`throw`, no `try` or `?`, and no call
+    /// other than the constructor a `raise`/`throw`/`Err` names. False means more errors may escape.
     pub raises_closed: bool,
 }
 
@@ -261,15 +261,80 @@ fn rust_fn(src: &str, f: Node<'_>, owner: Option<&str>, by_trait: bool, out: &mu
     }
     let mut qual: Vec<String> = owner.map(str::to_owned).into_iter().collect();
     qual.push(name.to_owned());
+    let (raises, raises_closed) = f
+        .child_by_field_name("body")
+        .map_or((Vec::new(), false), |b| rust_raises(src, b));
     out.fns.push(FnSignature {
         qual,
         public: by_trait || is_pub(src, f),
         params,
         ret,
         ret_shape: ret_node.map_or(RetShape::Unit, |t| rust_ret_shape(src, t)),
-        raises: Vec::new(),
-        raises_closed: false,
+        raises,
+        raises_closed,
     });
+}
+
+/// The errors a Rust body returns directly (`Err(Kind)`, `Err(E::Kind(..))`, `Err(E { .. })`), by
+/// the last path segment, and whether that is the whole set. Closures and nested items are not the
+/// unit's own body and are skipped; a `?`, a macro, a call other than a constructor or a variant,
+/// or an `Err` of anything but a constructor (a variable, a method call) opens the set.
+// frob:ticket 01MADXQHEJQ4AMQBT10SFK80PM
+fn rust_raises(src: &str, body: Node<'_>) -> (Vec<String>, bool) {
+    let mut raises = Vec::new();
+    let mut closed = true;
+    let mut stack = vec![body];
+    while let Some(n) = stack.pop() {
+        match n.kind() {
+            "closure_expression" | "function_item" | "impl_item" | "trait_item" => {}
+            "try_expression" | "macro_invocation" => closed = false,
+            "call_expression" => {
+                let func = n.child_by_field_name("function");
+                let args = n.child_by_field_name("arguments");
+                if func.is_some_and(|c| text(src, c) == "Err") {
+                    let arg = args.and_then(|a| named_children(a).into_iter().next());
+                    match arg.and_then(|a| rust_ctor(src, a)) {
+                        Some((nm, rest)) => {
+                            if !raises.contains(&nm) {
+                                raises.push(nm);
+                            }
+                            stack.extend(rest);
+                        }
+                        None => closed = false,
+                    }
+                } else if func.is_some_and(|c| text(src, c) == "Ok") {
+                    stack.extend(args);
+                } else {
+                    // Any other call may return an error through this body's `Err`, or a `match`.
+                    closed = false;
+                    stack.extend(named_children(n));
+                }
+            }
+            _ => stack.extend(named_children(n)),
+        }
+    }
+    raises.sort();
+    (raises, closed)
+}
+
+/// The name a constructor expression builds (an uppercase last segment) and the child nodes still
+/// to scan, or `None` when the expression is not a constructor.
+fn rust_ctor<'t>(src: &str, e: Node<'t>) -> Option<(String, Vec<Node<'t>>)> {
+    let upper = |n: &str| n.chars().next().is_some_and(char::is_uppercase);
+    let name = |n: Node<'_>| Some(last_segment(text(src, n)).to_owned()).filter(|s| upper(s));
+    match e.kind() {
+        "identifier" | "scoped_identifier" => name(e).map(|n| (n, Vec::new())),
+        "call_expression" => {
+            let f = e.child_by_field_name("function")?;
+            let n = name(f)?;
+            Some((n, e.child_by_field_name("arguments").into_iter().collect()))
+        }
+        "struct_expression" => {
+            let n = name(e.child_by_field_name("name")?)?;
+            Some((n, e.child_by_field_name("body").into_iter().collect()))
+        }
+        _ => None,
+    }
 }
 
 fn rust_ret_shape(src: &str, t: Node<'_>) -> RetShape {

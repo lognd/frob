@@ -10,11 +10,11 @@
 //! (a member the contract lacks, a required member missing). A shape that cannot be read is a
 //! required Unresolved.
 //!
-//! Reasons `error-invented` and `error-missing` (Python `raise` and TypeScript `throw new X`; the signature facts carry the errors
+//! Reasons `error-invented` and `error-missing` (Python `raise`, TypeScript `throw new X` and Rust `Err(Kind)` or `Err(E::Kind(..))`; the signature facts carry the errors
 //! a body raises directly and whether that set is closed). A set that is not known gives no
 //! finding. Built-in exceptions are ignored on both sides because any operation may raise them.
 //! `error-invented`: the fake raises a named error and the real callee's body is closed (no
-//! `try`, no bare or computed `raise`, no call but a raised constructor) and never raises it.
+//! `try` or `?`, no bare or computed `raise`, no macro, no call but a raised constructor) and never raises it.
 //! `error-missing`: the fake declares errors (it raises at least one) and its body is closed, and
 //! the real callee directly raises an error the fake does not. A fake that raises nothing is a
 //! happy-path fake and is not read. The VMOD item that cites a variant is read by `double_outage` (VMOD021 `no-outage-case`).
