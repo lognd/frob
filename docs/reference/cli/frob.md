@@ -358,7 +358,7 @@ Flags a verb declares itself:
 | `ticket new` | `--flavour <TEXT>` | Free-form flavour such as user_story |
 | `ticket new` | `--good-first` | Label the ticket good-first and append a `## Start here` scaffold to the body |
 | `ticket new` | `--idempotency-key <TEXT>` | Return the same ticket for the same key |
-| `ticket new` | `--implements <design:ANCHOR>` | Design anchor this ticket implements, validated against `grimble graph --json` (repeatable) |
+| `ticket new` | `--implements <design:ANCHOR>` | Design anchor this ticket implements, validated against `grimble graph show --json` (repeatable) |
 | `ticket new` | `--label <TEXT>` | Label (repeatable) |
 | `ticket new` | `--new-scope <TEXT>` | Write-scope glob for files this ticket will create: scope plus a `creates:` label that silences the zero-match warning (repeatable) |
 | `ticket new` | `--parent <TEXT>` | Parent ticket (required unless --standalone --reason is given; epics need none) |

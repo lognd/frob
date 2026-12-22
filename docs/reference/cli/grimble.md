@@ -16,9 +16,8 @@
 | `exceptions list` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
 | `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite every `.grmb` file in alpha-normal form; `--check` only reports and exits 1 on a difference. |
-| `graph` | yes | no | 0 ok, 2 usage, 4 internal | Export the model graph with design status and obligations. |
+| `graph show` | yes | no | 0 ok, 2 usage, 4 internal | Export the model graph with design status and obligations. |
 | `init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Write grimble.toml knobs, ignore `.grimble/` and seed `design/model.grmb`; safe to repeat. |
-| `matrix` | yes | no | 0 ok, 2 usage, 4 internal | Print the capability matrix and how many cells of each kind it holds. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `rule check` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compile rule files and print each rule's cost class and prefilter; exits 1 on a compile error. |
 | `rule fix` | yes | no | 0 ok, 2 usage, 4 internal | Apply rule `ID`'s machine fixes to `FILE`; `--dry-run` shows the result without writing. |
@@ -75,7 +74,7 @@ Flags a verb declares itself:
 | `config` | `--for <FILE>` | File to explain, relative to the current directory |
 | `config` | `--head <REF>` | diff: the ref to compare (default: the working copy) |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
-| `graph` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
+| `graph show` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
 | `next` | `--all` | List every step, not only the first three |
 | `next` | `--ci` | Print the CI workflow step that runs `frob check` |
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
@@ -85,7 +84,7 @@ Flags a verb declares itself:
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
 | `scenario show` | `--prose` | Render the scenario as numbered English steps |
 | `shrink` | `--apply` | Write the removals to the model files (default: print the diff only) |
-| `status` | `--view <VIEW>` | Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) or `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3) |
+| `status` | `--view <VIEW>` | Report another view instead of grants: `vmodel` (node states missing < stub < planned < stale < bound < verified and the advisory VMOD001/VMOD004 findings) `sorry` (each skipped or xfail test a plan cites, a derived sorry bound to the test, with its reason) `plan` (each deliverable of design/plan/ with its delivers probes; work-truth slice W3) or `matrix` (the capability matrix: every non-denied node and atom cell with a census) |
 | `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
 | `vet refresh` | `--check` | Only check the snapshot's as_of age; exit 1 when stale, write nothing |
 | `vet refresh` | `--db <DB>` | Snapshot directory to write or check (default .grimble/advisory-db) |

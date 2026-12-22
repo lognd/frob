@@ -2053,7 +2053,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Stdout of a sibling product's `check --json` or `graph --json`: the envelope with the sibling document as `data`.",
+  "description": "Stdout of a sibling product's `check --json` or `graph show --json`: the envelope with the sibling document as `data`.",
   "else": {
     "properties": {
       "data": {
@@ -2118,7 +2118,7 @@
       "description": "Envelope layout version."
     },
     "verb": {
-      "description": "Dotted verb path, `check` or `graph`.",
+      "description": "Dotted verb path, `check` or `graph show`.",
       "type": "string"
     },
     "warnings": {
