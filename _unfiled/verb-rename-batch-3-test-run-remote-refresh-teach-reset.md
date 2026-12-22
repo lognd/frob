@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-22T09:07:10Z"
-updated = "2026-12-22T09:07:10Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "frob test, refresh, teach and profile become test run, remote refresh/status, teach reset and profile show/set; stale update/plan references fixed"
