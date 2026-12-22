@@ -15,7 +15,7 @@ frob work notes --here
 frob lease list --text
 ```
 
-The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease widen` re-reads the ticket scope (add globs with `--scope`). When you stop without landing, `frob requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
+The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease widen` re-reads the ticket scope (add globs with `--glob`, or `--new-glob` for files the ticket will create). When you stop without landing, `frob requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
 
 ```sh
 frob init
