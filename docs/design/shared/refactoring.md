@@ -29,15 +29,25 @@ A verb earns its place if (a) it is a common move, (b) pins cross at least three
 
 | Verb | What it moves | Must update | Earns place? |
 |---|---|---|---|
-| `frob mv FROM TO` | a file or directory | git mv; `frob:tests`/`frob:doc` targets; frob.lock keys; baselines; `owns`/`accept ... at` text; held ticket scope; doc links plus MOVED.toml; embedded mirrors via gen; review verdicts (fresh, not carried) | yes, first |
-| `frob rename SYMREF NEW` | a symbol in place | `frob:tests`/`frob:doc`; frob.lock; `accept at`; baselines; approvals; the editor renames source (`--source-done`) | yes, second |
-| `frob move-symbol SYMREF TO_FILE` | a symbol between files or crates | as rename, plus `owns` re-evaluation when the crate changes, capability/reach re-read (a `reapprove`), Cargo dependency edge as `manual` | yes, third: same plan engine with a changed owner |
-| `frob crate rename|split|merge` | a crate | Cargo.toml and Cargo.lock names, `frob.toml`, ecosystem/dist config, `owns`, `docs`, embedded mirror path, every symref under it | defer: build it as `mv` of a directory plus a printed `manual` Cargo list; promote only if used |
-| `frob rule rename OLD NEW` | a rule id | rule source, authored page, baseline section keys, `frob:defer` and docs mentions, config; regen | defer: rare, pre-v1 allowed to be hand-done with `impact` output as the checklist |
-| `frob refactor impact TARGET` | nothing (read-only) | none; prints the plan | yes, shipped first; it is every verb's dry run |
+| `frob refactor move FROM TO` | a file or directory (FROM a path), or a symbol between files or crates (FROM a symref, told apart by `::`; TO is then the destination file) | git mv; `frob:tests`/`frob:doc` targets; frob.lock keys; baselines; `owns`/`accept ... at` text; held ticket scope; doc links plus MOVED.toml; embedded mirrors via gen; review verdicts (fresh, not carried) | yes, first (paths); symref form third, below |
+| `frob refactor rename SYMREF NEW` | a symbol in place | `frob:tests`/`frob:doc`; frob.lock; `accept at`; baselines; approvals; the editor renames source (`--source-done`) | yes, second |
+| `frob refactor move SYMREF TO_FILE` (symref form) | a symbol between files or crates | as rename, plus `owns` re-evaluation when the crate changes, capability/reach re-read (a `reapprove`), Cargo dependency edge as `manual` | yes, third: same plan engine with a changed owner |
+| `frob refactor split|merge` (crate form, deferred) | a crate | Cargo.toml and Cargo.lock names, `frob.toml`, ecosystem/dist config, `owns`, `docs`, embedded mirror path, every symref under it | defer: build crate rename as `refactor move` of a directory plus a printed `manual` Cargo list; promote only if used |
+| `frob rule rename OLD NEW` | a rule id | rule source, authored page, baseline section keys, `frob:defer` and docs mentions, config; regen | defer: rare, pre-v1 allowed to be hand-done with `refactor list` output as the checklist |
+| `frob refactor list TARGET` | nothing (read-only) | none; prints the plan | yes, shipped first; it is every verb's dry run |
 | `.grmb` keyword rename | language | `grimble fmt --migrate-words` | defer: language is pre-v1 and the refusal names the new word |
 
-Two common refactors are not verbs: **extract/inline** (changes content, so every digest changes and the correct answer is a fresh ack) and **delete** (a removal, tier `review`; `impact` is the checklist).
+Two common refactors are not verbs: **extract/inline** (changes content, so every digest changes and the correct answer is a fresh ack) and **delete** (a removal, tier `review`; `refactor list` is the checklist).
+
+**Settled names (2026-12-21, naming audit in [verb-cohesion.md](verb-cohesion.md) section 8).** The family is `frob refactor <verb>`, one noun and one act, no hyphens, no top-level aliases:
+
+| Verb | Meaning |
+|---|---|
+| `frob refactor move FROM TO` | FROM is a path (file or directory) or a symref; the two are told apart by `::` (`crates/a/src/x.rs` is a path, `crates/a/src/x.rs::run` is a symref). A path moves to a path; a symref moves to a destination file and keeps its name. |
+| `frob refactor rename SYMREF NEW` | A symbol in place: only the last segment changes. |
+| `frob refactor list TARGET` | Lists the pins that reference TARGET (a path or a symref). This is the renamed `impact`; `list` is a G5 read verb, `impact` is not. `--cochange` (no TARGET) lists crate pairs that change together. |
+
+Re-check against G1 to G5: G1 holds (noun `refactor`, one-word act each, no hyphens; `mv`, `move-symbol` and `impact` are gone, and there is no `frob mv` or `frob rename` at the top level, which would be one-word product verbs whose noun is not the product's primary object). G5: `list` is the read. **One amendment, G4:** `move` and `rename` are proposal verbs (the plan is the default, `--apply` writes), so the G4 class of `--apply` verbs grows from three to five (`plan`, `cycle plan`, `shrink`, `refactor move`, `refactor rename`). The reason is the same as for the first three: the apply rewrites shared pins in many files and the plan can go stale (`E-REFACTOR-PLAN-STALE`), so a default write would be the wrong default; `refactor list` stays the read-only form and takes no `--apply`. Shipped today as `refactor impact` (schema `frob.refactor.impact/1`); the rename is a ticket, and until it lands the code, `--help`, embedded mirrors and tests keep the old name.
 
 ## 3. Pin inventory (what breaks on a rename or move)
 
@@ -75,15 +85,15 @@ Findings: **R1** one move produces up to eight unrelated findings with eight rem
 | Which tickets cover P | ledger scope index `frob-ledger/src/index.rs:392` | no per-path CLI (not traced) |
 | What text cites P | DOC002 knows broken links | no "who cites this" |
 
-There is no blast-radius query. Each pin kind has a loader; `frob refactor impact` joins them. It needs one reader per row of section 3 returning `{pin_kind, file, line_or_key, effect, fix, fix_command}`, with `effect` one of `follows` (pin travels or is content-keyed), `rewrite` (text edit), `rekey` (row carried with digests recomputed), `reapprove` (needs fresh review), `manual`, `none`.
+There is no blast-radius query. Each pin kind has a loader; `frob refactor list` joins them. It needs one reader per row of section 3 returning `{pin_kind, file, line_or_key, effect, fix, fix_command}`, with `effect` one of `follows` (pin travels or is content-keyed), `rewrite` (text edit), `rekey` (row carried with digests recomputed), `reapprove` (needs fresh review), `manual`, `none`.
 
 ## 5. The design: one plan, three verbs
 
 ```
-frob refactor impact <path|symref> [--json]         # read-only plan
-frob mv <from> <to> [--apply] [--json]              # file or directory
-frob rename <symref> <NewName> [--apply] [--json]   # symbol in place
-frob move-symbol <symref> <to-file> [--apply]       # same engine, later
+frob refactor list <path|symref> [--json]         # read-only plan
+frob refactor move <from> <to> [--apply] [--json]              # file or directory
+frob refactor rename <symref> <NewName> [--apply] [--json]   # symbol in place
+frob refactor move <symref> <to-file> [--apply]     # symbol form, same engine, later
 frob refactor undo                                  # replay the printed reverse list
 ```
 
@@ -100,9 +110,9 @@ Dry run is the default (pins are shared state; agent mode shows the plan first; 
 
 The header carries a `plan_digest` over every `before` text. `--apply` re-reads inputs and refuses `E-REFACTOR-PLAN-STALE` if any moved (the same fail-closed stance as `frob ack --reviewed-digest`).
 
-**Principle (the split that keeps scope bounded): the editor renames code, frob renames what frob pinned.** Imports and `mod` lines are language code; `mv` prints `next: cargo check` and does not edit them (risk K1). `rename` offers `--source-done`; only resolved call edges (`gob-symbols` `CallEdge`/`Status`) may ever be rewritten by `--source`, ambiguous or unresolved edges are `manual`.
+**Principle (the split that keeps scope bounded): the editor renames code, frob renames what frob pinned.** Imports and `mod` lines are language code; `move` prints `next: cargo check` and does not edit them (risk K1). `rename` offers `--source-done`; only resolved call edges (`gob-symbols` `CallEdge`/`Status`) may ever be rewritten by `--source`, ambiguous or unresolved edges are `manual`.
 
-**Steps of `mv`:** resolve `from` (directories expand to files); refuse `E-MV-EXISTS` if `to` exists; compute impact; emit `git mv`, rewrites, rekeys; re-evaluate owners at `to` (still matched by exactly one glob: nothing to do; else a `manual` step naming the `.grmb` and glob, never an auto-edit that changes who owns code, since that is a widen); append a MOVED.toml row for `.md` pages only.
+**Steps of `move`:** resolve `from` (directories expand to files); refuse `E-MOVE-EXISTS` if `to` exists; compute impact; emit `git mv`, rewrites, rekeys; re-evaluate owners at `to` (still matched by exactly one glob: nothing to do; else a `manual` step naming the `.grmb` and glob, never an auto-edit that changes who owns code, since that is a widen); append a MOVED.toml row for `.md` pages only.
 
 ## 6. Approval model: a pure rename must not widen
 
@@ -117,7 +127,7 @@ All approvals are tier `review`, and only removing or widening needs one. The pl
 | baseline rekey, same rule and normalized message, anchor only | neutral | none, audited |
 | any digest changed beyond the name | not a pure rename | fresh `frob ack` or review |
 
-A `mv` with no `reapprove` or widening step has tier `none`. Otherwise `--apply` writes the mechanical steps and leaves the rest as visible stale rows; it never auto-acks, so the gate still asks for the reviewer. This preserves IA invariant 13: deleting every approval removes no finding.
+A `move` with no `reapprove` or widening step has tier `none`. Otherwise `--apply` writes the mechanical steps and leaves the rest as visible stale rows; it never auto-acks, so the gate still asks for the reviewer. This preserves IA invariant 13: deleting every approval removes no finding.
 
 ## 7. Carrying locks and approvals honestly
 
@@ -139,10 +149,10 @@ Non-spoofing: (1) `--apply` copies attestation fields verbatim and adds only `mo
 
 ## 8. Discoverability, agent mode, atomicity, land and worktrees
 
-- **Breadcrumbs (DS section 5).** One-liners say when ("Use when you move a file and want every frob pin rewritten"); `next` of `mv` is `check`, of `impact` is the printed dry-run command; `topic = "refactor"` (new tutorial topic); every error has `next_command` (`E-MV-EXISTS`, `E-REFACTOR-PLAN-STALE`, `E-REFACTOR-NOT-LEASED` -> `frob work <ticket>`). Findings point to the verb: DRIFT002/003, SYS001, COV001 and BASE stale texts and rule pages gain "if the file or symbol moved, run `frob refactor impact <old>`". The rename-candidate heuristic (same body digest, new path) upgrades that to an exact `frob mv A B`. `frob next` offers `impact` when git reports a rename with stale pins.
-- **Agent mode.** `GOB_AGENT` renders one line per refusal: code, `next_command`, topic. `--json` is the contract: schema ids `frob.refactor.impact/1` and `frob.refactor.plan/1`; `--apply --json` returns each step's `status` (`done`, `skipped`, `manual`, `reapprove`) and files written.
+- **Breadcrumbs (DS section 5).** One-liners say when ("Use when you move a file and want every frob pin rewritten"); `next` of `move` is `check`, of `list` is the printed dry-run command; `topic = "refactor"` (new tutorial topic); every error has `next_command` (`E-MOVE-EXISTS`, `E-REFACTOR-PLAN-STALE`, `E-REFACTOR-NOT-LEASED` -> `frob work <ticket>`). Findings point to the verb: DRIFT002/003, SYS001, COV001 and BASE stale texts and rule pages gain "if the file or symbol moved, run `frob refactor list <old>`". The rename-candidate heuristic (same body digest, new path) upgrades that to an exact `frob refactor move A B`. `frob next` offers `refactor list` when git reports a rename with stale pins.
+- **Agent mode.** `GOB_AGENT` renders one line per refusal: code, `next_command`, topic. `--json` is the contract: schema ids `frob.refactor.list/1` and `frob.refactor.plan/1`; `--apply --json` returns each step's `status` (`done`, `skipped`, `manual`, `reapprove`) and files written.
 - **Atomicity.** All new contents computed in memory, written all-or-nothing, as `crunk` does (`crates/crunk/src/rewrite.rs`, `commit_atomic`); extract that into a shared crate in R2 (two products prove it). Applied in the worktree as uncommitted changes, never committed by the verb; refuse outside a lease.
-- **`frob land` and worktrees.** Land diffs with `--no-renames`, so a moved file reads as delete plus add in land's hunk checks; a carried row with `moved_from` must be recognised there (test needed; not traced how `cited-tickets` treats a moved file's `frob:ticket` lines: an added line satisfies "cited", which is correct but untested). Two worktrees: a move by ticket A while B edits the file is a git conflict, not a frob one; `impact` prints B's overlapping lease so A learns first. The merge train re-applies base-tip pins and judges a carried row against the base tip, so a landed concurrent edit shows DRIFT001 honestly.
+- **`frob land` and worktrees.** Land diffs with `--no-renames`, so a moved file reads as delete plus add in land's hunk checks; a carried row with `moved_from` must be recognised there (test needed; not traced how `cited-tickets` treats a moved file's `frob:ticket` lines: an added line satisfies "cited", which is correct but untested). Two worktrees: a move by ticket A while B edits the file is a git conflict, not a frob one; `refactor list` prints B's overlapping lease so A learns first. The merge train re-applies base-tip pins and judges a carried row against the base tip, so a landed concurrent edit shows DRIFT001 honestly.
 
 ## 9. How the project describes itself (first impression, as data)
 
@@ -154,7 +164,7 @@ Evidence from `git log origin/dev-next` (last 300 commits, 2026-12-16 to 2026-12
 
 | # | Root cause | Evidence | Lock-in? | Structural fix | Payoff / cost |
 |---|---|---|---|---|---|
-| C1 | **A symbol's address (path plus name) is the primary key of every pin, with no move/rename primitive** | section 1 ranks 1 to 3; 31 `ack:` and 13 `model(...)` commits in 300 are largely re-keying; `model(caps): propose accepts...`, `fix(model): drop nine CAP001 accepts that silence nothing` | yes, the lock-in itself | `impact` then `mv`/`rename` with `rekey` carry (sections 5 to 7); longer term pin by content id plus `moved_from` chain | high / medium; R1 is cheap |
+| C1 | **A symbol's address (path plus name) is the primary key of every pin, with no move/rename primitive** | section 1 ranks 1 to 3; 31 `ack:` and 13 `model(...)` commits in 300 are largely re-keying; `model(caps): propose accepts...`, `fix(model): drop nine CAP001 accepts that silence nothing` | yes, the lock-in itself | `refactor list` then `refactor move`/`refactor rename` with `rekey` carry (sections 5 to 7); longer term pin by content id plus `moved_from` chain | high / medium; R1 is cheap |
 | C2 | **Checks that need regeneration or a second stage fire late and by hand**: 11 percent of file touches are generated copies, 31 of 300 commits are regeneration, 41 are fmt/clippy/unblock follow-ups (about 14 percent of commits are not the feature) | counts above; GEN001 runs as its own stage (DL F7) | partly (rank 7) | fold GEN001 into `frob check` and let `frob fix` run the generator; keep one stage; formatter and clippy in a pre-push hook that `frob land` also runs | high / low to medium |
 | C3 | **Ordinary code changes churn the trust model**: edits to a public fn change facet digests and need an ack or a design accept | 32 `ack:` commits in 400; 125 files mention COV001 and 84 SYS001; model.grmb carries dozens of path-pinned CAP001 accepts | yes: accepts pinned by symref (rank 2, 7) | key accepts to a content-stable id or a selector (`at crate::module::*`) instead of one path per site; make carried rows (section 7) the default for pure moves | high / medium |
 | C4 | **Docs and mirrors duplicate the same fact in up to five places**: rule source, authored `.md`, `docs/reference/rules`, per-crate `embedded/` copy, plus the tutorial manifest digest | `DRIFT003` text in 12 files; embedded mirrors 125 touches | yes, ranks 4 and 7 | keep one authored page per rule and have the binary embed it directly (`include_str!` of the repo file) so there is no committed mirror; delete the mirror kind rather than automate it | medium / medium |
@@ -162,30 +172,30 @@ Evidence from `git log origin/dev-next` (last 300 commits, 2026-12-16 to 2026-12
 
 Rules or processes to **remove or merge**: (a) the committed `crates/*/embedded` mirror (C4) and the separate GEN001 stage (C2) collapse into the build and `frob check`; (b) `frob:defer DOC007` is a second unreviewed escape beside `accept`/baselines (DL row 10): fold into one; (c) `frob doc remap` plus MOVED.toml, `renamed_from` and `crunk rename` become one `refactor` family so there is one way to say "this moved"; (d) DRIFT003 (stale ack, no `frob:doc`) overlaps DRIFT001 and `frob stale`: merge once `impact` reports both.
 
-Recommended first structural fix: **C1 slice R1, `frob refactor impact`**: no writes, no new approvals, it exercises every pin reader (the hard part), it fixes the "how bad is this move" uncertainty immediately, and its output is the checklist C4 and C5 changes need anyway.
+Recommended first structural fix: **C1 slice R1, `frob refactor list`**: no writes, no new approvals, it exercises every pin reader (the hard part), it fixes the "how bad is this move" uncertainty immediately, and its output is the checklist C4 and C5 changes need anyway.
 
 ## 11. Slice plan
 
 | Slice | Delivers | Acceptance tests |
 |---|---|---|
-| **R1 `impact`** (read-only) | readers for pin rows 2, 3, 4, 6, 7, 8, 9, 12; text and `--json`; a `fix_command` per row | fixture repo with one of each pin: `impact path` lists exactly the expected rows; JSON validates the schema; a pin-free path prints "no pins; plain `git mv` is enough" with `next:`; an unresolved-edge reference is `manual`; breadcrumb walk passes; a test digests one file at two paths (answers Q1) |
-| **R2 `mv` text pins** | `git mv` plus `rewrite` steps; shared `commit_atomic`; dry run default | after `--apply` on the fixture `frob check` reports the same findings as before; a changed input gives `E-REFACTOR-PLAN-STALE`; no `--apply` leaves the tree hash equal; directory moves rewrite each symref; case-only rename works on Windows |
+| **R1 `list`** (read-only) | readers for pin rows 2, 3, 4, 6, 7, 8, 9, 12; text and `--json`; a `fix_command` per row | fixture repo with one of each pin: `refactor list path` lists exactly the expected rows; JSON validates the schema; a pin-free path prints "no pins; plain `git mv` is enough" with `next:`; an unresolved-edge reference is `manual`; breadcrumb walk passes; a test digests one file at two paths (answers Q1) |
+| **R2 `move` text pins** | `git mv` plus `rewrite` steps; shared `commit_atomic`; dry run default | after `--apply` on the fixture `frob check` reports the same findings as before; a changed input gives `E-REFACTOR-PLAN-STALE`; no `--apply` leaves the tree hash equal; directory moves rewrite each symref; case-only rename works on Windows |
 | **R3 `rekey` locks and baselines** | carry frob.lock rows of a pure move; baseline fingerprint rekey by rule re-run | pure move: zero DRIFT001/003 and zero BASE stale; one edited line: not carried, `reapprove` names it; a forged `moved_from` with different digests is not live; deleting `moved_from` leaves the row live |
 | **R4 approvals and grimble** | rekey `[approvals]` and `grimble.lock` (with `renamed_from`); accept re-pointing; widen classifier | rekeyed accept keeps the original approver; a move into another `owns` glob is `manual` and never edits `.grmb`; IA 13: removing all approvals removes no finding |
-| **R5 `rename`, `move-symbol`** | symbol pins; `--source-done`; later `--source` for resolved edges | ambiguous edge is `manual`; a `doc`/`contract` facet containing the old name is `reapprove` |
-| **R6 breadcrumbs** | rule pages and remedies point at `impact`; rename-candidate detection emits `frob mv A B`; tutorial topic `refactor` | breadcrumb walk; a raw `git mv` with stale pins: `frob next` offers the exact `frob mv` |
-| **R7 co-change report** (for C5) | `frob refactor cochange` lists crate pairs co-changing above a threshold from git history | fixture history with a known pair |
+| **R5 `rename`, `move` (symref form)** | symbol pins; `--source-done`; later `--source` for resolved edges | ambiguous edge is `manual`; a `doc`/`contract` facet containing the old name is `reapprove` |
+| **R6 breadcrumbs** | rule pages and remedies point at `refactor list`; rename-candidate detection emits `frob refactor move A B`; tutorial topic `refactor` | breadcrumb walk; a raw `git mv` with stale pins: `frob next` offers the exact `frob refactor move` |
+| **R7 co-change report** (for C5) | `frob refactor list --cochange` lists crate pairs co-changing above a threshold from git history | fixture history with a known pair |
 
 ## 12. Open questions (recommended answers)
 
-- **Q1. Do facet digests hash the symbol's own name or path?** Not read to the bottom (`gob-symbols`, `gob-lock/src/file.rs`). Recommend name-free facets for the symbol's own name and path (structure plus referenced names) so a pure move changes none; if not, a rename is always `reapprove` of `sig` and the verb says so. R1 settled it by test (`facet_digests_ignore_the_path_and_the_contract_ignores_the_name`, crates/frob/tests/it/refactor_impact.rs). **Answer:** no facet hashes the file path, so a pure move keeps `sig`, `body`, `doc`, `attr` and `contract`; the symbol's own name is inside `sig` (a rename changes `sig` only; `body`, `doc` and `attr` hold, and `contract` is name-erased), so a symbol rename is `reapprove` of `sig` by construction and `refactor impact` reports lock rows of a renamed symbol as `reapprove`. A file move is `rekey`.
+- **Q1. Do facet digests hash the symbol's own name or path?** Not read to the bottom (`gob-symbols`, `gob-lock/src/file.rs`). Recommend name-free facets for the symbol's own name and path (structure plus referenced names) so a pure move changes none; if not, a rename is always `reapprove` of `sig` and the verb says so. R1 settled it by test (`facet_digests_ignore_the_path_and_the_contract_ignores_the_name`, crates/frob/tests/it/refactor_impact.rs). **Answer:** no facet hashes the file path, so a pure move keeps `sig`, `body`, `doc`, `attr` and `contract`; the symbol's own name is inside `sig` (a rename changes `sig` only; `body`, `doc` and `attr` hold, and `contract` is name-erased), so a symbol rename is `reapprove` of `sig` by construction and `refactor list` reports lock rows of a renamed symbol as `reapprove`. A file move is `rekey`.
 
-**R1 status (implemented):** `frob refactor impact` reads rows 2, 3, 4, 6, 7 (accepts, grants, approvals), 8, 9 and 12. Not reached, listed in the verb's `not_reached` field: row 5 (grimble.lock), row 10 (evidence records), row 11 (review verdicts), row 13 (mirrors) and dynamic references. Baseline keys with no recorded subject text cannot be matched and are reported as a caveat.
+**R1 status (implemented, shipped under the name `refactor impact`, renamed to `refactor list` by the naming tickets):** `frob refactor list` reads rows 2, 3, 4, 6, 7 (accepts, grants, approvals), 8, 9 and 12. Not reached, listed in the verb's `not_reached` field: row 5 (grimble.lock), row 10 (evidence records), row 11 (review verdicts), row 13 (mirrors) and dynamic references. Baseline keys with no recorded subject text cannot be matched and are reported as a caveat.
 - **Q2. Is `git diff -M100` the proof of a pure move?** No: the digest test is the gate, `-M` only a hint.
 - **Q3. Default dry run or apply?** Dry run; align `crunk rename` (writes unless `--dry-run`) or document the asymmetry.
 - **Q4. Who edits `.grmb`?** A text edit at a parsed span, then reparse and prove the model differs only in the renamed string; never the owner-clause semantics.
 - **Q5. Does a pure rename need approval?** No: an event with the plan digest; review only for `reapprove` and widening steps.
-- **Q6. Does frob rename source references?** No, except resolved edges behind `--source` later.
+- **Q6. Does frob refactor rename source references?** No, except resolved edges behind `--source` later.
 - **Q7. MOVED.toml for code?** `.md` only; code moves keep `moved_from` in `frob.lock`.
 - **Q8. Where does the rewrite engine live?** Extract `commit_atomic` and `Change` from crunk to `gob-fs` or a new `gob-rewrite` in R2.
 - **Q9. Should the primary key change?** Eventually (C1): a content-derived id with a `moved_from` chain would make moves free. Not now; the plan engine is needed either way and proves the digest-equality logic first.
@@ -195,7 +205,7 @@ Recommended first structural fix: **C1 slice R1, `frob refactor impact`**: no wr
 - **K1** scope creep into a language refactoring tool: the editor-versus-pins split, `--source` for resolved edges only.
 - **K2** a carried row hiding a real change: carry only on digest equality; the row stays subject to DRIFT001 (worst case a stale finding, not a false pass); tested in R3.
 - **K3** baseline rekey masking a new finding: replace only when the same finding with the same normalized message appears at the new anchor.
-- **K4** impact readers drifting from the rules: each reuses the owning crate's loader (`gob-lock`, `grimble-bind`, ledger index, `gob-rules::baseline`), never a second parser; one test per reader renames a fixture and requires `frob check` equal to before.
+- **K4** `refactor list` readers drifting from the rules: each reuses the owning crate's loader (`gob-lock`, `grimble-bind`, ledger index, `gob-rules::baseline`), never a second parser; one test per reader renames a fixture and requires `frob check` equal to before.
 - **K5** dynamic references (string-built paths, reflection, generated code): reported `manual` with a text-scan of the old name; frob never claims completeness.
 - **K6** concurrent edits: `plan_digest` plus the lease serialise overlapping holders.
 - **K7** Windows paths and case-only renames: normalise through `gob-path`; two-step `git mv`; test.

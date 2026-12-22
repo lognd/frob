@@ -61,9 +61,9 @@ frob registers 115 verbs, grimble 24, crunk 37 (leaf paths counted). 77 of frob'
 
 **G3. Flag vocabulary (one idea, one name).** `--reason TEXT` for any human justification (replaces `--note`, `--override-self` keeps its name because it is a hazard); `--reviewer NAME` for a person, `--reviewer-agent NAME` for an agent; `--out PATH` for any destination file or directory (replaces `--store`); `--only IDS` for any rule or family selection (replaces crunk `--rule`); `--ticket ID` for a ledger link (replaces `--ticket-scope`, whose meaning is the scope of that ticket and is read from it); `--all` means "every item of this verb's class", never `--all-stale`; `--check` means "write nothing, exit 1 on difference" everywhere it appears; `--format` selects views, so `--prose` and `--mermaid` become `--format prose` and `--format mermaid`.
 
-**G4. Mutation rule.** A verb that writes takes `--dry-run`. `--apply` stays only on the three proposal verbs (`plan`, `cycle plan`, `shrink`) whose default is a proposal and whose apply widens or deletes; it is a verb-class marker, not a spelling variant. `--print` (`rule new`), `--target` (`tokens`) and `--update` (`snapshot`) become `--dry-run`, `--format`/`--out`, and `snapshot --update` stays because a baseline rewrite is the verb's point (decision D4).
+**G4. Mutation rule.** A verb that writes takes `--dry-run`. `--apply` stays only on the five proposal verbs (`ticket plan`, `cycle plan`, `shrink`, `refactor move`, `refactor rename`; amended 2026-12-21, section 8) whose default is a proposal and whose apply widens or deletes; it is a verb-class marker, not a spelling variant. `--print` (`rule new`), `--target` (`tokens`) and `--update` (`snapshot`) become `--dry-run`, `--format`/`--out`, and `snapshot --update` stays because a baseline rewrite is the verb's point (decision D4).
 
-**G5. Read verbs.** `show OBJECT` prints one object, `list` prints many, `status` the standing, `explain` the meaning, `why` the cause. No other read verb names.
+**G5. Read verbs.** `show OBJECT` prints one object, `list` prints many, `status` the standing, `explain` the meaning, `why` the cause, `diff` a comparison of two states (added 2026-12-21: `config diff` was already in G2). No other read verb names.
 
 **G6. One finding path.** A finding explains itself through `explain FINGERPRINT`; the `check --explain` and `check --teach` flags go, `teach reset` stays under `teach`.
 
@@ -139,3 +139,102 @@ Total 26. **Cheapest cut: V1 + V6 (6 points)**: the flag renames are mechanical 
 | D9 | `frob status` is added as the repo standing (tickets, check, ratchet, adoption level) | yes |
 
 Not verified: no command was run; verb counts come from the generated registry pages (0.533.7) and may lag `dev-next`; the claim that `grimble links`, `baseline` modules in grimble and crunk sources are unregistered or in flight was not checked; flag behaviours (S15) are as the registry summaries state them.
+
+## 8. Naming audit 2026-12-21
+
+Owner directive: every name, planned and registered, fits the grammar. Sources: the generated registry pages (0.533.x, may lag `dev-next` by a few verbs) read against G1 to G7 and [cli-contract.md](cli-contract.md) 1.4.1. Docs only: no command was run. Pre-v1, so renames are free and there are no aliases (D2).
+
+**Test the audit applies, in order.** (1) Hyphen anywhere in a verb path: violation. (2) One-word verb: allowed only if it is on the shared head (G2) or the product allowlist below; otherwise it moves under a noun. (3) `noun verb`: the second word must be an act (`new`, `run`, `compile`) or, for a read, one of `show list status explain why diff` (G5); a noun or adjective as second word is a violation. (4) A writing verb takes `--dry-run`, except the five `--apply` proposal verbs. (5) A presentation of an existing query is a flag, not a verb (1.4.1). (6) A read verb never writes (`doctor` precedent, D6).
+
+### 8.1 Verbs that change
+
+| Verb today | Rule violated | Decision |
+|---|---|---|
+| crunk `export figma-variables` | G1 hyphen | rename `export figma` (Figma is the one target; a later `--kind styles` is a flag) |
+| frob `ledger merge-driver` | G1 hyphen | rename `ledger merge`; `init` and `init --fix` write the git config line that names it, so existing clones get `init --fix` |
+| frob `board` | one word, not shared, not primary object | rename `board show` (noun `board`, like `cycle show`); keeps `--brief` |
+| frob `dismiss` | one word; reads like a waiver (S3) | rename `rule dismiss` (D7, already decided) |
+| frob `find` | one word; a search is not a G5 name | rename `symbol list WORDS` (lists public fns, `[[owner]]` rows first) |
+| frob `profile` | one word | rename `profile show` and `profile set newcomer\|experienced` |
+| frob `refresh`, `refresh status` | one word; `status` is a read of a different noun | rename `remote refresh` and `remote status` (frob `status` keeps its freshness line) |
+| frob `requeue` | one word, an act on a ticket | rename `ticket requeue` (beside `close`, `drop`, `reopen`) |
+| frob `stats` | one word; metrics are a view of the standing (1.4.1) | rename `status --view stats`, keeps `--section` |
+| frob `tour` | one word; already a tutorial topic (section 5) | rename `tutorial tour` (`--all` kept); delete the verb |
+| frob `trust` | one word, acts on packs | rename `pack trust` |
+| frob `update` | one word, acts on the binary | rename `self update` (all flags kept) |
+| frob `test` | one word, not primary object (hard call, 8.3) | rename `test run` |
+| frob `plan` | one word; same class as `cycle plan` | rename `ticket plan`; `--apply` class (G4) |
+| frob `graph affects` | G5: not a read name | rename `graph list SYMBOL` (transitive dependents) |
+| frob `graph why` | S7 (decided in section 4) | becomes shared `why` |
+| frob `ticket doable` | G5; presentation of a query (1.4.1) | rename `ticket list --doable` (the lease-aware order stays the sort of that flag) |
+| frob `ticket url` | G5 | rename `ticket show --url` |
+| frob `ticket evidence fetch` | G5 | rename `ticket evidence show` |
+| frob `ticket closeout` | compound act hides a second verb; a variant of `close` | rename `ticket close --retro` (same required evidence and `--reason`) |
+| frob `ticket fragment` | second word is a noun | rename `changelog new TICKET` |
+| frob `ticket usage` | second word is a noun | rename `ticket usage add` (as `evidence add`) |
+| frob `ticket doctor --fix` | D6: doctor never writes | split: `ticket doctor` reads; `ticket repair` writes |
+| frob `release notes` | G5 | rename `changelog show VERSION` |
+| frob `release changelog` | second word is a noun | rename `changelog compile` (`release cut` calls it) |
+| frob `claim notices` | G5; also mixes a read with `--ack` | rename `claim list`; the acknowledge becomes `claim touch --ack` |
+| frob `mirror render` | G5 | rename `mirror show` |
+| frob `agent heavy` | second word is an adjective | rename `agent run` (the shared build lock is its policy) |
+| frob and grimble `rule words` | G5 | rename `rule word list` and `rule word show WORD` |
+| frob `refactor impact` (shipped) | G5 | rename `refactor list` (task 3 below); settled family in [refactoring.md](refactoring.md) |
+| planned `frob mv`, `move-symbol`, `rename` | G1 (one-word, top level) | `refactor move`, `refactor move SYMREF FILE`, `refactor rename` |
+| grimble `config` | one word with a hidden mode (S18; listed in section 4, still one verb in the registry) | `config show` and `config diff` |
+| grimble `graph` | one word, not shared (a view of the model) | rename `graph show` (`--mermaid` kept; `--format mermaid` per G3 later) |
+| grimble `matrix` | one word; a view of the standing | rename `status --view matrix` |
+| grimble `scenario trace` | G5 | rename `scenario show --trace` |
+| crunk `diff` | one word; G5 had no `diff` | rename `tokens diff OTHER`; G5 gains `diff` |
+| crunk `map` | one word, a read | rename `design list stylesheets` |
+| crunk `new` | one word | rename `design new` |
+| crunk `edit` | one word | rename `design edit` |
+| crunk `outline` | one word; G5 | rename `design show [--node ID]` |
+| crunk `preview` | one word; presentation of `show` | rename `design show --sheet` |
+| crunk `query` | one word; `query` is not a G5 name (hard call, 8.3) | rename `design list KIND` with KIND in `find components dupes unused uses colors violations stylesheets reviews` |
+| crunk `review` | one word; G5 | rename `design list reviews` |
+| crunk `stamp` | one word, a step of the handoff | rename `handoff stamp` |
+| crunk `rename` | one word, acts on tokens | rename `tokens rename` |
+| crunk `guidelines` | S13, section 4 | `agent brief` |
+| crunk `cache ls` | abbreviation, G5 | rename `cache list` |
+
+### 8.2 Verbs that stay
+
+| Verb | Why it passes |
+|---|---|
+| shared head `check explain status next doctor init fmt ack approve stale why migrate tutorial serve config rule baseline exceptions` | G2 |
+| frob `work`, `land` | G1 primary-object acts: a ticket leased into a worktree and landed is frob's own unit of work; both are named in G1 |
+| crunk `render`, `snapshot`, `tokens` | named in G1; `tokens` doubles as a group (`tokens extract\|diff\|rename`) |
+| grimble `vet`, `shrink` | named in G1; `vet` is a group (`vet refresh`), dependency vetting being a capability fact |
+| frob `teach reset` | two words, the act is `reset`; `teach` is the noun for the taught-rules state and is never invoked alone |
+| frob `agent hook` | "hook" is also a verb and the name is registered into third-party agent configs, so it is an entry point, on the allowlist |
+| frob `agent brief digest profile install sync status uninstall` | second word is an act or a shared read |
+| groups `lease claim cycle milestone mirror train coord doc release agent config ticket proposals triage evidence criterion gallery handoff import export cache scenario baseline exceptions` | nouns with acts under them; `import dtcg`, `export css` are noun verb with a format as an object (`export css` reads "export, as css") |
+
+### 8.3 Hard calls
+
+**`frob test`** (keep as one word vs `test run`). For keeping: every developer knows `test`, it is the verb of `cargo test`, and the repo's own docs say "run the touched tests". Against: G1 lets a one-word verb through only for the product's primary object, and frob's primary objects are the lock and the ledger, not the tests; `check` already is the product's run, and `rule test` and `train run` show where run-things live. Decision: `test run` (the cost is four keystrokes and one word of muscle memory; a one-word exception here invites `lint`, `build` and `bench` next).
+
+**`crunk query`** (allowlist as a primary-object read vs `design list KIND`). For: it is the most used crunk read, agents learn it first, and `query` is already shared in spirit with grimble `why`. Against: G5 is the rule that stops read verbs being invented per product, a query with seven modes is precisely a `list` with a KIND (`find`, `dupes`, `unused` are all lists), and `--only` and `--path` already read like list filters. Decision: `design list KIND`, and `crunk query` goes.
+
+**`frob stats`** (own verb vs a view). For: 1.4.1 grants own policy to verbs whose figures are computed once, and `stats` is that one place. Against: the figures are a standing (velocity, capacity, remaining), the one-computation rule holds equally under a view, and `status` already has `--view`. Decision: `status --view stats`.
+
+**`frob work` and `land`** (keep vs `ticket work`, `ticket land`). For renaming: both act on a ticket. Against: they are the two most typed verbs, named as primary-object acts in G1 by the owner's adopted decision D1, and `land` acts on a branch and the base, not only a ticket. Decision: keep, on the allowlist.
+
+### 8.4 Allowlist for the verb-admission test
+
+One-word verbs permitted by product (everything else must be `noun verb`, and no path may contain a hyphen):
+
+```
+shared:  ack approve check doctor explain fmt init migrate next serve stale status tutorial why
+frob:    land work
+grimble: shrink vet
+crunk:   render snapshot tokens
+paths with a one-word second segment allowed although it reads as a noun: agent hook, teach reset
+```
+
+`config`, `rule`, `baseline`, `exceptions` and the other group heads are nouns whose own invocation is a subcommand dispatch, so the test checks a leaf path, not a group head; a group head that is also callable (`tokens`, `vet`, `config` today) must be on the list above. The test reads the registry (`crates/frob-docgen/tests/it/verb_admission.rs` already walks every registered verb) and fails on a hyphen, on a one-word leaf not on the list, and on a second word that is not on the G5 list when the verb is read-only and has no write effect.
+
+### 8.5 Not verified
+
+No command was run and no code read beyond the generated registry summaries. Unchecked: whether `ticket doctor --fix` and `claim notices --ack` split cleanly in code; whether `crunk` registers `why`, `ack` or `agent` yet; the registry pages may lag `dev-next` (`ledger`, `lease`, `claim` and others appear there but newer verbs may not); `crunk diff` and `crunk query` flag sets were read from summaries only; the exact git config text that names `merge-driver` was not located. The `--help` strings, embedded mirrors and tutorials that name the old verbs were not enumerated; the tickets carry that sweep.
