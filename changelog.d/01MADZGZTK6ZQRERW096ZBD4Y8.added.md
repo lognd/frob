@@ -1,0 +1,1 @@
+A rule header `lattice name { a < b < c }` declares a finite chain sort whose join and meet follow the written order, and the rule compiler reports GRL026 for a lattice with fewer than two members, a repeated member or a name declared twice. Comparing lattice fields, min/max/sum aggregates and dimensioned sorts are not in the language yet.

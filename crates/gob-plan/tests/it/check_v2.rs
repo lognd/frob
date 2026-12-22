@@ -174,3 +174,69 @@ fn every_new_code_has_an_explain_page() {
         assert!(Code::page(c.as_str()).is_some(), "{}", c.as_str());
     }
 }
+
+fn lattice_codes(decls: &str) -> Vec<Code> {
+    codes_with(
+        decls,
+        "  for c: call\n  require some d: comment where d inside c\n  report c \"m\"",
+    )
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/check/lattice.rs::check_rule
+#[test]
+fn a_chain_lattice_is_accepted() {
+    let codes = lattice_codes("lattice label { public < internal < secret }");
+    assert!(!codes.contains(&Code::Grl026), "{codes:?}");
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/check/lattice.rs::check_rule
+#[test]
+fn a_one_member_lattice_is_grl026() {
+    assert!(lattice_codes("lattice label { public }").contains(&Code::Grl026));
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/check/lattice.rs::check_rule
+#[test]
+fn a_repeated_member_is_grl026() {
+    assert!(lattice_codes("lattice label { a < b < a }").contains(&Code::Grl026));
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/check/lattice.rs::check_rule
+#[test]
+fn a_name_declared_twice_is_grl026() {
+    let decls = "lattice l { a < b }\n  lattice l { c < d }";
+    assert!(lattice_codes(decls).contains(&Code::Grl026));
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/check/lattice.rs::LatticeSort.join
+#[test]
+fn join_and_meet_follow_the_written_order() {
+    let src = source("lattice label { public < internal < secret }", "");
+    let parsed = parse(FileInterner::new().intern("t.grl"), &src);
+    let sorts = gob_plan::check::sorts_of(&parsed.file.rules[0]);
+    let label = &sorts[0];
+    assert_eq!(label.join("public", "secret"), Some("secret"));
+    assert_eq!(label.meet("internal", "secret"), Some("internal"));
+    assert_eq!(label.leq("secret", "public"), Some(false));
+    assert_eq!(label.join("public", "nope"), None);
+}
+
+// frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+// frob:tests crates/gob-plan/src/grl/print.rs::header
+#[test]
+fn a_lattice_header_prints_and_reparses() {
+    let src = source("lattice label { public < secret }", "");
+    let parsed = parse(FileInterner::new().intern("t.grl"), &src);
+    let printed = print(&parsed.file);
+    assert!(
+        printed.contains("lattice label { public < secret }"),
+        "{printed}"
+    );
+    let again = parse(FileInterner::new().intern("t.grl"), &printed);
+    assert!(again.is_ok(), "{:?}", again.errors);
+}

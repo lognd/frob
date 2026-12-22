@@ -140,6 +140,17 @@ pub enum HeaderKind {
     Knob(Knob),
     /// `allow_width 6`: the width the pack cap is raised to for this rule
     AllowWidth(u64),
+    /// `lattice label { public < internal < secret }`: a declared lattice sort
+    Lattice(Lattice),
+}
+
+/// `lattice name { a < b < c }`: a finite chain sort whose join and meet come from the written order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lattice {
+    /// The sort name.
+    pub name: Word,
+    /// The members from the bottom to the top, in written order.
+    pub members: Vec<Word>,
 }
 
 /// The languages a rule applies to.

@@ -234,6 +234,7 @@ header     = "lang" lang_set
            | "severity" "error"
            | "scope" ( "file" | "repo" )
            | "must_measure"
+           | "lattice" NAME "{" NAME { "<" NAME } "}"
            | "needs" need { "," need }
            | "reads" need { "," need }
            | "since" string
@@ -953,6 +954,13 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL017 | `certainly` or `possibly` in a negative position (under `not` or `no`) | "move it out of the negation, or drop the word: the rule's polarity already decides whether Must or May edges count" (7.0.4) |
 | GRL018 | a word no language of `lang` answers (the rule would be NotApplicable everywhere) | add a language that answers it to `lang`, or remove the clause (7.0.7) |
 | GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |
+| GRL026 | a `lattice` header that is not a chain: fewer than two members, a repeated member, or a name declared twice | write each lattice once, lowest member first (grl-v2 03-core 3.3) |
+
+`lattice label { public < internal < secret }` declares a finite chain sort. Its `join` is the
+higher member and its `meet` the lower, computed from the written order (`check::LatticeSort`);
+a pack cannot supply either, so monotonicity holds by construction. The declaration is checked
+and printed; comparing fields of a lattice sort, `min`/`max`/`sum` aggregates and dimensioned
+sorts are not in the language yet (grl-v2 roadmap S4, deferred parts).
 
 These codes are compiler diagnostics of `gob-plan` (`crates/gob-plan/src/check`),
 each with a golden test, not registered rules: only GRL016 is a rule with a page

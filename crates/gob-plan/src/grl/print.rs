@@ -114,6 +114,15 @@ fn header(h: &Header) -> String {
         ),
         HeaderKind::MustMeasure => "must_measure".to_owned(),
         HeaderKind::AllowWidth(n) => format!("allow_width {n}"),
+        HeaderKind::Lattice(l) => format!(
+            "lattice {} {{ {} }}",
+            l.name.text,
+            l.members
+                .iter()
+                .map(|m| m.text.as_str())
+                .collect::<Vec<_>>()
+                .join(" < ")
+        ),
         HeaderKind::Needs(names) => format!("needs {}", words(names)),
         HeaderKind::Reads(names) => format!("reads {}", words(names)),
         HeaderKind::Since(s) => format!("since {}", plain(&s.value)),

@@ -8,7 +8,8 @@ use super::cursor::{PResult, Parser, cover, describe, is_reserved};
 use super::error::{ParseErrorKind, ParseWarningKind};
 use crate::grl::ast::{
     Clause, Example, ExampleBody, Expect, ExpectKind, Explain, File, Header, HeaderKind, Input,
-    InputKind, Knob, LangSet, Polarity, Rollup, Rule, Scope, Severity, Spanned, StrLit, Word,
+    InputKind, Knob, LangSet, Lattice, Polarity, Rollup, Rule, Scope, Severity, Spanned, StrLit,
+    Word,
 };
 use crate::grl::token::{Token, TokenKind};
 
@@ -149,6 +150,7 @@ const HEADER_WORDS: &[&str] = &[
     "scope",
     "must_measure",
     "allow_width",
+    "lattice",
     "needs",
     "reads",
     "since",
@@ -447,6 +449,7 @@ impl Parser<'_> {
             )?),
             "must_measure" => HeaderKind::MustMeasure,
             "allow_width" => HeaderKind::AllowWidth(self.width_value()?),
+            "lattice" => HeaderKind::Lattice(self.lattice()?),
             "since" => HeaderKind::Since(
                 self.plain_str("a release string such as \"0.5.0\" after `since`")?,
             ),
@@ -491,6 +494,22 @@ impl Parser<'_> {
         };
         self.bump();
         Ok(n)
+    }
+
+    // frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
+    /// `NAME { A < B < C }` after `lattice`: the members from bottom to top.
+    fn lattice(&mut self) -> PResult<Lattice> {
+        let name = self.name("a sort name after `lattice`")?;
+        self.expect(
+            &TokenKind::LBrace,
+            "`{` and the members after the sort name",
+        )?;
+        let mut members = vec![self.name("the lowest member")?];
+        while self.eat(&TokenKind::Lt).is_some() {
+            members.push(self.name("a member after `<`")?);
+        }
+        self.expect(&TokenKind::RBrace, "`<` and another member, or `}`")?;
+        Ok(Lattice { name, members })
     }
 
     /// One `needs` entry: a capability name, or `vocab(NAME)` kept as the single word `vocab(NAME)`.

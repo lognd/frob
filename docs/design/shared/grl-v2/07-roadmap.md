@@ -28,6 +28,10 @@ ticket. Slices S1-S6 are language; S7-S10 are parity infrastructure; S11-S13 are
 | S16 | GRL lint pack | 3 | S1 | 01MADZH6NJDYA4EM1XC2H83MBE |
 | S17 | spec rewrite and migration guide | 3 | S1, S2, S4, S5 | 01MADZH77RHZE02XRVRXHP31H9 |
 
+S4 status: the `lattice NAME { A < B < C }` header, its checker (GRL026) and `LatticeSort` join/meet/leq landed.
+Deferred to later S4 work: lattice-typed field comparison, `min`/`max`/`sum` aggregates (plan IR and executor),
+partial-order lattices with a computed join, and dimensioned sorts `Q[dim]`.
+
 Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
 features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.
 

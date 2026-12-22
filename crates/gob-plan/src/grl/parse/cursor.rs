@@ -18,6 +18,7 @@ const RESERVED: &[&str] = &[
     "scope",
     "must_measure",
     "allow_width",
+    "lattice",
     "needs",
     "rollup",
     "knob",
