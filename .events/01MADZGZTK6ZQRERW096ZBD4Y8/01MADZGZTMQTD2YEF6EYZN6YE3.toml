@@ -1,0 +1,12 @@
+kind = "create"
+title = "GRL v2 S4: lattice sorts, dimensioned sorts and stratified aggregates"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["lattice sorts with built-in join/meet/<=, dimensioned quantity sorts, sum/min/max/count by with interval semantics, stratified; GRL026-027 errors; FLOW001 label-vs-clearance rule passes a fire and a clean example"]
+body = "Standalone: GRL v2 design (docs/design/shared/grl-v2, branch design/grl-v2) roadmap slice S4: lattice sorts and aggregates"
+at = "2026-12-22T04:18:03Z"
+actor = "lognd"
+rev = 1
