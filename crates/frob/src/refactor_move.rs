@@ -1,7 +1,8 @@
 //! `frob refactor move FROM TO [--apply]`: move a file or directory and rewrite the text pins that name it
 //! (docs/design/shared/refactoring.md, slice R2). The plan is the default; `--apply` writes it through the shared
 //! all-or-nothing rewrite engine (`gob_fs::commit_atomic`). Slice R3 also carries `frob.lock` rows and baseline keys of a
-//! pure move to the new path (`refactor_rekey`, `refactor_stage`); approval rows and grants stay deferred (slice R4).
+//! pure move to the new path (`refactor_rekey`, `refactor_stage`); slice R4 carries `grimble.lock` rows and
+//! `accept:PATH:RULE` approvals the same way; grants and `owns` globs stay deferred.
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
 
@@ -15,9 +16,10 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::pretty::PrettyExt;
+use crate::refactor_carry::{Carry, collect};
 use crate::refactor_cmd::gather;
 use crate::refactor_pins::{MANUAL, Pin, REKEY, REWRITE};
-use crate::refactor_rekey::{LockPlan, carried, lock_path, lock_plan, old_keys, probe};
+use crate::refactor_rekey::LockPlan;
 use crate::refactor_stage::{Job, StageError, Staged, stage};
 use crate::refactor_target::{Target, TargetError};
 use crate::workspace::Located;
@@ -94,7 +96,7 @@ struct Args {
     plan_digest: Option<String>,
 }
 
-/// Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`.
+/// Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor move",
@@ -269,7 +271,7 @@ fn plan_edits(root: &Path, pins: &[Pin], target: &Target, to: &str) -> Vec<Plann
     out
 }
 
-/// A pin this slice leaves to the command in its `fix_command` (approvals and grants are slice R4).
+/// A pin this slice leaves to the command in its `fix_command` (grants, unsigned-only approvals and the rest).
 fn deferred(pin: &Pin) -> Step {
     let manual = pin.effect == MANUAL;
     Step {
@@ -284,7 +286,7 @@ fn deferred(pin: &Pin) -> Step {
 }
 
 /// The digest over what the plan was built from: both paths and every before text.
-fn digest(from: &str, to: &str, edits: &[Planned], lock: &LockPlan) -> String {
+fn digest(from: &str, to: &str, edits: &[Planned], carry: &Carry) -> String {
     let mut h = blake3::Hasher::new();
     for part in [from, to] {
         h.update(part.as_bytes());
@@ -296,8 +298,8 @@ fn digest(from: &str, to: &str, edits: &[Planned], lock: &LockPlan) -> String {
         h.update(e.before.as_bytes());
         h.update(&[0]);
     }
-    for r in lock.all() {
-        h.update(r.old.as_bytes());
+    for old in carry.old_keys() {
+        h.update(old.as_bytes());
         h.update(&[0]);
     }
     h.finalize().to_hex().to_string()
@@ -387,13 +389,13 @@ fn check_paths(root: &Path, from: &Target, to: &Target) -> Result<(), CliError> 
     Ok(())
 }
 
-/// The rekey steps of the lock plan: one per carried key, digests and attester unchanged.
-fn lock_steps(lock: &LockPlan) -> Vec<Step> {
+/// The rekey steps of one lock plan: one per carried key, digests and attester unchanged.
+fn lock_steps(lock: &LockPlan, kind: &str, file: &str) -> Vec<Step> {
     lock.all()
         .map(|r| Step {
             class: REKEY.to_owned(),
-            kind: "lock".to_owned(),
-            file: "frob.lock".to_owned(),
+            kind: kind.to_owned(),
+            file: file.to_owned(),
             line: None,
             status: "planned".to_owned(),
             note: format!(
@@ -426,8 +428,13 @@ fn rekeyed_here(pin: &Pin) -> bool {
     (pin.kind == "lock" && pin.effect == REKEY) || pin.kind == "baseline"
 }
 
+/// True for an approval pin whose subject the plan re-keys.
+fn approval_carried(pin: &Pin, carry: &Carry) -> bool {
+    pin.kind == "approval" && carry.approvals.rows.iter().any(|r| r.old == pin.key)
+}
+
 /// The plan's steps: the move, one rewrite per edited file, the rekeys, then every pin left to a later command.
-fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], lock: &LockPlan) -> Vec<Step> {
+fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], carry: &Carry) -> Vec<Step> {
     let mut steps = vec![Step {
         class: "git".to_owned(),
         kind: "move".to_owned(),
@@ -450,7 +457,9 @@ fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], lock: &Lock
             });
         }
     }
-    steps.extend(lock_steps(lock));
+    steps.extend(lock_steps(&carry.lock, "lock", "frob.lock"));
+    steps.extend(lock_steps(&carry.grimble, "grimble-lock", "grimble.lock"));
+    steps.extend(lock_steps(&carry.approvals, "approval", "frob.lock"));
     steps.extend(
         pins.iter()
             .filter(|p| p.kind == "baseline")
@@ -460,7 +469,7 @@ fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], lock: &Lock
         pins.iter()
             .filter(|p| p.effect != REWRITE || !TEXT_KINDS.contains(&p.kind.as_str()))
             .filter(|p| p.effect != "follows")
-            .filter(|p| !rekeyed_here(p))
+            .filter(|p| !rekeyed_here(p) && !approval_carried(p, carry))
             .map(deferred),
     );
     steps
@@ -483,7 +492,7 @@ fn render(data: &PlanData) -> Vec<String> {
         }
     }
     rows.push(if data.applied {
-        "next: cargo check, then frob check (lock rows and baseline keys were rekeyed, digests unchanged); run the deferred commands above".to_owned()
+        "next: cargo check, then frob check (lock, grimble.lock and approval rows and baseline keys were rekeyed, digests unchanged); run the deferred commands above".to_owned()
     } else {
         format!(
             "next: frob refactor move {} {} --apply --plan-digest {}",
@@ -520,8 +529,8 @@ impl Command for RefactorMove {
         let mut edits = plan_edits(&root, &pins, &from, &to.path);
         let linked = md_edits(&root, &from, &to.path, &mut edits);
         edits.extend(linked);
-        let (lock, pre) = lock_rekeys(&root, &from, &to.path);
-        let plan_digest = digest(&from.path, &to.path, &edits, &lock);
+        let carry = collect(&root, &from, &to.path);
+        let plan_digest = digest(&from.path, &to.path, &edits, &carry);
         if self
             .plan_digest
             .as_deref()
@@ -542,16 +551,15 @@ impl Command for RefactorMove {
             kind: if from.is_dir { "dir" } else { "file" }.to_owned(),
             applied: self.apply,
             plan_digest,
-            steps: plan_steps(&from.path, &to.path, &edits, &pins, &lock),
-            files: planned_files(&edits, &lock, &root),
+            steps: plan_steps(&from.path, &to.path, &edits, &pins, &carry),
+            files: planned_files(&edits, &carry),
         };
         let data = if self.apply {
             let job = Job {
                 root: &root,
                 target: &from,
                 to: &to.path,
-                plan: &lock,
-                pre: &pre,
+                carry: &carry,
             };
             apply(ctx, &job, &edits, data)?
         } else {
@@ -668,24 +676,15 @@ fn mark_done(mut data: PlanData) -> PlanData {
 }
 
 // frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
-/// The lock keys a move carries and the digests their old keys have now; empty when no row names the path.
-fn lock_rekeys(root: &Path, from: &Target, to: &str) -> (LockPlan, BTreeMap<String, String>) {
-    let lock = gob_lock::LockFile::load(&lock_path(root)).unwrap_or_default();
-    let all = lock_plan(&lock, from, to);
-    let pre = frob_ack::Inputs::collect(root)
-        .map(|i| probe(&i, &old_keys(&all)))
-        .unwrap_or_default();
-    (carried(&all, &pre), pre)
-}
-
-// frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
-/// The files the plan writes: the text edits and, when rows move, the lock.
-fn planned_files(edits: &[Planned], lock: &LockPlan, root: &Path) -> Vec<String> {
+/// The files the plan writes: the text edits and, when rows move, the lock files.
+fn planned_files(edits: &[Planned], carry: &Carry) -> Vec<String> {
     let mut files: Vec<String> = edits.iter().map(|e| e.file.clone()).collect();
-    if !lock.is_empty() {
+    if !carry.lock.is_empty() || !carry.approvals.is_empty() {
         files.push(gob_lock::file_name(frob_ack::PRODUCT));
     }
-    let _ = root;
+    if !carry.grimble.is_empty() {
+        files.push(gob_lock::file_name("grimble"));
+    }
     files
 }
 

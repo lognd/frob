@@ -24,8 +24,7 @@ use crate::workspace::Located;
 pub const SCHEMA_ID: &str = "frob.refactor.list/1";
 
 /// Pin rows of docs/design/shared/refactoring.md section 3 that this verb does not read yet.
-const NOT_REACHED: [&str; 5] = [
-    "row 5: grimble.lock rows (renamed_from behaviour not traced)",
+const NOT_REACHED: [&str; 4] = [
     "row 10: file-provider evidence records",
     "row 11: frob.reviews verdicts (never carried; a move needs a fresh review)",
     "row 13: generated and embedded mirrors (run `cargo dev gen all` after a move)",

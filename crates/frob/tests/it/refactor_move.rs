@@ -9,6 +9,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::refactor_list::{fixture, frob, ok, write};
+use crate::common;
 
 // frob:ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 /// Every file of the working tree except `.git` and the ledger cache, as path to text.
@@ -307,4 +308,135 @@ fn a_fake_baseline_key_is_left_and_named_manual() {
                 && s["command"] == "frob baseline prune"),
         "{data:#}"
     );
+}
+
+// frob:tests crates/frob/src/refactor_carry.rs::rekeyed_approvals
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+#[test]
+fn a_pure_move_rekeys_the_approval_and_keeps_the_original_approver() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    let rows = |text: &str| -> Vec<String> {
+        text.split("[[approval]]")
+            .skip(1)
+            .map(|b| b.lines().filter(|l| !l.starts_with("subject")).collect())
+            .collect()
+    };
+    assert!(before.contains("accept:src/util.rs:DOC001"), "{before}");
+    let data = plan_json(r, &["--apply"], "src/util.rs", "src/helpers.rs");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("accept:src/helpers.rs:DOC001"), "{after}");
+    assert!(!after.contains("accept:src/util.rs:DOC001"), "{after}");
+    assert_eq!(rows(&after), rows(&before), "only the subject changes");
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+#[test]
+fn the_plan_lists_the_approval_rekey_instead_of_deferring_it() {
+    let dir = fixture();
+    let data = plan_json(dir.path(), &[], "src/util.rs", "src/helpers.rs");
+    let steps = data["steps"].as_array().expect("steps");
+    assert!(
+        steps
+            .iter()
+            .any(|s| s["kind"] == "approval" && s["class"] == "rekey" && s["status"] == "planned"),
+        "{data:#}"
+    );
+    assert!(
+        !steps
+            .iter()
+            .any(|s| s["kind"] == "approval" && s["status"] == "deferred"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+#[test]
+fn a_move_that_would_change_a_digest_is_refused_and_leaves_the_tree_as_it_was() {
+    let dir = fixture();
+    let r = dir.path();
+    // A pin in the approved file names a sibling under `src`, so moving `src` rewrites the bytes the approval fingerprints.
+    let util = read(r, "src/util.rs");
+    write(
+        r,
+        "src/util.rs",
+        &format!("// frob:tests src/util_test.rs::t\n{util}"),
+    );
+    common::commit_all(r);
+    let snapshot = tree(r);
+    let (code, text) = frob(r, &["--json", "refactor", "move", "src", "lib", "--apply"]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-REKEY-DIGEST"), "{text}");
+    assert_eq!(tree(r), snapshot, "the undo leaves the tree as before");
+    assert!(r.join("src/util.rs").exists() && !r.join("lib").exists());
+}
+
+// frob:tests crates/frob/src/refactor_move.rs::RefactorMove
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+#[test]
+fn a_real_baseline_key_is_carried_to_the_new_path() {
+    let dir = fixture();
+    let r = dir.path();
+    std::fs::remove_file(r.join("frob-baseline.toml")).expect("drop the fixture's fake key");
+    write(r, "src/bare.rs", "pub fn bare() {}\n");
+    common::commit_all(r);
+    let made = ok(
+        r,
+        &[
+            "ticket",
+            "new",
+            "--title",
+            "debt",
+            "--scope",
+            "src/**",
+            "--type",
+            "chore",
+            "--standalone",
+            "--reason",
+            "fixture",
+        ],
+    );
+    let made: serde_json::Value = serde_json::from_str(&made).expect("json");
+    let id = made["data"]["id"].as_str().expect("ticket id").to_owned();
+    ok(
+        r,
+        &[
+            "baseline", "adopt", "DOC001", "--reason", "fixture", "--ticket", &id,
+        ],
+    );
+    let before = read(r, "frob-baseline.toml");
+    assert!(
+        before.contains("src/bare.rs"),
+        "the finding was adopted: {before}"
+    );
+    common::commit_all(r);
+    let data = plan_json(r, &["--apply"], "src/bare.rs", "src/plain.rs");
+    let after = read(r, "frob-baseline.toml");
+    assert!(
+        after.contains("src/plain.rs") && !after.contains("src/bare.rs"),
+        "{after}\n{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_errors.rs::doc
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+#[test]
+fn explain_knows_every_refactor_error_and_points_at_the_next_command() {
+    let dir = fixture();
+    for code in [
+        "E-REFACTOR-TARGET",
+        "E-REFACTOR-PLAN-STALE",
+        "E-MOVE-MISSING",
+        "E-MOVE-EXISTS",
+        "E-REKEY-DIGEST",
+        "E-REKEY-FAILED",
+    ] {
+        let (status, text) = frob(dir.path(), &["explain", code]);
+        assert_eq!(status, 0, "{code}: {text}");
+        assert!(text.contains("refactor move"), "{code}: {text}");
+    }
 }

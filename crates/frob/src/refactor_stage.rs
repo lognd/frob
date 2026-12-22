@@ -2,8 +2,8 @@
 //! and baseline rewrites as `gob_fs::Edit`s for the shared all-or-nothing writer. Decisions live in `refactor_rekey`.
 
 // frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use frob_ack::Inputs;
@@ -11,6 +11,7 @@ use gob_cli::Context;
 use gob_lock::LockFile;
 use gob_rules::{Baseline, baseline_file_name};
 
+use crate::refactor_carry::{Carry, approval_digests, grimble_path, rekeyed_approvals};
 use crate::refactor_move::replace_path;
 use crate::refactor_rekey::{
     BaselineMove, LockPlan, Moved, baseline_moves, digest_changes, live_subjects, lock_path,
@@ -44,10 +45,8 @@ pub struct Job<'a> {
     pub target: &'a Target,
     /// The new path.
     pub to: &'a str,
-    /// The carried lock keys.
-    pub plan: &'a LockPlan,
-    /// Digests of the old keys before the move.
-    pub pre: &'a BTreeMap<String, String>,
+    /// The carried lock, `grimble.lock` and approval keys, with the digests of their old keys.
+    pub carry: &'a Carry,
 }
 
 /// Wrap an error as [`StageError::Other`].
@@ -63,12 +62,20 @@ fn actor(root: &Path) -> String {
         .map_or_else(|| "unknown".to_owned(), |(n, e)| format!("{n} <{e}>"))
 }
 
-// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
-/// Fails with the changed rows when the move would change any digest.
-fn verify_digests(job: &Job<'_>) -> Result<(), StageError> {
+/// Refuse when any carried key's digest or file fingerprint differs after the move.
+fn digest_gate(job: &Job<'_>) -> Result<(), StageError> {
+    let c = job.carry;
     let inputs = Inputs::collect(job.root).map_err(other)?;
-    let post = probe(&inputs, &new_keys(job.plan));
-    let bad = digest_changes(job.plan, job.pre, &post);
+    let post = probe(&inputs, &[new_keys(&c.lock), new_keys(&c.grimble)].concat());
+    let apost = approval_digests(job.root, &new_keys(&c.approvals));
+    let bad: Vec<String> = [
+        (&c.lock, &post),
+        (&c.grimble, &post),
+        (&c.approvals, &apost),
+    ]
+    .into_iter()
+    .flat_map(|(plan, got)| digest_changes(plan, &c.pre, got))
+    .collect();
     if bad.is_empty() {
         Ok(())
     } else {
@@ -76,20 +83,14 @@ fn verify_digests(job: &Job<'_>) -> Result<(), StageError> {
     }
 }
 
-// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
-/// The lock edit: verify the digests are unchanged after the move, then re-key.
-fn lock_edit(job: &Job<'_>) -> Result<Option<gob_fs::Edit>, StageError> {
-    if job.plan.is_empty() {
-        return Ok(None);
-    }
-    verify_digests(job)?;
-    rekey_edit(job).map(Some)
-}
-
-// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
-/// The rewritten lock file for the move.
-fn rekey_edit(job: &Job<'_>) -> Result<gob_fs::Edit, StageError> {
-    let path = lock_path(job.root);
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+/// One lock file rewritten: its symbol rows re-keyed by `plan`, then `finish` applied (approval subjects for `frob.lock`).
+fn lock_file_edit(
+    job: &Job<'_>,
+    path: std::path::PathBuf,
+    plan: &LockPlan,
+    finish: &dyn Fn(LockFile) -> LockFile,
+) -> Result<gob_fs::Edit, StageError> {
     let lock = LockFile::load(&path).map_err(other)?;
     let at = gob_time::Clock::now(&gob_time::SystemClock).precise();
     let who = Moved {
@@ -97,7 +98,8 @@ fn rekey_edit(job: &Job<'_>) -> Result<gob_fs::Edit, StageError> {
         at: &at,
         reason: &format!("frob refactor move {} {}", job.target.path, job.to),
     };
-    let after = rekeyed_lock(&lock, job.plan, &who)
+    let after = rekeyed_lock(&lock, plan, &who)
+        .map(finish)
         .and_then(|l| l.to_toml().map_err(|e| e.to_string()))
         .map_err(StageError::Other)?;
     let before = gob_fs::read_optional(&path).map_err(other)?;
@@ -106,6 +108,30 @@ fn rekey_edit(job: &Job<'_>) -> Result<gob_fs::Edit, StageError> {
         before,
         after,
     })
+}
+
+// frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+/// The lock edits: verify the digests are unchanged after the move, then re-key `frob.lock` and `grimble.lock`.
+fn lock_edits(job: &Job<'_>) -> Result<Vec<gob_fs::Edit>, StageError> {
+    let c = job.carry;
+    if c.is_empty() {
+        return Ok(Vec::new());
+    }
+    digest_gate(job)?;
+    let mut out = Vec::new();
+    if !c.lock.is_empty() || !c.approvals.is_empty() {
+        let finish = |l: LockFile| rekeyed_approvals(&l, &c.approvals);
+        out.push(lock_file_edit(job, lock_path(job.root), &c.lock, &finish)?);
+    }
+    if !c.grimble.is_empty() {
+        out.push(lock_file_edit(
+            job,
+            grimble_path(job.root),
+            &c.grimble,
+            &|l| l,
+        )?);
+    }
+    Ok(out)
 }
 
 /// The subject of a baseline key after the move.
@@ -155,7 +181,7 @@ fn baseline_edit(
 ///
 /// [`StageError::Digest`] when a carried row's digests differ after the move, else [`StageError::Other`].
 pub fn stage(ctx: &Context, job: &Job<'_>) -> Result<Staged, StageError> {
-    let mut edits: Vec<gob_fs::Edit> = lock_edit(job)?.into_iter().collect();
+    let mut edits: Vec<gob_fs::Edit> = lock_edits(job)?;
     let (b_edit, baseline) = baseline_edit(ctx, job)?;
     edits.extend(b_edit);
     Ok(Staged { edits, baseline })
