@@ -1,0 +1,18 @@
++++
+id = "01MADYTKXNB3PQKJ5SWC9FK5ZW"
+title = "Run repository GRL rules from frob check"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-22T04:05:50Z"
+updated = "2026-12-22T04:05:50Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "frob check runs rules/*.grl in a repository as rules and reports findings, or the decision to not do so is documented in the spec"
+bound = false
++++
+
+Standalone: Only grimble and crunk execute project rules/*.grl; frob-check only runs GRL016 examples
