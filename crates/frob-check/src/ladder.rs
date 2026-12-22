@@ -155,8 +155,8 @@ impl Predicate {
             Self::ModelParses => facts.model.parses,
             Self::ModelOwnsAll => facts.model.owns_all,
             Self::GrimbleCheckClean => facts.model.check_clean,
-            Self::VmodelVerified => facts.model.vmodel_verified,
-            Self::VetClean => facts.model.vet_clean,
+            Self::VmodelVerified => facts.model.proof.vmodel_verified,
+            Self::VetClean => facts.model.proof.vet_clean,
             Self::DriftRows => facts.drift_rows,
         }
     }
@@ -209,6 +209,13 @@ struct ModelFacts {
     owns_all: bool,
     /// `grimble.check_clean`.
     check_clean: bool,
+    /// The level 4 proof predicates.
+    proof: ProofFacts,
+}
+
+/// The level 4 predicates `vmodel.verified` and `vet.clean`, read from one `grimble check` run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ProofFacts {
     /// `vmodel.verified`.
     vmodel_verified: bool,
     /// `vet.clean`.
@@ -221,8 +228,10 @@ impl ModelFacts {
         parses: false,
         owns_all: false,
         check_clean: false,
-        vmodel_verified: false,
-        vet_clean: false,
+        proof: ProofFacts {
+            vmodel_verified: false,
+            vet_clean: false,
+        },
     };
 
     /// Every model predicate met: the value below level 3 (and 4), where none is read.
@@ -230,8 +239,10 @@ impl ModelFacts {
         parses: true,
         owns_all: true,
         check_clean: true,
-        vmodel_verified: true,
-        vet_clean: true,
+        proof: ProofFacts {
+            vmodel_verified: true,
+            vet_clean: true,
+        },
     };
 }
 
@@ -253,8 +264,10 @@ fn model_facts_of(statuses: &[&str], findings: &[(&str, bool)]) -> ModelFacts {
         parses: !statuses.is_empty() && !statuses.contains(&"refused"),
         owns_all: !findings.iter().any(|(rule, _)| *rule == UNOWNED_RULE),
         check_clean: !findings.iter().any(|(_, is_error)| *is_error),
-        vmodel_verified: !findings.iter().any(|(rule, _)| rule.starts_with("VMOD")),
-        vet_clean: !findings.iter().any(|(rule, _)| rule.starts_with("VET")),
+        proof: ProofFacts {
+            vmodel_verified: !findings.iter().any(|(rule, _)| rule.starts_with("VMOD")),
+            vet_clean: !findings.iter().any(|(rule, _)| rule.starts_with("VET")),
+        },
     }
 }
 
@@ -691,10 +704,10 @@ mod tests {
     #[test]
     fn a_standing_evidence_or_vet_finding_of_any_severity_breaks_its_predicate() {
         let clean = model_facts_of(&["parsed"], &[("MDL001", false)]);
-        assert!(clean.vmodel_verified && clean.vet_clean);
-        assert!(!model_facts_of(&["parsed"], &[("VMOD021", false)]).vmodel_verified);
-        assert!(model_facts_of(&["parsed"], &[("VET001", false)]).vmodel_verified);
-        assert!(!model_facts_of(&["parsed"], &[("VET003", false)]).vet_clean);
+        assert!(clean.proof.vmodel_verified && clean.proof.vet_clean);
+        assert!(!model_facts_of(&["parsed"], &[("VMOD021", false)]).proof.vmodel_verified);
+        assert!(model_facts_of(&["parsed"], &[("VET001", false)]).proof.vmodel_verified);
+        assert!(!model_facts_of(&["parsed"], &[("VET003", false)]).proof.vet_clean);
     }
 
     // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
