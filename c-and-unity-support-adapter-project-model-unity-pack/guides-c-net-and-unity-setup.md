@@ -1,14 +1,14 @@
 +++
 id = "01M44YR15KP4G6VYJ0QZ9D8SR7"
 title = "Guides: C#/.NET and Unity setup"
-type = "story"
+type = "task"
 category = "todo"
 priority = "low"
 points = 2
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-17T19:06:21Z"
+updated = "2026-12-22T22:45:14Z"
 persona = "a dotnet or Unity developer"
 capability = "follow a setup guide for frob"
 outcome_text = "I can adopt frob in a C# project"
