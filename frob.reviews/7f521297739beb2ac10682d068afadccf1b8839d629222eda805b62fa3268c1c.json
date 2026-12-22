@@ -1,0 +1,6 @@
+{"packet":"4a01f2fb8f1e079d1b290683839e1ddef721ef10aa897fdede5818e94c2750fb","restated":"The tutorial paragraph says frob config sync --adoption-level N writes [adoption] level = N, raising is free, lowering is refused, and LADDER001 fails frob check when the level stops holding.","decision":"approved","answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"docs/tutorial/frob/ratchet.md","line":23,"text":"Raising is free; lowering is refused"}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"docs/tutorial/frob/ratchet.md","line":23,"text":"Raising is free; lowering is refused"}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"docs/tutorial/frob/ratchet.md","line":23,"text":"writing `[adoption] level = N`"}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"docs/tutorial/frob/ratchet.md","line":27,"text":"frob config sync --adoption-level 0"}}],
+"probes":{},"reasons":"Checked against config_adoption.rs, config_cmd.rs, ladder.rs: raise writes, equal is a no-op, lower refused pointing at frob tutorial ratchet, above MAX_LEVEL 2 refused, dry-run writes nothing, init precedes sync. Text is accurate; omissions are not errors."}
