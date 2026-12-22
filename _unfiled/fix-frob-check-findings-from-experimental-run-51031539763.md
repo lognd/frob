@@ -7,7 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-22T10:52:33Z"
-updated = "2026-12-22T10:52:33Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "frob check on experimental run 51031539763 findings COH001 COH002 COH003 ERR002 COV001 are resolved by code"
