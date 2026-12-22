@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk tutorial: rules, tokens, edit and cheat pages"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["crunk tutorial has rules, tokens, edit and cheat topics whose examples run under the real tool"]
+body = "Standalone: tutorial T9 crunk pages"
+at = "2026-12-22T03:33:26Z"
+actor = "lognd"
+rev = 1
