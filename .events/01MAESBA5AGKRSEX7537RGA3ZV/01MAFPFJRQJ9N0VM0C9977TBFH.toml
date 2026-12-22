@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 1249e0a1cbb3597fe8f948cad8a08d679439f8bd but not closed: E-DONE-CRITERIA-UNBOUND: closing ~7RGA3ZV needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. Generated docs match generators; fuzz-nightly upload-artifact step sits at the granted index; run_profile callback finding resolved in code (remedy: frob ticket evidence add ~7RGA3ZV --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~7RGA3ZV --outcome done --no-evidence --reason <why>)"
+at = "2026-12-22T20:16:39Z"
+actor = "lognd"
+rev = 1
