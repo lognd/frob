@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-22T08:48:58Z"
-updated = "2026-12-22T08:48:58Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "Each divergence is fixed on one side or recorded in parity-divergences.toml with this ticket"
