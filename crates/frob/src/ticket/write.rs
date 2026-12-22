@@ -17,7 +17,7 @@ use super::{ChangeData, TicketArg, choices, cli_err, open, parsed, payload, reso
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket new",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket new --title \"<title>\" --type task --acceptance \"<criterion>\" --standalone --reason \"<why>\"",
     product = "frob",
@@ -877,7 +877,7 @@ fn parse_kind(name: &str) -> Result<KindArg, CliError> {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket link",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket link <ticket> <target> --kind blocks",
     product = "frob",
@@ -1053,7 +1053,7 @@ impl Command for Comment {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket close",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket close <ticket>",
     product = "frob",
@@ -1232,7 +1232,7 @@ impl Command for Close {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket closeout",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket closeout <ticket> --reason \"<why>\"",
     product = "frob",
@@ -1300,7 +1300,7 @@ impl Command for Closeout {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket drop",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket drop <ticket> --reason \"<why>\"",
     product = "frob",

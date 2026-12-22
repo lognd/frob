@@ -37,11 +37,11 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob ticket drop ID --reason TEXT` | The work will not be done: close it as wont-fix. |
 | `frob ticket reopen ID --reason TEXT` | A done ticket was not: put it back in `todo`. |
 | `frob ticket closeout ID --reason TEXT` | The work landed without the ticket (a hotfix): close it after the fact with bound evidence and a reason; takes no lease and counts toward no cycle. |
-| `frob ticket usage ID --input N --output N` | Record token usage as an audit event; `frob stats` sums it into cost per token. |
+| `frob ticket usage ID --input N --output N` | Record token usage as an audit event; `frob status --view stats` sums it into cost per token. |
 | `frob lease release` / `lease rekind` | Release the lease on a finished-but-unlanded ticket (`land` re-takes it), or re-claim it as a human or a labelled agent to switch its idle window. |
 | `frob cycle list\|plan\|unassign\|close` | List cycles, propose (`--apply` assigns) a fill from ready work in rank order, take a ticket out, or close the cycle and carry unfinished work. |
 | `frob milestone list\|show` | List milestones, or show one with its epics and exit criteria. |
-| `frob ticket doable [--newcomer] [--crate C] [--product P]` | You want a ticket to start: lists `todo` tickets with no open blocker and an unleased scope; `--newcomer` keeps the good-first ones, smallest first. |
+| `frob ticket list --doable [--newcomer] [--crate C] [--product P]` | You want a ticket to start: lists `todo` tickets with no open blocker and an unleased scope; `--newcomer` keeps the good-first ones, smallest first. |
 | `frob ticket triage accept\|decline\|snooze\|duplicate` | Clearing the inbox of `triage` tickets: accept them into `todo`, close them as wont-fix with a reason, hide them until a date, or close one as a duplicate of another. |
 | `frob ticket proposals list\|accept\|decline` | A tracker asked for a field change on a ticket: `list` shows the pending proposals, `accept` (at a terminal) shows the diff then applies it, `decline` records a reason and leaves the ticket alone. |
 | `frob ack [SYMREF\|PATH]...` | A code symbol and a doc are bound and one changed on purpose (see [ack](../glossary.md)): records the digests in `frob.lock` and commits it; `--all` re-acks every acked symbol and `frob:doc` binding. |
@@ -57,7 +57,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob mirror run\|render\|alias\|recreate` | Mirroring tickets to an issue tracker. `run` lists what would be mirrored without calling the tracker, `render` prints one ticket's tracker-independent projection, `alias` records a tracker key (PROJ-123) so `ticket show` finds it, `recreate` replaces an issue the tracker deleted. Design: [../design/mirror/model.md](../design/mirror/model.md). |
 | `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--dry-run` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
 | `frob ticket plan` | Propose (or create) tickets for design entities that no live ticket implements. |
-| `frob tour`, `frob teach`, `frob profile show` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
+| `frob tutorial tour`, `frob teach`, `frob profile show` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
 | `frob pack trust` | Review untrusted packs; needs a terminal and a person. |
 | `frob self update` | Check GitHub releases and install a newer frob, then offer grimble and crunk. `--check` only reports; `--nightly` takes the dev build. See [update](../design/frob/update.md). |
 

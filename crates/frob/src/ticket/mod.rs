@@ -257,7 +257,6 @@ pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
         write::Reopen,
         read::Show,
         read::List,
-        read::Doable,
         read::Brief,
         triage_cmd::Accept,
         triage_cmd::Decline,

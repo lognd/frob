@@ -238,7 +238,7 @@ fn links_blocked_doable_and_repeat_semantics() {
         "--blocked-by",
         &blocker,
     ]);
-    let doable = repo.ok(&["ticket", "doable"]);
+    let doable = repo.ok(&["ticket", "list", "--doable"]);
     assert_eq!(doable["data"]["count"], 1);
     assert_eq!(doable["data"]["tickets"][0]["id"], blocker.as_str());
     let blocked_list = repo.ok(&["ticket", "list", "--blocked"]);
@@ -254,7 +254,7 @@ fn links_blocked_doable_and_repeat_semantics() {
     assert_eq!(json(&cycle)["error"]["code"], "E-LINK-CYCLE");
 
     repo.ok(&["ticket", "close", &blocker, "--outcome", "done"]);
-    let doable = repo.ok(&["ticket", "doable"]);
+    let doable = repo.ok(&["ticket", "list", "--doable"]);
     assert_eq!(doable["data"]["tickets"][0]["id"], waiting.as_str());
     let repeat = repo.ok(&["ticket", "close", &blocker, "--outcome", "done"]);
     assert_eq!(repeat["already"], true);
@@ -720,7 +720,7 @@ fn doable_lists_expedite_first_then_fixed_date_by_due() {
         "--set",
         "due=2026-11-01T00:00:00Z",
     ]);
-    let doable = repo.ok(&["ticket", "doable"]);
+    let doable = repo.ok(&["ticket", "list", "--doable"]);
     let rows = doable["data"]["tickets"].as_array().expect("tickets");
     let ids: Vec<&str> = rows.iter().map(|r| r["id"].as_str().expect("id")).collect();
     assert_eq!(
@@ -748,7 +748,7 @@ fn doable_newcomer_lists_good_first_smallest_first_with_start_notes() {
     let one = mk("one", "1");
     let two_b = mk("two b", "2");
     repo.id_of(&["ticket", "new", "--title", "plain", "--points", "1"]);
-    let out = repo.ok(&["ticket", "doable", "--newcomer"]);
+    let out = repo.ok(&["ticket", "list", "--doable", "--newcomer"]);
     let rows = out["data"]["tickets"].as_array().expect("tickets");
     let ids: Vec<&str> = rows.iter().map(|r| r["id"].as_str().expect("id")).collect();
     let (first, second) = if two_a < two_b {

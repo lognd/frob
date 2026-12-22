@@ -441,7 +441,7 @@ fn count_free_candidates(guard: &LeaseGuard) -> (usize, std::time::Duration) {
 }
 
 // frob:tests crates/frob-lease/src/guard.rs::LeaseGuard
-/// `ticket doable` asks the guard once per candidate: 2,000 candidates against 8 live leases
+/// `ticket list --doable` asks the guard once per candidate: 2,000 candidates against 8 live leases
 /// must stay interactive (a debug build took about 9 s before compiled globs were reused).
 #[test]
 fn guard_answers_two_thousand_candidates_quickly() {

@@ -343,7 +343,7 @@ declares its evidence policy (bug needs a repro that fails at parent,
 docs accepts command evidence), its land commit type, and whether it can
 be worked directly (epics cannot, and `doable` excludes them).
 
-**Doable order.** `ticket doable`, the board NEXT list and `cycle plan`'s
+**Doable order.** `ticket list --doable`, the board NEXT list and `cycle plan`'s
 candidate order are one function, `frob_ledger::ops::doable_cmp`, so they
 cannot diverge. Sort keys, in order: class lane (`expedite` first, then
 `fixed-date` by `due`, undated last, then `standard` and `intangible`
@@ -620,7 +620,7 @@ Milestone 2 or later (D36).
 | changelog, history | event files plus git history; query predicates `was`, `changed after` | - |
 | automation rules | hooks and policy rules in `frob.toml`, versioned, run locally | opaque rules, step quotas |
 | JQL, saved filters | `frob ticket query` with a small language over the SQLite projection: field predicates, history predicates, graph functions (`blockedBy`, `childrenOf`, `doable`); saved queries in config | index lag, missing totals, token pagination (pinch points 14, 15) |
-| dashboards, gadgets | `frob stats` and the GUI dashboards over the same queries | - |
+| dashboards, gadgets | `frob status --view stats` and the GUI dashboards over the same queries | - |
 | permissions, security levels | repo access; agent identities with capability flags in config | five permission layers (shared/architecture.md) |
 | team- vs company-managed | one implementation | migration losses (20) |
 | Plans: dependencies, capacity | dependency graph native; capacity is points per cycle (pm-and-releases.md section 5); agent concurrency is the WIP limit | - |
@@ -1173,7 +1173,7 @@ broken links to old paths, is removed by never linking paths (section 2.3).
 | `frob ticket reindex [--check] [--code-readme]` | verb | regenerate the ticket branch (and the README region) |
 | `frob ticket url <id>` | verb | current web URLs for a ticket |
 | `frob profile set newcomer\|experienced` | verb | local presentation profile |
-| `frob tour` | verb | the repository tour in the terminal |
+| `frob tutorial tour` | verb | the repository tour in the terminal |
 
 ### 11.6 Owner decisions (2026-10-04)
 
@@ -1923,4 +1923,4 @@ Accepted with changes (owner decision 2026-10-04, ~J8PJHKX): ledger on the orpha
 
 ### D81
 
-Navigation (owner decisions 2026-10-04, ~AMBGYQ4): ticket paths are presentation and never references (TICK004, E-TICKET-PATH, indexes/by-id); a ticket file lives at `<top-epic-slug>/<slug>.md` (sub-epics flattened; the slug follows the current title) and moves only in a reindex commit proven pure by replaying it to the same tree id (TICK005-007); generated pages are committed, marked in three layers and gated by GEN001; the code repository's ticket pointer is a generated README region; docs/SUMMARY.md is generated from docs/order.toml; newcomer and experienced profiles in the guide and the CLI (presentation only); good-first tickets are linted (PM031, PM032); a generated repository tour (TOUR.md, frob tour) from templates and pinned real examples
+Navigation (owner decisions 2026-10-04, ~AMBGYQ4): ticket paths are presentation and never references (TICK004, E-TICKET-PATH, indexes/by-id); a ticket file lives at `<top-epic-slug>/<slug>.md` (sub-epics flattened; the slug follows the current title) and moves only in a reindex commit proven pure by replaying it to the same tree id (TICK005-007); generated pages are committed, marked in three layers and gated by GEN001; the code repository's ticket pointer is a generated README region; docs/SUMMARY.md is generated from docs/order.toml; newcomer and experienced profiles in the guide and the CLI (presentation only); good-first tickets are linted (PM031, PM032); a generated repository tour (TOUR.md, frob tutorial tour) from templates and pinned real examples

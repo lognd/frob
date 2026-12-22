@@ -85,7 +85,7 @@ pub fn render(s: &RegionSettings<'_>) -> String {
         (Home::Dir(d), _) => format!("Tickets live in [`{d}/`]({d}/)."),
     };
     let mut out = format!(
-        "{BEGIN}\n## Tickets\n\n{home}\n\n```text\nfrob ticket doable   # pick a ticket\nfrob work ~HANDLE    # start it in its own worktree\nfrob land            # finish it\n```\n"
+        "{BEGIN}\n## Tickets\n\n{home}\n\n```text\nfrob ticket list --doable   # pick a ticket\nfrob work ~HANDLE    # start it in its own worktree\nfrob land            # finish it\n```\n"
     );
     if let Some(base) = s.web_base {
         out.push_str("\nThe tracker is at [");

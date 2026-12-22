@@ -227,7 +227,7 @@ pub struct ChangelogExemptData {
 }
 
 // frob:ticket 01M59VC5Y4HWJYV4KWSM02ESM8
-/// Model tokens one working session spent on a ticket; audit only, the fold ignores it and `frob stats` sums it.
+/// Model tokens one working session spent on a ticket; audit only, the fold ignores it and `frob status --view stats` sums it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct UsageData {

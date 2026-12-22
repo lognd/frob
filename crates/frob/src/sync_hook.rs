@@ -1,7 +1,7 @@
 //! CLI glue for the per-verb auto-refresh policy (`distributed-tickets.md` section 5.3).
 //!
 //! Read and ledger-write verbs call [`kick`] (a detached refresh, never network inline);
-//! `ticket doable` calls [`foreground`] (a probe bounded by `foreground_budget`) and
+//! `ticket list --doable` calls [`foreground`] (a probe bounded by `foreground_budget`) and
 //! reports its [`frob_ledger::sync_policy::notice`].
 
 // frob:ticket 01M5CW04GHM970H5KR4EV5KK0X

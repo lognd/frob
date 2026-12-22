@@ -189,7 +189,7 @@ against force pushes. Code branches never carry ledger commits.
 
 #### 3.3.0 Unrecorded claims in `doable` (implementation)
 
-`ticket doable` hides a ticket when `refs/remotes/<remote>/ticket/<handle>`
+`ticket list --doable` hides a ticket when `refs/remotes/<remote>/ticket/<handle>`
 exists, even though the ledger shows no claim. Read verbs never touch the
 network (section 5.2), so this uses the cached remote-tracking refs a sync
 already fetched (`claim::cached_remote_claim`), not `remote_claim`'s

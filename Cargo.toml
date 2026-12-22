@@ -76,7 +76,7 @@ opt-level = 2
 
 # frob:ticket 01M4D6NKK3H4V085F2C4A0JHA9
 # The ledger read path (gix object/ref/index, zlib inflate, toml, tree-sitter) is the user-visible
-# cost of every ticket verb and `frob check` in the dev profile: at opt-level 0 `ticket doable` is
+# cost of every ticket verb and `frob check` in the dev profile: at opt-level 0 `ticket list --doable` is
 # ~12x slower than release (notes/research/profile-2026-10-07.md section 4 item 6). These
 # dependencies change rarely, so the clean-compile cost is paid once per lockfile change.
 [profile.dev.package.gix]

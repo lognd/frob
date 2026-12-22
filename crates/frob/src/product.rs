@@ -99,7 +99,6 @@ impl Product for FrobProduct {
         );
         let cli = crate::milestone_cmd::register(cli);
         let cli = crate::cycle_cmd::register(cli);
-        let cli = crate::stats_cmd::register(cli);
         // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
         let cli = cli.register::<crate::next_cmd::Next>();
         let cli = crate::plan_cmd::register(cli);

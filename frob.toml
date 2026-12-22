@@ -266,7 +266,7 @@ enabled = []
 # Path of the pack lock, relative to the repository root.
 lock = "grimble.packs.lock"
 
-# The repository tour (`TOUR.md` on the ticket branch, `frob tour`): the code map of stop 1 and the
+# The repository tour (`TOUR.md` on the ticket branch, `frob tutorial tour`): the code map of stop 1 and the
 # gates of stop 4. Pins (`closed`, `epic`, `good_first`) stay unset so the tour picks its examples.
 [tour]
 code_map = [

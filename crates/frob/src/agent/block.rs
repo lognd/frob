@@ -34,7 +34,10 @@ pub fn commands() -> Vec<(&'static str, RemedyCommand)> {
             "Explain a finding or error",
             RemedyCommand::new("frob", "explain").arg("<ID>"),
         ),
-        ("Pick work", RemedyCommand::new("frob", "ticket doable")),
+        (
+            "Pick work",
+            RemedyCommand::new("frob", "ticket list").switch("doable"),
+        ),
         ("Land", RemedyCommand::new("frob", "land").arg("<ticket>")),
         ("Learn", RemedyCommand::new("frob", "tutorial").arg("first")),
     ]

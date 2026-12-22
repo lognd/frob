@@ -90,7 +90,7 @@ fn an_empty_ticket_list_names_ticket_new() {
 #[test]
 fn an_empty_doable_list_names_ticket_new() {
     let dir = initialised();
-    let next = next_of(dir.path(), &["ticket", "doable"]);
+    let next = next_of(dir.path(), &["ticket", "list", "--doable"]);
     assert_eq!(next.verb_path(), "ticket new");
 }
 
@@ -109,11 +109,14 @@ fn status_names_next() {
     assert_eq!(next_of(dir.path(), &["status"]).render(), "frob next");
 }
 
-// frob:tests crates/frob/src/stats_cmd.rs::Stats
+// frob:tests crates/frob/src/stats_cmd.rs::stats_view
 #[test]
 fn stats_without_a_cycle_names_cycle_new() {
     let dir = initialised();
-    assert_eq!(next_of(dir.path(), &["stats"]).verb_path(), "cycle new");
+    assert_eq!(
+        next_of(dir.path(), &["status", "--view", "stats"]).verb_path(),
+        "cycle new"
+    );
 }
 
 // frob:tests crates/frob/src/refresh_cmd.rs::Refresh

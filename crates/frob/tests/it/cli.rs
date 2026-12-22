@@ -450,7 +450,6 @@ fn every_verb_is_in_the_command_inventory() {
         "ticket close",
         "ticket drop",
         "ticket reopen",
-        "ticket doable",
         "ticket brief",
         "ticket doctor",
         "ticket branch init",

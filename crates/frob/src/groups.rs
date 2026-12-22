@@ -27,7 +27,7 @@ pub const GROUPS: &[GroupDoc] = &[
     GroupDoc::new(
         "board",
         "Use when you want the scrumban view of the ledger: `board show` prints the columns with WIP limits, the expedite lane and card ages.",
-        "ticket doable",
+        "ticket list --doable",
         "tickets",
         "board show --brief",
     ),
@@ -145,10 +145,10 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "ticket",
-        "Use when you need work to do or are recording it: `ticket doable` lists what can start, `ticket new` makes one.",
-        "ticket doable",
+        "Use when you need work to do or are recording it: `ticket list --doable` lists what can start, `ticket new` makes one.",
+        "ticket list --doable",
         "tickets",
-        "ticket doable",
+        "ticket list --doable",
     ),
     GroupDoc::new(
         "ticket branch",
@@ -174,7 +174,7 @@ pub const GROUPS: &[GroupDoc] = &[
     GroupDoc::new(
         "ticket triage",
         "Use when the inbox (`ticket list --category triage`) has new tickets: accept, decline, snooze or mark duplicates.",
-        "ticket doable",
+        "ticket list --doable",
         "tickets",
         "ticket triage accept <ticket>",
     ),

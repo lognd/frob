@@ -77,13 +77,13 @@ fn state_file(clone: &Path) -> std::path::PathBuf {
     clone.join(".git").join("frob").join("refresh.toml")
 }
 
-/// Run `ticket doable` until the offline probe actually runs (not reporting a busy refresh lock).
+/// Run `ticket list --doable` until the offline probe actually runs (not reporting a busy refresh lock).
 fn doable_once_probed(clone: &Path) -> (i32, Value) {
     // A probe that finds the per-clone refresh lock held (a straggling refresh under CI load)
     // leaves the aged state untouched and reports STALE; retry until the probe actually runs.
     (0..40)
         .map(|_| {
-            let r = frob(clone, false, &["ticket", "doable"]);
+            let r = frob(clone, false, &["ticket", "list", "--doable"]);
             if warnings(&r.1).contains("W-SYNC-STALE") {
                 // frob:accept TESTQ002 because="real-time wait for a straggling refresh lock held by another process; no clock to fake"
                 std::thread::sleep(Duration::from_millis(250));
@@ -157,10 +157,10 @@ fn doable_refuses_e_sync_stale_when_offline_and_the_view_is_ancient() {
     let (origin, clone) = clone_with_origin();
     frob(clone.path(), false, &["remote", "refresh"]);
     offline_with_view_at(origin.path(), clone.path(), |_| 1);
-    let (code, v) = frob(clone.path(), false, &["ticket", "doable"]);
+    let (code, v) = frob(clone.path(), false, &["ticket", "list", "--doable"]);
     assert_ne!(code, 0, "{v}");
     assert_eq!(v["error"]["code"], "E-SYNC-STALE", "{v}");
-    let (code, v) = frob(clone.path(), true, &["ticket", "doable"]);
+    let (code, v) = frob(clone.path(), true, &["ticket", "list", "--doable"]);
     assert_eq!(code, 0, "CI tolerates a stale view: {v}");
 }
 
@@ -176,7 +176,7 @@ fn doable_marks_rows_may_be_taken_when_a_stale_view_is_tolerated() {
         &["ticket", "new", "--title", "t", "--scope", "a/**"],
     );
     assert_eq!(code, 0, "{v}");
-    let (_, fresh) = frob(clone.path(), true, &["ticket", "doable"]);
+    let (_, fresh) = frob(clone.path(), true, &["ticket", "list", "--doable"]);
     let rows = fresh["data"]["tickets"].as_array().expect("rows");
     assert!(!rows.is_empty(), "the new ticket is doable: {fresh}");
     assert!(
@@ -184,7 +184,7 @@ fn doable_marks_rows_may_be_taken_when_a_stale_view_is_tolerated() {
         "{fresh}"
     );
     offline_with_view_at(origin.path(), clone.path(), |_| 1);
-    let (code, v) = frob(clone.path(), true, &["ticket", "doable"]);
+    let (code, v) = frob(clone.path(), true, &["ticket", "list", "--doable"]);
     assert_eq!(code, 0, "{v}");
     let rows = v["data"]["tickets"].as_array().expect("rows");
     assert!(rows.iter().all(|r| r["may_be_taken"] == true), "{v}");
@@ -216,7 +216,7 @@ fn list_and_show_carry_the_freshness_field() {
 #[test]
 fn ci_disables_the_foreground_probe_and_the_kick() {
     let (_origin, clone) = clone_with_origin();
-    let (code, v) = frob(clone.path(), true, &["ticket", "doable"]);
+    let (code, v) = frob(clone.path(), true, &["ticket", "list", "--doable"]);
     assert_eq!(code, 0, "{v}");
     let (code, v) = frob(clone.path(), true, &["ticket", "list"]);
     assert_eq!(code, 0, "{v}");

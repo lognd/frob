@@ -86,7 +86,7 @@ pub struct LeaseListData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "lease list",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "lease list --contention",
     read_only,

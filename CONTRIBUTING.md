@@ -36,7 +36,7 @@ is stored is set by `[tickets] ref_mode` in `frob.toml`; this repository
 keeps it on the orphan `frob-tickets` branch
 ([docs/guides/ticket-branch.md](docs/guides/ticket-branch.md)).
 
-1. Find work: `frob ticket doable` lists todo tickets with no open blocker
+1. Find work: `frob ticket list --doable` lists todo tickets with no open blocker
    and a scope nobody has leased. `frob ticket show <handle> --format md`
    prints the description, acceptance criteria, scope and links.
 2. Claim it: `frob work <handle>` leases the ticket, creates a worktree and
@@ -259,7 +259,7 @@ you used and how, read and understand every line you submit, and expect to
 explain it in review. Unreviewed generated diffs, boilerplate that ignores
 this repository, sweeping changes without a prior ticket, and tests that
 only restate current behavior are not accepted. Agents follow the workflow
-above exactly: `frob ticket doable`, `frob work`, stay in scope, run
+above exactly: `frob ticket list --doable`, `frob work`, stay in scope, run
 `frob check --ticket` and `frob test run --base` before claiming done, keep
 every directive intact, report gate results honestly, and never merge
 their own work. An agent-authored PR still needs a named human author.

@@ -69,7 +69,7 @@ fn evict_policy(root: &std::path::Path, in_ci: bool, now: gob_time::Stamp) -> Op
     }
 }
 
-/// The "others" idle line of every live claim that has earned one, for read verbs (`board`, `ticket doable`) to show as warnings.
+/// The "others" idle line of every live claim that has earned one, for read verbs (`board`, `ticket list --doable`) to show as warnings.
 ///
 /// Best effort: any failure is logged and yields no lines, since a read verb must not fail on a notice.
 // frob:ticket 01M6P6117CXPW6TTAAEAQ9F2RW
@@ -634,7 +634,7 @@ impl From<&Requeued> for RequeueData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket requeue",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket requeue <ticket> --reason \"<why>\"",
     product = "frob",
@@ -771,7 +771,7 @@ pub struct EvictData {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "claim evict",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "claim evict <ticket> --reason \"<why>\"",
     product = "frob",

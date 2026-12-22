@@ -794,7 +794,7 @@ fn board_next_and_ticket_doable_agree_on_the_order() {
             .collect()
     };
     let doable = titles(
-        &ok(p, &["--json", "ticket", "doable"]),
+        &ok(p, &["--json", "ticket", "list", "--doable"]),
         &["data", "tickets"],
     );
     let next = titles(

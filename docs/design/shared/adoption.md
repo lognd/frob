@@ -114,7 +114,7 @@ lock in your level: frob init --level 1       dismiss: frob ack adopt:ADOPT003 -
 ```
 This repo uses frob. Start with: frob next --json
 Gate: frob check --summary    Explain a finding: frob explain <ID>
-Pick work: frob ticket doable    Land: frob land <ticket>
+Pick work: frob ticket list --doable    Land: frob land <ticket>
 Model/design questions: grimble tutorial first    Never edit *.lock by hand: frob ack
 ```
 

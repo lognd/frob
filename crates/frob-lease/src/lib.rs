@@ -12,7 +12,7 @@
 //!
 //! Entry points: [`LeaseStore`] (acquire, renew, rescope, release, steal, list,
 //! contention), [`LeaseGuard`] (the [`LeaseCheck`](frob_ledger::guards::LeaseCheck)
-//! for `ticket doable`), [`scope001`], and [`register`] for the `lease list` and
+//! for `ticket list --doable`), [`scope001`], and [`register`] for the `lease list` and
 //! `lease list --contention` verbs.
 
 pub mod changes;

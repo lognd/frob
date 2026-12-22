@@ -28,7 +28,7 @@ pub(crate) fn after_ticket_new(handle: &str, ready: bool) -> RemedyCommand {
     if ready {
         RemedyCommand::new("frob", "work").arg(handle)
     } else {
-        RemedyCommand::new("frob", "ticket doable")
+        RemedyCommand::new("frob", "ticket list").switch("doable")
     }
 }
 
@@ -38,11 +38,11 @@ pub(crate) fn after_list(first: Option<&str>, empty: bool) -> RemedyCommand {
     match first {
         _ if empty => ticket_new(),
         Some(h) => RemedyCommand::new("frob", "ticket show").arg(h),
-        None => RemedyCommand::new("frob", "ticket doable"),
+        None => RemedyCommand::new("frob", "ticket list").switch("doable"),
     }
 }
 
-/// After `ticket doable`: start the first doable ticket, or create one when none is doable.
+/// After `ticket list --doable`: start the first doable ticket, or create one when none is doable.
 pub(crate) fn after_doable(first: Option<&str>) -> RemedyCommand {
     first.map_or_else(ticket_new, |h| RemedyCommand::new("frob", "work").arg(h))
 }
@@ -52,7 +52,7 @@ pub(crate) fn after_board(empty: bool) -> RemedyCommand {
     if empty {
         ticket_new()
     } else {
-        RemedyCommand::new("frob", "ticket doable")
+        RemedyCommand::new("frob", "ticket list").switch("doable")
     }
 }
 
@@ -114,7 +114,7 @@ mod tests {
     fn a_new_ticket_that_is_not_ready_points_at_doable() {
         assert_eq!(
             after_ticket_new("~AB", false).render(),
-            "frob ticket doable"
+            "frob ticket list --doable"
         );
     }
 
@@ -136,7 +136,10 @@ mod tests {
     // frob:tests crates/frob/src/next_steps.rs::after_list
     #[test]
     fn a_list_with_no_rows_to_name_points_at_doable() {
-        assert_eq!(after_list(None, false).render(), "frob ticket doable");
+        assert_eq!(
+            after_list(None, false).render(),
+            "frob ticket list --doable"
+        );
     }
 
     // frob:tests crates/frob/src/next_steps.rs::after_doable
@@ -160,7 +163,7 @@ mod tests {
     // frob:tests crates/frob/src/next_steps.rs::after_board
     #[test]
     fn a_full_board_names_doable() {
-        assert_eq!(after_board(false).render(), "frob ticket doable");
+        assert_eq!(after_board(false).render(), "frob ticket list --doable");
     }
 
     // frob:tests crates/frob/src/next_steps.rs::after_status

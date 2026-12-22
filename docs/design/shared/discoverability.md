@@ -62,7 +62,7 @@ Distinct non-usage error codes met, and whether the JSON envelope carries a stru
 | Feature | help | next | tutorial | explain | error crumb | agent | Note |
 |---|---|---|---|---|---|---|---|
 | `frob` with no args | no | no | no | no | no | no | `E-USAGE: a subcommand is required` plus a 47-name list; no start-here pointer |
-| `check` | no | no | yes (`first`) | yes (rule pages) | no | yes | listed, but says what not when; E-NO-CONFIG has a structured `frob init`; a failing check (`E-NEGATIVE`) has no remedy, only the generic "likely next commands: frob ticket doable, frob work ~ID, frob check"; `--summary` (used in adoption.md's agent block) does not exist |
+| `check` | no | no | yes (`first`) | yes (rule pages) | no | yes | listed, but says what not when; E-NO-CONFIG has a structured `frob init`; a failing check (`E-NEGATIVE`) has no remedy, only the generic "likely next commands: frob ticket list --doable, frob work ~ID, frob check"; `--summary` (used in adoption.md's agent block) does not exist |
 | `init` | no | no | yes (`first`) | no | no | yes | success output ends without a next line; `--level`, `--with auto` absent |
 | `next` | yes | n/a | no | yes (ADOPT pages) | no | no | prints `nothing to do` (human) or nothing (agent) in repos with no `frob.toml`; `GOB_AGENT` ignored |
 | `tutorial` | no | no | yes | n/a | yes | no | topic pages end with `next:` lines; `--for agent` absent |
@@ -75,7 +75,7 @@ Distinct non-usage error codes met, and whether the JSON envelope carries a stru
 | `release` | no | no | no | yes (REL) | yes | yes | `release status` names `frob milestone new`; ADOPT010 not built |
 | `baseline` / `dismiss` / `ack` / `approve` | no | no | no | yes (BASE) | no | yes | E-USAGE only; `ack` bare says `E-ACK-EMPTY` with no remedy; `approve` names `accept:PATH:RULE` only after a wrong subject; ADOPT008 and `frob tutorial ratchet` not built |
 | `agent` (`install`, `sync`, `brief`, `hook`) | no | no | no | no | no | no | placeholder one-liner; ADOPT006 not built; see section 4.3 |
-| `refresh`, `status`, `stats`, `board` | no | no | no | no | no | yes | succeed with no next line |
+| `refresh`, `status` (with `--view stats`), `board` | no | no | no | no | no | yes | succeed with no next line |
 | `plan`, `cycle`, `milestone` | no | no | no | yes (PM) | yes | yes | `cycle show` has a structured `frob cycle new`; `plan` bare names only `--from-design` |
 | `stale` / `doc` | no | no | no | no | no | yes | ADOPT009 not built; `doc remap` remedy is prose |
 | MCP `serve` | no | no | no | no | no | no | frob: 29 tools incl. `frob_next`, empty `instructions`; grimble: every request refused (`unauthorized: bad or missing token`, the token is printed on stderr at launch, which an MCP client cannot pass); crunk: 8 tools, empty `instructions`; `init --agent` registers only frob |
@@ -133,7 +133,7 @@ Without `frob.toml` the same hook exits 3 with the E-NO-CONFIG paragraph, so a h
 
 ### 4.4 Ticket flow (in `rust`, after `frob init`)
 
-Breadcrumbs mostly work: `ticket doable` -> `next: frob work ~44G94PS` -> `work` -> `next: frob check --ticket ~44G94PS` -> REL003 names `frob ticket fragment`. Then:
+Breadcrumbs mostly work: `ticket list --doable` -> `next: frob work ~44G94PS` -> `work` -> `next: frob check --ticket ~44G94PS` -> REL003 names `frob ticket fragment`. Then:
 
 ```
 $ frob land ~44G94PS      -> E-EVIDENCE-MISSING; remedy: frob test run --base <ref>

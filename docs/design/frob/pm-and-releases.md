@@ -101,7 +101,7 @@ What makes it qualify (and why it cannot be a loophole):
 |---|---|---|
 | attribute is one of the declared quality attributes (performance, reliability, security, maintainability, observability, cost, compliance, developer-experience, and any the repo adds with a definition) | PM020 | free text, or an attribute with no definition |
 | driver resolves | PM021 | the driver is evaluated at the transition out of `triage` and the resolved value is recorded in a `field` event; PM rules on terminal tickets read that event, never the current state (a fixed finding or a metric now inside its bound must not turn a closed ticket red). Refuses when `driver` is prose. Accepted shapes: `finding:<fingerprint>` (a current check finding), `ticket:<id>` (an incident or bug), `metric:<name>` (a series recorded in tracked evidence records whose value at the transition was outside a declared bound; never the per-machine `.frob/telemetry.jsonl`), `rule:<id>` (a ratcheted rule being tightened), `url:` (an external requirement) only together with one of the others |
-| metric has a measurer | PM022 | the metric is not registered with a measurer the tool can run (a benchmark id, a `frob stats` series, a rule count, a test duration, a size in bytes). "Code quality" is not a metric; "LCOM4 of crate X" is |
+| metric has a measurer | PM022 | the metric is not registered with a measurer the tool can run (a benchmark id, a `frob status --view stats` series, a rule count, a test duration, a size in bytes). "Code quality" is not a metric; "LCOM4 of crate X" is |
 | baseline is measured or honestly unmeasured | PM023 | missing; `unmeasured` is allowed only with `measure_with` naming the measurer, and the ticket cannot leave `triage` until the baseline is recorded by running it |
 | target is checkable | PM024 | no operator or value, or a target already met by the baseline (nothing to do), or a target outside the metric's declared range |
 | verify names a runnable proof | PM025 | not a benchmark, test, or rule id; at close the measurer is run under the same timeout contract as tests (`[pm] measurer_timeout_secs`) and the result must satisfy `target` or the close is refused with the measured value (this is the evidence binding of tickets.md section 6 applied to a number); `close` and `land` are outside the 100 ms mutation budget |
@@ -176,10 +176,10 @@ Milestone 2 or later (D36).
   closed cycle's recorded ratio event is preferred over recomputing.
   Work finished in the window but never assigned to the cycle is
   reported separately as `unplanned_done` and never enters the ratio,
-  the mean or capacity. `frob stats --section velocity [--last N]` prints the
+  the mean or capacity. `frob status --view stats --section velocity [--last N]` prints the
   last N cycles, the rolling mean, and the standard deviation
   (`frob cycle velocity` remains as a hidden deprecated alias with the
-  same numbers). `frob stats` (crate `frob-metrics`, pure functions over
+  same numbers). `frob status --view stats` (crate `frob-metrics`, pure functions over
   the fold) also reports points remaining by milestone and epic,
   throughput, cycle and lead time percentiles, and cost per point
   (a log-normal fit per cost unit); below `[pm] min_history` samples
@@ -219,7 +219,7 @@ Milestone 2 or later (D36).
   lease is not. The overdue gate (PM036, section 8) runs first: an
   overdue cycle refuses before membership is looked at.
 - `frob cycle plan [CYCLE] [--apply] [--points N]` proposes a commitment:
-  the tickets `ticket doable` lists (so dependencies are respected), in its
+  the tickets `ticket list --doable` lists (so dependencies are respected), in its
   rank order (expedite, fixed-date by due, then the rest) except that
   tickets of the next milestone (the open one with the earliest target)
   lead the plain lane, until capacity. Each candidate goes through the same
@@ -309,7 +309,7 @@ Estimates are computed from measured history, never typed in:
 
 Milestone 2 or later (D36).
 
-`frob stats` and the GUI dashboard: burndown and burnup per cycle and
+`frob status --view stats` and the GUI dashboard: burndown and burnup per cycle and
 milestone, cumulative flow by category, cycle-time scatter and
 percentiles, flow efficiency (active versus blocked time from events),
 aging WIP, throughput, and the commitment ratio. WIP limits are
@@ -356,12 +356,12 @@ branch, noted on the ticket as `activity: implementing 2h0m, testing 5m0s`.
 Cost per point can use tokens as well as wall-clock. frob never reads a
 harness transcript; instead a Claude Code `Stop` (or `PostToolUse`) hook totals
 its own session's token counts and appends one counts-only line to
-`<git common dir>/frob/activity/<ticket suffix>.usage.jsonl` (the suffix is the last 7 characters of the ticket ulid, as in the `ticket/<suffix>` branch; `frob stats` also accepts a file named by the full ulid)
+`<git common dir>/frob/activity/<ticket suffix>.usage.jsonl` (the suffix is the last 7 characters of the ticket ulid, as in the `ticket/<suffix>` branch; `frob status --view stats` also accepts a file named by the full ulid)
 (`frob_ledger::usage`). A line holds `session`, `at` (unix seconds), `input`,
 `output` and optionally `cache_read` and `cache_create`; any other field makes
 the line unreadable, so no content can be stored. Counts are cumulative per
 session: the total for a ticket is the latest line of each session, summed
-(`Journal::usage_tokens`). `frob stats` shows `cost per point (tokens)` when a
+(`Journal::usage_tokens`). `frob status --view stats` shows `cost per point (tokens)` when a
 ticket's usage is known and `cost per point (tokens): absent` otherwise.
 
 Register in `.claude/settings.json` (hook runs in the ticket worktree on
@@ -397,7 +397,7 @@ with open(os.path.join(d, branch[7:] + ".usage.jsonl"), "a") as f:
     f.write(json.dumps(rec) + "\n")
 ```
 
-Wiring `frob stats` to prefer the journal total when the ledger has no
+Wiring `frob status --view stats` to prefer the journal total when the ledger has no
 `ticket usage` event is a follow-up in `crates/frob`.
 
 ## 8. Rule family PM (generated like every other family)
@@ -536,7 +536,7 @@ its own process.
 
 | Policy | Knob (default) | Enforced by |
 |---|---|---|
-| **Pull, ranked.** Work is taken from `frob ticket doable`, highest rank first; nobody is assigned work they did not pull. | `[pm] pull = "rank"` | `work` and `start` take the ticket; `doable` orders it |
+| **Pull, ranked.** Work is taken from `frob ticket list --doable`, highest rank first; nobody is assigned work they did not pull. | `[pm] pull = "rank"` | `work` and `start` take the ticket; `doable` orders it |
 | **WIP limit per holder.** One ticket in progress per holder (actor plus worktree path, so parallel agents in separate worktrees are not one identity), so an agent finishes before starting. | `[pm.wip] in_progress_per_identity = 1` (0 turns it off) | `start` refuses a second (v1 T-5718) |
 | **WIP limit for the repository.** The number of in-progress tickets is capped at what the machine can build. In this repository that is two, the disk rule (frob-v2-disk-guard). A category limit makes the board column red and PM013 fire. | `[pm.wip] in_progress = 2` | PM013; `work` refuses past the limit, naming the holders |
 | **Replenishment order point.** When ready work falls below a threshold, planning happens then, on demand, not on a calendar. | `[pm] ready_min = 4` (twice the WIP limit) | PM033 replenish (Advisory): "ready queue is 1, below 4: run frob cycle plan or triage" |

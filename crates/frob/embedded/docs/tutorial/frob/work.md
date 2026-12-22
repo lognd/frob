@@ -5,12 +5,12 @@ status: built
 next: evidence | Record the evidence a land needs
 ---
 
-Work starts from a ticket nobody else holds. `frob ticket doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree:
+Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree:
 
 ```sh
 frob init
 frob ticket new --title "Read the notes" --type task --acceptance "the notes file is read" --scope "src/**" --points 2 --standalone --reason "tutorial example" --alias notes
-frob ticket doable --text
+frob ticket list --doable --text
 frob work notes --here
 frob lease list --text
 ```

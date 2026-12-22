@@ -10,10 +10,9 @@ use serde_json::{Value, json};
 use crate::common;
 
 /// Tools the acceptance names; deprecated aliases are not listed, their replacements are.
-const READ_TOOLS: [&str; 6] = [
+const READ_TOOLS: [&str; 5] = [
     "frob_ticket_show",
     "frob_ticket_list",
-    "frob_ticket_doable",
     "frob_ticket_doctor",
     "frob_lease_list",
     "frob_ticket_evidence_list",
@@ -151,9 +150,12 @@ fn read_tool_calls_return_the_same_envelope_as_the_cli() {
         &["ticket", "new", "--title", "t", "--type", "task"],
     );
     let id = made["data"]["id"].as_str().expect("id").to_owned();
-    let (doable, is_error) = call(dir.path(), "frob_ticket_doable", &json!({}));
+    let (doable, is_error) = call(dir.path(), "frob_ticket_list", &json!({"doable": true}));
     assert!(!is_error);
-    assert_eq!(doable, cli_envelope(dir.path(), &["ticket", "doable"]));
+    assert_eq!(
+        doable,
+        cli_envelope(dir.path(), &["ticket", "list", "--doable"])
+    );
     let (show, _) = call(dir.path(), "frob_ticket_show", &json!({"ticket": id}));
     assert_eq!(show, cli_envelope(dir.path(), &["ticket", "show", &id]));
     let (leases, _) = call(dir.path(), "frob_lease_list", &json!({}));

@@ -20,7 +20,11 @@ fn the_region_names_the_branch_the_three_commands_and_the_tracker() {
         "{region}"
     );
     assert!(region.contains("https://example.com/o/r/tree/frob-tickets"));
-    for cmd in ["frob ticket doable", "frob work ~HANDLE", "frob land"] {
+    for cmd in [
+        "frob ticket list --doable",
+        "frob work ~HANDLE",
+        "frob land",
+    ] {
         assert!(region.contains(cmd), "{cmd}");
     }
     assert!(region.contains("https://example.com/o/r/issues"));

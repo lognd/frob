@@ -135,7 +135,7 @@ fn ticket_list_and_doable_text_are_tables() {
     let dir = fixture();
     let list = run(dir.path(), &["--text", "ticket", "list"]);
     assert_snapshot!("ticket_list_text", normalize(&list));
-    let doable = run(dir.path(), &["--text", "ticket", "doable"]);
+    let doable = run(dir.path(), &["--text", "ticket", "list", "--doable"]);
     assert_snapshot!("ticket_doable_text", normalize(&doable));
 }
 
@@ -176,7 +176,7 @@ fn text_views_are_not_the_generic_key_dump() {
     let dir = fixture();
     for args in [
         &["--text", "ticket", "list"][..],
-        &["--text", "ticket", "doable"][..],
+        &["--text", "ticket", "list", "--doable"][..],
     ] {
         let text = run(dir.path(), args);
         assert!(!text.contains(": ok"), "generic dump leaked: {text}");

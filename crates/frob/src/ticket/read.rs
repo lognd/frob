@@ -1,4 +1,4 @@
-//! Read-only ticket verbs: show (`--format md` is the brief), list (`--category triage` is the inbox), doable; `brief` stays as a hidden alias.
+//! Read-only ticket verbs: show (`--format md` is the brief), list (`--category triage` is the inbox, `--doable` the startable tickets); `brief` stays as a hidden alias.
 
 use crate::pretty::PrettyExt;
 use frob_ledger::TicketId;
@@ -317,7 +317,7 @@ impl From<InboxEntry> for ListRow {
     }
 }
 
-/// Output of `ticket list` and `ticket doable`.
+/// Output of `ticket list` and `ticket list --doable`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ListData {
     /// Number of tickets listed (after `--offset` and `--limit`).
@@ -356,7 +356,7 @@ impl ListData {
     }
 }
 
-/// List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox.
+/// List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox; `--doable` lists what can start (todo, no open blocker, scope not leased), in dispatch order, with `--newcomer`, `--crate` and `--product` narrowing it.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket list",
@@ -383,6 +383,8 @@ pub struct List {
     search: Option<String>,
     limit: Option<usize>,
     offset: usize,
+    /// Set by `--doable`: the startable listing, which takes only `--limit` and its own narrowing flags.
+    doable: Option<Doable>,
 }
 
 /// The flags of `ticket list`, declared once.
@@ -445,6 +447,28 @@ struct ListArgs {
         help = "Skip this many matching tickets first (default 0)"
     )]
     offset: Option<String>,
+    #[arg(
+        long,
+        help = "Only tickets that can start: todo, no open blocker, scope not leased, in dispatch order (takes --limit, --newcomer, --crate, --product)"
+    )]
+    doable: bool,
+    #[arg(
+        long,
+        help = "With --doable: only good-first tickets, smallest first, with their start notes"
+    )]
+    newcomer: bool,
+    #[arg(
+        long = "crate",
+        value_name = "TEXT",
+        help = "With --doable: only tickets whose scope touches this crate"
+    )]
+    krate: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "With --doable: only tickets whose scope touches a crate of this product"
+    )]
+    product: Option<String>,
 }
 
 /// A `--limit` or `--offset` value: a non-negative whole number.
@@ -466,7 +490,9 @@ impl Command for List {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<ListArgs>(m)?;
+        let doable = Self::doable_of(&a)?;
         Ok(Self {
+            doable,
             category: parsed("category", a.category)?,
             ty: parsed("type", a.ty)?,
             parent: a.parent,
@@ -493,7 +519,64 @@ impl Command for List {
 
     // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
     fn run(&self, ctx: &Context) -> CliOutcome<ListData> {
-        self.listing(ctx).map(with_list_next)
+        match &self.doable {
+            Some(d) => d.run(ctx),
+            None => self.listing(ctx).map(with_list_next),
+        }
+    }
+}
+
+impl List {
+    /// The `--doable` listing the flags ask for, `None` without `--doable`; the narrowing flags need it and the other filters do not mix with it.
+    // frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+    fn doable_of(a: &ListArgs) -> Result<Option<Doable>, CliError> {
+        if !a.doable {
+            for (flag, set) in [
+                ("--newcomer", a.newcomer),
+                ("--crate", a.krate.is_some()),
+                ("--product", a.product.is_some()),
+            ] {
+                if set {
+                    return Err(CliError::Usage(format!(
+                        "{flag} applies only with --doable (`frob ticket list --doable {flag}`)"
+                    )));
+                }
+            }
+            return Ok(None);
+        }
+        let others = [
+            ("--category", a.category.is_some()),
+            ("--type", a.ty.is_some()),
+            ("--parent", a.parent.is_some()),
+            ("--label", a.label.is_some()),
+            ("--blocked", a.blocked),
+            ("--at", a.at.is_some()),
+            ("--all", a.all),
+            ("--full", a.full),
+            ("--tree", a.tree),
+            ("--depth", a.depth.is_some()),
+            ("--search", a.search.is_some()),
+            ("--offset", a.offset.is_some()),
+        ];
+        if let Some((flag, _)) = others.iter().find(|(_, set)| *set) {
+            return Err(CliError::Usage(format!(
+                "{flag} does not combine with --doable: the startable list takes only --limit, --newcomer, --crate and --product"
+            )));
+        }
+        let limit = a
+            .limit
+            .as_deref()
+            .map(|l| {
+                l.parse::<usize>()
+                    .map_err(|_| CliError::Usage(format!("--limit expects a number, got `{l}`")))
+            })
+            .transpose()?;
+        Ok(Some(Doable {
+            limit,
+            newcomer: a.newcomer,
+            krate: a.krate.clone(),
+            product: a.product.clone(),
+        }))
     }
 }
 
@@ -667,74 +750,17 @@ impl List {
     }
 }
 
-/// List tickets that can be started: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first, with start notes; `--crate` and `--product` keep tickets whose scope touches that crate or product.
-#[derive(Debug, Clone, gob_cli::Command)]
-#[command(
-    verb = "ticket doable",
-    next = "work <ticket>",
-    topic = "tickets",
-    example = "ticket doable --newcomer",
-    read_only,
-    product = "frob",
-    idempotent = true,
-    exits(ok, usage, internal)
-)]
-pub struct Doable {
+/// The `--doable` view of `ticket list`: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first, with start notes; `--crate` and `--product` keep tickets whose scope touches that crate or product.
+// frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+#[derive(Debug, Clone)]
+struct Doable {
     limit: Option<usize>,
     newcomer: bool,
     krate: Option<String>,
     product: Option<String>,
 }
 
-/// The flags of `ticket doable`, declared once.
-#[derive(Debug, Clone, clap::Args)]
-#[command(about = None, long_about = None)]
-struct DoableArgs {
-    #[arg(long, value_name = "TEXT", help = "Show at most this many tickets")]
-    limit: Option<String>,
-    #[arg(
-        long,
-        help = "Only good-first tickets, smallest first, with their start notes"
-    )]
-    newcomer: bool,
-    #[arg(
-        long = "crate",
-        value_name = "TEXT",
-        help = "Only tickets whose scope touches this crate"
-    )]
-    krate: Option<String>,
-    #[arg(
-        long,
-        value_name = "TEXT",
-        help = "Only tickets whose scope touches a crate of this product"
-    )]
-    product: Option<String>,
-}
-
-impl Command for Doable {
-    type Data = ListData;
-
-    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
-        gob_cli::augment::<DoableArgs>(cmd)
-    }
-
-    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<DoableArgs>(m)?;
-        let limit = a
-            .limit
-            .map(|l| {
-                l.parse::<usize>()
-                    .map_err(|_| CliError::Usage(format!("--limit expects a number, got `{l}`")))
-            })
-            .transpose()?;
-        Ok(Self {
-            limit,
-            newcomer: a.newcomer,
-            krate: a.krate,
-            product: a.product,
-        })
-    }
-
+impl Doable {
     fn run(&self, ctx: &Context) -> CliOutcome<ListData> {
         let ledger = open(ctx)?;
         let (leases, warning) = lease_check(ctx);
@@ -787,7 +813,7 @@ impl Command for Doable {
     }
 }
 
-/// The `next_command` of `ticket doable`: work on the first ticket, `ticket new` when none is doable.
+/// The `next_command` of `ticket list --doable`: work on the first ticket, `ticket new` when none is doable.
 // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
 fn with_doable_next(payload: Payload<ListData>) -> Payload<ListData> {
     let first = payload
@@ -930,7 +956,7 @@ fn newcomer_rows(
     })
 }
 
-/// The live-lease check for `doable`, or `NoLeases` plus a warning when it cannot be built.
+/// The live-lease check for `ticket list --doable`, or `NoLeases` plus a warning when it cannot be built.
 ///
 /// The store is opened with the materialized `[lease]` config, like every other verb.
 fn lease_check(ctx: &Context) -> (Box<dyn LeaseCheck>, Option<String>) {

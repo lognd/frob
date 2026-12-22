@@ -53,7 +53,7 @@ fn points(p: Option<impl ToString>) -> String {
     p.map_or_else(|| "-".to_owned(), |p| p.to_string())
 }
 
-/// The rows of `ticket list` and `ticket doable`: a count line, then one aligned row per ticket.
+/// The rows of `ticket list` and `ticket list --doable`: a count line, then one aligned row per ticket.
 pub fn list_rows(data: &ListData) -> Vec<String> {
     let mut out = Vec::new();
     let noun = if data.count == 1 { "ticket" } else { "tickets" };

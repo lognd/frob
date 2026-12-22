@@ -30,11 +30,10 @@ const SERVER: &str = "frob";
 pub const READ_ALLOWLIST: &[&str] = &[
     "Bash(frob ticket show:*)",
     "Bash(frob ticket list:*)",
-    "Bash(frob ticket doable:*)",
     "Bash(frob lease list:*)",
     "Bash(frob board show:*)",
     "Bash(frob check:*)",
-    "Bash(frob stats:*)",
+    "Bash(frob status:*)",
     "Bash(frob doctor:*)",
     "Bash(frob explain:*)",
     "Bash(frob config show:*)",

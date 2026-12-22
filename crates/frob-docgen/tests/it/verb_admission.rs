@@ -346,9 +346,6 @@ const NOT_YET_RENAMED: &[(&str, &str)] = &[
     ("crunk", "stamp"),
     ("frob", "agent brief"),
     ("frob", "mirror run"),
-    ("frob", "stats"),
-    ("frob", "ticket doable"),
-    ("frob", "tour"),
     ("grimble", "config"),
     ("grimble", "graph"),
     ("grimble", "matrix"),
@@ -441,7 +438,7 @@ fn an_off_allowlist_one_word_verb_fails_and_an_allowed_one_passes() {
 fn a_read_only_verb_must_end_in_a_read_word() {
     let found = naming_problems(
         &registered(&[
-            ("frob", "ticket doable", true),
+            ("frob", "ticket ready", true),
             ("frob", "ticket show", true),
             ("frob", "ticket fragment", false),
             ("frob", "agent hook", true),
@@ -450,7 +447,7 @@ fn a_read_only_verb_must_end_in_a_read_word() {
         &[],
     );
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].contains("`frob ticket doable`"), "{found:?}");
+    assert!(found[0].contains("`frob ticket ready`"), "{found:?}");
 }
 
 // frob:ticket 01MADZCY499N01867EWE0075C8

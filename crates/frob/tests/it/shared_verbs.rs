@@ -169,7 +169,7 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
     ),
     ("init", "grimble", &[]),
     ("status", "crunk", &["dry-run"]),
-    ("status", "frob", &[]),
+    ("status", "frob", &["section", "view"]),
     ("status", "grimble", &["view"]),
 ];
 

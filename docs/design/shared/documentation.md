@@ -803,7 +803,7 @@ Two reader profiles, used in two places:
   |---|---|---|
   | `[ui] teach` | `always` for the first five occurrences of each std rule (counts in `.frob/seen.toml`), then `first`; pack rules are never taught inline (security.md 2.10) | `first` |
   | after each verb | a one-line "next step" (`next: frob work ~X`) | none |
-  | `frob ticket doable` | good-first tickets first, with their start notes | ranked by priority |
+  | `frob ticket list --doable` | good-first tickets first, with their start notes | ranked by priority |
   | unknown verb or failure | the three most likely commands and the guide page | did-you-mean only |
 
   The profile changes presentation only: never what a check decides,
@@ -830,14 +830,14 @@ repositories) is a good-first label; frob makes it trustworthy:
 - **PM032 good-first-pool-low** (Warning): fewer than
   `[tickets] good_first_min` ready good-first tickets (default 3), so
   maintainers see when newcomers have nothing to pick.
-- `frob ticket doable --newcomer` (the newcomer profile's default) and
+- `frob ticket list --doable --newcomer` (the newcomer profile's default) and
   `indexes/good-first.md` list them smallest first with the start notes
   inline. The first-ticket tutorial ends by picking one of them.
 
 ### 11.5 The repository tour
 
 A short generated walkthrough, `TOUR.md` on the ticket branch and
-`frob tour` in the terminal, that teaches how this repository works by
+`frob tutorial tour` in the terminal, that teaches how this repository works by
 walking through real examples from it. Prose comes from templates in the
 frob binary (stable, written by people); the facts and examples are
 filled in from the repository (generated). Nothing is model-written.
@@ -863,7 +863,7 @@ picks them deterministically (the most recently closed ticket with
 evidence and a land, the largest epic, the first good-first ticket by
 ULID) and writes them to `[tour]` in `frob.toml` (materialized knobs);
 a pinned example that disappears or is dropped is replaced on the next
-reindex and reported as a note. `frob tour` shows the same stops one at
+reindex and reported as a note. `frob tutorial tour` shows the same stops one at
 a time, with next and previous, and opens linked files in the pager.
 
 The `[tour]` section of `frob.toml` holds the pins and the hand-written

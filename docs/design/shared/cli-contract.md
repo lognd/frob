@@ -55,7 +55,7 @@ Every verb, every time:
   `Payload::with_next`), omitted when absent; the text view prints it as
   one final `next: <command>` line, in place of the product presenter's
   line. `init` (all three products), `ticket new`, `ticket list`,
-  `ticket doable`, `board`, `land`, `status`, `stats` and `refresh` set
+  `ticket list --doable`, `board`, `land`, `status`, `status --view stats` and `refresh` set
   it, and an empty list or board names `frob ticket new` (DS7 of
   discoverability.md). The fields `elapsed_ms`, `retry_after_ms` and `holder` shown in
   earlier drafts are not modelled yet; frob-lease adds the holder and
@@ -320,7 +320,6 @@ described in their own files, and are Milestone 2 or later (D36).
 | `refactor move` | frob | frob (bin) | no, writes with `--apply` | 0 2 3 4 | 2 | object: the refactor noun; moves a file or directory and rewrites the text pins that name it |
 | `schema` | frob | gob-cli | yes, read-only | 0 2 4 | 1 | object: the verb's published JSON schema |
 | `ticket plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
-| `stats [--section velocity\|capacity\|cost\|activity\|flow] [--live]` (one metrics verb, frob-metrics; absorbs `cycle velocity`) | frob | frob-pm | yes, read-only | 0 2 4 | 2 | object: the one metrics noun, each family computed once |
 | `clean` | frob | gob-cache | yes | 0 2 4 | 2 | effect: removes cache directories |
 | `self update` | frob | frob (bin) | yes, a repeat when already current changes nothing | 0 2 4 | 1 | effect: replaces the running frob executable with the downloaded release |
 | `migrate tickets\|directives\|config\|exceptions` | frob | frob-ledger | yes, skips what is imported | 0 2 3 4 | 2 | effect: imports v1 data into the v2 ledger |
@@ -331,8 +330,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `rule why` (also `grimble rule why`) | frob, grimble | gob-rules | yes, read-only | 0 2 | 2 | object: the rule noun |
 | `batch` | frob | frob-ledger | yes, all or nothing | 0 2 3 4 | 2 | effect: applies many ledger writes atomically |
 | `ticket new` | frob | frob-ledger | only with `--idempotency-key` or an identical request | 0 2 3 4 | 1 | effect: creates a ticket |
-| `ticket show [--events] [--format md]`, `ticket list [--tree] [--category C] [--full]` (`--full` adds every row's aliases and events in one pass) | frob | frob-ledger | yes, read-only | 0 2 4 | 1 | object: the ticket noun, read views |
-| `ticket doable` (policy: lease-aware dispatch order) | frob | frob-lease | yes, read-only | 0 2 4 | 1 | policy: lease-aware dispatch order |
+| `ticket show [--events] [--format md]`, `ticket list [--tree] [--category C] [--full] [--doable]` (`--full` adds every row's aliases and events in one pass; `--doable` is the lease-aware dispatch order, the one place that order is computed) | frob | frob-ledger | yes, read-only | 0 2 4 | 1 | object: the ticket noun, read views |
 | `ticket update\|link\|unlink\|comment` | frob | frob-ledger | yes, same request | 0 2 3 4 | 1 | effect: writes one ticket field or link |
 | `ticket body\|accept` | frob | frob-ledger | yes, same request | 0 2 3 4 | 2 | effect: writes the ticket body or a criterion acceptance |
 | `ticket attach\|component` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: writes ticket attachments and components |
@@ -340,7 +338,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket triage` list view is `ticket list --category triage` | frob | frob-ledger | yes, read-only | 0 2 4 | 1 | object: the triage category of the ticket noun |
 | `ticket evidence` | frob | frob-evidence | yes | 0 2 3 4 | 1 | effect: writes evidence and the done report |
 | `ticket done-report` | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: writes the done report |
-| `ticket usage` | frob | frob (bin) | no, each call appends an audit event | 0 2 3 4 | 1 | effect: appends a token-usage event to the ticket ledger for `stats` cost per token |
+| `ticket usage` | frob | frob (bin) | no, each call appends an audit event | 0 2 3 4 | 1 | effect: appends a token-usage event to the ticket ledger for `status --view stats` cost per token |
 | `ticket evidence fetch` (the action `fetch` is a positional of `ticket evidence`) | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: fetches evidence into the ledger |
 | `work [--here]`, `ticket requeue` (top-level: lease and worktree lifecycle) | frob | frob-lease | `work --here` only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
 | `ticket close\|drop\|reopen` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: closes, drops or reopens a ticket |
@@ -416,7 +414,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `release adopt\|bump\|cut\|notes` | frob | frob (bin) | `cut` no, the others yes | 0 2 3 4 | 1 | object: the release noun |
 | `rule words\|check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
 | `fmt [--check]` | frob | frob (bin) | yes | 0 1 2 4 | 1 | effect: rewrites ledger-adjacent files to canonical form, or reports them with `--check` |
-| `status` | frob | frob (bin) | yes, read-only | 0 2 4 | 1 | object: the one standing summary of a repo |
+| `status [--view stats [--section velocity\|capacity\|cost\|activity\|flow]]` | frob | frob (bin) | yes, read-only | 0 2 4 | 1 | object: the one standing summary of a repo; `--view stats` is its metrics view (frob-metrics, computed once) |
 | `grimble approve grants` | grimble | grimble (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: an independent reviewer approves new or widened `may` grants; refused for an author |
 | `grimble scenario show\|trace` | grimble | grimble (bin) | yes, read-only | 0 2 4 | 2 | object: the scenario noun |
 | `teach reset` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the agent teaching text |
@@ -424,7 +422,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket fragment` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: writes a changelog fragment |
 | `ticket migrate\|reindex\|url` | frob | frob (bin) | yes | 0 1 2 3 4 | 1 | effect: rewrites ledger indexes and ticket locations |
 | `ticket proposals list\|accept\|decline` | frob | frob (bin) | `accept` no, the others yes | 0 2 3 4 | 1 | object: the proposals queue of the ticket noun |
-| `tour` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: scaffolds the guided tour files |
+| `tutorial tour [--all]` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: shows the repository tour from the ticket branch, one stop at a time on a terminal |
 | `pack trust` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: records trust in the repository |
 | `gallery check\|enumerate\|render\|triage` | crunk | crunk | per crunk | 0 1 2 3 4 | 1 | object: the gallery noun |
 | crunk verbs (notes/v1/crunk.md section 1) | crunk | crunk-* | per crunk | the shared table in section 1.2 | 2 | object: the crunk product's own nouns |
@@ -463,14 +461,14 @@ stdin and stdout and lists one tool per live verb declared
   deprecated aliases, and the write flags `--fix` and `--dry-run` of
   read-only verbs; a call that names them is refused as invalid params.
 - The ticket, lease and evidence reads are tools: `frob_ticket_show`,
-  `frob_ticket_list`, `frob_ticket_doable`, `frob_ticket_doctor`,
+  `frob_ticket_list`, `frob_ticket_doctor`,
   `frob_lease_list` and `frob_ticket_evidence_list`. The deprecated
   aliases `ticket brief`, `ticket triage list` and `ticket contention`
   are read-only too but unlisted; their replacements (`ticket show
   --format md`, `ticket list --category triage`, `lease list
   --contention`) are tools. `ticket doctor` is listed without `--fix`.
   Bound large reads with the verb's own filters (`limit` on `ticket
-  doable`, `category` and `parent` on `ticket list`); a result over 4 MiB
+  list --doable`, `category` and `parent` on `ticket list`); a result over 4 MiB
   is cut and ends with `[output truncated]`.
 - Read-only is a property of the tool surface, not only of the metadata:
   `agent hook` (it reads the hook payload from the process stdin, which
@@ -759,9 +757,9 @@ the GUI and the CLI at once because the ledger is the only truth.
 | board (columns by status category, swimlanes by epic or assignee, WIP limits, drag to transition with the same guards) | `ticket query`, the transition verbs (`start`, `requeue`, `review`, `close`) |
 | backlog (rank by drag, bulk update, cycle planning) | `ticket query`, `ticket update --set rank=...`, `cycle assign` |
 | ticket page (frontmatter, body, events timeline, comments, evidence verdicts, links graph, lease holder) | `ticket show --json`, `comment`, `link` |
-| doable and contention (what agents will pick next, hot files) | `ticket doable`, `contention` |
+| doable and contention (what agents will pick next, hot files) | `ticket list --doable`, `contention` |
 | landing (a land in progress seen through the land lock and events, LAND-PROOF, failures with remedy) | `land` (synchronous), `ticket show --events` |
-| cycles and forecasts (velocity, capacity, burndown, P50/P85 dates, commitment ratio) | `cycle velocity`, `forecast`, `stats` (pm-and-releases.md) |
+| cycles and forecasts (velocity, capacity, burndown, P50/P85 dates, commitment ratio) | `cycle velocity`, `forecast`, `status --view stats` (pm-and-releases.md) |
 | triage inbox (accept, decline, snooze, duplicate) | `ticket triage ...` |
 | design (grimble model graph with per-node drift, capability matrix) | `grimble status --json`, `grimble graph --json` (grimble is a sibling binary; the GUI calls it like any other verb) |
 | check (findings grouped by rule with remedies, accept or defer from the UI writes the exception directive) | `check --json`, `fix` |
@@ -769,7 +767,7 @@ the GUI and the CLI at once because the ledger is the only truth.
 ### 3.4 TUI
 
 **Status: planned** (no `frob-live` crate exists). A separate binary, `frob-live` (crate frob-live, ratatui), shipped in the
-frob wheel beside `frob` and reached as `frob board --live` and `frob stats
+frob wheel beside `frob` and reached as `frob board --live` and `frob status --view stats
 --live` (D104, D105): frob execs the sibling binary found next to itself, so
 the `frob` binary links no TUI and there is no `tui` verb. It redraws the
 same view types the text and JSON renderings use (frob-pm board, frob-metrics

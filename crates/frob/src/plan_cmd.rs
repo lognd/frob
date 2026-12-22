@@ -91,7 +91,7 @@ struct PlanArgs {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "ticket plan",
-    next = "ticket doable",
+    next = "ticket list --doable",
     topic = "tickets",
     example = "ticket plan --from-design",
     product = "frob",

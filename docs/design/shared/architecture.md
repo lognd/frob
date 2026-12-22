@@ -225,7 +225,7 @@ fields; every boundary (git call, subprocess, network) is a span with
 duration; every error path logs at the point of origin once. `frob
 --timing` prints the span tree for the invocation. Telemetry records
 `(command, args shape, duration from process start, exit, repo hash)`
-per invocation in `.frob/telemetry.jsonl`; `frob stats` mines it.
+per invocation in `.frob/telemetry.jsonl`; `frob status --view stats` mines it.
 
 Redaction: `gob-log` owns one redactor (token-shaped strings, URLs with
 credentials, values of environment variables named like secrets).

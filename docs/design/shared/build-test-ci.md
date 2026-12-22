@@ -474,7 +474,7 @@ MiB:
 | `frob ticket branch init` | 20 | - | 15 | 0 | 500 |
 | `frob ticket close` | 57 | - | 24 | 3 | 500 |
 | `frob ticket comment` | 157 | - | 47 | 0 | 500 |
-| `frob ticket doable` | 36 | - | 21 | 0 | 500 |
+| `frob ticket list --doable` | 36 | - | 21 | 0 | 500 |
 | `frob ticket doctor` | 8888 | - | 62 | 0 | 26700 |
 | `frob ticket drop` | 17 | - | 19 | 0 | 500 |
 | `frob ticket evidence add` | 11 | - | 19 | 3 | 500 |
@@ -910,7 +910,7 @@ touched set; nothing was run`).
   `crates/gob-*` changes run all three; `crates/frob-*` also runs the
   self-check. One `cargo dev gen --check` covers all three products.
 - One ticket ledger. Tickets carry `component = "frob" | "grimble" |
-  "crunk" | "gob"`; `frob ticket doable --component crunk` filters. Scope leases
+  "crunk" | "gob"`; `frob ticket list --doable --component crunk` filters. Scope leases
   are path-based so the products rarely contend; `gob-*` tickets
   are the shared hot zone and get the append-mode lease (frob/tickets.md,
   Milestone 2 or later (D36)).

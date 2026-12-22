@@ -1,4 +1,4 @@
-//! `frob tour`: all stops in order off a terminal, next and previous controls on one.
+//! `frob tutorial tour`: all stops in order off a terminal, next and previous controls on one.
 // frob:ticket 01M3ZX88BP9P0ZWPMJ5J5SBSMN
 
 use std::io::Cursor;
@@ -106,7 +106,7 @@ fn non_tty_prints_every_stop_in_order_and_json_lists_them() {
             String::from_utf8_lossy(&out.stdout)
         );
     }
-    let out = frob(p, &["tour"]);
+    let out = frob(p, &["tutorial", "tour"]);
     assert_eq!(
         out.status.code(),
         Some(0),
@@ -125,7 +125,7 @@ fn non_tty_prints_every_stop_in_order_and_json_lists_them() {
         "stops out of order: {at:?}"
     );
 
-    let out = frob(p, &["--json", "tour"]);
+    let out = frob(p, &["--json", "tutorial", "tour"]);
     let v: Value = serde_json::from_slice(&out.stdout).expect("json");
     assert_eq!(v["data"]["stops"].as_array().map(Vec::len), Some(5));
     assert_eq!(v["data"]["interactive"], false);

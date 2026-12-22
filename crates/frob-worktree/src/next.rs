@@ -288,7 +288,7 @@ impl Workspace<'_> {
         };
         Err(WorktreeError::Refused(
             Refusal::new(E_NO_DOABLE, RefusalClass::GuardRetryByWaiting, message)
-                .with_command(RemedyCommand::new("frob", "ticket doable")),
+                .with_command(RemedyCommand::new("frob", "ticket list").switch("doable")),
         ))
     }
 }

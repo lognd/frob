@@ -5,6 +5,7 @@
 
 // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
 
+use gob_cli::clap::builder::PossibleValuesParser;
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 use schemars::JsonSchema;
@@ -34,32 +35,86 @@ pub struct RepoStatus {
     pub live_checks: usize,
 }
 
-/// Show the repository's standing: branch, freshness, land lock and live checks.
+/// What `frob status` reports: the standing by default, the metrics under `--view stats`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum StatusData {
+    /// The repository's standing (the default view).
+    Repo(RepoStatus),
+    /// Velocity, capacity, points remaining, throughput, cycle and lead times and cost per point (`--view stats`).
+    Stats(frob_metrics::StatsReport),
+}
+
+/// Show the repository's standing: branch, freshness, land lock and live checks; `--view stats` shows velocity, capacity, points remaining, throughput, cycle and lead times and cost per point instead (a figure with too little history is Unresolved with its sample count).
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "status",
     next = "next",
     topic = "first",
-    example = "status",
+    example = "status --view stats --section velocity",
+    read_only,
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
-pub struct Status;
+pub struct Status {
+    /// `Some(sections)` under `--view stats` (empty means every section).
+    stats: Option<Vec<frob_metrics::Section>>,
+}
+
+/// `status` flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct StatusArgs {
+    #[arg(
+        long,
+        value_name = "VIEW",
+        value_parser = PossibleValuesParser::new(["stats"]),
+        help = "Report another view instead of the standing: `stats` (velocity, capacity, points remaining, throughput, cycle and lead times, cost per point)"
+    )]
+    view: Option<String>,
+    #[arg(
+        long,
+        value_name = "NAME",
+        value_delimiter = ',',
+        help = "With --view stats, the sections to show: velocity, remaining, throughput, times, cost (default all)"
+    )]
+    section: Vec<String>,
+}
 
 impl Command for Status {
-    type Data = RepoStatus;
+    type Data = StatusData;
 
     fn configure(cmd: ClapCommand) -> ClapCommand {
-        cmd
+        gob_cli::augment::<StatusArgs>(cmd)
     }
 
-    fn from_matches(_m: &ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
+    // frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<StatusArgs>(m)?;
+        if a.view.is_none() && !a.section.is_empty() {
+            return Err(CliError::Usage(
+                "--section applies only with --view stats (`frob status --view stats --section velocity`)"
+                    .to_owned(),
+            ));
+        }
+        let stats = a
+            .view
+            .is_some()
+            .then(|| crate::stats_cmd::parse_sections(&a.section))
+            .transpose()?;
+        Ok(Self { stats })
     }
 
     // frob:ticket 01MA2PVKNN3GZG47E0KHZ5XPY0
-    fn run(&self, ctx: &Context) -> Outcome<RepoStatus> {
+    // frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+    fn run(&self, ctx: &Context) -> Outcome<StatusData> {
+        if let Some(sections) = &self.stats {
+            let (report, rows, next) = crate::stats_cmd::stats_view(ctx, sections.clone())?;
+            return Ok(Payload::new(StatusData::Stats(report))
+                .with_pretty(rows)
+                .with_next(next));
+        }
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
         let now = ctx.clock.now().unix();
@@ -98,7 +153,7 @@ impl Command for Status {
             format!("live checks: {}", data.live_checks),
         ];
         // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
-        Ok(Payload::new(data)
+        Ok(Payload::new(StatusData::Repo(data))
             .with_pretty(rows)
             .with_next(crate::next_steps::after_status()))
     }

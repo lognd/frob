@@ -1,4 +1,4 @@
-//! `frob tour`: the repository tour in the terminal (`docs/design/shared/documentation.md section 11.5`).
+//! `frob tutorial tour`: the repository tour in the terminal (`docs/design/shared/documentation.md section 11.5`).
 //!
 //! The stops come from the generated `TOUR.md` on the ticket branch. On a terminal one stop is
 //! shown at a time with next and previous controls, and a linked file opens in the pager; anywhere
@@ -38,7 +38,7 @@ pub struct Stop {
     pub links: Vec<String>,
 }
 
-/// Output of `frob tour`.
+/// Output of `frob tutorial tour`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct TourData {
     /// Every stop, in order.
@@ -47,13 +47,14 @@ pub struct TourData {
     pub interactive: bool,
 }
 
+// frob:ticket 01MAEM142R1R0GDESHBPWFE16X
 /// Show the repository tour: one stop at a time on a terminal, every stop otherwise.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "tour",
+    verb = "tutorial tour",
     next = "tutorial",
     topic = "first",
-    example = "tour --all",
+    example = "tutorial tour --all",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

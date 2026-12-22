@@ -187,7 +187,7 @@ decision_verb!(
     "ticket triage accept",
     TriageAction::Accept,
     "Why the tickets are accepted (optional)",
-    "ticket doable",
+    "ticket list --doable",
     "ticket triage accept <ticket>"
 );
 

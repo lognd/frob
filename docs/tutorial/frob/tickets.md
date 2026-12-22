@@ -14,7 +14,7 @@ frob ticket new --title "Write the summary" --type chore --standalone --reason "
 frob ticket link notes summary --kind blocks
 frob ticket show notes --text
 frob ticket list --text
-frob ticket doable --text
+frob ticket list --doable --text
 frob ticket update notes --points 3
 ```
 

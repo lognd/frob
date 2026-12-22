@@ -121,12 +121,6 @@ args = ["ticket", "show", "{ticket}"]
 readonly = true
 budget_ms = 500
 
-[scenario."frob ticket doable"]
-args = ["ticket", "doable"]
-readonly = true
-exit = [0, 3]
-budget_ms = 500
-
 [scenario."frob ticket doctor"]
 args = ["ticket", "doctor"]
 readonly = true
@@ -701,8 +695,8 @@ args = ["profile", "show"]
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob tour"]
-args = ["tour"]
+[scenario."frob tutorial tour"]
+args = ["tutorial", "tour"]
 readonly = true
 exit = [0, 2, 3]
 budget_ms = 500
@@ -807,13 +801,6 @@ skip = "needs a configured [mirror] section, which the repo fixture does not pro
 
 [scenario."frob mirror show"]
 skip = "needs a configured [mirror] section and a remote, which the repo fixture does not provide"
-
-[scenario."frob stats"]
-args = ["stats"]
-readonly = true
-runs = 3
-exit = [0, 3]
-budget_ms = 7900
 
 [scenario."frob ticket proposals accept"]
 skip = "needs a terminal and a live tracker, neither of which the repo fixture provides"

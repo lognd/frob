@@ -1,12 +1,11 @@
-//! The `stats` verb: velocity, capacity, points remaining, throughput, cycle and lead times and cost per point.
+//! The figures of `status --view stats`: velocity, capacity, points remaining, throughput, cycle and lead times and cost per point.
 //!
 //! Gathers the cycle history and per-ticket facts from the fold, hands them to the pure
 //! functions in `frob-metrics`, and renders one [`StatsReport`] as text and JSON alike.
-//! `cycle velocity` stays as a hidden alias of `stats --section velocity`.
+//! `cycle velocity` stays as a hidden alias of `status --view stats --section velocity`.
 
 // frob:ticket 01M48Q2AQXY69YKK3D2DC05ZWR
 
-use crate::pretty::PrettyExt;
 use std::collections::{BTreeMap, BTreeSet};
 
 use frob_ledger::TicketId;
@@ -19,8 +18,8 @@ use frob_metrics::{
 use frob_pm::PmStore;
 use frob_pm::cycle::history::{deliveries, done_points};
 use frob_pm::cycle::velocity::{ROLLING_CYCLES, counts};
-use gob_cli::clap::{ArgMatches, Command as ClapCommand};
-use gob_cli::{CliError, Command, Context, Outcome as CliOutcome, Payload};
+use gob_cli::{CliError, Context};
+use gob_diagnostics::RemedyCommand;
 
 use crate::config::FrobConfig;
 use crate::cycle_cmd::cycles;
@@ -31,86 +30,55 @@ use crate::workspace::{Located, config_refusal};
 /// Trailing window, in days, that throughput is measured over.
 const THROUGHPUT_WINDOW_DAYS: u32 = 28;
 
-/// `stats` flags.
-#[derive(Debug, Clone, clap::Args)]
-#[command(about = None, long_about = None)]
-struct StatsArgs {
-    #[arg(
-        long,
-        value_name = "NAME",
-        value_delimiter = ',',
-        help = "Sections to show: velocity, remaining, throughput, times, cost (default all)"
-    )]
-    section: Vec<String>,
+/// The `--section` names `status --view stats` accepts, parsed.
+pub(crate) fn parse_sections(names: &[String]) -> Result<Vec<Section>, CliError> {
+    names
+        .iter()
+        .map(|s| {
+            s.parse::<Section>()
+                .map_err(|e| CliError::Usage(format!("--section: {e}")))
+        })
+        .collect()
 }
 
-/// Show velocity, capacity, points remaining, throughput, cycle and lead times and cost per point; a figure with too little history is Unresolved with its sample count.
-#[derive(Debug, Clone, gob_cli::Command)]
-#[command(
-    verb = "stats",
-    next = "cycle plan",
-    topic = "tickets",
-    example = "stats --section velocity",
-    read_only,
-    product = "frob",
-    idempotent = true,
-    exits(ok, usage, refused, internal)
-)]
-pub struct Stats {
+/// The figures of `status --view stats`: the report, its text rows and the step that follows.
+// frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+pub(crate) fn stats_view(
+    ctx: &Context,
     sections: Vec<Section>,
-}
-
-impl Command for Stats {
-    type Data = StatsReport;
-
-    fn configure(cmd: ClapCommand) -> ClapCommand {
-        gob_cli::augment::<StatsArgs>(cmd)
-    }
-
-    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<StatsArgs>(m)?;
-        let sections = a
-            .section
-            .iter()
-            .map(|s| {
-                s.parse::<Section>()
-                    .map_err(|e| CliError::Usage(format!("--section: {e}")))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { sections })
-    }
-
-    fn run(&self, ctx: &Context) -> CliOutcome<StatsReport> {
-        let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
-        let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
-        let min_history = cfg.pm.pm.min_history;
-        let ledger = open(ctx)?;
-        let store = PmStore::new(&ledger);
-        let all = cycles(store)?;
-        let deliv = deliveries(store, &ledger, &all);
-        let done = done_points(&deliv);
-        let journal = frob_metrics::activity::Journal::in_common_dir(repo.common_dir());
-        let tickets = ticket_facts(&ledger, Some(&journal))?;
-        let ms = milestone_epics(store, &ledger)?;
-        let report = compute(&StatsInput {
-            sections: self.sections.clone(),
-            cycles: &all,
-            done: &done,
-            tickets: &tickets,
-            milestones: &ms,
-            last: ROLLING_CYCLES.max(min_history as usize),
-            min_history,
-            k: cfg.pm.pm.capacity_k,
-            now: ctx.clock.now().unix(),
-            window_days: THROUGHPUT_WINDOW_DAYS,
-        });
-        tracing::info!(tickets = tickets.len(), cycles = all.len(), "stats");
-        let rendered = render_text(&report);
-        // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
-        let plannable = frob_pm::cycle::assign::default_cycle(&all, ctx.clock.today()).is_ok();
-        let next = crate::next_steps::after_stats(plannable);
-        Ok(Payload::new(report).with_pretty(rendered).with_next(next))
-    }
+) -> Result<(StatsReport, Vec<String>, RemedyCommand), CliError> {
+    let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
+    let min_history = cfg.pm.pm.min_history;
+    let ledger = open(ctx)?;
+    let store = PmStore::new(&ledger);
+    let all = cycles(store)?;
+    let deliv = deliveries(store, &ledger, &all);
+    let done = done_points(&deliv);
+    let journal = frob_metrics::activity::Journal::in_common_dir(repo.common_dir());
+    let tickets = ticket_facts(&ledger, Some(&journal))?;
+    let ms = milestone_epics(store, &ledger)?;
+    let report = compute(&StatsInput {
+        sections,
+        cycles: &all,
+        done: &done,
+        tickets: &tickets,
+        milestones: &ms,
+        last: ROLLING_CYCLES.max(min_history as usize),
+        min_history,
+        k: cfg.pm.pm.capacity_k,
+        now: ctx.clock.now().unix(),
+        window_days: THROUGHPUT_WINDOW_DAYS,
+    });
+    tracing::info!(
+        tickets = tickets.len(),
+        cycles = all.len(),
+        "status --view stats"
+    );
+    let rendered = render_text(&report);
+    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+    let plannable = frob_pm::cycle::assign::default_cycle(&all, ctx.clock.today()).is_ok();
+    Ok((report, rendered, crate::next_steps::after_stats(plannable)))
 }
 
 /// Facts about every velocity-counting ticket, with start and done times read from its events.
@@ -210,11 +178,6 @@ fn milestone_epics(
             (m.version, epics)
         })
         .collect())
-}
-
-/// Verbs of this module, registered on the root in one place.
-pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-    cli.register::<Stats>()
 }
 
 #[cfg(test)]

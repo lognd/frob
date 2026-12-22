@@ -121,7 +121,7 @@ fn next_step_line(verb: &str, data: &Value) -> Option<String> {
     let handle = |v: &Value| v.get("handle").and_then(Value::as_str).map(str::to_owned);
     match verb {
         "work" | "start" => handle(data).map(|h| format!("next: frob check --ticket {h}")),
-        "ticket.close" => Some("next: frob ticket doable".to_owned()),
+        "ticket.close" => Some("next: frob ticket list --doable".to_owned()),
         _ => None,
     }
 }
@@ -130,7 +130,8 @@ fn next_step_line(verb: &str, data: &Value) -> Option<String> {
 // frob:ticket 01M9BTVCMF8JBSWSJ1ECTY26CG
 pub fn failure_help(cwd: &Path) -> Option<String> {
     (Profile::for_cwd(cwd) == Profile::Newcomer).then(|| {
-        let help = "help: likely next commands: frob ticket doable, frob work ~ID, frob check";
+        let help =
+            "help: likely next commands: frob ticket list --doable, frob work ~ID, frob check";
         if guide_present(cwd) {
             return format!(
                 "{help}
@@ -344,7 +345,7 @@ mod tests {
         let out = close_text(dir.path(), &first);
         assert_eq!(
             out.trim_end().lines().last(),
-            Some("next: frob ticket doable"),
+            Some("next: frob ticket list --doable"),
             "{out}"
         );
         // A failure that carries its own remedy (or is a usage error) is

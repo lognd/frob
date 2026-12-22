@@ -1,4 +1,4 @@
-//! `ticket doable` hides tickets whose claim branch sits in the remote-tracking refs with no ledger event.
+//! `ticket list --doable` hides tickets whose claim branch sits in the remote-tracking refs with no ledger event.
 // frob:ticket 01M5DBVT9HH0MRR30JVCJZYRTY
 
 use crate::common;
@@ -34,7 +34,7 @@ fn frob(dir: &Path, args: &[&str]) -> Value {
 }
 
 fn doable_handles(dir: &Path) -> (Vec<String>, Value) {
-    let v = frob(dir, &["ticket", "doable"]);
+    let v = frob(dir, &["ticket", "list", "--doable"]);
     let handles = v["data"]["tickets"]
         .as_array()
         .expect("rows")

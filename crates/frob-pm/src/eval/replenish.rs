@@ -1,6 +1,6 @@
 //! `PM033`: the ready queue is below the `[pm] ready_min` order point.
 //!
-//! "Ready" is exactly the set `frob ticket doable` lists: [`Ledger::doable`]
+//! "Ready" is exactly the set `frob ticket list --doable` lists: [`Ledger::doable`]
 //! is the one definition, so the advice and the pull verb can never disagree
 //! about what is available. The advice is to `run frob cycle plan`
 //! (remedies are checked against the verb registry). The pure core [`pm033`]

@@ -1460,16 +1460,16 @@ pub struct VelocityData {
     pub message: Option<String>,
 }
 
-/// Deprecated alias of `stats --section velocity`: show points delivered per closed cycle, the rolling mean and standard deviation, and the capacity `cycle assign` would use.
+/// Deprecated alias of `status --view stats --section velocity`: show points delivered per closed cycle, the rolling mean and standard deviation, and the capacity `cycle assign` would use.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "cycle velocity",
-    next = "stats",
+    next = "status --view stats",
     topic = "tickets",
     example = "cycle velocity",
     read_only,
     product = "frob",
-    deprecated = "stats --section velocity",
+    deprecated = "status --view stats --section velocity",
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
