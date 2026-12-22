@@ -1,13 +1,13 @@
 +++
 id = "01M9NKGM24BKDQC9CJDVG1H2B6"
 title = "grimble: no code-checked layering claim; noflow only evaluates declared flows so an undeclared import in the forbidden direction passes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T17:06:22Z"
-updated = "2026-12-12T18:01:45Z"
+updated = "2026-12-22T22:45:37Z"
 persona = "the grimble model author"
 capability = "declare a layering claim that the code is checked against"
 outcome_text = "an undeclared import in a forbidden direction no longer passes"
