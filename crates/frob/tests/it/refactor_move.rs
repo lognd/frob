@@ -200,11 +200,11 @@ fn a_case_only_rename_works() {
     let dir = fixture();
     let r = dir.path();
     plan_json(r, &["--apply"], "src/util_test.rs", "src/Util_test.rs");
-    let names: Vec<String> = std::fs::read_dir(r.join("src"))
+    let names: Vec<std::ffi::OsString> = std::fs::read_dir(r.join("src"))
         .expect("src")
         .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .map(|e| e.file_name())
         .collect();
-    assert!(names.contains(&"Util_test.rs".to_owned()), "{names:?}");
-    assert!(!names.contains(&"util_test.rs".to_owned()), "{names:?}");
+    assert!(names.contains(&"Util_test.rs".into()), "{names:?}");
+    assert!(!names.contains(&"util_test.rs".into()), "{names:?}");
 }

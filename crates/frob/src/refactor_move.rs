@@ -298,7 +298,7 @@ fn digest(from: &str, to: &str, edits: &[Planned]) -> String {
 
 /// True when `a` and `b` name the same existing file (a case-only rename on a case-insensitive disk).
 fn same_file(a: &Path, b: &Path) -> bool {
-    matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
+    matches!((gob_fs::canonical(a), gob_fs::canonical(b)), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Run `git mv from to` in `root`; false when git refuses (an untracked path).
@@ -315,8 +315,7 @@ fn git_mv(root: &Path, from: &str, to: &str) -> bool {
 fn ensure_parent(root: &Path, to: &str) -> std::io::Result<()> {
     root.join(to)
         .parent()
-        .map(std::fs::create_dir_all)
-        .unwrap_or(Ok(()))
+        .map_or(Ok(()), std::fs::create_dir_all)
 }
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
@@ -513,9 +512,17 @@ impl Command for RefactorMove {
 }
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// True for a path with a Markdown extension, any case.
+fn is_md(p: &str) -> bool {
+    Path::new(p)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
 /// Markdown links to a moved `.md` page, rewritten by the same engine `frob doc remap` uses; edits to a file already planned are merged.
 fn md_edits(root: &Path, from: &Target, to: &str, planned: &mut [Planned]) -> Vec<Planned> {
-    if from.is_dir || !from.path.ends_with(".md") || !to.ends_with(".md") {
+    if from.is_dir || !is_md(&from.path) || !is_md(to) {
         return Vec::new();
     }
     let probe = format!("[moved]\n\"{}\" = \"{to}\"\n", from.path);
