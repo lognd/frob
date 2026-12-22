@@ -8,6 +8,8 @@
 //! when the declared dependency graph reaches it from the subject without entering a mediator. An
 //! unplaced edge counts only when it could end in the object (or a node that reaches it): a Rust edge
 //! names the crates its file links, any other edge a file of its own language (`crossing::gap_reach`).
+//! Scope: a claim covers same-language code edges; cross-language use (a subprocess, FFI, a socket)
+//! is not an edge here and is judged by the capability rules.
 //!
 //! Not built: the `proven` shortcut (with `E1` the claim owes no class C evidence). The P1 and P2
 //! premises of the certificate have no fact kind here, so a claim that holds on `E1` still owes its

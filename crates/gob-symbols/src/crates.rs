@@ -572,4 +572,31 @@ mod tests {
         assert!(deps.can_reach("crates/b", "crates/a"));
         assert!(!deps.can_reach("crates/a", "crates/b"));
     }
+
+    // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+    // frob:tests crates/gob-symbols/src/crates.rs::CrateDeps.linked_deps
+    #[test]
+    fn linked_deps_include_own_dev_dependencies_but_not_a_dependencys() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for (path, text) in [
+            ("Cargo.toml", "[workspace]\n"),
+            (
+                "crates/a/Cargo.toml",
+                "[package]\nname = \"a\"\n[dependencies]\nc = { path = \"../c\" }\n[dev-dependencies]\nb = { path = \"../b\" }\n",
+            ),
+            ("crates/b/Cargo.toml", "[package]\nname = \"b\"\n"),
+            ("crates/c/Cargo.toml", "[package]\nname = \"c\"\n"),
+            (
+                "crates/d/Cargo.toml",
+                "[package]\nname = \"d\"\n[dependencies]\na = { path = \"../a\" }\n",
+            ),
+        ] {
+            let full = dir.path().join(path);
+            std::fs::create_dir_all(full.parent().expect("parent")).expect("mkdir");
+            std::fs::write(full, text).expect("write");
+        }
+        let mut deps = CrateDeps::new(dir.path());
+        assert_eq!(deps.linked_deps("crates/a"), ["crates/b", "crates/c"]);
+        assert_eq!(deps.linked_deps("crates/d"), ["crates/a", "crates/c"]);
+    }
 }

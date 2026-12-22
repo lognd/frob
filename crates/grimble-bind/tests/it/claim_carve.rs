@@ -44,6 +44,8 @@ fn model(claim: &str) -> String {
 }
 
 const WRITE: &str = "pub fn write() {\n    let _ = std::fs::write(\"x\", \"y\");\n}\n";
+const OPEN: &str =
+    "pub struct S;\nimpl S {\n    pub fn open_session(&self) -> u32 {\n        1\n    }\n}\n";
 const IDLE: &str = "pub fn idle() -> u32 {\n    1\n}\n";
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
@@ -155,6 +157,100 @@ fn an_unplaced_edge_that_cannot_end_in_the_object_leaves_the_claim_closed() {
         ],
     );
     // the Python call names no Rust code, and b owns only Rust
+    assert!(of(&b, "CLAIM003").is_empty(), "{:?}", of(&b, "CLAIM003"));
+}
+
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:tests crates/grimble-bind/src/dep_claims.rs::evaluate
+#[test]
+fn a_same_language_gap_is_claim003_and_shows_an_example_edge() {
+    let m = model("never a depends on b;");
+    let b = bind_model(
+        &m,
+        &[
+            ("src/a/__init__.py", ""),
+            ("src/a/x.py", "def route(g):\n    f = g()\n    return f()\n"),
+            ("src/b/__init__.py", ""),
+            (
+                "src/b/y.py",
+                "class S:\n    def open_session(self):\n        return 1\n",
+            ),
+        ],
+    );
+    let f = of(&b, "CLAIM003");
+    assert!(
+        f.iter()
+            .any(|(m, c)| !*c && m.contains("for example") && m.contains("src/a/x.py")),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:tests crates/grimble-bind/src/crossing.rs::gap_reach
+#[test]
+fn a_rust_gap_ends_only_in_a_crate_its_file_links() {
+    let cargo = |name: &str, dep: &str| {
+        format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n[dependencies]\n{dep}")
+    };
+    let call = "pub fn route(g: fn() -> fn()) {\n    let f = g();\n    f();\n}\n";
+    let m = model("never a depends on b;");
+    let apart = bind_model(
+        &m,
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"src/a\", \"src/b\"]\n",
+            ),
+            ("src/a/Cargo.toml", &cargo("a", "")),
+            ("src/a/src/lib.rs", call),
+            ("src/b/Cargo.toml", &cargo("b", "")),
+            ("src/b/src/lib.rs", OPEN),
+        ],
+    );
+    assert!(
+        of(&apart, "CLAIM003").is_empty(),
+        "{:?}",
+        of(&apart, "CLAIM003")
+    );
+    let linked = bind_model(
+        &m,
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"src/a\", \"src/b\"]\n",
+            ),
+            ("src/a/Cargo.toml", &cargo("a", "b = { path = \"../b\" }\n")),
+            ("src/a/src/lib.rs", call),
+            ("src/b/Cargo.toml", &cargo("b", "")),
+            ("src/b/src/lib.rs", OPEN),
+        ],
+    );
+    let f = of(&linked, "CLAIM003");
+    assert!(f.iter().any(|(_, c)| !*c), "{f:?}");
+}
+
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:tests crates/grimble-bind/src/crossing.rs::gap_reach
+#[test]
+fn a_may_owned_file_of_the_language_leaves_the_gap_unbounded() {
+    let head = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/a/**\";\n  may fs.write;\n}\nnode b : trusted {\n  owns \"src/b/**\";\n  may fs.write;\n}\nnode c : trusted {\n  owns \"src/c/**\";\n  may fs.write;\n}\n";
+    let tail = "claim c1 {\n  never a depends on b;\n}\n";
+    // a second node owning the same files ties with c: no one node owns them
+    let d = "node d : trusted {\n  owns \"src/c/**\";\n  may fs.write;\n}\n";
+    let files = [
+        ("src/a/__init__.py", ""),
+        ("src/a/x.py", "def route(g):\n    f = g()\n    return f()\n"),
+        ("src/b/y.rs", IDLE),
+        (
+            "src/c/z.py",
+            "class P:\n    def open_session(self):\n        return 1\n\n    def helper(self):\n        return 1\n\n\nclass Q:\n    def helper(self):\n        return 2\n",
+        ),
+    ];
+    let b = bind_model(&format!("{head}{d}{tail}"), &files);
+    let f = of(&b, "CLAIM003");
+    assert!(f.iter().any(|(_, c)| !*c), "{f:?}");
+    // the same code with one owner keeps the gap in Python, which b does not own
+    let b = bind_model(&format!("{head}{tail}"), &files);
     assert!(of(&b, "CLAIM003").is_empty(), "{:?}", of(&b, "CLAIM003"));
 }
 

@@ -218,7 +218,11 @@ pub(crate) fn build(cx: &Cx<'_>) -> CrossingTable {
 /// An import or call is written in one language and names code of that language (a call across
 /// languages is a process, FFI or network use, which the capability rules judge, not an edge). A Rust
 /// file names only its own crate and the crates it links, so a gap there ends only in a node owning
-/// code of those crates. Any other language ends in a node owning a file of the same language.
+/// code of those crates. Any other language ends in a node owning a file of the same language, where
+/// C and C++ count as one language (one toolchain: a `.cpp` file includes and calls `.c` code).
+///
+/// Scope of the dependency claims (CLAIM003): they cover same-language code edges. A claim does not
+/// see cross-language use (a subprocess, FFI, a socket); the capability rules judge that.
 #[derive(Default)]
 struct Bounds {
     /// Crate directory to its owners, `None` when one of its units may be owned by anyone.
@@ -227,13 +231,20 @@ struct Bounds {
     langs: Option<BTreeMap<String, Option<BTreeSet<String>>>>,
 }
 
-/// The owners of the units of `path`, or `None` when one is owned at May or Unknown. Unchecked
-/// (foreign) units name no node.
+// frob:ticket 01MAFF21ZVCY082R3NKZGKV40K
+/// The language bucket of a file: C and C++ share one, every other tag stands alone (the
+/// TypeScript adapter already tags JavaScript, JSX and TSX `typescript`).
+fn lang_bucket(language: &str) -> &str {
+    if language == "cpp" { "c" } else { language }
+}
+
+/// The owners of the units of `path`, or `None` when one is owned at May or Unknown, or when the
+/// file has no ownership entry (fail closed: nothing bounds it). Unchecked (foreign) units name no node.
+// frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:ticket 01MAFF21ZVCY082R3NKZGKV40K
 fn owners_of_file(cx: &Cx<'_>, path: &str) -> Option<BTreeSet<String>> {
     let mut out = BTreeSet::new();
-    let Some(fo) = cx.owners.files.get(path) else {
-        return Some(out);
-    };
+    let fo = cx.owners.files.get(path)?;
     for u in &fo.units {
         match end_of(cx, u) {
             End::Node(n) => {
@@ -256,6 +267,7 @@ fn merge(slot: &mut Option<BTreeSet<String>>, owners: Option<BTreeSet<String>>) 
 
 /// The nodes an unplaced edge written in `path` could end in, or `None` when nothing bounds them.
 // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
+// frob:ticket 01MAFF21ZVCY082R3NKZGKV40K
 fn gap_reach(cx: &Cx<'_>, bounds: &mut Bounds, path: &str) -> Option<BTreeSet<String>> {
     let info = cx.graph.file_info(path)?;
     if std::path::Path::new(path)
@@ -287,13 +299,13 @@ fn gap_reach(cx: &Cx<'_>, bounds: &mut Bounds, path: &str) -> Option<BTreeSet<St
         let mut m: BTreeMap<String, Option<BTreeSet<String>>> = BTreeMap::new();
         for (p, i) in cx.graph.files() {
             let slot = m
-                .entry(i.language.clone())
+                .entry(lang_bucket(&i.language).to_owned())
                 .or_insert_with(|| Some(BTreeSet::new()));
             merge(slot, owners_of_file(cx, p));
         }
         m
     });
-    langs.get(&info.language).cloned().flatten()
+    langs.get(lang_bucket(&info.language)).cloned().flatten()
 }
 
 /// The resolved, distinct ends of `flow`, when both are nodes.
@@ -578,5 +590,19 @@ fn flow007(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             ),
             Some((first.file.as_str(), (first.span.start, first.span.end))),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lang_bucket;
+
+    // frob:ticket 01MAFF21ZVCY082R3NKZGKV40K
+    // frob:tests crates/grimble-bind/src/crossing.rs::lang_bucket
+    #[test]
+    fn c_and_cpp_share_a_bucket_and_other_tags_stand_alone() {
+        assert_eq!(lang_bucket("cpp"), lang_bucket("c"));
+        assert_ne!(lang_bucket("python"), lang_bucket("rust"));
+        assert_eq!(lang_bucket("typescript"), "typescript");
     }
 }
