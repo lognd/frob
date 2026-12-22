@@ -73,7 +73,7 @@ fn main() {
     let top = git(&["rev-parse", "--show-toplevel"]).unwrap_or_default();
     println!("cargo:rustc-env=FROB_BUILD_HEAD={head}");
     println!("cargo:rustc-env=FROB_BUILD_TOPLEVEL={top}");
-    // Commit time of HEAD (unix seconds), for `frob update` to order this build against a release
+    // Commit time of HEAD (unix seconds), for `frob self update` to order this build against a release
     // offline; empty when unknown (no git checkout).
     let committed = git(&["show", "-s", "--format=%ct", "HEAD"]).unwrap_or_default();
     println!("cargo:rustc-env=FROB_BUILD_COMMIT_TIME={committed}");

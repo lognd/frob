@@ -78,7 +78,7 @@ actor reviewer : human {
 
 | Part | Spelling | Checkable consequence | Cost | Verdict |
 |---|---|---|---|---|
-| outcome in the actor's words | the leaf's `///` line, required | V3-G01 (Warn) goal with no statement; the first doc line is what `frob plan` prints as the Gherkin `Rule` | 0 | **yes** |
+| outcome in the actor's words | the leaf's `///` line, required | V3-G01 (Warn) goal with no statement; the first doc line is what `frob ticket plan` prints as the Gherkin `Rule` | 0 | **yes** |
 | measurable bar | `bound latency <= 2 s;` inside the goal (subject is the goal; it desugars to the same claim on every scenario that satisfies it) | CLAIM003 unproven, CLAIM001 refuted (exist) | 0 | **yes**: the bar becomes a claim, not a sentence |
 | survivable outages | `survives weather_api;` inside the goal (DG G1 with the subject elided) | CLAIM001 new form (DG 6) | 0 (DG already adds it) | **yes**; not designed here |
 | criticality | `critical;` (exists, ES 5) | two kinds of evidence, VMOD021 | 0 | keep. **No MoSCoW or numeric priority**: it gates nothing |

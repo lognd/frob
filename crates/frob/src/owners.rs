@@ -1,4 +1,4 @@
-//! The `[[owner]]` table of `frob.toml`, read for `ticket show` and `find`.
+//! The `[[owner]]` table of `frob.toml`, read for `ticket show` and `symbol list`.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 
 use std::path::Path;

@@ -82,7 +82,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "graph",
-        "Use when a finding about a symbol needs explaining: `graph why` shows its bindings, `graph affects` its dependents.",
+        "Use when a finding about a symbol needs explaining: `graph why` shows its bindings, `graph list` its dependents.",
         "ack",
         "menu",
         "graph why <symref>",
@@ -177,6 +177,22 @@ pub const GROUPS: &[GroupDoc] = &[
         "ticket doable",
         "tickets",
         "ticket triage accept <ticket>",
+    ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "symbol",
+        "Use when you are about to write a helper: `symbol list WORDS` searches the workspace's public fns and the `[[owner]]` rows for something that already does the job.",
+        "check",
+        "menu",
+        "symbol list parse config file",
+    ),
+    // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    GroupDoc::new(
+        "self",
+        "Use when the installed frob itself needs care: `self update` installs a newer release and offers grimble and crunk.",
+        "doctor",
+        "menu",
+        "self update --check",
     ),
     GroupDoc::new(
         "train",

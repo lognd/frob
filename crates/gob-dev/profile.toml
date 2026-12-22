@@ -212,7 +212,7 @@ exit = [0, 1, 2, 3]
 budget_ms = 500
 
 # frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
-[scenario."frob update"]
+[scenario."frob self update"]
 skip = "network-dependent: reads GitHub releases and replaces the running executable, so it is not safe or repeatable to time against the repo fixture; covered by the update tests in crates/frob/src/update/tests.rs"
 
 # frob:ticket 01MAE08QD24HNS913A3J604SVY
@@ -250,8 +250,8 @@ args = ["ticket", "triage", "snooze", "{ticket}", "--until", "2027-01-01"]
 exit = [0, 2, 3]
 budget_ms = 500
 
-[scenario."frob graph affects"]
-args = ["graph", "affects", "crates/gob-dev/src/ci.rs::steps"]
+[scenario."frob graph list"]
+args = ["graph", "list", "crates/gob-dev/src/ci.rs::steps"]
 readonly = true
 runs = 3
 exit = [0, 2, 3]
@@ -864,7 +864,7 @@ skip = "rewrites precision-history.json in the telemetry directory and needs a r
 [scenario."frob approve"]
 skip = "records an independent approval row in frob.lock and commits it, and refuses any session that is not a person at a terminal, so it is unsafe and not runnable against the repo fixture"
 
-[scenario."frob find"]
+[scenario."frob symbol list"]
 skip = "read-only but parses the public fns of every workspace crate, so its cost is that of one repo-wide source scan; no budget is calibrated for it yet"
 
 [scenario."frob baseline adopt"]
@@ -876,7 +876,7 @@ skip = "rewrites frob-baseline.toml after one full unscoped check, so it mutates
 [scenario."frob migrate"]
 skip = "converts frob-ratchet.lock.json into frob-baseline.toml and deletes the lock, so it is not safe to profile against the repo fixture and is a one-time conversion"
 
-[scenario."frob plan"]
+[scenario."frob ticket plan"]
 skip = "plans tickets from a design document and --apply creates them in the ledger; the repo fixture has no design with planned clauses, so it is not safe or representative to profile"
 
 [scenario."grimble why"]

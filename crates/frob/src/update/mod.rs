@@ -1,4 +1,4 @@
-//! `frob update`: replace the installed frob (and, on consent, grimble and crunk) with a newer
+//! `frob self update`: replace the installed frob (and, on consent, grimble and crunk) with a newer
 //! release from GitHub (docs/design/frob/update.md).
 //!
 //! The decision of what is newer is offline ([`identity`]); release facts come through the
@@ -73,7 +73,7 @@ pub struct ToolRow {
     pub verified: Vec<String>,
 }
 
-/// Output of `frob update`.
+/// Output of `frob self update`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct UpdateData {
     /// `stable`, `nightly` or `pinned`.
@@ -237,7 +237,7 @@ pub enum UpdateError {
     Unsupported,
     /// `--version` is not a version.
     #[error(
-        "`{0}` is not a version; pass it as X.Y.Z, for example `frob update --version 0.533.4`"
+        "`{0}` is not a version; pass it as X.Y.Z, for example `frob self update --version 0.533.4`"
     )]
     BadVersion(String),
 }
@@ -599,7 +599,7 @@ fn rows_text(data: &UpdateData) -> Vec<String> {
     out
 }
 
-/// The arguments of `frob update`.
+/// The arguments of `frob self update`.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 #[allow(clippy::struct_excessive_bools)] // independent command-line switches
@@ -636,13 +636,14 @@ struct UpdateArgs {
     refresh: bool,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Replace frob, and on consent grimble and crunk, with a newer release.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "update",
+    verb = "self update",
     next = "doctor",
     topic = "menu",
-    example = "update --check",
+    example = "self update --check",
     product = "frob",
     dry_run,
     exits(ok, negative, refused, usage, internal)

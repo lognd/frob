@@ -86,7 +86,7 @@ pub fn pm037(
             Severity::Error,
             None,
             format!(
-                "design obligation `{}` on `{}` has no implementing ticket; run `frob plan --from-design --apply` or create one with `--implements design:{}`",
+                "design obligation `{}` on `{}` has no implementing ticket; run `frob ticket plan --from-design --apply` or create one with `--implements design:{}`",
                 ob.kind, ob.anchor, ob.anchor
             ),
             &format!("design:{}", ob.anchor),

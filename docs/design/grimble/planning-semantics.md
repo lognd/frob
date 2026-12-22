@@ -35,7 +35,7 @@ each failed condition names its rule (section 16).
 ### 12.2 Goals: refinement, precedence, realization, coverage
 
 - `Req subset G x G` from `requires`; its transitive closure `Req+` must
-  be irreflexive (MDL030). Consumers: `frob plan` orders tickets by it
+  be irreflexive (MDL030). Consumers: `frob ticket plan` orders tickets by it
   (blocked-by, 17.6), and `grimble status` shows it; no check reads it
   at run time (a goal is not a state).
 - `Covers(s) = L intersect union { sub(g) | g in realizes(s) }`.
@@ -232,7 +232,7 @@ A `manual` row instead passes when a passed attestation on a live ticket impleme
 or a design ancestor (PM037) carries its anchor
 `kind/full-name/verified_by[i]` (9.1) as a fact, else `not-run` (D202).
 Status: frob accepts that fact shape and reads it as the row verdict in
-ticket ~AMNDCCT (`frob plan --from-design` lists each row; the export's
+ticket ~AMNDCCT (`frob ticket plan --from-design` lists each row; the export's
 `plan.manual_rows` names the manual clause indices); with no matching
 attestation every `manual` row is `not-run` (D203).
 

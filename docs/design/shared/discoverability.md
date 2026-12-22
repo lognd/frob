@@ -204,4 +204,4 @@ Total 49. Order: DS1, DS4 (no dependencies, 3 points) remove the two front-door 
 | DS-5 | grimble `serve` on stdio needs no token (the harness launched it; the token guards shared transports) | yes, stdio only |
 | DS-6 | The `[agent] rules` default is empty; a repository writes its own house rules | yes |
 
-Not verified: the AD3 fixture tests and the `adoption_gaps` tests were not run (no compile); crunk behaviour is from a 0.533.7 binary; `frob update` and the three `serve` loops beyond `tools/list` were not exercised; the GitHub-backed paths (`refresh` against a remote, branch protection, base CI) were seen only in their no-remote form.
+Not verified: the AD3 fixture tests and the `adoption_gaps` tests were not run (no compile); crunk behaviour is from a 0.533.7 binary; `frob self update` and the three `serve` loops beyond `tools/list` were not exercised; the GitHub-backed paths (`refresh` against a remote, branch protection, base CI) were seen only in their no-remote form.

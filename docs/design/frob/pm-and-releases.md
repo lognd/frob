@@ -421,7 +421,7 @@ page yet.
 | PM034 | milestone member outside the milestone's epics (section 11) |
 | PM035 | intangible-share: chores and debt above `[pm.classes] intangible_share` of a cycle's points (section 12) |
 | PM036 | overdue cycle: a cycle still active after its end date (`today > end`, UTC); while it stands `frob work`/`start` refuse standard tickets with `E-PM-CYCLE-OVERDUE` (teaching message: close it with `frob cycle close --retro TEXT`); an expedite ticket still starts |
-| PM037 | design obligation with no live implementing ticket (grimble/grmb-spec.md 16.5); fires only once some live ticket carries `implements`, so repos outside the planning join see nothing. Advisory severity is retired, so it is an Error. `frob plan --from-design --apply` creates the missing tickets (goal to epic, scenario to story, impl to task), idempotent per anchor; the `design_bound` close guard raises PM038 when a task implementing an impl whose `status_hi` is declared closes as done |
+| PM037 | design obligation with no live implementing ticket (grimble/grmb-spec.md 16.5); fires only once some live ticket carries `implements`, so repos outside the planning join see nothing. Advisory severity is retired, so it is an Error. `frob ticket plan --from-design --apply` creates the missing tickets (goal to epic, scenario to story, impl to task), idempotent per anchor; the `design_bound` close guard raises PM038 when a task implementing an impl whose `status_hi` is declared closes as done |
 | PM038 | ticket closed `done` that implements an entity whose `status_hi` is still `declared` (grimble/grmb-spec.md 16.5); the rule audits the ledger, the `design_bound` close guard refuses the same close up front. Silent when the repo has no readable grimble design; an `implements` link the graph cannot resolve is skipped |
 | PM039 | ticket closed `done` whose landed diff touches none of the identities bound to the entities it implements (grimble/grmb-spec.md 16.5); Warn is retired, so it is an Error. Silent when the entities have no bound identity or the host supplies no landed design facts (`PmHost::landed_design`) |
 | PM015 | story done with zero evidenced criteria (should be unreachable; positive control) |
@@ -486,7 +486,7 @@ guard is Unresolved, never a pass, and the close is refused with the
 remedy to resolve the selector or close with another outcome. A
 repository may remove it (it is not an integrity guard).
 
-### 10.5 `frob plan --from-design`
+### 10.5 `frob ticket plan --from-design`
 
 A planner verb: reads `grimble graph --json`, proposes tickets, never
 edits the model.

@@ -416,7 +416,7 @@ fn verbs_ack_why_and_affects_work_end_to_end() {
     assert_eq!(data["ack"]["changed_facets"][0], "body");
     assert_eq!(data["findings"][0]["rule"], "DRIFT001");
 
-    let (code, v) = run(&fx, &["graph", "affects", "base"]);
+    let (code, v) = run(&fx, &["graph", "list", "base"]);
     assert_eq!(code, 0, "{v}");
     let listed = v["data"]["files"]["src/lib.rs"].to_string();
     assert!(listed.contains("src/lib.rs::caller"), "{listed}");

@@ -448,7 +448,7 @@ MiB:
 | `frob cycle unassign` | 129 | - | 22 | 3 | 500 |
 | `frob cycle velocity` | 3501 | - | 59 | 0 | 10600 |
 | `frob doctor` | 2040 | - | 35 | 0 | 6200 |
-| `frob graph affects` | 2163 | - | 409 | 0 | 6500 |
+| `frob graph list` | 2163 | - | 409 | 0 | 6500 |
 | `frob graph why` | 1953 | - | 412 | 0 | 5900 |
 | `frob init` | 31 | - | 16 | 0 | 500 |
 | `frob land` | 16 | - | 19 | 3 | 500 |

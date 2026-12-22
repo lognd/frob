@@ -54,7 +54,7 @@ Planning layer (G-ids are the corpus gap ids the mockups cite):
     decision`, `frob:decision` and decisions.toml relate (D145).
 25. Actor as stakeholder (an actor that is not an event generator).
 26. Two acceptance channels: a scenario's `verified_by ... for` arms and
-    the acceptance criteria of the story `frob plan` seeds from it
+    the acceptance criteria of the story `frob ticket plan` seeds from it
     (frob/pm-and-releases.md, PM015 vs PLAN006, PM038 vs PLAN004) judge one fact
     from two sides; the reconciliation is open.
 27. `module`/`part of` and `system` both say "the unit this file belongs
@@ -245,7 +245,7 @@ grimble never knows about tickets.
 - Planning entities (`goal/...`, `scenario/...`, `impl/...`) are
   `implements` targets too; grimble emits their `status` and
   `obligations` in the graph export and frob adds the close guard
-  `design_bound`, PM037-PM039, PM046-PM049 and `frob plan --from-design`
+  `design_bound`, PM037-PM039, PM046-PM049 and `frob ticket plan --from-design`
   (section 17).
 - Exceptions that name a ticket (`defer`, `hotfix`): grimble parses the
   `ticket=` value as opaque and emits it in `--json`; standalone grimble

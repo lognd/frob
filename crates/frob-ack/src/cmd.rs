@@ -1,4 +1,4 @@
-//! The `ack`, `graph why` and `graph affects` verbs.
+//! The `ack`, `graph why` and `graph list` verbs.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -409,7 +409,7 @@ impl Command for GraphWhy {
     }
 }
 
-/// Output of `graph affects`.
+/// Output of `graph list`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct AffectsData {
     /// The resolved symref.
@@ -420,13 +420,14 @@ pub struct AffectsData {
     pub files: BTreeMap<String, Vec<String>>,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// List the transitive dependents of a symbol, grouped by file.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "graph affects",
+    verb = "graph list",
     next = "graph why <symref>",
     topic = "menu",
-    example = "graph affects <symref>",
+    example = "graph list <symref>",
     read_only,
     product = "frob",
     idempotent = true,
@@ -459,7 +460,7 @@ impl Command for GraphAffects {
                 .or_default()
                 .push(s.to_string());
         }
-        tracing::info!(symbol = %rec.symref, count = affected.len(), "graph affects");
+        tracing::info!(symbol = %rec.symref, count = affected.len(), "graph list");
         Ok(Payload::new(AffectsData {
             symbol: rec.symref.to_string(),
             count: affected.len(),

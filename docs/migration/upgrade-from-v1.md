@@ -78,7 +78,7 @@ and `frob ticket --help`.
 | `frob check [--ticket ID] [--json] [--fix]` | `frob check [--ticket HANDLE] [--json] [--fix]` | v2 adds `--only FAMILY`, `--timing`, `--fail-on`; v1's `--skip STAGE` has no v2 flag |
 | `frob test [--base REF] [--all]` | `frob test --base REF` or `frob test --all` | |
 | `frob ack REF --reason R` | `frob ack [SYMREF or PATH] --reason R` | v2 has `--all` and `--dry-run`; v1's `--facet` and `--list` have no v2 flag |
-| `frob graph why`, `affects` | `frob graph why`, `frob graph affects` | v1's `graph build` has no v2 verb |
+| `frob graph why`, `affects` | `frob graph why`, `frob graph list` | v1's `graph build` has no v2 verb |
 | `frob doctor` | `frob doctor` | reports toolchain, git, cache, config and ledger health |
 | `frob release stamp`, `check`, `sync` | `frob release changelog`, `status`, `bump`, `cut` | different model, see below |
 | (none) | `frob init`, `config show`, `config sync`, `lease list`, `lease widen`, `schema` | new in v2 |

@@ -468,7 +468,7 @@ fn every_verb_is_in_the_command_inventory() {
         "test",
         "ack",
         "graph why",
-        "graph affects",
+        "graph list",
     ] {
         assert!(verbs.contains(&v), "{v} missing from {verbs:?}");
     }

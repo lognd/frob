@@ -42,7 +42,7 @@ Read from the tree at `origin/dev-next` on 2026-12-16. "Churn" is the number of 
 | `frob-baseline.toml` (73 lines) | frob, grimble and crunk all read it | generated | `frob baseline adopt`, `prune`, land | muted known findings per rule; shrink only (rules.md 6.1.2) | 2 | baseline (stays, new tables) |
 | `grimble.grants.toml` | grimble (`grimble ack --grants`) | generated | verb only | human approvals of `may` grants and CAP001/CAP002 exceptions (CAP005) | not at this root | host lock, as `[[approval]]` rows (already planned, independent-approval.md 10) |
 | `grimble-vet.toml` (19 lines) | grimble (VET001) | authored | people | allowlist of vetted `name@version` dependencies | 0 | requests in the host config, approvals in the host lock (4.7) |
-| `owners.toml` (76 lines) | frob (`frob find`, `ticket show`), gob-dev tests | authored | people | which crate owns each capability; lists that only shrink | 8 | host config |
+| `owners.toml` (76 lines) | frob (`frob symbol list`, `ticket show`), gob-dev tests | authored | people | which crate owns each capability; lists that only shrink | 8 | host config |
 | `vmodel-baseline.toml` | grimble (proposed, vmodel-v2.md 3.3) | generated | proposed verb | the vmodel ratchet | not built | baseline |
 | `changelog.d/<ticket>.<kind>.md` | frob release | authored | the ticket's author | one fragment per ticket | 3422 file changes, no conflicts by construction | stays |
 | `design/**/*.grmb`, `pack.toml`, `*.screen.toml` | grimble, packs, crunk | authored | people | model, pack and design content, not config | n/a | stays |

@@ -150,7 +150,7 @@ A JSON document against a schema per class. Free text only in `reasons`. Each an
 | `link` | the callee expression at the gap site and why it is not statically resolvable; the registration at `to`; which of LK 5.1 (a), (b), (c) is assumed and whether `because` speaks to that one; does a test added in this change cross the link |
 | `grant` | each file the grant now covers that the last approval did not; the use site that needs the atom; the narrowest selector and argument constraint that would still pass; does the same change add the code that uses it |
 | `accept` | the finding and the rule's stated harm; is the finding true (an accept is for a true finding); is the scope the one item; is `until` the first date the fix could land |
-| `symbol` | does the reason describe this diff; did the signature or contract facet move, and is every dependent listed by `frob graph affects` touched or named |
+| `symbol` | does the reason describe this diff; did the signature or contract facet move, and is every dependent listed by `frob graph list` touched or named |
 | `double` | which unit it stands for; which behaviour of the real unit the test relies on that the double does not implement; which of the reasons of EF 6.2 makes differential conformance impossible here (no real store in CI, nondeterminism, cost, destructive, scale or time, external side effects) and whether `because` speaks to that one; for a recorded-fixture contract test, the recording's age |
 | crunk | section 7 |
 

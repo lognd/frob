@@ -1,4 +1,4 @@
-//! `frob plan --from-design [--apply]`: propose (or create) a ticket for every unplanned design entity.
+//! `frob ticket plan --from-design [--apply]`: propose (or create) a ticket for every unplanned design entity.
 //!
 //! The planning join (pm-and-releases.md 10.3): each grimble `goal` becomes an epic, each `scenario` a
 //! story and each `impl` a task, every one carrying `implements design:<anchor>`. Re-running proposes
@@ -54,7 +54,7 @@ pub struct ManualRowVerdict {
     pub verdict: String,
 }
 
-/// Output of `frob plan --from-design`.
+/// Output of `frob ticket plan --from-design`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PlanData {
     /// True when the tickets were created.
@@ -86,13 +86,14 @@ struct PlanArgs {
     findings: bool,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "plan",
+    verb = "ticket plan",
     next = "ticket doable",
     topic = "tickets",
-    example = "plan --from-design",
+    example = "ticket plan --from-design",
     product = "frob",
     idempotent = true,
     exits(ok, refused, usage, internal)

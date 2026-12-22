@@ -42,7 +42,7 @@ const NO_CONFIG_VERBS: &[&str] = &[
     // frob:ticket 01MA5Z1DK2PDBBW8N6V8HG2J2F
     // `config sync` only adds knobs to an existing frob.toml; creating one is `frob init`, so it refuses here.
     "ledger merge",
-    "update",
+    "self update",
 ];
 
 /// The two-sentence intro, the one command, and what `frob init` writes (docs/design/shared/cli-contract.md section 1.4).

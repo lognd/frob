@@ -109,7 +109,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/frob/output.md](design/frob/output.md) | Output: pretty TTY presentation, stage events and logging | draft | frob |
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
 | [design/frob/tickets.md](design/frob/tickets.md) | Tickets: storage, model, evidence, landing, navigation and the tracker mirror | current | frob |
-| [design/frob/update.md](design/frob/update.md) | Update: `frob update`, self-update from GitHub releases | draft | frob |
+| [design/frob/update.md](design/frob/update.md) | Update: `frob self update`, self-update from GitHub releases | draft | frob |
 | [design/grimble/LANGUAGE.md](design/grimble/LANGUAGE.md) | The grimble language: canonical reference | draft | grimble |
 | [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
 | [design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md](design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md) | Grimble language: source-of-truth checklist | draft | grimble |

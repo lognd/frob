@@ -1,4 +1,4 @@
-//! `find WORDS...`: see whether something in the workspace already does a job, by searching an
+//! `symbol list WORDS...`: see whether something in the workspace already does a job, by searching an
 //! index of public fn names, signatures and doc first lines, with the matching `[[owner]]` rows first.
 
 // frob:ticket 01M9XPQFJ42Q8JKYPZDJ1ETG74
@@ -35,7 +35,7 @@ pub struct FindHit {
     pub score: u32,
 }
 
-/// Output of `find`.
+/// Output of `symbol list`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct FindData {
     /// The query words, lowercased.
@@ -46,7 +46,7 @@ pub struct FindData {
     pub hits: Vec<FindHit>,
 }
 
-/// The flags of `find`, declared once.
+/// The flags of `symbol list`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct FindArgs {
@@ -58,13 +58,14 @@ struct FindArgs {
     words: Vec<String>,
 }
 
+// frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
 /// Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "find",
+    verb = "symbol list",
     next = "check",
     topic = "menu",
-    example = "find parse config file",
+    example = "symbol list parse config file",
     read_only,
     product = "frob",
     idempotent = true,

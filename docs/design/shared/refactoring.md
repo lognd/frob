@@ -78,10 +78,10 @@ Findings: **R1** one move produces up to eight unrelated findings with eight rem
 
 | Question | Existing query | Gap |
 |---|---|---|
-| Who calls S | `frob graph affects|query` (`crates/frob/src/groups.rs`), `frob-tests/src/reach.rs`, `explore xref` | call edges only, blind inside macros (name scan backs it); not pin-aware |
+| Who calls S | `frob graph list|query` (`crates/frob/src/groups.rs`), `frob-tests/src/reach.rs`, `explore xref` | call edges only, blind inside macros (name scan backs it); not pin-aware |
 | Which tests reach S | `frob-tests` `select.rs`, `touched.rs`; COV001 reach | tests only |
 | Which acks and docs bind S | `frob stale`, `frob-ack` pins | only symbols with a row or `frob:doc`; no reverse index |
-| Who owns path P | grimble owner eval; `frob find` prints `[[owner]]` rows | not "which declarations name it" |
+| Who owns path P | grimble owner eval; `frob symbol list` prints `[[owner]]` rows | not "which declarations name it" |
 | Which tickets cover P | ledger scope index `frob-ledger/src/index.rs:392` | no per-path CLI (not traced) |
 | What text cites P | DOC002 knows broken links | no "who cites this" |
 

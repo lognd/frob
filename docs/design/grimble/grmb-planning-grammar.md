@@ -296,7 +296,7 @@ scenario checkout satisfies customer.place_order {
 `scenario` is the construct name because `flow` is taken (data movement,
 4.2). A grmb scenario is a USE-CASE-LEVEL flow: one triggering actor step,
 a main success path and its alternates. What BDD and Gherkin call a
-Scenario is ONE path (E22, E23), which here is one arm path; `frob plan`
+Scenario is ONE path (E22, E23), which here is one arm path; `frob ticket plan`
 writes one Given/When/Then per arm (17.6). The mapping is 11.10 (D163).
 v1's unused `scenario` keyword was a different construct and stays
 dropped.

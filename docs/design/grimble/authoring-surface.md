@@ -255,7 +255,7 @@ All sinks are adapters of a three-function interface (`send(record)`, `list_new(
 Status back is per sink (13.2). With no connection assumed, the maintainer's release also publishes `feedback-status.json` as a release asset (id to state, ticket, `fixed_in`) for any sink that is not a live shared directory. The consumer:
 
 - `frob feedback status` shows `fb_7K2QX9  triaged  T-D0M6GG  fixed in 0.533.17`, read from the cached asset or the issue.
-- `frob update` prints, after the version it installs, "fixes 2 of your reports: fb_7K2QX9, fb_9ABC12", read from that same asset. This is the round trip the owner asked for.
+- `frob self update` prints, after the version it installs, "fixes 2 of your reports: fb_7K2QX9, fb_9ABC12", read from that same asset. This is the round trip the owner asked for.
 
 ### 13.4 Ping replaces `seen.txt` and `ping_pending.txt`
 
@@ -286,7 +286,7 @@ Fit with work-truth: a feedback record is the `finding` of section 8.1 with the 
 | F1 | record schema, `frob feedback new [--last]` with scrubber and size limits, outbox, sink interface, `file` sink, local `status` | 3 | none |
 | F2 | `github-issues` sink: `send`, label-based ingest, validation and quarantine, status read from the issue | 5 | F1 |
 | F3 | `frob triage --feedback`: ingest from all sinks, dedupe, ticket create/link, watchers | 5 | F1, work-truth W8 |
-| F4 | `feedback-status.json` release asset, changelog `feedback:` field, `status` and `frob update` fixed-in lines | 3 | F3 |
+| F4 | `feedback-status.json` release asset, changelog `feedback:` field, `status` and `frob self update` fixed-in lines | 3 | F3 |
 | F5 | `ping` through the sink, acked state, FB001 | 2 | F2 |
 | F6 | `mailbox` adapter (about 40 lines over `file`), `import-mail`, Lithos cutover; delete `seen.txt` and `ping_pending.txt` | 3 | F1, F3 |
 | F7 | `frob next` and `doctor` lines; confirmed/reopened | 2 | F4 |
@@ -299,6 +299,6 @@ Total 23 points; F1 and F3 (8 points) with the `file` sink already replace the h
 | 10 | Is `feedback` the `finding` head with `origin feedback`, not a new head? | yes |
 | 11 | Ping staleness window | 7 days, FB001 Warn |
 | 12 | Scrub-by-default with confirmation, text only, 16 KB | yes |
-| 13 | Status back through a release asset plus the issue, shown by `frob update` | yes |
+| 13 | Status back through a release asset plus the issue, shown by `frob self update` | yes |
 | 14 | Import the old mail as `legacy` records and move Lithos to the `mailbox` sink | yes, then delete `seen.txt` and `ping_pending.txt` |
 | 15 | Keep the `mailbox` sink in the product or as a pilot-only plugin outside it? | in the repo behind a config value, documented as pilot-only; drop it when Lithos moves to `github-issues` |

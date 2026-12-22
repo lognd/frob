@@ -82,7 +82,7 @@ pub enum Fetched {
 pub enum SourceError {
     /// The network could not be reached.
     #[error(
-        "cannot reach GitHub ({0}); check the connection and retry, or use `frob update --check` later"
+        "cannot reach GitHub ({0}); check the connection and retry, or use `frob self update --check` later"
     )]
     Offline(String),
     /// GitHub refused with 403 or 429, almost always the unauthenticated rate limit.

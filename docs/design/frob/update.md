@@ -1,10 +1,10 @@
-# Update: `frob update`, self-update from GitHub releases
+# Update: `frob self update`, self-update from GitHub releases
 
 > **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Provenance: ticket 01M9N1GDHZEJJE83AZY2VQ4D4F. Code: `crates/frob/src/update/`.
 
-`frob update` replaces the running frob with a newer release, then offers the same for grimble
+`frob self update` replaces the running frob with a newer release, then offers the same for grimble
 and crunk when they are installed. It decides what is newer without the network; the network
 supplies only the release facts.
 

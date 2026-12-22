@@ -77,7 +77,7 @@ subject inside a `hole` reports one Unresolved (above).
 Adding a variant to a step therefore produces MDL022 in every scenario
 that matches that step and MDL023 in every scenario that collects it
 without a covering arm, and through `fails with` in every includer: the
-change propagates like a compile error, and `frob plan --from-design
+change propagates like a compile error, and `frob ticket plan --from-design
 --findings` can turn each one into a ticket (17.6).
 
 Cyclic flows are allowed and are not an MDL rule: a cycle is a legal
@@ -264,7 +264,7 @@ Moved to frob/pm-and-releases.md 10.3.
 
 Moved to frob/pm-and-releases.md 10.4.
 
-### 17.6 `frob plan --from-design`
+### 17.6 `frob ticket plan --from-design`
 
 Moved to frob/pm-and-releases.md 10.5.
 

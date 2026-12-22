@@ -319,10 +319,10 @@ described in their own files, and are Milestone 2 or later (D36).
 | `refactor list` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the refactor noun; lists every pin a file move or symbol rename would break |
 | `refactor move` | frob | frob (bin) | no, writes with `--apply` | 0 2 3 4 | 2 | object: the refactor noun; moves a file or directory and rewrites the text pins that name it |
 | `schema` | frob | gob-cli | yes, read-only | 0 2 4 | 1 | object: the verb's published JSON schema |
-| `plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
+| `ticket plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
 | `stats [--section velocity\|capacity\|cost\|activity\|flow] [--live]` (one metrics verb, frob-metrics; absorbs `cycle velocity`) | frob | frob-pm | yes, read-only | 0 2 4 | 2 | object: the one metrics noun, each family computed once |
 | `clean` | frob | gob-cache | yes | 0 2 4 | 2 | effect: removes cache directories |
-| `update` | frob | frob (bin) | yes, a repeat when already current changes nothing | 0 2 4 | 1 | effect: replaces the running frob executable with the downloaded release |
+| `self update` | frob | frob (bin) | yes, a repeat when already current changes nothing | 0 2 4 | 1 | effect: replaces the running frob executable with the downloaded release |
 | `migrate tickets\|directives\|config\|exceptions` | frob | frob-ledger | yes, skips what is imported | 0 2 3 4 | 2 | effect: imports v1 data into the v2 ledger |
 | `exceptions list` | frob | frob-obligations | yes, read-only | 0 2 4 | 2 | object: the exceptions noun |
 | `exceptions audit\|convert\|prune\|budget` | frob | frob-obligations | yes | 0 2 3 4 | 2 | effect: rewrites the exceptions store |
@@ -366,12 +366,12 @@ described in their own files, and are Milestone 2 or later (D36).
 | `tutorial [TOPIC]` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the offline guided walkthrough, topics embedded in the binary |
 | `rule dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
 | `approve <SUBJECT> [--override-self REASON]` | frob | frob (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: writes the independent `[[approval]]` row of a subject (such as `accept:PATH:RULE`) in frob.lock and commits it; refused for an agent session or for the subject's own author (`E-APPROVE-SELF`, `E-ATTEST-NOT-HUMAN`) |
-| `find WORDS...` | frob | frob (bin) | yes, read-only | 0 1 2 4 | 2 | object: the index of public fns, searched by name, signature and doc line with the matching `owners.toml` rows first, to see whether something already does a job |
+| `symbol list WORDS...` | frob | frob (bin) | yes, read-only | 0 1 2 4 | 2 | object: the index of public fns, searched by name, signature and doc line with the matching `owners.toml` rows first, to see whether something already does a job |
 | `fix` | frob | frob-check | yes | 0 2 3 4 | 2 | effect: rewrites files to fix findings **Planned, not built: there is no top-level `frob fix`; `check --fix` and `ticket doctor --fix` fix.** |
 | `ack` | frob | frob-ack | yes | 0 2 3 4 | 1 | effect: records a doc-drift acknowledgement |
 | `test [--base]` | frob | frob-tests | yes | 0 1 2 4 | 1 | policy: touched-set test selection |
 | `coverage` | frob | frob-tests | yes | 0 2 4 | 2 | object: the coverage noun. **Planned, not built: there is no `frob coverage` verb; the coverage guide covers coverage evidence and rules.** |
-| `graph why\|affects` | frob | frob-ack | yes, read-only | 0 2 4 | 1 | object: the graph noun |
+| `graph why\|list` | frob | frob-ack | yes, read-only | 0 2 4 | 1 | object: the graph noun |
 | `graph query\|outline\|map\|xref` (one graph noun; `explore` folds into it) | frob | frob-explore | yes, read-only | 0 2 4 | 2 | object: the graph noun **Planned, not built: `graph` ships only `why` and `affects`.** |
 | `release new\|stamp\|sync\|publish\|status\|changelog` (status prints the `forecast` line) | frob | frob-release | yes | 0 2 3 4 | 2 | object: the release noun |
 | `serve [--http]`\|--http]` (no `tui` verb: `board --live` and `stats --live` exec the planned sibling `frob-live` binary, D105) | frob | frob-serve | not applicable | 0 2 4 | 2 | effect: opens a server socket or stdio session **Built as `frob serve`, MCP over stdio only; there is no `--http` switch and no `frob-serve` crate.** |

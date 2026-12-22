@@ -159,7 +159,7 @@ Design status is layered; grimble never runs tests (12.8).
 ### D131
 `implements design:` is the one ticket join (17.2).
 ### D132
-`frob plan --from-design` (17.6).
+`frob ticket plan --from-design` (17.6).
 ### D133
 Behaviour implies data flow, SYS015 (13.5).
 ### D139

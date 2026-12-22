@@ -1,4 +1,4 @@
-//! `frob plan --from-design`: idempotent creation of tickets that implement design anchors.
+//! `frob ticket plan --from-design`: idempotent creation of tickets that implement design anchors.
 // frob:ticket 01M4FDBDC401KMNN4C12QTA3PK
 // frob:ticket 01M6PJTS38G6EGSH32FPD01BKM
 
@@ -80,7 +80,7 @@ fn a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor() {
     let first = data(&frob(
         dir.path(),
         &script,
-        &["plan", "--from-design", "--apply"],
+        &["ticket", "plan", "--from-design", "--apply"],
     ));
     assert_eq!(
         first["proposed"].as_array().expect("rows").len(),
@@ -98,7 +98,7 @@ fn a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor() {
     let second = data(&frob(
         dir.path(),
         &script,
-        &["plan", "--from-design", "--apply"],
+        &["ticket", "plan", "--from-design", "--apply"],
     ));
     assert!(
         second["proposed"].as_array().expect("rows").is_empty(),
@@ -123,7 +123,7 @@ fn requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped() {
     let out = data(&frob(
         dir.path(),
         &script,
-        &["plan", "--from-design", "--findings"],
+        &["ticket", "plan", "--from-design", "--findings"],
     ));
     let rows = out["proposed"].as_array().expect("rows");
     let a = rows.iter().find(|r| r["anchor"] == "goal/a").expect("a");
@@ -135,7 +135,7 @@ fn requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped() {
     let applied = data(&frob(
         dir.path(),
         &script,
-        &["plan", "--from-design", "--apply"],
+        &["ticket", "plan", "--from-design", "--apply"],
     ));
     let first = applied["proposed"][0]["anchor"].as_str().expect("anchor");
     assert_eq!(
