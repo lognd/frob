@@ -57,6 +57,16 @@ K3 Unknown), mutation of mdtest corpora (T3 proper, needs S7's corpus fixtures),
 storing a minimized case as a regression fixture, the rotating-seed lane inside `frob rules parity --corpus fuzz`
 (the command itself is S7 work), and a reference for rules other than TODO001 (only it ships as std GRL).
 
+S10 status: the T4 graph-shape generator and the T5 monotone-refinement property landed in `crates/gob-plan/tests/it`
+(`model_gen.rs`, `monotone_refinement.rs`; spec section 11.2): seeded call/test graphs with Must and May edges, every May
+edge refined to Must and to absent, and no Fire or Clean binding may change (only Unresolved moves); six P+/P- plan shapes
+pass and a `certainly` plan is shown to be flagged. The nightly lane runs it with `FROB_PARITY_SEED` set to the run id.
+Deferred to later S10 work: generators for the FLOW, VMOD, UNIT and MDL families (they need the S3 catalog relations, which
+have not landed), refinement of Unknown field data and of unread regions (only May edges are refined), running the same
+property on the GRL-compiled plans of shipped rules and on the native form (only TODO001 ships as GRL and it has no May
+facts), the oracle comparison of generated worlds against the reference interpreter (its subset has no graph relations),
+and failing-seed minimization with a stored regression case.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

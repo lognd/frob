@@ -1026,6 +1026,19 @@ cannot pass as agreement.
 | R4 | Mutation fuzz (`frob_check::parity_fuzz`) deletes, duplicates or swaps a token or a line of a fixture, seeded by `FROB_PARITY_SEED` (fixed default in CI, rotating in the nightly lane); a mutant that does not fold is skipped. |
 | R5 | On every mutant the reference must equal the production engine exactly, and the native rule must equal them modulo `parity-divergences.toml` on mutants that only reorder, repeat or drop whole lines (token-level mutants are checked reference against engine only). |
 
+### 11.2 Generated worlds and monotone refinement
+
+Parity tiers T4 and T5 (`docs/design/shared/grl-v2/06-parity.md`) run on the production engine over seeded generated
+models, so Unknown (a May edge) is exercised where fixtures rarely reach it.
+
+| Row | Rule |
+|---|---|
+| M1 | A world generator (`crates/gob-plan/tests/it/model_gen.rs`) builds 2 to 5 functions and `calls` / `tests` edges, each absent, Must or May, from a seed (`FROB_PARITY_SEED`, fixed default in CI, rotating nightly; `FROB_PARITY_ROUNDS` sets the count). The same seed gives the same world. |
+| M2 | Refinement: every May edge is learned as Must and as absent; the outcome of each binding (Fire, Unresolved, Clean) is compared before and after. |
+| M3 | Only Unresolved may change. Fire stays Fire and Clean stays Clean; Fire to Unresolved, Fire to Clean and Clean to Fire all fail the property. |
+| M4 | The property runs over P+ and P- plans using `some`, `no` and two-clause conjunctions, and none of them may use `certainly` or `possibly`. |
+| M5 | `certainly` and `possibly` collapse Unknown and are the documented exception (7.0.4); a test requires the same check to flag a `certainly` plan, so the property cannot pass by being blind. |
+
 ## 12. The ten rules, rewritten
 
 These are the acceptance examples: existing rules from the design set

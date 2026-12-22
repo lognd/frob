@@ -26,6 +26,8 @@ mod lower;
 mod lower_roles;
 mod lower_snippets;
 mod model_catalog;
+mod model_gen;
+mod monotone_refinement;
 mod needs_capabilities;
 mod print_stability;
 mod role_binding;
