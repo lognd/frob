@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:51Z"
-updated = "2026-12-22T20:16:39Z"
+updated = "2026-12-22T22:36:53Z"
 
 [[acceptance]]
 text = "inline asm and system()-as-eval in C/C++ yield unsafe and code.eval uses with fixtures; dlopen stays ffi; matrix cells for C/C++ unsafe and code.eval are Exact"
