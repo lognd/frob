@@ -13,6 +13,7 @@ mod caps_accept_bypass;
 mod caps_batch;
 mod caps_c;
 mod caps_c_std;
+mod caps_c_unsafe;
 mod caps_callback_bound;
 mod caps_cross_node;
 mod caps_db;

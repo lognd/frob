@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.16.0"
-tree = "blake3:abc832a050d0971ad4a49bb49894d0c837cef9a451e19628e051fa74c4035010"
+version = "1.17.0"
+tree = "blake3:325ff764351b822796ad02437b2896647decdbc440a577776caee6948e476606"
 
 [pack.effects]
 
@@ -45,8 +45,8 @@ tree = "blake3:abc832a050d0971ad4a49bb49894d0c837cef9a451e19628e051fa74c4035010"
 "detector:clock/rust/callee" = "blake3:75313cdf23b0d08032f537e8cc00d91e8f75a4c8336e180006e3b8e48618214e"
 "detector:clock/toml/notapplicable" = "blake3:81f268e82da54e5f4279d55e0558c5575b11b09a27deb11441c2cadd2b0027fa"
 "detector:code.eval/batch/callee" = "blake3:b98b3d969aac64e8eea2e5a7d75802fc3b44342ad5144df996d5ad6cc44efc3b"
-"detector:code.eval/c/notapplicable" = "blake3:7a46b241448b200c0ae01be081d94183e76248c38c8f771cca3e644ae772da8d"
-"detector:code.eval/cpp/notapplicable" = "blake3:ebde71c785cbd0c4626e4b2aa6c56f3739b91b9427dceb90fc270098d8637f75"
+"detector:code.eval/c/callee" = "blake3:688b4ce2f28ed967b020b09cb38b48f2c77d0c4b2a29fc113633eea78a022a10"
+"detector:code.eval/cpp/callee" = "blake3:b498cc778e7f84f4b8714e67e410e62b0b9504b86602a188de48a340a861a990"
 "detector:code.eval/csharp/callee" = "blake3:f54e0f309fb7a22054ec09b7585026df639dd3cf09ab51abde96df98eb19c324"
 "detector:code.eval/css/notapplicable" = "blake3:68cdc086f5e250ce5053a937ca7d7563351a355e620ef3089cc3f79808849015"
 "detector:code.eval/github-actions/callee" = "blake3:8ee1294710744606a0b866c35cf44f52d58241a246dc112083b1b913d54d67b0"
@@ -248,6 +248,8 @@ tree = "blake3:abc832a050d0971ad4a49bb49894d0c837cef9a451e19628e051fa74c4035010"
 "detector:thread/rust/callee" = "blake3:773c0b7d35934279b823d452dc5ee68c2d0962437f8d0c6ea4b9ef55a015cc91"
 "detector:thread/toml/notapplicable" = "blake3:8d1a1bd6e0d112515609a12c1e316962c00ba815937f435d36ce77a6db31a686"
 "detector:thread/typescript/callee" = "blake3:0b5a93faad4e27bc41f2ee97e1e97c3d1e1160697dd99752696fc09dbfb9b112"
+"detector:unsafe/c/callee" = "blake3:979a41ca3a768b85a866dd53aa54a031e78845cf1ce90c18e2a92ab5a92391f3"
+"detector:unsafe/cpp/callee" = "blake3:5febef048fd69fc80f4cb9ce06cfda11d3765bfdab4ac1e9df38dbadeac9163e"
 "detector:unsafe/css/notapplicable" = "blake3:88c43884c1d73904b1b29cada5caada787a9b76766d06061b17545ce4323db5a"
 "detector:unsafe/json/notapplicable" = "blake3:ee3b8e1431402f93fefb104f85236b3ff3fa50f0cfa6cae55a4b9ac72482daf2"
 "detector:unsafe/markdown/notapplicable" = "blake3:b24cb17ddc3e85ba000a5aff04bd078f985834afc49da5d7b9e60156ab683577"

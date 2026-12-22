@@ -34,6 +34,7 @@
 //! functions named like a library function, and C++ method calls through a stored callable.
 
 // frob:ticket 01M64VBRHX20P2EJGQ2S1VG0FG
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -158,6 +159,11 @@ const LIBC: &[Libc] = &[
     libc("secure_getenv", &["stdlib.h"], false),
     libc("dlopen", &["dlfcn.h"], false),
     libc("dlsym", &["dlfcn.h"], false),
+    // non-local jumps: unsafe (ticket 01MAF11M462CFNMB9ZVAVCQNAG)
+    libc("setjmp", &["setjmp.h"], false),
+    libc("longjmp", &["setjmp.h"], true),
+    libc("sigsetjmp", &["setjmp.h"], false),
+    libc("siglongjmp", &["setjmp.h"], false),
     // clock, rng, exit, stdio, env.write and thread (ticket 01MAF11KE2J4J001N2C9YDPNGP)
     libc("time", &["time.h"], true),
     libc("clock", &["time.h"], true),
@@ -356,6 +362,32 @@ pub(crate) fn scan(src: &str, root: Node<'_>, cpp: bool) -> Vec<PathUse> {
     );
     cx.visit(root);
     cx.out
+}
+
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+/// True for the callee of `reinterpret_cast<T>(x)`: a template function named by that keyword.
+fn is_reinterpret_cast(src: &str, f: Node<'_>) -> bool {
+    f.kind() == "template_function"
+        && f.child_by_field_name("name")
+            .is_some_and(|n| text(src, n) == "reinterpret_cast")
+}
+
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+/// True for a C-style cast whose target type is a pointer to a `volatile` type (`(volatile T *)addr`),
+/// the memory-mapped register access idiom.
+fn is_volatile_pointer_cast(src: &str, cast: Node<'_>) -> bool {
+    let Some(ty) = cast.child_by_field_name("type") else {
+        return false;
+    };
+    let mut c = ty.walk();
+    let volatile = ty
+        .children(&mut c)
+        .any(|k| k.kind() == "type_qualifier" && text(src, k) == "volatile");
+    let mut c = ty.walk();
+    let pointer = ty
+        .children(&mut c)
+        .any(|k| k.kind() == "abstract_pointer_declarator");
+    volatile && pointer
 }
 
 /// The name node a declarator declares, and whether it declares a function (not a pointer to one).
@@ -700,6 +732,7 @@ impl<'t> Cx<'_> {
         }
     }
 
+    // frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
     fn visit(&mut self, root: Node<'_>) {
         let mut stack = vec![root];
         while let Some(n) = stack.pop() {
@@ -707,6 +740,10 @@ impl<'t> Cx<'_> {
             stack.extend(n.children(&mut c));
             match n.kind() {
                 "call_expression" => self.call(n),
+                "gnu_asm_expression" => self.language_unsafe(n, "asm"),
+                "cast_expression" if is_volatile_pointer_cast(self.src, n) => {
+                    self.language_unsafe(n, "volatile_pointer_cast");
+                }
                 "identifier" if Self::is_reference(n) => self.reference(n),
                 "type_identifier"
                     if self.using_std
@@ -789,10 +826,15 @@ impl<'t> Cx<'_> {
         self.emit(id, id, false, out);
     }
 
+    // frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
     fn call(&mut self, call: Node<'_>) {
         let Some(f) = call.child_by_field_name("function") else {
             return;
         };
+        if self.cpp && is_reinterpret_cast(self.src, f) {
+            self.language_unsafe(call, "reinterpret_cast");
+            return;
+        }
         let out = self.callee(f, 0);
         let out = match (out, f.kind()) {
             (Some(o), _) => o,
@@ -971,6 +1013,22 @@ impl<'t> Cx<'_> {
         let supplied = entry.headers.iter().any(|h| self.includes.contains(*h));
         let maybe = !supplied && (!proto || self.opaque_include);
         Out::Path { path, maybe }
+    }
+
+    // frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+    /// A construct that is unsafe by its syntax alone (inline `asm`, `reinterpret_cast`, a cast to a
+    /// pointer to a `volatile` type). `path` is the pseudo-path the `unsafe` vocabulary names; it is
+    /// certain, since no header or alias can change what the node is.
+    fn language_unsafe(&mut self, at: Node<'_>, path: &str) {
+        tracing::debug!(path, "c: language-level unsafe construct");
+        self.out.push(path_use(
+            at,
+            path.to_owned(),
+            path.to_owned(),
+            true,
+            false,
+            Vec::new(),
+        ));
     }
 
     fn emit(&mut self, f: Node<'_>, at: Node<'_>, call: bool, out: Out) {
@@ -1454,5 +1512,66 @@ mod tests {
         assert_eq!(normalise_header("chrono"), "chrono");
         assert_eq!(normalise_header("condition_variable"), "condition_variable");
         assert_eq!(normalise_header("sys/time.h"), "sys/time.h");
+    }
+
+    // frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+    // frob:tests crates/gob-symbols/src/c_uses.rs::scan
+    #[test]
+    fn unsafe_constructs_are_found_by_syntax_or_header() {
+        let has = |cpp: bool, src: &str, path: &str| paths(cpp, src).iter().any(|p| p.0 == path);
+        for cpp in [false, true] {
+            assert!(has(cpp, "void f(){ asm(\"nop\"); }", "asm"));
+            assert!(has(
+                cpp,
+                "void f(){ __asm__ volatile(\"nop\" ::: \"memory\"); }",
+                "asm"
+            ));
+            assert!(has(
+                cpp,
+                "void f(unsigned a){ *(volatile unsigned *)a = 1; }",
+                "volatile_pointer_cast"
+            ));
+            assert!(has(
+                cpp,
+                "#include <setjmp.h>\njmp_buf b; void f(){ if (setjmp(b)) {} longjmp(b, 1); }",
+                "setjmp.h.setjmp"
+            ));
+            assert!(has(
+                cpp,
+                "#include <setjmp.h>\njmp_buf b; void f(){ longjmp(b, 1); }",
+                "setjmp.h.longjmp"
+            ));
+            // a plain cast, a non-volatile pointer cast, strings and comments name nothing
+            assert!(paths(cpp, "void f(long a){ *(int *)a = 1; }").is_empty());
+            assert!(
+                paths(
+                    cpp,
+                    "const char *s = \"asm(x) reinterpret_cast longjmp\"; /* asm(\"x\"); */"
+                )
+                .is_empty()
+            );
+        }
+        assert!(has(
+            true,
+            "void f(long a){ auto p = reinterpret_cast<int *>(a); }",
+            "reinterpret_cast"
+        ));
+        assert!(has(
+            true,
+            "#include <csetjmp>\nstd::jmp_buf b; void f(){ std::longjmp(b, 1); }",
+            "setjmp.h.longjmp"
+        ));
+        // C has no reinterpret_cast
+        assert!(!has(
+            false,
+            "void f(long a){ int *p = reinterpret_cast<int *>(a); }",
+            "reinterpret_cast"
+        ));
+        // static_cast and const_cast are not unsafe
+        assert!(!has(
+            true,
+            "void f(long a){ auto p = static_cast<int>(a); }",
+            "reinterpret_cast"
+        ));
     }
 }

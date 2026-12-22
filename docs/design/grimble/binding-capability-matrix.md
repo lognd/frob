@@ -259,13 +259,18 @@ The cell of `(n, a)` is computed, in this order:
    paths) and have detector rows (core-effects 1.14.0, tickets 01MAF117JHYC828NMK561294W2 and
    01MAF11KE2J4J001N2C9YDPNGP) for `fs.read`, `fs.write`, `net.connect`, `net.listen`,
    `env.read`, `env.write`, `process.spawn`, `ffi`, `clock`, `rng`, `exit`, `stdio.read`,
-   `stdio.write` and `thread`; `code.eval` is `not-applicable` (no eval primitive: a command
-   string is `process.spawn` and run-time loaded code is `ffi`). Stream functions (`fgets`,
+   `stdio.write` and `thread`. core-effects 1.17.0 (ticket 01MAF11M462CFNMB9ZVAVCQNAG) adds
+   `code.eval` and `unsafe`: `system` and `popen` hand a string to the shell, which evaluates it, so
+   they are `code.eval` as well as `process.spawn` (`exec*` are `process.spawn` only, and `dlopen`
+   stays `ffi`); `unsafe` is inline `asm` (`asm`, `__asm__`), `setjmp`/`longjmp` (and the `sig`
+   variants), a C-style cast to a pointer to a `volatile` type and, in C++, `reinterpret_cast`.
+   Unsafety with no spelling (pointer arithmetic, a plain cast, an unchecked index) is inherent to
+   C and C++ and is not detected; MSVC `__asm {}` blocks are not read. Stream functions (`fgets`,
    `fprintf`, `fread`) are `stdio.*` only when called on `stdin` or `stdout`/`stderr`. C++ also
    resolves `std::cout`, `std::cin`, the `std::chrono` clocks, `std::this_thread::sleep_for`,
    `std::thread`, `std::jthread`, `std::async` and `std::random_device` (a type counts as certain
    where it is constructed, as a May use elsewhere), and the bare names under
-   `using namespace std;`. Atoms with no libc vocabulary (`unsafe`, `db.*`) stay `unknown` in C
+   `using namespace std;`. Atoms with no libc vocabulary (`db.*`) stay `unknown` in C
    and C++. Shell still has no
    grammar and is not covered.
    Rust has `db.query`, `db.exec`, `db.ddl` and `db.admin` detector rows (core-effects 1.15.0,

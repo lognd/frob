@@ -763,6 +763,31 @@ c_vocab!(
 c_vocab!("process.env", ["stdlib.h.getenv", "stdlib.h.secure_getenv"]);
 c_vocab!("ffi", ["dlfcn.h.dlopen", "dlfcn.h.dlsym"]);
 
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+// `system` and `popen` hand a string to the shell, which evaluates it as a program: that is `code.eval` as well as
+// `process.spawn` (`exec*` run a named program without interpreting a string, so they are only `process.spawn`).
+// `dlopen` stays `ffi`. `unsafe`: inline `asm`, the setjmp family and a cast to a pointer to a volatile type are
+// found by syntax or header; `reinterpret_cast` exists in C++ alone. The pseudo-paths `asm`, `volatile_pointer_cast`
+// and `reinterpret_cast` are emitted by `c_uses` for those nodes. Memory unsafety that has no spelling (pointer
+// arithmetic, a plain cast, an unchecked index) is inherent to the language and not detected.
+c_vocab!("code.eval", ["stdlib.h.system", "stdio.h.popen"]);
+c_vocab!(
+    "unsafe",
+    [
+        "asm",
+        "volatile_pointer_cast",
+        "setjmp.h.setjmp",
+        "setjmp.h.longjmp",
+        "setjmp.h.sigsetjmp",
+        "setjmp.h.siglongjmp",
+    ]
+);
+
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
+inventory::submit! {
+    VocabEntry { lang: "cpp", kind: "unsafe", names: &["reinterpret_cast"] }
+}
+
 // clock, rng, exit, stdio, env.write and thread for C and C++ (ticket 01MAF11KE2J4J001N2C9YDPNGP).
 // `std::` objects and types (`cout`, `thread`) and the `std::chrono` clocks exist only in C++.
 // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP

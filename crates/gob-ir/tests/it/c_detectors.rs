@@ -3,6 +3,7 @@
 
 // frob:ticket 01MAF117JHYC828NMK561294W2
 // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+// frob:ticket 01MAF11M462CFNMB9ZVAVCQNAG
 
 use gob_ir::Answer;
 use gob_ir::registry::{self, DetectorKind};
@@ -22,6 +23,8 @@ const DECIDED: &[&str] = &[
     "stdio.write",
     "env.write",
     "thread",
+    "code.eval",
+    "unsafe",
 ];
 
 // frob:tests crates/gob-ir/src/registry.rs::detectors
@@ -39,20 +42,9 @@ fn every_decidable_atom_has_a_callee_detector_in_c_and_cpp() {
 
 // frob:tests crates/gob-ir/src/registry.rs::detectors
 #[test]
-fn code_eval_is_not_applicable_in_c_and_cpp() {
-    for lang in ["c", "cpp"] {
-        assert_eq!(
-            registry::detectors("code.eval", lang),
-            Answer::NotApplicable
-        );
-    }
-}
-
-// frob:tests crates/gob-ir/src/registry.rs::detectors
-#[test]
 fn an_atom_with_no_c_vocabulary_stays_unknown_and_other_languages_are_unchanged() {
-    // `unsafe` and the database atoms have no libc rows: unknown is honest, not clean.
-    for atom in ["unsafe", "db.query", "db.exec", "db.ddl", "db.admin"] {
+    // The database atoms have no libc rows: unknown is honest, not clean.
+    for atom in ["db.query", "db.exec", "db.ddl", "db.admin"] {
         assert_eq!(registry::detectors(atom, "c"), Answer::Unknown, "{atom}");
         assert_eq!(registry::detectors(atom, "cpp"), Answer::Unknown, "{atom}");
     }
