@@ -7,7 +7,7 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-22T14:03:53Z"
-updated = "2026-12-22T14:03:53Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "CAdapter resolves C++ methods, namespaces, overloads and templates into symbols with call edges and receiver types (fidelity above F1 for the covered constructs); fixtures show a member call to a library function is typed, not NameOnly"
