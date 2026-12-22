@@ -1,0 +1,18 @@
++++
+id = "01MADQQP1T7SVNHBX6PE5V6G7S"
+title = "Tutorial T7 pages: work, evidence, gates, config, cheat"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+reporter = "lognd"
+created = "2026-12-22T02:01:54Z"
+updated = "2026-12-22T02:01:54Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "frob tutorial work, evidence, gates, config and cheat pages exist, run their examples and are embedded"
+bound = false
++++
+
+Standalone: tutorial plan T7 open pages
