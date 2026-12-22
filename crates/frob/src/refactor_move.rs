@@ -310,25 +310,43 @@ fn git_mv(root: &Path, from: &str, to: &str) -> bool {
         .is_ok_and(|o| o.ok())
 }
 
-/// Move `from` to `to` (both repo-relative), staging the rename when git tracks it and going through a temporary name for a case-only rename.
-fn move_path(root: &Path, from: &str, to: &str) -> std::io::Result<()> {
-    if let Some(parent) = root.join(to).parent() {
-        std::fs::create_dir_all(parent)?;
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// Create the directory that will hold `to` (repo-relative); nothing when it has no parent.
+fn ensure_parent(root: &Path, to: &str) -> std::io::Result<()> {
+    root.join(to)
+        .parent()
+        .map(std::fs::create_dir_all)
+        .unwrap_or(Ok(()))
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// One rename step: `git mv` when git tracks the path, a plain rename otherwise.
+fn move_step(root: &Path, a: &str, b: &str) -> std::io::Result<()> {
+    if git_mv(root, a, b) {
+        Ok(())
+    } else {
+        std::fs::rename(root.join(a), root.join(b))
     }
-    let step = |a: &str, b: &str| -> std::io::Result<()> {
-        if git_mv(root, a, b) {
-            Ok(())
-        } else {
-            std::fs::rename(root.join(a), root.join(b))
-        }
-    };
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// The rename steps that move `from` to `to`: one, or two through a temporary name for a case-only rename.
+fn move_steps(from: &str, to: &str) -> Vec<(String, String)> {
     if from.eq_ignore_ascii_case(to) {
         let tmp = format!("{from}.frob-move-tmp");
-        step(from, &tmp)?;
-        step(&tmp, to)
+        vec![(from.to_owned(), tmp.clone()), (tmp, to.to_owned())]
     } else {
-        step(from, to)
+        vec![(from.to_owned(), to.to_owned())]
     }
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// Move `from` to `to` (both repo-relative), staging the rename when git tracks it and going through a temporary name for a case-only rename.
+fn move_path(root: &Path, from: &str, to: &str) -> std::io::Result<()> {
+    ensure_parent(root, to)?;
+    move_steps(from, to)
+        .iter()
+        .try_for_each(|(a, b)| move_step(root, a, b))
 }
 
 /// The refusals before anything is planned: the source must exist and the destination must not.
@@ -544,15 +562,8 @@ fn md_edits(root: &Path, from: &Target, to: &str, planned: &mut [Planned]) -> Ve
 }
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
-/// Move the path, then write every edit all-or-nothing at its final path; a failed write moves the path back.
-fn apply(
-    root: &Path,
-    from: &Target,
-    to: &str,
-    edits: &[Planned],
-    mut data: PlanData,
-) -> Result<PlanData, CliError> {
-    move_path(root, &from.path, to).map_err(CliError::internal)?;
+/// Write every edit all-or-nothing at its final path.
+fn write_edits(root: &Path, edits: &[Planned]) -> Result<(), gob_fs::CommitError> {
     let writes: Vec<gob_fs::Edit> = edits
         .iter()
         .map(|e| gob_fs::Edit {
@@ -561,24 +572,47 @@ fn apply(
             after: e.after.clone(),
         })
         .collect();
-    if let Err(e) = gob_fs::commit_atomic(&writes) {
-        let back = move_path(root, to, &from.path);
-        return Err(refusal(
-            "E-REFACTOR-PLAN-STALE",
-            RefusalClass::GuardNeedsAction,
-            format!(
-                "{e}; the move was {}",
-                if back.is_ok() { "undone" } else { "NOT undone" }
-            ),
-            "print the plan again and review it",
-            preview(&from.path, to),
-        ));
-    }
+    gob_fs::commit_atomic(&writes)
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// Move the path back after a failed write and refuse with the stale-plan error.
+fn undo_move(root: &Path, from: &Target, to: &str, e: &dyn std::fmt::Display) -> CliError {
+    let back = move_path(root, to, &from.path);
+    refusal(
+        "E-REFACTOR-PLAN-STALE",
+        RefusalClass::GuardNeedsAction,
+        format!(
+            "{e}; the move was {}",
+            if back.is_ok() { "undone" } else { "NOT undone" }
+        ),
+        "print the plan again and review it",
+        preview(&from.path, to),
+    )
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// Mark the plan applied and every planned step done.
+fn mark_done(mut data: PlanData) -> PlanData {
     data.applied = true;
     for s in data.steps.iter_mut().filter(|s| s.status == "planned") {
         "done".clone_into(&mut s.status);
     }
-    Ok(data)
+    data
+}
+
+// frob:ticket 01MAE08QD24HNS913A3J604SVY
+/// Move the path, then write every edit all-or-nothing at its final path; a failed write moves the path back.
+fn apply(
+    root: &Path,
+    from: &Target,
+    to: &str,
+    edits: &[Planned],
+    data: PlanData,
+) -> Result<PlanData, CliError> {
+    move_path(root, &from.path, to).map_err(CliError::internal)?;
+    write_edits(root, edits).map_err(|e| undo_move(root, from, to, &e))?;
+    Ok(mark_done(data))
 }
 
 #[cfg(test)]

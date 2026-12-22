@@ -17,14 +17,14 @@ fn tree(root: &Path) -> BTreeMap<String, String> {
     while let Some(dir) = stack.pop() {
         for entry in std::fs::read_dir(&dir).expect("dir").flatten() {
             let path = entry.path();
-            let rel = path
-                .strip_prefix(root)
-                .expect("under root")
-                .to_string_lossy()
-                .replace('\\', "/");
-            if rel == ".git" || rel == ".frob" {
+            let rel_path = path.strip_prefix(root).expect("under root");
+            if rel_path == Path::new(".git") || rel_path == Path::new(".frob") {
                 continue;
             }
+            let rel = gob_path::RelPath::from_host(root, &path)
+                .expect("repo-relative utf-8 path")
+                .as_str()
+                .to_owned();
             if path.is_dir() {
                 stack.push(path);
             } else if let Ok(text) = std::fs::read_to_string(&path) {
