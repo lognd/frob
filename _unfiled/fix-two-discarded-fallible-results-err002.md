@@ -7,7 +7,7 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-22T11:21:46Z"
-updated = "2026-12-22T11:21:46Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "ERR002 clean at both sites"
