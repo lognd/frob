@@ -157,7 +157,13 @@ fn an_accept_clause_parks_its_finding_and_is_listed() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  clearance Secret;\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2035-01-01 because=\"planned crate\";\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  clearance Secret;\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2035-01-01 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"planned crate\";\n}\n",
+    );
+    // the accept's ticket is open in the fixture's ledger, or the accept would lapse
+    write(
+        dir.path(),
+        "tickets/01MAF60DWFK002AVR9411QE91E/ticket.md",
+        "+++\nid = \"01MAF60DWFK002AVR9411QE91E\"\ncategory = \"todo\"\n+++\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 0, "{env}");

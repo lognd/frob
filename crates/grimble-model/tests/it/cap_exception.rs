@@ -331,11 +331,11 @@ fn a_reserved_word_used_as_a_name_is_reported_once() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_accept_past_the_horizon_is_an_error() {
-    let body = "accept SYS005 owner=lognd until=2027-03-01 because=\"x\";";
+    let body = "accept SYS005 owner=lognd until=2027-03-01 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\";";
     let got = horizon_findings(body, "2026-11-29", 90);
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("90 days"), "{got:?}");
-    let ok = "accept SYS005 owner=lognd until=2027-02-26 because=\"x\";";
+    let ok = "accept SYS005 owner=lognd until=2027-02-26 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\";";
     assert!(horizon_findings(ok, "2026-11-29", 90).is_empty());
     assert!(horizon_findings(body, "2026-11-29", 200).is_empty());
 }
@@ -415,4 +415,30 @@ fn a_reason_that_does_not_fit_the_rule_is_refused() {
     );
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("does not fit"), "{got:?}");
+}
+
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
+// frob:tests crates/grimble-model/src/check.rs::check_model
+/// With the horizon in force (a real `grimble check`) an accept without a ticket is MDL013; with one it is clean.
+#[test]
+fn an_accept_without_a_ticket_is_mdl013_under_the_horizon() {
+    let bare = "accept CAP001 for clock owner=lognd until=2026-12-30 because=\"x\";";
+    let got = horizon_findings(bare, "2026-12-22", 90);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("no `ticket="), "{got:?}");
+    let ticketed = "accept CAP001 for clock owner=lognd until=2026-12-30 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\";";
+    assert!(horizon_findings(ticketed, "2026-12-22", 90).is_empty());
+    // Without the horizon (a bare model check) the ticket is not demanded.
+    assert!(exception_findings(bare).is_empty());
+}
+
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
+// frob:tests crates/grimble-model/src/check.rs::check_model
+/// A far-future `until` stays MDL013 even with a ticket.
+#[test]
+fn a_far_future_accept_with_a_ticket_is_still_mdl013() {
+    let far = "accept CAP001 for clock owner=lognd until=2030-01-01 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\";";
+    let got = horizon_findings(far, "2026-12-22", 90);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("days out"), "{got:?}");
 }

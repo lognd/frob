@@ -480,6 +480,9 @@ impl Command for Check {
             data.next = crate::adoption::detect(&root);
         }
         data.notes.extend(muted.note);
+        // frob:ticket 01MAF60DWFK002AVR9411QE91E
+        data.notes
+            .extend(debt_note(grimble_check::accept_count(&root), muted.baselined.len()));
         data.notes.extend(pruned_note);
         // frob:ticket 01M5XMN8N235JFVMJW9MCY59H4
         let profile = stage_profile(&report.timing);
@@ -668,6 +671,14 @@ fn baselined_section(
     }
 }
 
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
+/// The debt line: accepts written in `.grmb` models beside findings the baseline mutes; none when both are zero.
+fn debt_note(accepts: usize, baselined: usize) -> Option<String> {
+    (accepts + baselined > 0).then(|| {
+        format!("debt: {accepts} accept(s) in .grmb models, {baselined} finding(s) muted by the baseline; both trend toward zero")
+    })
+}
+
 // frob:ticket 01M9R5HAQ73KNRBMSQHTRKC7M7
 /// One text line per record, except that every "has no LANG detector" row folds into one line per language.
 fn text_lines(records: &[FindingRecord]) -> Vec<String> {
@@ -766,6 +777,17 @@ pub fn sibling_explain_hint() -> &'static str {
 mod tests {
     use super::*;
     use gob_diagnostics::EnvelopeError;
+
+    // frob:ticket 01MAF60DWFK002AVR9411QE91E
+    // frob:tests crates/frob-check/src/verb.rs::debt_note
+    /// The debt line puts the accept count beside the baseline count, and is silent at zero.
+    #[test]
+    fn debt_note_shows_accepts_beside_baseline() {
+        let n = debt_note(3, 2).unwrap();
+        assert!(n.contains("3 accept(s)") && n.contains("2 finding(s) muted"), "{n}");
+        assert!(debt_note(0, 0).is_none());
+        assert!(debt_note(0, 1).is_some());
+    }
 
     // frob:tests crates/frob-check/src/verb.rs::Check
     #[test]

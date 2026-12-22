@@ -355,6 +355,13 @@ fn cap_run(node_body: &str) -> serde_json::Value {
         ),
     );
     write(dir.path(), "src/x.py", CAP_SRC);
+    // frob:ticket 01MAF60DWFK002AVR9411QE91E
+    // the ticket every fixture accept names is open in the fixture's ledger, or the accept would lapse
+    write(
+        dir.path(),
+        "tickets/01MAF60DWFK002AVR9411QE91E/ticket.md",
+        "+++\nid = \"01MAF60DWFK002AVR9411QE91E\"\ncategory = \"todo\"\n+++\n",
+    );
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
     sibling_document(&r)
 }
@@ -384,7 +391,7 @@ fn cap_rules_are_listed_fire_and_are_writable_in_accept() {
 #[test]
 fn cap_rules_are_listed_fire_and_are_writable_in_accept_part_2() {
     let doc = cap_run(
-        "  may fs.write;\n  accept CAP001 for process.spawn at \"src/x.py\" owner=lognd until=2035-01-01 because=\"audited\";\n  accept CAP002 for fs.write owner=lognd until=2035-01-01 because=\"reserved\";\n",
+        "  may fs.write;\n  accept CAP001 for process.spawn at \"src/x.py\" owner=lognd until=2035-01-01 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"audited\";\n  accept CAP002 for fs.write owner=lognd until=2035-01-01 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"reserved\";\n",
     );
     let findings = rule_ids(&doc, "findings");
     assert!(!findings.contains(&"MDL013".to_owned()), "{findings:?}");

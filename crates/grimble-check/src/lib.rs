@@ -247,7 +247,8 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
 
 /// The split exception counter and the atom-wide list (debt-forms.md 6.2), printed whether the gate passes or not.
 ///
-/// `None` when the model writes no atom-wide exception. A parent-atom ("family") exception is not distinguished yet.
+/// `None` when the model writes no accept and no atom-wide exception. A parent-atom ("family") exception is not distinguished yet.
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
 fn exception_header(view: Option<&Arc<ModelView>>) -> Option<String> {
     let view = view?;
     let wide: Vec<String> = view
@@ -256,10 +257,16 @@ fn exception_header(view: Option<&Arc<ModelView>>) -> Option<String> {
         .filter(|e| e.atom_wide)
         .map(|e| format!("{} {}:{}", e.rule, e.file, e.line))
         .collect();
-    if wide.is_empty() {
-        return None;
-    }
     let count = |kind: &str| view.exceptions.iter().filter(|e| e.kind == kind).count();
+    if wide.is_empty() {
+        return (count("accept") > 0).then(|| {
+            format!(
+                "accepted {} (debt to burn down, like the baseline)   exempt {}",
+                count("accept"),
+                count("exempt")
+            )
+        });
+    }
     Some(format!(
         "accepted {} ({} atom-wide)   exempt {}   atom-wide exceptions cover every use of the atom in the node: {}",
         count("accept"),
@@ -499,6 +506,36 @@ pub fn read_repo_models(root: &Path) -> Result<ModelFiles, CheckError> {
     Ok(content.with_reader(|r| read_models(root, &entries, &table, &mut |p| r.read(p))))
 }
 
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
+/// The number of `accept` clauses written in `design`-style `.grmb` text: the `accept` words the lexer finds, so one inside a string or comment is not counted.
+pub fn count_accepts_in(text: &str) -> usize {
+    grimble_model::lex::lex(text)
+        .tokens
+        .iter()
+        .filter(|t| matches!(&t.tok, grimble_model::lex::Tok::Ident(w) if w == "accept"))
+        .count()
+}
+
+// frob:ticket 01MAF60DWFK002AVR9411QE91E
+/// The accepts written in every `.grmb` model of the repository at `root`: the second baseline, shown beside the first.
+///
+/// An unreadable survey or file counts as zero for that part; the count is advice, never a gate.
+pub fn accept_count(root: &Path) -> usize {
+    let Ok(survey) = survey(root) else {
+        return 0;
+    };
+    survey
+        .models
+        .iter()
+        .filter_map(|m| {
+            gob_fs::read_repo_file_capped(root, m, gob_fs::MAX_CONFIG_BYTES)
+                .ok()
+                .flatten()
+        })
+        .map(|t| count_accepts_in(&t))
+        .sum()
+}
+
 /// Walk `root` honouring `[check] exclude` and `size_cap` and tally models and languages.
 ///
 /// # Errors
@@ -516,6 +553,21 @@ pub fn survey(root: &Path) -> Result<Survey, CheckError> {
     }
     out.models.sort();
     Ok(out)
+}
+
+#[cfg(test)]
+mod accept_count_tests {
+    use super::count_accepts_in;
+
+    // frob:ticket 01MAF60DWFK002AVR9411QE91E
+    // frob:tests crates/grimble-check/src/lib.rs::count_accepts_in
+    /// Only real `accept` clauses count; the word in a string or comment does not, and none counts zero.
+    #[test]
+    fn counts_accept_clauses_not_the_word_in_strings_or_comments() {
+        let text = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  owns \"src/**\";\n  // accept this\n  accept SYS005 owner=x until=2999-01-01 because=\"accept me\";\n  accept SYS004 owner=x until=2999-01-01 because=\"y\";\n}\n";
+        assert_eq!(count_accepts_in(text), 2);
+        assert_eq!(count_accepts_in("grimble = \"2\";\nmodule m;\n"), 0);
+    }
 }
 
 #[cfg(test)]

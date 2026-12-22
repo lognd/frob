@@ -3070,6 +3070,7 @@ impl<'a> Checker<'a> {
         clippy::too_many_lines,
         reason = "one pass over an accept/waive/effects clause: required keys, then each value's shape"
     )]
+    // frob:ticket 01MAF60DWFK002AVR9411QE91E
     // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     fn exception(&mut self, ctx: ExcCtx, x: &Exception, span: Span, anchor: &str) {
         let ExcCtx { file, top } = ctx;
@@ -3313,6 +3314,22 @@ impl<'a> Checker<'a> {
                     anchor,
                 );
             }
+        }
+        // frob:ticket 01MAF60DWFK002AVR9411QE91E
+        // An accept is debt that must be traceable: with the accept horizon in force (a real
+        // `grimble check`), an accept names the ticket that tracks its exit.
+        if x.kind == crate::ast::ExcKind::Accept
+            && self.input.accept_horizon.is_some()
+            && !x.attrs.iter().any(|a| a.key.text == "ticket")
+        {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                span,
+                "`accept` has no `ticket=\"ULID\"`: an accept is debt and names the ticket that removes it; file one (`frob ticket new`) and add `ticket=`, or fix the finding".to_owned(),
+                anchor,
+            );
         }
         // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
         if (x.kind == crate::ast::ExcKind::Accept || is_cap_exception_rule(&x.rule.text))
