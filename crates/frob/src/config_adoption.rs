@@ -1,0 +1,118 @@
+//! `frob config sync --adoption-level N`: declare the `[adoption]` level in `frob.toml` (slice AD5 of
+//! docs/design/shared/adoption.md). Raising is free; lowering is refused, because a lowered level
+//! needs the independent approval path the design reserves for it.
+
+// frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
+
+use std::path::Path;
+
+use gob_cli::CliError;
+
+/// The `frob.toml` text with `[adoption] level = <level>`, replacing a lower declared level.
+// frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
+fn with_level(text: &str, level: u8) -> String {
+    let line = format!("level = {level}");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let Some(header) = lines.iter().position(|l| l.trim() == "[adoption]") else {
+        let mut out = text.to_owned();
+        if !out.is_empty() && !out.ends_with('\n') {
+            out.push('\n');
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str("[adoption]\n");
+        out.push_str(&line);
+        out.push('\n');
+        return out;
+    };
+    let end = lines[header + 1..]
+        .iter()
+        .position(|l| l.trim_start().starts_with('['))
+        .map_or(lines.len(), |p| header + 1 + p);
+    let existing = (header + 1..end).find(|&i| {
+        let t = lines[i].trim_start();
+        t.strip_prefix("level")
+            .is_some_and(|rest| rest.trim_start().starts_with('='))
+    });
+    match existing {
+        Some(i) => lines[i] = line,
+        None => lines.insert(header + 1, line),
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    out
+}
+
+/// Write `[adoption] level = <level>` into `<root>/frob.toml`.
+///
+/// Refuses a level above what this frob evaluates (the declared level must never claim more than is
+/// checked) and a level lower than the one already declared.
+// frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
+pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, CliError> {
+    let max = frob_check::ladder::MAX_LEVEL;
+    if level > max {
+        return Err(CliError::Usage(format!(
+            "--adoption-level {level} needs predicates this frob does not evaluate yet (highest: {max}); run `frob config sync --adoption-level {max}`, or `frob tutorial ratchet` for what each level means"
+        )));
+    }
+    let path = root.join("frob.toml");
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let table: toml::Table = toml::from_str(&text)
+        .map_err(|e| CliError::Usage(format!("frob.toml does not parse: {e}")))?;
+    let declared = table
+        .get("adoption")
+        .and_then(|a| a.get("level"))
+        .and_then(toml::Value::as_integer);
+    if let Some(d) = declared {
+        if d > i64::from(level) {
+            return Err(CliError::Usage(format!(
+                "frob.toml declares [adoption] level = {d}; --adoption-level {level} would lower it, which needs a reviewed approval (frob tutorial ratchet)"
+            )));
+        }
+        if d == i64::from(level) {
+            return Ok(false);
+        }
+    }
+    if !dry_run {
+        std::fs::write(&path, with_level(&text, level))
+            .map_err(|e| CliError::Usage(format!("cannot write frob.toml: {e}")))?;
+    }
+    tracing::info!(level, dry_run, "adoption level declared");
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    #[test]
+    fn appends_a_table_when_none_exists() {
+        assert_eq!(
+            with_level("[check]\nbase = \"main\"\n", 1),
+            "[check]\nbase = \"main\"\n\n[adoption]\nlevel = 1\n"
+        );
+    }
+
+    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    #[test]
+    fn replaces_a_lower_level_and_keeps_other_keys() {
+        let got = with_level("[adoption]\nlevel = 0\n[check]\nbase = \"m\"\n", 2);
+        assert_eq!(got, "[adoption]\nlevel = 2\n[check]\nbase = \"m\"\n");
+    }
+
+    // frob:tests crates/frob/src/init/adoption_level.rs::with_level
+    #[test]
+    fn inserts_into_an_empty_adoption_table() {
+        assert_eq!(with_level("[adoption]\n", 1), "[adoption]\nlevel = 1\n");
+    }
+
+    // frob:tests crates/frob/src/init/adoption_level.rs::declare
+    #[test]
+    fn a_level_above_the_evaluable_maximum_is_refused() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let err = declare(dir.path(), 9, false).expect_err("refused");
+        assert!(format!("{err}").contains("frob tutorial ratchet"));
+    }
+}

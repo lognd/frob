@@ -21,6 +21,7 @@ mod claim_notices;
 mod cli;
 mod close_guards;
 mod common;
+mod config_adoption_level;
 mod config_ledger_parser;
 mod config_reads;
 mod config_unknown_key;

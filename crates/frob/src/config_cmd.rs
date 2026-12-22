@@ -129,15 +129,39 @@ pub(crate) fn sync_config(
     dry_run,
     exits(ok, refused, usage, internal)
 )]
-pub struct ConfigSync;
+pub struct ConfigSync {
+    /// Adoption level to declare as `[adoption] level`.
+    adoption_level: Option<u8>,
+}
+
+/// `ConfigSync` flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct SyncArgs {
+    // frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
+    #[arg(
+        long = "adoption-level",
+        value_name = "N",
+        help = "Opt in to the adoption ratchet: write [adoption] level = N (0 observe, 1 gate, 2 track); raising is free, lowering is refused, and `frob check` then fails if it stops holding"
+    )]
+    adoption_level: Option<u8>,
+}
 
 impl Command for ConfigSync {
     type Data = SyncData;
 
-    fn from_matches(_matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
+    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
+        gob_cli::augment::<SyncArgs>(cmd)
     }
 
+    fn from_matches(matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<SyncArgs>(matches)?;
+        Ok(Self {
+            adoption_level: a.adoption_level,
+        })
+    }
+
+    // frob:ticket 01MADE8JC5B31NJWBWS34NMNEN
     fn run(&self, ctx: &Context) -> Outcome<SyncData> {
         let located = Located::discover(&ctx.cwd);
         // Outside a work tree there is nothing to detect; the static defaults apply.
@@ -146,11 +170,16 @@ impl Command for ConfigSync {
             .require_repo()
             .ok()
             .map(|repo| move |key: &str| detected_default(repo, root, key));
-        let data = sync_config(
+        let mut data = sync_config(
             &located.root,
             ctx.dry_run,
             detect.as_ref().map(|d| d as Detect<'_>),
         )?;
+        if let Some(level) = self.adoption_level
+            && crate::config_adoption::declare(&located.root, level, ctx.dry_run)?
+        {
+            data.added.push("adoption.level".to_owned());
+        }
         let already = data.added.is_empty();
         Ok(Payload::new(data).with_already(already))
     }

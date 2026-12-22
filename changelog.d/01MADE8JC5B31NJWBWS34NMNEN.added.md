@@ -1,0 +1,1 @@
+frob config sync --adoption-level N declares the [adoption] level (0 observe, 1 gate, 2 track) in frob.toml; raising is free, lowering and levels frob cannot yet evaluate are refused, and frob check then reports LADDER001 if the level stops holding.

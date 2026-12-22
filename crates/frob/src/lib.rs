@@ -20,6 +20,7 @@ pub mod baseline_cmd;
 pub mod board_cmd;
 mod check_view;
 pub mod config;
+mod config_adoption;
 pub mod config_cmd;
 pub mod coord_cmd;
 pub mod cycle_cmd;
