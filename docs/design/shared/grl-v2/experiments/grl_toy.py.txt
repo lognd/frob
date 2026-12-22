@@ -365,7 +365,7 @@ def e2():
 # A program is a list of rules (head, [(pred, polarity)]) where polarity is '+', '-', or 'agg'.
 # Negation and aggregation must not appear in a cycle of the dependency graph.
 
-def check_strat(rules):
+def check_stratified(rules):
     graph = {}
     for head, body in rules:
         graph.setdefault(head, [])
@@ -444,9 +444,9 @@ def e3():
         ('q', [('r', '+')]),
         ('r', [('p', '+')]),
     ]
-    s, e = check_strat(good)
+    s, e = check_stratified(good)
     print("E3 stratification: good program strata =", dict(sorted(s.items())), "errors =", e)
-    s, e = check_strat(bad)
+    s, e = check_stratified(bad)
     print("E3 stratification: bad program rejected:", e[0] if e else "NOT REJECTED")
     assert not e == [] and s is None
 

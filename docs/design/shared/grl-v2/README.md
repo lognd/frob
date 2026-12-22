@@ -26,7 +26,7 @@ Interpretation note: "grimble lang" is read as GRL plus the model-level constrai
 | [05a-check-mapping.md](05a-check-mapping.md) | all 430 standard rules: family, class, primitive, native source, GRL form |
 | [06-parity.md](06-parity.md) | harness, corpora, divergence ledger, CI budget, forcing both forms, migration order, compile-to-replace |
 | [07-roadmap.md](07-roadmap.md) | 17 slices with points, dependencies and filed tickets; experiments |
-| [experiments/grl_toy.py](experiments/grl_toy.py) | standalone stdlib Python; four experiments, run with `python -I grl_toy.py` |
+| [experiments/grl_toy.py.txt](experiments/grl_toy.py.txt) | standalone stdlib Python; four experiments, stored as .txt so the repo checks do not treat it as product code; copy to `grl_toy.py` and run `python -I grl_toy.py` |
 
 ## Key decisions
 

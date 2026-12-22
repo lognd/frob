@@ -85,7 +85,7 @@ as big and/or over `U`. This is v1 7.0 unchanged. v2 adds an implementation fact
 > pass that reads positive atoms from `hi` and negated atoms from `lo`. Yes = certain; No = not possible;
 > Unknown = possible and not certain.
 
-Consequences, all measured in `experiments/grl_toy.py` E1 (3000 random formulas, depth 2 to 4, three nodes,
+Consequences, all measured in `experiments/grl_toy.py.txt` E1 (3000 random formulas, depth 2 to 4, three nodes,
 at most twelve undecided facts, compared with a brute-force oracle that enumerates every completion between lo and hi):
 
 - Direct Kleene and the dual passes agreed on all 3000 (0 disagreements). They are one semantics.

@@ -34,7 +34,7 @@ impl fmt::Display for CommitError {
         write!(
             f,
             "cannot write {}: {} ({} earlier write(s) rolled back)",
-            self.path.display(),
+            gob_path::Shown::of(&self.path),
             self.source,
             self.restored
         )
@@ -86,13 +86,13 @@ pub fn commit_with(
         let result =
             check_unchanged(edit, &read).and_then(|()| write(&edit.path, edit.after.as_bytes()));
         if let Err(source) = result {
-            tracing::warn!(path = %edit.path.to_string_lossy(), error = %source, "write failed; rolling back");
+            tracing::warn!(path = %gob_path::Shown::of(&edit.path), error = %source, "write failed; rolling back");
             let mut restored = 0;
             for done in edits[..i].iter().rev() {
                 if rollback_one(done, &write) {
                     restored += 1;
                 } else {
-                    tracing::error!(path = %done.path.to_string_lossy(), "rollback failed");
+                    tracing::error!(path = %gob_path::Shown::of(&done.path), "rollback failed");
                 }
             }
             return Err(CommitError {
@@ -101,7 +101,7 @@ pub fn commit_with(
                 restored,
             });
         }
-        tracing::debug!(path = %edit.path.to_string_lossy(), "wrote");
+        tracing::debug!(path = %gob_path::Shown::of(&edit.path), "wrote");
     }
     Ok(())
 }

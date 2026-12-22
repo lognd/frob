@@ -94,7 +94,7 @@ CLI: `frob rules parity [--corpus mdtest|fuzz|both] [--rule CODE] [--changed] [-
    file, and the rule-authoring checklist (the "rule touches about 8 places" list in
    `notes/research/rule-authoring.md`) gains the GRL file as place 9.
 3. The standard rule corpora (mdtest) are the single example store: the GRL file's own `example` blocks may
-   reference mdtest cases instead of duplicating them (`example fire from "todo001.md#case"`), so there is one
+   reference mdtest cases instead of duplicating them (`example fire from "the todo001 mdtest page"`), so there is one
    place to add a case and both forms see it.
 4. New primitives required by a rule are a prerequisite ticket, not an excuse: the rule ships `grl = none(ticket)`
    and the ticket points at the primitive slice.

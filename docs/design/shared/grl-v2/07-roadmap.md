@@ -52,7 +52,7 @@ Each is a standalone script or a hand calculation; none needs cargo.
 
 | id | question | method | done in this design? |
 |---|---|---|---|
-| X1 | Is dual-pass K3 equal to Kleene and sound against brute-force completions? | `experiments/grl_toy.py` E1 | yes: 0 unsound, 0 disagreement; 0.73 percent incomplete |
+| X1 | Is dual-pass K3 equal to Kleene and sound against brute-force completions? | `experiments/grl_toy.py.txt` E1 | yes: 0 unsound, 0 disagreement; 0.73 percent incomplete |
 | X2 | Does the product automaton equal naive bounded walks? | E2 | yes: 400 of 400 |
 | X3 | Does the stratification check catch negative cycles and print the path? | E3 | yes |
 | X4 | Do overlapping fixes get detected and do batches reach a fixed point? | E4 | yes |

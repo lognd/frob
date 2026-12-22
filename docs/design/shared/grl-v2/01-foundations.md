@@ -181,6 +181,6 @@ edit with a postcondition test, not a bidirectional transformation.
 | Term rewriting | termination, confluence of linear rules | fix model and overlap check |
 | Provenance | why-provenance | lazy witnesses for `explain` |
 
-The experiment script `experiments/grl_toy.py` checks four of these claims empirically on small models (E1 dual
+The experiment script `experiments/grl_toy.py.txt` checks four of these claims empirically on small models (E1 dual
 evaluation versus brute-force completions; E2 RPQ product; E3 stratification; E4 fix overlap). It is a model of
 the semantics, not the product engine.
