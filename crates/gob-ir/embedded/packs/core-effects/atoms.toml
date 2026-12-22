@@ -641,8 +641,21 @@ lang = "python"
 class = "coh002.pure.prefixes"
 names = ["os.path", "posixpath", "ntpath"]
 
+# Rust `code.eval` (core-effects 1.19.0, ticket 01MAF11RCDM9Y1X36MSJ51V8XB) is read by a dedicated grimble-bind scan
+# (caps/rust_eval.rs), not by a vocab row, because the method names (`run`, `eval`, `load`, `exec`) are far too common to
+# read without a proven receiver. It reports, in a file that names the crate: a running method on a receiver proven to be
+# a rhai Engine, mlua Lua or Chunk, rlua, hlua, pyo3 Python, rustpython VirtualMachine, wasmtime Linker or InstancePre,
+# wasmi Linker, boa_engine Context, deno_core JsRuntime or rquickjs Ctx (certain); the same method on a receiver whose type
+# cannot be proven (May, Unresolved); `PyModule::from_code`, `wasmtime::Instance::new`, `wasmer::Instance::new` and
+# `evalexpr::eval*`; and a std, tokio or async_process `Command::new` of a shell (`sh -c`, `cmd /c`, `powershell
+# -Command`) or interpreter (`python -c`, `node -e`, `perl -e`, `ruby -e`, `php -r`, `deno eval`), followed through the
+# builder chain and `env`/`sudo` wrappers (certain with a literal command flag, May when the arguments cannot all be
+# followed, none for a script file). `libloading` and `dlopen` load code but evaluate no string: they stay `ffi`.
+# Not read, so never claimed: engines of crates not named here (a registry dependency with no vocabulary is already
+# `unbounded-effect/unvouched-dependency`), a program built at run time given its command flag by a value, command
+# macros (duct, xshell), and the effects of the script a spawned shell runs.
 [[detector]]
-atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "thread", "unsafe", "ffi"]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "thread", "unsafe", "code.eval", "ffi"]
 lang = "rust"
 kind = "callee"
 

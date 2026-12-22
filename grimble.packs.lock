@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.18.0"
-tree = "blake3:e5751ef5f888bb02e217236c8fb9407d70c1f7685198f4577fc47e531864db3c"
+version = "1.19.0"
+tree = "blake3:79871f77edf826bae339a3801fa385dbdafc557c534ca24247beeea08fcb2546"
 
 [pack.effects]
 
@@ -56,6 +56,7 @@ tree = "blake3:e5751ef5f888bb02e217236c8fb9407d70c1f7685198f4577fc47e531864db3c"
 "detector:code.eval/markdown/notapplicable" = "blake3:e850e5c1e9c669dde04d3825ddc9cd86611629e1757ef5d1ff18f52303675f42"
 "detector:code.eval/powershell/callee" = "blake3:b055557313005a79fb8afcb54e3a2581002ee1bf1baae15ea981be72d1aac4dd"
 "detector:code.eval/python/callee" = "blake3:0a407557c08c6d0a0a215dc05fbc0767ef3ec06ed8f2617898b7a2f086f028af"
+"detector:code.eval/rust/callee" = "blake3:2c135cc3d0fc27c3e87bce760fecc0cd6558afae828e207c938746049abbb4fb"
 "detector:code.eval/toml/notapplicable" = "blake3:d7214cdc8a2553083886ddb89264b03ab62538324b323c1db6b558f93f11e2ee"
 "detector:code.eval/typescript/callee" = "blake3:abacc024d580d933c0e2c5fa39a80bf0103edee0e362800a13c44d578c7af37e"
 "detector:db.admin/css/notapplicable" = "blake3:eff3484514c9e7adab1f116973c4f30a32ed8d82de69e038b8b4d8206a5fb32d"

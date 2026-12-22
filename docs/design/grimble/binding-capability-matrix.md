@@ -281,6 +281,24 @@ The cell of `(n, a)` is computed, in this order:
    connections, are refined by their literal SQL like the Go, TypeScript and Java drivers; a built
    string is `unbounded-effect/opaque-value`. A receiver of unprovable type, diesel's query DSL and
    the `sqlx::query!` macros are not read.
+   Rust has a `code.eval` detector row (core-effects 1.19.0, ticket 01MAF11RCDM9Y1X36MSJ51V8XB),
+   read by `caps/rust_eval.rs` in files that name the crate involved. Certain uses: a running method
+   (`eval`, `run`, `load` then `exec`, `eval_file`, `run_code_string`, `instantiate`, ...) on a receiver
+   proven to be a rhai `Engine`, mlua `Lua` or `Chunk`, rlua, hlua, pyo3 `Python`, rustpython
+   `VirtualMachine`, wasmtime `Linker` or `InstancePre`, wasmi `Linker`, `boa_engine::Context`,
+   deno_core `JsRuntime` or rquickjs `Ctx`; `PyModule::from_code`, `wasmtime::Instance::new`,
+   `wasmer::Instance::new` and `evalexpr::eval*`; and a std, tokio or async_process `Command::new` of
+   a shell or interpreter (`sh -c`, `cmd /c`, `powershell -Command`, `python -c`, `node -e`,
+   `perl -e`, `ruby -e`, `php -r`, `deno eval`, also behind `env` or `sudo`) followed through
+   `.arg`, `.args([..])` and a `let`-bound builder. Unresolved (May): the same method on a receiver
+   whose type is not proven, a shell with no arguments (it reads its script from standard input), an
+   argument list or builder that cannot be followed (`.args(v)`, passed on, flag under a branch), and a
+   program built at run time given a literal command flag. Not `code.eval`: a lookalike local type, a
+   shell given a script file, a named program, and `libloading` or `dlopen`, which load code but
+   evaluate no string and stay `ffi` (the C decision). Honest remainder, not detected and not claimed:
+   engines of crates outside the list (a registry dependency with no vocabulary is already
+   `unbounded-effect/unvouched-dependency`), a program built at run time whose command flag is also a
+   value, command macros such as duct and xshell, and the effects of the script a spawned shell runs.
 
 Effect of May ownership. A use found at an identity in `Y(n)` is in `Use_hi`
 of n and not in `Use_lo`: it can prevent `declared-unused` (a use might

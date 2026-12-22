@@ -34,6 +34,7 @@ mod caps_python_nfkc;
 mod caps_python_receiver_types;
 mod caps_python_receivers;
 mod caps_python_wildcard;
+mod caps_rust_eval;
 mod caps_rust_names;
 mod caps_rust_receivers;
 mod caps_shell_spawn;

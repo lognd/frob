@@ -165,6 +165,7 @@ mod db;
 mod db_rust;
 mod python_modules;
 mod rstype;
+mod rust_eval;
 mod rust_modules;
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 mod silent;
@@ -2211,6 +2212,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
         scan_python_receivers(cx, &mut uses);
     });
     crate::timed("observe:db", || db::scan_drivers(cx, &mut uses));
+    crate::timed("observe:rust-eval", || rust_eval::scan(cx, &mut uses));
     crate::timed("observe:structural", || scan_structural(cx, &mut uses));
     crate::timed("observe:rust-unsafe", || scan_rust_unsafe(cx, &mut uses));
     crate::timed("observe:open-modes", || refine_open_modes(cx, &mut uses));
