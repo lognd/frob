@@ -7,7 +7,7 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-22T14:04:33Z"
-updated = "2026-12-22T14:04:33Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "Unresolved dynamic and callback edges are placed (receiver typing, callback bounds) so SYS013 reports no unplaced edge per node and the claims never crunk/grimble depends on frob are edge-closed; the SYS013 and CLAIM003 accepts in design/model.grmb and design/usecases/constraints.grmb are deleted"
