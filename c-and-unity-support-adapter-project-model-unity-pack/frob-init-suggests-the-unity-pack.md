@@ -1,14 +1,14 @@
 +++
 id = "01M44YQZF413Z6EMF7GYTBSVVT"
 title = "frob init suggests the unity pack"
-type = "story"
+type = "task"
 category = "todo"
 priority = "low"
 points = 2
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:03Z"
-updated = "2026-12-17T19:06:19Z"
+updated = "2026-12-22T22:45:13Z"
 persona = "a Unity developer"
 capability = "have frob init suggest the unity pack"
 outcome_text = "I get the right rules without reading the docs"
