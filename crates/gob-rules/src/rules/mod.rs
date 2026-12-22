@@ -5,10 +5,13 @@
 pub mod base001;
 /// Rule `BASE002`.
 pub mod base002;
+/// Rule `REFAC001`.
+pub mod refac001;
 
 gob_rules::rule_set! {
     base001 Base001 Measured,
     base002 Base002 Measured,
+    refac001 Refac001 Repo,
 }
 
 gob_rules::rule_crate!(&[], &[]);

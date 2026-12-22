@@ -17,6 +17,9 @@ const MAX_HINTS: usize = 8;
 // frob:ticket 01MA5Z1BXFPVAFCVBA1BM34T31
 pub(crate) fn command_for(finding: &Finding) -> RemedyCommand {
     let rule = finding.rule.as_str();
+    if let Some(command) = hand_move_command(finding) {
+        return command;
+    }
     let fixable = finding
         .fix
         .as_ref()
@@ -28,6 +31,21 @@ pub(crate) fn command_for(finding: &Finding) -> RemedyCommand {
     } else {
         RemedyCommand::new("frob", "explain").arg(rule)
     }
+}
+
+/// `frob refactor move FROM TO` for a `REFAC001` finding, read back from its message.
+// frob:ticket 01MADZ3SHRASDMFHKCJHR1CP8Y
+fn hand_move_command(finding: &Finding) -> Option<RemedyCommand> {
+    if finding.rule.as_str() != "REFAC001" {
+        return None;
+    }
+    let (from, to) = gob_rules::move_command_words(&finding.message)?;
+    Some(
+        RemedyCommand::new("frob", "refactor")
+            .arg("move")
+            .arg(&from)
+            .arg(&to),
+    )
 }
 
 /// The command a failing gate leads with: that of the first finding that fails it, else the first.
@@ -111,6 +129,28 @@ mod tests {
     fn a_rule_with_no_fix_is_explained() {
         let c = command_for(&finding("DOC001", None));
         assert_eq!(c.render(), "frob explain DOC001");
+    }
+
+    // frob:tests crates/frob-check/src/hints.rs::command_for
+    // frob:tests crates/frob-check/src/hints.rs::hand_move_command
+    #[test]
+    fn a_hand_made_move_is_offered_as_the_exact_refactor_command() {
+        let message = "moved; run `frob refactor move src/a.rs src/b.rs` now";
+        let f = Finding::new(
+            "REFAC001".parse().expect("rule id"),
+            Severity::Error,
+            None,
+            message,
+            "a",
+        );
+        assert_eq!(
+            command_for(&f).render(),
+            "frob refactor move src/a.rs src/b.rs"
+        );
+        assert_eq!(
+            command_for(&finding("REFAC001", None)).render(),
+            "frob explain REFAC001"
+        );
     }
 
     // frob:tests crates/frob-check/src/hints.rs::command_for

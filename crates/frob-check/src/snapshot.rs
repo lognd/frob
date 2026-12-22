@@ -123,6 +123,9 @@ pub struct FrobInputs {
     /// The `frob-baseline.toml` at the `[check] base` ref, `None` when the base has none or cannot be read (BASE001).
     // frob:ticket 01M7KME88Y8N7JD506Y0WRG2MX
     pub(crate) baseline_base: Option<gob_rules::Baseline>,
+    /// Hand-made moves whose old path still carries pins (`REFAC001`).
+    // frob:ticket 01MADZ3SHRASDMFHKCJHR1CP8Y
+    pub(crate) hand_moves: Vec<gob_rules::HandMove>,
     /// `directives` grouped by file, built once so a per-file check never rescans every directive.
     // frob:ticket 01M42301J2JXZBNPKYTAKMV3C3
     pub(crate) by_file:
@@ -690,7 +693,51 @@ pub(crate) fn collect(
     let mut scan = scan_stage(cx, opts)?;
     let ledger = ledger_stage(cx, opts, std::mem::take(&mut scan.ledger_cfg));
     let baselines = load_baselines(&cx.core.root, &cx.table.base)?;
-    assemble(cx.core, opts, (graph, built), scan, ledger, baselines)
+    let mut collected = assemble(cx.core, opts, (graph, built), scan, ledger, baselines)?;
+    collected.inputs.hand_moves = find_hand_moves(&collected.inputs, &cx.table.base);
+    Ok(collected)
+}
+
+/// Walked source files in a language COV001 judges or reports Unresolved for.
+// frob:ticket 01M561ZF9TSJF59M2CAXW3KTP0
+fn count_test_capable(entries: &[gob_walk::FileEntry]) -> usize {
+    entries
+        .iter()
+        .filter(|e| {
+            matches!(
+                Language::detect(&e.path),
+                Some(
+                    Language::Rust
+                        | Language::Python
+                        | Language::CSharp
+                        | Language::TypeScript
+                        | Language::Tsx
+                )
+            )
+        })
+        .count()
+}
+
+/// Hand-made moves since `base_ref` that left pins behind (`REFAC001`).
+// frob:ticket 01MADZ3SHRASDMFHKCJHR1CP8Y
+fn find_hand_moves(inputs: &FrobInputs, base_ref: &str) -> Vec<gob_rules::HandMove> {
+    use crate::hand_moves::{PinSources, detect, directive_tokens};
+    let files = &inputs.ack.files;
+    let path_of = |d: &DirectiveRecord| files.path(d.span.file);
+    let mut lock_keys: Vec<&str> = inputs.ack.lock.entries.keys().map(String::as_str).collect();
+    lock_keys.extend(
+        inputs
+            .ack
+            .lock
+            .entries
+            .values()
+            .flat_map(|e| e.targets.iter().map(|t| t.target.as_str())),
+    );
+    let sources = PinSources {
+        lock_keys,
+        directives: directive_tokens(&inputs.directives, &path_of),
+    };
+    detect(&inputs.root, base_ref, &sources)
 }
 
 /// The head and base-ref baselines BASE001 and BASE002 read; an absent file is `None`.
@@ -831,22 +878,7 @@ fn assemble(
             ledger,
             ledger_error,
             ledger_missing,
-            test_capable_files: core
-                .entries
-                .iter()
-                .filter(|e| {
-                    matches!(
-                        Language::detect(&e.path),
-                        Some(
-                            Language::Rust
-                                | Language::Python
-                                | Language::CSharp
-                                | Language::TypeScript
-                                | Language::Tsx
-                        )
-                    )
-                })
-                .count(),
+            test_capable_files: count_test_capable(&core.entries),
             invariants,
             tickets_configured: configured,
             changelog_exempt: opts.changelog_exempt,
@@ -860,6 +892,7 @@ fn assemble(
             test_sources,
             baseline_head,
             baseline_base,
+            hand_moves: Vec::new(),
             by_file: std::sync::OnceLock::new(),
         },
         findings: scan_findings,

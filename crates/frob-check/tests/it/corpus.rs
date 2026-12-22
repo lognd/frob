@@ -96,6 +96,10 @@ enum Step {
     Branch(String),
     /// Ack the symrefs.
     Ack(Vec<String>),
+    /// Move `from` to `to` on disk, the way a hand-made `mv` does (REFAC001).
+    Mv(String, String),
+    /// Delete `path` from disk.
+    Rm(String),
     /// Write `path` with bytes that are not UTF-8, so the graph build cannot read it.
     Binary(String),
 }
@@ -123,6 +127,13 @@ fn steps(case: &Case) -> Vec<Step> {
                 out.push(Step::Branch(name.trim().to_owned()));
             } else if let Some(path) = head.strip_prefix("binary ") {
                 out.push(Step::Binary(path.trim().to_owned()));
+            } else if let Some(path) = head.strip_prefix("rm ") {
+                out.push(Step::Rm(path.trim().to_owned()));
+            } else if let Some(rest) = head.strip_prefix("mv ") {
+                let mut words = rest.split_whitespace().map(str::to_owned);
+                if let (Some(from), Some(to)) = (words.next(), words.next()) {
+                    out.push(Step::Mv(from, to));
+                }
             } else if let Some(rest) = head.strip_prefix("ack ") {
                 out.push(Step::Ack(
                     rest.split_whitespace().map(str::to_owned).collect(),
@@ -200,6 +211,11 @@ fn repo_runner(case: &Case) -> Vec<Finding> {
                 git(root, &["commit", "-q", "-m", &message]);
             }
             Step::Branch(name) => git(root, &["branch", &name]),
+            Step::Rm(path) => std::fs::remove_file(root.join(path)).expect("rm"),
+            Step::Mv(from, to) => {
+                gob_fs::ensure_parent(&root.join(&to)).expect("mkdir");
+                std::fs::rename(root.join(&from), root.join(&to)).expect("mv");
+            }
             Step::Ack(targets) => {
                 frob_ack::ack(
                     root,

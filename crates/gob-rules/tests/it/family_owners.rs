@@ -71,6 +71,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("RADIUS", "crunk-rules"),
     ("READ", "gob-check"),
     ("REF", "frob-obligations"),
+    ("REFAC", "gob-rules"),
     ("REL", "frob-release"),
     ("RES", "grimble-lints"),
     ("RESP", "crunk-rules"),

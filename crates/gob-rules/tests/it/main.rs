@@ -5,6 +5,7 @@ mod derive;
 mod facility_reuse;
 mod family_owners;
 mod located;
+mod refactor;
 mod rule_attr;
 mod text_scan_needs;
 mod tool_stage_ids;

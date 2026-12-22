@@ -29,6 +29,7 @@ mod precision_history;
 mod product_registry;
 mod reason;
 mod redirects;
+mod refactor;
 mod registry;
 pub mod rule_set;
 pub mod rules;
@@ -76,6 +77,7 @@ pub use product_registry::{
 };
 pub use reason::{BannedPattern, ReasonPolicy, ReasonRejected, check_reason};
 pub use redirects::{RENAMED_IDS, RENAMED_SLUGS, RETIRED_IDS, RedirectError, Redirects};
+pub use refactor::{HandMove, RefactorHost, move_command_words};
 pub use registry::{Registry, RegistryError, RuleRow, RuleSettings};
 pub use required::{PackFailure, RequiredReason};
 pub use rule_set::{Hosted, RuleSet, bind_kind};

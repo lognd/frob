@@ -13,20 +13,35 @@ use frob_obligations::{ObligationHost, ObligationInputs};
 use frob_pm::{PmConfig, PmHost};
 use frob_tests::TestsHost;
 use gob_directives::DirectiveRecord;
-use gob_rules::{Baseline, BaselineHost, Finding, TicketLife};
+use gob_rules::{Baseline, BaselineHost, Finding, HandMove, RefactorHost, TicketLife};
 use gob_symbols::SymbolGraph;
 
 use crate::snapshot::FrobInputs;
 
 /// Everything the migrated rule crates ask of frob: obligations, ack, test-coverage, ledger and PM facts.
 pub trait FrobHost:
-    ObligationHost + AckHost + TestsHost + LedgerHost + PmHost + BaselineHost
+    ObligationHost + AckHost + TestsHost + LedgerHost + PmHost + BaselineHost + RefactorHost
 {
 }
 
-impl<T: ObligationHost + AckHost + TestsHost + LedgerHost + PmHost + BaselineHost + ?Sized> FrobHost
-    for T
+impl<
+    T: ObligationHost
+        + AckHost
+        + TestsHost
+        + LedgerHost
+        + PmHost
+        + BaselineHost
+        + RefactorHost
+        + ?Sized,
+> FrobHost for T
 {
+}
+
+// frob:ticket 01MADZ3SHRASDMFHKCJHR1CP8Y
+impl RefactorHost for FrobInputs {
+    fn hand_moves(&self) -> &[HandMove] {
+        &self.hand_moves
+    }
 }
 
 impl ObligationHost for FrobInputs {

@@ -252,6 +252,12 @@ impl BaselineHost for Host {
     }
 }
 
+impl gob_rules::RefactorHost for Host {
+    fn hand_moves(&self) -> &[gob_rules::HandMove] {
+        &[]
+    }
+}
+
 #[test]
 fn base001_fails_key_growth_versus_the_base_tip() {
     // frob:tests crates/gob-rules/src/rules/base001.rs::Base001
@@ -390,7 +396,7 @@ fn a_baseline_host_exposes_both_sides_and_ticket_liveness() {
 // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_bound_rule_per_declared_rule() {
-    assert_eq!(gob_rules::rules::bind::<Host>().len(), 2);
+    assert_eq!(gob_rules::rules::bind::<Host>().len(), 3);
 }
 
 fn adopted_host() -> Host {
@@ -435,7 +441,7 @@ fn hosted_bound_binds_a_measured_rule_for_the_host() {
 fn rule_set_bound_lists_one_bound_rule_per_declared_rule_in_order() {
     let bound = <Catalog as RuleSet<Host>>::bound();
     let ids: Vec<&str> = bound.iter().map(|b| b.def.id).collect();
-    assert_eq!(ids, ["BASE001", "BASE002"]);
+    assert_eq!(ids, ["BASE001", "BASE002", "REFAC001"]);
 }
 
 // frob:ticket 01MA27TGQY908Q8T0XX4RM54J3

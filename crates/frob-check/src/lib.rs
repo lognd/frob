@@ -41,6 +41,8 @@ mod cov_scope;
 mod filecheck;
 pub mod grl;
 pub mod grl_rules;
+mod hand_moves;
+mod hand_moves_pair;
 mod hints;
 mod host;
 pub mod ladder;
