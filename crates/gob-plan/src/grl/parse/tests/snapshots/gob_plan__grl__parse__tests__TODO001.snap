@@ -148,24 +148,24 @@ File {
                     Spanned {
                        node: Regex(
                         Regex {
-                           pattern: "\\b[A-Z]+\\([0-9A-Z]{26}\\)",
+                           pattern: "\\b[A-Z]+\\([0-7][0-9A-HJKMNP-TV-Z]{25}\\)",
                           ignore_case: false,
                           multi_line: false 
                         }
                       ),
-                      span: @207..233 
+                      span: @207..248 
                     }
                   ),
-                  span: @207..233 
+                  span: @207..248 
                 } 
               },
-              span: @198..233 
+              span: @198..248 
             }
           ),
-          span: @194..233 
+          span: @194..248 
         }
       ),
-      span: @188..233 
+      span: @188..248 
     },
     Spanned {
        node: Quant {
@@ -173,194 +173,302 @@ File {
         binding: Binding {
            name: Word {
              text: "d",
-            span: @239..240 
+            span: @254..255 
           },
           source: Shape(
             Spanned {
                node: Kind {
                  kind: Word {
                    text: "directive",
-                  span: @242..251 
+                  span: @257..266 
                 },
                 fields: [],
               arg: Some(
                 StrLit {
                    value: "todo",
-                  span: @252..258 
+                  span: @267..273 
                 }
               ) 
             },
-            span: @242..258 
+            span: @257..273 
           }
         ),
         rels: [],
       filter: Some(
         Spanned {
-           node: Rel {
-             subject: Spanned {
-               node: Path(
-                Path {
-                   segments: [
-                    Word {
-                       text: "d",
-                      span: @265..266 
-                    }
-                  ],
-                  span: @265..266 
-                }
-              ),
-              span: @265..266 
-            },
-            rel: Spanned {
-               node: Position {
-                 position: Adjoins,
-                object: Term(
-                  Spanned {
+           node: And(
+            [
+              Spanned {
+                 node: Rel {
+                   subject: Spanned {
+                     node: Path(
+                      Path {
+                         segments: [
+                          Word {
+                             text: "d",
+                            span: @280..281 
+                          }
+                        ],
+                        span: @280..281 
+                      }
+                    ),
+                    span: @280..281 
+                  },
+                  rel: Spanned {
+                     node: Position {
+                       position: Adjoins,
+                      object: Term(
+                        Spanned {
+                           node: Path(
+                            Path {
+                               segments: [
+                                Word {
+                                   text: "c",
+                                  span: @290..291 
+                                }
+                              ],
+                              span: @290..291 
+                            }
+                          ),
+                          span: @290..291 
+                        }
+                      ) 
+                    },
+                    span: @282..291 
+                  } 
+                },
+                span: @280..291 
+              },
+              Spanned {
+                 node: Cmp {
+                   op: Le,
+                  lhs: Spanned {
+                     node: Path(
+                      Path {
+                         segments: [
+                          Word {
+                             text: "d",
+                            span: @296..297 
+                          },
+                          Word {
+                             text: "line",
+                            span: @298..302 
+                          }
+                        ],
+                        span: @296..302 
+                      }
+                    ),
+                    span: @296..302 
+                  },
+                  rhs: Spanned {
                      node: Path(
                       Path {
                          segments: [
                           Word {
                              text: "c",
-                            span: @275..276 
+                            span: @306..307 
+                          },
+                          Word {
+                             text: "line",
+                            span: @308..312 
                           }
                         ],
-                        span: @275..276 
+                        span: @306..312 
                       }
                     ),
-                    span: @275..276 
-                  }
-                ) 
+                    span: @306..312 
+                  } 
+                },
+                span: @296..312 
               },
-              span: @267..276 
-            } 
-          },
-          span: @265..276 
+              Spanned {
+                 node: RegexMatch {
+                   lhs: Spanned {
+                     node: Path(
+                      Path {
+                         segments: [
+                          Word {
+                             text: "d",
+                            span: @317..318 
+                          },
+                          Word {
+                             text: "text",
+                            span: @319..323 
+                          }
+                        ],
+                        span: @317..323 
+                      }
+                    ),
+                    span: @317..323 
+                  },
+                  rhs: Spanned {
+                     node: Literal(
+                      Spanned {
+                         node: Regex(
+                          Regex {
+                             pattern: "frob:todo\\s+\\S",
+                            ignore_case: false,
+                            multi_line: false 
+                          }
+                        ),
+                        span: @326..342 
+                      }
+                    ),
+                    span: @326..342 
+                  } 
+                },
+                span: @317..342 
+              }
+            ]
+          ),
+          span: @280..342 
         }
       ),
-      span: @239..276 
+      span: @254..342 
     } 
   },
-  span: @236..276 
+  span: @251..342 
 },
 Spanned {
    node: Report(
     Report {
        target: Word {
          text: "c",
-        span: @286..287 
+        span: @352..353 
       },
       message: Message {
          parts: [
           Text {
              value: "bare work marker: file a ticket, then add `frob:todo <ulid>`",
-            span: @289..349 
+            span: @355..415 
           }
         ],
-        span: @288..350 
+        span: @354..416 
       },
       when: None 
     }
   ),
-  span: @279..350 
+  span: @345..416 
 }
 ],
 examples: [
   Example {
      expect: Expect {
        kind: Fire,
-      span: @362..366 
+      span: @428..432 
     },
     lang: Some(
       Word {
          text: "rust",
-        span: @367..371 
+        span: @433..437 
       }
     ),
     name: None,
     body: Source(
       BlockLit {
          value: "/* TODO tidy this */           //~ error",
-        body: @375..423,
-        span: @372..426 
+        body: @441..489,
+        span: @438..492 
       }
     ),
-    span: @354..426 
+    span: @420..492 
   },
   Example {
      expect: Expect {
-       kind: Clean,
-      span: @437..442 
+       kind: Fire,
+      span: @503..507 
     },
     lang: Some(
       Word {
          text: "rust",
-        span: @443..447 
+        span: @508..512 
       }
     ),
     name: None,
     body: Source(
       BlockLit {
-         value: "// frob:todo 01J9QKX3M8Z4T7N2V5B6C0D1E2\n/* TODO tidy this */",
-        body: @451..523,
-        span: @448..526 
+         value: "// FIXME later                 //~ error\n// XXX revisit                 //~ error\n// HACK around it              //~ error",
+        body: @516..654,
+        span: @513..657 
       }
     ),
-    span: @429..526 
+    span: @495..657 
   },
   Example {
      expect: Expect {
        kind: Clean,
-      span: @537..542 
+      span: @668..673 
     },
     lang: Some(
       Word {
          text: "rust",
-        span: @543..547 
+        span: @674..678 
+      }
+    ),
+    name: None,
+    body: Source(
+      BlockLit {
+         value: "// TODO(01J9QKX3M8Z4T7N2V5B6C0D1E2) tidy this",
+        body: @682..735,
+        span: @679..738 
+      }
+    ),
+    span: @660..738 
+  },
+  Example {
+     expect: Expect {
+       kind: Clean,
+      span: @749..754 
+    },
+    lang: Some(
+      Word {
+         text: "rust",
+        span: @755..759 
       }
     ),
     name: None,
     body: Source(
       BlockLit {
          value: "fn a() -> &'static str { \"TODO inside a string\" }",
-        body: @551..608,
-        span: @548..611 
+        body: @763..820,
+        span: @760..823 
       }
     ),
-    span: @529..611 
+    span: @741..823 
   },
   Example {
      expect: Expect {
        kind: NotApplicable,
-      span: @622..635 
+      span: @834..847 
     },
     lang: Some(
       Word {
          text: "json",
-        span: @636..640 
+        span: @848..852 
       }
     ),
     name: None,
     body: Source(
       BlockLit {
          value: "{ \"note\": \"TODO\" }",
-        body: @644..670,
-        span: @641..673 
+        body: @856..882,
+        span: @853..885 
       }
     ),
-    span: @614..673 
+    span: @826..885 
   }
 ],
 explain: Some(
   Explain {
      text: BlockLit {
        value: "A work marker with no ticket is work nobody owns.\n## Remedy\nFile a ticket and put `frob:todo <ulid>` on the marker's line or the line above.",
-      body: @687..843,
-      span: @684..846 
+      body: @899..1055,
+      span: @896..1058 
     },
-    span: @676..846 
+    span: @888..1058 
   }
 ),
-span: @0..848 
+span: @0..1060 
 }
 ] 
 }
