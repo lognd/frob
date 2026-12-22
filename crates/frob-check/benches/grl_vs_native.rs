@@ -44,22 +44,31 @@ fn wanted((path, text): &(String, String)) -> bool {
             .all(|c| c == "." || c == ".." || searched(c))
 }
 
-/// Every Rust file under `dir` as (path, text), reading only; `searched` and `kept` decide.
-// frob:ticket 01MAESSC4ZKSVBE332MBTZK6CA
-fn read_all(dir: &Path, out: &mut Vec<(String, String)>) {
+/// Every `.rs` path under `dir`, listing directories only.
+// frob:ticket 01MAF0KRKE9TF89MB3C01RNT7A
+fn rust_paths(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     let Ok(rd) = gob_fs::dir_entries(dir) else {
         return;
     };
     for e in rd {
         let p = e.path();
         if p.is_dir() {
-            read_all(&p, out);
-        } else if p.extension().is_some_and(|x| x == "rs")
-            && let Ok(text) = std::fs::read_to_string(&p)
-        {
-            out.push((p.display().to_string(), text));
+            rust_paths(&p, out);
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            out.push(p);
         }
     }
+}
+
+/// Every Rust file under `dir` as (path, text), reading only; `searched` and `kept` decide.
+// frob:ticket 01MAF0KRKE9TF89MB3C01RNT7A
+fn read_all(dir: &Path, out: &mut Vec<(String, String)>) {
+    let mut paths = Vec::new();
+    rust_paths(dir, &mut paths);
+    out.extend(paths.into_iter().filter_map(|p| {
+        let text = std::fs::read_to_string(&p).ok()?;
+        Some((p.display().to_string(), text))
+    }));
 }
 
 /// Best of `ROUNDS` wall times of `f`.

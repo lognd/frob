@@ -170,10 +170,17 @@ mod tests {
     /// The side tables of a GRL source that must parse.
     // frob:ticket 01MAEWKPBX7MNH100VCD7WPN5K
     // frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
+    // frob:ticket 01MAF0KRKE9TF89MB3C01RNT7A
     fn side_tables(src: &str) -> SideData {
+        tables(src, &parsed_file(src)).expect("tables")
+    }
+
+    /// The syntax tree of a GRL source that must parse.
+    // frob:ticket 01MAF0KRKE9TF89MB3C01RNT7A
+    fn parsed_file(src: &str) -> File {
         let parsed = parse(gob_text::FileInterner::new().intern("p.grl"), src);
         assert!(parsed.is_ok(), "{:?}", parsed.errors);
-        tables(src, &parsed.file).expect("tables")
+        parsed.file
     }
 
     // frob:ticket 01MADZH6NJDYA4EM1XC2H83MBE
