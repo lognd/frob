@@ -95,7 +95,7 @@ fn selected(id: &str, cfg: &GrlTable) -> bool {
 
 /// One rule file's selected plans, or the warning naming why it did not run.
 // frob:ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW
-fn compile(path: &str, text: &str, cfg: &GrlTable) -> Result<Vec<Plan>, String> {
+pub(crate) fn compile(path: &str, text: &str, cfg: &GrlTable) -> Result<Vec<Plan>, String> {
     let fail = |why: &str| {
         format!(
             "{path} does not compile, so its rules did not run: {why} (run `frob rule check {path}` for the diagnostics)"
@@ -137,7 +137,12 @@ fn not_judged(plan: &Plan, path: &str, why: &str, files: &mut FileInterner) -> O
 
 /// The fired findings of `plans` over one source file; the message names the next command.
 // frob:ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW
-fn judge(plans: &[&Plan], path: &str, text: &str, files: &mut FileInterner) -> Vec<Finding> {
+pub(crate) fn judge(
+    plans: &[&Plan],
+    path: &str,
+    text: &str,
+    files: &mut FileInterner,
+) -> Vec<Finding> {
     let folded = gob_symbols::model_of_source_checked(path, text)
         .map_err(|e| e.to_string())
         .and_then(|m| {

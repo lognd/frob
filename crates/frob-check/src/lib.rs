@@ -51,6 +51,7 @@ mod memo;
 mod no_detector;
 mod options;
 mod packs;
+pub mod parity;
 mod product;
 pub mod product_rules;
 pub mod proposals_summary;

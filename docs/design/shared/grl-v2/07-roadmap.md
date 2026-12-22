@@ -32,6 +32,12 @@ S4 status: the `lattice NAME { A < B < C }` header, its checker (GRL026) and `La
 Deferred to later S4 work: lattice-typed field comparison, `min`/`max`/`sum` aggregates (plan IR and executor),
 partial-order lattices with a computed join, and dimensioned sorts `Q[dim]`.
 
+S7 status: the harness core landed as `frob_check::parity` (`Observed` = rule, path, line; `grl_observed`, `diff`,
+`Parity::assert_agrees` with a `Known` hook that S8 replaces by the ticketed ledger; a stale `Known` fails). First pair:
+native TODO001 vs `packs/std/rules/TODO001.grl` (`crates/frob-check/tests/it/parity.rs`). Deferred to later S7 work:
+the `frob rules parity` command, mdtest corpora (T1) as fixtures, outcome/unresolved/fix comparison, message keys,
+`--changed` selection, and more pairs (only TODO001 has a shipped std GRL rule today).
+
 Total: 93 points across 17 slices. Critical path to first parity value: S1, S7, S8, S11 (24 points). Language
 features S2-S6 can proceed in parallel with the parity infrastructure once S1 is in.
 
