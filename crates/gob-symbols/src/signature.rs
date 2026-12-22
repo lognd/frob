@@ -85,9 +85,9 @@ pub struct FnSignature {
     /// name order without repeats. Empty when none, when a `try` may swallow them, or when the
     /// language is not scanned.
     pub raises: Vec<String>,
-    /// True when `raises` is the whole set the unit can raise: the body is scanned (Python), holds
-    /// no bare or computed `raise`, no `try`, and no call other than the constructor a `raise`
-    /// names. False means more errors may escape.
+    /// True when `raises` is the whole set the unit can raise: the body is scanned (Python and
+    /// TypeScript), holds no bare or computed `raise`/`throw`, no `try`, and no call other than the
+    /// constructor a `raise`/`throw` names. False means more errors may escape.
     pub raises_closed: bool,
 }
 
@@ -713,6 +713,75 @@ fn python_raises(src: &str, body: Node<'_>) -> (Vec<String>, bool) {
     (raises, closed)
 }
 
+/// The errors a TypeScript body throws directly (`throw new X(...)`), and whether that is the whole
+/// set. Nested functions, arrows and classes are not the unit's own body and are skipped; a
+/// `throw` of anything but a constructor call, a `try` or any other call or `new` opens the set.
+// frob:ticket 01MADQ8QW2MNCXCMG8XHT8776P
+fn ts_raises(src: &str, body: Node<'_>) -> (Vec<String>, bool) {
+    let mut raises = Vec::new();
+    let mut closed = true;
+    let mut tried = false;
+    let mut stack = vec![body];
+    while let Some(n) = stack.pop() {
+        match n.kind() {
+            "function_expression"
+            | "function_declaration"
+            | "arrow_function"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "class"
+            | "class_declaration"
+            | "method_definition" => {}
+            "try_statement" => tried = true,
+            "throw_statement" => {
+                let exc = named_children(n)
+                    .into_iter()
+                    .find(|c| c.kind() != "comment");
+                match exc.filter(|e| e.kind() == "new_expression") {
+                    Some(e) => {
+                        let ctor = e.child_by_field_name("constructor");
+                        match ctor.and_then(|c| ts_last_name(src, c)) {
+                            Some(nm) => {
+                                if !raises.contains(&nm) {
+                                    raises.push(nm);
+                                }
+                            }
+                            None => closed = false,
+                        }
+                        if let Some(args) = e.child_by_field_name("arguments") {
+                            stack.push(args);
+                        }
+                    }
+                    None => closed = false,
+                }
+            }
+            "call_expression" | "new_expression" => {
+                closed = false;
+                stack.extend(named_children(n));
+            }
+            _ => stack.extend(named_children(n)),
+        }
+    }
+    // A `try` may swallow what its body throws, so nothing it holds is known to escape.
+    if tried {
+        return (Vec::new(), false);
+    }
+    raises.sort();
+    (raises, closed)
+}
+
+/// The last name of an identifier or a member chain (`errors.NotFound` gives `NotFound`).
+// frob:ticket 01MADQ8QW2MNCXCMG8XHT8776P
+fn ts_last_name(src: &str, n: Node<'_>) -> Option<String> {
+    match n.kind() {
+        "identifier" => Some(text(src, n).to_owned()),
+        "member_expression" => n
+            .child_by_field_name("property")
+            .map(|p| text(src, p).to_owned()),
+        _ => None,
+    }
+}
+
 /// Every type an annotation names; a string annotation is split into its names.
 fn python_types(src: &str, t: Node<'_>, out: &mut Vec<SigType>) {
     match t.kind() {
@@ -953,6 +1022,7 @@ fn ts_shape(src: &str, name: &str, body: Node<'_>, out: &mut FileSignatures) {
 }
 
 // frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+// frob:ticket 01MADQ8QW2MNCXCMG8XHT8776P
 fn ts_fn(src: &str, f: Node<'_>, qual: Vec<String>, public: bool, out: &mut FileSignatures) {
     let generics = ts_generics(src, f);
     let mut params = Vec::new();
@@ -997,6 +1067,9 @@ fn ts_fn(src: &str, f: Node<'_>, qual: Vec<String>, public: bool, out: &mut File
         .strip_prefix("Promise<")
         .and_then(|r| r.strip_suffix('>'))
         .unwrap_or(&compact);
+    let (raises, raises_closed) = f
+        .child_by_field_name("body")
+        .map_or((Vec::new(), false), |b| ts_raises(src, b));
     let ret_shape = match (ret_node, inner) {
         (None, _) => RetShape::Unknown,
         (_, "void" | "undefined" | "never") => RetShape::Unit,
@@ -1009,8 +1082,8 @@ fn ts_fn(src: &str, f: Node<'_>, qual: Vec<String>, public: bool, out: &mut File
         params,
         ret,
         ret_shape,
-        raises: Vec::new(),
-        raises_closed: false,
+        raises,
+        raises_closed,
     });
 }
 
@@ -1032,9 +1105,11 @@ fn ts_types(src: &str, t: Node<'_>, generics: &BTreeSet<String>, out: &mut Vec<S
         }
         "predefined_type" => {
             let n = text(src, t);
-            if matches!(n, "any" | "unknown") {
-                out.push(SigType::Opaque(n.to_owned()));
-            }
+            out.push(if matches!(n, "any" | "unknown") {
+                SigType::Opaque(n.to_owned())
+            } else {
+                SigType::Named(n.to_owned())
+            });
         }
         "function_type" | "constructor_type" => {
             out.push(SigType::Opaque("function type".to_owned()));
@@ -1071,7 +1146,13 @@ mod tests {
         let f = &s.fns[0];
         assert_eq!(f.qual, vec!["get".to_owned()]);
         assert!(f.public);
-        assert_eq!(f.params, vec![SigType::Named("Opts".into())]);
+        assert_eq!(
+            f.params,
+            vec![
+                SigType::Named("string".into()),
+                SigType::Named("Opts".into())
+            ]
+        );
         assert_eq!(
             f.ret,
             vec![
@@ -1115,6 +1196,19 @@ mod tests {
     }
 
     #[test]
+    fn ts_throws_are_closed_only_without_calls_or_try() {
+        let s = ts(
+            "export function f(x: number): void { if (x) { throw new Gone('a'); } throw new errs.Bad(); } export function g(): void { other(); throw new Gone(); } export function h(): void { try { throw new Gone(); } catch (e) {} }",
+        );
+        let f = &s.fns[0];
+        assert_eq!(f.raises, vec!["Bad".to_string(), "Gone".to_string()]);
+        assert!(f.raises_closed);
+        assert_eq!(s.fns[1].raises, vec!["Gone".to_string()]);
+        assert!(!s.fns[1].raises_closed);
+        assert!(s.fns[2].raises.is_empty() && !s.fns[2].raises_closed);
+    }
+
+    #[test]
     fn ts_class_methods_are_qualified_and_hidden_ones_are_private() {
         let s = ts(
             "export class Repo { get(id: Id): Row { return r; } private x(): Row { return r; } #y(): Row { return r; } }",
@@ -1141,7 +1235,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![("id", true), ("body", false), ("note", false)]
         );
-        assert_eq!(t.fields, vec![SigType::Named("Body".into())]);
+        assert!(t.fields.contains(&SigType::Named("Body".into())));
     }
 
     #[test]

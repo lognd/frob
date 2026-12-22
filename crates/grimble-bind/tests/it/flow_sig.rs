@@ -338,3 +338,216 @@ fn an_unexported_typescript_unit_of_the_surface_is_not_read() {
     let b = ts_repo("function getAccount(): AccountRow { throw 1; }\n");
     assert!(of(&b, "FLOW010").is_empty(), "{:?}", b.findings);
 }
+
+// ---- FLOW011 over TypeScript ----
+
+/// A TypeScript repository where `a/run.ts` calls `b/svc.ts::put`, written as `put`.
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_verb_repo(flow: &str, put: &str) -> Binding {
+    let model = verb_model(flow).replace("b/types.py::Doc", "b/types.ts::Doc");
+    bind(&[
+        ("design/m.grmb", &model),
+        (
+            "a/run.ts",
+            "import { put } from \"../b/svc\";\n\nexport function run(): void {\n  put(1);\n}\n",
+        ),
+        ("b/types.ts", "export interface Doc {\n  id: number;\n}\n"),
+        ("b/svc.ts", put),
+    ])
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::returns_data
+#[test]
+fn a_writes_flow_whose_typescript_callee_returns_a_value_fires() {
+    let b = ts_verb_repo(
+        "flow f : a writes b { sends Public; }",
+        "export function put(x: number): number { return x; }\n",
+    );
+    let hits = fired(&b, "FLOW011");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("returns-data"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::returns_data
+#[test]
+fn a_writes_flow_whose_typescript_callee_returns_void_is_clean() {
+    let b = ts_verb_repo(
+        "flow f : a writes b { sends Public; }",
+        "export function put(x: number): void { }\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::returns_data
+#[test]
+fn a_writes_flow_whose_typescript_callee_returns_promise_void_is_clean() {
+    let b = ts_verb_repo(
+        "flow f : a writes b { sends Public; }",
+        "export async function put(x: number): Promise<void> { }\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::returns_data
+#[test]
+fn a_writes_flow_whose_typescript_return_is_unannotated_is_unresolved() {
+    let b = ts_verb_repo(
+        "flow f : a writes b { sends Public; }",
+        "export function put(x: number) { return x; }\n",
+    );
+    assert!(fired(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW011").len(), 1, "{:?}", b.findings);
+}
+
+// ---- FLOW017 over TypeScript ----
+
+/// A TypeScript repository where `a/run.ts` calls `b/svc.ts::put` and `t/fake.ts` is the double.
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_double_repo(flow: &str, put: &str, fake: &str) -> Binding {
+    let model = format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ kind component; owns \"a/**\"; }}\nnode b : trusted {{ kind component; owns \"b/**\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n{flow}\ncontract doc {{ shape \"b/types.ts::Doc\"; }}\ndouble fake_b {{ unit \"t/fake.ts::put\"; stands_for f; }}\n"
+    );
+    bind(&[
+        ("design/m.grmb", &model),
+        (
+            "a/run.ts",
+            "import { put } from \"../b/svc\";\n\nexport function run(): void {\n  put(1);\n}\n",
+        ),
+        (
+            "b/types.ts",
+            "export interface Doc {\n  state: string;\n  n?: number;\n}\n",
+        ),
+        ("b/svc.ts", put),
+        ("t/fake.ts", fake),
+    ])
+}
+
+const TS_PUT: &str = "export function put(x: number): number { return x; }\n";
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_typescript_fake_with_a_different_return_type_fires_signature() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        TS_PUT,
+        "export function put(x: number): string { return \"\"; }\n",
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("signature"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_typescript_fake_that_matches_the_callee_is_clean() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        TS_PUT,
+        "export function put(x: number): number { return 0; }\n",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::compare
+#[test]
+fn a_typescript_fake_typed_any_is_unresolved_never_clean() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        TS_PUT,
+        "export function put(x: any): number { return 0; }\n",
+    );
+    assert!(fired(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
+}
+
+/// A `returns` flow whose fake declares its own `Doc` with `members`.
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+fn ts_shape_repo(members: &str) -> Binding {
+    let fake = format!(
+        "export interface Doc {{\n{members}\n}}\nexport function put(x: number): Doc {{ throw 1; }}\n"
+    );
+    ts_double_repo(
+        "flow f : a calls b { returns Data contract doc; }",
+        "import { Doc } from \"./types\";\nexport function put(x: number): Doc { throw 1; }\n",
+        &fake,
+    )
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_typescript_fake_type_with_an_extra_member_fires_shape() {
+    let b = ts_shape_repo("  state: string;\n  status: string;");
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("shape"), "{}", hits[0].message);
+    assert!(hits[0].message.contains("status"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_typescript_fake_type_missing_a_required_member_fires_shape() {
+    let b = ts_shape_repo("  n?: number;");
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("state"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::shape
+#[test]
+fn a_typescript_fake_type_with_the_contract_members_is_clean() {
+    let b = ts_shape_repo("  state: string;\n  n?: number;");
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// ---- FLOW017 errors over TypeScript ----
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_typescript_fake_throwing_an_error_the_real_never_throws_fires_error_invented() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        "export function put(x: number): number { if (x) { throw new Gone('a'); } return x; }\n",
+        "export function put(x: number): number { throw new Gone('a'); throw new Boom('b'); }\n",
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-invented"));
+    assert!(hits[0].message.contains("Boom"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_typescript_fake_omitting_a_real_error_fires_error_missing() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        "export function put(x: number): number { if (x) { throw new Gone('a'); } throw new Full('b'); }\n",
+        "export function put(x: number): number { throw new Gone('a'); }\n",
+    );
+    let hits = fired(&b, "FLOW017");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.starts_with("error-missing"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn a_typescript_real_that_calls_out_is_silent_for_error_invented() {
+    let b = ts_double_repo(
+        "flow f : a calls b { sends Public; }",
+        "export function put(x: number): number { return other(x); }\n",
+        "export function put(x: number): number { throw new Boom('b'); }\n",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::errors
+#[test]
+fn typescript_builtin_errors_and_happy_path_fakes_are_clean() {
+    let real = "export function put(x: number): number { if (x) { throw new Gone('a'); } throw new TypeError('v'); }\n";
+    for fake in [
+        "export function put(x: number): number { throw new Gone('a'); }\n",
+        "export function put(x: number): number { return x; }\n",
+    ] {
+        let b = ts_double_repo("flow f : a calls b { sends Public; }", real, fake);
+        assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    }
+}

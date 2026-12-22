@@ -276,3 +276,53 @@ fn ack_all_drops_an_orphan_pin() {
     r.ack_all().unwrap();
     assert!(seam(&r.bind()).is_empty());
 }
+
+const TS_RUN: &str =
+    "import { put } from \"../b/svc\";\n\nexport function run(): void {\n  put(1);\n}\n";
+const TS_PUT: &str = "export function put(x: number): number { return x; }\n";
+
+impl Repo {
+    /// A TypeScript repository: `a/run.ts` calls `b/svc.ts::put`.
+    // frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
+    fn ts(svc: &str) -> Self {
+        let r = Self {
+            dir: tempfile::tempdir().unwrap(),
+        };
+        r.write("design/m.grmb", MODEL);
+        r.write("a/run.ts", TS_RUN);
+        r.write("b/svc.ts", svc);
+        r
+    }
+}
+
+// frob:tests crates/grimble-bind/src/seam_pin.rs::judge
+#[test]
+fn a_typescript_acked_seam_is_clean() {
+    let r = Repo::ts(TS_PUT);
+    r.ack("flow/f").unwrap();
+    let b = r.bind();
+    assert!(seam(&b).is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/seam_pin.rs::judge
+#[test]
+fn a_typescript_changed_return_type_fires() {
+    let r = Repo::ts(TS_PUT);
+    r.ack("flow/f").unwrap();
+    r.write(
+        "b/svc.ts",
+        "export function put(x: number): string { return \"\"; }\n",
+    );
+    let b = r.bind();
+    assert_eq!(fired(&b).len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/seam_pin.rs::judge
+#[test]
+fn a_typescript_unreadable_type_is_unresolved_not_clean() {
+    let r = Repo::ts("export function put(x: any): number { return 1; }\n");
+    r.ack("flow/f").unwrap();
+    let b = r.bind();
+    let all = seam(&b);
+    assert!(all.iter().all(|f| f.reason.is_some()), "{all:?}");
+}

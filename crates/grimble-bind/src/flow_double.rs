@@ -10,7 +10,7 @@
 //! (a member the contract lacks, a required member missing). A shape that cannot be read is a
 //! required Unresolved.
 //!
-//! Reasons `error-invented` and `error-missing` (Python only; the signature facts carry the errors
+//! Reasons `error-invented` and `error-missing` (Python `raise` and TypeScript `throw new X`; the signature facts carry the errors
 //! a body raises directly and whether that set is closed). A set that is not known gives no
 //! finding. Built-in exceptions are ignored on both sides because any operation may raise them.
 //! `error-invented`: the fake raises a named error and the real callee's body is closed (no
@@ -62,8 +62,10 @@ pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     }
 }
 
-/// The distinct crossing callees of a flow's ends.
+/// The distinct crossing callees of a flow's ends; an import names no signature (a TypeScript
+/// import edge ends at the file, not a unit).
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+// frob:ticket 01MADM91Q2GGCYEGQEXXFBFSVG
 pub(crate) fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> {
     let Some((Some(a), Some(b))) = &flow.ends else {
         return Vec::new();
@@ -71,7 +73,7 @@ pub(crate) fn flow_callees(table: &CrossingTable, flow: &Entity) -> Vec<Symref> 
     let set: std::collections::BTreeSet<String> = table
         .edges
         .iter()
-        .filter(|e| e.from_owner == *a && e.to_owner == *b)
+        .filter(|e| e.from_owner == *a && e.to_owner == *b && !e.import)
         .map(|e| e.to.to_string())
         .collect();
     set.iter().filter_map(|s| s.parse().ok()).collect()
@@ -156,6 +158,12 @@ fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, 
 /// Exceptions any operation may raise, so naming one says nothing about the unit's contract.
 const BUILTIN_ERRORS: &[&str] = &[
     "Exception",
+    "Error",
+    "RangeError",
+    "SyntaxError",
+    "ReferenceError",
+    "EvalError",
+    "URIError",
     "BaseException",
     "ArithmeticError",
     "AssertionError",
