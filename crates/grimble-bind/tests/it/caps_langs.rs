@@ -29,7 +29,7 @@ fn bind_src(rel: &str, text: &str, body: &str) -> Binding {
 }
 
 /// (atom, certain) of every CAP001 finding of `text` in file `rel`, ungranted.
-fn cap001(rel: &str, text: &str) -> Vec<(String, bool)> {
+pub(super) fn cap001(rel: &str, text: &str) -> Vec<(String, bool)> {
     let b = bind_src(rel, text, "");
     let mut v: Vec<_> = b
         .findings
@@ -47,7 +47,7 @@ fn cap001(rel: &str, text: &str) -> Vec<(String, bool)> {
     v
 }
 
-fn has(found: &[(String, bool)], atom: &str, certain: bool) -> bool {
+pub(super) fn has(found: &[(String, bool)], atom: &str, certain: bool) -> bool {
     found.iter().any(|(a, c)| a == atom && *c == certain)
 }
 

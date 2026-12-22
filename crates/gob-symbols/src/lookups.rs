@@ -35,6 +35,7 @@
 // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
 // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
 // frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
+// frob:ticket 01MAF11STKN75KN4XPHYJDQTYD
 
 use gob_ir::const_value::{ConstValue, Fragment};
 use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, resolve_name};
@@ -47,6 +48,7 @@ use crate::tree_text::text;
 /// Ambient TypeScript-family globals a capability can hide behind when the program binds none.
 const TS_GLOBALS: &[&str] = &[
     "process",
+    "console",
     "fetch",
     "eval",
     "Function",
@@ -1290,11 +1292,43 @@ impl<'t> Cx<'_, 't> {
         }
     }
 
+    /// `fs.readSync(0, ..)` reads standard input and `fs.writeSync(1 | 2, ..)` writes standard output or error: a call
+    /// on a literal descriptor 0, 1 or 2 is also a use of the matching `process.<stream>` path. Any other descriptor
+    /// (a variable, a file) is left to the `fs` rows.
+    // frob:ticket 01MAF11STKN75KN4XPHYJDQTYD
+    fn emit_fd_stdio(&mut self, call: Node<'t>) {
+        if self.csharp() {
+            return;
+        }
+        let Some(f) = call.child_by_field_name("function") else {
+            return;
+        };
+        let Some((path, _)) = self.resolve(f, 0) else {
+            return;
+        };
+        let path = normalize(path, false);
+        let Some(fd) = Self::args(call)
+            .first()
+            .map(|a| text(self.src, unwrap_expr(*a)))
+        else {
+            return;
+        };
+        let stream = match (path.as_str(), fd) {
+            ("fs.readSync", "0") => "process.stdin",
+            ("fs.writeSync", "1") => "process.stdout",
+            ("fs.writeSync", "2") => "process.stderr",
+            _ => return,
+        };
+        tracing::debug!(%path, fd, stream, "lookups: a literal standard descriptor");
+        self.push_uses(call, stream, true, false, false);
+    }
+
     // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     fn visit(&mut self, n: Node<'t>) {
         if n.kind() == "call_expression" {
             self.emit_opaque_then(n);
             self.emit_indirect_callee(n);
+            self.emit_fd_stdio(n);
         }
         // a bound name called directly: `const { exec } = require("m"); exec(x)`
         if n.kind() == "identifier"

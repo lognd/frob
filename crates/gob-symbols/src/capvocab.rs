@@ -14,6 +14,7 @@
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
 // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+// frob:ticket 01MAF11STKN75KN4XPHYJDQTYD
 
 use gob_ir::VocabEntry;
 
@@ -141,6 +142,25 @@ inventory::submit! {
     VocabEntry { lang: "typescript", kind: "code.eval", names: &[
         "eval", "Function", "vm.runInThisContext", "vm.runInNewContext", "vm.runInContext",
         "vm.Script", "vm.compileFunction",
+    ] }
+}
+
+// frob:ticket 01MAF11STKN75KN4XPHYJDQTYD
+// Standard streams: `process.stdin` and friends, the console writers and Deno's stream handles. `readline.createInterface`
+// over `process.stdin` is read through that `process.stdin` reference; `fs.readSync(0)` and `fs.writeSync(1 | 2)` are
+// spelled as these paths by `lookups` when the descriptor is a literal.
+inventory::submit! {
+    VocabEntry { lang: "typescript", kind: "stdio.read", names: &[
+        "process.stdin", "process.stdin.*", "Deno.stdin", "Deno.stdin.*",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "typescript", kind: "stdio.write", names: &[
+        "process.stdout", "process.stdout.*", "process.stderr", "process.stderr.*",
+        "Deno.stdout", "Deno.stdout.*", "Deno.stderr", "Deno.stderr.*",
+        "console.log", "console.error", "console.warn", "console.info", "console.debug",
+        "console.trace", "console.table", "console.dir",
     ] }
 }
 

@@ -674,9 +674,22 @@ kind = "callee"
 
 # TypeScript also detects `thread` (Worker, worker_threads.Worker) so `forbid thread` is decidable there (ticket 01M9XHHH47CX34S6PP86JCHZGD).
 [[detector]]
-atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "code.eval", "ffi", "thread"]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "code.eval", "ffi", "thread", "stdio.read", "stdio.write"]
 lang = "typescript"
 kind = "callee"
+
+# TypeScript and JavaScript also detect `stdio.read` and `stdio.write` in 1.16.0 (ticket 01MAF11STKN75KN4XPHYJDQTYD):
+# `process.stdin`, `process.stdout`, `process.stderr`, `console.log`, `console.error`, `console.warn`, `console.info`
+# (and `debug`, `trace`, `table`, `dir`), `Deno.stdin`, `Deno.stdout`, `Deno.stderr`, a `readline.createInterface` over
+# `process.stdin` (through that reference) and `fs.readSync(0, ..)` / `fs.writeSync(1 or 2, ..)` with a literal descriptor.
+# Matching is by import resolution: a local object named `process` or `console` names nothing. `unsafe` has no meaning in
+# TypeScript: a `@ts-ignore` comment or an `as any` cast only silences the checker, it grants no memory or type access the
+# language withholds (eval and `Function` are `code.eval`), so the atom is not applicable.
+[[detector]]
+atoms = ["unsafe"]
+lang = "typescript"
+kind = "impossible"
+reason = "TypeScript has no unsafe block or raw memory access: type suppressions (`@ts-ignore`, `as any`) only silence the checker and eval is code.eval"
 
 # Java resolves callees through imports, static imports, fully qualified names and typed locals (ticket 01M9NB59N9V28GDHEKZGHVQG3Y).
 [[detector]]

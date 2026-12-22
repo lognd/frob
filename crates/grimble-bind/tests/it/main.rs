@@ -37,6 +37,7 @@ mod caps_rust_receivers;
 mod caps_shell_spawn;
 mod caps_structural_detectors;
 mod caps_transitive;
+mod caps_ts_stdio;
 mod caps_unbounded_effect;
 mod caps_write_macro;
 mod channels;

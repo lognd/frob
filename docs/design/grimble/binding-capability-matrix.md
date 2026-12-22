@@ -299,7 +299,15 @@ languages and every atom left unknown. Data files (markdown, TOML, JSON, CSS,
 dotenv) are not code and do not trigger it. TypeScript, JavaScript and C#
 now declare `callee` detectors for `fs.read`, `fs.write`, `net.connect`,
 `net.listen`, `process.spawn`, `env.read`, `code.eval` and `ffi`, matched
-by import resolution only; `unsafe` still has none for them.
+by import resolution only. TypeScript and JavaScript also declare `stdio.read` and `stdio.write` rows
+(core-effects 1.16.0, ticket 01MAF11STKN75KN4XPHYJDQTYD): `process.stdin`, `Deno.stdin` and a
+`readline.createInterface` over `process.stdin` (read through that reference) and `fs.readSync(0, ..)` are
+`stdio.read`; `process.stdout`, `process.stderr`, `Deno.stdout`, `Deno.stderr`, `console.log`, `error`, `warn`,
+`info`, `debug`, `trace`, `table`, `dir` and `fs.writeSync(1 | 2, ..)` are `stdio.write`. The descriptor must be a
+literal 0, 1 or 2; `fs.writeSync` is still also `fs.write`. A local object or parameter named `process` or `console`
+names nothing, and strings and comments are never uses. `unsafe` is `not-applicable` in TypeScript
+and JavaScript: the language has no unsafe block or raw memory access, `@ts-ignore` and `as any` only silence the
+type checker, and `eval` and `Function` are `code.eval`. A readline interface over a file stream is not stdio.
 
 ### 7.3 The not-applicable declaration
 

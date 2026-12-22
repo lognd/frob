@@ -32,6 +32,7 @@ mod sql_call_args;
 mod symbolic_guard;
 mod symbols;
 mod test_scope;
+mod ts_stdio;
 mod ts_thread;
 mod typescript;
 mod typescript_consteval;
