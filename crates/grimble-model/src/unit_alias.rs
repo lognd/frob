@@ -141,6 +141,7 @@ fn cycle(d: &Decl<'_>, stuck: &[String]) -> Issue {
 
 /// One pass: add every pending alias whose right side no longer names a pending alias.
 // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+// frob:ticket 01MAEQRTMVZBA0SGTKEWMGWXXS
 fn pass<'a>(
     table: &mut UnitTable,
     pending: &[Decl<'a>],
