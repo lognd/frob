@@ -1,0 +1,12 @@
+kind = "create"
+title = "VMOD021 no-outage-case: item-to-double link"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["A waypoint item cited for an outage variant whose test reaches a flow double with no for-outage case fires VMOD021 no-outage-case; unresolved links stay quiet"]
+body = "Standalone: VMOD021 no-outage-case needs the item-to-double link"
+at = "2026-12-22T02:38:03Z"
+actor = "lognd"
+rev = 1
