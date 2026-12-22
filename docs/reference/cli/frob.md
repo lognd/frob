@@ -201,6 +201,7 @@ Flags a verb declares itself:
 | `claim restore` | `--reason <TEXT>` | Why the ticket goes back to todo |
 | `claim touch` | `--note <TEXT>` | What the holder is doing; shown next to the claim |
 | `config show` | `--effective` | Show the merged effective values (the only view today) |
+| `config sync` | `--adoption-level <N>` | Opt in to the adoption ratchet: write [adoption] level = N (0 observe, 1 gate, 2 track); raising is free, lowering is refused, and `frob check` then fails if it stops holding |
 | `config sync` | `--dry-run` | Report what would change without changing it |
 | `cycle assign` | `--over-commit` | Allow the assignment past capacity; needs --reason |
 | `cycle assign` | `--reason <TEXT>` | Why the cycle is over-committed, recorded as a cycle event (with --over-commit) |
