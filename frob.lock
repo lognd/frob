@@ -6230,6 +6230,21 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-06T10:18:08.503992078Z"
 
 [[symbol]]
+identity = "docs/tutorial/crunk/cheat.md"
+symref = "docs/tutorial/crunk/cheat.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "712f5fefdcc1bd3495d1b96db8b635e598ea9b9465db50cd59c3bfb7e4e515df"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-22T04:12:50.3250668Z"
+reason = "crunk cheat page: exit codes and the command loop, every verb checked against the crunk verb table"
+reviewer = "agent:independent-reviewer"
+reviewed = "1401f20fd0e3aca6ea649bb2e0daeee839073c71bc42fab6c12bded199c557a1"
+verdict = "a097a6d1bab770c3286c289dd4b383b9edd11661e9f69f43e32de4c4cb9dc61b"
+
+[[symbol]]
 identity = "docs/tutorial/crunk/edit.md"
 symref = "docs/tutorial/crunk/edit.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
