@@ -10,12 +10,13 @@ use serde_json::Value;
 
 use super::refactor_list::{fixture, frob, ok, write};
 
+// frob:ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 /// Every file of the working tree except `.git` and the ledger cache, as path to text.
 fn tree(root: &Path) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir).expect("dir").flatten() {
+        for entry in gob_fs::dir_entries(&dir).expect("dir") {
             let path = entry.path();
             let rel_path = path.strip_prefix(root).expect("under root");
             if rel_path == Path::new(".git") || rel_path == Path::new(".frob") {
@@ -194,16 +195,17 @@ fn a_markdown_move_rewrites_the_frob_doc_pin_and_the_links() {
     );
 }
 
+// frob:ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 // frob:tests crates/frob/src/refactor_move.rs::move_path
 #[test]
 fn a_case_only_rename_works() {
     let dir = fixture();
     let r = dir.path();
     plan_json(r, &["--apply"], "src/util_test.rs", "src/Util_test.rs");
-    let names: Vec<std::ffi::OsString> = std::fs::read_dir(r.join("src"))
+    let names: Vec<std::ffi::OsString> = gob_fs::dir_entries(&r.join("src"))
         .expect("src")
-        .flatten()
-        .map(|e| e.file_name())
+        .iter()
+        .map(std::fs::DirEntry::file_name)
         .collect();
     assert!(names.contains(&"Util_test.rs".into()), "{names:?}");
     assert!(!names.contains(&"util_test.rs".into()), "{names:?}");

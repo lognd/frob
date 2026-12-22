@@ -43,6 +43,20 @@ GRL015|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimbl
 GRL017|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL018|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL019|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL020|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL021|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL022|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL023|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL024|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL025|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-v2/04-surface-syntax.md), reported by frob explain, not a #[rule]; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL026|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL027|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL028|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL029|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL030|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL031|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL032|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
+GRL033|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3

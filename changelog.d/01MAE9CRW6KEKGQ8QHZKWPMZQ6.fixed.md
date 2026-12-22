@@ -1,0 +1,1 @@
+Rule ids of the GRL v2 design diagnostics (GRL020-033) are listed in `docs_rule_ids.allow`. The example-fix remedy names `frob rule check`, not a missing `frob rule explain`. The refactor move tests list directories through `gob_fs::dir_entries`.

@@ -45,7 +45,7 @@ pub enum RunError {
     NoLanguage,
     /// A fix of a firing binding could not be rendered.
     #[error(
-        "cannot render the fix for the `fixed` block: {0}; run `frob rule explain` on the rule and check its `fix` clauses"
+        "cannot render the fix for the `fixed` block: {0}; run `frob rule check` on the rule file and check its `fix` clauses"
     )]
     Fix(#[from] FixError),
     /// The example text is too large to index.
