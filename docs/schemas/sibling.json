@@ -658,25 +658,6 @@
               }
             }
           }
-        },
-        {
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "accept"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "properties": {
-              "ticket": {
-                "type": "null"
-              }
-            }
-          }
         }
       ],
       "description": "One parsed exception, whether or not it currently suppresses a finding.",

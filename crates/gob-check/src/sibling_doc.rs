@@ -367,10 +367,6 @@ pub enum ExceptionStatus {
         "then": {"properties": {"exit_state": {"const": "unresolved_exit"}}},
         "else": {"properties": {"exit_state": {"const": "evaluated"}}},
     },
-    {
-        "if": {"properties": {"kind": {"const": "accept"}}, "required": ["kind"]},
-        "then": {"properties": {"ticket": {"type": "null"}}},
-    },
 ]))]
 pub struct ExceptionRecord {
     /// Stable id: lowercase hex of the hash of kind, rule and site.

@@ -481,8 +481,10 @@ impl Command for Check {
         }
         data.notes.extend(muted.note);
         // frob:ticket 01MAF60DWFK002AVR9411QE91E
-        data.notes
-            .extend(debt_note(grimble_check::accept_count(&root), muted.baselined.len()));
+        data.notes.extend(debt_note(
+            grimble_check::accept_count(&root),
+            muted.baselined.len(),
+        ));
         data.notes.extend(pruned_note);
         // frob:ticket 01M5XMN8N235JFVMJW9MCY59H4
         let profile = stage_profile(&report.timing);
@@ -784,7 +786,10 @@ mod tests {
     #[test]
     fn debt_note_shows_accepts_beside_baseline() {
         let n = debt_note(3, 2).unwrap();
-        assert!(n.contains("3 accept(s)") && n.contains("2 finding(s) muted"), "{n}");
+        assert!(
+            n.contains("3 accept(s)") && n.contains("2 finding(s) muted"),
+            "{n}"
+        );
         assert!(debt_note(0, 0).is_none());
         assert!(debt_note(0, 1).is_some());
     }

@@ -14,7 +14,8 @@ const NODES: &str = "grimble = \"2\";\nmodule web;\n\nnode ui : trusted {\n  kin
 /// An App whose `handlers[name]()` call cannot be placed between owners.
 const APP: &str = "import { Button } from \"./Button\";\nconst handlers: Record<string, () => void> = {};\nexport function App(name: string) {\n  handlers[name]();\n  return <Button label=\"x\" />;\n}\n";
 
-const EXIT: &str = "owner=lognd until=2027-01-31 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\"";
+const EXIT: &str =
+    "owner=lognd until=2027-01-31 ticket=\"01MAF60DWFK002AVR9411QE91E\" because=\"x\"";
 
 /// `(parked SYS013 count, standing Unresolved SYS013 count, MDL013 messages)` for a `ui` node carrying `accepts`.
 fn run_with(accepts: &str) -> (usize, usize, Vec<String>) {
@@ -39,7 +40,8 @@ fn run_with(accepts: &str) -> (usize, usize, Vec<String>) {
     // the ticket every fixture accept names is open in the fixture's ledger, or the accept would lapse
     std::fs::create_dir_all(dir.path().join("tickets/01MAF60DWFK002AVR9411QE91E")).unwrap();
     std::fs::write(
-        dir.path().join("tickets/01MAF60DWFK002AVR9411QE91E/ticket.md"),
+        dir.path()
+            .join("tickets/01MAF60DWFK002AVR9411QE91E/ticket.md"),
         "+++\nid = \"01MAF60DWFK002AVR9411QE91E\"\ncategory = \"todo\"\n+++\n",
     )
     .unwrap();
