@@ -221,7 +221,7 @@ pub use opaque::OpaqueAdapter;
 pub use pipeline::{
     BuildStats, EXTRACTOR_VERSION, SkipKind, SkippedFile, build_graph, build_graph_with_stats,
     build_graph_with_stats_typed, extract_file, fold_file, key, workspace_c_error_facts,
-    workspace_rust_error_facts,
+    workspace_python_error_facts, workspace_rust_error_facts, workspace_typescript_error_facts,
 };
 pub use powershell::{PowerShellAdapter, is_powershell_path};
 pub use pyrecv::{PythonReceivers, ReceiverCall, python_receiver_calls};

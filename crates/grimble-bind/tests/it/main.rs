@@ -68,6 +68,7 @@ mod noflow_item;
 mod outage;
 mod outage_facts;
 mod outage_facts_c;
+mod outage_facts_dyn;
 mod outcome;
 mod outcome_wiring;
 mod owner_levels;

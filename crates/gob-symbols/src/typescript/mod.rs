@@ -360,19 +360,49 @@ mod error_flow_tests {
     use super::fold::typescript_error_facts;
     use crate::adapter::FileInput;
 
-    #[test]
-    // frob:tests crates/gob-symbols/src/typescript/fold.rs::typescript_error_facts
-    fn typescript_throw_is_unknown_with_a_reason() {
-        let src = "export function charge(c: Card) {\n  if (!c) { throw new PaymentDeclined('no'); }\n}\nexport function ok() { return 1; }\n";
+    fn facts_of(src: &str) -> Vec<crate::UnitErrorFacts> {
         let input = FileInput {
             path: "pay.ts",
             digest: "d",
             size: u32::try_from(src.len()).expect("small"),
         };
-        let all = typescript_error_facts(src, &input).expect("facts");
+        typescript_error_facts(src, &input).expect("facts")
+    }
+
+    #[test]
+    // frob:tests crates/gob-symbols/src/typescript/fold.rs::typescript_error_facts
+    // frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+    fn typescript_new_throw_is_lo_with_open_hi_never_exact() {
+        let all = facts_of(
+            "export function charge(c: Card) {\n  if (!c) { throw new PaymentDeclined('no'); }\n}\nexport function ok() { return 1; }\n",
+        );
         assert_eq!(all.len(), 1, "only the thrower has facts");
         assert!(all[0].symref.to_string().ends_with("charge"));
-        assert!(matches!(all[0].facts.errors, gob_ir::Answer::Unknown));
-        assert!(all[0].facts.reasons[0].starts_with("ts:throw:line 2"));
+        let gob_ir::Answer::Bounds { lo, hi } = &all[0].facts.errors else {
+            panic!("expected bounds: {:?}", all[0].facts.errors);
+        };
+        assert!(lo.members.contains("PaymentDeclined") && !lo.open);
+        assert!(hi.open);
+        assert!(
+            all[0]
+                .facts
+                .reasons
+                .iter()
+                .any(|r| r == "ts:throw:PaymentDeclined")
+        );
+    }
+
+    #[test]
+    // frob:tests crates/gob-symbols/src/typescript/fold.rs::typescript_error_facts
+    // frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+    fn typescript_unnameable_or_guarded_throw_stays_unknown() {
+        let all = facts_of(
+            "export function a(e: unknown) { throw e; }\nexport function b() {\n  try { throw new Boom(); } catch (x) { }\n}\n",
+        );
+        assert_eq!(all.len(), 2);
+        for u in &all {
+            assert!(matches!(u.facts.errors, gob_ir::Answer::Unknown), "{u:?}");
+        }
+        assert!(all[0].facts.reasons[0].starts_with("ts:throw:line 1"));
     }
 }

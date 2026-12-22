@@ -194,6 +194,76 @@ pub fn workspace_c_error_facts(files: &[(&FileEntry, &str)]) -> Vec<crate::UnitE
     out
 }
 
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+/// Error-flow facts for every `def` of the Python files in `files`, never Exact: Python can always raise
+/// something the body does not show (`TypeError`, `KeyboardInterrupt`, a descriptor), so `hi` is open.
+/// Other entries are ignored and a file that does not fold is logged and left out.
+pub fn workspace_python_error_facts(files: &[(&FileEntry, &str)]) -> Vec<crate::UnitErrorFacts> {
+    let mut out = Vec::new();
+    for (entry, text) in files {
+        if !crate::is_python_path(&entry.path) {
+            continue;
+        }
+        let digest = entry.digest.to_string();
+        let input = input_of(entry, &digest, text.len());
+        match crate::python_error_facts(text, &input) {
+            Ok(v) => out.extend(v.into_iter().map(|mut u| {
+                open_dynamic(&mut u.facts, "py:dynamic:implicit-errors");
+                u
+            })),
+            Err(err) => {
+                tracing::error!(path = %entry.path, %err, "adapter bug: python error facts failed");
+            }
+        }
+    }
+    out
+}
+
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+/// Error-flow facts for every throwing unit of the TypeScript and JavaScript files in `files`: a
+/// `throw new E(..)` is a raise fact, anything else a thrower may raise stays open; never Exact.
+pub fn workspace_typescript_error_facts(
+    files: &[(&FileEntry, &str)],
+) -> Vec<crate::UnitErrorFacts> {
+    let mut out = Vec::new();
+    for (entry, text) in files {
+        if !crate::is_typescript_path(&entry.path) {
+            continue;
+        }
+        let digest = entry.digest.to_string();
+        let input = input_of(entry, &digest, text.len());
+        match crate::typescript_error_facts(text, &input) {
+            Ok(v) => out.extend(v),
+            Err(err) => {
+                tracing::error!(path = %entry.path, %err, "adapter bug: typescript error facts failed");
+            }
+        }
+    }
+    out
+}
+
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+/// Opens `hi` of `facts` (an Exact answer becomes Bounds) and records why; Unknown stays Unknown.
+fn open_dynamic(facts: &mut gob_ir::error_flow::ErrorFacts, reason: &str) {
+    use gob_ir::Answer;
+    let taken = std::mem::replace(&mut facts.errors, Answer::Unknown);
+    facts.errors = match taken {
+        Answer::Exact(lo) => Answer::Bounds {
+            hi: gob_ir::error_flow::ErrorSet {
+                members: lo.members.clone(),
+                open: true,
+            },
+            lo,
+        },
+        Answer::Bounds { lo, mut hi } => {
+            hi.open = true;
+            Answer::Bounds { lo, hi }
+        }
+        other => other,
+    };
+    facts.reasons.push(reason.to_owned());
+}
+
 fn opaque_fold(input: &FileInput<'_>) -> Result<Folded, crate::FoldError> {
     let ext = Path::new(input.path)
         .extension()

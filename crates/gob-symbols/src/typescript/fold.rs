@@ -130,12 +130,14 @@ pub(super) fn fold_source(text: &str, input: &FileInput<'_>) -> Result<Folded, F
     fold_source_with(text, input, None)
 }
 
-/// Parses and folds `text`, returning the per-unit error facts: a unit that throws is Unknown (untyped throws).
+/// Parses and folds `text`, returning the per-unit error facts: a unit whose throws are all `new E(..)` has `E` in `lo` and an open `hi`;
+/// a unit with no nameable throw is Unknown.
 ///
 /// # Errors
 ///
 /// Returns a [`FoldError`] when the source cannot be parsed or folded.
 // frob:ticket 01M68WWDX3FNVTW9XRN2J7R2HK
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
 pub fn typescript_error_facts(
     text: &str,
     input: &FileInput<'_>,
@@ -156,6 +158,103 @@ fn fold_source_with(
     match parse(lang, text, &ParseLimits::default()) {
         ParseResult::Parsed(t) => fold_tree(&t.text, t.root(), input, errors),
         ParseResult::Unresolved(u) => failed_file(input, LANG, u.reason),
+    }
+}
+
+/// What a `throw` statement throws, read from the syntax alone.
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+enum Thrown {
+    /// `throw new E(..)` outside any `try` with a `catch`: a definite escape of `E`.
+    Named(String),
+    /// A named throw inside a `try` with a `catch`, or a thrown value that is not `new E(..)`.
+    Dynamic,
+}
+
+/// The class of `throw new E(..)` or `throw new ns.E(..)`, when that is what `n` is.
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+fn thrown_class(n: Node<'_>, text: &str) -> Option<String> {
+    let value = children(n)
+        .into_iter()
+        .find(|c| c.is_named() && !is_comment(*c))?;
+    if value.kind() != "new_expression" {
+        return None;
+    }
+    let ctor = value.child_by_field_name("constructor")?;
+    matches!(ctor.kind(), "identifier" | "member_expression")
+        .then(|| text_of(text, ctor).trim().to_owned())
+        .filter(|s| {
+            !s.is_empty()
+                && s.chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '.'))
+        })
+}
+
+/// True when `throw` sits in the body of a `try` that has a `catch`, inside its own function: it may be swallowed.
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+fn throw_is_guarded(throw: Node<'_>) -> bool {
+    let mut cur = throw;
+    while let Some(p) = cur.parent() {
+        match p.kind() {
+            "function_declaration"
+            | "function_expression"
+            | "arrow_function"
+            | "method_definition"
+            | "generator_function_declaration"
+            | "generator_function"
+            | "class_declaration" => {
+                return false;
+            }
+            "try_statement"
+                if p.child_by_field_name("body")
+                    .is_some_and(|b| b.id() == cur.id())
+                    && p.child_by_field_name("handler").is_some() =>
+            {
+                return true;
+            }
+            _ => {}
+        }
+        cur = p;
+    }
+    false
+}
+
+/// The facts of a unit with these throws: definite `new E(..)` throws are `lo`; `hi` is always open
+/// (any call may throw, a thrown value may be anything). A unit with no nameable throw is Unknown.
+// frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
+fn throw_facts(sites: &[(u32, Thrown)]) -> gob_ir::error_flow::ErrorFacts {
+    use gob_ir::error_flow::{ErrorFacts, ErrorSet};
+    let mut lo = std::collections::BTreeSet::new();
+    let mut reasons = Vec::new();
+    for (line, thrown) in sites {
+        match thrown {
+            Thrown::Named(name) => {
+                lo.insert(name.clone());
+                reasons.push(format!("ts:throw:{name}"));
+            }
+            Thrown::Dynamic => reasons.push(format!(
+                "ts:throw:line {line}:thrown value is not a definite new E(..)"
+            )),
+        }
+    }
+    if lo.is_empty() {
+        let lines: Vec<String> = sites.iter().map(|(l, _)| format!("line {l}")).collect();
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        return ErrorFacts::typescript(&refs);
+    }
+    reasons.push("ts:open:dynamic-language".to_owned());
+    ErrorFacts {
+        errors: gob_ir::Answer::Bounds {
+            hi: ErrorSet {
+                members: lo.clone(),
+                open: true,
+            },
+            lo: ErrorSet {
+                members: lo,
+                open: false,
+            },
+        },
+        reasons,
+        assumed: Vec::new(),
     }
 }
 
@@ -220,8 +319,8 @@ struct TestCall {
 )]
 struct TsFold<'a> {
     cx: Cx<'a>,
-    /// `throw` statements: (caller ordinal, one-based line).
-    throws: Vec<(usize, u32)>,
+    /// `throw` statements: (caller ordinal, one-based line, what is thrown).
+    throws: Vec<(usize, u32, Thrown)>,
     path: &'a str,
     /// Identifiers are references (expression context) rather than tokens.
     expr: bool,
@@ -668,25 +767,23 @@ fn fold_tree_inline(
     file.fidelity = super::FIDELITY;
     file.parse_status = view::parse_status_of(&term);
     if let Some(out) = errors {
-        let mut by_unit: Vec<(usize, Vec<String>)> = Vec::new();
-        for (ord, line) in &throws {
-            let site = format!("line {line}");
-            match by_unit.iter_mut().find(|u| u.0 == *ord) {
-                Some(u) => u.1.push(site),
-                None => by_unit.push((*ord, vec![site])),
+        let mut by_unit: Vec<(usize, Vec<(u32, Thrown)>)> = Vec::new();
+        for (ord, line, thrown) in throws {
+            match by_unit.iter_mut().find(|u| u.0 == ord) {
+                Some(u) => u.1.push((line, thrown)),
+                None => by_unit.push((ord, vec![(line, thrown)])),
             }
         }
-        for (ord, lines) in by_unit {
+        for (ord, sites) in by_unit {
             let symref = ord_nodes
                 .get(ord)
                 .copied()
                 .flatten()
                 .and_then(|n| v.by_node.get(&n).cloned());
             if let Some(symref) = symref {
-                let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
                 out.push(UnitErrorFacts {
                     symref,
-                    facts: gob_ir::error_flow::ErrorFacts::typescript(&refs),
+                    facts: throw_facts(&sites),
                 });
             }
         }
@@ -1424,10 +1521,15 @@ impl<'a> TsFold<'a> {
 
     /// Records the call `n` (and the function values among its arguments) as sites of the current unit.
     /// Records a `throw` statement against the unit it is in.
+    // frob:ticket 01MAF11S3E56MZAKYKVPR1TEYN
     fn record_throw(&mut self, n: Node<'_>) {
         tracing::trace!(path = self.path, line = line_of(n), "typescript throw");
         let caller = self.caller();
-        self.throws.push((caller, line_of(n)));
+        let thrown = match thrown_class(n, self.cx.text) {
+            Some(name) if !throw_is_guarded(n) => Thrown::Named(name),
+            _ => Thrown::Dynamic,
+        };
+        self.throws.push((caller, line_of(n), thrown));
     }
 
     fn record_call(&mut self, n: Node<'_>, node: Option<NodeId>) {
