@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 15667efd558bcbdb0cb94a231e438afce023cfe5 but not closed: E-DONE-CRITERIA-UNBOUND: closing ~GVJKC8G needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. frob check on experimental has no errors and no required-unresolved from the SYS013/CLAIM003 accepts; confinement and facility_reuse tests pass (remedy: frob ticket evidence add ~GVJKC8G --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~GVJKC8G --outcome done --no-evidence --reason <why>)"
+at = "2026-12-22T20:16:39Z"
+actor = "lognd"
+rev = 1
