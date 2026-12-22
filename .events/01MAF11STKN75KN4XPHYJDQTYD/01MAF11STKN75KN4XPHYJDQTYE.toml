@@ -1,0 +1,10 @@
+kind = "create"
+title = "Add TypeScript stdio.read, stdio.write and unsafe detector rows"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+acceptance = ["TypeScript has detector rows and vocab for stdio.read, stdio.write (console, process.stdin/stdout, Deno) and unsafe-equivalent atoms or explicit impossible rows with rationale; matrix cells not unknown; fixtures pass"]
+at = "2026-12-22T14:03:57Z"
+actor = "lognd"
+rev = 1
