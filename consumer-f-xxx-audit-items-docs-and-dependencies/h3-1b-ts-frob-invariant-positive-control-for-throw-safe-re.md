@@ -1,7 +1,7 @@
 +++
 id = "01M1T07NZTYEZCJMR86TX3DG2D"
 title = "H3-1b: TS frob:invariant positive control for throw-safe re-arm loops"
-type = "story"
+type = "task"
 flavour = "quality_objective"
 category = "todo"
 priority = "low"
@@ -9,7 +9,7 @@ points = 5
 parent = "01M1T07NZSWG65V1BFPEJK6SE6"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:46Z"
+updated = "2026-12-22T22:45:08Z"
 aliases = ["T-4090"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_inv.py"]
