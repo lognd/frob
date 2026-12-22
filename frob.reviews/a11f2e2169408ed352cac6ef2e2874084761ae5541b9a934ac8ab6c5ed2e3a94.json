@@ -1,0 +1,10 @@
+{"packet":"adcdf811265637699ffad3b93536fd2f09618d673a6c65f89b177e2b6d6848b2",
+"restated":"The grimble tutorial menu gains one sentence pointing readers to docs/reference/vocabulary.md.",
+"decision":"approved",
+"answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"docs/tutorial/grimble/menu.md","line":17,"text":"Every word the language knows is listed, by concept, in docs/reference/vocabulary.md."}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"docs/tutorial/grimble/menu.md","line":17,"text":"Every word the language knows is listed, by concept, in docs/reference/vocabulary.md."}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"docs/tutorial/grimble/menu.md","line":17,"text":"Every word the language knows is listed, by concept, in docs/reference/vocabulary.md."}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"docs/tutorial/grimble/menu.md","line":17,"text":"Every word the language knows is listed, by concept, in docs/reference/vocabulary.md."}}],
+"probes":{},
+"reasons":"Only line 17 changed; the linked cheat sheet exists and is grouped by concept; embedded copy is byte-identical."}
