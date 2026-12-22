@@ -1,0 +1,10 @@
+kind = "create"
+title = "Fix experimental CI 51011670171 test findings and print round-trip generator"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+acceptance = ["The CI-failing COH001/COV001/TEST001 items and the generated GRL print round-trip are fixed by code"]
+at = "2026-12-22T09:46:58Z"
+actor = "lognd"
+rev = 1
