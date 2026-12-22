@@ -653,7 +653,13 @@ impl Product for Frob {
         timing: &mut Timing,
     ) -> External {
         let ledger = snap.inputs.ledger.as_ref().map(|l| &l.ledger);
-        self.siblings.join(&snap.core.root, ledger, files, timing)
+        let mut ext = self.siblings.join(&snap.core.root, ledger, files, timing);
+        // frob:ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW
+        let repo = crate::grl_rules::external(snap, files);
+        ext.findings.extend(repo.findings);
+        ext.rule_ids.extend(repo.rule_ids);
+        ext.warnings.extend(repo.warnings);
+        ext
     }
 
     fn file_info(&self, shared: &FrobShared, path: &str) -> Option<gob_symbols::FileInfo> {

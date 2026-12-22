@@ -911,6 +911,18 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
   runs it over every `.grl` file in the repository as rule GRL016 (one
   finding per failing example or compile error; passing examples are the
   rule's subject count). The std pack joins once its compiled-in bytes exist.
+- `frob check` also runs the repository's own rules (ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW).
+  Every `.grl` file named by `[grl] paths` in `frob.toml` (default `rules/`) is
+  compiled and each rule executes over the walked source files of the languages
+  it reads; a fired binding is a finding under the rule's own id, Error severity,
+  anchored at its node, whose message names `frob rule why ID FILE:LINE` and
+  `frob rule test`. A file that does not compile is a warning naming
+  `frob rule check PATH` and its rules do not run; a source file that cannot be
+  parsed is an Unresolved finding (never a silent clean); a rule scoped to
+  another language stays quiet (scope, not a gap). `[grl]` keys: `enabled`
+  (default true), `paths` (directory prefix ending `/` or one file), `disable`
+  (rule ids that do not run) and `only` (when non-empty, only these ids).
+  Implementation: `crates/frob-check/src/grl_rules.rs`.
 
 ## 10. Compile errors (each has a golden test)
 

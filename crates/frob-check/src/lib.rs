@@ -40,6 +40,7 @@ mod concurrent;
 mod cov_scope;
 mod filecheck;
 pub mod grl;
+pub mod grl_rules;
 mod hints;
 mod host;
 pub mod ladder;
@@ -70,6 +71,7 @@ pub use gob_check::{
     Perf001, PerfTable, Proc001, Proc002, StageTime, Stats, Timing, Tool001, Tool002, ToolParser,
     ToolStage,
 };
+pub use grl_rules::GrlTable;
 pub use ladder::AdoptionTable;
 pub use ledger_protection::{GithubProbe, branch_verdict};
 pub use memo::FileToolMemo;
