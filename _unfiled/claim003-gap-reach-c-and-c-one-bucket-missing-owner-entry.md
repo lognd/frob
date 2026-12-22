@@ -1,0 +1,11 @@
++++
+id = "01MAFF21ZVCY082R3NKZGKV40K"
+title = "CLAIM003 gap reach: C and C++ one bucket, missing owner entry fails closed, scope doc, tests"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+reporter = "lognd"
+created = "2026-12-22T18:08:45Z"
+updated = "2026-12-22T18:08:45Z"
++++
