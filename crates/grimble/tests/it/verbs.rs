@@ -144,7 +144,7 @@ fn a_model_error_exits_one_and_the_finding_is_in_the_document() {
     assert_eq!(code, 0, "--fail-on none never fails on findings");
 }
 
-// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
+// frob:ticket 01MAFTQS7YYWNVBWGPFHAM5YEM
 // frob:tests crates/gob-product/src/check.rs::Check
 #[test]
 fn an_accept_clause_parks_its_finding_and_is_listed() {
@@ -162,7 +162,7 @@ fn an_accept_clause_parks_its_finding_and_is_listed() {
     // the accept's ticket is open in the fixture's ledger, or the accept would lapse
     write(
         dir.path(),
-        "tickets/01MAF60DWFK002AVR9411QE91E/ticket.md",
+        &format!("tickets/{ACCEPT_TICKET}/ticket.md"),
         "+++\nid = \"01MAF60DWFK002AVR9411QE91E\"\ncategory = \"todo\"\n+++\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
@@ -684,3 +684,5 @@ fn init_recommends_codeowners_for_the_control_plane() {
             .is_empty()
     );
 }
+
+const ACCEPT_TICKET: &str = "01MAF60DWFK002AVR9411QE91E";

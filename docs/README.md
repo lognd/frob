@@ -261,6 +261,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
 | [reference/rules/](reference/rules/) | One page per entry (432 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
+| [reference/vocabulary.md](reference/vocabulary.md) | Vocabulary cheat sheet | generated | - |
 
 ## why
 

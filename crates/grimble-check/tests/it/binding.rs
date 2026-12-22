@@ -355,11 +355,11 @@ fn cap_run(node_body: &str) -> serde_json::Value {
         ),
     );
     write(dir.path(), "src/x.py", CAP_SRC);
-    // frob:ticket 01MAF60DWFK002AVR9411QE91E
+    // frob:ticket 01MAFTQS7YYWNVBWGPFHAM5YEM
     // the ticket every fixture accept names is open in the fixture's ledger, or the accept would lapse
     write(
         dir.path(),
-        "tickets/01MAF60DWFK002AVR9411QE91E/ticket.md",
+        &format!("tickets/{ACCEPT_TICKET}/ticket.md"),
         "+++\nid = \"01MAF60DWFK002AVR9411QE91E\"\ncategory = \"todo\"\n+++\n",
     );
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
@@ -594,3 +594,5 @@ fn a_model_with_steps_hits_the_binding_cache_and_any_input_change_misses() {
         "a changed [grimble] knob misses"
     );
 }
+
+const ACCEPT_TICKET: &str = "01MAF60DWFK002AVR9411QE91E";
