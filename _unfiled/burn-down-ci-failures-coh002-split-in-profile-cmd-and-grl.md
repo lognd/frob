@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-22T11:57:01Z"
-updated = "2026-12-22T11:57:01Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "frob check clean for these rules; gob-path confinement test passes"
