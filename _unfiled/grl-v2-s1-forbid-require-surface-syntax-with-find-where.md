@@ -1,0 +1,18 @@
++++
+id = "01MADZGF0R19HXK50TC30DCPAM"
+title = "GRL v2 S1: forbid/require surface syntax with find/where sugar and pack migration"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+reporter = "lognd"
+created = "2026-12-22T04:17:46Z"
+updated = "2026-12-22T04:17:46Z"
+labels = ["standalone"]
+
+[[acceptance]]
+text = "frob parses 'for x: Kind forbid|require ... report' and v1 find/where as sugar to one AST; frob rule fmt migrates every shipped .grl pack with no behavior change; golden tests for GRL020; no change in findings on the std mdtest corpus"
+bound = false
++++
+
+Standalone: GRL v2 design (docs/design/shared/grl-v2, branch design/grl-v2) slice S1: new forbid/require surface keeps the v1 engine
