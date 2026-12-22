@@ -10,8 +10,10 @@
 //!   between two nodes that `ships with` each other owes none of this; a persisted flow is never
 //!   exempt, because last month's message is still in the queue.
 //! - FLOW016 `flow-ships-unbacked`: every `ships with` pair is Unresolved and required until a config
-//!   row shows one deployable for both nodes. No config reader exists (distributed-stacks D5), so it
-//!   is always Unresolved today; the exit is an approved `accept`.
+//!   row shows one deployable for both nodes. The one reader built (distributed-stacks D5) is the
+//!   image: both nodes' `config` clauses select the same Dockerfile (`Dockerfile*`, `*.Dockerfile`,
+//!   `Containerfile*`) that exists exactly, so one image serves both and the pair is backed. Anything
+//!   else stays Unresolved; the exit is an approved `accept`.
 //! - FLOW008 reason `ships`: a pair with no declared flow joining it is a pointless `ships with`. A
 //!   pair whose flows are not decided wire is Unresolved, never slack.
 //!
@@ -26,7 +28,7 @@ use std::collections::BTreeMap;
 use gob_rules::Severity;
 use grimble_model::ast::{EntityKind, FlowVerb};
 
-use crate::eval::Output;
+use crate::eval::{Cx, Output};
 use crate::model::{Entity, Model};
 use crate::types::Reason;
 
@@ -104,10 +106,11 @@ pub fn flow016_inapplicable(model: &Model) -> Option<&'static str> {
 
 /// Evaluate FLOW014, FLOW016 and the `ships` reason of FLOW008.
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
-pub(crate) fn evaluate(model: &Model, out: &mut Output) {
+pub(crate) fn evaluate(cx: &Cx<'_>, out: &mut Output) {
+    let model = cx.model;
     let pairs = pairs(model);
     uncontracted(model, &pairs, out);
-    unbacked(&pairs, out);
+    unbacked(cx, &pairs, out);
     pointless(model, &pairs, out);
 }
 
@@ -197,15 +200,46 @@ fn uncontracted(model: &Model, pairs: &BTreeMap<(String, String), &Entity>, out:
     }
 }
 
+/// The Dockerfiles a node's `config` clause selects exactly (a Must match that is readable).
+// frob:ticket 01MADV44YGJ67HMJPW5BDTXQTQ
+fn images(cx: &Cx<'_>, node: &Entity) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    for sel in &node.config {
+        for m in gob_walk::select_files(sel, &cx.code.walk) {
+            let base = m.path.rsplit('/').next().unwrap_or(&m.path).to_ascii_lowercase();
+            let is_image = base.starts_with("dockerfile")
+                || base.ends_with(".dockerfile")
+                || base.starts_with("containerfile");
+            if is_image && m.status == gob_walk::MatchStatus::Must {
+                out.insert(m.path);
+            }
+        }
+    }
+    out
+}
+
+/// True when both nodes' `config` clauses select one same Dockerfile: one image serves both.
+// frob:ticket 01MADV44YGJ67HMJPW5BDTXQTQ
+fn shared_image(cx: &Cx<'_>, a: &str, b: &str) -> bool {
+    let (Some(na), Some(nb)) = (cx.model.entities.get(a), cx.model.entities.get(b)) else {
+        return false;
+    };
+    let ia = images(cx, na);
+    images(cx, nb).iter().any(|p| ia.contains(p))
+}
+
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
-fn unbacked(pairs: &BTreeMap<(String, String), &Entity>, out: &mut Output) {
+fn unbacked(cx: &Cx<'_>, pairs: &BTreeMap<(String, String), &Entity>, out: &mut Output) {
     for ((a, b), writer) in pairs {
         out.count("FLOW016", 1);
+        if shared_image(cx, a, b) {
+            continue;
+        }
         out.unresolved_required(
             "FLOW016",
             Reason::UnseenRemainder,
             &format!(
-                "`{}` ships with `{}`, and no config row shows one deployable for both (no config reader exists yet). Show it in config, or approve an `accept FLOW016` with `reason=config-opaque`. Run `grimble explain FLOW016`.",
+                "`{}` ships with `{}`, and no config row shows one deployable for both (the config reader sees no Dockerfile that both name in `config`). Show it in config, or approve an `accept FLOW016` with `reason=config-opaque`. Run `grimble explain FLOW016`.",
                 name(a),
                 name(b)
             ),

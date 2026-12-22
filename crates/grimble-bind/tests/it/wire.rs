@@ -8,12 +8,20 @@ use grimble_model::ModelFiles;
 
 /// Bind a repository whose only model file is `design/m.grmb`.
 fn bind(model_text: &str) -> Binding {
+    bind_with(model_text, &[])
+}
+
+/// Like `bind`, with extra repository files.
+fn bind_with(model_text: &str, extra: &[(&str, &str)]) -> Binding {
     let dir = tempfile::tempdir().unwrap();
     for (rel, text) in [
         ("design/m.grmb", model_text),
         ("a/lib.rs", "pub fn a() {}\n"),
         ("b/lib.rs", "pub fn b() {}\n"),
-    ] {
+    ]
+    .into_iter()
+    .chain(extra.iter().copied())
+    {
         let p = dir.path().join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, text).unwrap();
@@ -192,4 +200,25 @@ fn a_ships_with_over_a_decided_wire_is_not_slack() {
         "{:?}",
         of(&b, "FLOW008")
     );
+}
+
+// frob:ticket 01MADV44YGJ67HMJPW5BDTXQTQ
+// frob:tests crates/grimble-bind/src/wire.rs::shared_image
+#[test]
+fn one_dockerfile_both_nodes_select_backs_ships_with() {
+    let m = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; config \"infra/Dockerfile\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+    let binding = bind_with(m, &[("infra/Dockerfile", "FROM scratch\n")]);
+    assert!(of(&binding, "FLOW016").is_empty(), "{:?}", of(&binding, "FLOW016"));
+}
+
+// frob:ticket 01MADV44YGJ67HMJPW5BDTXQTQ
+// frob:tests crates/grimble-bind/src/wire.rs::shared_image
+#[test]
+fn different_dockerfiles_or_one_side_leave_ships_with_unresolved() {
+    let two = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/a.Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; config \"infra/b.Dockerfile\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+    let files = [("infra/a.Dockerfile", "FROM scratch\n"), ("infra/b.Dockerfile", "FROM scratch\n")];
+    let f = of(&bind_with(two, &files), "FLOW016").len();
+    assert_eq!(f, 1);
+    let one = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; ships with b; config \"infra/Dockerfile\"; }\nnode b : trusted { kind component; owns \"b/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+    assert_eq!(of(&bind_with(one, &[("infra/Dockerfile", "x\n")]), "FLOW016").len(), 1);
 }

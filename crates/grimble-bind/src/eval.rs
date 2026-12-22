@@ -969,7 +969,7 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     }
     crate::timed("flow grants", || crate::flow_grants::evaluate(cx, &mut out));
     crate::timed("infra", || crate::infra::evaluate(cx, &mut out));
-    crate::timed("wire", || crate::wire::evaluate(cx.model, &mut out));
+    crate::timed("wire", || crate::wire::evaluate(cx, &mut out));
     crate::timed("sys001", || sys001(cx, &mut out));
     crate::timed("sys002", || sys002(cx, &mut out));
     crate::timed("sys003", || sys003(cx, &mut out));
