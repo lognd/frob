@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 774d14b79461f5be50073ded7212ccbec49a4827 but not closed: E-DONE-CRITERIA-UNBOUND: closing ~GA7QFXW needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. frob-tests selection/dotnet/typescript/small_api tests pass again (remedy: frob ticket evidence add ~GA7QFXW --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~GA7QFXW --outcome done --no-evidence --reason <why>)"
+at = "2026-12-22T20:16:39Z"
+actor = "lognd"
+rev = 1
