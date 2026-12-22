@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+old = ["gob-cli accepts --/flag: the flag is validated exactly as --flag (bad value still errors with the same format message) and then disabled (default/absent); --/help and --/version are accepted and do nothing; help and tutorial list the form; tests cover bool, valued, repeated and required flags"]
+moved = [0]
+at = "2026-12-22T22:44:44Z"
+actor = "lognd"
+rev = 1
