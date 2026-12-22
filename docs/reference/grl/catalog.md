@@ -384,6 +384,10 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 |---|---|---|---|
 | `diff.added` | `diff` | gob-git | path: string, line: int, text: string |
 | `diff.changed` | `diff` | gob-git | path: string, status: string |
+| `diff.removed` | `diff` | gob-git | path: string, line: int, text: string |
+| `diff.renamed` | `diff` | gob-git | from: string, to: string |
+| `digest.files` | `digest` | gob-walk | path: string, sha256: string |
+| `fs.files` | `fs` | gob-walk | path: string, size: int, mtime: int |
 | `lease.globs` | `lease` | frob-lease | glob: string |
 | `lease.ticket` | `lease` | frob-lease | id: string, handle: string |
 | `model.artifacts` | `model` | grimble-model | path: string, kind: string |
@@ -394,6 +398,8 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | `model.selectors` | `model` | grimble-model | node: string, selector: string |
 | `model.traces` | `model` | grimble-model | from: string, to: string |
 | `model.units` | `model` | grimble-model | id: string, name: string, file: string, node: string |
+| `stage.facts` | `stage` | frob-check | stage: string, key: string, value: string |
+| `tool.results` | `tool` | frob-check | tool: string, key: string, value: string |
 
 ## Comment markers
 

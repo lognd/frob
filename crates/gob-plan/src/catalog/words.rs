@@ -207,7 +207,9 @@ impl SideRelation {
 }
 
 /// The roots of side-relation paths; `config` is typed from the config schema instead.
-pub const SIDE_ROOTS: &[&str] = &["config", "diff", "lease", "model"];
+pub const SIDE_ROOTS: &[&str] = &[
+    "config", "diff", "digest", "fs", "lease", "model", "stage", "tool",
+];
 
 /// The fixed side relations, sorted by name.
 pub const SIDE_RELATIONS: &[SideRelation] = &[
@@ -226,6 +228,38 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         reads: "diff",
         source: "gob-git",
         columns: &[("path", FieldType::Str), ("status", FieldType::Str)],
+    },
+    SideRelation {
+        name: "diff.removed",
+        reads: "diff",
+        source: "gob-git",
+        columns: &[
+            ("path", FieldType::Str),
+            ("line", FieldType::Int),
+            ("text", FieldType::Str),
+        ],
+    },
+    SideRelation {
+        name: "diff.renamed",
+        reads: "diff",
+        source: "gob-git",
+        columns: &[("from", FieldType::Str), ("to", FieldType::Str)],
+    },
+    SideRelation {
+        name: "digest.files",
+        reads: "digest",
+        source: "gob-walk",
+        columns: &[("path", FieldType::Str), ("sha256", FieldType::Str)],
+    },
+    SideRelation {
+        name: "fs.files",
+        reads: "fs",
+        source: "gob-walk",
+        columns: &[
+            ("path", FieldType::Str),
+            ("size", FieldType::Int),
+            ("mtime", FieldType::Int),
+        ],
     },
     SideRelation {
         name: "lease.globs",
@@ -302,6 +336,26 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
             ("name", FieldType::Str),
             ("file", FieldType::Str),
             ("node", FieldType::Str),
+        ],
+    },
+    SideRelation {
+        name: "stage.facts",
+        reads: "stage",
+        source: "frob-check",
+        columns: &[
+            ("stage", FieldType::Str),
+            ("key", FieldType::Str),
+            ("value", FieldType::Str),
+        ],
+    },
+    SideRelation {
+        name: "tool.results",
+        reads: "tool",
+        source: "frob-check",
+        columns: &[
+            ("tool", FieldType::Str),
+            ("key", FieldType::Str),
+            ("value", FieldType::Str),
         ],
     },
 ];

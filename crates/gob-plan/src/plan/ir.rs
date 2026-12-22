@@ -34,11 +34,28 @@ pub enum Read {
     Lease,
     /// `model.nodes`, `model.selectors`.
     Model,
+    /// `digest.files`.
+    Digest,
+    /// `fs.files`.
+    Fs,
+    /// `stage.facts`.
+    Stage,
+    /// `tool.results`.
+    Tool,
 }
 
 impl Read {
     /// Every need, in bit order.
-    pub const ALL: [Read; 4] = [Read::Config, Read::Diff, Read::Lease, Read::Model];
+    pub const ALL: [Read; 8] = [
+        Read::Config,
+        Read::Diff,
+        Read::Lease,
+        Read::Model,
+        Read::Digest,
+        Read::Fs,
+        Read::Stage,
+        Read::Tool,
+    ];
 
     /// The relation's GRL name.
     pub fn name(self) -> &'static str {
@@ -47,6 +64,10 @@ impl Read {
             Read::Diff => "diff",
             Read::Lease => "lease",
             Read::Model => "model",
+            Read::Digest => "digest",
+            Read::Fs => "fs",
+            Read::Stage => "stage",
+            Read::Tool => "tool",
         }
     }
 
@@ -75,9 +96,10 @@ impl ReadSet {
         Read::ALL.into_iter().filter(move |n| self.contains(*n))
     }
 
-    /// Raw bits (only the low four are ever valid).
+    /// Raw bits (every bit of the byte names a [`Read`], so any byte is valid).
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
     pub(super) fn valid(self) -> bool {
-        self.0 >> Read::ALL.len() == 0
+        u16::from(self.0) >> Read::ALL.len() == 0
     }
 }
 

@@ -103,6 +103,13 @@ read the file table, includes and packs, none of which the catalog has), VMOD003
 model generators and the `model.evidence` reader), a `model.units`, `model.flows` and `model.evidence` reader, and the generators for the
 FLOW, VMOD, UNIT and MDL families named under S10.
 
+S14 status: the host relations landed in part: side relations `fs.files`, `digest.files`, `stage.facts`, `tool.results`, `diff.removed` and
+`diff.renamed` under new `reads` roots `fs`, `digest`, `stage` and `tool` (plan `Read` grows to eight bits), and an unavailable-source form,
+`SideData::insert_unavailable`: one all-Unknown row, so a rule over it is Unresolved and `x in rel.col` is Unknown (table in
+`05a-check-mapping.md`). Deferred to later S14 work: the feeds (the walker, hasher, stage and tool runners that fill the tables; today the caller supplies
+rows), TEXT host functions beyond the existing `slug` (edit distance, normalization), `fs.files` rows for globs listing, the base-version `diff` ledger
+columns, and Unknown for a glob-set match (`matches ... in rel.col`) over an unavailable table (it sees an empty set).
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

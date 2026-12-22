@@ -388,12 +388,17 @@ fn vocab_need(word: &str) -> Option<&str> {
 }
 
 /// The side relation a `reads` word names, if any.
+// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
 fn read_named(word: &str) -> Option<Read> {
     match word {
         "config" => Some(Read::Config),
         "diff" => Some(Read::Diff),
         "lease" => Some(Read::Lease),
         "model" => Some(Read::Model),
+        "digest" => Some(Read::Digest),
+        "fs" => Some(Read::Fs),
+        "stage" => Some(Read::Stage),
+        "tool" => Some(Read::Tool),
         _ => None,
     }
 }
@@ -908,12 +913,8 @@ fn binding_parts(cx: &mut Cx, b: &Binding, top: bool) -> Result<(Src, Vec<Cond>)
             }
         },
         Source::Side(p) => {
-            let need = match p.segments[0].text.as_str() {
-                "config" => Read::Config,
-                "diff" => Read::Diff,
-                "lease" => Read::Lease,
-                "model" => Read::Model,
-                _ => return unsupported("an unknown side relation", p.span),
+            let Some(need) = read_named(p.segments[0].text.as_str()) else {
+                return unsupported("an unknown side relation", p.span);
             };
             if !top {
                 return unsupported("a side relation inside a quantifier", p.span);
@@ -1371,6 +1372,7 @@ fn regex_text(r: &crate::grl::Regex) -> String {
 /// column that holds the globs: the catalog's only column for a fixed relation, `value` for a
 /// `config.` list. A path may end in a column name (`model.traces.to`).
 // frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
 fn side_set(t: &Term) -> Option<(Read, String, String)> {
     let TermKind::Path(p) = &t.node else {
         return None;
@@ -1379,7 +1381,7 @@ fn side_set(t: &Term) -> Option<(Read, String, String)> {
     let table = words.join(".");
     match words.first().copied()? {
         "config" if words.len() >= 3 => Some((Read::Config, table, "value".to_owned())),
-        "lease" | "diff" | "model" => {
+        "lease" | "diff" | "model" | "digest" | "fs" | "stage" | "tool" => {
             // `model.traces.to` names column `to` of `model.traces`; the bare relation names its first.
             let named = words.split_last().and_then(|(last, head)| {
                 let rel = crate::catalog::side_relation(&head.join("."))?;
@@ -1395,11 +1397,7 @@ fn side_set(t: &Term) -> Option<(Read, String, String)> {
                 (rel.columns.first()?.0, rel)
             };
             let table = rel.name.to_owned();
-            let need = match words[0] {
-                "lease" => Read::Lease,
-                "diff" => Read::Diff,
-                _ => Read::Model,
-            };
+            let need = read_named(words[0])?;
             Some((need, table, col.to_owned()))
         }
         _ => None,

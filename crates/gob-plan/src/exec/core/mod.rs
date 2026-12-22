@@ -231,9 +231,23 @@ fn compiled_regex(src: &str) -> Result<regex::Regex, regex::Error> {
     memo.insert(src.to_owned(), re.clone());
     Ok(re)
 }
+// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
+/// The matcher for `x in rel.col`: withheld when the table's source is unavailable.
+fn side_matcher(
+    p: &PlanParts,
+    rels: &Relations,
+    table: StrId,
+    column: StrId,
+) -> Result<Matcher, ExecError> {
+    if rels.side.is_unavailable(&p.strings[table as usize]) {
+        return Ok(Matcher::Withheld);
+    }
+    Ok(Matcher::Members(side_members(p, rels, table, column)?))
+}
 
 /// Resolves every kind word, compiles every pattern and finds every relation the plan names,
 /// or names what cannot run.
+// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
 fn prepare<'r>(p: &PlanParts, rels: &'r Relations) -> Result<Prepared<'r>, ExecError> {
     let mut kinds = FastMap::default();
     let mut matchers = FastMap::default();
@@ -264,8 +278,7 @@ fn prepare<'r>(p: &PlanParts, rels: &'r Relations) -> Result<Prepared<'r>, ExecE
                 matchers.insert(id, Matcher::Glob(g));
             }
             Op::InSide { table, column, .. } => {
-                let members = side_members(p, rels, *table, *column)?;
-                matchers.insert(id, Matcher::Members(members));
+                matchers.insert(id, side_matcher(p, rels, *table, *column)?);
             }
             Op::MatchGlobSet { table, column, .. } => {
                 let name = &p.strings[*table as usize];

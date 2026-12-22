@@ -495,8 +495,8 @@ fn names_and_canonical_sets_are_checked_part_3() {
 #[test]
 fn names_and_canonical_sets_are_checked_part_4() {
     let mut p = sample();
-    p.reads = ReadSet(0x80);
-    assert!(matches!(err(p), PlanError::Invalid { what: "reads", .. }));
+    p.reads = ReadSet(0xFF);
+    assert!(Plan::new(p).is_ok(), "every bit names a read");
 }
 
 #[test]

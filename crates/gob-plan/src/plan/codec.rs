@@ -780,10 +780,7 @@ impl Reader<'_> {
     }
 
     fn need(&mut self) -> Result<Read, PlanError> {
-        self.pick(
-            "need",
-            &[Read::Config, Read::Diff, Read::Lease, Read::Model],
-        )
+        self.pick("need", &Read::ALL)
     }
 
     /// Reads one tag byte and maps it through `table` by index, or reports a bad tag for `what`.

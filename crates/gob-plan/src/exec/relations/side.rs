@@ -50,13 +50,37 @@ pub enum SideError {
 pub struct SideTable {
     columns: Vec<Column>,
     rows: Vec<Vec<Scalar>>,
+    /// The source could not be read: the table is one row whose every cell is Unknown.
+    unavailable: bool,
 }
 
 impl SideTable {
     /// A table with `columns` and `rows`; row values are checked against the column types when
     /// the table is inserted into [`SideData`].
     pub fn new(columns: Vec<Column>, rows: Vec<Vec<Scalar>>) -> Self {
-        Self { columns, rows }
+        Self {
+            columns,
+            rows,
+            unavailable: false,
+        }
+    }
+
+    /// A table whose source could not be read (a tool that is absent, a file that cannot be
+    /// listed): one row with every cell Unknown, so a rule over it is Unresolved, never Clean.
+    ///
+    /// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
+    pub fn unavailable(columns: Vec<Column>) -> Self {
+        Self {
+            columns,
+            rows: Vec::new(),
+            unavailable: true,
+        }
+    }
+
+    /// Whether the table's source was unavailable.
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
+    pub fn is_unavailable(&self) -> bool {
+        self.unavailable
     }
 
     /// The table's columns.
@@ -65,21 +89,27 @@ impl SideTable {
     }
 
     /// The number of rows.
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
     pub fn len(&self) -> usize {
-        self.rows.len()
+        if self.unavailable { 1 } else { self.rows.len() }
     }
 
     /// Whether the table has no rows.
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
     pub fn is_empty(&self) -> bool {
-        self.rows.is_empty()
+        self.len() == 0
     }
 
     /// The value of column `name` in row `row`, or [`Datum::Absent`] when there is no such
     /// column (a row has no field it does not declare).
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
     pub(crate) fn cell(&self, row: u32, name: &str) -> Datum {
         let Some(col) = self.columns.iter().position(|c| c.name == name) else {
             return Datum::Absent;
         };
+        if self.unavailable {
+            return Datum::Unknown;
+        }
         self.rows
             .get(row as usize)
             .and_then(|r| r.get(col))
@@ -222,6 +252,31 @@ impl SideData {
         tracing::debug!(name, rows = table.rows.len(), "engine table supplied");
         self.tables.insert(name.to_owned(), table);
         Ok(())
+    }
+
+    /// Supplies the fixed relation `name` as unavailable: its source could not be read, so a rule
+    /// that ranges over it is Unresolved (one all-Unknown row), never Clean.
+    ///
+    /// frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
+    ///
+    /// # Errors
+    /// [`SideError::UnknownRelation`] when `name` is not a fixed side relation.
+    pub fn insert_unavailable(&mut self, name: &str) -> Result<(), SideError> {
+        let fixed = side_relation(name).ok_or_else(|| SideError::UnknownRelation {
+            name: name.to_owned(),
+        })?;
+        tracing::debug!(name, "side table unavailable");
+        self.tables.insert(
+            name.to_owned(),
+            SideTable::unavailable(fixed.typed_columns()),
+        );
+        Ok(())
+    }
+
+    /// Whether the table supplied as `name` is unavailable (a missing table is not).
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
+    pub fn is_unavailable(&self, name: &str) -> bool {
+        self.tables.get(name).is_some_and(SideTable::is_unavailable)
     }
 
     /// The table supplied as `name`.

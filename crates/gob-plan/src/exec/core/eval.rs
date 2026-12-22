@@ -123,6 +123,8 @@ pub(crate) enum Matcher {
     Set(gob_walk::PatternSet),
     /// The values of a side-relation column (`x in config.layers.value`).
     Members(Vec<Scalar>),
+    /// The column of an unavailable host relation: every membership test is Unknown.
+    Withheld,
     /// A grammar-level snippet pattern.
     Snippet(Box<gob_pattern::grammar::Pattern>),
 }
@@ -1032,9 +1034,14 @@ impl<'a> Eval<'a> {
     /// `x in table.column`: whether the operand equals a value of a side-relation column; text
     /// is compared with an integer cell by parsing it as a whole number.
     // frob:ticket 01M5ETSE956ZY0S15CMQGH367X
+    // frob:ticket 01MADZH5H49T0J6DB95ZYAHWZ7
     fn in_side(&self, id: OpId, subject: &Operand, env: &Env) -> Verdict {
-        let Matcher::Members(members) = &self.matchers[&id] else {
-            unreachable!("an in-side op holds a member list")
+        let members = match &self.matchers[&id] {
+            Matcher::Members(members) => members,
+            Matcher::Withheld => {
+                return Verdict::of(Truth::Unknown, || self.describe(subject, env));
+            }
+            _ => unreachable!("an in-side op holds a member list"),
         };
         let hit = |v: &Scalar| {
             members.iter().any(|m| match (v, m) {
@@ -1071,7 +1078,7 @@ impl<'a> Eval<'a> {
             Matcher::Regex(r) => r.is_match(s),
             Matcher::Glob(g) => g.is_match(s),
             Matcher::Set(g) => g.is_match(s),
-            Matcher::Snippet(_) | Matcher::Members(_) => {
+            Matcher::Snippet(_) | Matcher::Members(_) | Matcher::Withheld => {
                 unreachable!("a snippet or member op is not a string match")
             }
         };

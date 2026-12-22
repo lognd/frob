@@ -15,6 +15,22 @@ Classes: **expressible-today** = writable in v1 or v2 GRL with catalog relations
 | inherently-procedural | 62 |
 | total | 430 |
 
+## Host relations (S14)
+
+The host primitives of chapter 05 section 3 as fixed side relations, one `reads` root each. A relation whose source
+cannot be read (no tool on the machine, an unreadable tree, a stage that did not run) is supplied as **unavailable**:
+one row whose every cell is Unknown, so a rule that ranges over it is Unresolved and never Clean, and `x in rel.col`
+is Unknown. Supply it with `SideData::insert_unavailable`.
+
+| primitive | root | relations (columns) | status |
+|---|---|---|---|
+| STAGE | `stage` | `stage.facts` (stage, key, value) | relation and Unknown row landed; no stage emits rows yet |
+| FS | `fs` | `fs.files` (path, size, mtime) | relation landed; the walker feed is not wired |
+| DIGEST | `digest` | `digest.files` (path, sha256) | relation landed; the hasher feed is not wired |
+| TEXT | none | `slug(s)` is the existing host function | edit distance and normalization are deferred (need new `Operand` forms) |
+| DIFF | `diff` | `diff.changed`, `diff.added` (existing), `diff.removed` (path, line, text), `diff.renamed` (from, to) | relations landed; the base-versus-head ledger feed is not wired |
+| TOOL | `tool` | `tool.results` (tool, key, value) | relation and Unknown row landed; no tool is bound yet |
+
 ## Primitive demand (a rule may list several)
 
 | primitive | rules |
