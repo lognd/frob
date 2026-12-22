@@ -65,6 +65,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [audits/grimble-redteam-2026-12g.md](audits/grimble-redteam-2026-12g.md) | grimble red-team audit, December 2026 (pass g) | current | grimble |
 | [audits/grimble-redteam-2026-12h.md](audits/grimble-redteam-2026-12h.md) | grimble red-team audit, December 2026 (pass h) | current | grimble |
 | [audits/grimble-redteam-2026-12j.md](audits/grimble-redteam-2026-12j.md) | grimble red-team audit, 2026-12j | current | grimble |
+| [audits/grl-expressivity-2026-12.md](audits/grl-expressivity-2026-12.md) | GRL expressivity audit, December 2026 | current | grimble |
 | [audits/perf-correctness-2026-12k.md](audits/perf-correctness-2026-12k.md) | Performance and correctness audit, 2026-12k | current | frob |
 | [audits/performance-2026-12.md](audits/performance-2026-12.md) | Performance audit, 2026-12 | current | frob |
 | [audits/performance-2026-12g.md](audits/performance-2026-12g.md) | Performance audit, 2026-12g | current | frob |
@@ -189,6 +190,15 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/documentation.md](design/shared/documentation.md) | Documentation: what is written, what is generated, and where rationale lives | current | gob |
 | [design/shared/drift-lock-v2.md](design/shared/drift-lock-v2.md) | Drift lock v2: one lock model for every doc, code and generated link | draft | gob |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
+| [design/shared/grl-v2/01-foundations.md](design/shared/grl-v2/01-foundations.md) | 01. Foundations from mathematics | draft | grimble |
+| [design/shared/grl-v2/02-prior-art.md](design/shared/grl-v2/02-prior-art.md) | 02. Prior art: what to steal and what to avoid | draft | grimble |
+| [design/shared/grl-v2/03-core.md](design/shared/grl-v2/03-core.md) | 03. The GRL v2 core | draft | grimble |
+| [design/shared/grl-v2/04-surface-syntax.md](design/shared/grl-v2/04-surface-syntax.md) | 04. Surface syntax experiments | draft | grimble |
+| [design/shared/grl-v2/05-grimble-unification.md](design/shared/grl-v2/05-grimble-unification.md) | 05. Unification with grimble lang and the standard checks | draft | grimble |
+| [design/shared/grl-v2/05a-check-mapping.md](design/shared/grl-v2/05a-check-mapping.md) | 05a. Standard-check mapping: every rule to its GRL form | draft | grimble |
+| [design/shared/grl-v2/06-parity.md](design/shared/grl-v2/06-parity.md) | 06. Parity architecture | draft | grimble |
+| [design/shared/grl-v2/07-roadmap.md](design/shared/grl-v2/07-roadmap.md) | 07. Implementation roadmap and experiments | draft | grimble |
+| [design/shared/grl-v2/README.md](design/shared/grl-v2/README.md) | GRL v2: design from first principles | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
 | [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | draft | frob |
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
@@ -266,6 +276,7 @@ The older plain form, one `Key: value` line per key, is still read.
 - [design/](design/): 1 files that are not documents.
 - [design/grimble/examples/](design/grimble/examples/): 2 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
+- [design/shared/grl-v2/experiments/](design/shared/grl-v2/experiments/): 1 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
 - [schemas/](schemas/): 11 files that are not documents.
 - [tutorial/](tutorial/): 2 files that are not documents.

@@ -69,6 +69,7 @@
 | `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
+| `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten; prints the plan, `--apply` writes it. |
 | `refresh` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Probe the remote for freshness (bounded, never prompts); `refresh status` prints the cached one-line freshness. |
 | `refresh status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the cached one-line freshness; no network, no state change. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
@@ -269,6 +270,8 @@ Flags a verb declares itself:
 | `plan` | `--apply` | Create the tickets (default: only propose them) |
 | `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
 | `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
+| `refactor move` | `--apply` | Write the plan (default: only print it) |
+| `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
 | `release bump` | `--allow-downgrade` | Permit a version lower than the current workspace version |
 | `release bump` | `--dry-run` | Report what would change without changing it |
