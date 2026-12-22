@@ -28,7 +28,8 @@ fn bind_file(rel: &str, text: &str) -> Binding {
 }
 
 /// (atoms of the CAP001 findings, whether a no-detector finding exists) for one source file.
-fn probe(rel: &str, text: &str) -> (Vec<String>, bool) {
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+pub(crate) fn probe(rel: &str, text: &str) -> (Vec<String>, bool) {
     let b = bind_file(rel, text);
     let no_det = b
         .findings
@@ -45,7 +46,8 @@ fn probe(rel: &str, text: &str) -> (Vec<String>, bool) {
     (v, no_det)
 }
 
-fn c_src(inc: &str, body: &str) -> String {
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+pub(crate) fn c_src(inc: &str, body: &str) -> String {
     format!("{inc}\nvoid f(const char *c) {{\n  {body}\n}}\n")
 }
 
@@ -63,7 +65,11 @@ const POSITIVE: &[(&str, &str, &str)] = &[
     ("#include <unistd.h>", "unlink(c);", "fs.write"),
     ("#include <sys/stat.h>", "mkdir(c, 0);", "fs.write"),
     ("#include <sys/socket.h>", "socket(2, 1, 0);", "net.connect"),
-    ("#include <netdb.h>", "getaddrinfo(c, 0, 0, 0);", "net.connect"),
+    (
+        "#include <netdb.h>",
+        "getaddrinfo(c, 0, 0, 0);",
+        "net.connect",
+    ),
     ("#include <sys/socket.h>", "listen(3, 5);", "net.listen"),
     ("#include <sys/socket.h>", "accept(3, 0, 0);", "net.listen"),
     ("#include <stdlib.h>", "getenv(c);", "env.read"),

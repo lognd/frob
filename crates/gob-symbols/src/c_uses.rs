@@ -51,11 +51,77 @@ struct Libc {
     name: &'static str,
     headers: &'static [&'static str],
     std: bool,
+    /// Whether the unqualified name is the function (false for names only `std::` gives: `cout`,
+    /// `thread`; a bare `thread` is then a library use only under `using namespace std`).
+    bare: bool,
+    /// The stream a call must name to be this use (`fgets(.., stdin)`): a call without it is a
+    /// file or buffer operation and names nothing here.
+    gate: Gate,
+    /// A type whose construction is the use (`std::thread t(f)`, `std::random_device rd`).
+    ctor: bool,
 }
 
-const fn libc(name: &'static str, headers: &'static [&'static str], std: bool) -> Libc {
-    Libc { name, headers, std }
+/// The standard stream a stream function must be given to touch the process's own streams.
+#[derive(Clone, Copy, PartialEq)]
+enum Gate {
+    None,
+    /// `stdin`
+    In,
+    /// `stdout` or `stderr`
+    Out,
 }
+
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+const fn libc(name: &'static str, headers: &'static [&'static str], std: bool) -> Libc {
+    Libc {
+        name,
+        headers,
+        std,
+        bare: true,
+        gate: Gate::None,
+        ctor: false,
+    }
+}
+
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// A function that is a use only when called on the process's own stream.
+const fn stream(
+    name: &'static str,
+    headers: &'static [&'static str],
+    std: bool,
+    gate: Gate,
+) -> Libc {
+    Libc {
+        name,
+        headers,
+        std,
+        bare: true,
+        gate,
+        ctor: false,
+    }
+}
+
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// A name only `std::` gives (an object, a function or a type).
+const fn std_only(name: &'static str, headers: &'static [&'static str], ctor: bool) -> Libc {
+    Libc {
+        name,
+        headers,
+        std: true,
+        bare: false,
+        gate: Gate::None,
+        ctor,
+    }
+}
+
+/// `scope::name` members of `std` that are uses: (the resolved scope, the member, the header).
+const SCOPED: &[(&str, &str, &str)] = &[
+    ("std::chrono::system_clock", "now", "chrono"),
+    ("std::chrono::steady_clock", "now", "chrono"),
+    ("std::chrono::high_resolution_clock", "now", "chrono"),
+    ("std::this_thread", "sleep_for", "thread"),
+    ("std::this_thread", "sleep_until", "thread"),
+];
 
 /// The library functions capabilities live in.
 const LIBC: &[Libc] = &[
@@ -92,10 +158,97 @@ const LIBC: &[Libc] = &[
     libc("secure_getenv", &["stdlib.h"], false),
     libc("dlopen", &["dlfcn.h"], false),
     libc("dlsym", &["dlfcn.h"], false),
+    // clock, rng, exit, stdio, env.write and thread (ticket 01MAF11KE2J4J001N2C9YDPNGP)
+    libc("time", &["time.h"], true),
+    libc("clock", &["time.h"], true),
+    libc("clock_gettime", &["time.h"], false),
+    libc("gettimeofday", &["sys/time.h"], false),
+    libc("nanosleep", &["time.h"], false),
+    libc("sleep", &["unistd.h"], false),
+    libc("usleep", &["unistd.h"], false),
+    libc("rand", &["stdlib.h"], true),
+    libc("srand", &["stdlib.h"], true),
+    libc("random", &["stdlib.h"], false),
+    libc("srandom", &["stdlib.h"], false),
+    libc("rand_r", &["stdlib.h"], false),
+    libc("drand48", &["stdlib.h"], false),
+    libc("lrand48", &["stdlib.h"], false),
+    libc("arc4random", &["stdlib.h"], false),
+    libc("arc4random_buf", &["stdlib.h"], false),
+    libc("getrandom", &["sys/random.h"], false),
+    libc("getentropy", &["unistd.h"], false),
+    libc("exit", &["stdlib.h"], true),
+    libc("abort", &["stdlib.h"], true),
+    libc("_Exit", &["stdlib.h"], true),
+    libc("quick_exit", &["stdlib.h"], true),
+    libc("_exit", &["unistd.h"], false),
+    libc("printf", &["stdio.h"], true),
+    libc("puts", &["stdio.h"], true),
+    libc("putchar", &["stdio.h"], true),
+    libc("vprintf", &["stdio.h"], true),
+    libc("perror", &["stdio.h"], true),
+    stream("fprintf", &["stdio.h"], true, Gate::Out),
+    stream("vfprintf", &["stdio.h"], true, Gate::Out),
+    stream("fputs", &["stdio.h"], true, Gate::Out),
+    stream("fputc", &["stdio.h"], true, Gate::Out),
+    stream("putc", &["stdio.h"], true, Gate::Out),
+    stream("fwrite", &["stdio.h"], true, Gate::Out),
+    libc("scanf", &["stdio.h"], true),
+    libc("vscanf", &["stdio.h"], true),
+    libc("getchar", &["stdio.h"], true),
+    libc("gets", &["stdio.h"], true),
+    stream("fgets", &["stdio.h"], true, Gate::In),
+    stream("fgetc", &["stdio.h"], true, Gate::In),
+    stream("getc", &["stdio.h"], true, Gate::In),
+    stream("fscanf", &["stdio.h"], true, Gate::In),
+    stream("vfscanf", &["stdio.h"], true, Gate::In),
+    stream("fread", &["stdio.h"], true, Gate::In),
+    stream("getline", &["stdio.h"], false, Gate::In),
+    libc("setenv", &["stdlib.h"], false),
+    libc("putenv", &["stdlib.h"], false),
+    libc("unsetenv", &["stdlib.h"], false),
+    libc("clearenv", &["stdlib.h"], false),
+    libc("chdir", &["unistd.h"], false),
+    libc("fchdir", &["unistd.h"], false),
+    libc("pthread_create", &["pthread.h"], false),
+    libc("thrd_create", &["threads.h"], false),
+    std_only("cout", &["iostream"], false),
+    std_only("cerr", &["iostream"], false),
+    std_only("clog", &["iostream"], false),
+    std_only("wcout", &["iostream"], false),
+    std_only("wcerr", &["iostream"], false),
+    std_only("wclog", &["iostream"], false),
+    std_only("cin", &["iostream"], false),
+    std_only("wcin", &["iostream"], false),
+    std_only("thread", &["thread"], true),
+    std_only("jthread", &["thread"], true),
+    std_only("async", &["future"], false),
+    std_only("random_device", &["random"], true),
+    std_only("terminate", &["exception"], false),
 ];
 
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
 fn libc_entry(name: &str) -> Option<&'static Libc> {
     LIBC.iter().find(|l| l.name == name)
+}
+
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// Whether the call names the stream its function needs to be a use (`fgets(b, n, stdin)`).
+fn gate_holds(src: &str, gate: Gate, call: Option<Node<'_>>) -> bool {
+    if gate == Gate::None {
+        return true;
+    }
+    let Some(args) = call.and_then(|c| c.child_by_field_name("arguments")) else {
+        return false;
+    };
+    let mut c = args.walk();
+    args.named_children(&mut c).any(|a| {
+        a.kind() == "identifier"
+            && match gate {
+                Gate::In => text(src, a) == "stdin",
+                _ => matches!(text(src, a), "stdout" | "stderr"),
+            }
+    })
 }
 
 /// What a name binds to at a use site.
@@ -140,6 +293,8 @@ struct Cx<'s> {
     out_of_line: Vec<(String, (usize, usize))>,
     /// Functions the file defines inside `namespace std`.
     std_defined: BTreeSet<String>,
+    /// Whether the file has `using namespace std;` (so `cout` and `thread` name the std objects).
+    using_std: bool,
     out: Vec<PathUse>,
 }
 
@@ -188,6 +343,7 @@ pub(crate) fn scan(src: &str, root: Node<'_>, cpp: bool) -> Vec<PathUse> {
         regions: Vec::new(),
         out_of_line: Vec::new(),
         std_defined: BTreeSet::new(),
+        using_std: false,
         out: Vec::new(),
     };
     cx.collect(root);
@@ -467,6 +623,7 @@ impl<'t> Cx<'_> {
         (scopes, home)
     }
 
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
     /// A `using namespace N;` makes the aliases held by `N` visible to the rest of its scope.
     fn apply_directive(&mut self, d: Node<'_>) {
         let Some(scope) = d.parent() else { return };
@@ -478,6 +635,9 @@ impl<'t> Cx<'_> {
         };
         let target: String = text(self.src, target).split_whitespace().collect();
         let target = target.trim_start_matches("::");
+        if target == "std" {
+            self.using_std = true;
+        }
         let reach = (d.start_byte(), scope.end_byte());
         for a in self
             .aliases
@@ -548,6 +708,13 @@ impl<'t> Cx<'_> {
             match n.kind() {
                 "call_expression" => self.call(n),
                 "identifier" if Self::is_reference(n) => self.reference(n),
+                "type_identifier"
+                    if self.using_std
+                        && n.parent()
+                            .is_some_and(|p| p.kind() != "qualified_identifier") =>
+                {
+                    self.type_reference(n);
+                }
                 "qualified_identifier"
                     if !is_call_function(n)
                         && n.parent()
@@ -588,15 +755,36 @@ impl<'t> Cx<'_> {
         !(named("declarator") || named("name"))
     }
 
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
     /// A non-call reference to a name (a function value, or an object-like macro).
     fn reference(&mut self, id: Node<'_>) {
         let name = text(self.src, id);
-        let is_lib = libc_entry(name).is_some();
+        let is_lib = self.bare_entry(name).is_some();
         let bind = self.lookup(name, id);
         let out = match bind {
             Bind::Macro { hides_call: true } => Out::Computed,
-            Bind::Proto | Bind::Unbound if is_lib => self.library(name, false),
+            Bind::Proto | Bind::Unbound if is_lib => self.bare_library(name, None),
             _ => Out::Nothing,
+        };
+        self.emit(id, id, false, out);
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    /// A bare type name under `using namespace std;` (`thread t(f);`): the std type when its
+    /// header is included and nothing in the file declares the name.
+    fn type_reference(&mut self, id: Node<'_>) {
+        let name = text(self.src, id);
+        let Some(entry) = self.bare_entry(name).filter(|e| e.ctor) else {
+            return;
+        };
+        if !matches!(self.lookup(name, id), Bind::Unbound) {
+            return;
+        }
+        let out = match self.bare_library(name, None) {
+            Out::Path { path, maybe: false } if !constructs(id, entry.name) => {
+                Out::Path { path, maybe: true }
+            }
+            o => o,
         };
         self.emit(id, id, false, out);
     }
@@ -638,13 +826,17 @@ impl<'t> Cx<'_> {
         })
     }
 
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
     /// A call of a bare name, resolved through its binding.
     fn call_of(&self, id: Node<'_>, depth: usize) -> Out {
         let name = text(self.src, id);
         match self.lookup(name, id) {
             Bind::Macro { .. } => Out::Computed,
             Bind::Var(init) => self.through_pointer(init, depth),
-            Bind::Proto | Bind::Unbound if libc_entry(name).is_some() => self.library(name, true),
+            Bind::Proto | Bind::Unbound if self.bare_entry(name).is_some() => {
+                let call = is_call_function(id).then(|| id.parent()).flatten();
+                self.bare_library(name, call)
+            }
             Bind::Defined | Bind::Proto | Bind::Unbound => Out::Nothing,
         }
     }
@@ -672,6 +864,7 @@ impl<'t> Cx<'_> {
         }
     }
 
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
     /// A `scope::name` use in C++ (`std::system`, `::system`).
     fn qualified(&mut self, q: Node<'_>, at: Node<'_>, call: bool) {
         // `a::b::f` nests as `a::(b::f)`: flatten to the scope path `a::b` and the final name
@@ -695,15 +888,26 @@ impl<'t> Cx<'_> {
         let Some(name) = last.child_by_field_name("name") else {
             return;
         };
-        if name.kind() != "identifier" {
+        if !matches!(name.kind(), "identifier" | "type_identifier") {
             return;
         }
         let spelled = text(self.src, name);
+        let resolved = scope_text.map(|(t, at)| self.resolve_ns(&t, at));
+        let callnode = call.then_some(at);
+        if let Some(scope) = resolved.as_deref().map(|r| r.trim_start_matches("::"))
+            && let Some(&(sc, _, header)) = SCOPED.iter().find(|s| s.0 == scope && s.1 == spelled)
+        {
+            let path = format!(
+                "{header}.{}.{spelled}",
+                sc.rsplit("::").next().unwrap_or(sc)
+            );
+            let maybe = !self.includes.contains(header);
+            self.emit(name, at, call, Out::Path { path, maybe });
+            return;
+        }
         let Some(entry) = libc_entry(spelled) else {
             return;
         };
-        let scope = scope_text;
-        let resolved = scope.map(|(t, at)| self.resolve_ns(&t, at));
         let out = match resolved.as_deref() {
             Some("std" | "::std") if entry.std => {
                 let supplied = entry.headers.iter().any(|h| self.includes.contains(*h));
@@ -711,24 +915,57 @@ impl<'t> Cx<'_> {
                     tracing::debug!(spelled, "c: std name defined by the file itself");
                     Out::Nothing
                 } else {
-                    self.library(spelled, call)
+                    let out = self.library(spelled, callnode);
+                    // a constructible type is a use where it is built, a May use elsewhere
+                    match out {
+                        Out::Path { path, maybe: false }
+                            if entry.ctor && !call && !constructs(q, entry.name) =>
+                        {
+                            Out::Path { path, maybe: true }
+                        }
+                        o => o,
+                    }
                 }
             }
             // `::system` is the global name: a file-scope function hides it, a local does not
-            None => match self.file_scope.get(spelled) {
+            None if entry.bare => match self.file_scope.get(spelled) {
                 Some(FileDecl::Defined | FileDecl::Var) => Out::Nothing,
-                _ => self.library(spelled, call),
+                _ => self.library(spelled, callnode),
             },
             _ => Out::Nothing,
         };
         self.emit(name, at, call, out);
     }
 
-    /// The library function `name`, certain when a declaring header is included.
-    fn library(&self, name: &str, _call: bool) -> Out {
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    /// The entry an unqualified `name` can mean: a bare libc function, or a `std` name under
+    /// `using namespace std;`.
+    fn bare_entry(&self, name: &str) -> Option<&'static Libc> {
+        libc_entry(name).filter(|e| e.bare || (self.using_std && e.std))
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    /// An unqualified library name; a `std`-only one counts only when its header is included.
+    fn bare_library(&self, name: &str, call: Option<Node<'_>>) -> Out {
+        match self.bare_entry(name) {
+            Some(e) if !e.bare && !e.headers.iter().any(|h| self.includes.contains(*h)) => {
+                Out::Nothing
+            }
+            Some(_) => self.library(name, call),
+            None => Out::Nothing,
+        }
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    /// The library function `name`, certain when a declaring header is included; a stream
+    /// function called without its standard stream names nothing.
+    fn library(&self, name: &str, call: Option<Node<'_>>) -> Out {
         let Some(entry) = libc_entry(name) else {
             return Out::Nothing;
         };
+        if !gate_holds(self.src, entry.gate, call) {
+            return Out::Nothing;
+        }
         let path = format!("{}.{}", entry.headers[0], entry.name);
         let proto = matches!(self.file_scope.get(name), Some(FileDecl::Proto));
         let supplied = entry.headers.iter().any(|h| self.includes.contains(*h));
@@ -812,6 +1049,25 @@ impl<'t> Cx<'_> {
     }
 }
 
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// Whether the type name `q` is being constructed: it is the declared type of a variable with an
+/// initialiser (or any variable, for `random_device`, whose construction draws), or a `new`.
+fn constructs(q: Node<'_>, name: &str) -> bool {
+    let Some(p) = q.parent() else { return false };
+    match p.kind() {
+        "new_expression" => true,
+        "declaration" | "field_declaration"
+            if p.child_by_field_name("type")
+                .is_some_and(|t| t.id() == q.id()) =>
+        {
+            let mut c = p.walk();
+            p.children_by_field_name("declarator", &mut c)
+                .any(|d| name == "random_device" || d.kind() != "identifier")
+        }
+        _ => false,
+    }
+}
+
 /// The qualified path of the namespaces and classes enclosing `n` (and `n` itself when `own`).
 fn scope_path(src: &str, n: Node<'_>, own: bool) -> String {
     let mut parts = Vec::new();
@@ -845,10 +1101,19 @@ fn in_namespace_std(src: &str, n: Node<'_>) -> bool {
     false
 }
 
-/// A header spelled `<cstdlib>` is C's `stdlib.h`; every other spelling is kept as written.
+/// The C library headers C++ also spells with a leading `c` and no `.h`.
+const C_HEADERS: &[&str] = &[
+    "assert", "complex", "ctype", "errno", "fenv", "float", "inttypes", "limits", "locale", "math",
+    "setjmp", "signal", "stdarg", "stddef", "stdint", "stdio", "stdlib", "string", "tgmath",
+    "time", "uchar", "wchar", "wctype",
+];
+
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// A header spelled `<cstdlib>` is C's `stdlib.h`; every other spelling is kept as written
+/// (`<chrono>` and `<condition_variable>` are not C headers).
 fn normalise_header(h: &str) -> String {
     match h.strip_prefix('c') {
-        Some(rest) if !h.contains('.') && !rest.is_empty() => format!("{rest}.h"),
+        Some(rest) if C_HEADERS.contains(&rest) => format!("{rest}.h"),
         _ => h.to_owned(),
     }
 }
@@ -971,7 +1236,7 @@ mod tests {
             got("namespace n { int system(const char*); } namespace s = n;\nvoid f(){ s::system(\"x\"); }\n")
                 .is_empty()
         );
-        assert!(got("namespace s = std;\nvoid f(){ s::cout; }\n").is_empty());
+        assert!(got("namespace s = std;\nvoid f(){ s::vector; }\n").is_empty());
     }
 
     // frob:ticket 01M68CKMCEMGZ5V79E8ZCE2A5G
@@ -1001,5 +1266,193 @@ mod tests {
         let own = "namespace std { int system(const char*) { return 0; } }\nvoid f(){ std::system(\"x\"); }\n";
         assert!(uses(true, own).is_empty());
         assert_eq!(got(own), hit);
+    }
+
+    fn has(cpp: bool, src: &str, path: &str) -> Option<bool> {
+        paths(cpp, src)
+            .into_iter()
+            .find(|p| p.0 == path)
+            .map(|p| p.1)
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    // frob:tests crates/gob-symbols/src/c_uses.rs::scan
+    #[test]
+    fn libc_clock_rng_exit_env_write_and_thread_calls_resolve_through_their_header() {
+        for (inc, body, path) in [
+            ("time.h", "time(0);", "time.h.time"),
+            (
+                "time.h",
+                "struct timespec t; clock_gettime(1, &t);",
+                "time.h.clock_gettime",
+            ),
+            ("stdlib.h", "rand();", "stdlib.h.rand"),
+            (
+                "sys/random.h",
+                "getrandom(0, 0, 0);",
+                "sys/random.h.getrandom",
+            ),
+            ("stdlib.h", "exit(1);", "stdlib.h.exit"),
+            ("stdlib.h", "abort();", "stdlib.h.abort"),
+            ("stdlib.h", "_Exit(1);", "stdlib.h._Exit"),
+            ("stdlib.h", "setenv(\"A\", \"b\", 1);", "stdlib.h.setenv"),
+            ("stdlib.h", "putenv(0);", "stdlib.h.putenv"),
+            (
+                "pthread.h",
+                "pthread_create(0, 0, 0, 0);",
+                "pthread.h.pthread_create",
+            ),
+            ("stdio.h", "printf(\"x\");", "stdio.h.printf"),
+            ("stdio.h", "puts(\"x\");", "stdio.h.puts"),
+            ("stdio.h", "scanf(\"%d\", 0);", "stdio.h.scanf"),
+            ("stdio.h", "getchar();", "stdio.h.getchar"),
+        ] {
+            let src = format!("#include <{inc}>\nvoid f(void){{ {body} }}\n");
+            for cpp in [false, true] {
+                assert_eq!(has(cpp, &src, path), Some(false), "{body} cpp={cpp}");
+            }
+        }
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    // frob:tests crates/gob-symbols/src/c_uses.rs::scan
+    #[test]
+    fn a_stream_function_is_a_use_only_on_the_standard_stream() {
+        let src =
+            |call: &str| format!("#include <stdio.h>\nvoid f(FILE *p, char *b){{ {call} }}\n");
+        for cpp in [false, true] {
+            assert_eq!(
+                has(cpp, &src("fgets(b, 9, stdin);"), "stdio.h.fgets"),
+                Some(false)
+            );
+            assert_eq!(has(cpp, &src("fgets(b, 9, p);"), "stdio.h.fgets"), None);
+            assert_eq!(
+                has(cpp, &src("fprintf(stderr, \"x\");"), "stdio.h.fprintf"),
+                Some(false)
+            );
+            assert_eq!(
+                has(cpp, &src("fprintf(p, \"x\");"), "stdio.h.fprintf"),
+                None
+            );
+            assert_eq!(
+                has(cpp, &src("fgets(b, 9, stdout);"), "stdio.h.fgets"),
+                None
+            );
+        }
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    // frob:tests crates/gob-symbols/src/c_uses.rs::scan
+    #[test]
+    fn cpp_streams_clocks_and_threads_resolve_through_std() {
+        let cases = [
+            (
+                "#include <iostream>\n",
+                "std::cout << 1;",
+                "iostream.cout",
+                false,
+            ),
+            (
+                "#include <iostream>\n",
+                "int x; std::cin >> x;",
+                "iostream.cin",
+                false,
+            ),
+            (
+                "#include <chrono>\n",
+                "auto t = std::chrono::steady_clock::now();",
+                "chrono.steady_clock.now",
+                false,
+            ),
+            (
+                "#include <thread>\n",
+                "std::this_thread::sleep_for(d);",
+                "thread.this_thread.sleep_for",
+                false,
+            ),
+            (
+                "#include <thread>\n",
+                "std::thread t(g); t.join();",
+                "thread.thread",
+                false,
+            ),
+            (
+                "#include <thread>\n",
+                "std::thread([]{}).detach();",
+                "thread.thread",
+                false,
+            ),
+            (
+                "#include <future>\n",
+                "auto r = std::async(g);",
+                "future.async",
+                false,
+            ),
+            (
+                "#include <random>\n",
+                "std::random_device rd;",
+                "random.random_device",
+                false,
+            ),
+            (
+                "#include <iostream>\nusing namespace std;\n",
+                "cout << 1;",
+                "iostream.cout",
+                false,
+            ),
+            (
+                "#include <thread>\nusing namespace std;\n",
+                "thread t(g);",
+                "thread.thread",
+                false,
+            ),
+            // a mention that builds nothing is only a May use
+            (
+                "#include <thread>\n",
+                "std::thread t;",
+                "thread.thread",
+                true,
+            ),
+            (
+                "#include <thread>\n#include <vector>\n",
+                "std::vector<std::thread> v;",
+                "thread.thread",
+                true,
+            ),
+            // no header proves it
+            ("", "std::cout << 1;", "iostream.cout", true),
+        ];
+        for (inc, body, path, maybe) in cases {
+            let src = format!("{inc}void g(); void f(int d){{ {body} }}\n");
+            assert_eq!(has(true, &src, path), Some(maybe), "{body}");
+        }
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    // frob:tests crates/gob-symbols/src/c_uses.rs::scan
+    #[test]
+    fn std_only_names_without_std_are_not_the_library_and_locals_hide_it() {
+        let src = "#include <iostream>\n#include <thread>\nvoid f(){ int thread = 1; int cout = 2; (void)thread; (void)cout; }\n";
+        assert!(paths(true, src).is_empty(), "{:?}", paths(true, src));
+        let bare = "#include <iostream>\nvoid cout(); void f(){ cout(); }\n";
+        assert!(paths(true, bare).is_empty());
+        // a project's own namespace is not std
+        let own =
+            "#include <thread>\nnamespace my { struct thread{}; }\nvoid f(){ my::thread t; }\n";
+        assert!(paths(true, own).is_empty());
+        // a local function named like a libc call names nothing
+        let local = "int time(int) { return 0; }\nvoid f(){ time(0); rand_r(0); }\n";
+        assert!(!paths(false, local).iter().any(|p| p.0 == "time.h.time"));
+    }
+
+    // frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+    // frob:tests crates/gob-symbols/src/c_uses.rs::normalise_header
+    #[test]
+    fn only_c_library_headers_lose_their_leading_c() {
+        assert_eq!(normalise_header("cstdlib"), "stdlib.h");
+        assert_eq!(normalise_header("ctime"), "time.h");
+        assert_eq!(normalise_header("chrono"), "chrono");
+        assert_eq!(normalise_header("condition_variable"), "condition_variable");
+        assert_eq!(normalise_header("sys/time.h"), "sys/time.h");
     }
 }

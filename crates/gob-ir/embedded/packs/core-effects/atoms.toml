@@ -692,6 +692,13 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "proces
 langs = ["c", "cpp"]
 kind = "callee"
 
+# clock, rng, exit, stdio, env.write and thread join them in 1.14.0 (ticket 01MAF11KE2J4J001N2C9YDPNGP): the libc calls,
+# `std::cout` and `std::cin`, the `std::chrono` clocks and `std::thread` are read by `c_uses`. `unsafe` and `db.*` stay unknown.
+[[detector]]
+atoms = ["clock", "rng", "exit", "stdio.read", "stdio.write", "env.write", "thread"]
+langs = ["c", "cpp"]
+kind = "callee"
+
 [[detector]]
 atoms = ["code.eval"]
 langs = ["c", "cpp"]

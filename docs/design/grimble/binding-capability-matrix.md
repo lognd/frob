@@ -256,11 +256,17 @@ The cell of `(n, a)` is computed, in this order:
    fully qualified names, typed locals and `var` aliases. C and C++ resolve
    libc calls through the headers a file includes (`stdlib.h.system`, `stdio.h.fopen`,
    `sys/socket.h.connect`, `dlfcn.h.dlopen`; C++ `<cstdlib>` and `std::system` give the same
-   paths) and have detector rows (core-effects 1.13.0, ticket 01MAF117JHYC828NMK561294W2) for
-   `fs.read`, `fs.write`, `net.connect`, `net.listen`, `env.read`, `process.spawn` and `ffi`;
-   `code.eval` is `not-applicable` (no eval primitive: a command string is `process.spawn` and
-   run-time loaded code is `ffi`). Atoms with no libc vocabulary (`clock`, `rng`, `thread`, `exit`,
-   `env.write`, `stdio.*`, `unsafe`, `db.*`) stay `unknown` in C and C++. Shell still has no
+   paths) and have detector rows (core-effects 1.14.0, tickets 01MAF117JHYC828NMK561294W2 and
+   01MAF11KE2J4J001N2C9YDPNGP) for `fs.read`, `fs.write`, `net.connect`, `net.listen`,
+   `env.read`, `env.write`, `process.spawn`, `ffi`, `clock`, `rng`, `exit`, `stdio.read`,
+   `stdio.write` and `thread`; `code.eval` is `not-applicable` (no eval primitive: a command
+   string is `process.spawn` and run-time loaded code is `ffi`). Stream functions (`fgets`,
+   `fprintf`, `fread`) are `stdio.*` only when called on `stdin` or `stdout`/`stderr`. C++ also
+   resolves `std::cout`, `std::cin`, the `std::chrono` clocks, `std::this_thread::sleep_for`,
+   `std::thread`, `std::jthread`, `std::async` and `std::random_device` (a type counts as certain
+   where it is constructed, as a May use elsewhere), and the bare names under
+   `using namespace std;`. Atoms with no libc vocabulary (`unsafe`, `db.*`) stay `unknown` in C
+   and C++. Shell still has no
    grammar and is not covered.
 
 Effect of May ownership. A use found at an identity in `Y(n)` is in `Use_hi`

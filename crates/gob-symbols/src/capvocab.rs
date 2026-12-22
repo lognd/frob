@@ -13,6 +13,7 @@
 // frob:ticket 01M6422ZVVSTEKVMY0PR269X33
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
 
 use gob_ir::VocabEntry;
 
@@ -741,6 +742,132 @@ c_vocab!(
 );
 c_vocab!("process.env", ["stdlib.h.getenv", "stdlib.h.secure_getenv"]);
 c_vocab!("ffi", ["dlfcn.h.dlopen", "dlfcn.h.dlsym"]);
+
+// clock, rng, exit, stdio, env.write and thread for C and C++ (ticket 01MAF11KE2J4J001N2C9YDPNGP).
+// `std::` objects and types (`cout`, `thread`) and the `std::chrono` clocks exist only in C++.
+// frob:ticket 01MAF11KE2J4J001N2C9YDPNGP
+/// Registers one vocabulary class for C++ alone.
+macro_rules! cpp_vocab {
+    ($kind:literal, [$($name:literal),* $(,)?]) => {
+        inventory::submit! {
+            VocabEntry { lang: "cpp", kind: $kind, names: &[$($name),*] }
+        }
+    };
+}
+
+c_vocab!(
+    "clock",
+    [
+        "time.h.time",
+        "time.h.clock",
+        "time.h.clock_gettime",
+        "sys/time.h.gettimeofday",
+        "time.h.nanosleep",
+        "unistd.h.sleep",
+        "unistd.h.usleep",
+    ]
+);
+cpp_vocab!(
+    "clock",
+    [
+        "chrono.system_clock.now",
+        "chrono.steady_clock.now",
+        "chrono.high_resolution_clock.now",
+        "thread.this_thread.sleep_for",
+        "thread.this_thread.sleep_until",
+    ]
+);
+c_vocab!(
+    "rng",
+    [
+        "stdlib.h.rand",
+        "stdlib.h.srand",
+        "stdlib.h.random",
+        "stdlib.h.srandom",
+        "stdlib.h.rand_r",
+        "stdlib.h.drand48",
+        "stdlib.h.lrand48",
+        "stdlib.h.arc4random",
+        "stdlib.h.arc4random_buf",
+        "sys/random.h.getrandom",
+        "unistd.h.getentropy",
+    ]
+);
+cpp_vocab!("rng", ["random.random_device"]);
+c_vocab!(
+    "exit",
+    [
+        "stdlib.h.exit",
+        "stdlib.h.abort",
+        "stdlib.h._Exit",
+        "stdlib.h.quick_exit",
+        "unistd.h._exit",
+    ]
+);
+cpp_vocab!("exit", ["exception.terminate"]);
+c_vocab!(
+    "stdio.write",
+    [
+        "stdio.h.printf",
+        "stdio.h.puts",
+        "stdio.h.putchar",
+        "stdio.h.vprintf",
+        "stdio.h.perror",
+        "stdio.h.fprintf",
+        "stdio.h.vfprintf",
+        "stdio.h.fputs",
+        "stdio.h.fputc",
+        "stdio.h.putc",
+        "stdio.h.fwrite",
+    ]
+);
+cpp_vocab!(
+    "stdio.write",
+    [
+        "iostream.cout",
+        "iostream.cerr",
+        "iostream.clog",
+        "iostream.wcout",
+        "iostream.wcerr",
+        "iostream.wclog",
+    ]
+);
+c_vocab!(
+    "stdio.read",
+    [
+        "stdio.h.scanf",
+        "stdio.h.vscanf",
+        "stdio.h.getchar",
+        "stdio.h.gets",
+        "stdio.h.fgets",
+        "stdio.h.fgetc",
+        "stdio.h.getc",
+        "stdio.h.fscanf",
+        "stdio.h.vfscanf",
+        "stdio.h.fread",
+        "stdio.h.getline",
+    ]
+);
+cpp_vocab!("stdio.read", ["iostream.cin", "iostream.wcin"]);
+c_vocab!(
+    "env.write",
+    [
+        "stdlib.h.setenv",
+        "stdlib.h.putenv",
+        "stdlib.h.unsetenv",
+        "stdlib.h.clearenv",
+        "unistd.h.chdir",
+        "unistd.h.fchdir",
+    ]
+);
+c_vocab!(
+    "thread",
+    ["pthread.h.pthread_create", "threads.h.thrd_create"]
+);
+cpp_vocab!(
+    "thread",
+    ["thread.thread", "thread.jthread", "future.async"]
+);
 
 // Shell command words (ticket 01M64VBRKZE3BBSQNX21PKHMPA); `shell_uses` spells them `sh.<cmd>`.
 // Every shell a script can spawn is `process.spawn` (ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ).

@@ -1,0 +1,1 @@
+C and C++ files now have capability detector rows in the core-effects pack (1.14.0) for clock, rng, exit, stdio.read, stdio.write, env.write and thread: libc time, rand, exit, printf, scanf, fgets on stdin, setenv, pthread_create, and C++ std::cout, std::cin, std::chrono clocks and std::thread, so those cells are decided instead of unknown.
