@@ -1,14 +1,14 @@
 +++
 id = "01M9NEPXV860M7R48ZG7YRJCN8"
 title = "frob check --base and frob land fail on GATE001 until a person acknowledges the loosening"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:25Z"
-updated = "2026-12-12T18:01:41Z"
+updated = "2026-12-22T22:45:32Z"
 persona = "the repository owner"
 capability = "be the only one who can let a ticket loosen the gate"
 outcome_text = "an implementing agent cannot pass by editing the configuration it is judged with"
