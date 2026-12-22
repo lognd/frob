@@ -1,7 +1,7 @@
 +++
 id = "01M1T07NZB205RSXBJW633VW5W"
 title = "M-2: invariant binding two L5 rows for cross-row consistency"
-type = "story"
+type = "task"
 flavour = "quality_objective"
 category = "todo"
 priority = "low"
@@ -9,7 +9,7 @@ points = 5
 parent = "01M1T07NZ7QPBX3WD3ZVWSJX8H"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:45Z"
+updated = "2026-12-22T22:45:06Z"
 aliases = ["T-4075"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_inv.py"]
