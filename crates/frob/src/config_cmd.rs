@@ -142,7 +142,7 @@ struct SyncArgs {
     #[arg(
         long = "adoption-level",
         value_name = "N",
-        help = "Opt in to the adoption ratchet: write [adoption] level = N (0 observe, 1 gate, 2 track); raising is free, lowering is refused, and `frob check` then fails if it stops holding"
+        help = "Opt in to the adoption ratchet: write [adoption] level = N (0 observe, 1 gate, 2 track, 3 model); raising is free, lowering is refused, and `frob check` then fails if it stops holding"
     )]
     adoption_level: Option<u8>,
 }

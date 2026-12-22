@@ -20,7 +20,7 @@ frob init
 frob ack frob.toml --dry-run --reason "reviewed the current state"
 ```
 
-`frob config sync --adoption-level N` opts the repository in to the adoption ratchet by writing `[adoption] level = N` (0 observe, 1 gate, 2 track). Raising is free; lowering is refused, and once declared LADDER001 fails `frob check` whenever the level stops holding, so declare only a level the repository already has:
+`frob config sync --adoption-level N` opts the repository in to the adoption ratchet by writing `[adoption] level = N` (0 observe, 1 gate, 2 track, 3 model). Raising is free; lowering is refused, and once declared LADDER001 fails `frob check` whenever the level stops holding, so declare only a level the repository already has. Level 3 needs a grimble model that parses, owns every file and passes `grimble check`:
 
 ```sh
 frob init

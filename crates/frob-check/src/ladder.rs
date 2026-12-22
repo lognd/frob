@@ -5,12 +5,14 @@
 //! removed against the `[check] base` ref, so the ratchet only goes up. A repository without the
 //! key is never judged: a heuristic never fails a build, only an opt-in does.
 //!
-//! Only the levels whose predicates are cheap, deterministic facts are evaluable (0 to 2); a higher
-//! level is refused (an Error naming the highest) rather than trusted, so the file never lies. A
-//! predicate that cannot be evaluated (a git failure, an unreadable ledger config) counts as unmet.
+//! Levels 0 to 3 are evaluable; a higher level is refused (an Error naming the highest) rather than
+//! trusted, so the file never lies. A predicate that cannot be evaluated (a git failure, an
+//! unreadable ledger config, a grimble run that fails) counts as unmet. Level 3 runs `grimble check`
+//! once, in process, and reads the model facts from that run.
 
 // frob:ticket 01MA567V9PQ0KZY3ARC2VS2NWF
 // frob:ticket 01MA5HPV1SY00HT06BKTEWB76D
+// frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
 
 use std::path::Path;
 
@@ -21,14 +23,14 @@ use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::product::Frob;
 
-/// The highest level whose predicates are evaluated today (`Observe`, `Gate` and `Track`).
-pub const MAX_LEVEL: u8 = 2;
+/// The highest level whose predicates are evaluated today (`Observe`, `Gate`, `Track` and `Model`).
+pub const MAX_LEVEL: u8 = 3;
 
 /// The `[adoption]` table of `frob.toml`.
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "adoption")]
 pub struct AdoptionTable {
-    /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track); absent means no ratchet.
+    /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track, 3 model); absent means no ratchet.
     pub level: Option<u8>,
 }
 
@@ -36,7 +38,8 @@ pub struct AdoptionTable {
 ///
 /// With `[adoption] level = N` set, the rule fires once per predicate of levels 0 to N that no
 /// longer holds (level 1 needs a CI workflow that runs `frob check`; level 2 needs the tickets branch
-/// and a commit on the base ref that names a ticket), and when the level is lower
+/// and a commit on the base ref that names a ticket; level 3 needs a grimble model that parses, owns
+/// every walked file and passes `grimble check`), and when the level is lower
 /// at the working tree than at the `[check] base` ref, or removed. A level this frob cannot yet
 /// evaluate fires too, so the declared level is never taken on trust. A repository with no
 /// `[adoption]` level is never judged.
@@ -70,6 +73,12 @@ pub enum Predicate {
     TicketsBranch,
     /// Some recent commit on the base ref names a ticket (`frob land` is the landing path).
     LandUsed,
+    /// At least one `.grmb` model exists and none is refused by the parser.
+    ModelParses,
+    /// No file in the walk is unowned by the model (no standing `SYS001`).
+    ModelOwnsAll,
+    /// `grimble check` leaves no standing Error finding.
+    GrimbleCheckClean,
 }
 
 impl Predicate {
@@ -81,6 +90,9 @@ impl Predicate {
             Self::CiRunsCheck => "ci.runs_check",
             Self::TicketsBranch => "tickets.branch",
             Self::LandUsed => "land.used",
+            Self::ModelParses => "model.parses",
+            Self::ModelOwnsAll => "model.owns_all",
+            Self::GrimbleCheckClean => "grimble.check_clean",
         }
     }
 
@@ -100,6 +112,15 @@ impl Predicate {
             Self::LandUsed => {
                 "no recent commit on the base ref names a ticket; land work with `frob land <ticket>` so the history records it"
             }
+            Self::ModelParses => {
+                "no .grmb model parses; `frob init --with grimble` drafts one, `grimble check` names a file the parser refuses"
+            }
+            Self::ModelOwnsAll => {
+                "some file is owned by no model node (SYS001); add an `owns` glob for it, `grimble check --only SYS001` lists them"
+            }
+            Self::GrimbleCheckClean => {
+                "`grimble check` reports an Error; fix it by code, `grimble check` lists each with its fix"
+            }
         }
     }
 
@@ -110,6 +131,9 @@ impl Predicate {
             Self::CiRunsCheck => gob_check::adoption::runs_frob_check(facts.workflows),
             Self::TicketsBranch => facts.tickets_branch,
             Self::LandUsed => facts.land_used,
+            Self::ModelParses => facts.model.parses,
+            Self::ModelOwnsAll => facts.model.owns_all,
+            Self::GrimbleCheckClean => facts.model.check_clean,
         }
     }
 }
@@ -125,6 +149,11 @@ pub fn predicates(level: u8) -> Vec<Predicate> {
         out.push(Predicate::TicketsBranch);
         out.push(Predicate::LandUsed);
     }
+    if level >= 3 {
+        out.push(Predicate::ModelParses);
+        out.push(Predicate::ModelOwnsAll);
+        out.push(Predicate::GrimbleCheckClean);
+    }
     out
 }
 
@@ -136,6 +165,78 @@ struct Facts<'a> {
     tickets_branch: bool,
     /// `land.used`.
     land_used: bool,
+    /// The level 3 model predicates.
+    model: ModelFacts,
+}
+
+/// The level 3 predicates, read from one `grimble check` run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ModelFacts {
+    /// `model.parses`.
+    parses: bool,
+    /// `model.owns_all`.
+    owns_all: bool,
+    /// `grimble.check_clean`.
+    check_clean: bool,
+}
+
+impl ModelFacts {
+    /// Every model predicate unmet: what a grimble run that cannot be made yields.
+    const UNMET: Self = Self {
+        parses: false,
+        owns_all: false,
+        check_clean: false,
+    };
+
+    /// Every model predicate met: the value below level 3, where none is read.
+    const NOT_JUDGED: Self = Self {
+        parses: true,
+        owns_all: true,
+        check_clean: true,
+    };
+}
+
+/// The id of the grimble rule that flags a walked file no node owns.
+const UNOWNED_RULE: &str = "SYS001";
+
+// frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+/// The model facts of the file statuses (`parsed`, `opaque`, `refused`) and the standing findings
+/// (rule id, whether Error) of one grimble run.
+///
+/// `model.parses` needs a model and no refused file (an `opaque` file is one the parser skipped on
+/// purpose, so it is not a failure); `model.owns_all` is the absence of a standing `SYS001` of any
+/// severity (it covers every walked file, a stricter reading than "top-level source dir");
+/// `grimble.check_clean` is the absence of a standing Error.
+fn model_facts_of(statuses: &[&str], findings: &[(&str, bool)]) -> ModelFacts {
+    ModelFacts {
+        parses: !statuses.is_empty() && !statuses.contains(&"refused"),
+        owns_all: !findings.iter().any(|(rule, _)| *rule == UNOWNED_RULE),
+        check_clean: !findings.iter().any(|(_, is_error)| *is_error),
+    }
+}
+
+// frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+/// Run `grimble check` on `root` and read the model facts; a run that fails leaves every one unmet.
+fn model_facts(root: &Path) -> ModelFacts {
+    let opts = grimble_check::CheckOptions {
+        skip_telemetry: true,
+        ..grimble_check::CheckOptions::default()
+    };
+    let run = match grimble_check::run(root, &opts) {
+        Ok(run) => run,
+        Err(err) => {
+            tracing::warn!(%err, "LADDER001: grimble check could not run; level 3 unmet");
+            return ModelFacts::UNMET;
+        }
+    };
+    let statuses: Vec<&str> = run.view.file_rows.iter().map(|r| r.status).collect();
+    let findings: Vec<(&str, bool)> = run
+        .report
+        .findings
+        .iter()
+        .map(|f| (f.rule.as_str(), f.severity == Severity::Error))
+        .collect();
+    model_facts_of(&statuses, &findings)
 }
 
 /// Most base-ref commits `land.used` looks through.
@@ -306,6 +407,11 @@ pub fn regressions(root: &Path, base_ref: Option<&str>) -> Vec<String> {
         workflows: &workflows,
         tickets_branch: level < 2 || tickets_branch_exists(root),
         land_used: level < 2 || land_used(root, &base_ref),
+        model: if (3..=MAX_LEVEL).contains(&level) {
+            model_facts(root)
+        } else {
+            ModelFacts::NOT_JUDGED
+        },
     };
     tracing::debug!(?head, ?base, base_ref, "ladder judged");
     problems(head, base, &facts)
@@ -369,6 +475,7 @@ mod tests {
             workflows,
             tickets_branch,
             land_used,
+            model: ModelFacts::NOT_JUDGED,
         }
     }
 
@@ -456,7 +563,11 @@ mod tests {
     // frob:tests crates/frob-check/src/ladder.rs::problems
     #[test]
     fn a_level_this_frob_cannot_evaluate_is_refused() {
-        let found = problems(Some(3), None, &facts(&ci("run: frob check"), true, true));
+        let found = problems(
+            Some(MAX_LEVEL + 1),
+            None,
+            &facts(&ci("run: frob check"), true, true),
+        );
         assert_eq!(found.len(), 1);
         assert!(found[0].contains("does not evaluate"), "{found:?}");
     }
@@ -474,6 +585,47 @@ mod tests {
         assert!(no_land[0].contains("land.used"), "{no_land:?}");
         // Level 2 includes the level 1 predicate.
         assert_eq!(problems(Some(2), None, &facts(&[], true, true)).len(), 1);
+    }
+
+    // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+    // frob:tests crates/frob-check/src/ladder.rs::model_facts_of
+    #[test]
+    fn a_model_with_a_refused_file_or_none_does_not_parse() {
+        assert!(model_facts_of(&["parsed", "opaque"], &[]).parses);
+        assert!(!model_facts_of(&[], &[]).parses);
+        assert!(!model_facts_of(&["parsed", "refused"], &[]).parses);
+    }
+
+    // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+    // frob:tests crates/frob-check/src/ladder.rs::model_facts_of
+    #[test]
+    fn an_unowned_file_breaks_ownership_whatever_its_severity() {
+        assert!(model_facts_of(&["parsed"], &[("MDL001", false)]).owns_all);
+        assert!(!model_facts_of(&["parsed"], &[("SYS001", false)]).owns_all);
+    }
+
+    // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+    // frob:tests crates/frob-check/src/ladder.rs::model_facts_of
+    #[test]
+    fn only_a_standing_error_breaks_the_grimble_check() {
+        assert!(model_facts_of(&["parsed"], &[("MDL001", false)]).check_clean);
+        assert!(!model_facts_of(&["parsed"], &[("MDL001", true)]).check_clean);
+    }
+
+    // frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+    // frob:tests crates/frob-check/src/ladder.rs::problems
+    #[test]
+    fn level_three_names_each_unmet_model_predicate() {
+        let wf = ci("run: frob check");
+        let mut f = facts(&wf, true, true);
+        f.model = ModelFacts::UNMET;
+        let found = problems(Some(3), None, &f);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].contains("model.parses"), "{found:?}");
+        assert!(found[1].contains("model.owns_all"), "{found:?}");
+        assert!(found[2].contains("grimble.check_clean"), "{found:?}");
+        f.model = ModelFacts::NOT_JUDGED;
+        assert!(problems(Some(3), None, &f).is_empty());
     }
 
     // frob:tests crates/frob-check/src/ladder.rs::names_ticket

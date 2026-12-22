@@ -173,7 +173,7 @@ Evaluation decisions for levels 2 and 3 (2026-12-18, ticket 01MA5HPV1SY00HT06BKT
 
 - `tickets.branch` holds when the ledger ref (`[tickets] branch` in orphan mode, else the configured ref) resolves locally or as its `origin` remote-tracking twin. A clone that has fetched neither fails it.
 - `land.used` is read as "the history shows the landing path was used": a commit among the newest 500 of the `[check] base` ref names a ticket (a ULID after `ticket ` or `~`, which includes a `Frob-Ticket:` trailer). Safest reading: the doc does not say how `frob land` leaves a trace, and a ticket-less history never satisfies it; it does not prove every change had a ticket (that stays a PM-rule fact).
-- Level 3 stays refused as not evaluable: `model.owns_all` ("every top-level source dir") and `grimble.check_clean` are not fully specified from existing facts (what counts as a source dir is undefined) and need the sibling product, which `frob check` does not run. Levels 3 to 5 therefore fire LADDER001 (fail closed) until they are specified.
+- Level 3 (ticket 01MADSN5E16BKQXRY16NQCBRDF) runs `grimble check` once in process and reads three facts. `model.parses`: at least one `.grmb` file and none refused by the parser. `model.owns_all`: no standing SYS001 (any severity); this is stricter than "every top-level source dir" because it covers every walked file, chosen because it needs no definition of a source dir and fails closed. `grimble.check_clean`: no standing Error finding (an Unresolved one does not count, as a missing tool is not a fact about the repo). A grimble run that cannot be made counts every one as unmet. Levels 4 and 5 stay refused (LADDER001) until specified.
 
 | # | Decision | Default |
 |---|---|---|

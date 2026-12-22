@@ -1,0 +1,1 @@
+Adoption ladder level 3 (Model): `[adoption] level = 3` makes LADDER001 judge `model.parses`, `model.owns_all` and `grimble.check_clean` from one in-process `grimble check`; `frob config sync --adoption-level 3` and `frob init --adoption-level 3` accept it.

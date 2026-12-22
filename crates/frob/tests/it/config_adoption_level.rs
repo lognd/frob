@@ -78,6 +78,19 @@ fn level_raises_repeats_as_a_no_op_and_never_lowers() {
 }
 
 #[test]
+// frob:ticket 01MADSN5E16BKQXRY16NQCBRDF
+// frob:tests crates/frob/src/config_adoption.rs::declare
+fn level_three_is_accepted_and_level_four_is_not() {
+    let dir = initialized();
+    let out = init(dir.path(), &["--adoption-level", "3"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(toml_level(dir.path()), Some(3));
+    let over = init(dir.path(), &["--adoption-level", "4"]);
+    assert_ne!(over.status.code(), Some(0));
+    assert_eq!(toml_level(dir.path()), Some(3));
+}
+
+#[test]
 fn a_level_above_the_evaluable_maximum_is_refused_with_the_tutorial() {
     let dir = initialized();
     let out = init(dir.path(), &["--adoption-level", "5"]);
