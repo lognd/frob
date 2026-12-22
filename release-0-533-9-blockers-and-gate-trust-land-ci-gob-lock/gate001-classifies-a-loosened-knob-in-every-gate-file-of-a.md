@@ -1,14 +1,14 @@
 +++
 id = "01M9NEPK2BG6RV26P5F8V3EZNN"
 title = "GATE001 classifies a loosened knob in every gate file of a repository"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:14Z"
-updated = "2026-12-12T18:01:41Z"
+updated = "2026-12-22T22:45:31Z"
 persona = "the repository owner"
 capability = "see every change that makes the gate judge less, with its old and new value"
 outcome_text = "a threshold, exclude, allowlist or lint level cannot drift in the change it judges"
