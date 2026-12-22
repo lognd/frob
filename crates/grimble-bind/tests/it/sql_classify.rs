@@ -310,6 +310,12 @@ fn tables_the_text_does_not_fix_are_opaque() {
         let got = f.opaque_tables.unwrap_or_default();
         assert!(got.contains(why), "{sql}: {got:?}");
     }
+}
+
+// frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
+// frob:tests crates/grimble-bind/src/sql.rs::Dialect.engine
+#[test]
+fn a_dialect_spells_the_engine_slot_of_a_db_grant() {
     assert_eq!(Postgres.engine(), "postgres");
     assert_eq!(MySql.engine(), "mysql");
     assert_eq!(Sqlite.engine(), "sqlite");

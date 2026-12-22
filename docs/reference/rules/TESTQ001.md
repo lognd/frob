@@ -24,7 +24,7 @@ A test that asserts nothing, directly or through a helper in the same file.
 
 ## What it does
 
-Fires in Rust, Python, TypeScript/JavaScript and C# test files for a test whose body, and the same-file helpers it calls, hold no assertion (`assert`, `assert_eq!`, `self.assertEqual`, `expect(..)`, `Assert.*`, a `pytest.raises` block and the like). Rust files are scanned wherever `#[test]` appears; other languages only in test files (`test_x.py`, `x.test.ts`, `XTests.cs`, a `tests/` directory). A skipped test is ignored. When the test calls a helper whose body is out of sight (imported from a support module, a base class from another file) the syntax cannot decide, so the finding is Unresolved, never an Error. A code language with no test roles (Go, Java, C, C++) is reported Unresolved once, never clean.
+Fires in Rust, Python, TypeScript/JavaScript, C#, C and C++ test files for a test whose body, and the same-file helpers it calls, hold no assertion (`assert`, `assert_eq!`, `self.assertEqual`, `expect(..)`, `Assert.*`, a `pytest.raises` block and the like). Rust files are scanned wherever `#[test]` appears; other languages only in test files (`test_x.py`, `x.test.ts`, `XTests.cs`, a `tests/` directory). A skipped test is ignored. When the test calls a helper whose body is out of sight (imported from a support module, a base class from another file) the syntax cannot decide, so the finding is Unresolved, never an Error. A code language with no test roles (Go, Java) is reported Unresolved once, never clean.
 
 ## Why it matters
 
