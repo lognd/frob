@@ -48,6 +48,7 @@ fn reason_of(f: &Finding) -> Option<String> {
     })
 }
 
+// frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
 /// The `exceptions` array: every parsed exception with how many findings it parked this run.
 pub fn exceptions_json(run: &GrimbleRun) -> Vec<Value> {
     let mut suppresses: BTreeMap<&str, usize> = BTreeMap::new();
@@ -68,6 +69,7 @@ pub fn exceptions_json(run: &GrimbleRun) -> Vec<Value> {
                 "because": e.because,
                 "until": e.until,
                 "ticket": e.ticket,
+                "reason": e.reason,
                 "exit_state": if e.ticket.is_some() { "unresolved_exit" } else { "evaluated" },
                 "status": Value::Null,
                 "suppresses": suppresses.get(e.id.as_str()).copied().unwrap_or(0),

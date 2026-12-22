@@ -699,6 +699,13 @@
           "description": "Anchor, symref or glob the exception applies to.",
           "type": "string"
         },
+        "reason": {
+          "description": "The `reason=` code (one of the shared unknown codes) of an `accept` that vouches for an Unresolved finding, or null; only such an accept may park one (EXC016).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rule": {
           "description": "The excepted rule id.",
           "type": "string"

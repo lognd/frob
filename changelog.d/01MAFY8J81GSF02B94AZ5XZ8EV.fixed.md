@@ -1,0 +1,1 @@
+frob's sibling merge no longer rejects a grimble document as malformed (SIB001) when an `accept` with a known `reason=` code parks an Unresolved finding. The exception record carries `reason`, and an accept without a known code is still refused (EXC016).

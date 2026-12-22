@@ -125,6 +125,7 @@ pub(super) fn merge(
 }
 
 // frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
+// frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
 /// Validate `doc` and stage its findings, plus the ticket-bound exceptions, without touching the output.
 fn stage(
     product: &str,
@@ -151,8 +152,13 @@ fn stage(
                 s.exception
             ))
         })?;
-        if matches!(s.finding.severity, Sev::Unresolved) && e.kind == "accept" {
-            return Err(malformed("an accept parks an Unresolved finding (EXC016)"));
+        if matches!(s.finding.severity, Sev::Unresolved)
+            && e.kind == "accept"
+            && !e.reason.as_deref().is_some_and(gob_rules::is_unknown_reason)
+        {
+            return Err(malformed(
+                "an accept parks an Unresolved finding without a known `reason=` code (EXC016)",
+            ));
         }
         let merged = finding(product, &s.finding, files, &mut staged)?;
         staged.suppressed.push((merged, exception(e)?));

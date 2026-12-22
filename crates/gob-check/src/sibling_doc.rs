@@ -389,6 +389,8 @@ pub struct ExceptionRecord {
     pub until: Option<String>,
     /// The `ticket=` value, verbatim and opaque: the sibling never resolves it.
     pub ticket: Option<String>,
+    /// The `reason=` code (one of the shared unknown codes) of an `accept` that vouches for an Unresolved finding, or null; only such an accept may park one (EXC016).
+    pub reason: Option<String>,
     /// Exit state of the exception.
     pub exit_state: ExitState,
     /// Outcome of the exits the product itself evaluated, or null when none was evaluated.

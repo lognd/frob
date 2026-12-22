@@ -158,6 +158,23 @@ const FAILURES: &[(&str, &str, &str)] = &[
     ("hang", "[check]\nsibling_timeout_secs = 1\n", "timeout"),
 ];
 
+// frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
+// frob:tests crates/frob-check/src/sibling/merge.rs::stage
+#[test]
+fn an_accept_parks_an_unresolved_finding_only_with_a_known_reason_code() {
+    let dir = repo("vouch unresolved-edge", "");
+    let r = run(dir.path(), &opts()).expect("run");
+    assert!(of_rule(&r, "SIB001").is_empty(), "a vouching accept is merged");
+    assert_eq!(r.suppressed.len(), 1, "the parked finding is carried");
+    for mode in ["vouch -", "vouch trust-me"] {
+        let dir = repo(mode, "");
+        let r = run(dir.path(), &opts()).expect("run");
+        let sib = of_rule(&r, "SIB001");
+        assert_eq!(sib.len(), 1, "{mode}");
+        assert!(sib[0].message.contains("EXC016"), "{mode}: {}", sib[0].message);
+    }
+}
+
 // frob:tests crates/frob-check/src/sibling/mod.rs::Sib001
 #[test]
 fn every_failure_is_one_required_sib001_with_its_reason_and_fails_the_gate() {

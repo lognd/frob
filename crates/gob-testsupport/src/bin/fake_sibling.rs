@@ -123,6 +123,19 @@ fn run() -> i32 {
             }
             println!("{}", envelope(&valid(&ticket, &args.join(" "))));
         }
+        // frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
+        // : an accept parks an Unresolved finding, with  ( for none).
+        "vouch" => {
+            let mut doc = valid(&Value::Null, "");
+            doc["suppressed"][0]["finding"]["severity"] = json!("unresolved");
+            doc["exceptions"][0]["kind"] = json!("accept");
+            doc["exceptions"][0]["exit_state"] = json!("evaluated");
+            doc["exceptions"][0]["reason"] = words
+                .next()
+                .filter(|r| *r != "-")
+                .map_or(Value::Null, Value::from);
+            println!("{}", envelope(&doc));
+        }
         "incompatible" => {
             let mut doc = valid(&Value::Null, "");
             doc["schema_version"] = json!("gob.sibling/9");

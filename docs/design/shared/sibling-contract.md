@@ -238,16 +238,18 @@ ones that suppress nothing:
 | `because` | string | the reason text, verbatim |
 | `until` | `YYYY-MM-DD` or null | the optional date exit |
 | `ticket` | string or null | the `ticket=` value, VERBATIM AND OPAQUE: the sibling checks only the syntactic shape grmb-spec requires (MDL013) and never resolves it |
+| `reason` | string or null | the `reason=` code of an `accept` that vouches for an Unresolved finding (`unresolved-edge`, `unresolved-argument`, `may-only-owner`, `no-detector`, `unknown-dep`, `unseen-remainder`); null otherwise |
 | `exit_state` | `evaluated` or `unresolved_exit` | `unresolved_exit` exactly when `ticket` is set (docs/design/shared/rules.md section 10.1, the evaluation boundary of D28); `evaluated` otherwise |
 | `status` | `active`, `stale`, `reattest`, `expired` or null | the outcome of the exits the product evaluated itself (date, digest, staleness), null when it evaluated none; `expired` here is date-based only, a ticket-bound expiry is frob's |
 | `suppresses` | integer | findings this exception suppressed in this run |
 
 A `suppressed` entry is `{finding, exception}`: the finding exactly as
 it would have been reported, and the `id` of its exception. Suppressed
-findings do not count toward `fail_on` or the gate. An `accept` never
-parks an Unresolved finding (EXC016): a document with a suppressed
-finding of severity `unresolved` whose exception is an `accept` is
-malformed. Exceptions that name a ticket carry `ticket` on the record,
+findings do not count toward `fail_on` or the gate. An `accept` parks an
+Unresolved finding only as a vouch (EXC016): its record carries
+`reason`, one of the shared unknown codes, and a site. A document with
+a suppressed finding of severity `unresolved` whose exception is an
+`accept` with a null or unknown `reason` is malformed. Exceptions that name a ticket carry `ticket` on the record,
 not on the finding, so one ticket string has one home.
 
 ### 3.7 Entities and bindings

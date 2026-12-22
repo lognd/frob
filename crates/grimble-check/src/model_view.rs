@@ -78,6 +78,8 @@ pub struct ExceptionRow {
     pub bound: Option<BoundException>,
     /// A non-capability `accept` of a vouchable rule (`grimble_model::check::VOUCHABLE_RULES`) that names a fitting `reason=` and a site `at=`: the only form that parks an Unresolved finding (EXC016).
     pub vouches: bool,
+    /// The `reason=` code a vouching accept names (the kind of unknown it parks); `None` unless `vouches`.
+    pub reason: Option<String>,
     /// A capability exception with `atom=` and no `at=`: it covers every use of the atom in the node (debt-forms.md 6.2).
     pub atom_wide: bool,
 }
@@ -177,6 +179,7 @@ struct Site<'a> {
     cover: (usize, usize),
 }
 
+// frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
 fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> ExceptionRow {
     let attr = |k: &str| {
         x.attrs
@@ -230,6 +233,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         ticket,
         lapsed: None,
         bound,
+        reason: attr("reason").filter(|_| vouches),
         vouches,
         atom_wide,
     }

@@ -341,6 +341,9 @@ pub struct DocException {
     pub until: Option<String>,
     /// The opaque `ticket=` value, or null.
     pub ticket: Option<String>,
+    /// The `reason=` code of a vouching `accept`, or null.
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 /// One language's fidelity row.
