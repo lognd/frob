@@ -19,6 +19,7 @@ mod caps_fail_closed;
 mod caps_gaps;
 mod caps_grant_window;
 mod caps_interop;
+mod caps_c;
 mod caps_java;
 mod caps_langs;
 mod caps_powershell;

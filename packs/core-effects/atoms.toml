@@ -683,6 +683,21 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "exit",
 lang = "java"
 kind = "callee"
 
+# C and C++ resolve callees through the headers a file includes (ticket 01MAF117JHYC828NMK561294W2). The libc vocabulary
+# (system, popen, exec*, fopen, open, socket, connect, bind, getenv, dlopen) lives in gob-symbols `capvocab` and is read by
+# `c_uses`. Neither language has an eval primitive: a command string is `process.spawn` (system, popen) and loading code at
+# run time is `ffi` (dlopen), so `code.eval` is not applicable.
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "ffi"]
+langs = ["c", "cpp"]
+kind = "callee"
+
+[[detector]]
+atoms = ["code.eval"]
+langs = ["c", "cpp"]
+kind = "impossible"
+reason = "C and C++ have no eval primitive: a command string reaches process.spawn and run-time loaded code reaches ffi"
+
 # GitHub Actions workflows (ticket 01M9QTR45AEB94EHD9HBD14EVM). A step's `run:` is shell, read through the shell
 # vocabulary; `gha.action` is a non-local `uses:` (code fetched and run), `gha.secret` a `${{ secrets.* }}` read and
 # `gha.shell.other` a `run:` under a `shell:` other than bash or sh.
