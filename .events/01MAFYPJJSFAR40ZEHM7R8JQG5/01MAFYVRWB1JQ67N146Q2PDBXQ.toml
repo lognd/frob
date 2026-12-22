@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["gob-cli accepts --/flag as an ease-of-use way to disable a flag; --help and the tutorial say so", "The negated flag is validated exactly as --flag (a bad value still errors with the same format message), then treated as if it was never passed", "A negated required flag behaves as if unspecified: the normal missing-required error appears after validation", "Tests cover bool, valued, repeated, required, help, version and bare-run cases"]
+new = ["gob-cli accepts --/flag as an ease-of-use way to disable a flag; --help and the tutorial say so", "The negated flag is validated exactly as --flag (a bad value still errors with the same format message), then treated as if it was never passed", "A negated required flag behaves as if unspecified: the normal missing-required error appears after validation", "Tests cover bool, valued, repeated, required, help, version and bare-run cases", "Flags --/help and --/version are accepted and are no-ops: nothing is printed for them and the command runs as if the flag were absent, so a bare run still shows the tutorial, hints and next-step breadcrumbs"]
+moved = [1, 2, 3, 4]
+at = "2026-12-22T22:44:56Z"
+actor = "lognd"
+rev = 1
