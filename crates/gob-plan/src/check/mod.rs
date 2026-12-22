@@ -169,7 +169,7 @@ impl Code {
     }
 
     /// Every code, in order.
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::Grl001,
         Self::Grl002,
         Self::Grl003,
