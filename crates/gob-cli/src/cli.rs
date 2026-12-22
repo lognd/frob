@@ -312,6 +312,7 @@ impl Cli {
     }
 
     // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:ticket 01MAFYPJJSFAR40ZEHM7R8JQG5
     /// [`Cli::execute`] with an explicit [`Env`] (the process environment plus overrides).
     pub(crate) fn execute_with_env<I, T>(
         &self,
@@ -327,6 +328,16 @@ impl Cli {
         let mut full: Vec<OsString> = vec![OsString::from(self.product)];
         full.extend(args.into_iter().map(Into::into));
         let relaxed = wants_schema(&full);
+        if let Some(negated) = crate::negate::split(&self.build(relaxed), &full) {
+            tracing::debug!("negated flags: validating, then dropping them");
+            let agent = crate::audience::detect_audience(|k| env.get(k)) == Audience::Agent;
+            if let Err(e) = self.build(relaxed).try_get_matches_from(&negated.validate)
+                && crate::negate::is_flag_error(e.kind())
+            {
+                return self.parse_failure(&e, &negated.validate, agent);
+            }
+            full = negated.effective;
+        }
         let matches = match self.build(relaxed).try_get_matches_from(&full) {
             Ok(m) => m,
             Err(e) => {
@@ -685,10 +696,11 @@ pub(crate) fn front_door_lines(product: &str) -> String {
 }
 
 // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+// frob:ticket 01MAFYPJJSFAR40ZEHM7R8JQG5
 /// The end of top-level `--help`: the front-door lines and the agent switch.
 fn help_epilogue(product: &str) -> String {
     format!(
-        "{}\nagent mode: set GOB_AGENT=1 (AI_AGENT and known harnesses also count) for no prose; a text error is then one `code, next command, topic` line",
+        "{}\nnegate a flag: `--/flag [VALUE]` is checked like `--flag [VALUE]`, then dropped as if never passed (`--/help` and `--/version` do nothing)\nagent mode: set GOB_AGENT=1 (AI_AGENT and known harnesses also count) for no prose; a text error is then one `code, next command, topic` line",
         front_door_lines(product)
     )
 }
@@ -708,7 +720,7 @@ fn deepest_command<'a>(root: &'a clap::Command, argv: &[OsString]) -> &'a clap::
 }
 
 /// [`deepest_command`] and the verb-path words that lead to it (empty for the root).
-fn deepest<'a, 'w>(
+pub(crate) fn deepest<'a, 'w>(
     root: &'a clap::Command,
     argv: &'w [OsString],
 ) -> (&'a clap::Command, Vec<&'w str>) {

@@ -25,6 +25,7 @@ mod explain;
 mod explain_entry;
 mod flag_docs;
 mod meta;
+mod negate;
 mod next_command;
 mod presence;
 mod render;

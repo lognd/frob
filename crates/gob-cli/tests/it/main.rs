@@ -6,6 +6,7 @@ mod envelope_ok;
 mod explain_entry;
 mod flag_docs;
 mod flags_declared_once;
+mod negation;
 mod next_command;
 mod presenter;
 mod root;

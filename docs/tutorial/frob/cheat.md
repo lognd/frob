@@ -5,7 +5,7 @@ status: built
 next: first | Start again from the first run
 ---
 
-The exit codes are 0 ok, 1 findings, 2 usage, 3 refused. Every verb takes `--json`. This is the whole loop, in order:
+The exit codes are 0 ok, 1 findings, 2 usage, 3 refused. Every verb takes `--json`. Write `--/flag` (or `--/flag VALUE`) to switch a flag off: it is checked like `--flag`, then dropped as if never passed. This is the whole loop, in order:
 
 ```sh
 frob init
