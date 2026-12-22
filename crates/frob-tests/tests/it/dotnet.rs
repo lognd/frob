@@ -93,6 +93,7 @@ fn a_changed_method_selects_exactly_the_two_tests_that_reach_it() {
     );
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 #[test]
 fn a_method_no_test_reaches_selects_nothing_and_the_gap_is_reported() {
     // frob:tests crates/frob-tests/src/verb.rs::TestVerb
@@ -110,8 +111,11 @@ fn a_method_no_test_reaches_selects_nothing_and_the_gap_is_reported() {
     );
     let got = selected(dir.path(), &base);
     assert!(got.is_empty(), "{got:?}");
-    let (code, out, err) =
-        gob_cli::run_for_test(&cli(), &["--text", "test", "--base", &base], dir.path());
+    let (code, out, err) = gob_cli::run_for_test(
+        &cli(),
+        &["--text", "test", "run", "--base", &base],
+        dir.path(),
+    );
     assert_eq!(code, 0, "{out}{err}");
     assert!(
         out.contains("no tests reach the touched set; nothing was run"),
@@ -120,6 +124,7 @@ fn a_method_no_test_reaches_selects_nothing_and_the_gap_is_reported() {
     assert!(out.contains("ran: false"), "{out}");
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 #[test]
 fn the_test_verb_runs_the_selected_ids_through_the_dotnet_provider() {
     // frob:tests crates/frob-tests/src/run.rs::run
@@ -140,8 +145,11 @@ fn the_test_verb_runs_the_selected_ids_through_the_dotnet_provider() {
         "src/Game/Ship.cs",
         &SHIP.replace("n * 2", "n * 3"),
     );
-    let (code, out, err) =
-        gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], dir.path());
+    let (code, out, err) = gob_cli::run_for_test(
+        &cli(),
+        &["--json", "test", "run", "--base", &base],
+        dir.path(),
+    );
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["ran"], true, "{out}");
@@ -278,7 +286,7 @@ fn a_touched_unity_assembly_prints_the_selection_and_the_run_goes_through_the_un
     assert_eq!(got[0].test_path, "Hb.Core.Tests.Math2Tests.Doubles");
     let (code, out, err) = gob_cli::run_for_test(
         &cli(),
-        &["--text", "test", "--base", &base, "--dry-run"],
+        &["--text", "test", "run", "--base", &base, "--dry-run"],
         dir.path(),
     );
     assert_eq!(code, 0, "{out}{err}");
@@ -286,8 +294,11 @@ fn a_touched_unity_assembly_prints_the_selection_and_the_run_goes_through_the_un
         out.contains("- unity Assets/Tests/EditMode/Hb.Core.Tests/Hb.Core.Tests.asmdef Hb.Core.Tests.Math2Tests.Doubles"),
         "{out}"
     );
-    let (code, out, err) =
-        gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], dir.path());
+    let (code, out, err) = gob_cli::run_for_test(
+        &cli(),
+        &["--json", "test", "run", "--base", &base],
+        dir.path(),
+    );
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["passed"], true, "{out}");

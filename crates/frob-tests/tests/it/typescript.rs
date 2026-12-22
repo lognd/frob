@@ -84,6 +84,7 @@ fn cli() -> gob_cli::Cli {
     frob_tests::register(frob_evidence::register(gob_cli::Cli::new("frob", "0.0.0")))
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M48NCJSRM2PV84779RNQ92ZK
 #[test]
 fn touched_typescript_tests_select_vitest_and_jest_targets_per_member() {
@@ -114,7 +115,7 @@ fn touched_typescript_tests_select_vitest_and_jest_targets_per_member() {
     assert_eq!(keys, want, "{got:?}");
     let (code, out, err) = gob_cli::run_for_test(
         &cli(),
-        &["--text", "test", "--base", &base, "--dry-run"],
+        &["--text", "test", "run", "--base", &base, "--dry-run"],
         dir.path(),
     );
     assert_eq!(code, 0, "{out}{err}");
@@ -140,6 +141,7 @@ fn make_executable(dir: &Path, rel: &str) {
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M48NCJSRM2PV84779RNQ92ZK
 #[cfg(unix)]
 #[test]
@@ -189,7 +191,8 @@ fn test_verb_runs_vitest_and_jest_per_member_and_appends_per_test_evidence() {
     );
     touch_tests(p);
 
-    let (code, out, err) = gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
+    let (code, out, err) =
+        gob_cli::run_for_test(&cli(), &["--json", "test", "run", "--base", &base], p);
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["passed"], true, "{out}");

@@ -55,13 +55,14 @@ fn a_host_reads_known_sources_and_none_for_unknown_ones() {
     assert_eq!(TestsHost::read_source(&host, "missing.rs"), None);
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:tests crates/frob-tests/src/lib.rs::register_mut
 #[test]
 fn register_mut_adds_the_test_verb_in_place() {
     let mut cli = gob_cli::Cli::new("frob", "0.0.0");
     frob_tests::register_mut(&mut cli);
     let after = format!("{cli:?}");
-    assert!(after.contains("\"test\""), "{after}");
+    assert!(after.contains("\"test run\""), "{after}");
 }
 
 // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate

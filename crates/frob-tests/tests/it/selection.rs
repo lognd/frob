@@ -202,13 +202,14 @@ fn cli() -> gob_cli::Cli {
     frob_tests::register(frob_evidence::register(gob_cli::Cli::new("frob", "0.0.0")))
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 #[test]
 fn dry_run_prints_the_selection_and_runs_nothing() {
     let (dir, base) = fixture();
     change_double(dir.path());
     let (code, out, err) = gob_cli::run_for_test(
         &cli(),
-        &["--text", "test", "--base", &base, "--dry-run"],
+        &["--text", "test", "run", "--base", &base, "--dry-run"],
         dir.path(),
     );
     assert_eq!(code, 0, "{out}{err}");
@@ -230,6 +231,7 @@ fn dry_run_prints_the_selection_and_runs_nothing() {
     );
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M9H2QT2QCXTZ0593NWW74C3Z
 #[test]
 fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
@@ -266,7 +268,8 @@ fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
     change_double(p);
 
     let cli = cli();
-    let (code, out, err) = gob_cli::run_for_test(&cli, &["--json", "test", "--base", &base], p);
+    let (code, out, err) =
+        gob_cli::run_for_test(&cli, &["--json", "test", "run", "--base", &base], p);
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["passed"], true, "{out}");
@@ -320,6 +323,7 @@ fn lease_here(p: &Path, id: frob_ledger::TicketId) {
     .expect("lease");
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01MA5Z17XE8CJTEA2E22NTKGVJ
 // frob:tests crates/frob-tests/src/verb.rs::nothing_selected
 // frob:tests crates/frob-tests/src/verb.rs::command_evidence_line
@@ -338,7 +342,8 @@ fn a_run_that_selects_nothing_says_why_and_names_the_command_evidence_line() {
     lease_here(p, applied.ticket.front.id);
     write(p, "README.md", "# Notes\n");
 
-    let (code, out, err) = gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
+    let (code, out, err) =
+        gob_cli::run_for_test(&cli(), &["--json", "test", "run", "--base", &base], p);
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["ran"], false, "{out}");
@@ -459,6 +464,7 @@ fn a_touched_python_test_file_selects_its_tests() {
     assert_eq!(select_tests(dir.path(), &graph, &touched).len(), 4);
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M43A5MA7GRAACT7E0M525Y1M
 #[test]
 fn python_dry_run_lists_pytest_node_ids_and_runs_nothing() {
@@ -471,7 +477,7 @@ fn python_dry_run_lists_pytest_node_ids_and_runs_nothing() {
     );
     let (code, out, err) = gob_cli::run_for_test(
         &cli(),
-        &["--text", "test", "--base", &base, "--dry-run"],
+        &["--text", "test", "run", "--base", &base, "--dry-run"],
         dir.path(),
     );
     assert_eq!(code, 0, "{out}{err}");
@@ -487,6 +493,7 @@ fn python_dry_run_lists_pytest_node_ids_and_runs_nothing() {
     assert!(out.contains("ran: false"), "{out}");
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
 #[test]
 fn dry_run_prints_the_resolved_pytest_runner() {
@@ -500,7 +507,7 @@ fn dry_run_prints_the_resolved_pytest_runner() {
     let dry = |dir: &Path| {
         let (code, out, err) = gob_cli::run_for_test(
             &cli(),
-            &["--json", "test", "--base", &base, "--dry-run"],
+            &["--json", "test", "run", "--base", &base, "--dry-run"],
             dir,
         );
         assert_eq!(code, 0, "{out}{err}");
@@ -521,6 +528,7 @@ fn dry_run_prints_the_resolved_pytest_runner() {
     assert_eq!(dry(dir.path()), "python3.12 -m pytest");
 }
 
+// frob:ticket 01MAEQAZQM728RG255JGA7QFXW
 // frob:ticket 01M43A5MA7GRAACT7E0M525Y1M
 // frob:ticket 01M9H2QT2QCXTZ0593NWW74C3Z
 #[test]
@@ -553,7 +561,8 @@ fn test_verb_runs_selected_pytest_tests_and_appends_pytest_evidence() {
     .expect("lease");
     write(p, "pkg/calc.py", &CALC.replace("x * 2", "x + x"));
 
-    let (code, out, err) = gob_cli::run_for_test(&cli(), &["--json", "test", "--base", &base], p);
+    let (code, out, err) =
+        gob_cli::run_for_test(&cli(), &["--json", "test", "run", "--base", &base], p);
     assert_eq!(code, 0, "{out}{err}");
     let v: serde_json::Value = serde_json::from_str(&out).expect("json");
     assert_eq!(v["data"]["passed"], true, "{out}");
