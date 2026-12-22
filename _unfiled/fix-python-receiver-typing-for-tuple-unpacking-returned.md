@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-22T14:03:58Z"
-updated = "2026-12-22T14:03:58Z"
+updated = "2026-12-22T20:16:39Z"
 
 [[acceptance]]
 text = "Python receiver typing follows tuple-unpacked socketpair, values returned by functions, and os.open flag and shutil.move/os.rename directions into correct fs/net uses; fixtures per case"
