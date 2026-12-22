@@ -46,7 +46,7 @@ fn a_where_on_its_own_line_is_a_clause_and_one_on_the_binding_line_is_its_filter
         if matches!(&b.filter, Some(x) if matches!(&x.node, CondKind::Quant { binding, .. } if binding.filter.is_none()))));
 }
 
-// frob:tests crates/gob-plan/src/grl/parse/cond.rs::via_list
+// frob:tests crates/gob-plan/src/grl/parse/cond.rs::via_path
 #[test]
 fn reaches_via_inside_any_parses_each_item_separately() {
     let f = parse_ok(

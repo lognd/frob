@@ -63,14 +63,20 @@ fn native_and_grl_todo001_agree_on_markers_owned_and_unowned() {
     diff(&native, &grl).assert_agrees(&ledger_for("TODO001", &files));
 }
 
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
 // frob:tests crates/frob-check/src/parity.rs::grl_observed
 #[test]
-fn native_and_grl_todo001_agree_on_a_clean_file_and_a_directive_owned_marker() {
+fn native_and_grl_todo001_agree_on_a_clean_file() {
     let clean = [("src/lib.rs", "fn a() {}\n// nothing to do\n")];
     assert!(native_todo001(&clean).is_empty());
     diff(&native_todo001(&clean), &grl_todo001(&clean))
         .assert_agrees(&ledger_for("TODO001", &clean));
+}
 
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
+// frob:tests crates/frob-check/src/parity.rs::grl_observed
+#[test]
+fn native_and_grl_todo001_agree_on_a_directive_owned_marker() {
     let owned = [(
         "src/lib.rs",
         "// frob:todo 01J9QKX3M8Z4T7N2V5B6C0D1E2 later\n// TODO owned by the line above\nfn a() {}\n",

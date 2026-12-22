@@ -689,14 +689,35 @@ fn binding(filter: BoxedStrategy<Cond>) -> BoxedStrategy<Binding> {
         proptest::collection::vec(rel(), 0..3),
         proptest::option::of(filter),
     )
-        .prop_map(|(name, source, rels, filter)| Binding {
-            name,
-            source,
-            rels,
-            filter,
-            span: sp(),
+        .prop_map(|(name, source, mut rels, filter)| {
+            close_open_routes(&mut rels);
+            Binding {
+                name,
+                source,
+                rels,
+                filter,
+                span: sp(),
+            }
         })
         .boxed()
+}
+
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
+/// A `reaches ... via VERBS` with no `within` or `avoiding` runs on into any verb written after
+/// it (`via calls calls x` is the two-step route `calls calls`), so one that is not the binding's
+/// last relation gets a bound: the only spelling of it that reads back the same.
+fn close_open_routes(rels: &mut [Rel]) {
+    let n = rels.len();
+    for r in rels.iter_mut().take(n.saturating_sub(1)) {
+        if let RelKind::Reaches {
+            within, avoiding, ..
+        } = &mut r.node
+            && within.is_none()
+            && avoiding.is_none()
+        {
+            *within = Some(sn(TermKind::Literal(sn(LiteralKind::Int(3)))));
+        }
+    }
 }
 
 fn cond_atom() -> BoxedStrategy<Cond> {

@@ -189,7 +189,12 @@ fn a_possible_edge_makes_the_answer_maybe() {
     let e = [PathEdge::must(1, "calls", 2), PathEdge::may(2, "calls", 3)];
     assert_eq!(go(&plus(v("calls")), &e, 1, 2, None), Reach::Yes);
     assert_eq!(go(&plus(v("calls")), &e, 1, 3, None), Reach::Maybe);
-    // A certain route beats a possible one.
+}
+
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
+// frob:tests crates/gob-plan/src/check/walk.rs::reach
+#[test]
+fn a_certain_route_beats_a_possible_one() {
     let both = [
         PathEdge::may(1, "calls", 3),
         PathEdge::must(1, "calls", 2),
@@ -239,20 +244,38 @@ fn avoiding_removes_nodes_from_the_graph() {
     assert_eq!(reach(&p, &e, 1, 4, None, &end), Reach::No);
 }
 
+// frob:tests crates/gob-plan/src/grl/ast.rs::PathKind.of_verbs
+#[test]
+fn a_plain_verb_list_means_one_or_more_steps_along_any_of_them() {
+    let w = |t: &str| Word {
+        text: t.to_owned(),
+        span: sp(),
+    };
+    assert!(PathKind::of_verbs(&[]).is_none());
+    let one = PathKind::of_verbs(&[w("calls")]).expect("one verb");
+    assert!(
+        matches!(&one.node, PathKind::Plus(b) if matches!(&b.node, PathKind::Verb(x) if x.text == "calls"))
+    );
+    let two = PathKind::of_verbs(&[w("calls"), w("imports")]).expect("two verbs");
+    assert!(
+        matches!(&two.node, PathKind::Plus(b) if matches!(&b.node, PathKind::Alt(a) if a.len() == 2))
+    );
+}
+
 fn lower(cond: &str) -> Result<gob_plan::plan::Plan, LowerError> {
     let p = parsed(&rule(cond));
     assert!(p.is_ok(), "{:?}", p.errors);
     lower_rule(&p.file.rules[0], Provenance::Std)
 }
 
-// frob:tests crates/gob-plan/src/lower/convert.rs::lower_rel
+// frob:tests crates/gob-plan/src/lower/convert.rs::rel_cond
 #[test]
 fn verb_plus_lowers_like_the_single_verb_closure() {
     assert!(lower("f reaches g via calls+ within 6").is_ok());
     assert!(lower("f reaches g via calls within 6").is_ok());
 }
 
-// frob:tests crates/gob-plan/src/lower/convert.rs::lower_rel
+// frob:tests crates/gob-plan/src/lower/convert.rs::rel_cond
 #[test]
 fn the_rest_of_the_path_language_is_refused_by_name() {
     for cond in [

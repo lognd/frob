@@ -68,11 +68,23 @@ const TWO: &str = "  find d: call\n  report d \"m\"\n";
 // frob:ticket 01MADZH0ZFZ73REJBQZ536FA8X
 // frob:tests crates/gob-plan/src/check/fix_linear.rs::check_rule
 #[test]
-fn two_different_machine_fixes_of_one_place_are_grl029() {
+fn two_different_machine_replacements_of_one_place_are_grl029() {
     let body = format!("{TWO}  fix d -> `a` [machine]\n  fix d -> `b` [machine]");
     assert_eq!(codes(&body, Tier::Plugin), [Code::Grl029]);
+}
+
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
+// frob:tests crates/gob-plan/src/check/fix_linear.rs::check_rule
+#[test]
+fn a_machine_replacement_and_a_delete_of_one_place_are_grl029() {
     let del = format!("{TWO}  fix d -> `a` [machine]\n  fix delete d [machine]");
     assert_eq!(codes(&del, Tier::Plugin), [Code::Grl029]);
+}
+
+// frob:ticket 01MAEJB8BZZ2ZWC21R1RCMNEEQ
+// frob:tests crates/gob-plan/src/check/fix_linear.rs::check_rule
+#[test]
+fn two_different_machine_insertions_at_one_place_are_grl029() {
     let ins = format!("{TWO}  fix before d -> `a` [machine]\n  fix before d -> `b` [machine]");
     assert_eq!(codes(&ins, Tier::Plugin), [Code::Grl029]);
 }
