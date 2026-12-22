@@ -4,8 +4,10 @@
 //! the grimble binary installs it at startup.
 
 // frob:ticket 01M5FRCMBS9DHQ223JWGN6RNW7
-use gob_plan::examples::{ModelNodeRow, ScopedGrant};
-use grimble_model::ast::{ClauseKind, EntityKind, Item, May, Value};
+use gob_plan::examples::{ModelArtifactRow, ModelNodeRow, ScopedGrant};
+use grimble_model::ast::{ClauseKind, EntityKind, Item, LinkKind, May, Value};
+use grimble_model::model::{Index, load_roots};
+use grimble_model::text::canonical_level;
 
 /// The path an example `model` text is read as.
 const EXAMPLE_MODEL_PATH: &str = "example.grmb";
@@ -129,5 +131,64 @@ pub fn read_example_model(text: &str) -> Result<Vec<ModelNodeRow>, String> {
     }
     let mut rows = Vec::new();
     model_items(&file.items, "", &mut rows);
+    Ok(rows)
+}
+
+/// The path the V-model reader loads an example `model` text under (a model root).
+const VMODEL_ROOT_PATH: &str = "design/model.grmb";
+
+/// The V-model rows of grmb `text`: each vmodel entity (artifact, decision or test) with its canonical
+/// level and the full names its `satisfies` links resolve to, in entity order. The version header and
+/// module line are supplied unless the text has a header.
+///
+/// # Errors
+/// The first syntax diagnostic's message when the text does not parse.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+pub fn read_example_artifacts(text: &str) -> Result<Vec<ModelArtifactRow>, String> {
+    let full = if text.trim_start().starts_with("grimble") {
+        text.to_owned()
+    } else {
+        format!("{MODEL_HEADER}\n{text}")
+    };
+    let file = grimble_model::parse_file(VMODEL_ROOT_PATH, full.as_bytes());
+    if file.holes > 0 || !file.diags.is_empty() {
+        let first = file
+            .diags
+            .first()
+            .map_or("syntax error", |d| d.message.as_str());
+        return Err(first.to_owned());
+    }
+    let files = grimble_model::ModelFiles::new().with_file(VMODEL_ROOT_PATH, full.into_bytes());
+    let mut rows = Vec::new();
+    for root in load_roots(&files) {
+        let idx = Index::build(&root);
+        for rec in &idx.entities {
+            if rec.entity.kind != EntityKind::Vmodel {
+                continue;
+            }
+            let level = rec
+                .entity
+                .vmodel_level()
+                .map(|l| canonical_level(&l.text).to_owned())
+                .unwrap_or_default();
+            let satisfies = rec
+                .entity
+                .clauses
+                .iter()
+                .filter_map(|c| match &c.kind {
+                    ClauseKind::Link(l) if l.kind == LinkKind::Satisfies => {
+                        idx.resolve(&rec.ctx, &l.target)
+                    }
+                    _ => None,
+                })
+                .map(|r| idx.entities[r.rec].full.clone())
+                .collect();
+            rows.push(ModelArtifactRow {
+                name: rec.full.clone(),
+                level,
+                satisfies,
+            });
+        }
+    }
     Ok(rows)
 }

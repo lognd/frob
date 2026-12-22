@@ -1315,6 +1315,7 @@ dependencies = [
  "gob-walk",
  "grimble-check",
  "grimble-ci",
+ "grimble-model",
  "gungraun",
  "rayon",
  "schemars",

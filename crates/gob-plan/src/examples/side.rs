@@ -12,7 +12,7 @@ use gob_ir::Model;
 use gob_text::SourceText;
 
 use super::cells::cell_table;
-use super::model_reader::read_model;
+use super::model_reader::{read_artifacts, read_model};
 use super::runner::RunError;
 
 /// The status column value of every example `diff` path.
@@ -92,6 +92,63 @@ fn model_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> 
     Ok([
         ("model.nodes", SideTable::new(node_cols, nodes)),
         ("model.selectors", SideTable::new(sel_cols, selectors)),
+    ])
+}
+
+/// The level of an `artifact` the `model.requirements` table lists.
+const REQUIREMENT_LEVEL: &str = "requirements";
+
+/// The `model.artifacts`, `model.requirements` and `model.traces` tables of an example's grmb `model`
+/// text: every artifact as (name, level), the requirement-level ones as (name, empty text), and each
+/// resolving `satisfies` link of any V-model entity as (from, to).
+///
+/// # Errors
+/// [`RunError::Model`] when the installed reader refuses the text.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+fn vmodel_tables(text: &str) -> Result<[(&'static str, SideTable); 3], RunError> {
+    let rows = read_artifacts(text)
+        .map_err(|e| RunError::Model(format!("the example `model` does not parse: {e}")))?;
+    let artifacts: Vec<Vec<Scalar>> = rows
+        .iter()
+        .filter(|r| !r.level.is_empty())
+        .map(|r| vec![s(&r.name), s(&r.level)])
+        .collect();
+    let requirements: Vec<Vec<Scalar>> = rows
+        .iter()
+        .filter(|r| r.level == REQUIREMENT_LEVEL)
+        .map(|r| vec![s(&r.name), s("")])
+        .collect();
+    let traces: Vec<Vec<Scalar>> = rows
+        .iter()
+        .flat_map(|r| r.satisfies.iter().map(|t| vec![s(&r.name), s(t)]))
+        .collect();
+    tracing::debug!(
+        artifacts = artifacts.len(),
+        traces = traces.len(),
+        "example vmodel read"
+    );
+    Ok([
+        (
+            "model.artifacts",
+            SideTable::new(
+                vec![col("path", FieldType::Str), col("kind", FieldType::Str)],
+                artifacts,
+            ),
+        ),
+        (
+            "model.requirements",
+            SideTable::new(
+                vec![col("id", FieldType::Str), col("text", FieldType::Str)],
+                requirements,
+            ),
+        ),
+        (
+            "model.traces",
+            SideTable::new(
+                vec![col("from", FieldType::Str), col("to", FieldType::Str)],
+                traces,
+            ),
+        ),
     ])
 }
 
@@ -199,6 +256,7 @@ fn named_config_tables(plan: &Plan) -> Vec<(String, bool)> {
 ///
 /// # Errors
 /// [`RunError::Model`] when the config text or a table is not accepted.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
 pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, RunError> {
     let refuse = |e: crate::exec::relations::SideError| RunError::Model(e.to_string());
     let mut side = SideData::new();
@@ -225,6 +283,9 @@ pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, Ru
     }
     if let Some(text) = &inputs.model {
         for (name, t) in model_tables(text)? {
+            side.insert(name, t).map_err(refuse)?;
+        }
+        for (name, t) in vmodel_tables(text)? {
             side.insert(name, t).map_err(refuse)?;
         }
     }

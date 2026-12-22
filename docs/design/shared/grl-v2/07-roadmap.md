@@ -90,6 +90,19 @@ must not contain a `changelog.d` path), and the whole aggregate family: the only
 `NEAT` rule exists to compare `count(...)` against, so an aggregate port waits for a line or token measure (S4 follow-up)
 or for `NEAT031` to gain a native twin.
 
+S13 status: the model families landed in part: `VMOD001` (`orphan-requirement`) and `VMOD002` (`unjustified-design`) have GRL forms in
+`packs/std/ported/VMOD001.grl` and `VMOD002.grl` over `model.requirements`, `model.artifacts` and `model.traces`, with a parity test against the
+native `grimble-model` kernel over the same grmb text (`crates/frob-check/tests/it/parity_vmod.rs`, spec section 11.3 rows W7 and W8). The slice
+adds the example-runner hook `gob_plan::examples::install_artifact_reader` (reader `grimble_check::example_model::read_example_artifacts`):
+an example `model` now also fills the three V-model tables, each `satisfies` link resolved with the native name resolution (a link that
+resolves to nothing is no trace, as natively). `model.artifacts.kind` holds the canonical level and `model.requirements.text` is empty.
+Deferred to later S13 work: FLOW001-003 (the verdict comes from the product pipeline's label, trust and rate closure; `model.flows` has
+only `from`, `to` and `label`, with no node clearance, trust or `rate`, so a port first needs those columns and a flow reader), UNIT001-008
+(the closed unit table and quantity parsing live in the checker, with no relation over quantities), the MDL parse-level rules (MDL001-MDL028
+read the file table, includes and packs, none of which the catalog has), VMOD003 onward (`verified_by`, evidence and obligations need S10's
+model generators and the `model.evidence` reader), a `model.units`, `model.flows` and `model.evidence` reader, and the generators for the
+FLOW, VMOD, UNIT and MDL families named under S10.
+
 S5 status: `reaches X via PATH [within N] [avoiding OBJ]` parses and prints (`|`, `*`, `+`, `?`, sequence, groups;
 plain verb lists keep the v1 meaning), GRL034 flags `p+*` style repetition and duplicate branches, and
 `check::reach` is a tested reference evaluator (Yes, Maybe, No, Budget; `avoiding` as an induced subgraph).

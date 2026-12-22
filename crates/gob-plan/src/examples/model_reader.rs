@@ -59,3 +59,41 @@ pub(crate) fn read_model(text: &str) -> Result<Vec<ModelNodeRow>, String> {
     };
     reader(text)
 }
+
+/// One V-model entity an example `model` declares: its full name, the artifact level when it is
+/// an `artifact` (empty for a decision or a test), and the full names its `satisfies` links resolve to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelArtifactRow {
+    /// The entity's full name, namespaces joined with `.`.
+    pub name: String,
+    /// The canonical level of an `artifact`; empty for a vmodel entity that is not one.
+    pub level: String,
+    /// The full names the entity's resolving `satisfies` links point at.
+    pub satisfies: Vec<String>,
+}
+
+/// Reads an example's `model` text into V-model rows; the error is a one-line refusal reason.
+pub type ArtifactReader = fn(&str) -> Result<Vec<ModelArtifactRow>, String>;
+
+static ARTIFACT_READER: OnceLock<ArtifactReader> = OnceLock::new();
+
+/// Installs the process-wide V-model reader behind `model.artifacts`, `model.requirements` and
+/// `model.traces`; call once at startup. Returns false when one was already installed.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+pub fn install_artifact_reader(reader: ArtifactReader) -> bool {
+    let fresh = ARTIFACT_READER.set(reader).is_ok();
+    tracing::debug!(fresh, "example artifact reader installed");
+    fresh
+}
+
+/// Reads `text` through the installed V-model reader; with none installed the model has no
+/// artifacts, so the V-model tables are empty.
+///
+/// # Errors
+/// The reader's refusal.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+pub(crate) fn read_artifacts(text: &str) -> Result<Vec<ModelArtifactRow>, String> {
+    ARTIFACT_READER
+        .get()
+        .map_or_else(|| Ok(Vec::new()), |r| r(text))
+}

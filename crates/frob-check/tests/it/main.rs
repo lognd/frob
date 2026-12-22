@@ -17,6 +17,7 @@ mod parity;
 mod parity_ci;
 mod parity_fuzz;
 mod parity_scope;
+mod parity_vmod;
 mod perf;
 mod proc001;
 mod proc002;

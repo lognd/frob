@@ -1369,7 +1369,8 @@ fn regex_text(r: &crate::grl::Regex) -> String {
 
 /// The side relation a glob set names (`lease.globs`, `config.lease.shared_files`) with the
 /// column that holds the globs: the catalog's only column for a fixed relation, `value` for a
-/// `config.` list.
+/// `config.` list. A path may end in a column name (`model.traces.to`).
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
 fn side_set(t: &Term) -> Option<(Read, String, String)> {
     let TermKind::Path(p) = &t.node else {
         return None;
@@ -1379,14 +1380,27 @@ fn side_set(t: &Term) -> Option<(Read, String, String)> {
     match words.first().copied()? {
         "config" if words.len() >= 3 => Some((Read::Config, table, "value".to_owned())),
         "lease" | "diff" | "model" => {
-            let rel = crate::catalog::side_relation(&table)?;
-            let (col, _) = rel.columns.first()?;
+            // `model.traces.to` names column `to` of `model.traces`; the bare relation names its first.
+            let named = words.split_last().and_then(|(last, head)| {
+                let rel = crate::catalog::side_relation(&head.join("."))?;
+                rel.columns
+                    .iter()
+                    .find(|(c, _)| c == last)
+                    .map(|(c, _)| (*c, rel))
+            });
+            let (col, rel) = if let Some(hit) = named {
+                hit
+            } else {
+                let rel = crate::catalog::side_relation(&table)?;
+                (rel.columns.first()?.0, rel)
+            };
+            let table = rel.name.to_owned();
             let need = match words[0] {
                 "lease" => Read::Lease,
                 "diff" => Read::Diff,
                 _ => Read::Model,
             };
-            Some((need, table, (*col).to_owned()))
+            Some((need, table, col.to_owned()))
         }
         _ => None,
     }

@@ -1,0 +1,45 @@
+rule VMOD002 "unjustified-design" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  find a: model.artifacts
+  where a.kind == "system_spec" or a.kind == "system_design" or a.kind == "component_design"
+  where not (a.path in model.traces.from)
+  report a "design `{a.path}` satisfies no requirement"
+  fix manual "add `satisfies <requirement>;` to the design artifact, or remove it"
+
+  example fire {
+    model """
+      artifact des_a : system_design {
+      }
+    """
+  }
+  example fire {
+    model """
+      artifact spec_a : system_spec {
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+      artifact des_a : component_design {
+        satisfies req_a;
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+    """
+  }
+  explain """
+    A design artifact that satisfies no requirement has no reason to exist.
+    ## Remedy
+    Add `satisfies <requirement>;` to the artifact, or remove it.
+  """
+}

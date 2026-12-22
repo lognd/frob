@@ -1,0 +1,32 @@
+rule VMOD001 "orphan-requirement" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  find r: model.requirements
+  where not (r.id in model.traces.to)
+  report r "requirement `{r.id}` is satisfied by no design artifact"
+  fix manual "add a design artifact that declares `satisfies <requirement>;`, or remove the requirement"
+
+  example fire {
+    model """
+      artifact req_a : requirements {
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+      artifact des_a : system_design {
+        satisfies req_a;
+      }
+    """
+  }
+  explain """
+    A requirement nothing satisfies is a promise with no design behind it.
+    ## Remedy
+    Add a design artifact that declares `satisfies <requirement>;`, or remove the requirement.
+  """
+}
