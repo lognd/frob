@@ -68,14 +68,18 @@ mod tests {
     }
 
     // frob:tests crates/gob-rules/src/refactor.rs::HandMove.command
-    // frob:tests crates/gob-rules/src/refactor.rs::move_command_words
     #[test]
-    fn the_command_reads_back_into_its_two_paths() {
+    fn the_command_names_both_paths() {
         let cmd = mv("src/a.rs", "src/b.rs").command();
         assert_eq!(cmd, "frob refactor move src/a.rs src/b.rs");
-        let msg = format!("moved by hand; run `{cmd}` now");
+    }
+
+    // frob:tests crates/gob-rules/src/refactor.rs::move_command_words
+    #[test]
+    fn the_command_reads_back_from_a_message() {
+        let msg = "moved by hand; run `frob refactor move src/a.rs src/b.rs` now";
         assert_eq!(
-            move_command_words(&msg),
+            move_command_words(msg),
             Some(("src/a.rs".to_owned(), "src/b.rs".to_owned()))
         );
         assert_eq!(move_command_words("no command here"), None);

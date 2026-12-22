@@ -63,17 +63,32 @@ fn actor(root: &Path) -> String {
         .map_or_else(|| "unknown".to_owned(), |(n, e)| format!("{n} <{e}>"))
 }
 
+// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
+/// Fails with the changed rows when the move would change any digest.
+fn verify_digests(job: &Job<'_>) -> Result<(), StageError> {
+    let inputs = Inputs::collect(job.root).map_err(other)?;
+    let post = probe(&inputs, &new_keys(job.plan));
+    let bad = digest_changes(job.plan, job.pre, &post);
+    if bad.is_empty() {
+        Ok(())
+    } else {
+        Err(StageError::Digest(bad))
+    }
+}
+
+// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
 /// The lock edit: verify the digests are unchanged after the move, then re-key.
 fn lock_edit(job: &Job<'_>) -> Result<Option<gob_fs::Edit>, StageError> {
     if job.plan.is_empty() {
         return Ok(None);
     }
-    let inputs = Inputs::collect(job.root).map_err(other)?;
-    let post = probe(&inputs, &new_keys(job.plan));
-    let bad = digest_changes(job.plan, job.pre, &post);
-    if !bad.is_empty() {
-        return Err(StageError::Digest(bad));
-    }
+    verify_digests(job)?;
+    rekey_edit(job).map(Some)
+}
+
+// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
+/// The rewritten lock file for the move.
+fn rekey_edit(job: &Job<'_>) -> Result<gob_fs::Edit, StageError> {
     let path = lock_path(job.root);
     let lock = LockFile::load(&path).map_err(other)?;
     let at = gob_time::Clock::now(&gob_time::SystemClock).precise();
@@ -86,11 +101,11 @@ fn lock_edit(job: &Job<'_>) -> Result<Option<gob_fs::Edit>, StageError> {
         .and_then(|l| l.to_toml().map_err(|e| e.to_string()))
         .map_err(StageError::Other)?;
     let before = gob_fs::read_optional(&path).map_err(other)?;
-    Ok(Some(gob_fs::Edit {
+    Ok(gob_fs::Edit {
         path,
         before,
         after,
-    }))
+    })
 }
 
 /// The subject of a baseline key after the move.

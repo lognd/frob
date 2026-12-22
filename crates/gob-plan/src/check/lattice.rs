@@ -19,7 +19,7 @@ pub struct LatticeSort {
 }
 
 impl LatticeSort {
-    /// The sort a declaration writes; it is not validated here (see [`check_rule`]).
+    /// The sort a declaration writes; it is not validated here (see `check_rule`).
     pub fn from_decl(decl: &Lattice) -> Self {
         Self {
             name: decl.name.text.clone(),

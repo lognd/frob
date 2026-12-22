@@ -226,6 +226,16 @@ fn join_and_meet_follow_the_written_order() {
     assert_eq!(label.join("public", "nope"), None);
 }
 
+// frob:ticket 01MAED4DHQB57YN0YJZWB7HT0H
+// frob:tests crates/gob-plan/src/check/lattice.rs::LatticeSort.bottom
+#[test]
+fn bottom_is_the_first_written_member() {
+    let src = source("lattice label { public < internal < secret }", "");
+    let parsed = parse(FileInterner::new().intern("t.grl"), &src);
+    let sorts = gob_plan::check::sorts_of(&parsed.file.rules[0]);
+    assert_eq!(sorts[0].bottom(), Some("public"));
+}
+
 // frob:ticket 01MADZGZTK6ZQRERW096ZBD4Y8
 // frob:tests crates/gob-plan/src/grl/print.rs::header
 #[test]
