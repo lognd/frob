@@ -894,7 +894,18 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
   (one row per `owns`) to rules that `reads model`.
 - `known-gap` examples document a known miss; they must not fire, and
   they turn into failures when they start firing (so a fix is noticed).
-- `example ... fixed """..."""` asserts the output of the rule's fix.
+- `example ... fixed """..."""` asserts the output of the rule's fix. The
+  example takes exactly one `file`. The runner renders the fixes of every
+  firing binding, keeps the `[machine]` byte edits (`maybe-incorrect`,
+  `has-placeholders`, `host` and `manual` fixes are shown, never applied),
+  applies them as one batch of linear span rewrites and compares the result
+  to the block byte for byte. Two edits that overlap (or insert at one point)
+  are a critical pair: the later one is rejected, the example fails with GRL016
+  and the message says so, because the next run would pick it up
+  (`gob_plan::exec::fix_batch::apply_machine_fixes`). The engine API is
+  available to products; a `--fix`/`--dry-run` product verb for rules is
+  follow-up (ticket 01MADYTJKVFXH33RCN8T2D1028), as is the re-run loop of
+  grl-v2 section 5.2 rule 3.
 - `grimble rule test` runs every example, prints per-example results,
   and is part of `frob check` for std and repository packs. `frob check`
   runs it over every `.grl` file in the repository as rule GRL016 (one
@@ -920,7 +931,7 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL013 | (warning) variable bound and never used | |
 | GRL014 | side relation used but not in `needs` | add it to `reads` |
 | GRL015 | fix without applicability, or a plugin fix outside its span | |
-| GRL016 | example expectation does not match (a test failure, not a compile error) | the diff of expected and actual findings |
+| GRL016 | example expectation does not match (a test failure, not a compile error); includes a `fixed` block that differs from the machine-fix output or whose fixes overlap | the diff of expected and actual findings or text |
 | GRL017 | `certainly` or `possibly` in a negative position (under `not` or `no`) | "move it out of the negation, or drop the word: the rule's polarity already decides whether Must or May edges count" (7.0.4) |
 | GRL018 | a word no language of `lang` answers (the rule would be NotApplicable everywhere) | add a language that answers it to `lang`, or remove the clause (7.0.7) |
 | GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |

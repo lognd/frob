@@ -2,10 +2,13 @@
 
 // frob:ticket 01M4M99GMQDG93W4X05A4HFP5X
 // frob:ticket 01M4XJMM949EHC6X13TYJPYE5V
-use super::judge::{ExampleResult, judge};
+// frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+use super::judge::{ExampleResult, judge, judge_fixed};
 use super::markers::{Actual, Expected, Level, Mark, expect_line, parse_markers};
 use super::side::{SideInputs, add_cells, side_data};
 use crate::catalog::lang_of;
+use crate::exec::fix::FixError;
+use crate::exec::fix_batch::{FixBatch, apply_machine_fixes};
 use crate::exec::outcome::{Finding, Outcomes};
 use crate::exec::outcome::{Kind, outcomes};
 use crate::exec::relations::{CELLS, Relations, SideTable, row_kind_table};
@@ -40,6 +43,11 @@ pub enum RunError {
     /// The example names no language and the rule is not language-less (`lang -`).
     #[error("the example has no language and the rule does not name exactly one")]
     NoLanguage,
+    /// A fix of a firing binding could not be rendered.
+    #[error(
+        "cannot render the fix for the `fixed` block: {0}; run `frob rule explain` on the rule and check its `fix` clauses"
+    )]
+    Fix(#[from] FixError),
     /// The example text is too large to index.
     #[error("example text is too large")]
     TooLarge,
@@ -143,7 +151,8 @@ fn inputs(example: &Example) -> Result<Inputs, RunError> {
                     InputKind::Lease(v) => {
                         side.lease = Some(v.iter().map(|p| p.value.clone()).collect());
                     }
-                    InputKind::Fixed(_) => return Err(RunError::Unsupported("fixed")),
+                    // Read by `fixed_text`; it is judged after the run, not an input to it.
+                    InputKind::Fixed(_) => {}
                 }
             }
             if files.is_empty() && side == SideInputs::default() {
@@ -152,6 +161,39 @@ fn inputs(example: &Example) -> Result<Inputs, RunError> {
             Ok((files, expected, side))
         }
     }
+}
+
+/// The post-fix source an example's `fixed` block expects, when it has one.
+// frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+fn fixed_text(example: &Example, files: usize) -> Result<Option<&str>, RunError> {
+    let ExampleBody::Inputs(items) = &example.body else {
+        return Ok(None);
+    };
+    let text = items.iter().find_map(|i| match &i.node {
+        InputKind::Fixed(b) => Some(b.value.as_str()),
+        _ => None,
+    });
+    match text {
+        Some(_) if files != 1 => Err(RunError::Unsupported(
+            "fixed with other than one file; give the example exactly one `file`",
+        )),
+        t => Ok(t),
+    }
+}
+
+/// Judge a `fixed` block against the machine fixes applied to the example's single file.
+///
+/// The fixes of every firing binding form one batch; edits that overlap are refused and named in
+/// the failure, so the author knows to split the example (spec section 5.2 rule 2).
+// frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+fn judge_fixes(expected: &str, batch: &FixBatch) -> ExampleResult {
+    let mut r = judge_fixed(expected, &batch.text);
+    if let Some(note) = batch.rejection_note() {
+        r.passed = false;
+        r.code = Some(super::judge::GRL016);
+        r.message = format!("{}; {note}", r.message);
+    }
+    r
 }
 
 /// Run one example of `rule` and judge it: pass, or GRL016 with the expected-versus-actual diff.
@@ -189,6 +231,8 @@ pub fn run_example(rule: &Rule, example: &Example) -> Result<ExampleResult, RunE
             }
             (Langs::Only(_), None) => return Err(RunError::NoLanguage),
         };
+    let fixed = fixed_text(example, files.len())?;
+    let mut batch: Option<FixBatch> = None;
     let mut actual: Vec<Actual> = Vec::new();
     if !not_applicable {
         let model_lang = lang.as_deref().unwrap_or(EMPTY_MODEL_LANG);
@@ -227,7 +271,9 @@ pub fn run_example(rule: &Rule, example: &Example) -> Result<ExampleResult, RunE
         let cells = side_rows.get(CELLS).cloned();
         let relations = edges(&plan, &model).with_side(side_rows);
         let out = outcomes(&plan, &input, &relations)?;
-        let level = severity(rule);
+        batch = fixed
+            .map(|_| apply_machine_fixes(&plan, &input, &out, source.as_str()))
+            .transpose()?;
         for f in &out.findings {
             let line = match f.subject {
                 Some(n) => {
@@ -246,7 +292,7 @@ pub fn run_example(rule: &Rule, example: &Example) -> Result<ExampleResult, RunE
                 None => cell_line(&plan, &out, f, cells.as_ref()).unwrap_or(NO_LINE),
             };
             let mark = match f.kind {
-                Kind::Fire => Mark::Finding(level),
+                Kind::Fire => Mark::Finding(severity(rule)),
                 Kind::Unresolved => Mark::Unresolved,
             };
             actual.push(Actual { line, mark });
@@ -258,12 +304,27 @@ pub fn run_example(rule: &Rule, example: &Example) -> Result<ExampleResult, RunE
         }
     }
     tracing::debug!(rule = %rule.id.text, found = actual.len(), "ran example");
-    Ok(judge(
-        example.expect.kind,
-        &expected,
-        &actual,
-        not_applicable,
-    ))
+    let verdict = judge(example.expect.kind, &expected, &actual, not_applicable);
+    with_fixed(verdict, fixed, batch)
+}
+
+/// Fold a `fixed` block's verdict into the example's own: both must pass.
+// frob:ticket 01MADYTJKVFXH33RCN8T2D1028
+fn with_fixed(
+    verdict: ExampleResult,
+    fixed: Option<&str>,
+    batch: Option<FixBatch>,
+) -> Result<ExampleResult, RunError> {
+    match (fixed, batch) {
+        (Some(want), Some(b)) if verdict.passed => Ok(ExampleResult {
+            found: verdict.found,
+            ..judge_fixes(want, &b)
+        }),
+        (Some(_), None) if verdict.passed => Err(RunError::Unsupported(
+            "fixed on a not-applicable example; remove the `fixed` block",
+        )),
+        _ => Ok(verdict),
+    }
 }
 
 /// Whether the matrix marks any capability the rule `needs` as not applicable in `lang`: the rule

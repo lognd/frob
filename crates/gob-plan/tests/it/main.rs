@@ -12,6 +12,7 @@ mod exec_outcome;
 mod exec_outcome_gaps;
 mod exec_prefilter;
 mod exec_relations;
+mod fix_example;
 mod fix_render;
 mod fixes;
 mod fmt_source;
