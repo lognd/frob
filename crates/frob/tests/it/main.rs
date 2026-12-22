@@ -40,6 +40,7 @@ mod fragment;
 mod gc;
 mod guide_verbs;
 mod init_adopt;
+mod init_adoption_level;
 mod init_agent;
 mod init_eol_pin;
 mod journey;

@@ -311,6 +311,28 @@ pub fn regressions(root: &Path, base_ref: Option<&str>) -> Vec<String> {
     problems(head, base, &facts)
 }
 
+/// The one-line offer of the next adoption level: the command that raises the declared level by one, or
+/// the opt-in command when none is declared; `None` at the highest level this frob evaluates.
+// frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
+#[must_use]
+pub fn next_level_hint(root: &Path) -> Option<String> {
+    let declared = gob_config::load::<AdoptionTable>(root, "frob")
+        .ok()?
+        .value
+        .level;
+    let next = declared.map_or(0, |l| l.saturating_add(1));
+    if next > MAX_LEVEL {
+        return None;
+    }
+    let state = declared.map_or_else(
+        || "none declared".to_owned(),
+        |l| format!("level {l} of {MAX_LEVEL}"),
+    );
+    Some(format!(
+        "adoption: {state}; next: frob config sync --adoption-level {next} (frob tutorial ratchet)"
+    ))
+}
+
 // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
 /// The `LADDER001` findings of the repository at `root` against `base_ref`.
 pub(crate) fn findings(
@@ -464,5 +486,15 @@ mod tests {
         assert!(!names_ticket(&format!("x {id}")));
         assert!(!names_ticket("ticket 123"));
         assert!(!names_ticket("fix: plain commit"));
+    }
+
+    // frob:tests crates/frob-check/src/ladder.rs::next_level_hint
+    #[test]
+    fn the_hint_names_the_next_level_and_stops_at_the_highest() {
+        let dir = declaring(0, None);
+        let hint = next_level_hint(dir.path()).expect("hint");
+        assert!(hint.contains("--adoption-level 1"), "{hint}");
+        let top = declaring(MAX_LEVEL, None);
+        assert_eq!(next_level_hint(top.path()), None);
     }
 }

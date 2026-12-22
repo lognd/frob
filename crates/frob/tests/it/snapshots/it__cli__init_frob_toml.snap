@@ -121,3 +121,6 @@ tag = "v{version}"
 products = []
 # Products that ship as a preview: their tag message and changelog heading carry " (preview)".
 preview = []
+
+[adoption]
+level = 1

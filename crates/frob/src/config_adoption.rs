@@ -94,6 +94,17 @@ pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, Cli
     Ok(true)
 }
 
+/// Declare `level` only when `frob.toml` declares none: the `init` default, which never overrides or lowers
+/// what the owner wrote.
+// frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
+pub(crate) fn declare_if_absent(root: &Path, level: u8, dry_run: bool) -> Result<bool, CliError> {
+    let text = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
+    if declared_level(&text)?.is_some() {
+        return Ok(false);
+    }
+    declare(root, level, dry_run)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

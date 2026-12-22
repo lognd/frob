@@ -9,10 +9,15 @@ use std::path::{Path, PathBuf};
 use crate::pretty::PrettyExt;
 
 /// Attach the rows with the TTY decoration frob gives every text view.
+// frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
 fn with_pretty_rows(
     payload: gob_cli::Payload<gob_product::next_cmd::NextData>,
-    rows: Vec<String>,
+    mut rows: Vec<String>,
+    root: &Path,
 ) -> gob_cli::Payload<gob_product::next_cmd::NextData> {
+    if let Some(hint) = frob_check::ladder::next_level_hint(root) {
+        rows.push(hint);
+    }
     payload.with_pretty(rows)
 }
 

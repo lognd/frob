@@ -121,6 +121,8 @@ pub struct Init {
     fix: bool,
     /// Sibling products to initialize in the same run (`grimble`, `crunk`).
     with: Vec<String>,
+    /// Adoption level to declare as `[adoption] level`, instead of the default for the repository.
+    adoption_level: Option<u8>,
 }
 
 // frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
@@ -185,6 +187,8 @@ pub struct InitData {
     pub repair: Option<Repair>,
     /// The sibling inits `--with` ran.
     pub with: Vec<WithStep>,
+    /// The `[adoption] level` init declared; absent when it left the file alone.
+    pub adoption: Option<Step>,
     /// The CI configuration and workspaces already in the repository; init reads them and writes none.
     pub detected: detect::Detected,
     /// One plain line per detected CI file or workspace.
@@ -944,6 +948,28 @@ fn ensure_freshness_hooks(repo: &Repo, remove: bool, dry_run: bool) -> Result<St
     })
 }
 
+/// Declare the adoption level: `--adoption-level N` when given, else level 1 in a repository with no commit yet
+/// (docs/design/shared/adoption.md AD-3); a repository with history gets none unless asked, so `check` never starts failing.
+// frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
+fn ensure_adoption(
+    repo: &Repo,
+    root: &Path,
+    explicit: Option<u8>,
+    dry_run: bool,
+) -> Result<Option<Step>, CliError> {
+    let changed = match explicit {
+        Some(level) => crate::config_adoption::declare(root, level, dry_run)?,
+        None if repo.head().map_err(CliError::internal)?.oid.is_none() => {
+            crate::config_adoption::declare_if_absent(root, 1, dry_run)?
+        }
+        None => return Ok(None),
+    };
+    Ok(Some(Step {
+        target: "frob.toml [adoption] level".to_owned(),
+        changed,
+    }))
+}
+
 /// `Init` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
@@ -988,6 +1014,12 @@ struct InitArgs {
         help = "Also run this sibling product's init (grimble or crunk); repeatable"
     )]
     with: Vec<String>,
+    #[arg(
+        long = "adoption-level",
+        value_name = "N",
+        help = "Declare [adoption] level = N (0 observe, 1 gate, 2 track); a new repository gets 1 by default, see `frob tutorial ratchet`"
+    )]
+    adoption_level: Option<u8>,
 }
 
 impl Command for Init {
@@ -1007,10 +1039,12 @@ impl Command for Init {
             agent: a.agent,
             fix: a.fix,
             with: a.with,
+            adoption_level: a.adoption_level,
         })
     }
 
     // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+    // frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
     #[allow(clippy::too_many_lines)]
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let located = Located::discover(&ctx.cwd);
@@ -1035,6 +1069,7 @@ impl Command for Init {
             }),
         )?;
         let cfg = reload_after_sync(cfg, &config, repo, root, ctx.dry_run)?;
+        let adoption = ensure_adoption(repo, root, self.adoption_level, ctx.dry_run)?;
         let python_stage = ensure_python_stage(root, ctx.dry_run)?;
         let detected = detect::detect(root);
         let web_stages = ensure_web_stages(root, &detected, ctx.dry_run)?;
@@ -1093,6 +1128,7 @@ impl Command for Init {
             && !agent_settings.as_ref().is_some_and(|s| s.changed)
             && !agent_files.iter().any(|s| s.changed)
             && repair.is_none()
+            && !adoption.as_ref().is_some_and(|s| s.changed)
             && with.is_empty();
         tracing::info!(already, dry_run = ctx.dry_run, "init finished");
         let payload = Payload::new(InitData {
@@ -1109,6 +1145,7 @@ impl Command for Init {
             agent_files,
             repair,
             with,
+            adoption,
             detected_summary: detect::summary_lines(&detected),
             detected,
         })

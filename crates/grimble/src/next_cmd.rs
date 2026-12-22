@@ -20,6 +20,7 @@ fn no_regressions(_root: &Path) -> Vec<String> {
 fn with_rows(
     payload: gob_cli::Payload<gob_product::next_cmd::NextData>,
     rows: Vec<String>,
+    _root: &Path,
 ) -> gob_cli::Payload<gob_product::next_cmd::NextData> {
     payload.with_rendered(rows)
 }

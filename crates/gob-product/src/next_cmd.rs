@@ -91,7 +91,7 @@ pub struct NextData {
 /// `[rules.ADOPT...]` switches silence a gap; `$only` is `Some(product)` to list only that
 /// product's gaps, or `None` to list every gap; `$regressions` is `fn(&Path) -> Vec<String>`, the
 /// messages of a declared adoption level that no longer holds (frob's `LADDER001`; none elsewhere);
-/// `$render` is `fn(Payload<NextData>, Vec<String>) -> Payload<NextData>` attaching the text rows
+/// `$render` is `fn(Payload<NextData>, Vec<String>, &Path) -> Payload<NextData>` attaching the text rows
 /// (plain `with_rendered`, or colour-decorated).
 #[macro_export]
 macro_rules! next_verb {
@@ -165,7 +165,7 @@ macro_rules! next_verb {
                 data.regressions = $regressions(&root);
                 $crate::tracing::info!(product = $product, steps = data.steps.len(), more = data.more, agent, "next");
                 let rows = rows(&data, agent, $product);
-                Ok($render(Payload::new(data), rows))
+                Ok($render(Payload::new(data), rows, &root))
             }
         }
     };
