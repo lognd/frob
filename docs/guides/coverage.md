@@ -20,8 +20,8 @@ frob ticket evidence add '~ABC1234' --provider vitest  --ref "src/a.test.ts" --c
 frob ticket evidence add '~ABC1234' --provider dotnet  --ref "cs/Calc.Tests" --coverage
 ```
 
-Go, Java, C and C++ have no test selection or coverage provider; see the
-support matrix in [languages](../reference/languages.md#support-matrix).
+Go and Java have no test selection or coverage provider, and C and C++ measure
+coverage through the `command` provider (section 7); see the support matrix in [languages](../reference/languages.md#support-matrix).
 There is no `--coverage` flag on `frob test run`; the flag lives on
 `ticket evidence add`, which runs the tests and then the coverage tool.
 
@@ -33,7 +33,7 @@ There is no `--coverage` flag on `frob test run`; the flag lives on
 | C# | `dotnet` | `dotnet` | a project referencing `coverlet.collector` |
 
 Each run writes its own file, `.frob/coverage/<language>.info` (languages:
-`rust`, `python`, `javascript`, `csharp`). Paths are normalised to repo-relative
+`rust`, `python`, `javascript`, `csharp`, `cpp`). Paths are normalised to repo-relative
 form, and dependency and build-output records (`node_modules`, `bin`, `obj`) are
 dropped. Every `.info` file is then merged into the `[coverage] report` file
 (default `lcov.info`), which is the one COV004 reads. The evidence record keeps
@@ -118,4 +118,30 @@ frob ticket evidence add '~ABC1234' --provider command --ref "go test ./..."
 ```
 
 Use `gradle` or `go` in `allowed_tools` for those projects. Coverage is not
-collected for these runs; `--coverage` applies to the providers in section 1.
+collected for Go and Java runs; `--coverage` applies to the providers in section 1 and to C and C++ (section 7).
+
+## 7. C and C++ (gcov, llvm-cov, lcov)
+
+Build with coverage instrumentation (`--coverage` for gcc or clang's gcov mode,
+or `-fprofile-instr-generate -fcoverage-mapping` for llvm-cov), then record
+the test command with coverage:
+
+```
+frob ticket evidence add '~ABC1234' --provider command --ref "ctest --test-dir build" --coverage
+```
+
+`frob` reads, per language `cpp` (file `.frob/coverage/cpp.info`):
+
+- gcov text (`*.gcov`) and gcov JSON (`gcov --json-format`, uncompressed): `gcov -b -c -p`
+  is run over every `.gcda` file in the repository and its `*.gcov` output is read.
+- `llvm-cov export` JSON (version 2.x), gcov JSON and lcov `.info` files that you
+  produce yourself and drop in `.frob/coverage/import/cpp/` (for example
+  `llvm-cov export -instr-profile=x.profdata ./tests > .frob/coverage/import/cpp/llvm.json`).
+
+The format is detected from the content. Fail-closed rules: a malformed or
+compressed report, an unknown format or version, an ambiguous JSON, a report
+with no measured line, or a report whose files are all outside the repository is
+an error recorded as a missing report, never empty or full coverage. A line
+reported more than once keeps its highest count. Files outside the repository
+(system headers) are dropped. Without `gcov` on `PATH` and without an imported
+report the language is reported as not run.

@@ -1,0 +1,1 @@
+C and C++ coverage: `frob ticket evidence add --provider command --coverage` now reads gcov text and JSON, `llvm-cov export` JSON and lcov reports into the `cpp` coverage language that COV004 reads; malformed, compressed, ambiguous or empty reports are errors, never zero or full coverage.

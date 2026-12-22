@@ -294,7 +294,7 @@ fn missing_reports(
                 Cov004::DEF,
                 None,
                 format!(
-                    "{language} has tests but no coverage report; run `frob ticket evidence add <TICKET> --provider <PROVIDER> --coverage` (provider: nextest, pytest, vitest, jest or dotnet; see docs/guides/coverage.md), or set `[coverage] require_reports = false`"
+                    "{language} has tests but no coverage report; run `frob ticket evidence add <TICKET> --provider <PROVIDER> --coverage` (provider: nextest, pytest, vitest, jest or dotnet, or command for C and C++; see docs/guides/coverage.md), or set `[coverage] require_reports = false`"
                 ),
                 &key,
             ));

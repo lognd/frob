@@ -374,7 +374,7 @@ pub struct CaptureFlags {
     // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
     #[arg(
         long,
-        help = "Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only)"
+        help = "Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md)"
     )]
     coverage: bool,
     // frob:ticket 01MA66P27SS4Q1GWMRS9HBWCYH
@@ -441,14 +441,9 @@ impl CaptureArgs {
             ..
         } = flags;
         // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
-        if coverage
-            && matches!(
-                provider,
-                Provider::File | Provider::Attestation | Provider::Command
-            )
-        {
+        if coverage && matches!(provider, Provider::File | Provider::Attestation) {
             return Err(CliError::Usage(
-                "--coverage belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity)".to_owned(),
+                "--coverage belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity) or `command` for C and C++ (gcov, llvm-cov or lcov; see docs/guides/coverage.md)".to_owned(),
             ));
         }
         let attesting = provider == Provider::Attestation;

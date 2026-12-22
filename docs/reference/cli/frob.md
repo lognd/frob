@@ -253,7 +253,7 @@ Flags a verb declares itself:
 | `migrate` | `--reason <REASON>` | Why the locked debt is accepted |
 | `migrate` | `--ticket <TICKET>` | Ticket that owns paying it down |
 | `milestone evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
-| `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
+| `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md) |
 | `milestone evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `milestone evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
 | `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
@@ -318,7 +318,7 @@ Flags a verb declares itself:
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
-| `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
+| `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md) |
 | `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `ticket evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
 | `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |

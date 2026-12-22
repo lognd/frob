@@ -16,6 +16,7 @@
 //! no usable report is [`CoverageStatus::MissingReport`], a COV004 finding when the
 //! language has tests and `[coverage] require_reports` is true.
 
+pub mod cpp;
 pub mod csharp;
 pub mod js;
 pub mod lcov;
@@ -114,6 +115,7 @@ pub const PROVIDERS: &[&dyn CoverageProvider] = &[
     &js::VitestCoverage,
     &js::JestCoverage,
     &csharp::CsharpCoverage,
+    &cpp::CppCoverage,
 ];
 
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
@@ -343,6 +345,6 @@ mod tests {
     // frob:tests run_coverage
     #[test]
     fn unregistered_provider_is_not_run() {
-        assert!(registered(Provider::Command).is_none());
+        assert!(registered(Provider::File).is_none());
     }
 }

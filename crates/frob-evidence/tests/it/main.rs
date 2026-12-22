@@ -3,6 +3,7 @@
 mod attestation;
 mod capture_home;
 mod coverage;
+mod coverage_cpp;
 mod coverage_csharp;
 mod coverage_js;
 mod coverage_python;

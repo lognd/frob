@@ -139,5 +139,12 @@ fn the_coverage_flag_is_accepted_for_test_providers_only() {
             .coverage
     );
     assert!(parse(&["--provider", "file", "--ref", "a", "--coverage"]).is_err());
-    assert!(parse(&["--provider", "command", "--ref", "a", "--coverage"]).is_err());
+    assert!(parse(&["--provider", "attestation", "--coverage"]).is_err());
+    // frob:ticket 01MAF11P8B6QB96FGKJQP3G580
+    // `command` takes --coverage for C and C++ (gcov, llvm-cov, lcov).
+    assert!(
+        parse(&["--provider", "command", "--ref", "ctest", "--coverage"])
+            .expect("command")
+            .coverage
+    );
 }
