@@ -40,9 +40,8 @@
 | `doc remap` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rewrite markdown links, `frob:doc` targets, `.grmb` refs and prose citations to the anchors named in `docs/MOVED.toml`. |
 | `doctor` | yes | no | 0 ok, 3 refused | Report toolchain, git, cache, config and ledger health; never fails on findings. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids. |
-| `find` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
 | `fmt` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Rewrite `frob.toml` and `frob-baseline.toml` in canonical whitespace. |
-| `graph affects` | yes | no | 0 ok, 2 usage, 4 internal | List the transitive dependents of a symbol, grouped by file. |
+| `graph list` | yes | no | 0 ok, 2 usage, 4 internal | List the transitive dependents of a symbol, grouped by file. |
 | `graph why` | yes | no | 0 ok, 2 usage, 4 internal | Explain the bindings and acks that make a finding fire for a symbol. |
 | `init` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Write frob.toml knobs, ignore .frob/, and install the ledger merge driver; safe to repeat. |
 | `land` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Land one or more leased ticket branches onto the base branch, close the tickets and clean up. |
@@ -66,7 +65,6 @@
 | `mirror show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
-| `plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `profile` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile, or set it to `newcomer` or `experienced`. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
 | `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`. |
@@ -85,9 +83,11 @@
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
 | `rule why` | yes | no | 0 ok, 2 usage, 4 internal | Trace rule `ID` at `FILE:LINE`: the candidates there and the first clause that fails. |
 | `rule words` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
+| `self update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `stale` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every stale link and unacked tutorial topic, with the `frob ack` command to copy. |
 | `stats` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Show velocity, capacity, points remaining, throughput, cycle and lead times and cost per point; a figure with too little history is Unresolved with its sample count. |
 | `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks. |
+| `symbol list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
 | `teach` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
 | `test` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
 | `ticket branch init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create the local `[tickets] branch` through gob-git compare-and-swap, adopting origin's copy when it has one (else a fresh orphan with a README placeholder), leaving the code checkout alone. |
@@ -105,6 +105,7 @@
 | `ticket list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox. |
 | `ticket migrate` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Copy the legacy ledger onto the orphan ticket branch and verify it; `--dry-run` prints the mapping and writes nothing. |
 | `ticket new` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create a ticket; with `--idempotency-key` a repeat returns the first ticket. |
+| `ticket plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `ticket proposals accept` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Accept a pending proposal at a terminal: shows the escaped diff, then changes the field and closes the proposal. |
 | `ticket proposals decline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Decline a pending proposal with a reason: appends `proposal-declined`; the ticket is untouched. |
 | `ticket proposals list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the pending tracker proposals, escaped and capped. |
@@ -126,7 +127,6 @@
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
-| `update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
 
 ## Flags
@@ -268,9 +268,6 @@ Flags a verb declares itself:
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
 | `pack trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `pack trust` | `--yes` | With --tools, skip the confirmation question |
-| `plan` | `--apply` | Create the tickets (default: only propose them) |
-| `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
-| `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
 | `refactor move` | `--apply` | Write the plan (default: only print it) |
 | `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
@@ -289,6 +286,13 @@ Flags a verb declares itself:
 | `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
 | `rule new` | `--dry-run` | Report what would change without changing it |
 | `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
+| `self update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
+| `self update` | `--dry-run` | Report what would change without changing it |
+| `self update` | `--nightly` | Follow the rolling dev release instead of the latest stable |
+| `self update` | `--no-prompt` | Never ask; report newer sibling tools without installing them |
+| `self update` | `--refresh` | Ask GitHub even when the cached release list is fresh |
+| `self update` | `--version <X.Y.Z>` | Install exactly this stable version, up or down |
+| `self update` | `-y, --yes` | Update grimble and crunk too without asking |
 | `stale` | `--class <CLASS>` | Only this class: doc-code, code or tutorial |
 | `stale` | `--diff <ID>` | Print the diff of one listed anchor from the commit that acked it to the work tree |
 | `stats` | `--section <NAME>` | Sections to show: velocity, remaining, throughput, times, cost (default all) |
@@ -363,6 +367,9 @@ Flags a verb declares itself:
 | `ticket new` | `--standalone` | Create the ticket with no parent; needs --reason and adds the standalone label |
 | `ticket new` | `--title <TEXT>` | Ticket title |
 | `ticket new` | `--type <VALUE>` | Ticket type (default task) |
+| `ticket plan` | `--apply` | Create the tickets (default: only propose them) |
+| `ticket plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
+| `ticket plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
 | `ticket proposals accept` | `--repo <OWNER/NAME>` | GitHub repository; default [mirror] repo, else the origin remote |
 | `ticket proposals decline` | `--reason <TEXT>` | Why it is declined |
 | `ticket reindex` | `--check` | Write nothing; print the diff and exit 1 when the ticket branch is not current |
@@ -409,13 +416,6 @@ Flags a verb declares itself:
 | `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |
-| `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
-| `update` | `--dry-run` | Report what would change without changing it |
-| `update` | `--nightly` | Follow the rolling dev release instead of the latest stable |
-| `update` | `--no-prompt` | Never ask; report newer sibling tools without installing them |
-| `update` | `--refresh` | Ask GitHub even when the cached release list is fresh |
-| `update` | `--version <X.Y.Z>` | Install exactly this stable version, up or down |
-| `update` | `-y, --yes` | Update grimble and crunk too without asking |
 | `work` | `--anyway` | Work on a ticket another clone has claimed, without taking the claim (needs --reason) |
 | `work` | `--anyway-days <N>` | Days until the --anyway escape expires (default 7) |
 | `work` | `--anyway-scope <GLOB>` | Limit the --anyway work to these globs instead of the ticket's scope (repeatable) |
