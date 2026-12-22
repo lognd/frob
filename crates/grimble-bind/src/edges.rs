@@ -342,6 +342,13 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         );
     }
     for ((_, owner), (reason, n, examples)) in t.soft {
+        // The finding sits on the node's declaration, like a CAP001 one, so an `accept SYS013` in
+        // that node (an expiring, ticketed exception) covers it; one with no node stays spanless.
+        let site = cx
+            .model
+            .entities
+            .get(&owner)
+            .map(|e| (e.file.as_str(), (e.span.start, e.span.end)));
         // Required at every trust level (language-v2.md 3.4): an edge the model cannot place is
         // never clean, whatever the trust of the node it starts in.
         crate::caps::emit_unresolved(
@@ -355,7 +362,7 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
                 examples.join("; ")
             ),
             &format!("edge/{owner}|{}", reason.code()),
-            None,
+            site,
         );
     }
     tracing::info!(
