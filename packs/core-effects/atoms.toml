@@ -678,13 +678,16 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "proces
 lang = "typescript"
 kind = "callee"
 
-# TypeScript and JavaScript also detect `stdio.read` and `stdio.write` in 1.16.0 (ticket 01MAF11STKN75KN4XPHYJDQTYD):
+# TypeScript and JavaScript (JavaScript files are read as `typescript`, so the `unsafe` row below covers both) also detect `stdio.read` and `stdio.write` in 1.16.0 (ticket 01MAF11STKN75KN4XPHYJDQTYD):
 # `process.stdin`, `process.stdout`, `process.stderr`, `console.log`, `console.error`, `console.warn`, `console.info`
 # (and `debug`, `trace`, `table`, `dir`), `Deno.stdin`, `Deno.stdout`, `Deno.stderr`, a `readline.createInterface` over
 # `process.stdin` (through that reference) and `fs.readSync(0, ..)` / `fs.writeSync(1 or 2, ..)` with a literal descriptor.
 # Matching is by import resolution: a local object named `process` or `console` names nothing. `unsafe` has no meaning in
 # TypeScript: a `@ts-ignore` comment or an `as any` cast only silences the checker, it grants no memory or type access the
-# language withholds (eval and `Function` are `code.eval`), so the atom is not applicable.
+# language withholds (eval and `Function` are `code.eval`), so the atom is not applicable. 1.18.0 adds the remaining console
+# writers (`assert`, `group*`, `count*`, `time*`, `dirxml`), `Bun.stdin`, `process.openStdin`, `fs.readFileSync(0)` and
+# `fs.readFileSync("/dev/stdin")`; an `fs.readSync` or `fs.writeSync` whose descriptor is not a literal number is a May use
+# of the stream (it may be 0, 1 or 2), never silently clean.
 [[detector]]
 atoms = ["unsafe"]
 lang = "typescript"
@@ -713,12 +716,14 @@ atoms = ["clock", "rng", "exit", "stdio.read", "stdio.write", "env.write", "thre
 langs = ["c", "cpp"]
 kind = "callee"
 
-# `code.eval` and `unsafe` join them in 1.17.0 (ticket 01MAF11M462CFNMB9ZVAVCQNAG). `system` and `popen` give a string to the
-# shell to interpret, so they are `code.eval` as well as `process.spawn`; `dlopen` stays `ffi`. `unsafe` is detected where it has
-# a spelling: inline `asm`, `setjmp`/`longjmp` (and the sig variants), a cast to a pointer to a `volatile` type and, in C++,
-# `reinterpret_cast`. Unsafety with no spelling (pointer arithmetic, a plain cast) is inherent to C and C++ and is not detected.
+# `code.eval` joins them in 1.17.0 (ticket 01MAF11M462CFNMB9ZVAVCQNAG). `system` and `popen` give a string to the
+# shell to interpret, so they are `code.eval` as well as `process.spawn`; `dlopen` stays `ffi`. `unsafe` is NOT a decidable
+# atom in C and C++ (1.18.0, ticket 01MAF85RD0BKYCTESZPGVJKC8G): the unsafe spellings (inline `asm`, `setjmp`/`longjmp`, a
+# cast to a `volatile` pointer, C++ `reinterpret_cast`) are only a part of what is unsafe in C (pointer arithmetic, a plain
+# cast and an unchecked index have no spelling), and a detector row says the atom is decided, so a `forbid unsafe` would
+# pass over the unseen remainder. The row is left out: `unsafe` is `unknown` and stays Unresolved (fail closed).
 [[detector]]
-atoms = ["code.eval", "unsafe"]
+atoms = ["code.eval"]
 langs = ["c", "cpp"]
 kind = "callee"
 

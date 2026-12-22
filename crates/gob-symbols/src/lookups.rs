@@ -1314,9 +1314,27 @@ impl<'t> Cx<'_, 't> {
             return;
         };
         let stream = match (path.as_str(), fd) {
-            ("fs.readSync", "0") => "process.stdin",
+            ("fs.readSync" | "fs.readFileSync", "0" | "'/dev/stdin'" | "\"/dev/stdin\"") => {
+                "process.stdin"
+            }
             ("fs.writeSync", "1") => "process.stdout",
             ("fs.writeSync", "2") => "process.stderr",
+            // a descriptor that is not a literal number may be 0, 1 or 2 at run time: a May use, so a grant that
+            // forbids the stream cannot pass over it unseen (fail closed)
+            ("fs.writeSync" | "fs.readSync", d) if d.parse::<u32>().is_err() => {
+                let stream = if path == "fs.readSync" {
+                    "process.stdin"
+                } else {
+                    "process.stdout"
+                };
+                tracing::debug!(%path, fd, stream, "lookups: a non-literal descriptor may be a standard stream");
+                let at = self.out.len();
+                self.push_uses(call, stream, true, false, false);
+                for u in &mut self.out[at..] {
+                    u.maybe = true;
+                }
+                return;
+            }
             _ => return,
         };
         tracing::debug!(%path, fd, stream, "lookups: a literal standard descriptor");

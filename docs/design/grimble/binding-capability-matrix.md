@@ -260,12 +260,13 @@ The cell of `(n, a)` is computed, in this order:
    01MAF11KE2J4J001N2C9YDPNGP) for `fs.read`, `fs.write`, `net.connect`, `net.listen`,
    `env.read`, `env.write`, `process.spawn`, `ffi`, `clock`, `rng`, `exit`, `stdio.read`,
    `stdio.write` and `thread`. core-effects 1.17.0 (ticket 01MAF11M462CFNMB9ZVAVCQNAG) adds
-   `code.eval` and `unsafe`: `system` and `popen` hand a string to the shell, which evaluates it, so
+   `code.eval`: `system` and `popen` hand a string to the shell, which evaluates it, so
    they are `code.eval` as well as `process.spawn` (`exec*` are `process.spawn` only, and `dlopen`
-   stays `ffi`); `unsafe` is inline `asm` (`asm`, `__asm__`), `setjmp`/`longjmp` (and the `sig`
-   variants), a C-style cast to a pointer to a `volatile` type and, in C++, `reinterpret_cast`.
-   Unsafety with no spelling (pointer arithmetic, a plain cast, an unchecked index) is inherent to
-   C and C++ and is not detected; MSVC `__asm {}` blocks are not read. Stream functions (`fgets`,
+   stays `ffi`). `unsafe` stays `unknown` in C and C++ (core-effects 1.18.0, ticket
+   01MAF85RD0BKYCTESZPGVJKC8G): inline `asm`, `setjmp`/`longjmp`, a cast to a `volatile` pointer and
+   `reinterpret_cast` are read, but unsafety with no spelling (pointer arithmetic, a plain cast, an
+   unchecked index) is inherent to C and C++, so no detector row declares the atom decided and a
+   `forbid unsafe` stays Unresolved rather than passing over the remainder. Stream functions (`fgets`,
    `fprintf`, `fread`) are `stdio.*` only when called on `stdin` or `stdout`/`stderr`. C++ also
    resolves `std::cout`, `std::cin`, the `std::chrono` clocks, `std::this_thread::sleep_for`,
    `std::thread`, `std::jthread`, `std::async` and `std::random_device` (a type counts as certain

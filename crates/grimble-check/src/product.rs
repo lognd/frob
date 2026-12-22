@@ -1567,31 +1567,24 @@ impl Product for Grimble {
         let ctx = ExceptionCtx { files };
         // EXC016: an accept never parks an Unresolved finding.
         // frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
-        // Unless the tightest covering accept names a known `reason=` and an `at=` site (the
-        // shared gob-rules vouch), which then parks it like frob-obligations does.
+        // Unless the tightest covering accept is a vouch (a fitting `reason=` and an `at=` site on
+        // a vouchable rule, shared gob-rules vouch), which then parks it like frob-obligations does.
         let (kept_back, mut parked): (Vec<_>, Vec<_>) =
             resolved.suppressed.into_iter().partition(|(f, e)| {
                 f.severity == Severity::Unresolved
                     && e.kind == ExceptionKind::Accept
-                    && !rows
-                        .iter()
-                        .filter(|(_, b)| b.covers(f, &ctx))
-                        .min_by_key(|(_, b)| b.width())
-                        .is_some_and(|(i, _)| snap.inputs.view.exceptions[*i].vouches)
+                    && !tightest_cover(&snap.inputs.view, &rows, f, ctx)
+                        .is_some_and(|i| snap.inputs.view.exceptions[i].vouches)
             });
         resolved
             .findings
             .extend(kept_back.into_iter().map(|(f, _)| f));
         let mut parks = BTreeMap::new();
         for (f, _) in &parked {
-            let best = rows
-                .iter()
-                .filter(|(_, b)| b.covers(f, &ctx))
-                .min_by_key(|(_, b)| b.width());
-            if let Some((i, _)) = best {
+            if let Some(i) = tightest_cover(&snap.inputs.view, &rows, f, ctx) {
                 parks.insert(
                     park_key(f, files),
-                    snap.inputs.view.exceptions[*i].id.clone(),
+                    snap.inputs.view.exceptions[i].id.clone(),
                 );
             }
         }
@@ -1668,6 +1661,27 @@ impl Product for Grimble {
             suppressed: parked,
         }
     }
+}
+
+/// The index (into `view.exceptions`) of the accept that covers `f` most tightly.
+///
+/// Equal widths break the tie the fail-closed way: an accept that does not vouch beats one that
+/// does (so a vouch never wins a tie it could use to park), then the lowest exception id decides, so
+/// the answer never depends on iteration order.
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+pub(crate) fn tightest_cover(
+    view: &crate::model_view::ModelView,
+    rows: &[(usize, &BoundException)],
+    f: &Finding,
+    ctx: ExceptionCtx<'_>,
+) -> Option<usize> {
+    rows.iter()
+        .filter(|(_, b)| b.covers(f, &ctx))
+        .min_by_key(|(i, b)| {
+            let e = &view.exceptions[*i];
+            (b.width(), e.vouches, e.id.as_str())
+        })
+        .map(|(i, _)| *i)
 }
 
 #[cfg(test)]

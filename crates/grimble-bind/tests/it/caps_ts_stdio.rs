@@ -28,6 +28,20 @@ const POSITIVE: &[(&str, &str)] = &[
     ("console.error('x');", "stdio.write"),
     ("console.warn('x');", "stdio.write"),
     ("console.info('x');", "stdio.write"),
+    ("console.assert(false, 'x');", "stdio.write"),
+    ("console.group('x');", "stdio.write"),
+    ("console.count('x');", "stdio.write"),
+    ("console.time('t');", "stdio.write"),
+    ("Bun.stdin.stream();", "stdio.read"),
+    ("process.openStdin();", "stdio.read"),
+    (
+        "import * as fs from 'fs';\nfs.readFileSync(0, 'utf8');",
+        "stdio.read",
+    ),
+    (
+        "import * as fs from 'fs';\nfs.readFileSync('/dev/stdin', 'utf8');",
+        "stdio.read",
+    ),
     ("globalThis.console.log('x');", "stdio.write"),
     (
         "import * as fs from 'fs';\nfs.writeSync(1, 'x');",
@@ -85,17 +99,11 @@ const NEGATIVE: &[(&str, &str)] = &[
         "const s = `process.stdin and fs.readSync(0)`;\nexport default s;",
         "stdio.read",
     ),
-    // a descriptor that is not literally a standard stream is not stdio
-    (
-        "import * as fs from 'fs';\nexport function f(fd: number) { fs.writeSync(fd, 'x'); }",
-        "stdio.write",
-    ),
+    // a literal descriptor that is not a standard stream is not stdio
     (
         "import * as fs from 'fs';\nfs.writeSync(3, 'x');",
         "stdio.write",
     ),
-    // an unrelated member of the console is not output
-    ("console.time('t');", "stdio.write"),
 ];
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
@@ -134,4 +142,17 @@ fn a_read_is_not_a_write() {
     assert!(!f.iter().any(|(a, _)| a == "stdio.write"), "{f:?}");
     let f = cap001("src/a.ts", "console.log('x');");
     assert!(!f.iter().any(|(a, _)| a == "stdio.read"), "{f:?}");
+}
+
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_non_literal_descriptor_is_an_unresolved_stream_use() {
+    let f = cap001(
+        "src/a.ts",
+        "import * as fs from 'fs';\nexport function f(fd: number) { fs.writeSync(fd, 'x'); }",
+    );
+    assert!(
+        f.iter().any(|(a, c)| a == "stdio.write/receiver" && !c),
+        "{f:?}"
+    );
 }

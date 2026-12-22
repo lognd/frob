@@ -37,11 +37,6 @@ fn other_descriptors_and_local_fs_are_not_standard_streams() {
     let imp = "import * as fs from 'node:fs';\n";
     assert!(!has(
         "typescript",
-        &format!("{imp}fs.writeSync(fd, 'x');"),
-        "process.stdout"
-    ));
-    assert!(!has(
-        "typescript",
         &format!("{imp}fs.writeSync(3, 'x');"),
         "process.stderr"
     ));
@@ -71,4 +66,22 @@ fn ambient_console_resolves_unless_bound() {
         "function f(console: L) { console.log('x'); }",
         "console.log"
     ));
+}
+
+// frob:tests crates/gob-symbols/src/canon.rs::path_uses
+#[test]
+fn a_non_literal_descriptor_is_a_may_use_of_the_stream() {
+    let imp = "import * as fs from 'node:fs';\n";
+    for (call, path) in [
+        ("fs.writeSync(fd, 'x');", "process.stdout"),
+        ("fs.readSync(fd, b);", "process.stdin"),
+    ] {
+        let uses = path_uses("typescript", &format!("{imp}{call}"));
+        assert!(
+            uses.iter().any(|u| u.path == path && u.maybe),
+            "{call}: {uses:?}"
+        );
+    }
+    let uses = path_uses("typescript", &format!("{imp}fs.readFileSync(0);"));
+    assert!(uses.iter().any(|u| u.path == "process.stdin" && !u.maybe));
 }

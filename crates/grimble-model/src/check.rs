@@ -198,6 +198,24 @@ pub fn is_cap_exception_rule(rule: &str) -> bool {
     matches!(rule, "CAP001" | "CAP002")
 }
 
+/// The non-capability rules whose Unresolved finding means an unmodelled edge, with the `reason=`
+/// codes that fit it: the only rules an `accept` may vouch (EXC016). Every other Unresolved rule
+/// (CLAIM003 on a `never ... depends on` claim, a missing detector, ...) is never parked by a
+/// vouch: parking it would pass a claim on code the checker could not see (fail open).
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+pub const VOUCHABLE_RULES: [(&str, &[&str]); 1] =
+    [("SYS013", &["unresolved-edge", "may-only-owner"])];
+
+/// The `reason=` codes an `accept` of `rule` may vouch, or `None` when the rule is not vouchable.
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+#[must_use]
+pub fn vouchable_reasons(rule: &str) -> Option<&'static [&'static str]> {
+    VOUCHABLE_RULES
+        .iter()
+        .find(|(r, _)| *r == rule)
+        .map(|(_, reasons)| *reasons)
+}
+
 /// Atoms whose atom-wide `accept` is refused outright: each is a high grant (debt-forms.md 6.2).
 const ATOM_WIDE_REFUSED: [&str; 2] = ["process.spawn", "eval"];
 
@@ -3178,6 +3196,42 @@ impl<'a> Checker<'a> {
                     .to_owned(),
                 anchor,
             );
+        }
+        // frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+        // A vouch parks an Unresolved finding, so it is allowed only on a rule whose Unresolved
+        // means an unmodelled edge, and only with a reason that fits it.
+        if x.kind == crate::ast::ExcKind::Accept
+            && !is_cap_exception_rule(&x.rule.text)
+            && let Some(reason) = x.attrs.iter().find(|a| a.key.text == "reason")
+        {
+            match (vouchable_reasons(&x.rule.text), &reason.value.value) {
+                (None, _) => self.raise(
+                    "MDL013",
+                    None,
+                    file,
+                    reason.value.span,
+                    format!(
+                        "`accept {}` cannot carry `reason=`: a vouch parks an Unresolved finding and is allowed only on {} (an unmodelled edge); `{}` stays Unresolved until it is decided, so remove `reason=` or fix the cause",
+                        x.rule.text,
+                        VOUCHABLE_RULES.map(|(r, _)| r).join(", "),
+                        x.rule.text
+                    ),
+                    anchor,
+                ),
+                (Some(fit), Value::Str(r)) if !fit.contains(&r.as_str()) => self.raise(
+                    "MDL013",
+                    None,
+                    file,
+                    reason.value.span,
+                    format!(
+                        "`reason=\"{r}\"` does not fit `{}`: it may vouch only {}",
+                        x.rule.text,
+                        fit.join(", ")
+                    ),
+                    anchor,
+                ),
+                _ => {}
+            }
         }
         // frob:ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G
         // An atom-wide accept of a high-grant atom is a dated grant (debt-forms.md 6.2): refused.

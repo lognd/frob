@@ -151,7 +151,8 @@ inventory::submit! {
 // spelled as these paths by `lookups` when the descriptor is a literal.
 inventory::submit! {
     VocabEntry { lang: "typescript", kind: "stdio.read", names: &[
-        "process.stdin", "process.stdin.*", "Deno.stdin", "Deno.stdin.*",
+        "process.stdin", "process.stdin.*", "Deno.stdin", "Deno.stdin.*", "Bun.stdin", "Bun.stdin.*",
+        "process.openStdin",
     ] }
 }
 
@@ -160,7 +161,9 @@ inventory::submit! {
         "process.stdout", "process.stdout.*", "process.stderr", "process.stderr.*",
         "Deno.stdout", "Deno.stdout.*", "Deno.stderr", "Deno.stderr.*",
         "console.log", "console.error", "console.warn", "console.info", "console.debug",
-        "console.trace", "console.table", "console.dir",
+        "console.trace", "console.table", "console.dir", "console.dirxml", "console.assert",
+        "console.group", "console.groupCollapsed", "console.groupEnd", "console.count",
+        "console.countReset", "console.time", "console.timeEnd", "console.timeLog",
     ] }
 }
 

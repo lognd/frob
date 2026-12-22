@@ -16,6 +16,8 @@ fn with_rules(model: ModelFiles) -> ModelFiles {
         .with_rule("CAP007")
         .with_rule("CAP009")
         .with_rule("SYS005")
+        .with_rule("SYS013")
+        .with_rule("CLAIM003")
 }
 
 fn findings_of(model: &ModelFiles) -> Vec<String> {
@@ -382,9 +384,35 @@ fn an_unbounded_effect_atom_names_a_known_cause() {
 // frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn an_accept_of_any_rule_may_vouch_a_reason_and_a_site() {
+fn an_unmodelled_edge_rule_may_vouch_a_fitting_reason_and_a_site() {
+    for reason in ["unresolved-edge", "may-only-owner"] {
+        let got = exception_findings(&format!(
+            "accept SYS013 at \"src/**\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\" reason=\"{reason}\";"
+        ));
+        assert!(got.is_empty(), "{reason}: {got:?}");
+    }
+}
+
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_vouch_on_any_other_rule_is_refused_so_a_claim_never_passes_unseen() {
+    for rule in ["CLAIM003", "SYS005"] {
+        let got = exception_findings(&format!(
+            "accept {rule} at \"src/**\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\" reason=\"unresolved-edge\";"
+        ));
+        assert_eq!(got.len(), 1, "{rule}: {got:?}");
+        assert!(got[0].contains("cannot carry `reason=`"), "{got:?}");
+    }
+}
+
+// frob:ticket 01MAF85RD0BKYCTESZPGVJKC8G
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_reason_that_does_not_fit_the_rule_is_refused() {
     let got = exception_findings(
-        "accept SYS005 at \"src/**\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\" reason=\"unresolved-edge\";",
+        "accept SYS013 at \"src/**\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\" reason=\"no-detector\";",
     );
-    assert!(got.is_empty(), "{got:?}");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("does not fit"), "{got:?}");
 }

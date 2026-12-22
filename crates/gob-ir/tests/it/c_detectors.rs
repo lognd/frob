@@ -24,7 +24,6 @@ const DECIDED: &[&str] = &[
     "env.write",
     "thread",
     "code.eval",
-    "unsafe",
 ];
 
 // frob:tests crates/gob-ir/src/registry.rs::detectors
@@ -44,7 +43,8 @@ fn every_decidable_atom_has_a_callee_detector_in_c_and_cpp() {
 #[test]
 fn an_atom_with_no_c_vocabulary_stays_unknown_and_other_languages_are_unchanged() {
     // The database atoms have no libc rows: unknown is honest, not clean.
-    for atom in ["db.query", "db.exec", "db.ddl", "db.admin"] {
+    // `unsafe` has only some spellings in C and C++, so it is not decided (core-effects 1.18.0).
+    for atom in ["db.query", "db.exec", "db.ddl", "db.admin", "unsafe"] {
         assert_eq!(registry::detectors(atom, "c"), Answer::Unknown, "{atom}");
         assert_eq!(registry::detectors(atom, "cpp"), Answer::Unknown, "{atom}");
     }

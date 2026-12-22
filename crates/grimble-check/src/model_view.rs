@@ -76,7 +76,7 @@ pub struct ExceptionRow {
     pub lapsed: Option<String>,
     /// The binding `gob_rules` matches findings against, when the rule id is well formed.
     pub bound: Option<BoundException>,
-    /// A non-capability `accept` that names a known `reason=` and a site `at=`: the only form that parks an Unresolved finding (EXC016).
+    /// A non-capability `accept` of a vouchable rule (`grimble_model::check::VOUCHABLE_RULES`) that names a fitting `reason=` and a site `at=`: the only form that parks an Unresolved finding (EXC016).
     pub vouches: bool,
     /// A capability exception with `atom=` and no `at=`: it covers every use of the atom in the node (debt-forms.md 6.2).
     pub atom_wide: bool,
@@ -214,7 +214,10 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
     let vouches = x.kind == ExcKind::Accept
         && !grimble_model::check::is_cap_exception_rule(&x.rule.text)
         && gob_rules::Vouch::of(attr("reason").as_deref(), attr("at").is_some())
-            == gob_rules::Vouch::Parks;
+            == gob_rules::Vouch::Parks
+        && grimble_model::check::vouchable_reasons(&x.rule.text)
+            .zip(attr("reason"))
+            .is_some_and(|(fit, r)| fit.contains(&r.as_str()));
     ExceptionRow {
         id: exception_id(kind, &x.rule.text, site.file, site.start),
         kind,
