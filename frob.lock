@@ -5828,12 +5828,11 @@ doc = "698acdefcdc2f775e71b84493110d6f28b8836979adc53c67cc87ca94f538ff0"
 attr = "a6eb4f5abc571b9695582b10ed42b64aa22ba90c2c191725f2badc78d0e848d2"
 contract = "c770b2ee59b7cf86184f57601fe30a277556eb7ca833efc433ca7d502bce4ff6"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-18T02:02:50.4618025Z"
-reason = "independent review 2026-12-17: accept reasons and bound docs re-read against the code and still hold (see review/model-caps)"
+acked_at = "2026-12-23T10:36:21.3538946Z"
 
 [[symbol.targets]]
 ref = "docs/design/grimble/binding-rules.md#6-the-drift-and-binding-rules-over-b"
-digest = "50c62b0a5bacd763a2f8bab63a21c0547395fcd077357be4d3abe025e00ede27"
+digest = "ab703e740860b0e80df21996d89a74961cca27c03a6d37c8bff5ef6cc99bc3a7"
 
 [[symbol]]
 identity = "crates/grimble-bind/src/lib.rs::bind"
