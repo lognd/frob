@@ -18,8 +18,9 @@ use serde_json::Value;
 const DETECTORS: [&str; 4] = ["ADOPT001", "ADOPT003", "ADOPT004", "ADOPT007"];
 
 /// The fixtures this slice can express.
-const NAMES: [&str; 6] = [
+const NAMES: [&str; 7] = [
     "bare",
+    "partial",
     "docs-only",
     "rust-only",
     "rust-tests",
@@ -61,10 +62,12 @@ fn run(dir: &Path, args: &[&str]) -> std::process::Output {
         .expect("run frob")
 }
 
+// frob:ticket 01MAGMH6VV0Z249H43EGEZBVHS
 #[test]
 fn the_bank_holds_the_fixtures_this_slice_can_express() {
     // The other section 9 fixtures need slices that do not exist yet: agent-repo (ADOPT006, AD8),
-    // partial and partial-waived and full (the ladder, AD5), dismissed (dismissal rows, AD6).
+    // partial-waived (waiver rows, AD6), full (level 5 is refused until specified, AD5) and
+    // dismissed (dismissal rows, AD6). `partial` declares level 1 with no CI step: a regression.
     let on_disk = gob_fs::dir_entries(&bank()).expect("fixture bank").len();
     assert_eq!(on_disk, NAMES.len(), "every fixture directory is listed");
 }
@@ -95,13 +98,19 @@ fn every_fixture_gives_its_expected_next_steps_and_check_exit() {
     }
 }
 
+// frob:ticket 01MAGMH6VV0Z249H43EGEZBVHS
 // Property (a): a heuristic never fails a build.
 #[test]
 fn check_exits_the_same_with_every_adopt_rule_off() {
     for name in names() {
         let dir = materialise(&name);
-        if !dir.path().join("frob.toml").exists() {
-            continue; // no config: check refuses with E-NO-CONFIG, and switching rules off needs one
+        let Ok(config) = std::fs::read_to_string(dir.path().join("frob.toml")) else {
+            continue;
+        };
+        if config.contains("[adoption]") {
+            // no config: check refuses with E-NO-CONFIG; a declared level is opt-in, so a regression
+            // there is a fact and may fail (adoption.md section 3)
+            continue;
         }
         let loud = run(dir.path(), &["check", "--json", "--skip-tools"]);
         let mut off = String::new();

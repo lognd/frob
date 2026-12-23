@@ -1,0 +1,1 @@
+Test: the adoption fixture bank gains a partial fixture (a declared level whose CI step is missing) expecting LADDER001 and check exit 1; the never-fails property skips repositories that declare a level.

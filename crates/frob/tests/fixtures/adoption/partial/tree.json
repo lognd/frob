@@ -1,0 +1,6 @@
+{
+  "src/m0.rs": "",
+  "Cargo.toml": "[package]\nname = \"x\"\n",
+  "frob.toml": "[adoption]\nlevel = 1\n",
+  "Cargo.lock": ""
+}
