@@ -1,0 +1,11 @@
+kind = "create"
+title = "work-truth W1b: ticket doctor --plan FILE reports WORK012, an open ticket whose plan item reads built"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
+acceptance = ["doctor --plan reports WORK012 for an open ticket named by a built plan item"]
+at = "2026-12-23T10:04:11Z"
+actor = "lognd"
+rev = 1
