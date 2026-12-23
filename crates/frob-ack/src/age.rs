@@ -1,0 +1,88 @@
+//! DRIFT008: how long a stale lock row has been stale, against the class's `warn_after` and
+//! `error_after` (docs/design/shared/drift-lock-v2.md 3.5, slice DL7).
+
+use gob_rules::{RuleDecl, Severity};
+
+use crate::eval::Raw;
+use crate::inputs::Inputs;
+use crate::rules::drift008::Drift008;
+use crate::stale::stale_items;
+
+/// What an age ladder makes of a stale row: nothing, a warning (`Unresolved`) or an error.
+fn rung(age: u64, warn: Option<u64>, error: Option<u64>) -> Option<Severity> {
+    if error.is_some_and(|e| age >= e) {
+        Some(Severity::Error)
+    } else if warn.is_some_and(|w| age >= w) {
+        Some(Severity::Unresolved)
+    } else {
+        None
+    }
+}
+
+// frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+/// DRIFT008: a stale row of a class with `warn_after` or `error_after` that has been stale longer.
+///
+/// Age is `now - acked_at` of the row. It only escalates a row DRIFT001 already reports and never
+/// makes one pass; a `warn` class stays at `Unresolved` (the rule system has no warning level).
+pub(crate) fn drift008(inputs: &Inputs) -> Vec<Raw> {
+    let Ok(policy) = &inputs.drift else {
+        return Vec::new();
+    };
+    let Ok(now) = inputs.now.parse::<jiff::Timestamp>() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in stale_items(inputs, &inputs.now) {
+        let Some(setting) = policy
+            .class(&item.class)
+            .filter(|_| policy.configured.contains(&crate::tier::class_of(&item.id)))
+        else {
+            continue;
+        };
+        let Some(row) = inputs.lock.entries.get(&item.id) else {
+            continue;
+        };
+        let Ok(acked) = row.acked_at.parse::<jiff::Timestamp>() else {
+            continue;
+        };
+        let age = u64::try_from(now.as_second() - acked.as_second()).unwrap_or(0);
+        let Some(mut severity) = rung(age, setting.warn_after_secs, setting.error_after_secs)
+        else {
+            continue;
+        };
+        if setting.severity == gob_config::DriftSeverity::Warn {
+            severity = Severity::Unresolved;
+        }
+        let mut raw = Raw::new(
+            Drift008::DEF,
+            None,
+            format!(
+                "`{id}` (class {class}) has been stale for {days} days since it was acked at {at}; read it and run `{cmd}` (the age never clears it, only an ack does)",
+                id = item.id,
+                class = item.class,
+                days = age / 86_400,
+                at = row.acked_at,
+                cmd = item.ack_command,
+            ),
+            &item.id,
+        );
+        raw.severity = severity;
+        out.push(raw);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob-ack/src/age.rs::rung
+    #[test]
+    fn the_ladder_climbs_with_age() {
+        assert_eq!(rung(5, Some(10), Some(20)), None);
+        assert_eq!(rung(10, Some(10), Some(20)), Some(Severity::Unresolved));
+        assert_eq!(rung(20, Some(10), Some(20)), Some(Severity::Error));
+        assert_eq!(rung(99, None, None), None);
+        assert_eq!(rung(99, None, Some(20)), Some(Severity::Error));
+    }
+}

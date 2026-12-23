@@ -223,6 +223,7 @@
 | [DRIFT005](DRIFT005.md) | missing-link-row | error | manual | P+ | false | A tutorial topic has no row in `frob.lock`: it was never acked. |
 | [DRIFT006](DRIFT006.md) | tier-not-met | error | manual | P+ | false | A lock row does not meet the approval tier its drift class is configured for. |
 | [DRIFT007](DRIFT007.md) | ticket-not-open | error | manual | P+ | false | A lock row rests on a ticket that is missing from the ledger or closed. |
+| [DRIFT008](DRIFT008.md) | age-past-ladder | error | manual | P+ | false | A stale lock row is older than its class allows. |
 
 ## DSL
 

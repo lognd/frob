@@ -20,6 +20,8 @@ use crate::rules::drift004::Drift004;
 use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
 use crate::rules::drift007::Drift007;
+use crate::rules::drift008::Drift008;
+use crate::age::drift008;
 use crate::tier::{class_of, reader, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.
@@ -41,7 +43,7 @@ pub(crate) struct Raw {
 }
 
 impl Raw {
-    fn new(
+    pub(crate) fn new(
         meta: &'static RuleDef,
         span: Option<Span>,
         message: String,
@@ -66,7 +68,7 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 8] {
+fn rules() -> [(&'static RuleDef, RuleFn); 9] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
@@ -75,6 +77,7 @@ fn rules() -> [(&'static RuleDef, RuleFn); 8] {
         (Drift005::DEF, drift005),
         (Drift006::DEF, drift006),
         (Drift007::DEF, drift007),
+        (Drift008::DEF, drift008),
         (Affect001::DEF, affect001),
     ]
 }
