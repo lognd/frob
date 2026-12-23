@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-13T06:18:28Z"
-updated = "2026-12-17T21:53:51Z"
+updated = "2026-12-23T08:45:44Z"
 
 [[acceptance]]
 text = "crunk explain TW006 and frob explain GATE001 print a rule page; a test lists every emitted rule id against docs/reference/rules"
