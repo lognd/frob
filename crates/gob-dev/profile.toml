@@ -12,8 +12,8 @@ timing = true
 runs = 3
 exit = [0, 1]
 budget_ms = 38300
-cold_budget_ms = 900000
-# The cold run scales with the repository and sat at 530-590 s on CI against the 600 s default limit, so the limit is raised.
+cold_budget_ms = 587000
+# The cold run sat at 530-590 s on CI against the 600 s default limit; the limit is raised so it can be measured, the budget is unchanged.
 timeout_s = 1500
 
 [scenario."frob doctor"]
