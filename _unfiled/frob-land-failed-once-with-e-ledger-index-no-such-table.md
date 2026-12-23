@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-11-02T21:54:40Z"
-updated = "2026-11-03T05:56:40Z"
+updated = "2026-12-23T03:15:51Z"
 scope = ["crates/frob-ledger/**"]
 +++
 
