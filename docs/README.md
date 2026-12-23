@@ -170,6 +170,8 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/rule-families-coh.md](design/grimble/rule-families-coh.md) | Rule family: COH function cohesion | draft | grimble |
 | [design/grimble/rule-families-neat.md](design/grimble/rule-families-neat.md) | Rule family: NEAT neatness | draft | grimble |
 | [design/grimble/rule-families.md](design/grimble/rule-families.md) | Rule families: NEAT, COH, CI and DK | draft | grimble |
+| [design/grimble/salvage/boundaries.primary-draft.md](design/grimble/salvage/boundaries.primary-draft.md) | Boundaries: a trust or label change that is bound to a flow, a level pair, an enforcer and evidence | draft | grimble |
+| [design/grimble/salvage/debt-forms.primary-draft.md](design/grimble/salvage/debt-forms.primary-draft.md) | Debt forms: four words, and permanent told apart from temporary | draft | grimble |
 | [design/grimble/step-properties.md](design/grimble/step-properties.md) | Step properties: `idempotent`, `atomic`, `compensate`, `within` | draft | grimble |
 | [design/grimble/system-requirements.md](design/grimble/system-requirements.md) | grimble: system requirements | draft | grimble |
 | [design/grimble/test-scope.md](design/grimble/test-scope.md) | Test scope: which code is test code, what it may do by default, and the proof that it does not ship | draft | grimble |

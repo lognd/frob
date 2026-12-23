@@ -59,8 +59,8 @@ Materialized: yes.
 | `fix_requires_scope` | `bool` | `false` | no | Refuse `--fix` unless `--ticket` scopes the run. |
 | `not_useful_ceiling` | `u32` | `50` | no | Percent of decided findings of a rule that were not useful (dismissed) above which `frob doctor` recommends demoting it one severity step. |
 | `output_cap_bytes` | `u64` | `67108864` | no | Bytes a sibling or tool may print on one stream before it is killed (default 64 MiB). |
-| `output_presenters` | `Vec<String>` | `[]` | no | Crates (directories under `crates/`) allowed to print to stdout or stderr; empty turns `PROC002` off. |
-| `process_spawners` | `Vec<String>` | `[]` | no | Crates (directories under `crates/`) allowed to spawn processes; empty turns `PROC001` off. |
+| `output_presenters` | `Vec<String>` | `` | no | Crates (directories under `crates/`) allowed to print to stdout or stderr. Absent: `PROC002` runs with an empty allow-list (every print macro in non-test library code is reported); `[]` turns the rule off. |
+| `process_spawners` | `Vec<String>` | `` | no | Crates (directories under `crates/`) allowed to spawn processes. Absent: `PROC001` runs with an empty allow-list (every spawning API under `crates/*/src` is reported); `[]` turns the rule off. |
 | `require_siblings` | `bool` | `true` | yes | When true an unusable configured sibling is a required Unresolved (`SIB001`). |
 | `setup` | `Vec<String>` | `[]` | no | Command lines (program plus plain arguments, no shell) run once in the checkout root before any tool stage, e.g. to build gitignored output; a failure leaves the stages Unresolved. |
 | `sibling_retry_cap_secs` | `u64` | `900` | no | Longest bound in seconds of the one retry of a timed-out sibling run (a bound at or below `sibling_timeout_secs` leaves no retry). |

@@ -794,16 +794,14 @@
           "type": "integer"
         },
         "output_presenters": {
-          "default": [],
-          "description": "Crates (directories under `crates/`) allowed to print to stdout or stderr; empty turns `PROC002` off.",
+          "description": "Crates (directories under `crates/`) allowed to print to stdout or stderr. Absent: `PROC002` runs with an empty allow-list (every print macro in non-test library code is reported); `[]` turns the rule off.",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "process_spawners": {
-          "default": [],
-          "description": "Crates (directories under `crates/`) allowed to spawn processes; empty turns `PROC001` off.",
+          "description": "Crates (directories under `crates/`) allowed to spawn processes. Absent: `PROC001` runs with an empty allow-list (every spawning API under `crates/*/src` is reported); `[]` turns the rule off.",
           "items": {
             "type": "string"
           },

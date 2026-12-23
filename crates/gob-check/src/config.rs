@@ -462,12 +462,10 @@ pub struct CheckTable {
     /// When true an unusable configured sibling is a required Unresolved (`SIB001`).
     #[config(default = true, enforcement)]
     pub require_siblings: bool,
-    /// Crates (directories under `crates/`) allowed to spawn processes; empty turns `PROC001` off.
-    #[config(default = Vec::new())]
-    pub process_spawners: Vec<String>,
-    /// Crates (directories under `crates/`) allowed to print to stdout or stderr; empty turns `PROC002` off.
-    #[config(default = Vec::new())]
-    pub output_presenters: Vec<String>,
+    /// Crates (directories under `crates/`) allowed to spawn processes. Absent: `PROC001` runs with an empty allow-list (every spawning API under `crates/*/src` is reported); `[]` turns the rule off.
+    pub process_spawners: Option<Vec<String>>,
+    /// Crates (directories under `crates/`) allowed to print to stdout or stderr. Absent: `PROC002` runs with an empty allow-list (every print macro in non-test library code is reported); `[]` turns the rule off.
+    pub output_presenters: Option<Vec<String>>,
     /// Bytes a sibling or tool may print on one stream before it is killed (default 64 MiB).
     #[config(default = 67_108_864)]
     pub output_cap_bytes: u64,

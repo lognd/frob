@@ -2,7 +2,7 @@
     clippy::disallowed_methods,
     reason = "a test reads fixtures and outputs, not a walked snapshot"
 )]
-//! PROC001 is a repository-local policy: inert unless `[check] process_spawners` lists crates.
+//! PROC001 is on by default (empty allow-list); `[check] process_spawners = []` turns it off.
 
 use std::path::Path;
 
@@ -52,10 +52,26 @@ fn tree(root: &Path, config: &str) {
 }
 
 // frob:tests crates/gob-check/src/repo.rs::proc001
+// frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
 #[test]
-fn consumer_repository_without_a_declared_policy_sees_no_proc001() {
+fn absent_spawner_list_fires_for_every_spawning_crate() {
     let dir = tempfile::tempdir().expect("tempdir");
     tree(dir.path(), "");
+    assert_eq!(
+        proc001_files(dir.path()),
+        vec![
+            "crates/gob-exec/src/lib.rs".to_owned(),
+            "crates/other/src/lib.rs".to_owned()
+        ]
+    );
+}
+
+// frob:tests crates/gob-check/src/repo.rs::proc001
+// frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
+#[test]
+fn explicit_empty_spawner_list_turns_proc001_off() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    tree(dir.path(), "[check]\nprocess_spawners = []\n");
     assert!(proc001_files(dir.path()).is_empty());
 }
 

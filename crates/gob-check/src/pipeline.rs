@@ -342,7 +342,7 @@ fn repo_rules_wanted<P: Product>(
     declared: &[RuleRef],
 ) -> Vec<RuleRef> {
     let mut groups = product.repo_groups();
-    groups.extend(crate::repo::builtin_groups::<P>(Vec::new(), Vec::new()));
+    groups.extend(crate::repo::builtin_groups::<P>(None, None));
     groups
         .iter()
         .flat_map(|g| g.metas.iter())

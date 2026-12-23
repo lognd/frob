@@ -4,8 +4,9 @@ use gob_rules::Rule;
 
 /// A crate outside the repository's declared spawners uses a process-spawning API.
 ///
-/// A repository-local policy: only repositories that list crates in
-/// `[check] process_spawners` are checked, so consumers never see it. Matches
+/// On by default for Rust repositories (it fails like any rule; a repository with existing
+/// violations baselines them in `frob-baseline.toml`, and `[rules.PROC001] severity = "off"` disables it). Crates listed in `[check] process_spawners`
+/// may spawn; `process_spawners = []` turns the rule off. Matches
 /// `Command`, `Child`, `Stdio` and exec/spawn APIs, never `ExitCode`, `exit`
 /// or `id`. Move the call into a listed crate or route it through
 /// `gob_exec::Runner`.
@@ -25,8 +26,9 @@ pub struct Proc001;
 
 /// A crate outside the repository's declared presenters prints with a print macro.
 ///
-/// A repository-local policy: only repositories that list crates in
-/// `[check] output_presenters` are checked. Matches `println!`, `eprintln!`,
+/// On by default for Rust repositories (it fails like any rule; a repository with existing
+/// violations baselines them in `frob-baseline.toml`, and `[rules.PROC002] severity = "off"` disables it). Crates listed in `[check] output_presenters`
+/// may print; `output_presenters = []` turns the rule off. Matches `println!`, `eprintln!`,
 /// `print!` and `eprint!` invocations in the syntax tree outside test code.
 /// Emit a `tracing` event instead, or move the output into a presenter crate.
 #[derive(Debug, Clone, Copy, Default, Rule)]

@@ -46,7 +46,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "cheat"
-tokens = 428
+tokens = 458
 status = "built"
 
 [[topic]]

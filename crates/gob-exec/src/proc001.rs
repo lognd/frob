@@ -1,6 +1,6 @@
 //! PROC001: no spawning API outside the configured spawner crates.
 //!
-//! A repository-local policy (`[check] process_spawners`): only the listed
+//! A repository policy (`[check] process_spawners`, on by default): only the listed
 //! crates may spawn processes. A plain text scan over `crates/*/src/**/*.rs`
 //! that matches spawning APIs only (`Command`, `Child`, `Stdio`, ...), never
 //! `ExitCode`, `exit`, `abort` or `id`; it moves to a tree-sitter rule when
@@ -41,12 +41,9 @@ pub struct Proc001Hit {
 
 /// Scan `root/crates/*/src/**/*.rs` and report spawning references outside `spawners`.
 ///
-/// An empty `spawners` means the repository declares no policy: nothing is scanned.
+/// An empty `spawners` is a policy with no allowed crate: every crate is scanned. The caller
+/// decides whether the rule is on at all (`[check] process_spawners = []` turns it off).
 pub fn scan(root: &Path, spawners: &[String]) -> Vec<Proc001Hit> {
-    if spawners.is_empty() {
-        debug!("proc001 not applicable: no process_spawners declared");
-        return Vec::new();
-    }
     let crates = root.join("crates");
     let mut hits = Vec::new();
     for entry in WalkDir::new(&crates)
@@ -335,7 +332,7 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert!(hits[0].path.ends_with("other/src/lib.rs"));
         assert_eq!((hits[0].line, hits[0].col), (1, 5));
-        assert!(none.is_empty(), "no declared spawners means no policy");
+        assert_eq!(none.len(), 3, "an empty allow-list reports every crate");
     }
 
     // frob:tests crates/gob-exec/src/proc001.rs::scan_text

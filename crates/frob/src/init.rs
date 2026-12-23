@@ -16,11 +16,12 @@ use serde::Serialize;
 mod agent_setup;
 pub(crate) mod detect;
 mod freshness_hooks;
+mod template;
 mod workflow_yaml;
 
 use crate::PRODUCT;
 use crate::config::{FrobConfig, RefModeKnob};
-use crate::config_cmd::{SyncData, sync_config};
+use crate::config_cmd::SyncData;
 use crate::ticket::branch_cmd::ensure_ticket_branch;
 use crate::workspace::Located;
 
@@ -1066,14 +1067,12 @@ impl Command for Init {
                 "--ledger-ref `{r}` must name a branch as refs/heads/<branch>"
             )));
         }
-        let config = sync_config(
-            root,
-            ctx.dry_run,
-            Some(&|key| match (key, self.ledger_ref.as_deref()) {
+        let config = template::init_config(root, ctx.dry_run, &|key| {
+            match (key, self.ledger_ref.as_deref()) {
                 ("tickets.ref", Some(r)) => Ok(Some(toml::Value::String(r.to_owned()))),
                 _ => detected_default(repo, root, key),
-            }),
-        )?;
+            }
+        })?;
         let cfg = reload_after_sync(cfg, &config, repo, root, ctx.dry_run)?;
         let adoption = ensure_adoption(repo, root, self.adoption_level, ctx.dry_run)?;
         let python_stage = ensure_python_stage(root, ctx.dry_run)?;

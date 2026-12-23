@@ -19,8 +19,9 @@
 
 A crate outside the repository's declared spawners uses a process-spawning API.
 
-A repository-local policy: only repositories that list crates in
-`[check] process_spawners` are checked, so consumers never see it. Matches
+On by default for Rust repositories (it fails like any rule; a repository with existing
+violations baselines them in `frob-baseline.toml`, and `[rules.PROC001] severity = "off"` disables it). Crates listed in `[check] process_spawners`
+may spawn; `process_spawners = []` turns the rule off. Matches
 `Command`, `Child`, `Stdio` and exec/spawn APIs, never `ExitCode`, `exit`
 or `id`. Move the call into a listed crate or route it through
 `gob_exec::Runner`.
@@ -47,4 +48,23 @@ process_spawners = ["gob-exec"]
 === crates/other/src/lib.rs
 //! Other.
 use std::process::ExitCode;
+```
+
+### PROC001 process spawn outside the spawner crates / An absent list fires by default #3 (line 30) (fire)
+
+```text
+=== crates/other/src/lib.rs
+//! Other.
+use std::process::Command;
+```
+
+### PROC001 process spawn outside the spawner crates / An empty list turns the rule off #4 (line 38) (clean)
+
+```text
+=== frob.toml
+[check]
+process_spawners = []
+=== crates/other/src/lib.rs
+//! Other.
+use std::process::Command;
 ```

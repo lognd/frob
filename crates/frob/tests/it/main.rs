@@ -43,6 +43,7 @@ mod init_adopt;
 mod init_adoption_level;
 mod init_agent;
 mod init_eol_pin;
+mod init_template;
 mod journey;
 mod land_config;
 mod lease_heartbeat;

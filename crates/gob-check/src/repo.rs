@@ -328,21 +328,30 @@ fn proc002(core: &Core, presenters: &[String], files: &mut FileInterner) -> Vec<
     out
 }
 
-/// The neutral repo groups every product gets: `PROC001` and `PROC002`, each inert without its config list.
+// frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
+/// The neutral repo groups every product gets: `PROC001` and `PROC002`.
+///
+/// An absent list runs the rule with an empty allow-list; an explicit empty list turns it off.
 pub(crate) fn builtin_groups<P: Product>(
-    spawners: Vec<String>,
-    presenters: Vec<String>,
+    spawners: Option<Vec<String>>,
+    presenters: Option<Vec<String>>,
 ) -> Vec<RepoGroup<P>> {
     vec![
         RepoGroup::new(
             "repo:process",
             vec![Proc001.meta()],
-            move |s: &Snapshot<P>, f| proc001(&s.core, &spawners, f),
+            move |s: &Snapshot<P>, f| match &spawners {
+                Some(list) if list.is_empty() => Vec::new(),
+                other => proc001(&s.core, other.as_deref().unwrap_or_default(), f),
+            },
         ),
         RepoGroup::new(
             "repo:output",
             vec![Proc002.meta()],
-            move |s: &Snapshot<P>, f| proc002(&s.core, &presenters, f),
+            move |s: &Snapshot<P>, f| match &presenters {
+                Some(list) if list.is_empty() => Vec::new(),
+                other => proc002(&s.core, other.as_deref().unwrap_or_default(), f),
+            },
         ),
     ]
 }

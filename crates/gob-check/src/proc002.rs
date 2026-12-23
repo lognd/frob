@@ -1,6 +1,6 @@
 ﻿//! PROC002: no print macro in verb code outside the configured presenter crates.
 //!
-//! A repository-local policy (`[check] output_presenters`): human output goes
+//! A repository policy (`[check] output_presenters`, on by default): human output goes
 //! through logging, and only the listed presenter crates may write to
 //! stdout/stderr directly. Macro invocations are found in the syntax tree
 //! (`macro_invocation` nodes), never by a text search, so strings, comments
@@ -37,11 +37,8 @@ pub struct Proc002Hit {
 /// Whether `rel` (repo-relative, forward slashes) is verb code the rule checks.
 ///
 /// That is `crates/<crate>/src/**/*.rs` of a crate not in `presenters`, minus
-/// `src/main.rs` and `src/bin/`. An empty `presenters` means no policy.
+/// `src/main.rs` and `src/bin/`. An empty `presenters` allows no crate.
 pub fn is_checked_path(rel: &str, presenters: &[String]) -> bool {
-    if presenters.is_empty() {
-        return false;
-    }
     let parts: Vec<&str> = rel.split('/').collect();
     let ["crates", krate, "src", rest @ ..] = parts.as_slice() else {
         return false;
@@ -163,6 +160,6 @@ mod tests {
         assert!(!is_checked_path("crates/other/src/main.rs", &p));
         assert!(!is_checked_path("crates/other/tests/it.rs", &p));
         assert!(!is_checked_path("crates/other/build.rs", &p));
-        assert!(!is_checked_path("crates/other/src/lib.rs", &[]));
+        assert!(is_checked_path("crates/other/src/lib.rs", &[]));
     }
 }

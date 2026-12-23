@@ -12,16 +12,16 @@ exclude = ["crates/*/tests/corpus/**", "crates/*/tests/mdtest/**", "crates/*/tes
 # Which Unresolved findings fail the gate: `required`, `never` or `all`.
 fail_on_unresolved = "required"
 # Wall-clock bound in seconds of one sibling `check --json` run (sibling-contract.md section 7).
-# 120 s, then 600 s, timed out the grimble sibling (SIB001 is required) once the clone walk ran over the whole repository (160 s alone, more beside the design-graph run); ~77B0T1W caches its binding.
+# The 120 s default and a 600 s bound both timed out the grimble sibling (SIB001 is required) once its clone walk ran over the whole repository.
 sibling_timeout_secs = 1500
 # When true an unusable configured sibling is a required Unresolved (`SIB001`).
 require_siblings = true
 
-# Crates allowed to spawn processes (PROC001 is inert in repositories that do not list any);
+# Crates allowed to spawn processes (PROC001; absent runs the rule with an empty list, `[]` turns it off);
 # every other spawn goes through gob_exec::Runner.
 process_spawners = ["gob-exec", "gob-git"]
 
-# Crates allowed to print to stdout/stderr (PROC002 is inert in repositories that do not list any);
+# Crates allowed to print to stdout/stderr (PROC002; absent runs the rule with an empty list, `[]` turns it off);
 # all other human output goes through logging (tracing).
 output_presenters = ["frob-present"]
 
@@ -43,7 +43,7 @@ args = ["fmt", "{packages}", "--check"]
 parser = "formatter-list"
 unscoped_packages = ["--all"]
 inputs = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain*", "clippy.toml", "rustfmt.toml", ".cargo/**"]
-# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001 on ~ZZCCYHY, ~3AP1RKR).
+# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001).
 timeout_secs = 1200
 
 [[check.tool]]
@@ -53,7 +53,7 @@ args = ["clippy", "{packages}", "--all-targets", "--all-features", "--message-fo
 # Each lint becomes a finding (DEAD001, NEAT002, LOGIC001, LINT001) carrying its clippy name as source_rule.
 parser = "cargo-json"
 inputs = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain*", "clippy.toml", "rustfmt.toml", ".cargo/**"]
-# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001 on ~ZZCCYHY, ~3AP1RKR).
+# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001).
 timeout_secs = 1200
 
 # The docs step (cargo doc -D warnings) runs in CI only: a local rustdoc peaks near 4.5 GB and OOM-killed the dev box.
@@ -64,7 +64,7 @@ command = "cargo"
 args = ["dev", "gen", "all", "--check"]
 # Generated pages are functions of the Rust registrations and the generated files themselves.
 inputs = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "docs/reference/**", "docs/schemas/**", "crates/*/tests/mdtest/**", "crates/*/src/rules/**"]
-# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001 on ~ZZCCYHY, ~3AP1RKR).
+# Cold land checkouts on a loaded host exceed the 300 s default (TOOL001).
 timeout_secs = 1200
 
 # zizmor and actionlint come from the std-pack tool definitions (pinned versions, uvx);
@@ -123,12 +123,11 @@ cas_retries = 5
 [lease]
 # Append-shared files nearly every crate ticket touches; exempt from overlap checks.
 shared_files = ["Cargo.lock"]
-# 5 s refused work, land and heartbeats with about 15 agents (2026-10-09); ~ZZQ6PA9 shrinks the hold time.
+# The 5 s default refused work, land and heartbeats with about 15 agents at once.
 lock_timeout_ms = 30000
 
 [tickets]
-# Ref holding the ledger. This is `experimental` while the Rust rewrite lives
-# on that branch; it becomes `refs/heads/main` at the merge to main.
+# Ref holding the code base the ledger is read against (`ref_mode = "orphan"` keeps the ledger itself on `branch`).
 ref = "refs/heads/experimental"
 # `trunk` commits to `ref`; `branch` commits to the checked-out branch.
 ref_mode = "orphan"
@@ -145,8 +144,6 @@ attesters = ["logan@logand.app"]
 reviewer_agents = ["independent-reviewer"]
 
 [coverage]
-# lcov file COV004 reads; each language's coverage provider merges its report into it.
-report = "lcov.info"
 # A language that has tests but no coverage report is a COV004 finding (a missing tool is "not run").
 require_reports = true
 
@@ -169,7 +166,7 @@ notebook_order = "required"
 namespaces = ["frob", "grimble", "crunk"]
 
 [pm]
-# Retired knob: every PM rule is an Error now (rules.md 6.1), so this is a no-op kept until its deprecation release ends.
+# Deprecated no-op (every PM rule is an Error); CFG001 still requires it materialized, so it stays at `false`.
 strict = false
 # Pull policy; `rank` takes the highest-ranked doable ticket, the only policy so far and the scrumban default.
 pull = "rank"
@@ -183,7 +180,7 @@ done_requires = ["criteria_evidenced", "no_open_children", "changelog_fragment"]
 changelog_exempt_types = ["epic", "docs"]
 # Ticket types whose `changelog_fragment` requirement is satisfied without a fragment when the ticket branch's diff against the base touches only test files (a `tests/` directory, or a Python, TypeScript or C# test file); the default `[]` asks every such ticket for a fragment, `["chore"]` waives it for test-only chores. An empty diff, a diff that also touches any other file, or a missing ticket branch never qualifies, and a fragment the ticket does carry is still validated.
 changelog_tests_only_types = []
-# Days per cycle when a cycle is created without an explicit end; one week is the usual scrumban review cadence.
+# Days per cycle when a cycle is created without an explicit end; this repository runs two-day cycles (the default is one week).
 cycle_days = 2
 # Completed cycles needed before capacity and forecasts are enforced; below it they report Unresolved, so a fresh repository never needs an over-commit.
 min_history = 3
@@ -226,8 +223,6 @@ tag = "{product}-v{version}"
 products = ["frob", "grimble", "crunk"]
 # Products that ship as a preview: their tag message and changelog heading say so (crunk until parity; grimble is no longer a preview).
 preview = ["crunk"]
-# Registry setup (trusted publishing on PyPI and crates.io) confirmed done by the owner on 2026-11-06; true re-lists it as an owner action.
-registry_setup = false
 
 # frob:ticket 01M5BJ2EVKDA4RYRDFRVHZ1FDQ
 [agent]
@@ -247,17 +242,12 @@ brief_rules = [
 # Root `.grmb` files, one independent model each; only files reachable from them through
 # `include` are loaded (MDL019 names the rest, MDL021 fires when none is declared).
 models = ["design/model.grmb"]
-# DUP001/DUP002 block size. The check hashes every window of this many tokens, so its cost is
-# (tokens - files * size) * size: a LARGER size costs MORE until files stop fitting, and past
-# the 1e9-step work limit (dup.rs MAX_WINDOW_WORK) the pass reports itself unresolved and examines
-# nothing. At 2500 this repository cost 2.1e9 and DUP001 never ran; at 300 it costs 7.2e8 and finds 31 clones (the per-crate
-# rules/mod.rs registration blocks, the per-language gob-symbols extractors); 700 would cost 1.35e9,
-# so raising the size does NOT help, folding the clones does (ticket 01M97W4HAGPCPQ62HX49WJ249H). The
-# earlier walk at 50 tokens found 2000+ clones (the longest, 1112 tokens, is in the per-crate
-# rules/mod.rs files), so the size steps down toward 50 as the duplicates are folded and the work
-# limit is raised or the hash made rolling (ticket: dup burn-down). A test in dup.rs fails when
-# this value would again exceed 80% of the work limit over the crates: at 280 the crates cost
-# 8.05e8 (2026-12-19), so the size stepped down to 260 (about 7.5e8).
+# DUP001/DUP002 block size (the default is 50). The check hashes every window of this many tokens, so its
+# cost is (tokens - files * size) * size: a LARGER size costs MORE until files stop fitting, and past the
+# 1e9-step work limit (dup.rs MAX_WINDOW_WORK) the pass reports itself unresolved and examines nothing.
+# Raising the size does not help; folding the clones does. The size steps down toward the default as
+# duplicates are folded, and a test in dup.rs fails when this value would exceed 80% of the work limit
+# over the crates (about 7.5e8 at 260).
 dup_min_tokens = 260
 
 [packs]
@@ -281,7 +271,7 @@ gates = [
   "frob check: built-in rules plus the configured tool stages (fmt, clippy, tests)",
   "frob check --ticket: the same, scoped to one ticket's diff and scope",
   "frob land: refuses a ticket without bound evidence on every acceptance item",
-  "gob-dev gen all --check: generated docs and schemas match their sources",
+  "cargo dev gen all --check: generated docs and schemas match their sources",
 ]
 
 [rules.TIME001]

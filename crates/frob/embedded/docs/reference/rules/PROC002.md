@@ -19,8 +19,9 @@
 
 A crate outside the repository's declared presenters prints with a print macro.
 
-A repository-local policy: only repositories that list crates in
-`[check] output_presenters` are checked. Matches `println!`, `eprintln!`,
+On by default for Rust repositories (it fails like any rule; a repository with existing
+violations baselines them in `frob-baseline.toml`, and `[rules.PROC002] severity = "off"` disables it). Crates listed in `[check] output_presenters`
+may print; `output_presenters = []` turns the rule off. Matches `println!`, `eprintln!`,
 `print!` and `eprint!` invocations in the syntax tree outside test code.
 Emit a `tracing` event instead, or move the output into a presenter crate.
 
@@ -64,4 +65,27 @@ output_presenters = ["present"]
 === crates/other/src/lib.rs
 //! Other.
 pub const S: &str = "println!(x)";
+```
+
+### PROC002 print macro outside the presenter crates / An absent list fires by default #4 (line 48) (fire)
+
+```text
+=== crates/other/src/lib.rs
+//! Other.
+pub fn f() {
+    println!("hello");
+}
+```
+
+### PROC002 print macro outside the presenter crates / An empty list turns the rule off #5 (line 58) (clean)
+
+```text
+=== frob.toml
+[check]
+output_presenters = []
+=== crates/other/src/lib.rs
+//! Other.
+pub fn f() {
+    println!("hello");
+}
 ```

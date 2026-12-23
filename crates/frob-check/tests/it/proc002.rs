@@ -2,7 +2,7 @@
     clippy::disallowed_methods,
     reason = "a test reads fixtures and outputs, not a walked snapshot"
 )]
-//! PROC002 is a repository-local policy: inert unless `[check] output_presenters` lists crates.
+//! PROC002 is on by default (empty allow-list); `[check] output_presenters = []` turns it off.
 
 use std::path::Path;
 
@@ -44,10 +44,23 @@ fn tree(root: &Path, config: &str) {
 }
 
 // frob:tests crates/gob-check/src/repo.rs::proc002
+// frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
 #[test]
-fn consumer_repository_without_a_declared_policy_sees_no_proc002() {
+fn absent_presenter_list_fires_for_every_printing_crate() {
     let dir = tempfile::tempdir().expect("tempdir");
     tree(dir.path(), "");
+    assert_eq!(
+        proc002_files(dir.path()),
+        vec!["crates/other/src/lib.rs", "crates/present/src/lib.rs"]
+    );
+}
+
+// frob:tests crates/gob-check/src/repo.rs::proc002
+// frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
+#[test]
+fn explicit_empty_presenter_list_turns_proc002_off() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    tree(dir.path(), "[check]\noutput_presenters = []\n");
     assert!(proc002_files(dir.path()).is_empty());
 }
 
