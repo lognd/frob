@@ -11,10 +11,10 @@ keywords = ["html", "css", "design-system", "lint"]
 categories = ["web-programming", "parser-implementations"]
 
 [dependencies]
-gob-ir = { version = "0.533.10", path = "../gob-ir" }
-gob-symbols = { version = "0.533.10", path = "../gob-symbols" }
-gob-text = { version = "0.533.10", path = "../gob-text" }
-gob-walk = { version = "0.533.10", path = "../gob-walk" }
+gob-ir = { version = "0.533.11", path = "../gob-ir" }
+gob-symbols = { version = "0.533.11", path = "../gob-symbols" }
+gob-text = { version = "0.533.11", path = "../gob-text" }
+gob-walk = { version = "0.533.11", path = "../gob-walk" }
 thiserror = "2"
 tracing = "0.1"
 
