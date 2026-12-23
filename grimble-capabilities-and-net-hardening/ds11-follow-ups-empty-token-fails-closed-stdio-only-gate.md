@@ -8,7 +8,7 @@ points = 2
 parent = "01MA5Z1600T0ZBZGRNV9S5901M"
 reporter = "lognd"
 created = "2026-12-19T10:01:14Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "An empty GOB_SERVE_TOKEN makes grimble serve exit 2; the tokenless stdio gate cannot be driven over a caller-supplied transport; the env.read grant text names GOB_SERVE_TOKEN."
