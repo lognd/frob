@@ -5,7 +5,8 @@ type = "security"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "lognd"
 created = "2026-12-04T20:10:13Z"
-updated = "2026-12-17T23:50:41Z"
+updated = "2026-12-23T03:51:27Z"
 +++
