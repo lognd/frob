@@ -2,8 +2,7 @@
 id = "01MAEQRTMVZBA0SGTKEWMGWXXS"
 title = "Fix two discarded fallible results (ERR002)"
 type = "chore"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 1
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
