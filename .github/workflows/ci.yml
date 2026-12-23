@@ -232,6 +232,29 @@ jobs:
           rm -rf target/debug/incremental
           find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete
           df -h /d 2>/dev/null || df -h . || true
+      # Windows test IO speed. Measured on run 51299513939 (nextest step): windows 1661 s against
+      # ubuntu 698 s on the same 12.4k tests, and every class of test is slower, not a few outliers
+      # (median test 0.030 s against 0.014 s; frob suite 2.5 s against 1.2 s; grimble-bind, which
+      # only writes a tempdir and parses, 484 s against 68 s). That is per-file-create and
+      # per-process-spawn cost, the Defender real-time scan of a runner that has thousands of
+      # short-lived files and test executables. Excluding the build, temp and tool directories
+      # keeps the scan for everything else. Best effort: a runner without the cmdlet still tests.
+      # `git init` in a test copies the 13 sample hooks from the system template dir into every
+      # throwaway repo (hundreds of file creates per run); an empty template dir skips that, and
+      # no test reads a sample hook.
+      - name: Speed up Windows test IO (Defender exclusions, empty git template)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try {
+            foreach ($p in @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup")) {
+              if ($p) { Add-MpPreference -ExclusionPath $p }
+            }
+            Add-MpPreference -ExclusionProcess "cargo.exe", "rustc.exe", "git.exe", "cargo-nextest.exe"
+          } catch { Write-Host "Defender exclusions not applied: $_" }
+          $tpl = Join-Path $env:RUNNER_TEMP "empty-git-template"
+          New-Item -ItemType Directory -Force $tpl | Out-Null
+          "GIT_TEMPLATE_DIR=$tpl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: nextest
         run: cargo $DEV ci --step nextest
       # ~4VTM1FH (frob:ticket 01M4M2JEYVCFSJ86PJ74VTM1FH): job logs are unreachable from agent sessions, so a
