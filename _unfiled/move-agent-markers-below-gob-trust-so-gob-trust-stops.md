@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-11-07T19:52:04Z"
-updated = "2026-11-12T12:29:45Z"
+updated = "2026-12-23T07:34:40Z"
 scope = ["crates/gob-trust/**", "crates/gob-cli/**"]
 +++
 
