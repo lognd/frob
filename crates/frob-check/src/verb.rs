@@ -478,7 +478,14 @@ impl Command for Check {
             baselined_section(&root, &report, &muted.baselined, muted.remaining, ctx.json);
         // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
         if self.ticket.is_none() {
-            data.next = crate::adoption::detect(&root);
+            // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+            let today = gob_time::Day::of(ctx.clock.now());
+            data.next = gob_check::adoption_state::without_dismissed(
+                &root,
+                crate::adoption::detect(&root),
+                today,
+            )
+            .0;
         }
         data.notes.extend(muted.note);
         // frob:ticket 01MAF60DWFK002AVR9411QE91E
@@ -504,7 +511,13 @@ impl Command for Check {
                 .extend(crate::summary::fix_summary_for(&report.findings));
         }
         if report.exit_code() == ExitCode::Negative {
-            return Err(gate_failure(report, &data));
+            // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+            let gaps = if ctx.quiet || ctx.json {
+                Vec::new()
+            } else {
+                gob_check::adoption_state::unseen(&root, data.next.clone())
+            };
+            return Err(gate_failure(report, &data, &gaps));
         }
         let mut payload = Payload::new(data);
         payload.warnings = report.warnings;
@@ -515,7 +528,7 @@ impl Command for Check {
 // frob:ticket 01MA5Z1BXFPVAFCVBA1BM34T31
 /// The failed gate as an error: the verdict, the findings and a per-rule fix or `explain` footer,
 /// with `next_command` the first failing rule's command.
-fn gate_failure(report: CheckReport, data: &CheckData) -> CliError {
+fn gate_failure(report: CheckReport, data: &CheckData, gaps: &[crate::adoption::Gap]) -> CliError {
     let c = data.counts;
     let summary = format!(
         "{} error(s) at or above `{}`; {} unresolved ({} required, gate `{}`)",
@@ -526,7 +539,7 @@ fn gate_failure(report: CheckReport, data: &CheckData) -> CliError {
         report.fail_on_unresolved.name(),
     );
     let next_command = crate::hints::first_command(&report);
-    let footer = crate::hints::footer(&report, &data.next);
+    let footer = crate::hints::footer(&report, gaps);
     let detail = data
         .lines
         .iter()

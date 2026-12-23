@@ -116,3 +116,33 @@ fn deleting_every_approval_row_removes_no_finding() {
     };
     assert_eq!(rules(&before), rules(&without_rows));
 }
+
+const SKIP_TOML: &str = "[evidence]\nattesters = [\"test@example.com\", \"rev@example.com\"]\n[adoption]\nskip = [{ capability = \"ci\", reason = \"no CI here\", ticket = \"T1\" }]\n";
+
+fn approve_skip(dir: &std::path::Path, extra: &[&str]) -> (i32, String) {
+    let mut args = vec!["approve", "adopt:skip:ci"];
+    args.extend_from_slice(extra);
+    let (code, out, err) = gob_cli::run_for_test(&frob_cli::cli(), &args, dir);
+    (code, format!("{out}{err}"))
+}
+
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+// frob:tests crates/frob/src/approve_cmd.rs::run_waiver
+#[test]
+fn a_waiver_needs_reason_ticket_and_an_approver_who_did_not_write_the_skip() {
+    let dir = repo(SKIP_TOML);
+    let (code, text) = approve_skip(dir.path(), &[]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("--reason"), "{text}");
+    let terms = ["--reason", "no CI here", "--ticket", "T1"];
+    let (code, text) = approve_skip(dir.path(), &terms);
+    assert_ne!(code, 0, "the author of frob.toml cannot approve its skip: {text}");
+    assert!(!dir.path().join("frob.lock").exists());
+    git(dir.path(), &["config", "user.email", "rev@example.com"]);
+    let (code, text) = approve_skip(dir.path(), &terms);
+    assert_eq!(code, 0, "{text}");
+    let lock = std::fs::read_to_string(dir.path().join("frob.lock")).unwrap();
+    assert!(lock.contains("adopt:skip:ci"), "{lock}");
+    assert!(lock.contains("adoption-waiver"), "{lock}");
+    assert!(lock.contains("no CI here"), "{lock}");
+}

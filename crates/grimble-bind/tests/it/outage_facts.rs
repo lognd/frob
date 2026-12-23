@@ -188,6 +188,7 @@ fn review_row(subject: &str, fp: &str) -> gob_lock::ApprovalEntry {
         at: "2026-12-18T00:00:00Z".to_owned(),
         sig: None,
         self_override: None,
+        adoption: None,
     }
 }
 

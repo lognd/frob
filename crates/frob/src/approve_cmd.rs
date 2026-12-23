@@ -11,11 +11,9 @@
 // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
 
 use std::collections::BTreeSet;
-use std::time::Duration;
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Presence, Refusal, RefusalClass};
-use gob_exec::{Limits, Outcome as ExecOutcome, Runner};
 use gob_git::{CommitOptions, RelPath};
 use gob_lock::{
     ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Facts, LockFile, Policy, Principal,
@@ -220,6 +218,7 @@ pub fn build_row(
         at: at.to_owned(),
         sig: None,
         self_override: override_reason,
+        adoption: None,
     }
 }
 
@@ -239,27 +238,9 @@ pub fn record(lock: &mut LockFile, row: ApprovalEntry) {
 
 /// Commit authorship of `path` as [`CommitFact`]s. No lease data is read here, so each commit
 /// carries the wildcard agent, which only ever removes non-human principals.
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
 fn commit_facts(root: &std::path::Path, path: &str) -> Vec<CommitFact> {
-    let spec = gob_git::git_spec(
-        root,
-        ["log", "--format=%ae|%ce", "--", path],
-        Duration::from_secs(30),
-    );
-    let Ok(out) = Runner::new(Limits { jobs: 1 }).run(&spec) else {
-        return Vec::new();
-    };
-    if !matches!(out.status, ExecOutcome::Exited(0)) {
-        return Vec::new();
-    }
-    out.stdout_raw
-        .lines()
-        .filter_map(|l| l.split_once('|'))
-        .map(|(a, c)| CommitFact {
-            author: a.trim().to_owned(),
-            committer: c.trim().to_owned(),
-            lease: None,
-        })
-        .collect()
+    gob_check::adoption_state::commit_facts(root, path)
 }
 
 /// Reads the `[approval]` policy and `[evidence] attesters` of a `frob.toml` text, raw so that a
@@ -351,9 +332,22 @@ struct ApproveArgs {
     #[arg(
         required = true,
         value_name = "SUBJECT",
-        help = "Subject to approve, `accept:PATH:RULE`"
+        help = "Subject to approve: `accept:PATH:RULE`, or `adopt:skip:CAPABILITY` to waive an adoption requirement (needs --reason and --ticket)"
     )]
     subject: String,
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "For `adopt:skip:CAP`: why the requirement is waived"
+    )]
+    reason: Option<String>,
+    #[arg(
+        long,
+        value_name = "TICKET",
+        help = "For `adopt:skip:CAP`: the ticket the waiver answers to"
+    )]
+    ticket: Option<String>,
     #[arg(
         long = "override-self",
         value_name = "REASON",
@@ -375,6 +369,8 @@ struct ApproveArgs {
 pub struct Approve {
     subject: String,
     override_self: Option<String>,
+    reason: Option<String>,
+    ticket: Option<String>,
 }
 
 impl Command for Approve {
@@ -389,11 +385,22 @@ impl Command for Approve {
         Ok(Self {
             subject: a.subject,
             override_self: a.override_self,
+            reason: a.reason,
+            ticket: a.ticket,
         })
     }
 
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
     fn run(&self, ctx: &Context) -> Outcome<ApproveData> {
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
+        if let Some(cap) = gob_check::adoption_state::waived_capability(&self.subject) {
+            return self.run_waiver(ctx, &repo, &root, cap);
+        }
+        if self.reason.is_some() || self.ticket.is_some() {
+            return Err(CliError::Usage(
+                "`--reason` and `--ticket` apply to `adopt:skip:CAPABILITY` only".to_owned(),
+            ));
+        }
         let text = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
         let policy = parse_policy(&text).map_err(CliError::Usage)?;
         let class = class_of(&self.subject);
@@ -476,6 +483,115 @@ impl Command for Approve {
             commit: Some(done.oid.to_string()),
         })
         .with_pretty(vec![line]))
+    }
+}
+
+impl Approve {
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    /// `adopt:skip:CAP`: an independent reviewer's approval of the exact terms (capability, reason, ticket) of an `[adoption] skip`.
+    ///
+    /// The approver must be a listed principal of the **base ref's** policy and must not have authored `frob.toml`;
+    /// the tier is `review` at least. A waiver without reason or ticket is refused here and ignored by the judge.
+    fn run_waiver(
+        &self,
+        ctx: &Context,
+        repo: &gob_git::Repo,
+        root: &std::path::Path,
+        cap: &str,
+    ) -> Outcome<ApproveData> {
+        use gob_check::adoption_state::{
+            Skip, WAIVER_CLASS, claim_of, commit_facts as toml_commits, base_policy,
+        };
+        let need = |v: &Option<String>, flag: &str| {
+            v.as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(|| {
+                    CliError::Usage(format!(
+                        "waiving `{cap}` needs `{flag}`: frob approve adopt:skip:{cap} --reason \"why\" --ticket <TICKET>; without a reason and a ticket the waiver takes no effect"
+                    ))
+                })
+        };
+        let skip = Skip {
+            capability: cap.to_owned(),
+            reason: need(&self.reason, "--reason")?,
+            ticket: need(&self.ticket, "--ticket")?,
+        };
+        let policy = base_policy(root);
+        let tier = policy.required_tier(WAIVER_CLASS).max(Tier::Review);
+        gate_session(&Presence::detect(), tier).map_err(CliError::from)?;
+        let (_, email) = repo
+            .config_user()
+            .ok_or_else(|| CliError::from(frob_ledger::LedgerError::identity_refusal()))?;
+        let principal = human_principal(&policy, &email).ok_or_else(|| {
+            CliError::from(
+                Refusal::new(
+                    "E-APPROVE-NOT-PRINCIPAL",
+                    RefusalClass::GuardNeedsAction,
+                    format!(
+                        "E-APPROVE-NOT-PRINCIPAL: `{email}` is not a listed human principal or [evidence] attester at the base ref"
+                    ),
+                )
+                .with_remedy("a waiver is judged under the base ref's policy: list the reviewer under `[approval]` or `[evidence] attesters` in frob.toml on the base branch first"),
+            )
+        })?;
+        let authors = authors(&toml_commits(root, "frob.toml"));
+        check_independent(principal, &authors, &policy, None).map_err(CliError::from)?;
+        let subject = Subject {
+            subject: self.subject.clone(),
+            class: WAIVER_CLASS.to_owned(),
+            fingerprint: skip.fingerprint(),
+            claim: claim_of(&self.subject),
+            authors,
+        };
+        let mut row = build_row(&subject, principal, tier, &ctx.clock.now().to_string(), None);
+        row.adoption = Some(gob_lock::AdoptionNote {
+            reason: skip.reason.clone(),
+            until: None,
+            ticket: Some(skip.ticket.clone()),
+        });
+        let lock_name = gob_lock::file_name("frob");
+        let lock_path = root.join(&lock_name);
+        let mut lock = if lock_path.exists() {
+            LockFile::load(&lock_path).map_err(CliError::internal)?
+        } else {
+            LockFile::default()
+        };
+        let who = row.approved_by.clone();
+        lock.approvals
+            .retain(|r| !(r.subject == row.subject && r.approved_by == row.approved_by));
+        record(&mut lock, row);
+        let branch = repo
+            .current_branch()
+            .map_err(CliError::internal)?
+            .ok_or_else(|| CliError::Usage("HEAD is detached; check out a branch".to_owned()))?;
+        let done = repo
+            .commit_paths(
+                &branch,
+                &[(
+                    RelPath::new(lock_name).map_err(CliError::internal)?,
+                    Some(lock.to_toml().map_err(CliError::internal)?.into_bytes()),
+                )],
+                &format!("approve: {} ({})", self.subject, skip.ticket),
+                &CommitOptions::default(),
+            )
+            .map_err(CliError::internal)?;
+        let lines = vec![
+            format!("approved {} as {who}", self.subject),
+            format!(
+                "now declare it in frob.toml so it takes effect: [adoption] skip = [{}]",
+                skip.toml_line()
+            ),
+            "the waiver is live only when frob.toml carries exactly those terms and the approver is listed at the base ref; `frob status` lists it".to_owned(),
+        ];
+        Ok(Payload::new(ApproveData {
+            subject: self.subject.clone(),
+            approved_by: who,
+            self_override: None,
+            commit: Some(done.oid.to_string()),
+        })
+        .with_pretty(lines))
     }
 }
 

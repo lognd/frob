@@ -126,6 +126,7 @@ fn row(
         at: at.to_owned(),
         sig: None,
         self_override: None,
+        adoption: None,
     }
 }
 

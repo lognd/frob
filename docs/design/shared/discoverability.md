@@ -21,7 +21,7 @@ Written 2026-12-18. Docs only; nothing was compiled. Every yes/no below was **ru
 | footer, `topic` on refusals, `--help` epilogs, CI step summary (AD4) | not built | 0 of 225 `--help` pages carry a `Next:` or `See also:` line; `check --text` has no adoption footer |
 | `[adoption] level`, LADDER001 for levels 0 to 2 (AD5 partial) | built | `level = 2` without a CI step fails LADDER001 |
 | `init --level N` | not built | `frob init --level 1` exits 2 |
-| waivers, `ack adopt:`, `.frob/seen.json` (AD6) | not built | |
+| waivers, `ack adopt:`, `.frob/seen.json` (AD6) | built (ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8): `frob ack --help`, `frob approve --help`, LADDER001 message, `frob next` | `status` and `stale` rows not yet |
 | `init --with grimble\|crunk` | built (runs the sibling's `init`) | `frob init --with grimble --with crunk` in `node` writes `design/` and `crunk.toml` |
 | `init --with auto`, draft model from layout, agent block in `AGENTS.md`/`CLAUDE.md` (AD7) | not built | `frob init --agent` writes only `.claude/settings.json` |
 | SessionStart hook answers with `next --json` | not built | the hook prints the lease brief; no `next` step |

@@ -23,6 +23,7 @@
 //! the doc, or the doc changed under the code.
 
 mod ack;
+pub mod adopt;
 mod cmd;
 pub mod dual;
 mod error;

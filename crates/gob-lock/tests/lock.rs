@@ -512,6 +512,7 @@ fn approval_row(subject: &str, by: &str, at: &str) -> gob_lock::ApprovalEntry {
         at: at.to_owned(),
         sig: None,
         self_override: None,
+        adoption: None,
     }
 }
 

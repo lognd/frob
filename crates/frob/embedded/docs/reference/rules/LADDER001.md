@@ -31,8 +31,10 @@ evaluate fires too, so the declared level is never taken on trust. A repository 
 ## Remedy
 
 Restore the named predicate with the command in the message. A predicate that cannot be
-evaluated counts as unmet. Raising the level is free; there
-is no waiver yet, so a deliberate lowering waits for the approval path of the adoption design.
+evaluated counts as unmet. Raising the level is free. A deliberate lowering, or a predicate
+the repository chooses to skip, takes an `[adoption] skip` entry with a reason and a ticket that an independent
+reviewer approved: `frob approve adopt:skip:CAP --reason R --ticket T` (class `adoption-waiver`, tier review).
+Without all three the skip takes no effect and this rule still fires.
 
 ## Examples
 

@@ -80,6 +80,7 @@ pub struct Ack {
     base_ref: Option<String>,
     ticket: Option<String>,
     revoke: Option<String>,
+    until: Option<String>,
 }
 
 /// The flags of `ack`, declared once.
@@ -89,7 +90,7 @@ struct AckArgs {
     #[arg(
         num_args = 0..,
         value_name = "SYMREF|PATH",
-        help = "Symbols to acknowledge; a path means every symbol in the file"
+        help = "Symbols to acknowledge; a path means every symbol in the file; `adopt:ADOPT003` dismisses an adoption gap (needs --reason; `frob next --all` lists the gaps)"
     )]
     targets: Vec<String>,
     #[arg(long, help = "Re-ack every acked symbol and every frob:doc binding")]
@@ -138,6 +139,13 @@ struct AckArgs {
         help = "Revoke the approval on lock row KEY (needs --reason); DRIFT005 reports it until a reviewer or a higher tier re-acks"
     )]
     revoke: Option<String>,
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    #[arg(
+        long,
+        value_name = "YYYY-MM-DD",
+        help = "With `adopt:ADOPT...`: the dismissal lapses after this day (default: until the gap's inputs change)"
+    )]
+    until: Option<String>,
 }
 
 impl Command for Ack {
@@ -159,11 +167,43 @@ impl Command for Ack {
             base_ref: a.base_ref,
             ticket: a.ticket,
             revoke: a.revoke,
+            until: a.until,
         })
     }
 
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
+        if self.until.is_some() && !self.targets.iter().any(|t| crate::adopt::is_adopt_target(t)) {
+            return Err(CliError::Usage(
+                "`--until` applies to adoption dismissals only: `frob ack adopt:ADOPT003 --reason \"...\" --until 2027-01-31`"
+                    .to_owned(),
+            ));
+        }
+        if self.targets.iter().any(|t| crate::adopt::is_adopt_target(t)) {
+            let agent = !gob_cli::Presence::detect().reasons().is_empty();
+            let out = crate::adopt::dismiss(
+                &root,
+                &self.targets,
+                self.reason.as_deref(),
+                self.until.as_deref(),
+                ctx.clock.now(),
+                agent,
+                ctx.dry_run,
+            )?;
+            return Ok(Payload::new(AckData {
+                acked: out.acked,
+                commit: out.commit,
+                branch: out.branch,
+                lock_file: out.lock_file,
+                dry_run: ctx.dry_run,
+                reviewer: None,
+                review_digest: None,
+                review_packet: None,
+                downgrades: Vec::new(),
+                revoked: None,
+            }));
+        }
         let opts = AckOptions {
             review: self.review,
             reviewer: self.reviewer.clone(),

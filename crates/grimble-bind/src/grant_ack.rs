@@ -140,6 +140,7 @@ impl Approval {
             at: self.at.clone(),
             sig: None,
             self_override: None,
+            adoption: None,
         }
     }
 

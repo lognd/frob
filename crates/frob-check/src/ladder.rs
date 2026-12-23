@@ -34,6 +34,27 @@ pub const MAX_LEVEL: u8 = 4;
 pub struct AdoptionTable {
     /// The highest adoption level this repository holds (0 observe, 1 gate, 2 track, 3 model, 4 prove); absent means no ratchet.
     pub level: Option<u8>,
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    /// Requirements this repository chose to waive; each takes effect only with a reason, a ticket and an independent approval (`frob approve adopt:skip:CAP`).
+    pub skip: Vec<AdoptionSkip>,
+    /// `false` silences the `frob check` adoption footer; `frob next` still lists every gap.
+    pub hints: Option<bool>,
+}
+
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+/// One `[adoption] skip` entry: a requirement waived, with the reason and the ticket it answers to.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, ConfigTable)]
+#[config(table = "adoption.skip", inline, array)]
+pub struct AdoptionSkip {
+    /// The capability waived: a ladder predicate (`ci.runs_check`), a family (`model`) or `level` for a lowering.
+    #[config(required)]
+    pub capability: String,
+    /// Why it is waived.
+    #[config(required)]
+    pub reason: String,
+    /// The ticket the waiver answers to.
+    #[config(required)]
+    pub ticket: String,
 }
 
 /// A repository that declared an adoption level and no longer holds it.
@@ -50,8 +71,10 @@ pub struct AdoptionTable {
 /// ## Remedy
 ///
 /// Restore the named predicate with the command in the message. A predicate that cannot be
-/// evaluated counts as unmet. Raising the level is free; there
-/// is no waiver yet, so a deliberate lowering waits for the approval path of the adoption design.
+/// evaluated counts as unmet. Raising the level is free. A deliberate lowering, or a predicate
+/// the repository chooses to skip, takes an `[adoption] skip` entry with a reason and a ticket that an independent
+/// reviewer approved: `frob approve adopt:skip:CAP --reason R --ticket T` (class `adoption-waiver`, tier review).
+/// Without all three the skip takes no effect and this rule still fires.
 #[derive(Debug, Clone, Copy, Default, Rule)]
 #[rule(
     id = "LADDER001",
@@ -435,14 +458,27 @@ fn rule_id() -> RuleId {
 /// The messages of every way the repository at `root` falls short of its declared level.
 ///
 /// `head` is the working-tree level, `base` the level at the base ref, `facts` what the predicates read.
+#[cfg(test)]
 fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String> {
+    problems_waived(head, base, facts, None)
+}
+
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+/// [`problems`] with the live waivers of `judge` applied: a waived predicate or a waived lowering is not reported.
+fn problems_waived(
+    head: Option<u8>,
+    base: Option<u8>,
+    facts: &Facts<'_>,
+    judge: Option<&gob_check::adoption_state::Judge>,
+) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(was) = base
         && head.is_none_or(|now| now < was)
+        && !judge.is_some_and(|j| j.level_waived(was, head))
     {
         let now = head.map_or("removed".to_owned(), |n| format!("lowered to {n}"));
         out.push(format!(
-            "`[adoption] level` was {was} at the base ref and is {now}; the ratchet only goes up, and a deliberate lowering needs an approved waiver"
+            "`[adoption] level` was {was} at the base ref and is {now}; the ratchet only goes up, and a deliberate lowering needs an approved waiver (`frob approve adopt:skip:level --reason R --ticket T`, then list it under `[adoption] skip`)"
         ));
     }
     let Some(level) = head else {
@@ -455,11 +491,15 @@ fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String
         return out;
     }
     for p in predicates(level) {
-        if !p.holds(facts) {
+        if !p.holds(facts) && !judge.is_some_and(|j| j.waives(p.name())) {
             out.push(format!(
                 "`[adoption] level = {level}` is declared but `{}` no longer holds: {}",
                 p.name(),
-                p.restore()
+                format!(
+                    "{}; or waive it with an approved skip: `frob approve adopt:skip:{} --reason R --ticket T`",
+                    p.restore(),
+                    p.name()
+                )
             ));
         }
     }
@@ -468,6 +508,7 @@ fn problems(head: Option<u8>, base: Option<u8>, facts: &Facts<'_>) -> Vec<String
 
 // frob:ticket 01MA5YTQZEBNDMWWPB52CKJ3GH
 // frob:ticket 01MADW6FRVTZN0QQQ2RADX9Y5C
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
 /// The `LADDER001` messages of the repository at `root` against `base_ref` (the `[check] base` when `None`).
 ///
 /// Empty when the repository declares no level or its `[adoption]` table cannot be read. `frob check`
@@ -500,7 +541,8 @@ pub fn regressions(root: &Path, base_ref: Option<&str>) -> Vec<String> {
         drift_rows: level < 4 || drift_rows(root),
     };
     tracing::debug!(?head, ?base, base_ref, "ladder judged");
-    problems(head, base, &facts)
+    let judge = gob_check::adoption_state::Judge::load(root);
+    problems_waived(head, base, &facts, Some(&judge))
 }
 
 /// The one-line offer of the next adoption level: the command that raises the declared level by one, or
@@ -764,6 +806,52 @@ mod tests {
         assert!(found[2].contains("grimble.check_clean"), "{found:?}");
         f.model = ModelFacts::NOT_JUDGED;
         assert!(problems(Some(3), None, &f).is_empty());
+    }
+
+    /// A judge whose `frob.toml` skips `capability` and whose lock holds an approval of those terms by `approver`.
+    fn judge_skipping(capability: &str, approver: &str) -> gob_check::adoption_state::Judge {
+        use gob_check::adoption_state as st;
+        let toml = format!(
+            "[adoption]\nskip = [{{ capability = \"{capability}\", reason = \"no CI here\", ticket = \"T1\" }}]\n"
+        );
+        let skip = &st::skips_in(&toml)[0];
+        let mut row = st::dismissal_row("ADOPT001", skip.fingerprint(), "x", None, approver, "t");
+        row.subject = st::waiver_subject(capability);
+        row.claim = st::claim_of(&row.subject);
+        row.class = st::WAIVER_CLASS.to_owned();
+        row.tier = gob_lock::Tier::Review;
+        row.adoption = Some(gob_lock::AdoptionNote {
+            reason: "no CI here".to_owned(),
+            until: None,
+            ticket: Some("T1".to_owned()),
+        });
+        st::Judge {
+            toml,
+            rows: vec![row],
+            policy: st::policy_in("[evidence]\nattesters = [\"rev@x\"]\n"),
+            authors: ["human:auth@x".to_owned()].into(),
+        }
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/frob-check/src/ladder.rs::problems_waived
+    #[test]
+    fn an_independently_approved_skip_waives_a_predicate_and_a_lowering() {
+        let wf = ci("run: cargo test\n");
+        let f = facts(&wf, true, true);
+        let open = problems_waived(Some(1), None, &f, None);
+        assert!(open.iter().any(|m| m.contains("ci.runs_check")), "{open:?}");
+        assert!(open[0].contains("frob approve adopt:skip:ci.runs_check"), "{open:?}");
+        let waived = judge_skipping("ci", "human:rev@x");
+        assert!(problems_waived(Some(1), None, &f, Some(&waived)).is_empty());
+        // the author approving their own skip, or a skip of another capability, waives nothing
+        let selfish = judge_skipping("ci", "human:auth@x");
+        assert!(!problems_waived(Some(1), None, &f, Some(&selfish)).is_empty());
+        let other = judge_skipping("vet", "human:rev@x");
+        assert!(!problems_waived(Some(1), None, &f, Some(&other)).is_empty());
+        // a lowering is waived only by the `level` capability naming exactly that step
+        assert_eq!(problems_waived(Some(0), Some(2), &f, None).len(), 1);
+        assert!(problems_waived(Some(0), Some(2), &f, Some(&waived)).len() == 1);
     }
 
     // frob:tests crates/frob-check/src/ladder.rs::names_ticket

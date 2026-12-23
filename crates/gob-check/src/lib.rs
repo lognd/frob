@@ -49,6 +49,7 @@
 //! metadata`), so grimble links it without pulling frob in.
 
 pub mod adoption;
+pub mod adoption_state;
 pub mod applicability;
 pub mod base_unknowns;
 pub mod baseline_input;

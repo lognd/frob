@@ -402,6 +402,53 @@ fn adopt007(facts: &Facts) -> Option<Gap> {
     ))
 }
 
+/// `floor(log2(n))` of `n` (0 for 0 and 1): a count's order of magnitude, so a bucket changes when a count doubles.
+fn magnitude(n: usize) -> u32 {
+    n.checked_ilog2().unwrap_or(0)
+}
+
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+/// The input bucket of detector `rule` over `facts`, as the fingerprint a dismissal pins (adoption.md section 5).
+///
+/// A bucket is coarse on purpose: file counts move by order of magnitude (a repository that doubles
+/// its code is news, one new file is not), and the lockfile and workflow lists move by name. The
+/// digest is `blake3(rule NUL bucket)`; a rule with no input of its own hashes its id alone.
+#[must_use]
+pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
+    let bucket = match rule {
+        "ADOPT001" => format!(
+            "code:{}",
+            magnitude(with_extension(&facts.files, CODE_EXTENSIONS).len())
+        ),
+        "ADOPT003" => format!(
+            "lock:{}",
+            LOCKFILES
+                .iter()
+                .filter(|l| facts.has_file(l))
+                .copied()
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        "ADOPT004" => format!(
+            "ci:{}",
+            facts
+                .workflows
+                .iter()
+                .map(|(n, _)| n.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        "ADOPT007" => format!(
+            "design:{}",
+            magnitude(with_extension(&facts.files, DESIGN_EXTENSIONS).len())
+        ),
+        _ => String::new(),
+    };
+    blake3::hash(format!("{rule}\0{bucket}").as_bytes())
+        .to_hex()
+        .to_string()
+}
+
 // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
 /// Every gap `facts` shows, in rule order, minus the ids in `off`.
 #[must_use]
@@ -466,6 +513,35 @@ mod tests {
             .into_iter()
             .map(|g| g.rule)
             .collect()
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
+    #[test]
+    fn a_bucket_moves_on_a_doubling_or_a_new_name_not_on_one_file() {
+        let at = |n: usize| {
+            bucket_fingerprint(
+                "ADOPT001",
+                &Facts {
+                    files: rust_files(n),
+                    ..Facts::default()
+                },
+            )
+        };
+        assert_eq!(at(8), at(9));
+        assert_ne!(at(8), at(16));
+        let ci = |names: &[&str]| {
+            bucket_fingerprint(
+                "ADOPT004",
+                &Facts {
+                    workflows: names.iter().map(|n| ((*n).to_owned(), String::new())).collect(),
+                    ..Facts::default()
+                },
+            )
+        };
+        assert_eq!(ci(&["a.yml"]), ci(&["a.yml"]));
+        assert_ne!(ci(&["a.yml"]), ci(&["a.yml", "b.yml"]));
+        assert_ne!(at(8), bucket_fingerprint("ADOPT007", &Facts::default()));
     }
 
     // frob:tests crates/gob-check/src/adoption.rs::adopt001

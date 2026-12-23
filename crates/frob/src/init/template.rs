@@ -27,6 +27,10 @@ const HINTS: &[(&str, &str)] = &[
         "keep. Declares how far this repository has climbed the adoption ratchet; delete only to stay unratcheted.",
     ),
     (
+        "adoption.skip",
+        "delete unless an adoption capability is waived; each row needs a reason, a ticket and an independent approval (frob approve adopt:skip:CAP).",
+    ),
+    (
         "agent",
         "keep if coding agents work here (it tunes the agent-facing guidance); delete to take the defaults.",
     ),

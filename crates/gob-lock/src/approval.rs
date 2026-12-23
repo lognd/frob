@@ -199,6 +199,8 @@ pub fn default_classes() -> BTreeMap<String, Tier> {
         ("grant", Tier::Review),
         ("grant-high", Tier::Dual),
         ("flow", Tier::Review),
+        ("adoption", Tier::SelfAck),
+        ("adoption-waiver", Tier::Review),
         ("attestation", Tier::Human),
         ("release", Tier::Human),
         ("policy", Tier::Human),
@@ -440,6 +442,22 @@ pub struct ApprovalEntry {
     /// subject through the named override (design decision 2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub self_override: Option<String>,
+    /// The readable terms of an adoption row (class `adoption` or `adoption-waiver`): why, until when, which ticket.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adoption: Option<AdoptionNote>,
+}
+
+/// The terms of one adoption dismissal or waiver (adoption.md section 5), kept readable beside the digests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdoptionNote {
+    /// Why the gap is dismissed or the capability waived.
+    pub reason: String,
+    /// The `YYYY-MM-DD` date a dismissal lapses on; absent when it does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<String>,
+    /// The ticket a waiver answers to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<String>,
 }
 
 impl ApprovalEntry {
@@ -669,6 +687,7 @@ pub fn approval_from_review(
         at: review.at.clone(),
         sig: None,
         self_override: None,
+        adoption: None,
     }
 }
 
@@ -782,6 +801,7 @@ mod tests {
             at: "2026-12-15T10:00:00Z".to_owned(),
             sig: None,
             self_override: None,
+            adoption: None,
         }
     }
 
@@ -827,7 +847,9 @@ mod tests {
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
     fn default_classes_put_grants_and_flows_at_review_and_grant_high_at_dual() {
         let classes = default_classes();
-        assert_eq!(classes.len(), 13);
+        assert_eq!(classes.len(), 15);
+        assert_eq!(classes.get("adoption"), Some(&Tier::SelfAck));
+        assert_eq!(classes.get("adoption-waiver"), Some(&Tier::Review));
         assert_eq!(classes.get("sorry"), Some(&Tier::None));
         assert_eq!(classes.get("link"), Some(&Tier::Review));
         assert_eq!(classes.get("grant"), Some(&Tier::Review));

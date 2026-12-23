@@ -50,6 +50,10 @@ pub enum AckError {
     /// `frob.toml` (or the `--base-ref`) cannot be trusted to set the drift tiers.
     #[error("E-ACK-CONFIG: {0}")]
     Config(String),
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    /// An `adopt:` dismissal was malformed or names no open gap.
+    #[error("E-ACK-ADOPT: {0}")]
+    Adopt(String),
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     /// A flag value or a revoke target that cannot be used.
     #[error("E-ACK-USAGE: {0}")]
@@ -71,7 +75,8 @@ impl From<AckError> for CliError {
             AckError::Resolve { .. }
             | AckError::Plan(_)
             | AckError::Config(_)
-            | AckError::Usage(_) => {
+            | AckError::Usage(_)
+            | AckError::Adopt(_) => {
                 Self::Usage(e.to_string())
             }
             AckError::Tier {

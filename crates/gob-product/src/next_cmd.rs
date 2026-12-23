@@ -73,9 +73,9 @@ pub struct NextData {
     pub more: usize,
     /// Ladder regressions: why a declared `[adoption] level` no longer holds (`LADDER001` messages).
     pub regressions: Vec<String>,
-    /// Waived requirements: always empty until waivers exist (slice AD6).
+    /// Waived requirements: one line per `[adoption] skip` an independent approval makes effective.
     pub waived: Vec<String>,
-    /// Dismissed gaps: always empty until dismissals exist (slice AD6).
+    /// Dismissed gaps: one line per gap a live `frob ack adopt:ID` row silences.
     pub dismissed: Vec<String>,
     /// The CI step to add, with `--ci`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -161,7 +161,15 @@ macro_rules! next_verb {
                     Some(_) => false,
                     None => ctx.audience == Audience::Agent,
                 };
-                let mut data = build(gaps(&root, $configs, $only), self.all, self.ci, $product);
+                // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+                let (open, dismissed) = $crate::next_cmd::open_gaps(
+                    &root,
+                    gaps(&root, $configs, $only),
+                    ctx.clock.now(),
+                );
+                let mut data = build(open, self.all, self.ci, $product);
+                data.dismissed = dismissed;
+                data.waived = $crate::next_cmd::waived(&root);
                 data.regressions = $regressions(&root);
                 $crate::tracing::info!(product = $product, steps = data.steps.len(), more = data.more, agent, "next");
                 let rows = rows(&data, agent, $product);
@@ -169,6 +177,20 @@ macro_rules! next_verb {
             }
         }
     };
+}
+
+/// `gaps` without those a live `frob ack adopt:ID` row silences, and one line per silenced gap.
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+#[must_use]
+pub fn open_gaps(root: &std::path::Path, gaps: Vec<Gap>, now: gob_time::Stamp) -> (Vec<Gap>, Vec<String>) {
+    gob_check::adoption_state::without_dismissed(root, gaps, gob_time::Day::of(now))
+}
+
+/// One line per `[adoption] skip` that an independent approval makes effective.
+// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+#[must_use]
+pub fn waived(root: &std::path::Path) -> Vec<String> {
+    gob_check::adoption_state::waiver_lines(root)
 }
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
@@ -247,7 +269,8 @@ pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
         out.extend(data.ci_step.clone());
         return out;
     }
-    if data.steps.is_empty() && data.ci_step.is_none() && data.regressions.is_empty() {
+    let quiet = data.dismissed.is_empty() && data.waived.is_empty();
+    if data.steps.is_empty() && data.ci_step.is_none() && data.regressions.is_empty() && quiet {
         return vec![format!("nothing to do; gate: {}", gate(product))];
     }
     let failing = match data.regressions.len() {
@@ -272,6 +295,11 @@ pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
     if data.more > 0 {
         out.push(format!("{} more: {product} next --all", data.more));
     }
+    out.extend(data.dismissed.iter().map(|d| format!("dismissed: {d}")));
+    out.extend(data.waived.iter().map(|w| format!("waived: {w}")));
+    if !quiet {
+        out.push("dismissals and waivers are rows in frob.lock; `frob stale` lists them".to_owned());
+    }
     if let Some(step) = &data.ci_step {
         out.push(step.clone());
     }
@@ -282,6 +310,22 @@ pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-product/src/next_cmd.rs::rows
+    #[test]
+    fn dismissed_and_waived_lines_show_in_the_text_view_and_the_view_is_never_bare() {
+        let mut data = build(Vec::new(), false, false, "frob");
+        data.dismissed = vec!["ADOPT003: dismissed (vetted)".to_owned()];
+        let text = rows(&data, false, "frob").join("\n");
+        assert!(text.contains("dismissed: ADOPT003"), "{text}");
+        assert!(text.contains("frob stale"), "{text}");
+        data.dismissed.clear();
+        data.waived = vec!["ci: waived (no CI; ticket T)".to_owned()];
+        assert!(rows(&data, false, "frob").join("\n").contains("waived: ci"));
+        data.waived.clear();
+        assert_eq!(rows(&data, false, "frob"), ["nothing to do; gate: frob check"]);
+    }
 
     use gob_check::adoption::{Facts, detect_from};
 

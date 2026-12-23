@@ -14,7 +14,21 @@ Materialized: no.
 
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
+| `hints` | `bool` | `` | no | `false` silences the `frob check` adoption footer; `frob next` still lists every gap. |
 | `level` | `u8` | `` | no | The highest adoption level this repository holds (0 observe, 1 gate, 2 track, 3 model, 4 prove); absent means no ratchet. |
+| `skip` | `Vec<AdoptionSkip>` | `[]` | no | Requirements this repository chose to waive; each takes effect only with a reason, a ticket and an independent approval (`frob approve adopt:skip:CAP`). |
+
+## `[[adoption.skip]]`
+
+One `[adoption] skip` entry: a requirement waived, with the reason and the ticket it answers to.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `capability` | `String` | `` | no | The capability waived: a ladder predicate (`ci.runs_check`), a family (`model`) or `level` for a lowering. |
+| `reason` | `String` | `` | no | Why it is waived. |
+| `ticket` | `String` | `` | no | The ticket the waiver answers to. |
 
 ## `[agent]`
 

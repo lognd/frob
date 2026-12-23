@@ -156,6 +156,7 @@ Flags a verb declares itself:
 | `ack` | `--reviewer <NAME>` | The listed reviewer the verdict is from (default: [review] reviewer); a row at tier dual needs a second run by another listed reviewer whose model of record differs |
 | `ack` | `--revoke <KEY>` | Revoke the approval on lock row KEY (needs --reason); DRIFT005 reports it until a reviewer or a higher tier re-acks |
 | `ack` | `--ticket <ID>` | The ledger ticket this ack answers, recorded on each row written; DRIFT007 fires when it is missing or (at tier review or above) closed |
+| `ack` | `--until <YYYY-MM-DD>` | With `adopt:ADOPT...`: the dismissal lapses after this day (default: until the gap's inputs change) |
 | `ack` | `--verdict <FILE>` | A verdict document from an external reviewer, judged like the runner's |
 | `agent brief` | `--max-bytes <BYTES>` | Cap the brief at this many bytes (default: [agent] brief_max_bytes) |
 | `agent digest` | `--head <N>` | Lines to print from the start |
@@ -179,6 +180,8 @@ Flags a verb declares itself:
 | `agent uninstall` | `--dry-run` | Report what would change without changing it |
 | `agent uninstall` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
 | `approve` | `--override-self <REASON>` | DANGEROUS: approve your own work as the only human of a single-member group; recorded, counted and listed at release |
+| `approve` | `--reason <TEXT>` | For `adopt:skip:CAP`: why the requirement is waived |
+| `approve` | `--ticket <TICKET>` | For `adopt:skip:CAP`: the ticket the waiver answers to |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket that owns paying it down |
 | `board show` | `--brief` | Compact view: in progress with last signal, next, blocked |

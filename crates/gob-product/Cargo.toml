@@ -19,6 +19,7 @@ gob-path = { version = "0.533.8", path = "../gob-path" }
 gob-plan = { version = "0.533.8", path = "../gob-plan" }
 gob-rules = { version = "0.533.8", path = "../gob-rules" }
 gob-trust = { version = "0.533.8", path = "../gob-trust" }
+gob-time = { version = "0.533.8", path = "../gob-time" }
 rayon = "1"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

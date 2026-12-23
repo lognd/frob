@@ -126,6 +126,7 @@ fn row(subject: &str, fingerprint: &str, by: &str, authors: &[&str]) -> gob_lock
         at: "2026-12-18T00:00:00Z".to_owned(),
         sig: None,
         self_override: None,
+        adoption: None,
     }
 }
 
