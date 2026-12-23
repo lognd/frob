@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-11-15T09:24:44Z"
+updated = "2026-12-23T02:56:16Z"
 labels = ["no-story"]
 +++
 
