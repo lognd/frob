@@ -1,0 +1,7 @@
+kind = "create"
+object = "milestone"
+version = "0.533.10"
+goal = "release smoke fix: fixture loop files its ticket with --no-parent and points (0.533.9 was an unpublished failed attempt)"
+at = "2026-12-23T20:59:02Z"
+actor = "lognd"
+rev = 1
