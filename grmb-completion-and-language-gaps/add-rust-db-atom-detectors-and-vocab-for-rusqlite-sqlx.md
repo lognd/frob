@@ -2,8 +2,7 @@
 id = "01MAF11QNSVPH1BWNP8C0QB33H"
 title = "Add Rust db atom detectors and vocab for rusqlite, sqlx, diesel and postgres crates"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
