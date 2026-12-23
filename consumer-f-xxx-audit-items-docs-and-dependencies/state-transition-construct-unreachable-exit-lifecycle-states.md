@@ -9,9 +9,9 @@ points = 5
 parent = "01M1T07NY4QCBYNNMPSJDNWN5E"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-22T22:44:52Z"
+updated = "2026-12-23T04:08:44Z"
 aliases = ["T-4039"]
-labels = ["v1-cluster:B4", "triage:accepted"]
+labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/strata/_models.py"]
 
 [[acceptance]]
