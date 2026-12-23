@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix windows CI doc drift tests: crunk research rule ids, crunk token verbs, remedies"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["The five failing frob-cli sibling and tutorial tests pass"]
+body = "Standalone: CI test repair follow-up to dev-next doc additions"
+at = "2026-12-23T03:07:44Z"
+actor = "lognd"
+rev = 1
