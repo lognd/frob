@@ -8,8 +8,8 @@ points = 5
 parent = "01MAG7PR3F5JQ1GBNHFE0FVVPZ"
 reporter = "lognd"
 created = "2026-12-23T01:21:05Z"
-updated = "2026-12-23T01:21:05Z"
-persona = "product designer"
+updated = "2026-12-23T04:08:33Z"
+persona = "product designer of a crunk site"
 capability = "signature, charm moment, illustration system and voice are declared in profiles.toml"
 outcome_text = "distinctiveness becomes an explicit commitment someone can see missing"
 
