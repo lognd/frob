@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-17T19:14:10Z"
-updated = "2026-12-17T19:14:10Z"
+updated = "2026-12-23T11:23:59Z"
 idempotency_key = "e0-epic-E3b"
 +++
 
