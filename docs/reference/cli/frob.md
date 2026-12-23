@@ -316,6 +316,7 @@ Flags a verb declares itself:
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
 | `ticket doctor` | `--ratchet` | CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows |
 | `ticket doctor` | `--update-baseline` | Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count |
+| `ticket doctor` | `--only <CODE>` | List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue |
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |

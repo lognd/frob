@@ -802,6 +802,28 @@ fn doctor_reports_work_truth_findings_without_failing_ok() {
     assert_eq!(work.len(), 5, "{v}");
     assert_eq!(v["data"]["ok"], true, "{v}");
 
+    // `--only` narrows the listing to one code and names the real closing route.
+    let only = ok(dir.path(), &["ticket", "doctor", "--only", "WORK011"]);
+    let listed = only["data"]["work"].as_array().expect("work");
+    assert_eq!(listed.len(), 1, "{only}");
+    assert_eq!(
+        listed[0]["ticket"].as_str(),
+        Some(landed.as_str()),
+        "{only}"
+    );
+    let msg = listed[0]["message"].as_str().expect("message");
+    assert!(
+        msg.contains("ticket closeout") && !msg.contains("--no-evidence"),
+        "{msg}"
+    );
+    assert!(
+        only["data"]["issues"]
+            .as_array()
+            .expect("issues")
+            .is_empty(),
+        "{only}"
+    );
+
     // Naming the closed ticket in a landed commit clears WORK010.
     std::fs::write(dir.path().join("b.txt"), "b").expect("write");
     git(dir.path(), &["add", "-A"]);

@@ -87,7 +87,7 @@ impl From<PmIssue> for PmIssueView {
 }
 
 /// Re-fold every ticket, milestone and cycle and report frontmatter drift, dangling links and event-order problems.
-#[derive(Debug, Clone, Copy, gob_cli::Command)]
+#[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket doctor",
     next = "ticket doctor --fix",
@@ -102,6 +102,7 @@ pub struct TicketDoctor {
     fix: bool,
     ratchet: bool,
     update_baseline: bool,
+    only: Vec<String>,
 }
 
 /// The flags of `ticket doctor`, declared once.
@@ -123,6 +124,13 @@ struct DoctorArgs {
         help = "Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count"
     )]
     update_baseline: bool,
+    #[arg(
+        long,
+        value_name = "CODE",
+        value_delimiter = ',',
+        help = "List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue"
+    )]
+    only: Vec<String>,
 }
 
 impl Command for TicketDoctor {
@@ -138,6 +146,7 @@ impl Command for TicketDoctor {
             fix: a.fix,
             ratchet: a.ratchet,
             update_baseline: a.update_baseline,
+            only: a.only,
         })
     }
 
@@ -208,12 +217,13 @@ impl Command for TicketDoctor {
             findings.clear();
         }
         let ok = gated || (report.issues.is_empty() && findings.is_empty() && pm.is_clean());
+        let only = |issues: Vec<Issue>| keep_codes(issues, &self.only);
         let data = DoctorData {
             tickets: report.tickets,
             events: report.events,
             ok,
-            issues: report.issues,
-            work,
+            issues: only(report.issues),
+            work: only(work),
             fixed: report.fixed,
             scrubbed: scrub.files,
             scrubbed_tickets: scrub.tickets,
@@ -232,11 +242,23 @@ impl Command for TicketDoctor {
     }
 }
 
+// frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+/// `issues` limited to the codes in `only` (all of them when `only` is empty); only the listing narrows, never the counts.
+fn keep_codes(issues: Vec<Issue>, only: &[String]) -> Vec<Issue> {
+    if only.is_empty() {
+        return issues;
+    }
+    issues
+        .into_iter()
+        .filter(|i| only.iter().any(|c| c.eq_ignore_ascii_case(&i.code)))
+        .collect()
+}
+
 impl TicketDoctor {
     /// Apply `--update-baseline` and `--ratchet`; true when the ratchet held, so the known issues no longer fail the run.
     // frob:ticket 01MA2P3JPFHZCPJAKQJZRKTPH7
     fn gate(
-        self,
+        &self,
         ctx: &Context,
         issues: &[Issue],
         pm: &[PmIssue],

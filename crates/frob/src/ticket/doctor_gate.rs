@@ -28,7 +28,7 @@ const TABLE: &str = "ticket-doctor";
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
 /// The work-truth report (work-truth.md section 3.3, slice W1): ledger against the base's history, no model.
 ///
-/// `WORK010` a done or fixed ticket no commit on the base names and with no `land-exempt` event; `WORK011` an open ticket a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment); `WORK013` an open non-epic ticket with no acceptance criteria (no model exists yet, so none implements an item). `WORK012` needs items and arrives with W3. Nothing here fails a run on its own: the ratchet baseline holds the counts.
+/// `WORK010` a done or fixed ticket no commit on the base names and with no `land-exempt` event; `WORK011` an open ticket a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment); `WORK013` an open non-epic ticket with no acceptance criteria (no model exists yet, so none implements an item). `WORK012` (an open ticket whose plan item reads built) waits until a plan item names a ticket: no item in `design/plan` does yet. Nothing here fails a run on its own: the ratchet baseline holds the counts.
 ///
 /// # Errors
 /// [`CliError`] when the ledger or the base history cannot be read.
@@ -110,7 +110,7 @@ pub fn work_findings(
             (
                 "WORK011",
                 format!(
-                    "{} is {} but {commit} on {base_ref} names it; `frob remote refresh` closes it, or close it with the landing evidence",
+                    "{} is {} but {commit} on {base_ref} names it; if the work really landed, record evidence for its criteria (`frob ticket evidence add {0} --help`) then run `frob ticket closeout {0} --reason \"landed in {commit}\"`; if it did not, the naming commit is a mention only (list all with `frob ticket doctor --only WORK011`)",
                     s.handle, s.category
                 ),
             )
