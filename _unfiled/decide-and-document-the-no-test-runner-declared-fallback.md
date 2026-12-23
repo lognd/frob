@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "human"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-27T02:57:47Z"
+updated = "2026-12-23T02:51:35Z"
 aliases = ["T-4149"]
 labels = ["v1-cluster:C4a", "triage:accepted"]
 +++
