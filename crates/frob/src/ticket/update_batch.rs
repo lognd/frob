@@ -43,6 +43,18 @@ fn parse_lines(text: &str, lines: &mut Vec<Line>) -> Result<(), CliError> {
 }
 
 // frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+/// Read the batch text from stdin; the path is ignored.
+fn read_stdin(_path: &str) -> std::io::Result<String> {
+    std::io::read_to_string(std::io::stdin())
+}
+
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+/// Read the batch text from the file at `path`.
+fn read_file(path: &str) -> std::io::Result<String> {
+    std::fs::read_to_string(path)
+}
+
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
 /// The batch lines from the positional tickets and `--from FILE` (`-` reads stdin).
 fn read_lines(cmd: &Update) -> Result<Vec<Line>, CliError> {
     let mut lines: Vec<Line> = Vec::new();
@@ -52,12 +64,9 @@ fn read_lines(cmd: &Update) -> Result<Vec<Line>, CliError> {
         }
     }
     if let Some(path) = &cmd.from {
-        let text = if path == "-" {
-            std::io::read_to_string(std::io::stdin())
-        } else {
-            std::fs::read_to_string(path)
-        }
-        .map_err(|e| CliError::Usage(format!("cannot read --from `{path}`: {e}")))?;
+        let read = if path == "-" { read_stdin } else { read_file };
+        let text =
+            read(path).map_err(|e| CliError::Usage(format!("cannot read --from `{path}`: {e}")))?;
         parse_lines(&text, &mut lines)?;
     }
     if lines.is_empty() {
