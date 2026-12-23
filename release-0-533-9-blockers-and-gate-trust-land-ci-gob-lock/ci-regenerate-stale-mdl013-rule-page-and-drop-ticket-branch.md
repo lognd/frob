@@ -2,7 +2,8 @@
 id = "01MAFTQS7YYWNVBWGPFHAM5YEM"
 title = "ci: regenerate stale MDL013 rule page and drop ticket-branch path literals from fixtures"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
