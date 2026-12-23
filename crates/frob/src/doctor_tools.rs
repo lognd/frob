@@ -49,7 +49,11 @@ fn declared(root: &Path, cfg: &FrobConfig) -> Vec<Declared> {
         );
     }
     for stage in &cfg.check.tool {
-        let optional = if stage.optional { " (optional stage)" } else { "" };
+        let optional = if stage.optional {
+            " (optional stage)"
+        } else {
+            ""
+        };
         add(
             &stage.resolved().command,
             "check",
