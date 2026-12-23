@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 3
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-08T13:40:34Z"
-updated = "2026-10-28T12:55:47Z"
+updated = "2026-12-23T07:25:27Z"
 labels = ["area:crunk", "no-story"]
 scope = ["crates/gob-check/src/tools.rs,crates/frob-gh/**"]
 +++
