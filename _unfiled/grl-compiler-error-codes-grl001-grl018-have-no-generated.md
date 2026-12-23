@@ -5,7 +5,8 @@ type = "docs"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-12T02:13:24Z"
-updated = "2026-12-17T19:05:59Z"
+updated = "2026-12-23T08:58:28Z"
 +++
