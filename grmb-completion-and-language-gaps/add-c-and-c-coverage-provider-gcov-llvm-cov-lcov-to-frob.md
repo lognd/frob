@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:53Z"
-updated = "2026-12-23T04:28:17Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "gcov or llvm-cov lcov output is ingested as coverage evidence for C and C++ in frob-evidence coverage providers, with a fixture and COV rule test; config documents the provider"
