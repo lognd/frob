@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-22T09:07:10Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "frob test, refresh, teach and profile become test run, remote refresh/status, teach reset and profile show/set; stale update/plan references fixed"
