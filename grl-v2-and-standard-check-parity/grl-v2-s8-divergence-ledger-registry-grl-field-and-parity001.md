@@ -2,7 +2,8 @@
 id = "01MADZH23Z9J7S0QC18494G0KM"
 title = "GRL v2 S8: divergence ledger, registry grl field and PARITY001 gate"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
