@@ -2,7 +2,8 @@
 id = "01MAF11TJ23XH5YWDQCJ5VGHZ0"
 title = "Fix Python receiver typing for tuple unpacking, returned values and os.open/move direction"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
