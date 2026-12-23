@@ -1,0 +1,55 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-23T11:24:06Z"
+digest = "7dba987b075f17e47c431812144435440fe3b7ee444cac1837d5208b27df5130"
+exit_code = 0
+head = "35dd27312b47c05c0e780eb20b46a68aca18d53e"
+inline = '''
+   Compiling gob-path v0.533.8 (<worktree>\crates\gob-path)
+   Compiling gob-caps v0.533.8 (<worktree>\crates\gob-caps)
+   Compiling gob-fs v0.533.8 (<worktree>\crates\gob-fs)
+   Compiling gob-walk v0.533.8 (<worktree>\crates\gob-walk)
+   Compiling gob-text v0.533.8 (<worktree>\crates\gob-text)
+   Compiling gob-ir v0.533.8 (<worktree>\crates\gob-ir)
+   Compiling gob-macros v0.533.8 (<worktree>\crates\gob-macros)
+   Compiling gob-languages v0.533.8 (<worktree>\crates\gob-languages)
+   Compiling gob-log v0.533.8 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.533.8 (<worktree>\crates\gob-exec)
+   Compiling gob-time v0.533.8 (<worktree>\crates\gob-time)
+   Compiling gob-lock v0.533.8 (<worktree>\crates\gob-lock)
+   Compiling gob-rules v0.533.8 (<worktree>\crates\gob-rules)
+   Compiling gob-diagnostics v0.533.8 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-serve v0.533.8 (<worktree>\crates\gob-serve)
+   Compiling gob-config v0.533.8 (<worktree>\crates\gob-config)
+   Compiling gob-term v0.533.8 (<worktree>\crates\gob-term)
+   Compiling gob-git v0.533.8 (<worktree>\crates\gob-git)
+   Compiling gob-cli v0.533.8 (<worktree>\crates\gob-cli)
+   Compiling gob-check v0.533.8 (<worktree>\crates\gob-check)
+   Compiling gob-review v0.533.8 (<worktree>\crates\gob-review)
+   Compiling gob-trust v0.533.8 (<worktree>\crates\gob-trust)
+   Compiling gob-ticket-standing v0.533.8 (<worktree>\crates\gob-ticket-standing)
+   Compiling gob-cache v0.533.8 (<worktree>\crates\gob-cache)
+   Compiling gob-mdtest v0.533.8 (<worktree>\crates\gob-mdtest)
+   Compiling gob-symbols v0.533.8 (<worktree>\crates\gob-symbols)
+   Compiling gob-directives v0.533.8 (<worktree>\crates\gob-directives)
+   Compiling frob-doc v0.533.8 (<worktree>\crates\frob-doc)
+   Compiling frob-ack v0.533.8 (<worktree>\crates\frob-ack)
+    Finished `test` profile [unoptimized] target(s) in 53.52s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 13856b43-38b9-43b7-8b3e-091bd0097fea with nextest profile: default
+    Starting 2 tests across 2 binaries (55 tests skipped)
+        PASS [   0.192s] frob-ack::it host::drift006_severity_follows_the_class_and_its_age_ladder
+        PASS [   0.305s] frob-ack::it host::drift006_judges_only_configured_classes_and_fails_closed
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.310s] 2 tests run: 2 passed, 55 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-ack drift006"
+size = 2472
+status = "measured"
+test_count = 2
+tests_digest = "a4ecb2cbf1f8d11d5f87eba7139ad5927ab3ea5d6bdddd7ea78d67e90613053a"
+at = "2026-12-23T11:24:06Z"
+actor = "lognd"
+rev = 1
