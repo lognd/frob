@@ -551,3 +551,117 @@ fn typescript_builtin_errors_and_happy_path_fakes_are_clean() {
         assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
     }
 }
+
+// ---- FLOW011 (c) async-returns-nothing ----
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_python_callee_is_async_and_returns_nothing_fires() {
+    let b = verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "async def put(x: int) -> None:\n    return None\n",
+    );
+    let hits = fired(&b, "FLOW011");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("async-returns-nothing"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_python_callee_is_async_and_returns_data_is_clean() {
+    let b = verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "async def put(x: int) -> int:\n    return x\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_python_callee_is_sync_and_returns_nothing_is_clean() {
+    let b = verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "def put(x: int) -> None:\n    return None\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_python_async_callee_is_unannotated_is_unresolved() {
+    let b = verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "async def put(x: int):\n    return None\n",
+    );
+    assert!(fired(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+    assert_eq!(unresolved(&b, "FLOW011").len(), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_calls_flow_with_an_async_unit_callee_is_clean() {
+    let b = verb_repo(
+        "flow f : a calls b { sends Public; }",
+        "async def put(x: int) -> None:\n    return None\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_typescript_callee_is_async_and_returns_nothing_fires() {
+    let b = ts_verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "export async function put(x: number): Promise<void> { }\n",
+    );
+    let hits = fired(&b, "FLOW011");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("async-returns-nothing"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_typescript_callee_is_async_and_returns_data_is_clean() {
+    let b = ts_verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "export async function put(x: number): Promise<number> { return x; }\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}
+
+/// A Rust repository where `a/run.rs` calls `b/svc.rs::put`, written as `put`.
+// frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+fn rs_verb_repo(flow: &str, put: &str) -> Binding {
+    let model = verb_model(flow).replace("b/types.py::Doc", "b/types.rs::Doc");
+    bind(&[
+        ("design/m.grmb", &model),
+        (
+            "a/run.rs",
+            "use crate::b::svc::put;\n\npub fn run() {\n    put(1);\n}\n",
+        ),
+        ("b/types.rs", "pub struct Doc {\n    pub id: u32,\n}\n"),
+        ("b/svc.rs", put),
+    ])
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_rust_callee_is_async_and_returns_nothing_fires() {
+    let b = rs_verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "pub async fn put(x: u32) {}\n",
+    );
+    let hits = fired(&b, "FLOW011");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(hits[0].message.contains("async-returns-nothing"));
+}
+
+// frob:tests crates/grimble-bind/src/flow_sig.rs::async_returns_nothing
+#[test]
+fn a_reads_flow_whose_rust_callee_is_async_and_returns_data_is_clean() {
+    let b = rs_verb_repo(
+        "flow f : a reads b { sends Public; }",
+        "pub async fn put(x: u32) -> u32 {\n    x\n}\n",
+    );
+    assert!(of(&b, "FLOW011").is_empty(), "{:?}", b.findings);
+}

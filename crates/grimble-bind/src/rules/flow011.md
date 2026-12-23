@@ -5,7 +5,7 @@ A grant on a flow whose operation class does not fit the flow's verb.
 
 ## What it does
 
-Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. Two reasons read the signatures of the crossing callees (Rust, Python, TypeScript and TSX): `returns-data` (a `writes` flow whose callee returns a value other than unit, a boolean or an error-only result) and `contract-wrong-side` (the contract's shape type is only returned by the callees of a `sends`, or only taken by those of a `returns`). A callee whose signature does not resolve is a required Unresolved (`type-unresolved`). The async-link reason (c) is not built: it needs link facts.
+Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. Two reasons read the signatures of the crossing callees (Rust, Python, TypeScript and TSX): `returns-data` (a `writes` flow whose callee returns a value other than unit, a boolean or an error-only result) and `contract-wrong-side` (the contract's shape type is only returned by the callees of a `sends`, or only taken by those of a `returns`). A callee whose signature does not resolve is a required Unresolved (`type-unresolved`). Reason `async-returns-nothing` fires on a `reads` flow whose crossing callees are all declared `async` and return nothing (Rust `async fn`, Python `async def`, TypeScript `async`): no data can come back. A callee that is not async, or returns data, clears the flow; one that does not resolve is Unresolved. Link facts (LK 3.1) do not exist yet, so a `calls` flow is never checked for it.
 
 ## Why it matters
 
@@ -14,6 +14,8 @@ The verb is what a reader sees first. A `reads` flow that carries a write grant 
 ## Remedy
 
 Narrow the grant to an atom of the verb's class, or change the flow's verb to `writes` or `calls`.
+
+Write `writes` or `calls` when the callee only enqueues, or make it return the data.
 
 ## Examples
 

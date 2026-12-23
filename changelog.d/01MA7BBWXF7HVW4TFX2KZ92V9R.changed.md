@@ -1,0 +1,1 @@
+FLOW011 gains the reason `async-returns-nothing`: a `reads` flow whose crossing callees are all declared `async` (Rust, Python, TypeScript) and return nothing now fires. Link facts are not built yet, so a `calls` flow is not checked for it.

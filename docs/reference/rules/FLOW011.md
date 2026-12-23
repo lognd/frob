@@ -24,7 +24,7 @@ A grant on a flow whose operation class does not fit the flow's verb.
 
 ## What it does
 
-Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. Two reasons read the signatures of the crossing callees (Rust, Python, TypeScript and TSX): `returns-data` (a `writes` flow whose callee returns a value other than unit, a boolean or an error-only result) and `contract-wrong-side` (the contract's shape type is only returned by the callees of a `sends`, or only taken by those of a `returns`). A callee whose signature does not resolve is a required Unresolved (`type-unresolved`). The async-link reason (c) is not built: it needs link facts.
+Fires once per `reads` or `writes` flow with a `may` under it when the grant contradicts the verb. Reason `op-against-verb`: a `reads` flow with a grant that can change state (`fs.write`, `db.exec`, or a parent atom such as `fs` whose family includes a write), or a `writes` flow whose grants all only read (`fs.read`, `env.read`, `db.query`). A `calls` flow is never checked. A grant whose atom no registry names is Unresolved, never clean. Two reasons read the signatures of the crossing callees (Rust, Python, TypeScript and TSX): `returns-data` (a `writes` flow whose callee returns a value other than unit, a boolean or an error-only result) and `contract-wrong-side` (the contract's shape type is only returned by the callees of a `sends`, or only taken by those of a `returns`). A callee whose signature does not resolve is a required Unresolved (`type-unresolved`). Reason `async-returns-nothing` fires on a `reads` flow whose crossing callees are all declared `async` and return nothing (Rust `async fn`, Python `async def`, TypeScript `async`): no data can come back. A callee that is not async, or returns data, clears the flow; one that does not resolve is Unresolved. Link facts (LK 3.1) do not exist yet, so a `calls` flow is never checked for it.
 
 ## Why it matters
 
@@ -33,6 +33,8 @@ The verb is what a reader sees first. A `reads` flow that carries a write grant 
 ## Remedy
 
 Narrow the grant to an atom of the verb's class, or change the flow's verb to `writes` or `calls`.
+
+Write `writes` or `calls` when the callee only enqueues, or make it return the data.
 
 ## Examples
 
@@ -60,7 +62,7 @@ flow f : a reads b { sends Public; may fs.read; }
 
 ## Examples
 
-### FLOW011 flow-data-against-verb / Examples / Fires case 1 #1 (line 22) (fire)
+### FLOW011 flow-data-against-verb / Examples / Fires case 1 #1 (line 24) (fire)
 
 ```grmb
 grimble = "2";
@@ -71,7 +73,7 @@ node d : trusted { owns "design/**"; }
 flow f : a reads b { sends Public; may fs.write; }
 ```
 
-### FLOW011 flow-data-against-verb / Examples / Clean case 2 #2 (line 33) (clean)
+### FLOW011 flow-data-against-verb / Examples / Clean case 2 #2 (line 35) (clean)
 
 ```grmb
 grimble = "2";
@@ -82,7 +84,7 @@ node d : trusted { owns "design/**"; }
 flow f : a reads b { sends Public; may fs.read; }
 ```
 
-### FLOW011 flow-data-against-verb / Examples / Fires case 1 #1 (line 22) (fire)
+### FLOW011 flow-data-against-verb / Examples / Fires case 1 #1 (line 24) (fire)
 
 ```text
 grimble = "2";
@@ -104,7 +106,7 @@ def route():
     return 1
 ```
 
-### FLOW011 flow-data-against-verb / Examples / Clean case 2 #2 (line 44) (clean)
+### FLOW011 flow-data-against-verb / Examples / Clean case 2 #2 (line 46) (clean)
 
 ```text
 grimble = "2";
@@ -124,4 +126,48 @@ def helper():
 === b/api.py
 def route():
     return 1
+```
+
+### FLOW011 flow-data-against-verb / Examples / Fires case 3 #3 (line 68) (fire)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; surface "b/svc.py::*"; }
+node d : trusted { owns "design/**"; }
+flow f : a reads b { sends Public; }
+=== a/__init__.py
+=== a/run.py
+from b.svc import put
+
+
+def run():
+    return put(1)
+=== b/__init__.py
+=== b/svc.py
+async def put(x: int) -> None:
+    return None
+```
+
+### FLOW011 flow-data-against-verb / Examples / Clean case 4 #4 (line 90) (clean)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; surface "b/svc.py::*"; }
+node d : trusted { owns "design/**"; }
+flow f : a reads b { sends Public; }
+=== a/__init__.py
+=== a/run.py
+from b.svc import put
+
+
+def run():
+    return put(1)
+=== b/__init__.py
+=== b/svc.py
+async def put(x: int) -> int:
+    return x
 ```

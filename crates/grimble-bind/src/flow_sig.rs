@@ -7,9 +7,12 @@
 //! - FLOW011 `flow-data-against-verb`, reasons read from the signatures of the crossing callees of a
 //!   flow: `returns-data` (a `writes` flow, a callee that returns a value) and `contract-wrong-side`
 //!   (the contract's shape type is only returned by the callees of a `sends`, or only taken by those
-//!   of a `returns`). A callee whose signature does not resolve is Unresolved.
+//!   of a `returns`), and `async-returns-nothing` (a `reads` flow where every crossing callee is
+//!   declared `async` and returns nothing). A callee whose signature does not resolve is
+//!   Unresolved.
 //!
-//! Read: Rust and Python signatures. The async-link reason (c) needs link facts that do not exist.
+//! Read: Rust, Python and TypeScript signatures. Link facts (LK 3.1 `Sync = no`) do not exist yet,
+//! so reason (c) reads the callee's own `async` keyword instead, and only for `reads`.
 
 // frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
 
@@ -44,13 +47,13 @@ fn only_via(model: &Model) -> Vec<(&Entity, &DepClaim)> {
         .collect()
 }
 
-/// The flows whose callees' signatures FLOW011 reads: a `writes` flow, or one with a contract.
+/// The flows whose callees' signatures FLOW011 reads: a `writes` or `reads` flow, or one with a contract.
 // frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
 pub(crate) fn sig_flows(model: &Model) -> impl Iterator<Item = &Entity> {
     model.entities.values().filter(|f| {
         f.kind == EntityKind::Flow
             && matches!(&f.ends, Some((Some(a), Some(b))) if a != b)
-            && (f.verb == Some(FlowVerb::Writes)
+            && (matches!(f.verb, Some(FlowVerb::Writes | FlowVerb::Reads))
                 || f.directions.iter().any(|d| d.contract_anchor.is_some()))
     })
 }
@@ -297,6 +300,9 @@ fn verb_reasons(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, f: &Entity, 
     if f.verb == Some(FlowVerb::Writes) {
         returns_data(f, idx, &callees, out);
     }
+    if f.verb == Some(FlowVerb::Reads) {
+        async_returns_nothing(f, idx, &callees, out);
+    }
     for d in f.directions.iter().filter(|d| d.contract_anchor.is_some()) {
         wrong_side(cx, f, d, idx, &callees, out);
     }
@@ -335,6 +341,47 @@ fn returns_data(f: &Entity, idx: &SigIndex, callees: &[Symref], out: &mut Output
             ),
         }
     }
+}
+
+/// Reason `async-returns-nothing`: a `reads` flow whose crossing callees are all `async` and return
+/// nothing, so no data can come back. Without link facts the evidence is the callee's own `async`
+/// keyword and unit return; a single callee that returns data, or is not async, clears the flow.
+/// A callee that does not resolve, with every resolved one async and unit, is a required Unresolved.
+// frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+fn async_returns_nothing(f: &Entity, idx: &SigIndex, callees: &[Symref], out: &mut Output) {
+    let anchor = format!("{}|async-returns-nothing", f.anchor);
+    let mut unsure = None;
+    for to in callees {
+        match idx.fn_of(to) {
+            Some(s) if s.is_async && s.ret_shape == RetShape::Unit => {}
+            Some(s) if s.ret_shape == RetShape::Unknown => unsure = Some(to),
+            Some(_) => return,
+            None => unsure = Some(to),
+        }
+    }
+    if let Some(to) = unsure {
+        out.unresolved_required(
+            "FLOW011",
+            Reason::UnresolvedArgument,
+            &format!(
+                "`{}` reads, and the signature of its crossing callee `{to}` does not resolve (type-unresolved), so `async-returns-nothing` is not ruled out",
+                head(f)
+            ),
+            &anchor,
+            Some(site(f)),
+        );
+        return;
+    }
+    out.fire(
+        "FLOW011",
+        Severity::Error,
+        format!(
+            "async-returns-nothing: `{}` reads, but every crossing callee is async and returns nothing. Write `writes` or `calls`, or return the data",
+            head(f)
+        ),
+        &anchor,
+        Some(site(f)),
+    );
 }
 
 /// The type a contract's `shape "path::Type"` names.

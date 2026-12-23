@@ -89,6 +89,9 @@ pub struct FnSignature {
     /// TypeScript and Rust), holds no bare or computed `raise`/`throw`, no `try` or `?`, and no call
     /// other than the constructor a `raise`/`throw`/`Err` names. False means more errors may escape.
     pub raises_closed: bool,
+    /// True when the unit is declared `async` (Rust `async fn`, Python `async def`, a TypeScript
+    /// `async` function or method).
+    pub is_async: bool,
 }
 
 /// A declared type and the types of its public fields (one level).
@@ -214,6 +217,18 @@ fn impl_owner(ty: &str) -> String {
     last_segment(bare.trim()).to_owned()
 }
 
+/// True when the unit carries the `async` keyword: a direct `async` token (Python, TypeScript) or
+/// an `async` among the Rust function modifiers.
+// frob:ticket 01MA7BBWXF7HVW4TFX2KZ92V9R
+fn is_async(src: &str, f: Node<'_>) -> bool {
+    let mut cur = f.walk();
+    f.children(&mut cur).any(|c| {
+        c.kind() == "async"
+            || (c.kind() == "function_modifiers"
+                && text(src, c).split_whitespace().any(|w| w == "async"))
+    })
+}
+
 fn is_pub(src: &str, n: Node<'_>) -> bool {
     named_children(n)
         .into_iter()
@@ -272,6 +287,7 @@ fn rust_fn(src: &str, f: Node<'_>, owner: Option<&str>, by_trait: bool, out: &mu
         ret_shape: ret_node.map_or(RetShape::Unit, |t| rust_ret_shape(src, t)),
         raises,
         raises_closed,
+        is_async: is_async(src, f),
     });
 }
 
@@ -713,6 +729,7 @@ fn python_fn(src: &str, f: Node<'_>, owner: Option<&str>, out: &mut FileSignatur
         ret_shape,
         raises,
         raises_closed,
+        is_async: is_async(src, f),
     });
 }
 
@@ -1149,6 +1166,7 @@ fn ts_fn(src: &str, f: Node<'_>, qual: Vec<String>, public: bool, out: &mut File
         ret_shape,
         raises,
         raises_closed,
+        is_async: is_async(src, f),
     });
 }
 
