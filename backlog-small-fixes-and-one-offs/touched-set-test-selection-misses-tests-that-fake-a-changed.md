@@ -8,9 +8,9 @@ points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "human"
 created = "2026-09-19T00:00:00Z"
-updated = "2026-12-23T04:22:48Z"
+updated = "2026-12-23T04:23:12Z"
 aliases = ["T-4643"]
-labels = ["v1-cluster:C4a", "triage:accepted"]
+labels = ["v1-cluster:C4a", "triage:accepted", "no-criteria"]
 scope = ["docs/design/tickets.md"]
 +++
 
