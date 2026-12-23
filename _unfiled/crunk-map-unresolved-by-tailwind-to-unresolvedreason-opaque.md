@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-11-15T14:11:51Z"
-updated = "2026-11-15T14:11:51Z"
+updated = "2026-12-23T08:47:26Z"
 idempotency_key = "gap-b5ex3f9"
 
 [[acceptance]]
