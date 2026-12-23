@@ -8,16 +8,16 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:02Z"
-updated = "2026-12-19T00:08:42Z"
+updated = "2026-12-23T11:28:18Z"
 idempotency_key = "e0-slice-T4"
 
 [[acceptance]]
 text = "Sh fences run"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "`ticket new --type story` appears only as a labelled refusal"
-bound = false
+bound = true
 +++
 
 Slice T4 of docs/design/shared/tutorial.md. Needs: T1, T2.
