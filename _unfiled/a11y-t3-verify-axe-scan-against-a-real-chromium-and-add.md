@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "lognd"
 created = "2026-10-22T08:35:02Z"
-updated = "2026-10-28T12:55:56Z"
+updated = "2026-12-23T04:04:10Z"
 labels = ["no-story"]
 scope = ["crates/crunk-gallery/**"]
 
