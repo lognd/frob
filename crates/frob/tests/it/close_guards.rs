@@ -759,6 +759,7 @@ fn doctor_reports_a_done_ticket_whose_branch_is_unmerged_unless_exempted() {
 }
 
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+// frob:ticket 01MAGAF1AVHM4QZNSS3NB20TVH
 // frob:tests crates/frob/src/ticket/doctor_gate.rs::work_findings
 // frob:tests crates/frob/src/ticket/doctor_gate.rs::work_truth_issues
 #[test]
@@ -788,7 +789,17 @@ fn doctor_reports_work_truth_findings_without_failing_ok() {
     assert!(of("WORK010", &closed), "{v}");
     assert!(of("WORK013", &orphan), "{v}");
     assert!(!of("WORK013", &landed), "{v}");
-    assert_eq!(work.len(), 3, "{v}");
+    // The fixture tickets sit under no parent, so doctor also reports
+    // E-DOCTOR-UNPARENTED for each open one (the closed ticket is exempt).
+    assert!(of("E-DOCTOR-UNPARENTED", &landed), "{v}");
+    assert!(of("E-DOCTOR-UNPARENTED", &orphan), "{v}");
+    assert!(!of("E-DOCTOR-UNPARENTED", &closed), "{v}");
+    let truth = work
+        .iter()
+        .filter(|w| w["code"].as_str().is_some_and(|c| c.starts_with("WORK")))
+        .count();
+    assert_eq!(truth, 3, "{v}");
+    assert_eq!(work.len(), 5, "{v}");
     assert_eq!(v["data"]["ok"], true, "{v}");
 
     // Naming the closed ticket in a landed commit clears WORK010.
