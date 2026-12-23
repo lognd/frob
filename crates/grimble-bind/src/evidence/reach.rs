@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use gob_symbols::{EdgeBasis, EdgeKind, GapReason, Status as EdgeStatus, StatusEdge, SymbolGraph};
 
 use super::{Reach, want_of};
+use crate::assertions::{Body, Lang, Patch, PatchTarget};
 use crate::eval::path_of;
 
 /// Test-code hops a walk follows (reach-rules.md 1; the `testq` constant).
@@ -60,6 +61,9 @@ pub enum Component {
     No(String),
     /// A gap could hide a path, a call site cannot be read, or the walk ran out of budget; says which.
     Unknown(String),
+    /// A path exists but a patch whose target is computed or not resolvable could replace the unit on it
+    /// (`patch-opaque`); undecided, never clean.
+    Opaque(String),
 }
 
 /// True when the reached unit `t` is a bound `target`: the unit, a member of it, or any unit of a bound file.
@@ -163,32 +167,159 @@ fn names_same(patch: &str, full: &str) -> bool {
     patch == full || full.ends_with(&format!(".{patch}")) || patch.ends_with(&format!(".{full}"))
 }
 
+/// The last segment of a target unit symref (`api/pay.py::Svc.charge` gives `charge`), `None` for a file.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn unit_name(target: &str) -> Option<&str> {
+    let (_, unit) = target.split_once("::")?;
+    unit.rsplit('.').next()
+}
+
+/// `base` joined with the relative module specifier `spec`, lexically (`tests/` + `../src/w` gives `src/w`).
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn join_spec(base: &str, spec: &str) -> Option<String> {
+    let mut parts: Vec<&str> = base.split('/').collect();
+    parts.pop();
+    for seg in spec.split('/') {
+        match seg {
+            "." | "" => {}
+            ".." => {
+                parts.pop()?;
+            }
+            s => parts.push(s),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// A path without its extension and a trailing `/index`.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn module_stem(path: &str) -> &str {
+    let p = path.rsplit_once('.').map_or(path, |(a, _)| a);
+    p.strip_suffix("/index").unwrap_or(p)
+}
+
+/// How one patch site bears on the bound `target` of a test in `test_file`.
+enum Hit {
+    /// Not the target.
+    Miss,
+    /// Decided: it patches the target, with the words naming it.
+    Mocked(String),
+    /// It could patch the target and the text cannot say.
+    Opaque(String),
+}
+
+/// The effect of `p` on `target`, a bound file or unit symref, for a test in `test_file` (reach-rules.md 3, cheat 4).
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn hit_of(p: &Patch, target: &str, test_file: &str) -> Hit {
+    let unit = unit_name(target);
+    match &p.target {
+        PatchTarget::Opaque(why) => Hit::Opaque(why.clone()),
+        PatchTarget::Dotted(d) => dotted(target)
+            .filter(|full| names_same(d, full))
+            .map_or(Hit::Miss, |_| Hit::Mocked(format!("patches `{d}`"))),
+        PatchTarget::Attr { obj, attr } => {
+            if unit != Some(attr.as_str()) {
+                return Hit::Miss;
+            }
+            let full = format!("{obj}.{attr}");
+            let stem = module_stem(target.split("::").next().unwrap_or(target));
+            let same = dotted(target).is_some_and(|d| names_same(&full, &d))
+                || stem.rsplit('/').next() == Some(obj.as_str());
+            if same {
+                Hit::Mocked(format!("patches `{full}`"))
+            } else {
+                Hit::Opaque(format!(
+                    "`{full}` is named `{attr}` like the bound unit and `{obj}` is not resolved"
+                ))
+            }
+        }
+        PatchTarget::Module { spec: None, .. } => {
+            Hit::Opaque("the module of a `jest.mock`/`vi.mock` is computed".to_owned())
+        }
+        PatchTarget::Module {
+            spec: Some(spec),
+            partial,
+        } => {
+            let file = target.split("::").next().unwrap_or(target);
+            let want = module_stem(file);
+            let relative = spec.starts_with('.');
+            let same = if relative {
+                join_spec(test_file, spec).is_some_and(|j| module_stem(&j) == want)
+            } else {
+                false
+            };
+            let alias =
+                !relative && module_stem(spec).rsplit('/').next() == want.rsplit('/').next();
+            if same && !partial {
+                Hit::Mocked(format!("mocks the module `{spec}`"))
+            } else if same {
+                Hit::Opaque(format!(
+                    "the mock of `{spec}` spreads the real module, so which units it replaces is not read"
+                ))
+            } else if alias {
+                Hit::Opaque(format!("the mocked module `{spec}` may be the bound file"))
+            } else {
+                Hit::Miss
+            }
+        }
+        PatchTarget::Expect(name) => {
+            if unit == Some(name.as_str()) {
+                Hit::Opaque(format!(
+                    "`expect_{name}` is named like the bound unit and the trait the mock stands for is not read"
+                ))
+            } else {
+                Hit::Miss
+            }
+        }
+    }
+}
+
 impl Reach<'_> {
     /// A walk found a path: it counts unless the test patches a unit the owner binds (reach-rules.md 3, cheat 4).
     ///
-    /// Only a Python string-literal `patch`, `mocker.patch` or `monkeypatch.setattr` of the target's own dotted name
-    /// is read (`Body::patches`); a mock below the target, a `with patch` block, `patch.object` and a computed target
-    /// are not seen, so this stays a decided miss only for what it names.
+    /// A literal patch of a bound unit (Python `patch`, `patch.object`, `mocker.patch`, `monkeypatch.setattr`; a
+    /// TypeScript `jest.mock`/`vi.mock` of the bound file or a mocked `spyOn`) is a decided `mocked` miss. A target
+    /// that is computed, or named like a bound unit without a resolvable owner, is `Opaque`: Unresolved
+    /// `patch-opaque`, never clean. A mock below the target is not seen.
     // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
     fn unmocked(&self, test: &str, targets: &BTreeSet<&str>) -> Component {
-        let Some((_, _, _, body)) = self.unit(test) else {
+        let Some((_, _, src, body)) = self.unit(test) else {
             return Component::Yes;
         };
-        for p in body.patches() {
-            let hit = targets
-                .iter()
-                .find(|t| dotted(t).is_some_and(|d| names_same(&p.target, &d)));
-            if let Some(t) = hit {
-                let at = p
-                    .line
-                    .map_or("its decorator".to_owned(), |l| format!("line {l}"));
-                return Component::No(format!(
-                    "mocked: {test} patches `{}` at {at}, which is {t}; a patched unit does not count",
-                    p.target
-                ));
+        let file = path_of(test);
+        let mut patches = body.patches();
+        if body.lang == Lang::Js {
+            // a hoisted `jest.mock` sits outside the test unit and covers the whole file
+            patches.extend(
+                Body::of(file, &src, 0, src.len())
+                    .map(|b| b.patches())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|p| matches!(p.target, PatchTarget::Module { .. })),
+            );
+        }
+        let mut opaque: Option<String> = None;
+        for p in &patches {
+            let at = p
+                .line
+                .map_or("its decorator".to_owned(), |l| format!("line {l}"));
+            for t in targets {
+                match hit_of(p, t, file) {
+                    Hit::Miss => {}
+                    Hit::Mocked(what) => {
+                        return Component::No(format!(
+                            "mocked: {test} {what} at {at}, which is {t}; a patched unit does not count"
+                        ));
+                    }
+                    Hit::Opaque(why) => {
+                        opaque.get_or_insert(format!(
+                            "patch-opaque: {test} at {at}: {why}, so the test may not call the real {t}"
+                        ));
+                    }
+                }
             }
         }
-        Component::Yes
+        opaque.map_or(Component::Yes, Component::Opaque)
     }
 
     /// Does `test` reach one of `targets` over `Must` call edges, through at most eight test-code hops?
@@ -232,5 +363,96 @@ impl Reach<'_> {
                 targets.iter().copied().collect::<Vec<_>>().join(", ")
             )),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hits(test_file: &str, text: &str, target: &str) -> Vec<&'static str> {
+        let b = Body::of(test_file, text, 0, text.len()).expect("body");
+        b.patches()
+            .iter()
+            .map(|p| match hit_of(p, target, test_file) {
+                Hit::Miss => "miss",
+                Hit::Mocked(_) => "mocked",
+                Hit::Opaque(_) => "opaque",
+            })
+            .collect()
+    }
+
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
+    #[test]
+    fn a_module_mock_of_the_bound_file_is_decided_and_of_another_file_is_a_miss() {
+        let t = "import { run } from '../src/work';\njest.mock('../src/work');\nit('runs', () => { expect(run()).toBe(1); });\n";
+        assert_eq!(hits("tests/w.test.ts", t, "src/work.ts::run"), ["mocked"]);
+        assert_eq!(hits("tests/w.test.ts", t, "src/other.ts::run"), ["miss"]);
+    }
+
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
+    #[test]
+    fn a_module_mock_that_spreads_the_real_module_or_is_computed_is_opaque() {
+        let partial =
+            "jest.mock('../src/work', () => ({ ...jest.requireActual('../src/work'), x: 1 }));\n";
+        assert_eq!(
+            hits("tests/w.test.ts", partial, "src/work.ts::run"),
+            ["opaque"]
+        );
+        let computed = "vi.mock(path);\n";
+        assert_eq!(
+            hits("tests/w.test.ts", computed, "src/work.ts::run"),
+            ["opaque"]
+        );
+        let alias = "vi.mock('@/work');\n";
+        assert_eq!(
+            hits("tests/w.test.ts", alias, "src/work.ts::run"),
+            ["opaque"]
+        );
+        let package = "vi.mock('axios');\n";
+        assert_eq!(
+            hits("tests/w.test.ts", package, "src/work.ts::run"),
+            ["miss"]
+        );
+    }
+
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
+    #[test]
+    fn a_spy_is_a_mock_only_when_it_replaces_the_implementation() {
+        let mocked = "const s = jest.spyOn(work, 'run').mockReturnValue(1);\n";
+        assert_eq!(
+            hits("tests/w.test.ts", mocked, "src/work.ts::run"),
+            ["mocked"]
+        );
+        let unknown_owner = "vi.spyOn(svc, 'run').mockImplementation(() => 1);\n";
+        assert_eq!(
+            hits("tests/w.test.ts", unknown_owner, "src/work.ts::run"),
+            ["opaque"]
+        );
+        let bare = "const s = jest.spyOn(work, 'run');\nexpect(work.run()).toBe(1);\n";
+        assert!(hits("tests/w.test.ts", bare, "src/work.ts::run").is_empty());
+        let computed = "jest.spyOn(work, name).mockReturnValue(1);\n";
+        assert_eq!(
+            hits("tests/w.test.ts", computed, "src/work.ts::run"),
+            ["opaque"]
+        );
+        let other = "jest.spyOn(work, 'other').mockReturnValue(1);\n";
+        assert_eq!(hits("tests/w.test.ts", other, "src/work.ts::run"), ["miss"]);
+    }
+
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
+    #[test]
+    fn a_mockall_expectation_named_like_the_unit_is_opaque_and_another_is_a_miss() {
+        let t = "#[test]\nfn t() {\n    let mut m = MockStore::new();\n    m.expect_run().returning(|| 1);\n    m.expect_save().returning(|| ());\n}\n";
+        assert_eq!(
+            hits("tests/t.rs", t, "src/work.rs::run"),
+            ["opaque", "miss"]
+        );
+        let none = "#[test]\nfn t() {\n    assert_eq!(run(), 1);\n}\n";
+        assert!(hits("tests/t.rs", none, "src/work.rs::run").is_empty());
     }
 }

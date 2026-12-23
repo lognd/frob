@@ -167,6 +167,9 @@ pub enum Reason {
     /// A dependency, package or macro the analysis does not know, so what it does is unknown.
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
     UnknownDep,
+    /// A patch or mock whose target is computed or cannot be resolved may replace the unit a test is cited for.
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    PatchOpaque,
 }
 
 impl Reason {
@@ -184,6 +187,7 @@ impl Reason {
             Self::NoDetector => "no-detector",
             Self::ConfigOpaque => "config-opaque",
             Self::UnknownDep => "unknown-dep",
+            Self::PatchOpaque => "patch-opaque",
         }
     }
 }
@@ -203,6 +207,7 @@ impl Reason {
             Self::NoDetector,
             Self::ConfigOpaque,
             Self::UnknownDep,
+            Self::PatchOpaque,
         ]
         .into_iter()
         .find(|r| r.code() == code)
@@ -223,6 +228,7 @@ impl Reason {
             }
             UnresolvedReason::Opaque(code) if code == "no-detector" => Self::NoDetector,
             UnresolvedReason::Opaque(code) if code == "unknown-dep" => Self::UnknownDep,
+            UnresolvedReason::Opaque(code) if code == "patch-opaque" => Self::PatchOpaque,
             _ => return None,
         })
     }
@@ -234,6 +240,7 @@ impl Reason {
             | Self::UnresolvedArgument
             | Self::NoDetector
             | Self::UnknownDep
+            | Self::PatchOpaque
             | Self::ConfigOpaque => UnresolvedReason::Opaque(self.code().to_owned()),
             Self::MayOnlyOwner => UnresolvedReason::EdgeMay,
             Self::Fidelity => UnresolvedReason::Fidelity,

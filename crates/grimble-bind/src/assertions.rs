@@ -918,50 +918,201 @@ pub fn helper_like(name: &str) -> bool {
     HELPERISH.is_match(name)
 }
 
-/// A string-literal patch of a dotted name in a Python test: `@patch("a.b.f")`, `mocker.patch("a.b.f")`,
-/// `monkeypatch.setattr("a.b.f", ...)`.
+/// What a patch or mock names (reach-rules.md 3, cheat 4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PatchTarget {
+    /// A Python string literal of a dotted name: `patch("a.b.f")`, `monkeypatch.setattr("a.b.f", ...)`.
+    Dotted(String),
+    /// An attribute of a named object: `patch.object(mod, "f")`, `monkeypatch.setattr(mod, "f", ...)`, a mocked
+    /// `spyOn(mod, "f")`. `obj` is the object as written.
+    Attr {
+        /// The object expression as written.
+        obj: String,
+        /// The attribute name.
+        attr: String,
+    },
+    /// A TypeScript or JavaScript module mock, `jest.mock("./m")` / `vi.mock("./m")`; `spec` is `None` when the
+    /// module is not a string literal.
+    Module {
+        /// The module specifier as written.
+        spec: Option<String>,
+        /// True when the unit or file spreads the real module (`requireActual`), so only part is replaced.
+        partial: bool,
+    },
+    /// A mockall expectation `.expect_NAME(` on a mock; which trait it stands for is not read.
+    Expect(String),
+    /// A patch whose target is computed or not a literal; the text says why.
+    Opaque(String),
+}
+
+/// One patch or mock site of a test unit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Patch {
     /// The file line, or `None` for a decorator above the unit.
     pub line: Option<u32>,
-    /// The dotted name patched, as written.
-    pub target: String,
+    /// What it patches.
+    pub target: PatchTarget,
+}
+
+static PY_PATCH: LazyLock<Regex> = LazyLock::new(|| {
+    re(r"(?:\bpatch\.object|\bpatch\.multiple|\bpatch|\bmonkeypatch\.(?:setattr|delattr))\s*\(")
+});
+static JS_MOCK: LazyLock<Regex> =
+    LazyLock::new(|| re(r"\b(?:jest|vi)\.(?:mock|doMock)\s*\(|\b(?:jest|vi)\.spyOn\s*\("));
+static JS_MOCKED: LazyLock<Regex> = LazyLock::new(|| {
+    re(r"\.mock(?:Implementation|ReturnValue|ResolvedValue|RejectedValue)(?:Once)?\s*\(")
+});
+static RS_EXPECT: LazyLock<Regex> = LazyLock::new(|| re(r"\.expect_(\w+)\s*\("));
+
+/// The top-level arguments of the call whose `(` ends just before `at` in `text`, up to the closing paren or the
+/// end of the line.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn call_args(text: &str, at: usize) -> Vec<String> {
+    let (mut args, mut cur, mut depth) = (Vec::new(), String::new(), 0_i32);
+    let mut quote: Option<char> = None;
+    for c in text[at..].chars() {
+        if let Some(q) = quote {
+            cur.push(c);
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' | '`' => {
+                quote = Some(c);
+                cur.push(c);
+            }
+            '(' | '[' | '{' => {
+                depth += 1;
+                cur.push(c);
+            }
+            ')' | ']' | '}' if depth == 0 => break,
+            ')' | ']' | '}' => {
+                depth -= 1;
+                cur.push(c);
+            }
+            ',' if depth == 0 => args.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        args.push(cur);
+    }
+    args.iter().map(|a| a.trim().to_owned()).collect()
+}
+
+/// The text of a plain (unprefixed, uninterpolated) string literal `a`, or `None`.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn plain_literal(a: &str) -> Option<&str> {
+    let q = a.chars().next().filter(|c| matches!(c, '"' | '\'' | '`'))?;
+    let inner = a.strip_prefix(q)?.strip_suffix(q)?;
+    (!inner.contains(q) && !inner.contains("${") && !inner.contains('\\')).then_some(inner)
+}
+
+/// A dotted name `a.b.c` of identifiers.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn is_dotted(s: &str) -> bool {
+    !s.is_empty()
+        && s.split('.').all(|p| {
+            p.chars()
+                .next()
+                .is_some_and(|c| c.is_alphabetic() || c == '_')
+                && p.chars().all(|c| c.is_alphanumeric() || c == '_')
+        })
+}
+
+/// The object-and-attribute form `(obj, "attr")`, or an opaque patch naming `what`.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn attr_form(args: &[String], what: &str) -> PatchTarget {
+    match (args.first(), args.get(1).and_then(|a| plain_literal(a))) {
+        (Some(o), Some(attr)) if is_dotted(o) && is_dotted(attr) && !attr.contains('.') => {
+            PatchTarget::Attr {
+                obj: o.clone(),
+                attr: attr.to_owned(),
+            }
+        }
+        _ => PatchTarget::Opaque(format!("the target of `{what}` is computed")),
+    }
 }
 
 impl Body {
-    /// The literal patches of this unit, decorators first (reach-rules.md 3, cheat 4).
+    /// The patch and mock sites of this unit, decorators first (reach-rules.md 3, cheat 4).
     ///
-    /// Python only. A `with patch(...)` block covers just the calls inside it and `patch.object(mod, "f")`
-    /// names no module, so neither is read; a computed target is not a literal and is not read either.
+    /// Python: `patch("a.b.f")`, `patch.object(mod, "f")`, `mocker.patch`, `monkeypatch.setattr` and
+    /// `patch.multiple`, in a decorator, a statement or a `with` header (a `with` block taints the whole unit, the
+    /// walk being per test). TypeScript and JavaScript: `jest.mock`/`vi.mock` and a `spyOn` that the unit also gives
+    /// a `mockImplementation`/`mockReturnValue`; a bare `spyOn` passes through and is not a mock. Rust: a mockall
+    /// `.expect_NAME(` call. A target that is not a literal is [`PatchTarget::Opaque`], never skipped.
     // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
     pub fn patches(&self) -> Vec<Patch> {
-        static PATCH: LazyLock<Regex> = LazyLock::new(|| {
-            re(
-                r#"(?:\bpatch|\bmonkeypatch\.setattr)\s*\(\s*["']([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)["']"#,
-            )
-        });
-        if self.lang != Lang::Py {
-            return Vec::new();
-        }
         let mut out: Vec<Patch> = Vec::new();
-        for t in self.head.lines() {
-            out.extend(PATCH.captures_iter(t).map(|c| Patch {
-                line: None,
-                target: c[1].to_owned(),
-            }));
-        }
-        for l in &self.lines {
-            let code = self.code(l);
-            if code.trim_start().starts_with("with ") {
-                continue;
-            }
-            out.extend(PATCH.captures_iter(&code).map(|c| Patch {
-                line: Some(l.no),
-                target: c[1].to_owned(),
-            }));
+        let mut sites: Vec<(Option<u32>, String)> =
+            self.head.lines().map(|t| (None, t.to_owned())).collect();
+        sites.extend(self.lines.iter().map(|l| (Some(l.no), self.code(l))));
+        let mocked = self.lang == Lang::Js && JS_MOCKED.is_match(&self.all_text());
+        let partial =
+            self.all_text().contains("requireActual") || self.all_text().contains("importActual");
+        for (line, text) in sites {
+            let found: Vec<PatchTarget> = match self.lang {
+                Lang::Py => py_patches(&text),
+                Lang::Js => js_patches(&text, mocked, partial),
+                Lang::Rust => RS_EXPECT
+                    .captures_iter(&text)
+                    .map(|c| PatchTarget::Expect(c[1].to_owned()))
+                    .collect(),
+                Lang::CSharp => Vec::new(),
+            };
+            out.extend(found.into_iter().map(|target| Patch { line, target }));
         }
         out
     }
+}
+
+/// The Python patch sites on one line.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn py_patches(text: &str) -> Vec<PatchTarget> {
+    PY_PATCH
+        .find_iter(text)
+        .map(|m| {
+            let args = call_args(text, m.end());
+            let what = m.as_str().trim_end_matches('(').trim();
+            if what.ends_with("multiple") {
+                return PatchTarget::Opaque(
+                    "the targets of `patch.multiple` are not read".to_owned(),
+                );
+            }
+            if what.ends_with("object") {
+                return attr_form(&args, what);
+            }
+            let first = args.first().map(String::as_str).unwrap_or_default();
+            match plain_literal(first) {
+                Some(d) if is_dotted(d) => PatchTarget::Dotted(d.to_owned()),
+                Some(_) => PatchTarget::Opaque(format!("`{what}` names no dotted target")),
+                None if what.starts_with("monkeypatch") => attr_form(&args, what),
+                None => PatchTarget::Opaque(format!("the target of `{what}` is computed")),
+            }
+        })
+        .collect()
+}
+
+/// The TypeScript and JavaScript mock sites on one line; a `spyOn` counts only when `mocked`.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+fn js_patches(text: &str, mocked: bool, partial: bool) -> Vec<PatchTarget> {
+    JS_MOCK
+        .find_iter(text)
+        .filter_map(|m| {
+            let args = call_args(text, m.end());
+            if m.as_str().contains("spyOn") {
+                return mocked.then(|| attr_form(&args, "spyOn"));
+            }
+            let spec = args
+                .first()
+                .and_then(|a| plain_literal(a))
+                .map(str::to_owned);
+            Some(PatchTarget::Module { spec, partial })
+        })
+        .collect()
 }
 
 #[cfg(test)]

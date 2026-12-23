@@ -602,6 +602,8 @@ struct Ob {
     undecided: bool,
     /// Whether SYS004 already reports the same fact (an empty realization selector).
     sys004_dup: bool,
+    /// The Unresolved reason when it is not the rule's usual one.
+    reason: Option<Reason>,
 }
 
 impl Ob {
@@ -613,6 +615,7 @@ impl Ob {
             detail,
             undecided: false,
             sys004_dup: false,
+            reason: None,
         }
     }
 
@@ -792,6 +795,7 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
             ),
             undecided: verified(true),
             sys004_dup: false,
+            reason: None,
         });
         // a clause that surely cites only non-test units is cited, not evidence (boundaries.md 2 row 5)
         for (a, units) in cited_not_evidence(cx, ev.clone()) {
@@ -805,6 +809,7 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
                 ),
                 undecided: false,
                 sys004_dup: false,
+                reason: None,
             });
         }
     }
@@ -842,6 +847,7 @@ fn short_ob(anchor: &str, (detail, undecided): (String, bool)) -> Ob {
         detail,
         undecided,
         sys004_dup: false,
+        reason: None,
     }
 }
 
@@ -1153,11 +1159,13 @@ fn component_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
 }
 
 /// The VMOD018 obligation for one cited test and its walk verdict; `None` when the test reaches the unit.
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
 fn component_ob(n: &PlanNode, clause: &str, test: &str, verdict: Component) -> Option<Ob> {
-    let (why, undecided) = match verdict {
+    let (why, undecided, reason) = match verdict {
         Component::Yes => return None,
-        Component::No(w) => (w, false),
-        Component::Unknown(w) => (w, true),
+        Component::No(w) => (w, false, None),
+        Component::Unknown(w) => (w, true, None),
+        Component::Opaque(w) => (w, true, Some(Reason::PatchOpaque)),
     };
     let mut ob = Ob::new(
         "VMOD018",
@@ -1171,6 +1179,7 @@ fn component_ob(n: &PlanNode, clause: &str, test: &str, verdict: Component) -> O
         ),
     );
     ob.undecided = undecided;
+    ob.reason = reason;
     Some(ob)
 }
 
@@ -1484,6 +1493,7 @@ fn waypoint_ob(rule: &'static str, kind: &'static str, w: &PlanWaypoint, detail:
         detail,
         undecided: false,
         sys004_dup: false,
+        reason: None,
     }
 }
 
@@ -2040,7 +2050,9 @@ fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanF
             .or_else(|| boundary_site(model, &ob.anchor));
         tracing::debug!(rule = ob.rule, anchor = %ob.anchor, undecided = ob.undecided, "plan obligation lifted");
         out.findings.push(if ob.undecided {
-            let why = if ob.rule == "VMOD018" {
+            let why = if let Some(r) = ob.reason {
+                r
+            } else if ob.rule == "VMOD018" {
                 Reason::UnresolvedEdge
             } else {
                 Reason::MayOnlyOwner

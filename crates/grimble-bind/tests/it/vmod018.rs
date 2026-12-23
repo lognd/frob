@@ -142,12 +142,98 @@ fn a_monkeypatch_in_the_body_names_its_line() {
 // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
 // frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
 #[test]
-fn a_patch_of_another_unit_or_a_with_block_is_not_read() {
+fn a_patch_of_another_unit_is_not_a_mock_of_this_one() {
     let other =
         format!("{PATCH_HEAD}@patch(\"work.other\")\ndef test_run(m):\n    assert run() == 1\n");
     assert!(hits(&bind("test_run", &other, true, &[])).is_empty());
+}
+
+/// The reason code of the one VMOD018 finding, `None` when decided.
+fn reason_of(b: &Binding) -> Option<&'static str> {
+    let f: Vec<_> = b.findings.iter().filter(|f| f.rule == "VMOD018").collect();
+    assert_eq!(f.len(), 1, "{f:?}");
+    f[0].reason.map(grimble_bind::Reason::code)
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_with_block_patch_of_the_unit_is_a_decided_miss() {
     let with = format!(
         "{PATCH_HEAD}def test_run():\n    with patch(\"work.run\"):\n        pass\n    assert run() == 1\n"
     );
+    let h = hits(&bind("test_run", &with, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(
+        h[0].0 && h[0].1.contains("mocked") && h[0].1.contains("at line 6"),
+        "{h:?}"
+    );
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_with_block_patch_of_another_unit_is_clean() {
+    let with = format!(
+        "{PATCH_HEAD}def test_run():\n    with patch(\"work.other\"):\n        pass\n    assert run() == 1\n"
+    );
     assert!(hits(&bind("test_run", &with, true, &[])).is_empty());
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn patch_object_of_the_module_and_unit_is_a_decided_miss() {
+    let t = "import work\nfrom unittest.mock import patch\n\n\ndef test_run():\n    with patch.object(work, \"run\", return_value=1):\n        assert work.run() == 1\n";
+    let h = hits(&bind("test_run", t, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(h[0].0 && h[0].1.contains("patches `work.run`"), "{h:?}");
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn patch_object_of_another_attribute_is_clean() {
+    let t = "import work\nfrom unittest.mock import patch\n\n\ndef test_run():\n    with patch.object(work, \"other\", return_value=1):\n        assert work.run() == 1\n";
+    assert!(hits(&bind("test_run", t, true, &[])).is_empty());
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn patch_object_of_an_unresolved_owner_is_patch_opaque() {
+    let t = "import work\nfrom unittest.mock import patch\n\n\ndef test_run(thing):\n    with patch.object(thing, \"run\", return_value=1):\n        assert work.run() == 1\n";
+    let b = bind("test_run", t, true, &[]);
+    assert_eq!(reason_of(&b), Some("patch-opaque"));
+    assert!(hits(&b)[0].1.contains("patch-opaque"), "{:?}", hits(&b));
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_computed_patch_target_is_patch_opaque_never_clean() {
+    for call in [
+        "patch(name)",
+        "patch(f\"work.{name}\")",
+        "patch(\"work.\" + name)",
+    ] {
+        let t = format!(
+            "{PATCH_HEAD}def test_run():\n    name = \"x\"\n    with {call}:\n        pass\n    assert run() == 1\n"
+        );
+        let b = bind("test_run", &t, true, &[]);
+        assert_eq!(reason_of(&b), Some("patch-opaque"), "{call}");
+    }
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_computed_monkeypatch_target_is_patch_opaque_and_a_literal_other_is_clean() {
+    let opaque = "from work import run\n\n\ndef test_run(monkeypatch, target):\n    monkeypatch.setattr(target, lambda: 1)\n    assert run() == 1\n";
+    assert_eq!(
+        reason_of(&bind("test_run", opaque, true, &[])),
+        Some("patch-opaque")
+    );
+    let honest = "import os\nfrom work import run\n\n\ndef test_run(monkeypatch):\n    monkeypatch.setattr(os, \"getcwd\", lambda: \"/\")\n    assert run() == 1\n";
+    assert!(hits(&bind("test_run", honest, true, &[])).is_empty());
 }
