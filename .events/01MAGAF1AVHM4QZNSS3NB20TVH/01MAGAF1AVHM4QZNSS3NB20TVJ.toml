@@ -1,0 +1,11 @@
+kind = "create"
+title = "fix stale doctor work-truth test count, cheat page unknown flags, stale tutorial acks"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+body = "Standalone: test and docs repair on dev-next, no parent epic"
+at = "2026-12-23T02:07:42Z"
+actor = "lognd"
+rev = 1
