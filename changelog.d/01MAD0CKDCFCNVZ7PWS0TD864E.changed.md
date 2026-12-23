@@ -1,0 +1,1 @@
+GUAR005 `verb-wider` now also fires in reverse: a flow `X writes B` is declared, every allow row of `B` is decided, X has rows and none of them writes. A write row among read rows, or any undecided row, keeps it silent.

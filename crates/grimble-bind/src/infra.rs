@@ -7,8 +7,11 @@
 //! no row, a role that names no node, a file format with no reader, a selector that matches nothing)
 //! is a required Unresolved `config-opaque`, never a pass.
 //!
-//! Not built: the `shared-identity` reason, other formats (Kubernetes, IAM, Kafka, buckets), the
-//! reverse `verb-wider` (a `writes` flow with read-only rows) and premise `I1` on explain.
+//! The reverse `verb-wider` (a `writes` flow whose caller's rows never write) is read with
+//! `denies-declared`, only when every row is decided.
+//!
+//! Not built: the `shared-identity` reason, other formats (Kubernetes, IAM, Kafka, buckets) and
+//! premise `I1` on explain.
 //! The work is split: `gather` reads the files, `judge` decides from facts alone, `emit` reports.
 
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
@@ -184,6 +187,18 @@ fn judge_one(model: &Model, target: &Entity, file: &str, row: &GrantRow) -> Opti
     }
 }
 
+/// Whether some decided row lets `x` write (a row for `PUBLIC` counts for everyone).
+// frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+fn grants_write(model: &Model, rules: &Rules, x: &Entity) -> bool {
+    rules.rows.iter().any(|(_, r)| {
+        r.write
+            && match &r.principal {
+                Principal::Public => true,
+                Principal::Role(n) => node_of_role(model, n).is_some_and(|y| y.anchor == x.anchor),
+            }
+    })
+}
+
 /// Each declared flow into the target that no decided row permits (only when every row is decided).
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
 fn denied(model: &Model, target: &Entity, rules: &Rules) -> Vec<Verdict> {
@@ -207,9 +222,20 @@ fn denied(model: &Model, target: &Entity, rules: &Rules) -> Vec<Verdict> {
         .filter_map(|f| {
             let Some((Some(a), Some(b))) = &f.ends else { return None };
             let x = model.entities.get(a)?;
-            (*b == target.anchor && *a != target.anchor && !permits(x)).then(|| Verdict {
-                fires: Some("denies-declared"),
-                message: format!("denies-declared: the flow `{} {} {}` is declared and no allow row of `{}` permits `{}`. Add the grant, or remove the flow", short(a), f.verb.map_or("calls", FlowVerb::keyword), short(b), short(b), short(a)),
+            if *b != target.anchor || *a == target.anchor {
+                return None;
+            }
+            if !permits(x) {
+                return Some(Verdict {
+                    fires: Some("denies-declared"),
+                    message: format!("denies-declared: the flow `{} {} {}` is declared and no allow row of `{}` permits `{}`. Add the grant, or remove the flow", short(a), f.verb.map_or("calls", FlowVerb::keyword), short(b), short(b), short(a)),
+                    key: format!("{}|{}", short(a), f.anchor),
+                });
+            }
+            // The reverse verb-wider: a `writes` flow whose caller holds rows and none writes.
+            (f.verb == Some(FlowVerb::Writes) && !grants_write(model, rules, x)).then(|| Verdict {
+                fires: Some("verb-wider"),
+                message: format!("verb-wider: the flow `{} writes {}` is declared and no allow row of `{}` lets `{}` write. Grant the write, or declare a reads flow", short(a), short(b), short(b), short(a)),
                 key: format!("{}|{}", short(a), f.anchor),
             })
         })

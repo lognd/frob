@@ -81,6 +81,40 @@ fn verb_wider_fires_when_the_row_writes_and_the_flow_reads() {
 }
 
 #[test]
+fn reverse_verb_wider_fires_when_a_writes_flow_has_only_read_rows() {
+    let b = repo(
+        "trusted",
+        "flow f : app writes db { }",
+        "GRANT SELECT ON t TO app;",
+    );
+    let m = messages(&b, true);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].starts_with("verb-wider"), "{m:?}");
+}
+
+#[test]
+fn a_writes_flow_with_a_write_row_among_read_rows_is_clean() {
+    let b = repo(
+        "trusted",
+        "flow f : app writes db { }",
+        "GRANT SELECT ON t TO app;\nGRANT INSERT ON t TO app;",
+    );
+    assert!(messages(&b, true).is_empty());
+    assert!(messages(&b, false).is_empty());
+}
+
+#[test]
+fn reverse_verb_wider_is_silent_when_a_row_is_undecided() {
+    let b = repo(
+        "trusted",
+        "flow f : app writes db { }",
+        "GRANT SELECT ON t TO app;\nGRANT INSERT ON t TO ${who};",
+    );
+    assert!(messages(&b, true).is_empty(), "{:?}", messages(&b, true));
+    assert!(!messages(&b, false).is_empty());
+}
+
+#[test]
 fn a_writes_flow_covers_a_write_row() {
     let b = repo(
         "trusted",
