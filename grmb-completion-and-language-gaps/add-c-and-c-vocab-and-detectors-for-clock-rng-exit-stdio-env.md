@@ -2,7 +2,8 @@
 id = "01MAF11KE2J4J001N2C9YDPNGP"
 title = "Add C and C++ vocab and detectors for clock, rng, exit, stdio, env.write and thread"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
