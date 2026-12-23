@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:58Z"
-updated = "2026-12-23T04:28:03Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "Python receiver typing follows tuple-unpacked socketpair, values returned by functions, and os.open flag and shutil.move/os.rename directions into correct fs/net uses; fixtures per case"
