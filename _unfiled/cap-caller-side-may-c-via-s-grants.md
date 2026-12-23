@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-10-30T21:46:42Z"
-updated = "2026-10-30T21:46:42Z"
+updated = "2026-12-23T07:55:53Z"
 scope = ["crates/grimble-bind/src/caps.rs,crates/grimble-model/src/**,docs/design/grimble-capabilities-v3.md"]
 
 [[acceptance]]
