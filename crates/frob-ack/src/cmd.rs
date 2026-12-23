@@ -171,12 +171,21 @@ fn has_adopt_target(targets: &[String]) -> bool {
     targets.iter().any(|t| crate::adopt::is_adopt_target(t))
 }
 
+/// Whether a dismissal is recorded as an agent's: the audience is an agent, a marker is set, or stdin is not a terminal.
+/// A piped stdout alone does not make an agent, so a person capturing the envelope stays `human:`.
+// frob:ticket 01MAHG901705520QX5MK0JM4X3
+fn dismissal_is_agent(audience: gob_rules::Audience, presence: &gob_cli::Presence) -> bool {
+    audience == gob_rules::Audience::Agent
+        || !presence.stdin_tty
+        || !presence.agent_markers.is_empty()
+}
+
 impl Ack {
     /// `frob ack adopt:ADOPTnnn ...`: records the adoption dismissals and reports them.
     // frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
     // frob:ticket 01MAHG901705520QX5MK0JM4X3
     fn dismiss_gaps(&self, root: &std::path::Path, ctx: &Context) -> Outcome<AckData> {
-        let agent = ctx.audience == gob_rules::Audience::Agent;
+        let agent = dismissal_is_agent(ctx.audience, &gob_cli::Presence::detect());
         let out = crate::adopt::dismiss(
             root,
             &self.targets,
@@ -600,5 +609,40 @@ impl Command for GraphAffects {
             count: affected.len(),
             files,
         }))
+    }
+}
+
+#[cfg(test)]
+mod dismissal_tests {
+    use super::dismissal_is_agent;
+    use gob_cli::Presence;
+    use gob_rules::Audience;
+
+    // frob:ticket 01MAHG901705520QX5MK0JM4X3
+    // frob:tests crates/frob-ack/src/cmd.rs::dismissal_is_agent
+    #[test]
+    fn an_unmarked_non_tty_stdin_dismissal_is_an_agent() {
+        let p = Presence::from_parts(false, false, |_| None);
+        assert!(dismissal_is_agent(Audience::Human, &p));
+    }
+
+    // frob:ticket 01MAHG901705520QX5MK0JM4X3
+    // frob:tests crates/frob-ack/src/cmd.rs::dismissal_is_agent
+    #[test]
+    fn a_marked_or_agent_audience_dismissal_is_an_agent() {
+        let marked = Presence::from_parts(true, true, |n| (n == "CLAUDECODE").then(|| "1".into()));
+        assert!(dismissal_is_agent(Audience::Human, &marked));
+        assert!(dismissal_is_agent(
+            Audience::Agent,
+            &Presence::interactive()
+        ));
+    }
+
+    // frob:ticket 01MAHG901705520QX5MK0JM4X3
+    // frob:tests crates/frob-ack/src/cmd.rs::dismissal_is_agent
+    #[test]
+    fn interactive_stdin_with_piped_stdout_is_a_human() {
+        let p = Presence::from_parts(true, false, |_| None);
+        assert!(!dismissal_is_agent(Audience::Human, &p));
     }
 }

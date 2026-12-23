@@ -58,10 +58,12 @@ extend node frob {
   // rng
   may rng at "crates/frob*/src/**" because="reached through gob-time and gob-git retry jitter, which seeds RandomState; only frob-ledger's tip_jitter is a call in this node. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   // stdio
+  may stdio.read at "crates/frob-ack/src/cmd.rs::dismiss_gaps" because="`frob ack adopt:` records agent: rather than human: when stdin is not a terminal, asked through gob_cli::Presence::detect (cmd.rs::dismissal_is_agent)";
   may stdio.read at "crates/frob-worktree/src/verbs.rs" because="worktree verbs confirm a destructive action on stdin (verbs.rs:787, 814)";
   may stdio.read at "crates/frob/src/**" because="the agent hook reads its payload on stdin (agent_hook_cmd.rs:95) and the tour, trust and proposal verbs confirm interactively (tour_cmd.rs:283, trust_cmd.rs:238, ticket/proposals_accept.rs:370)";
   may stdio.write at "crates/*/{tests,examples}/**" because="tests and examples run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may stdio.write at "crates/frob-docgen/src/main.rs" because="reached through gob_cli output; the generator itself prints only through it. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may stdio.write at "crates/frob-ack/src/cmd.rs::dismiss_gaps" because="reached through gob_cli::Presence::detect, which asks whether stdout is a terminal; dismiss_gaps writes nothing to it";
   may stdio.write at "crates/frob-worktree/src/verbs.rs" because="worktree verbs prompt and print their result (verbs.rs:787-810)";
   may stdio.write at "crates/frob/src/**" because="verbs print their envelope and prompts (board_cmd.rs:380, tour_cmd.rs:230-296, trust_cmd.rs:231-501)";
   // thread
