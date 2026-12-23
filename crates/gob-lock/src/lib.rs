@@ -33,10 +33,10 @@ mod plan;
 mod review;
 
 pub use approval::{
-    AdoptionNote, ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Distinct, Facts, GRANT_HIGH_ATOMS,
-    LeaseFact, NotLive, Policy, Principal, PrincipalClass, Standing, Tier, WILDCARD_AGENT,
-    approval_from_review, authors, default_classes, grant_class, independent, live, override_count,
-    standing,
+    AdoptionNote, ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Distinct, Facts,
+    GRANT_HIGH_ATOMS, LeaseFact, NotLive, Policy, Principal, PrincipalClass, Standing, Tier,
+    WILDCARD_AGENT, approval_from_review, authors, default_classes, grant_class, independent, live,
+    override_count, standing,
 };
 pub use diff::{Facet, LockDiff, diff};
 pub use dual::{

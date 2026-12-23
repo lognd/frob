@@ -182,7 +182,11 @@ macro_rules! next_verb {
 /// `gaps` without those a live `frob ack adopt:ID` row silences, and one line per silenced gap.
 // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
 #[must_use]
-pub fn open_gaps(root: &std::path::Path, gaps: Vec<Gap>, now: gob_time::Stamp) -> (Vec<Gap>, Vec<String>) {
+pub fn open_gaps(
+    root: &std::path::Path,
+    gaps: Vec<Gap>,
+    now: gob_time::Stamp,
+) -> (Vec<Gap>, Vec<String>) {
     gob_check::adoption_state::without_dismissed(root, gaps, gob_time::Day::of(now))
 }
 
@@ -298,7 +302,9 @@ pub fn rows(data: &NextData, agent: bool, product: &str) -> Vec<String> {
     out.extend(data.dismissed.iter().map(|d| format!("dismissed: {d}")));
     out.extend(data.waived.iter().map(|w| format!("waived: {w}")));
     if !quiet {
-        out.push("dismissals and waivers are rows in frob.lock; `frob stale` lists them".to_owned());
+        out.push(
+            "dismissals and waivers are rows in frob.lock; `frob stale` lists them".to_owned(),
+        );
     }
     if let Some(step) = &data.ci_step {
         out.push(step.clone());
@@ -324,7 +330,10 @@ mod tests {
         data.waived = vec!["ci: waived (no CI; ticket T)".to_owned()];
         assert!(rows(&data, false, "frob").join("\n").contains("waived: ci"));
         data.waived.clear();
-        assert_eq!(rows(&data, false, "frob"), ["nothing to do; gate: frob check"]);
+        assert_eq!(
+            rows(&data, false, "frob"),
+            ["nothing to do; gate: frob check"]
+        );
     }
 
     use gob_check::adoption::{Facts, detect_from};

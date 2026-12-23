@@ -165,6 +165,41 @@ struct AckArgs {
     until: Option<String>,
 }
 
+/// True when any of `targets` names an adoption gap (`adopt:ADOPT003`).
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn has_adopt_target(targets: &[String]) -> bool {
+    targets.iter().any(|t| crate::adopt::is_adopt_target(t))
+}
+
+impl Ack {
+    /// `frob ack adopt:ADOPTnnn ...`: records the adoption dismissals and reports them.
+    // frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+    fn dismiss_gaps(&self, root: &std::path::Path, ctx: &Context) -> Outcome<AckData> {
+        let agent = !gob_cli::Presence::detect().reasons().is_empty();
+        let out = crate::adopt::dismiss(
+            root,
+            &self.targets,
+            self.reason.as_deref(),
+            self.until.as_deref(),
+            ctx.clock.now(),
+            agent,
+            ctx.dry_run,
+        )?;
+        Ok(Payload::new(AckData {
+            acked: out.acked,
+            commit: out.commit,
+            branch: out.branch,
+            lock_file: out.lock_file,
+            dry_run: ctx.dry_run,
+            reviewer: None,
+            review_digest: None,
+            review_packet: None,
+            downgrades: Vec::new(),
+            revoked: None,
+        }))
+    }
+}
+
 impl Command for Ack {
     type Data = AckData;
 
@@ -194,35 +229,15 @@ impl Command for Ack {
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
-        if self.until.is_some() && !self.targets.iter().any(|t| crate::adopt::is_adopt_target(t)) {
+        let adopting = has_adopt_target(&self.targets);
+        if self.until.is_some() && !adopting {
             return Err(CliError::Usage(
                 "`--until` applies to adoption dismissals only: `frob ack adopt:ADOPT003 --reason \"...\" --until 2027-01-31`"
                     .to_owned(),
             ));
         }
-        if self.targets.iter().any(|t| crate::adopt::is_adopt_target(t)) {
-            let agent = !gob_cli::Presence::detect().reasons().is_empty();
-            let out = crate::adopt::dismiss(
-                &root,
-                &self.targets,
-                self.reason.as_deref(),
-                self.until.as_deref(),
-                ctx.clock.now(),
-                agent,
-                ctx.dry_run,
-            )?;
-            return Ok(Payload::new(AckData {
-                acked: out.acked,
-                commit: out.commit,
-                branch: out.branch,
-                lock_file: out.lock_file,
-                dry_run: ctx.dry_run,
-                reviewer: None,
-                review_digest: None,
-                review_packet: None,
-                downgrades: Vec::new(),
-                revoked: None,
-            }));
+        if adopting {
+            return self.dismiss_gaps(&root, ctx);
         }
         let opts = AckOptions {
             review: self.review,

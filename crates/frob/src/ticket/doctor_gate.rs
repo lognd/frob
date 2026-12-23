@@ -289,7 +289,7 @@ pub fn plan_findings(all: &[Summary], report: &serde_json::Value) -> Result<Vec<
         }
         let Some(s) = all
             .iter()
-            .find(|s| s.id.to_string() == ticket || s.handle.to_string() == ticket)
+            .find(|s| s.id.to_string() == ticket || s.handle == ticket)
         else {
             continue;
         };
@@ -314,12 +314,16 @@ pub fn plan_findings(all: &[Summary], report: &serde_json::Value) -> Result<Vec<
 /// # Errors
 /// [`CliError`] when the file or the ledger cannot be read, or the file is not a plan report.
 pub fn plan_issues(ledger: &frob_ledger::Ledger, path: &Path) -> Result<Vec<Issue>, CliError> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| CliError::Usage(format!("cannot read --plan {}: {e}", path.display())))?;
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        CliError::Usage(format!(
+            "cannot read --plan {}: {e}",
+            gob_path::Shown::with_home(path, None)
+        ))
+    })?;
     let report: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
         CliError::Usage(format!(
             "--plan {} is not JSON ({e}); write it with `grimble status --view plan --json > plan.json`",
-            path.display()
+            gob_path::Shown::with_home(path, None)
         ))
     })?;
     let all = ledger.list(&ListFilter::default()).map_err(cli_err)?;
@@ -431,9 +435,7 @@ mod tests {
             products: Vec::new(),
         };
         let (open, planned, done) = (mk(Category::Todo), mk(Category::Todo), mk(Category::Done));
-        let row = |item: &str, state: &str, t: &TicketId| {
-            serde_json::json!({"item": item, "state": state, "ticket": t.to_string()})
-        };
+        let row = |item: &str, state: &str, t: &TicketId| serde_json::json!({"item": item, "state": state, "ticket": t.to_string()});
         let report = serde_json::json!({"data": {"plan": {"items": [
             row("a", "built", &open.id),
             row("b", "planned", &planned.id),

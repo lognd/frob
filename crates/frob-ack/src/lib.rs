@@ -22,9 +22,9 @@
 //! target changing afterwards, in either direction: the code changed under
 //! the doc, or the doc changed under the code.
 
-mod age;
 mod ack;
 pub mod adopt;
+mod age;
 mod cmd;
 pub mod dual;
 mod error;

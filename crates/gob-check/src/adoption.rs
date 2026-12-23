@@ -515,33 +515,53 @@ mod tests {
             .collect()
     }
 
+    fn at_files(n: usize) -> String {
+        bucket_fingerprint(
+            "ADOPT001",
+            &Facts {
+                files: rust_files(n),
+                ..Facts::default()
+            },
+        )
+    }
+
+    fn at_workflows(names: &[&str]) -> String {
+        bucket_fingerprint(
+            "ADOPT004",
+            &Facts {
+                workflows: names
+                    .iter()
+                    .map(|n| ((*n).to_owned(), String::new()))
+                    .collect(),
+                ..Facts::default()
+            },
+        )
+    }
+
     // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
     // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
     #[test]
-    fn a_bucket_moves_on_a_doubling_or_a_new_name_not_on_one_file() {
-        let at = |n: usize| {
-            bucket_fingerprint(
-                "ADOPT001",
-                &Facts {
-                    files: rust_files(n),
-                    ..Facts::default()
-                },
-            )
-        };
-        assert_eq!(at(8), at(9));
-        assert_ne!(at(8), at(16));
-        let ci = |names: &[&str]| {
-            bucket_fingerprint(
-                "ADOPT004",
-                &Facts {
-                    workflows: names.iter().map(|n| ((*n).to_owned(), String::new())).collect(),
-                    ..Facts::default()
-                },
-            )
-        };
-        assert_eq!(ci(&["a.yml"]), ci(&["a.yml"]));
-        assert_ne!(ci(&["a.yml"]), ci(&["a.yml", "b.yml"]));
-        assert_ne!(at(8), bucket_fingerprint("ADOPT007", &Facts::default()));
+    fn a_file_bucket_moves_on_a_doubling_not_on_one_file() {
+        assert_eq!(at_files(8), at_files(9));
+        assert_ne!(at_files(8), at_files(16));
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
+    #[test]
+    fn a_workflow_bucket_moves_on_a_new_name() {
+        assert_eq!(at_workflows(&["a.yml"]), at_workflows(&["a.yml"]));
+        assert_ne!(at_workflows(&["a.yml"]), at_workflows(&["a.yml", "b.yml"]));
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
+    #[test]
+    fn buckets_of_different_rules_differ() {
+        assert_ne!(
+            at_files(8),
+            bucket_fingerprint("ADOPT007", &Facts::default())
+        );
     }
 
     // frob:tests crates/gob-check/src/adoption.rs::adopt001

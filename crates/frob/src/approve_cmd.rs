@@ -500,7 +500,7 @@ impl Approve {
         cap: &str,
     ) -> Outcome<ApproveData> {
         use gob_check::adoption_state::{
-            Skip, WAIVER_CLASS, claim_of, commit_facts as toml_commits, base_policy,
+            Skip, WAIVER_CLASS, base_policy, claim_of, commit_facts as toml_commits,
         };
         let need = |v: &Option<String>, flag: &str| {
             v.as_deref()
@@ -545,7 +545,13 @@ impl Approve {
             claim: claim_of(&self.subject),
             authors,
         };
-        let mut row = build_row(&subject, principal, tier, &ctx.clock.now().to_string(), None);
+        let mut row = build_row(
+            &subject,
+            principal,
+            tier,
+            &ctx.clock.now().to_string(),
+            None,
+        );
         row.adoption = Some(gob_lock::AdoptionNote {
             reason: skip.reason.clone(),
             until: None,

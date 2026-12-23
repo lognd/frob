@@ -9,6 +9,7 @@ use gob_rules::{Finding, RuleDecl, RuleDef, Severity};
 use gob_symbols::{Status, SymbolKind, SymbolRecord, Symref, Target};
 use gob_text::{FileInterner, Span};
 
+use crate::age::drift008;
 use crate::inputs::{DocDirective, Inputs, section_digest};
 use crate::pins::{PinState, pins};
 use crate::repo_rule;
@@ -21,7 +22,6 @@ use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
 use crate::rules::drift007::Drift007;
 use crate::rules::drift008::Drift008;
-use crate::age::drift008;
 use crate::tier::{class_of, reader, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.

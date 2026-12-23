@@ -731,13 +731,19 @@ fn reviewed_set_acks_the_class_read_and_refuses_a_set_that_moved() {
     };
     let (code, v) = call("0000");
     assert_eq!(code, 2, "{v}");
-    assert!(v.to_string().contains(&read), "names the current digest: {v}");
+    assert!(
+        v.to_string().contains(&read),
+        "names the current digest: {v}"
+    );
     // Editing the same anchor again moves the digest, so the set read is no longer the set acked.
     fx.edit("src/lib.rs", "hi {name}", "yo {name}");
     let (code, v) = call(&read);
     assert_eq!(code, 2, "{v}");
     let (_, v) = run(&fx, &["stale", "--class", "doc-code"]);
-    let fresh = v["data"]["set_digests"]["doc-code"].as_str().unwrap().to_owned();
+    let fresh = v["data"]["set_digests"]["doc-code"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     assert_ne!(fresh, read);
     let (code, v) = call(&fresh);
     assert_eq!(code, 0, "{v}");

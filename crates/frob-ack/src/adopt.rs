@@ -59,8 +59,11 @@ pub fn dismiss(
     })?;
     let until_day = until
         .map(|u| {
-            u.parse::<Day>()
-                .map_err(|_| usage(format!("`--until {u}` is not a day; write it as YYYY-MM-DD")))
+            u.parse::<Day>().map_err(|_| {
+                usage(format!(
+                    "`--until {u}` is not a day; write it as YYYY-MM-DD"
+                ))
+            })
         })
         .transpose()?;
     let facts = Facts::collect(root);
@@ -75,9 +78,14 @@ pub fn dismiss(
             let hint = if known.is_empty() {
                 "no adoption gap is open; `frob next --all` lists what is".to_owned()
             } else {
-                format!("open gaps: {}; `frob next --all` lists them", known.join(", "))
+                format!(
+                    "open gaps: {}; `frob next --all` lists them",
+                    known.join(", ")
+                )
             };
-            return Err(usage(format!("`{target}` is not an open adoption gap ({hint})")));
+            return Err(usage(format!(
+                "`{target}` is not an open adoption gap ({hint})"
+            )));
         }
         let row = dismissal_row(
             rule,
@@ -92,7 +100,8 @@ pub fn dismiss(
         lock.approvals.push(row);
         acked.push(dismiss_subject(rule));
     }
-    lock.approvals.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
+    lock.approvals
+        .sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
     acked.sort();
     let lock_file = file_name(PRODUCT);
     let mut out = AckOutcome {
@@ -115,21 +124,43 @@ pub fn dismiss(
             .collect::<Vec<_>>()
             .join(", ")
     );
-    match Repo::discover(root) {
-        Ok(repo) => {
-            let branch = repo.current_branch()?.ok_or(AckError::DetachedHead)?;
-            let bytes = lock.to_toml()?.into_bytes();
-            let files = vec![(RelPath::new(&lock_file)?, Some(bytes))];
-            let done = repo.commit_paths(&branch, &files, &message, &CommitOptions::default())?;
-            out.commit = Some(done.oid.to_string());
-            out.branch = Some(branch);
-        }
-        Err(err) => {
-            tracing::warn!(%err, "not a git repository; frob.lock written but not committed");
-            lock.save(&root.join(&lock_file))?;
-        }
+    let recorded = Repo::discover(root).map_or_else(
+        |err| save_local(root, &lock_file, &lock, &err),
+        |repo| commit_lock(&repo, &lock_file, &lock, &message),
+    )?;
+    if let Some((commit, branch)) = recorded {
+        out.commit = Some(commit);
+        out.branch = Some(branch);
     }
     Ok(out)
+}
+
+/// Commits `lock` to `lock_file` on the current branch of `repo`; the commit id and the branch.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn commit_lock(
+    repo: &Repo,
+    lock_file: &str,
+    lock: &LockFile,
+    message: &str,
+) -> Result<Option<(String, String)>, AckError> {
+    let branch = repo.current_branch()?.ok_or(AckError::DetachedHead)?;
+    let bytes = lock.to_toml()?.into_bytes();
+    let files = vec![(RelPath::new(lock_file)?, Some(bytes))];
+    let done = repo.commit_paths(&branch, &files, message, &CommitOptions::default())?;
+    Ok(Some((done.oid.to_string(), branch)))
+}
+
+/// Writes `lock` to `lock_file` under `root` when there is no repository to commit to; nothing is committed.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn save_local(
+    root: &Path,
+    lock_file: &str,
+    lock: &LockFile,
+    err: &gob_git::GitError,
+) -> Result<Option<(String, String)>, AckError> {
+    tracing::warn!(%err, "not a git repository; frob.lock written but not committed");
+    lock.save(&root.join(lock_file))?;
+    Ok(None)
 }
 
 /// The principal text a dismissal records: `human:EMAIL`, or `agent:EMAIL` when the session is not a person.
@@ -174,8 +205,16 @@ mod tests {
     fn a_dismissal_silences_the_gap_until_its_bucket_changes() {
         let dir = repo_with_lock();
         assert_eq!(open_ids(dir.path(), at()).0, ["ADOPT003"], "ticket {ID}");
-        let out = dismiss(dir.path(), &target(), Some("vetted by hand"), None, at(), false, false)
-            .expect("dismiss");
+        let out = dismiss(
+            dir.path(),
+            &target(),
+            Some("vetted by hand"),
+            None,
+            at(),
+            false,
+            false,
+        )
+        .expect("dismiss");
         assert_eq!(out.acked, ["adopt:ADOPT003"]);
         let (open, dismissed) = open_ids(dir.path(), at());
         assert!(open.is_empty(), "{open:?}");
@@ -195,7 +234,16 @@ mod tests {
         std::fs::write(wf.join("ci.yml"), "run: cargo test\n").expect("ci.yml");
         let gap = vec!["adopt:ADOPT004".to_owned()];
         assert_eq!(open_ids(dir.path(), at()).0, ["ADOPT004"]);
-        dismiss(dir.path(), &gap, Some("checked elsewhere"), None, at(), true, false).expect("dismiss");
+        dismiss(
+            dir.path(),
+            &gap,
+            Some("checked elsewhere"),
+            None,
+            at(),
+            true,
+            false,
+        )
+        .expect("dismiss");
         assert!(open_ids(dir.path(), at()).0.is_empty());
         std::fs::write(wf.join("lint.yml"), "run: cargo clippy\n").expect("lint.yml");
         assert_eq!(open_ids(dir.path(), at()).0, ["ADOPT004"]);
@@ -206,8 +254,16 @@ mod tests {
     #[test]
     fn a_dismissal_lapses_after_its_until_day() {
         let dir = repo_with_lock();
-        dismiss(dir.path(), &target(), Some("later"), Some("2027-06-01"), at(), false, false)
-            .expect("dismiss");
+        dismiss(
+            dir.path(),
+            &target(),
+            Some("later"),
+            Some("2027-06-01"),
+            at(),
+            false,
+            false,
+        )
+        .expect("dismiss");
         assert!(open_ids(dir.path(), at()).0.is_empty());
         let later = Stamp::from_unix(1_950_000_000);
         assert_eq!(open_ids(dir.path(), later).0, ["ADOPT003"]);
@@ -227,7 +283,17 @@ mod tests {
         assert!(refused(Some("  "), None, &target()).contains("--reason"));
         assert!(refused(Some("r"), Some("soon"), &target()).contains("YYYY-MM-DD"));
         assert!(refused(Some("r"), None, &["adopt:ADOPT007".to_owned()]).contains("ADOPT003"));
-        assert!(refused(Some("r"), None, &["adopt:ADOPT003".to_owned(), "sym".to_owned()]).contains("mixed"));
-        assert!(!dir.path().join("frob.lock").exists(), "refusals write nothing");
+        assert!(
+            refused(
+                Some("r"),
+                None,
+                &["adopt:ADOPT003".to_owned(), "sym".to_owned()]
+            )
+            .contains("mixed")
+        );
+        assert!(
+            !dir.path().join("frob.lock").exists(),
+            "refusals write nothing"
+        );
     }
 }

@@ -22,8 +22,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use gob_lock::{
-    AdoptionNote, ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Facts as LockFacts, Policy,
-    Principal, PrincipalClass, Standing, Tier,
+    AdoptionNote, ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Facts as LockFacts,
+    Policy, Principal, PrincipalClass, Standing, Tier,
 };
 use gob_time::Day;
 
@@ -89,11 +89,7 @@ pub fn waiver_fingerprint(capability: &str, reason: &str, ticket: &str) -> Strin
 #[must_use]
 pub fn level_fingerprint(reason: &str, ticket: &str, was: u8, now: Option<u8>) -> String {
     let now = now.map_or_else(|| "removed".to_owned(), |n| n.to_string());
-    waiver_fingerprint(
-        &format!("{LEVEL_CAPABILITY} {was}->{now}"),
-        reason,
-        ticket,
-    )
+    waiver_fingerprint(&format!("{LEVEL_CAPABILITY} {was}->{now}"), reason, ticket)
 }
 
 /// One `[adoption] skip` entry of `frob.toml`: a requirement the repository chose to waive.
@@ -233,30 +229,38 @@ pub enum DismissalState {
     Invalid,
 }
 
-/// Judges one dismissal `row` for gap `rule` against the current `facts` on `today`.
-#[must_use]
-pub fn judge_dismissal(row: &ApprovalEntry, facts: &Facts, today: Day) -> DismissalState {
-    let Some(rule) = dismissed_rule(&row.subject) else {
-        return DismissalState::Invalid;
-    };
+/// True when `row` is an approved `adoption` row with a reason, whose claim matches its subject.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn is_valid_dismissal(row: &ApprovalEntry) -> bool {
     let reason_ok = row
         .adoption
         .as_ref()
         .is_some_and(|n| !n.reason.trim().is_empty());
-    if row.class != DISMISS_CLASS
-        || row.decision != ApprovalVerdict::Approved
-        || row.claim != claim_of(&row.subject)
-        || !reason_ok
-    {
-        return DismissalState::Invalid;
-    }
-    if let Some(until) = row
-        .adoption
+    dismissed_rule(&row.subject).is_some()
+        && row.class == DISMISS_CLASS
+        && row.decision == ApprovalVerdict::Approved
+        && row.claim == claim_of(&row.subject)
+        && reason_ok
+}
+
+/// True when the row's `until` day is before `today`.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn has_lapsed(row: &ApprovalEntry, today: Day) -> bool {
+    row.adoption
         .as_ref()
         .and_then(|n| n.until.as_deref())
         .and_then(|u| u.parse::<Day>().ok())
-        && today > until
-    {
+        .is_some_and(|until| today > until)
+}
+
+/// Judges one dismissal `row` for gap `rule` against the current `facts` on `today`.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+#[must_use]
+pub fn judge_dismissal(row: &ApprovalEntry, facts: &Facts, today: Day) -> DismissalState {
+    let Some(rule) = dismissed_rule(&row.subject).filter(|_| is_valid_dismissal(row)) else {
+        return DismissalState::Invalid;
+    };
+    if has_lapsed(row, today) {
         return DismissalState::Lapsed;
     }
     if row.fingerprint == crate::adoption::bucket_fingerprint(rule, facts) {
@@ -346,15 +350,22 @@ pub fn unseen(root: &Path, gaps: Vec<Gap>) -> Vec<Gap> {
     }
     let facts = Facts::collect(root);
     let mut seen = Seen::load(root);
+    let out = take_unseen(gaps, &facts, &mut seen);
+    seen.save(root);
+    out
+}
+
+/// The `gaps` not yet shown for their current bucket under `facts`, marked as shown in `seen`.
+// frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+fn take_unseen(gaps: Vec<Gap>, facts: &Facts, seen: &mut Seen) -> Vec<Gap> {
     let mut out = Vec::new();
     for gap in gaps {
-        let bucket = crate::adoption::bucket_fingerprint(&gap.rule, &facts);
+        let bucket = crate::adoption::bucket_fingerprint(&gap.rule, facts);
         if !seen.shown(&gap.rule, &bucket) {
             seen.mark(&gap.rule, &bucket);
             out.push(gap);
         }
     }
-    seen.save(root);
     out
 }
 
@@ -442,7 +453,10 @@ pub fn waivers(
         .into_iter()
         .map(|skip| {
             let (live, why_not) = if !skip.complete() {
-                (false, Some("a skip needs a capability, a reason and a ticket"))
+                (
+                    false,
+                    Some("a skip needs a capability, a reason and a ticket"),
+                )
             } else if waiver_approved(rows, &skip.capability, &skip.fingerprint(), policy, authors)
             {
                 (true, None)
@@ -501,7 +515,11 @@ pub fn policy_in(text: &str) -> Policy {
             t.get("evidence")
                 .and_then(|e| e.get("attesters"))
                 .and_then(toml::Value::as_array)
-                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
         })
         .unwrap_or_default();
     for email in attesters {
@@ -590,7 +608,14 @@ impl Judge {
     /// True when the lowering of the level from `was` to `now` is waived.
     #[must_use]
     pub fn level_waived(&self, was: u8, now: Option<u8>) -> bool {
-        level_waived(&self.toml, &self.rows, &self.policy, &self.authors, was, now)
+        level_waived(
+            &self.toml,
+            &self.rows,
+            &self.policy,
+            &self.authors,
+            was,
+            now,
+        )
     }
 }
 
@@ -617,22 +642,15 @@ impl Seen {
     }
 
     /// Writes the state to `.frob/seen.json`; a failure is logged and ignored (the footer is only noise control).
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "the seen-state is a small local cache file written directly"
-    )]
+    // frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
     pub fn save(&self, root: &Path) {
         let path = root.join(SEEN_FILE);
         let Ok(text) = serde_json::to_string_pretty(self) else {
             return;
         };
-        if let Some(dir) = path.parent()
-            && let Err(err) = std::fs::create_dir_all(dir)
-        {
-            tracing::debug!(%err, "seen-state dir not created");
-            return;
-        }
-        if let Err(err) = std::fs::write(&path, text) {
+        let done = gob_fs::ensure_parent(&path)
+            .and_then(|()| gob_fs::write_atomic(&path, text.as_bytes()));
+        if let Err(err) = done {
             tracing::debug!(%err, "seen-state not written");
         }
     }
@@ -704,10 +722,16 @@ mod tests {
         let f = facts(8);
         let mut r = row(None, &f);
         r.claim = "x".to_owned();
-        assert_eq!(judge_dismissal(&r, &f, day("2030-01-01")), DismissalState::Invalid);
+        assert_eq!(
+            judge_dismissal(&r, &f, day("2030-01-01")),
+            DismissalState::Invalid
+        );
         let mut r = row(None, &f);
         r.adoption.as_mut().unwrap().reason = "  ".to_owned();
-        assert_eq!(judge_dismissal(&r, &f, day("2030-01-01")), DismissalState::Invalid);
+        assert_eq!(
+            judge_dismissal(&r, &f, day("2030-01-01")),
+            DismissalState::Invalid
+        );
         assert!(live_dismissals(&[row(None, &f)], &f, day("2030-01-01")).contains_key("ADOPT001"));
     }
 
@@ -758,26 +782,53 @@ mod tests {
         assert!(!back.shown("ADOPT003", "b"));
     }
 
-    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
-    // frob:tests crates/gob-check/src/adoption_state.rs::unseen
-    #[test]
-    fn the_footer_shows_a_gap_once_per_bucket_and_hints_false_silences_it() {
+    fn footer_repo() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("Cargo.lock"), "").unwrap();
         std::fs::write(dir.path().join("frob.toml"), "").unwrap();
-        let gaps = || crate::adoption::detect(dir.path(), &["frob.toml"]);
-        assert_eq!(unseen(dir.path(), gaps()).len(), 1);
+        dir
+    }
+
+    fn footer_gaps(dir: &Path) -> Vec<Gap> {
+        crate::adoption::detect(dir, &["frob.toml"])
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption_state.rs::unseen
+    #[test]
+    fn the_footer_shows_a_gap_once_per_bucket() {
+        let dir = footer_repo();
+        assert_eq!(unseen(dir.path(), footer_gaps(dir.path())).len(), 1);
         assert!(dir.path().join(SEEN_FILE).exists());
-        assert!(unseen(dir.path(), gaps()).is_empty(), "second run is silent");
-        // a changed bucket shows it again
+        assert!(
+            unseen(dir.path(), footer_gaps(dir.path())).is_empty(),
+            "second run is silent"
+        );
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption_state.rs::unseen
+    #[test]
+    fn a_changed_bucket_shows_the_footer_gap_again() {
+        let dir = footer_repo();
+        assert_eq!(unseen(dir.path(), footer_gaps(dir.path())).len(), 1);
         std::fs::create_dir_all(dir.path().join(".github/workflows")).unwrap();
         std::fs::write(dir.path().join(".github/workflows/a.yml"), "run: x\n").unwrap();
-        let again = unseen(dir.path(), gaps());
+        let again = unseen(dir.path(), footer_gaps(dir.path()));
         assert!(again.iter().any(|g| g.rule == "ADOPT004"), "{again:?}");
-        // hints = false silences the footer entirely
+    }
+
+    // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:tests crates/gob-check/src/adoption_state.rs::unseen
+    #[test]
+    fn hints_false_silences_the_footer_entirely() {
         let quiet = tempfile::tempdir().unwrap();
         std::fs::write(quiet.path().join("Cargo.lock"), "").unwrap();
-        std::fs::write(quiet.path().join("frob.toml"), "[adoption]\nhints = false\n").unwrap();
+        std::fs::write(
+            quiet.path().join("frob.toml"),
+            "[adoption]\nhints = false\n",
+        )
+        .unwrap();
         let q = crate::adoption::detect(quiet.path(), &["frob.toml"]);
         assert!(!q.is_empty());
         assert!(unseen(quiet.path(), q).is_empty());
@@ -803,25 +854,38 @@ mod tests {
 
     // frob:tests crates/gob-check/src/adoption_state.rs::waivers
     #[test]
-    fn a_skip_takes_effect_only_with_an_independent_approval_of_its_exact_terms() {
+    fn a_skip_takes_effect_with_an_independent_approval_of_its_exact_terms() {
         let (toml, rows, policy) = waiver_fixture("human:rev@x");
-        let authors: BTreeSet<String> = ["human:auth@x".to_owned()].into();
-        let w = waivers(&toml, &rows, &policy, &authors);
+        let w = waivers(&toml, &rows, &policy, &waiver_authors());
         assert!(w[0].live, "{:?}", w[0].why_not);
+    }
+
+    // frob:tests crates/gob-check/src/adoption_state.rs::waivers
+    #[test]
+    fn a_skip_does_not_take_effect_on_a_non_independent_approver() {
+        let authors = waiver_authors();
         // the author approving their own skip is not independent
         let (toml, rows, policy) = waiver_fixture("human:auth@x");
         assert!(!waivers(&toml, &rows, &policy, &authors)[0].live);
         // an unlisted approver is not a principal
         let (toml, rows, policy) = waiver_fixture("human:stranger@x");
         assert!(!waivers(&toml, &rows, &policy, &authors)[0].live);
-        // changed terms void the approval
-        let (_, rows, policy) = waiver_fixture("human:rev@x");
+    }
+
+    // frob:tests crates/gob-check/src/adoption_state.rs::waivers
+    #[test]
+    fn a_skip_does_not_take_effect_on_changed_terms_or_no_approval() {
+        let authors = waiver_authors();
+        let (toml, rows, policy) = waiver_fixture("human:rev@x");
         let changed = toml.replace("no models", "other");
         assert!(!waivers(&changed, &rows, &policy, &authors)[0].live);
-        // no approval at all
         assert!(!waivers(&toml, &[], &policy, &authors)[0].live);
         // a skip without a ticket never takes effect
         let bad = "[adoption]\nskip = [{ capability = \"model\", reason = \"r\" }]\n";
         assert!(!waivers(bad, &rows, &policy, &authors)[0].live);
+    }
+
+    fn waiver_authors() -> BTreeSet<String> {
+        ["human:auth@x".to_owned()].into()
     }
 }

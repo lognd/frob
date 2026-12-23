@@ -136,7 +136,10 @@ fn a_waiver_needs_reason_ticket_and_an_approver_who_did_not_write_the_skip() {
     assert!(text.contains("--reason"), "{text}");
     let terms = ["--reason", "no CI here", "--ticket", "T1"];
     let (code, text) = approve_skip(dir.path(), &terms);
-    assert_ne!(code, 0, "the author of frob.toml cannot approve its skip: {text}");
+    assert_ne!(
+        code, 0,
+        "the author of frob.toml cannot approve its skip: {text}"
+    );
     assert!(!dir.path().join("frob.lock").exists());
     git(dir.path(), &["config", "user.email", "rev@example.com"]);
     let (code, text) = approve_skip(dir.path(), &terms);

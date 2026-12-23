@@ -493,13 +493,9 @@ fn problems_waived(
     for p in predicates(level) {
         if !p.holds(facts) && !judge.is_some_and(|j| j.waives(p.name())) {
             out.push(format!(
-                "`[adoption] level = {level}` is declared but `{}` no longer holds: {}",
-                p.name(),
-                format!(
-                    "{}; or waive it with an approved skip: `frob approve adopt:skip:{} --reason R --ticket T`",
-                    p.restore(),
-                    p.name()
-                )
+                "`[adoption] level = {level}` is declared but `{name}` no longer holds: {}; or waive it with an approved skip: `frob approve adopt:skip:{name} --reason R --ticket T`",
+                p.restore(),
+                name = p.name()
             ));
         }
     }
@@ -841,7 +837,10 @@ mod tests {
         let f = facts(&wf, true, true);
         let open = problems_waived(Some(1), None, &f, None);
         assert!(open.iter().any(|m| m.contains("ci.runs_check")), "{open:?}");
-        assert!(open[0].contains("frob approve adopt:skip:ci.runs_check"), "{open:?}");
+        assert!(
+            open[0].contains("frob approve adopt:skip:ci.runs_check"),
+            "{open:?}"
+        );
         let waived = judge_skipping("ci", "human:rev@x");
         assert!(problems_waived(Some(1), None, &f, Some(&waived)).is_empty());
         // the author approving their own skip, or a skip of another capability, waives nothing
@@ -851,7 +850,10 @@ mod tests {
         assert!(!problems_waived(Some(1), None, &f, Some(&other)).is_empty());
         // a lowering is waived only by the `level` capability naming exactly that step
         assert_eq!(problems_waived(Some(0), Some(2), &f, None).len(), 1);
-        assert!(problems_waived(Some(0), Some(2), &f, Some(&waived)).len() == 1);
+        assert_eq!(
+            problems_waived(Some(0), Some(2), &f, Some(&waived)).len(),
+            1
+        );
     }
 
     // frob:tests crates/frob-check/src/ladder.rs::names_ticket
