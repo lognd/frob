@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAGAR54YDQTVZHSXT30KA66Z"
 reporter = "lognd"
 created = "2026-10-19T13:08:32Z"
-updated = "2026-11-16T10:44:06Z"
+updated = "2026-12-23T07:53:08Z"
 
 [[acceptance]]
 text = "The ignored live probe passes against a real repository and is bound as evidence."
