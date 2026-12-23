@@ -2,7 +2,8 @@
 id = "01MAF11M462CFNMB9ZVAVCQNAG"
 title = "Add C and C++ unsafe and code.eval detection for inline asm, volatile pointer casts and system-as-eval"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
