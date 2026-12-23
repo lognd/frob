@@ -106,5 +106,8 @@ fn the_design_doc_does_not_promise_verbs_and_flags_that_do_not_exist() {
     ] {
         assert!(!doc.contains(stale), "design doc still promises: {stale}");
     }
-    assert!(doc.contains("`crunk tokens diff OTHER`"), "diff row is accurate");
+    assert!(
+        doc.contains("`crunk tokens diff OTHER`"),
+        "diff row is accurate"
+    );
 }

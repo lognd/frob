@@ -94,7 +94,10 @@ fn edit_applies_by_id_and_reports_diff_and_touched_findings_only() {
             .contains("+text = \"Hello there, friend!\"")
     );
     assert!(read(dir.path()).contains("Hello there, friend!"));
-    let (_, text, _) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json", "--text"]);
+    let (_, text, _) = crunk(
+        dir.path(),
+        &["design", "edit", REL, "--patch", "p.json", "--text"],
+    );
     assert!(text.contains("unchanged"), "{text}");
     assert_eq!(data["touched"], serde_json::json!(["home.title"]));
     let findings = data["findings"].as_array().unwrap();
@@ -164,7 +167,10 @@ fn edit_empty_patch_and_dry_run_write_nothing() {
         dir.path(),
         r#"[{"op":"replace","path":"/key/home.title/text","value":"Hi"}]"#,
     );
-    let (code, out, err) = crunk(dir.path(), &["design", "edit", REL, "--patch", "p.json", "--dry-run"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "edit", REL, "--patch", "p.json", "--dry-run"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     let data = &json(&out)["data"];
     assert_eq!(data["changed"], true);
@@ -214,7 +220,13 @@ fn edit_refuses_a_directory_link_that_leaves_the_project_without_echoing_the_fil
     );
     let (exit, out, err) = crunk(
         dir.path(),
-        &["design", "edit", "design/content/escape/x.toml", "--patch", "p.json"],
+        &[
+            "design",
+            "edit",
+            "design/content/escape/x.toml",
+            "--patch",
+            "p.json",
+        ],
     );
     assert_ne!(exit, 0, "{out} {err}");
     assert!(

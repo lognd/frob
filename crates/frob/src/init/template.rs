@@ -21,50 +21,164 @@ const WIDTH: usize = 100;
 
 /// The `# keep/delete:` hint of every registered table: whether a repository typically keeps the section and why.
 const HINTS: &[(&str, &str)] = &[
-    ("adoption", "keep. Declares how far this repository has climbed the adoption ratchet; delete only to stay unratcheted."),
-    ("agent", "keep if coding agents work here (it tunes the agent-facing guidance); delete to take the defaults."),
-    ("cache", "delete unless the local .frob cache needs a different size or age bound."),
-    ("check", "keep. The base branch, failure threshold, sibling and timeout knobs of `frob check`; trim what you do not tune."),
-    ("claims", "keep if several people or agents work in parallel; delete to take the claim defaults."),
-    ("claims.class", "delete unless a ticket class needs its own claim policy."),
-    ("coh", "delete unless COH001 (cohesion) limits need tuning for your code."),
-    ("compute", "keep if you use `grimble compute` evidence; delete otherwise."),
-    ("coverage", "keep if COV004 should demand coverage reports; delete if the repository has no coverage tooling."),
-    ("directives", "delete unless you use in-source directives and want to change their handling."),
-    ("drift.doc_code", "delete unless docs that cite code need a custom staleness policy."),
-    ("drift.doc_doc", "delete unless docs that cite other docs need a custom staleness policy."),
-    ("drift.generated_pin", "delete unless generated files pinned to a source need a custom staleness policy."),
-    ("drift.tutorial", "delete unless tutorials need a custom staleness policy."),
-    ("evidence", "keep. Who may attest, which tools may produce evidence and how it is accepted."),
-    ("evidence.dotnet", "keep only for .NET repositories; delete otherwise."),
-    ("evidence.unity", "keep only for Unity repositories; delete otherwise."),
-    ("gc", "delete unless cache garbage collection needs different bounds."),
-    ("git", "delete unless frob's git behaviour (remote name, fetch policy) needs changing."),
-    ("grimble", "keep if the repository has grimble models; delete if it does not use them."),
-    ("grl", "delete unless GRL (the rules language) limits need tuning."),
-    ("invariants", "delete unless declared invariants need non-default handling."),
-    ("land", "keep if you land tickets with `frob land`; tune the merge train and base-CI policy here."),
-    ("lease", "delete unless ticket lease locking needs different timeouts."),
-    ("log", "delete unless the log level or destination needs changing."),
-    ("mirror", "delete unless the ticket ledger is mirrored to another remote."),
+    (
+        "adoption",
+        "keep. Declares how far this repository has climbed the adoption ratchet; delete only to stay unratcheted.",
+    ),
+    (
+        "agent",
+        "keep if coding agents work here (it tunes the agent-facing guidance); delete to take the defaults.",
+    ),
+    (
+        "cache",
+        "delete unless the local .frob cache needs a different size or age bound.",
+    ),
+    (
+        "check",
+        "keep. The base branch, failure threshold, sibling and timeout knobs of `frob check`; trim what you do not tune.",
+    ),
+    (
+        "claims",
+        "keep if several people or agents work in parallel; delete to take the claim defaults.",
+    ),
+    (
+        "claims.class",
+        "delete unless a ticket class needs its own claim policy.",
+    ),
+    (
+        "coh",
+        "delete unless COH001 (cohesion) limits need tuning for your code.",
+    ),
+    (
+        "compute",
+        "keep if you use `grimble compute` evidence; delete otherwise.",
+    ),
+    (
+        "coverage",
+        "keep if COV004 should demand coverage reports; delete if the repository has no coverage tooling.",
+    ),
+    (
+        "directives",
+        "delete unless you use in-source directives and want to change their handling.",
+    ),
+    (
+        "drift.doc_code",
+        "delete unless docs that cite code need a custom staleness policy.",
+    ),
+    (
+        "drift.doc_doc",
+        "delete unless docs that cite other docs need a custom staleness policy.",
+    ),
+    (
+        "drift.generated_pin",
+        "delete unless generated files pinned to a source need a custom staleness policy.",
+    ),
+    (
+        "drift.tutorial",
+        "delete unless tutorials need a custom staleness policy.",
+    ),
+    (
+        "evidence",
+        "keep. Who may attest, which tools may produce evidence and how it is accepted.",
+    ),
+    (
+        "evidence.dotnet",
+        "keep only for .NET repositories; delete otherwise.",
+    ),
+    (
+        "evidence.unity",
+        "keep only for Unity repositories; delete otherwise.",
+    ),
+    (
+        "gc",
+        "delete unless cache garbage collection needs different bounds.",
+    ),
+    (
+        "git",
+        "delete unless frob's git behaviour (remote name, fetch policy) needs changing.",
+    ),
+    (
+        "grimble",
+        "keep if the repository has grimble models; delete if it does not use them.",
+    ),
+    (
+        "grl",
+        "delete unless GRL (the rules language) limits need tuning.",
+    ),
+    (
+        "invariants",
+        "delete unless declared invariants need non-default handling.",
+    ),
+    (
+        "land",
+        "keep if you land tickets with `frob land`; tune the merge train and base-CI policy here.",
+    ),
+    (
+        "lease",
+        "delete unless ticket lease locking needs different timeouts.",
+    ),
+    (
+        "log",
+        "delete unless the log level or destination needs changing.",
+    ),
+    (
+        "mirror",
+        "delete unless the ticket ledger is mirrored to another remote.",
+    ),
     ("packs", "keep if you consume rule packs; delete otherwise."),
     ("path", "delete unless path normalisation needs overriding."),
     ("perf", "delete unless performance budgets are enforced."),
-    ("pm", "keep if you plan work with frob tickets (WIP limits, ageing, done requirements); delete to stay unmanaged."),
-    ("pm.classes", "delete unless ticket classes of service need their own limits."),
-    ("pm.max_age_days", "keep to tune how long tickets may sit in a state before PM rules flag them."),
-    ("pm.wip", "keep to tune work-in-progress limits; delete to take the scrumban defaults."),
-    ("release", "keep if frob cuts your releases (tag shape, products); delete otherwise."),
+    (
+        "pm",
+        "keep if you plan work with frob tickets (WIP limits, ageing, done requirements); delete to stay unmanaged.",
+    ),
+    (
+        "pm.classes",
+        "delete unless ticket classes of service need their own limits.",
+    ),
+    (
+        "pm.max_age_days",
+        "keep to tune how long tickets may sit in a state before PM rules flag them.",
+    ),
+    (
+        "pm.wip",
+        "keep to tune work-in-progress limits; delete to take the scrumban defaults.",
+    ),
+    (
+        "release",
+        "keep if frob cuts your releases (tag shape, products); delete otherwise.",
+    ),
     ("review", "keep if reviews gate landing; delete otherwise."),
-    ("sync", "delete unless ledger sync (claim publishing, offline behaviour) needs changing."),
+    (
+        "sync",
+        "delete unless ledger sync (claim publishing, offline behaviour) needs changing.",
+    ),
     ("testing", "delete unless you declare test thresholds."),
-    ("tests", "delete unless test discovery or naming needs overriding."),
-    ("tickets", "keep. Where the ticket ledger lives (ref, branch, mode) and how tickets are numbered."),
+    (
+        "tests",
+        "delete unless test discovery or naming needs overriding.",
+    ),
+    (
+        "tickets",
+        "keep. Where the ticket ledger lives (ref, branch, mode) and how tickets are numbered.",
+    ),
     ("tour", "delete unless the guided tour gates need changing."),
-    ("types", "delete unless the grimble type system limits need tuning."),
-    ("ui", "delete unless the interactive presentation (colour, width) needs overriding."),
-    ("vmodel", "keep if you use the V-model traceability checks; delete otherwise."),
-    ("worktree", "delete unless linked worktree handling needs changing."),
+    (
+        "types",
+        "delete unless the grimble type system limits need tuning.",
+    ),
+    (
+        "ui",
+        "delete unless the interactive presentation (colour, width) needs overriding.",
+    ),
+    (
+        "vmodel",
+        "keep if you use the V-model traceability checks; delete otherwise.",
+    ),
+    (
+        "worktree",
+        "delete unless linked worktree handling needs changing.",
+    ),
 ];
 
 /// Commented examples of the sections that are not config tables (`frob.toml` free-form parts).
@@ -205,7 +319,8 @@ fn table_block(desc: &TableDescription, overrides: &BTreeMap<String, String>) ->
     let hint = hint_for(&desc.table).unwrap_or("(no hint registered)");
     out.push_str(&comment(&format!("keep/delete: {hint}")));
     out.push_str(&rule);
-    let fields: Vec<&FieldDescription> = desc.fields.iter().filter(|f| !is_table_array(f)).collect();
+    let fields: Vec<&FieldDescription> =
+        desc.fields.iter().filter(|f| !is_table_array(f)).collect();
     let any_live = fields.iter().any(|f| is_live(desc, f, overrides));
     out.push_str(&header_of(desc, any_live));
     out.push('\n');
@@ -286,8 +401,9 @@ fn printing_crates(root: &Path) -> Vec<String> {
         .iter()
         .filter(|f| gob_check::proc002::is_checked_path(&f.path, &[]))
         .filter(|f| {
-            std::fs::read_to_string(root.join(&f.path))
-                .is_ok_and(|text| !gob_check::proc002::scan_text(Path::new(&f.path), &text).is_empty())
+            std::fs::read_to_string(root.join(&f.path)).is_ok_and(|text| {
+                !gob_check::proc002::scan_text(Path::new(&f.path), &text).is_empty()
+            })
         })
         .filter_map(|f| crate_of(&f.path))
         .collect();
@@ -321,7 +437,11 @@ fn overrides_for(
         }
     }
     let (spawners, printers) = proc_candidates(root);
-    tracing::info!(?spawners, ?printers, "process and output candidates detected");
+    tracing::info!(
+        ?spawners,
+        ?printers,
+        "process and output candidates detected"
+    );
     for (key, names) in [
         ("check.process_spawners", spawners),
         ("check.output_presenters", printers),
@@ -350,8 +470,7 @@ pub(crate) fn init_config(
     let tables = registered_tables();
     let overrides = overrides_for(root, &tables, detect)?;
     let text = render(&tables, &overrides);
-    gob_fs::write_atomic(&path, text.as_bytes())
-        .map_err(|e| CliError::Internal(Box::new(e)))?;
+    gob_fs::write_atomic(&path, text.as_bytes()).map_err(|e| CliError::Internal(Box::new(e)))?;
     tracing::info!("frob.toml written from the full template");
     Ok(SyncData {
         path: gob_path::forward_slashes(&path),
@@ -405,7 +524,11 @@ mod tests {
         let text = defaults();
         let cfg = load(&text);
         let empty = load("");
-        assert_eq!(format!("{cfg:?}"), format!("{empty:?}"), "the template changes a default");
+        assert_eq!(
+            format!("{cfg:?}"),
+            format!("{empty:?}"),
+            "the template changes a default"
+        );
     }
 
     // frob:tests crates/frob/src/init/template.rs::render
@@ -413,7 +536,11 @@ mod tests {
     fn uncommenting_every_default_still_loads_to_the_same_configuration() {
         let text: String = defaults()
             .lines()
-            .map(|l| l.strip_prefix('#').filter(|r| !r.starts_with(' ')).unwrap_or(l))
+            .map(|l| {
+                l.strip_prefix('#')
+                    .filter(|r| !r.starts_with(' '))
+                    .unwrap_or(l)
+            })
             .collect::<Vec<_>>()
             .join("\n");
         assert!(text.contains("\npm.wip") || text.contains("\n[pm.wip]"));
@@ -438,7 +565,10 @@ mod tests {
         for d in materialized {
             for f in d.fields.iter().filter(|f| f.enforcement) {
                 let key = format!("{}.{}", d.table, f.key);
-                assert!(live_keys(&tables, &BTreeMap::new()).contains(&key), "{key} not live");
+                assert!(
+                    live_keys(&tables, &BTreeMap::new()).contains(&key),
+                    "{key} not live"
+                );
             }
         }
     }
@@ -465,7 +595,10 @@ mod tests {
             std::fs::create_dir_all(&d).expect("mkdir");
             std::fs::write(d.join("lib.rs"), body).expect("write");
         };
-        src("runner", "pub fn go() { std::process::Command::new(\"x\"); }\n");
+        src(
+            "runner",
+            "pub fn go() { std::process::Command::new(\"x\"); }\n",
+        );
         src("shout", "pub fn go() { println!(\"hi\"); }\n");
         src("quiet", "pub fn go() {}\n");
         let (spawners, printers) = proc_candidates(dir.path());

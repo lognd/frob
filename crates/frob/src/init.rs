@@ -1067,11 +1067,12 @@ impl Command for Init {
                 "--ledger-ref `{r}` must name a branch as refs/heads/<branch>"
             )));
         }
-        let config = template::init_config(root, ctx.dry_run, &|key| {
-            match (key, self.ledger_ref.as_deref()) {
-                ("tickets.ref", Some(r)) => Ok(Some(toml::Value::String(r.to_owned()))),
-                _ => detected_default(repo, root, key),
-            }
+        let config = template::init_config(root, ctx.dry_run, &|key| match (
+            key,
+            self.ledger_ref.as_deref(),
+        ) {
+            ("tickets.ref", Some(r)) => Ok(Some(toml::Value::String(r.to_owned()))),
+            _ => detected_default(repo, root, key),
         })?;
         let cfg = reload_after_sync(cfg, &config, repo, root, ctx.dry_run)?;
         let adoption = ensure_adoption(repo, root, self.adoption_level, ctx.dry_run)?;

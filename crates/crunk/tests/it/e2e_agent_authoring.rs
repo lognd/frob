@@ -144,7 +144,13 @@ fn edit_patch_to_a_missing_id_is_refused_naming_the_id_and_writes_nothing() {
     let before = std::fs::read_to_string(&path).unwrap();
     let (code, v) = crunk(
         dir.path(),
-        &["design", "edit", SCREEN_FILE, "--patch", "missing_id.patch.json"],
+        &[
+            "design",
+            "edit",
+            SCREEN_FILE,
+            "--patch",
+            "missing_id.patch.json",
+        ],
     );
     // Exit 3 is the CLI's "refused" class; the ticket text says 2 (usage), which edit reserves for bad arguments.
     assert_eq!(code, 3, "{v}");

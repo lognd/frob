@@ -93,7 +93,10 @@ fn refused(dir: &Path, args: &[&str], code: &str) {
 fn rename_rewrites_css_tsx_and_specs_and_stays_clean() {
     let dir = project();
     let p = dir.path();
-    let (code, out, err) = crunk(p, &["tokens", "rename", "--color-ink", "--color-text", "--json"]);
+    let (code, out, err) = crunk(
+        p,
+        &["tokens", "rename", "--color-ink", "--color-text", "--json"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     assert!(
         json(&out)["data"]["replacements"].as_u64().unwrap() >= 5,
@@ -145,8 +148,16 @@ fn rename_refuses_collision_same_missing_and_invalid_names() {
         &["tokens", "rename", "--color-nope", "--color-x"],
         "E-RENAME-MISSING",
     );
-    refused(p, &["tokens", "rename", "--color-ink", "color-x"], "E-RENAME-NAME");
-    refused(p, &["tokens", "rename", "--color-ink", "--1bad"], "E-RENAME-NAME");
+    refused(
+        p,
+        &["tokens", "rename", "--color-ink", "color-x"],
+        "E-RENAME-NAME",
+    );
+    refused(
+        p,
+        &["tokens", "rename", "--color-ink", "--1bad"],
+        "E-RENAME-NAME",
+    );
     assert_eq!(read(p, "styles/base/a.css"), CSS);
 }
 
@@ -308,7 +319,10 @@ fn custom_project() -> tempfile::TempDir {
 fn custom_token_rename_rewrites_definition_aliases_and_every_reference() {
     let dir = custom_project();
     let p = dir.path();
-    let (code, out, err) = crunk(p, &["tokens", "rename", "--brand-ink", "--brand-text", "--json"]);
+    let (code, out, err) = crunk(
+        p,
+        &["tokens", "rename", "--brand-ink", "--brand-text", "--json"],
+    );
     assert_eq!(code, 0, "{out} {err}");
 
     let brand = read(p, "design/tokens/brand.toml");
@@ -371,7 +385,11 @@ fn custom_token_rename_refuses_collisions_and_leaving_the_group() {
         &["tokens", "rename", "--brand-ink", "--other-ink"],
         "E-RENAME-KIND",
     );
-    refused(p, &["tokens", "rename", "--brand-ink", "--brand-"], "E-RENAME-KIND");
+    refused(
+        p,
+        &["tokens", "rename", "--brand-ink", "--brand-"],
+        "E-RENAME-KIND",
+    );
     assert_eq!(read(p, "design/tokens/brand.toml"), BRAND);
     assert_eq!(read(p, "design/scenes/home.scene.html"), SCENE);
 }
@@ -428,7 +446,11 @@ fn derived_tokens_are_refused_with_a_specific_reason() {
     std::fs::write(p.join("crunk.toml"), &spec).unwrap();
     let (code, out, err) = crunk(p, &["tokens"]);
     assert_eq!(code, 0, "tokens: {out} {err}");
-    refused(p, &["tokens", "rename", "--space-8", "--space-9"], "E-RENAME-DERIVED");
+    refused(
+        p,
+        &["tokens", "rename", "--space-8", "--space-9"],
+        "E-RENAME-DERIVED",
+    );
     refused(
         p,
         &["tokens", "rename", "--font-size-16", "--font-size-17"],
@@ -436,7 +458,12 @@ fn derived_tokens_are_refused_with_a_specific_reason() {
     );
     refused(
         p,
-        &["tokens", "rename", "--font-family-base", "--font-family-body"],
+        &[
+            "tokens",
+            "rename",
+            "--font-family-base",
+            "--font-family-body",
+        ],
         "E-RENAME-DERIVED",
     );
     refused(
@@ -463,7 +490,15 @@ fn font_stack_tokens_are_renamed_through_typography_stacks() {
     .unwrap();
     let (code, out, err) = crunk(p, &["tokens"]);
     assert_eq!(code, 0, "{out} {err}");
-    let (code, out, err) = crunk(p, &["tokens", "rename", "--font-family-mono", "--font-family-code"]);
+    let (code, out, err) = crunk(
+        p,
+        &[
+            "tokens",
+            "rename",
+            "--font-family-mono",
+            "--font-family-code",
+        ],
+    );
     assert_eq!(code, 0, "{out} {err}");
     assert!(read(p, "crunk.toml").contains("code = [\"Inter\"]"));
     assert!(read(p, "styles/base/m.css").contains("var(--font-family-code)"));
@@ -479,7 +514,10 @@ fn rename_refuses_when_a_referencing_file_is_unreadable() {
     let p = dir.path();
     std::fs::write(p.join("src/B.tsx"), [0xff_u8, 0xfe, 0x00]).unwrap();
     let before = read(p, "crunk.toml");
-    let (code, out, err) = crunk(p, &["tokens", "rename", "--color-ink", "--color-text", "--json"]);
+    let (code, out, err) = crunk(
+        p,
+        &["tokens", "rename", "--color-ink", "--color-text", "--json"],
+    );
     assert_ne!(code, 0, "{out} {err}");
     assert!(
         format!("{out}{err}").contains("E-RENAME-UNREADABLE"),

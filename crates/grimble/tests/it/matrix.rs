@@ -16,7 +16,11 @@ fn write(dir: &Path, rel: &str, text: &str) {
 }
 
 fn matrix(dir: &Path) -> Value {
-    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--view", "matrix", "--json"], dir);
+    let (code, out, err) = run_for_test(
+        &grimble::cli(),
+        &["status", "--view", "matrix", "--json"],
+        dir,
+    );
     assert_eq!(code, 0, "{out} {err}");
     let mut doc: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"));
     // The matrix is the `matrix` member of the status payload; tests read it as the data.

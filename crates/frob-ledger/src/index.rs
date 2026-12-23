@@ -60,6 +60,24 @@ CREATE VIEW IF NOT EXISTS blockers AS
     SELECT src AS blocker, dst AS blocked FROM links WHERE kind = 'blocks';
 ";
 
+/// Stamps the index schema version; must equal [`INDEX_FORMAT`] (a test pins it).
+const SET_USER_VERSION: &str = "PRAGMA user_version = 3;";
+
+/// Every statement that empties the index for a rebuild: one literal per table.
+const CLEAR_TABLES: [&str; 4] = [
+    "DELETE FROM tickets",
+    "DELETE FROM links",
+    "DELETE FROM labels",
+    "DELETE FROM aliases",
+];
+
+/// Every statement that drops one ticket's child rows before it is re-inserted.
+const DELETE_CHILD_ROWS: [&str; 3] = [
+    "DELETE FROM links WHERE src = ?1",
+    "DELETE FROM labels WHERE id = ?1",
+    "DELETE FROM aliases WHERE id = ?1",
+];
+
 const DROP: &str = "
 DROP VIEW IF EXISTS blockers;
 DROP TABLE IF EXISTS meta; DROP TABLE IF EXISTS tickets; DROP TABLE IF EXISTS links;
@@ -207,7 +225,7 @@ impl Index {
         if version != INDEX_FORMAT {
             tracing::info!(from = version, to = INDEX_FORMAT, "index schema reset");
             conn.execute_batch(DROP)?;
-            conn.execute_batch(&format!("PRAGMA user_version = {INDEX_FORMAT};"))?;
+            conn.execute_batch(SET_USER_VERSION)?;
         }
         conn.execute_batch(SCHEMA)?;
         tracing::debug!(path = %Shown::of(path), "index opened");
@@ -264,8 +282,8 @@ impl Index {
                 return Ok(false);
             }
         }
-        for t in ["tickets", "links", "labels", "aliases"] {
-            tx.execute(&format!("DELETE FROM {t}"), [])?;
+        for sql in CLEAR_TABLES {
+            tx.execute(sql, [])?;
         }
         for t in tickets {
             insert(&tx, t)?;
@@ -303,9 +321,8 @@ impl Index {
         }
         for t in tickets {
             let id = t.front.id.to_string();
-            for table in ["links", "labels", "aliases"] {
-                let col = if table == "links" { "src" } else { "id" };
-                tx.execute(&format!("DELETE FROM {table} WHERE {col} = ?1"), [&id])?;
+            for sql in DELETE_CHILD_ROWS {
+                tx.execute(sql, [&id])?;
             }
             insert(&tx, t)?;
         }
@@ -716,4 +733,19 @@ fn finish(tx: &rusqlite::Transaction<'_>, key: &str, min_len: usize) -> Result<(
 /// Edges declared by `tickets`, for callers that build a graph without SQLite.
 pub fn edges_of_all(tickets: &[Ticket]) -> Vec<Edge> {
     tickets.iter().flat_map(|t| edges_of(&t.front)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crate::index::SET_USER_VERSION
+    #[test]
+    fn the_literal_user_version_statement_names_the_index_format() {
+        assert_eq!(
+            SET_USER_VERSION,
+            format!("PRAGMA user_version = {INDEX_FORMAT};")
+        );
+    }
 }
