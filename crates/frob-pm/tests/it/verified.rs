@@ -10,8 +10,9 @@ use gob_git::{CommitOptions, RelPath, Repo};
 
 const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
 
-/// A fresh repo at `dir` with one root commit and a committer identity.
-fn rooted_repo(dir: &std::path::Path) -> Repo {
+/// A fresh repo at `dir` whose `HEAD` is `main` and whose config carries a committer identity.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
+fn identified_repo(dir: &std::path::Path) -> Repo {
     let repo = Repo::init(dir).expect("init");
     std::fs::write(repo.git_dir().join("HEAD"), "ref: refs/heads/main\n").expect("head");
     let cfg = std::fs::read_to_string(repo.git_dir().join("config")).expect("config");
@@ -20,7 +21,13 @@ fn rooted_repo(dir: &std::path::Path) -> Repo {
         format!("{cfg}[user]\n\tname = Test User\n\temail = test@example.com\n"),
     )
     .expect("identity");
-    let repo = Repo::discover(dir).expect("discover");
+    Repo::discover(dir).expect("discover")
+}
+
+/// A fresh repo at `dir` with one root commit and a committer identity.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
+fn rooted_repo(dir: &std::path::Path) -> Repo {
+    let repo = identified_repo(dir);
     repo.commit_paths(
         "refs/heads/main",
         &[(

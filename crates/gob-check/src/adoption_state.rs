@@ -337,17 +337,28 @@ pub fn waiver_lines(root: &Path) -> Vec<String> {
 /// The gaps the check footer should print now: those not yet shown for their current bucket.
 ///
 /// Marks what it returns as seen and saves `.frob/seen.json`; `[adoption] hints = false` returns none.
-// frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
 #[must_use]
+pub fn unseen(root: &Path, gaps: Vec<Gap>) -> Vec<Gap> {
+    if !hints_enabled(root) || gaps.is_empty() {
+        return Vec::new();
+    }
+    show_and_save(root, gaps)
+}
+
+/// Whether `root`'s `frob.toml` leaves the adoption footer hints on.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
 #[allow(
     clippy::disallowed_methods,
     reason = "frob.toml is one small config file read directly"
 )]
-pub fn unseen(root: &Path, gaps: Vec<Gap>) -> Vec<Gap> {
-    let toml = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
-    if !hints_in(&toml) || gaps.is_empty() {
-        return Vec::new();
-    }
+fn hints_enabled(root: &Path) -> bool {
+    hints_in(&std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default())
+}
+
+/// The `gaps` not yet shown, marked as shown and persisted to `.frob/seen.json`.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
+fn show_and_save(root: &Path, gaps: Vec<Gap>) -> Vec<Gap> {
     let facts = Facts::collect(root);
     let mut seen = Seen::load(root);
     let out = take_unseen(gaps, &facts, &mut seen);

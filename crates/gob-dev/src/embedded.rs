@@ -108,6 +108,7 @@ fn seed_text(root: &Path, target: &str, crate_dir: &str) -> String {
 }
 
 // frob:ticket 01MAHBMP1N5CZP04YEMVRXKEBH
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
 /// Write a stand-in for every mirror that an include names but that does not exist yet, so the
 /// frob crates compile and the generator can run.
 ///
@@ -119,6 +120,36 @@ fn seed_text(root: &Path, target: &str, crate_dir: &str) -> String {
 /// [`EmbeddedError`] when an include leaves its crate or a stand-in cannot be written.
 pub fn seed_missing(root: &Path) -> Result<Vec<String>, EmbeddedError> {
     let mut written = Vec::new();
+    for seed in missing_seeds(root)? {
+        let path = root.join(&seed.target);
+        let io = |source| EmbeddedError::Source {
+            krate: seed.krate.clone(),
+            source_path: seed.target.clone(),
+            source,
+        };
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(io)?;
+        }
+        std::fs::write(&path, &seed.text).map_err(io)?;
+        written.push(seed.target);
+    }
+    Ok(written)
+}
+
+/// A stand-in mirror to write: the crate that includes it, its repo-relative path and its text.
+struct Seed {
+    krate: String,
+    target: String,
+    text: String,
+}
+
+/// The stand-ins every include that names a mirror absent from disk calls for.
+///
+/// # Errors
+/// [`EmbeddedError`] when an include leaves its crate.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
+fn missing_seeds(root: &Path) -> Result<Vec<Seed>, EmbeddedError> {
+    let mut seeds = Vec::new();
     for (dir, includes) in package_includes::check(root)? {
         for include in includes {
             if mirror_source(&dir, &include.target).is_none() || root.join(&include.target).exists()
@@ -126,20 +157,14 @@ pub fn seed_missing(root: &Path) -> Result<Vec<String>, EmbeddedError> {
                 continue;
             }
             let text = seed_text(root, &include.target, &dir);
-            let path = root.join(&include.target);
-            let io = |source| EmbeddedError::Source {
+            seeds.push(Seed {
                 krate: dir.clone(),
-                source_path: include.target.clone(),
-                source,
-            };
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).map_err(io)?;
-            }
-            std::fs::write(&path, text).map_err(io)?;
-            written.push(include.target);
+                target: include.target,
+                text,
+            });
         }
     }
-    Ok(written)
+    Ok(seeds)
 }
 
 /// Repo-relative path of the generated tutorial manifest.
