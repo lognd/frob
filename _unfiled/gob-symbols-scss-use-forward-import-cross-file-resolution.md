@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 8
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-31T10:46:28Z"
-updated = "2026-10-31T10:46:28Z"
+updated = "2026-12-23T07:31:14Z"
 labels = ["no-story"]
 scope = ["crates/gob-symbols/src/scss/**, crates/gob-symbols/tests/**"]
 
