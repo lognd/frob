@@ -8,6 +8,8 @@ understand and silence the rest, and wire the check into CI. It takes about five
 minutes and needs `crunk` ([install](../../README.md#install); `pip install
 crunk` works too). The full verb table is in [crunk.md](crunk.md).
 
+Prefer the terminal? `crunk tutorial` prints short topics, offline, each ending in the next command to run.
+
 Every `sh` block below is run by `crates/frob/tests/it/doc_commands.rs`, so it
 stays true. They assume a POSIX shell; in PowerShell the `crunk` commands are the
 same and only the `printf` lines differ (see [the end](#on-windows-powershell)).

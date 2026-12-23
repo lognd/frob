@@ -10,6 +10,7 @@ This is the one index of every document under docs/. It lists each document with
 
 | You want | Read |
 |---|---|
+| the shortest path, offline, from the terminal | `frob tutorial`, `grimble tutorial` or `crunk tutorial` prints a menu of small topics, each with the exact commands to run and what to read next; every example in them is run by a test |
 | to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
 | to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
 | to use crunk | [guides/crunk-quickstart.md](guides/crunk-quickstart.md) (init, check, fix, explain, suppress, CI), then [guides/crunk.md](guides/crunk.md) for every verb; coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |

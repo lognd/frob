@@ -357,6 +357,8 @@ One sequence. **Merges** names the source slices. **Lane** is file ownership: sl
 | L19 | **Infrastructure exactness.** Allow rows, GUAR005, premise `I1`; Kubernetes and SQL `GRANT` first | DG8 | I, K | L | L5; DS D5 | DG bank row 8; each reason has a fixture and an honest twin; a templated rule is Unresolved |
 | L20 | **Seam drift.** Signature digests in the flow lock entry | F8 | G | M | L5, L17 (lane) | designed after L5 has run on this repository |
 
+A slice that builds a production flips its tutorial topic: the landing change for any L-n whose words appear in a `docs/tutorial/` page edits that page (its `planned` status becomes `built` once the checker computes it so, docs/design/shared/tutorial.md section 4) and lists the page in its acceptance.
+
 Earliest starts, by wave: (1) L0, then L1 with L2. (2) L3, L4, L7 in parallel. (3) L5 and L6. (4) L8, L9, L11, L13. (5) L10, L12, L14, L17, L19. (6) L15, then L16, L18, L20. L0 to L9 are the language; L10 to L20 each add one guarantee and can stop anywhere. The cheapest useful cut is L0 to L6.
 
 ## 9. Owner decisions (answered 2026-12-17)

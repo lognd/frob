@@ -8,6 +8,8 @@ it, read the findings and fix them. It takes about ten minutes and needs `git`
 and `grimble` ([install](../../README.md#install)). The example code is Rust;
 grimble also reads Python, TypeScript, Go, C#, CSS and HTML.
 
+Prefer the terminal? `grimble tutorial` prints short topics, offline, each ending in the next command to run.
+
 Every command block below marked `sh` is run against a real repository by the
 test `crates/frob/tests/it/doc_commands.rs`, so it stays true. The `sh` blocks
 assume a POSIX shell; on Windows see [On Windows (PowerShell)](#on-windows-powershell).

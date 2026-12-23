@@ -9,6 +9,8 @@ minutes and needs `git`, `frob` ([install](../../README.md#install)) and
 `cargo` with `cargo-nextest` (the example is a tiny Rust crate; frob also runs
 pytest, vitest and jest, and `frob doctor --text` lists the Rust, Python and node toolchains it found; it does not yet probe vitest or jest).
 
+Prefer the terminal? `frob tutorial` prints the same ideas as short topics, offline, each ending in the next command to run.
+
 Every command block below marked `sh` is run against a real repository by the
 test `crates/frob/tests/it/doc_commands.rs`, so it stays true. They assume a
 POSIX shell; on Windows see [On Windows (PowerShell)](#on-windows-powershell). Handles such as
