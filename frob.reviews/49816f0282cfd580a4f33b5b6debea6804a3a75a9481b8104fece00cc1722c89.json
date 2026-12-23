@@ -1,0 +1,5 @@
+{"packet":"41483a709dabb0b9d2e7a371b2f5291b17439a89bf9b697b3e8c3fd632f083d1","restated":"The gob node's Cache.stats db.query grant covers one read-only SELECT over artifacts, findings, repo_rule.","decision":"approved","answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"design/model.grmb","line":99,"text":"may db.query(table=\"artifacts\""}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"design/model.grmb","line":99,"text":"may db.query(table=\"artifacts\""}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"design/model.grmb","line":99,"text":"may db.query(table=\"artifacts\""}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"design/model.grmb","line":99,"text":"may db.query(table=\"artifacts\""}}],"probes":{},"reasons":"gob-cache lib.rs stats runs one literal SELECT of three COUNTs and a SUM over artifacts, findings, repo_rule; no writes."}

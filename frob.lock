@@ -6245,6 +6245,21 @@ reviewed = "5085a347e63ddc494036f745eb0764f594a9983bc7fabab65a62acecee06015c"
 verdict = "1cca12ad1d8d3c31271eb14cf19e3cd575f8021c1812addc86990ff134bcd17a"
 
 [[symbol]]
+identity = "design/model.grmb::gob"
+symref = "design/model.grmb::gob"
+sig = "23a29d1c0f8dd5895eaaaac3b2d2002f8f717e303b080085b072de34a023315e"
+body = "347576cff77c4caf1b5d6cfca49ead0f9de9389e64b26b805cc326194f00a7cc"
+doc = "53064e050b9cf2e1128d3c4c91d2719f6979d91740e2545fc83cb13f1ff9e5b4"
+attr = "1c78753c262882b2d2cdb2b5f20f52cadb2fecaa08b7bd9360b2972151056c19"
+contract = "d19829c663113d1204f06d06bb65fa2760bd3bf391982cfcdfa5acaf775e9d3d"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-23T00:50:20.2186414Z"
+reason = "independent review of the model grants: because-texts match index.rs and Cache::stats (ticket 01MAG0S0H30MC18TT4WKSC7SVQ)"
+reviewer = "agent:independent-reviewer"
+reviewed = "7415092cba0f67034286697eb4a87447c32bfc01ee0196a2f54f321a65b9bb41"
+verdict = "49816f0282cfd580a4f33b5b6debea6804a3a75a9481b8104fece00cc1722c89"
+
+[[symbol]]
 identity = "docs/tutorial/crunk/cheat.md"
 symref = "docs/tutorial/crunk/cheat.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
