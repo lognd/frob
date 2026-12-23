@@ -2,13 +2,14 @@
 id = "01MA2PVXVENGD7QJAJVRCJ3019"
 title = "tutorial T8: `cheat` pages and `--for agent` default"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:05Z"
-updated = "2026-12-23T11:25:09Z"
+updated = "2026-12-23T11:38:14Z"
 idempotency_key = "e0-slice-T8"
 
 [[links]]
