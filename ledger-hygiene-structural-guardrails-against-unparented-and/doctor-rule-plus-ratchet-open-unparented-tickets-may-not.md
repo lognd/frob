@@ -2,7 +2,8 @@
 id = "01MAFYZ5XWEB8NX5R6QM80FFM1"
 title = "doctor rule plus ratchet: open unparented tickets may not grow"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
