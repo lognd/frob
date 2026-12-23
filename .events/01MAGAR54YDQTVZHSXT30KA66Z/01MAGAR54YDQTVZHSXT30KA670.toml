@@ -1,0 +1,10 @@
+kind = "create"
+title = "CI and release pipeline fixes"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["CI workflows and release steps in this epic are fixed so a release cuts without manual repair."]
+at = "2026-12-23T02:12:41Z"
+actor = "lognd"
+rev = 1
