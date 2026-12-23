@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23 (dev-next 59453b90a96): L5 partial. Missing: boundary 'for PART' still refused MDL000 L5 (check.rs:1780); LK K1 data-class linked half (see link ticket ~N8GG3Y7); the 5 percent bind-time bound is unmeasured."
+at = "2026-12-23T17:45:14Z"
+actor = "lognd"
+rev = 1
