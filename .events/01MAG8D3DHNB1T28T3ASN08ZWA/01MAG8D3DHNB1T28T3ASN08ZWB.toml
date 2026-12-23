@@ -1,0 +1,12 @@
+kind = "create"
+title = "Fix CI run 51212518925: clippy, spelling, COH/TEST/PROC findings, profile timeout"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["clippy, typos and frob check findings of run 51212518925 are gone; profile frob check cold run is not killed"]
+body = "Standalone: CI repair for experimental run 51212518925"
+at = "2026-12-23T01:31:42Z"
+actor = "lognd"
+rev = 1
