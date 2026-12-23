@@ -1,0 +1,1 @@
+`frob ack --class C --reviewed-set D` now records one `batch` id (the first 16 characters of the set digest) on every lock row it writes. The tutorial drift and cheat topics name `--ticket`, `--revoke` and `--reviewed-set`.

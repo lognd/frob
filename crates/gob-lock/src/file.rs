@@ -115,6 +115,8 @@ pub struct LockEntry {
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     /// The ledger ticket the ack was made for (`--ticket`); `None` when none was given.
     pub ticket: Option<String>,
+    /// The batch id shared by every row one `frob ack --class C --reviewed-set D` wrote; `None` for a single ack.
+    pub batch: Option<String>,
     /// Set by `frob ack --revoke`: the row no longer vouches for anything until it is re-acked.
     pub revoked: Option<Revocation>,
     /// Doc sections bound to the symbol, sorted by `target`.
@@ -150,6 +152,7 @@ pub struct SecondReview {
 
 impl LockEntry {
     /// An entry with sig, body and doc digests and the actor and time; attr and contract are empty.
+    // frob:ticket 01MAHCT7DW41TZ6TQED734A3N3
     pub fn new(sig: &str, body: &str, doc: &str, acked_by: &str, acked_at: &str) -> Self {
         Self {
             identity: None,
@@ -166,6 +169,7 @@ impl LockEntry {
             verdict: None,
             second_review: None,
             ticket: None,
+            batch: None,
             revoked: None,
             targets: Vec::new(),
         }
@@ -505,6 +509,8 @@ struct SymbolRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ticket: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    batch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     revoked: Option<Revocation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     targets: Vec<LockTarget>,
@@ -621,6 +627,7 @@ impl LockFile {
                 verdict: r.verdict,
                 second_review: r.second_review,
                 ticket: r.ticket,
+                batch: r.batch,
                 revoked: r.revoked,
                 targets: r.targets,
             };
@@ -666,6 +673,7 @@ impl LockFile {
                     verdict: e.verdict.clone(),
                     second_review: e.second_review.clone(),
                     ticket: e.ticket.clone(),
+                    batch: e.batch.clone(),
                     revoked: e.revoked.clone(),
                     targets: e.targets.clone(),
                 })

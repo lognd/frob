@@ -90,6 +90,8 @@ pub struct PlanOptions {
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     /// The ledger ticket to record on every symbol row written (`--ticket`).
     pub ticket: Option<String>,
+    /// The batch id to record on every symbol row written (`--reviewed-set`).
+    pub batch: Option<String>,
 }
 
 /// What [`plan`] decided: the lock to write and which entries changed.
@@ -106,6 +108,7 @@ pub struct Plan {
 }
 
 // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
+// frob:ticket 01MAHCT7DW41TZ6TQED734A3N3
 fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry {
     let mut targets = cur.targets.clone();
     targets.sort_by(|a, b| a.target.cmp(&b.target));
@@ -128,6 +131,7 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
         verdict: mark.map(|m| m.1.clone()),
         second_review: None,
         ticket: opts.ticket.clone(),
+        batch: opts.batch.clone(),
         revoked: None,
         targets,
     }

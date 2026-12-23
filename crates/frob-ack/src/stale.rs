@@ -214,6 +214,14 @@ fn by_class(items: &[StaleItem]) -> BTreeMap<String, Vec<&StaleItem>> {
 }
 
 // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// The id every row of one batch ack records: the first 16 characters of the reviewed-set digest,
+/// so the rows name the exact set that was read.
+// frob:ticket 01MAHCT7DW41TZ6TQED734A3N3
+pub(crate) fn batch_id(digest: &str) -> String {
+    digest.chars().take(16).collect()
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
 /// The anchors `frob ack --class CLASS --reviewed-set DIGEST` acks: every stale item of the class,
 /// provided `digest` is the set digest `frob stale --json` printed for it. A set that moved since
 /// it was read (a row added, cleared or edited again) is refused, so the set acked is the set read.

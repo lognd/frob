@@ -29,6 +29,6 @@ frob tutorial --text
 
 What each is for: `frob init` writes frob.toml and ignores .frob/; `frob next` names the next adoption step; `frob check` runs the rules; `frob explain` prints a rule or error page; `frob config show` lists every knob; `frob doctor` reports toolchain and ledger health; `frob status` shows branch and live checks; `frob ticket list --doable` lists what can start; `frob work` leases a ticket; `frob lease list` shows who holds which scope; `frob ticket evidence add` and `frob ticket evidence list` record and list proof; `frob land --dry-run` shows what a land would refuse; `frob stale` lists pins waiting for an ack; `frob release status` says what blocks a release.
 
-Off the loop: `frob baseline adopt RULE --reason TEXT --ticket TICKET` records debt, `frob ack PATH --reason TEXT` records a read pin, and `frob ticket requeue TICKET --reason TEXT` gives a ticket back.
+Off the loop: `frob baseline adopt RULE --reason TEXT --ticket TICKET` records debt, `frob ack PATH --reason TEXT` records a read pin (`--ticket ID` links a ticket, `--revoke KEY` takes one back, `--class C --reviewed-set D` clears a class you read), and `frob ticket requeue TICKET --reason TEXT` gives a ticket back.
 
 fails closed: exit 3 means refused, never a partial success. Next, start again from the first run.

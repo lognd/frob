@@ -227,6 +227,7 @@ impl Command for Ack {
 
     // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    // frob:ticket 01MAHCT7DW41TZ6TQED734A3N3
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
         let adopting = has_adopt_target(&self.targets);
@@ -239,13 +240,14 @@ impl Command for Ack {
         if adopting {
             return self.dismiss_gaps(&root, ctx);
         }
-        let opts = AckOptions {
+        let mut opts = AckOptions {
             review: self.review,
             reviewer: self.reviewer.clone(),
             verdict_file: self.verdict.clone(),
             base_ref: self.base_ref.clone(),
             enforce: false,
             ticket: self.ticket.clone(),
+            batch: None,
         };
         if let Some(key) = &self.revoke {
             let out = revoke_with(
@@ -272,7 +274,11 @@ impl Command for Ack {
             .with_already(already));
         }
         let targets = match (&self.class, &self.reviewed_set) {
-            (Some(class), Some(digest)) => crate::stale::batch_targets(&root, class, digest)?,
+            (Some(class), Some(digest)) => {
+                let targets = crate::stale::batch_targets(&root, class, digest)?;
+                opts.batch = Some(crate::stale::batch_id(digest));
+                targets
+            }
             _ => self.targets.clone(),
         };
         let data = if ctx.dry_run {

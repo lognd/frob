@@ -751,3 +751,64 @@ fn reviewed_set_acks_the_class_read_and_refuses_a_set_that_moved() {
     let (_, v) = run(&fx, &["stale"]);
     assert_eq!(v["data"]["count"], 0, "{v}");
 }
+
+// frob:tests crates/frob-ack/src/stale.rs::batch_targets
+// frob:tests crates/frob-ack/src/stale.rs::batch_id
+#[test]
+fn reviewed_set_refuses_an_omitted_or_cleared_row_and_stamps_one_batch_id() {
+    let fx = Fixture::new();
+    let reason = "contract reviewed carefully";
+    fx.ack(&["src/lib.rs::plain", "src/lib.rs::base"]);
+    fx.edit("src/lib.rs", "pub fn plain(x: u32)", "pub fn plain(x: u64)");
+    fx.edit("src/lib.rs", "pub fn base(x: u32)", "pub fn base(x: u64)");
+    let digest = |fx: &Fixture| {
+        let (_, v) = run(fx, &["stale", "--class", "code"]);
+        v["data"]["set_digests"]["code"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let both = digest(&fx);
+    // Clearing one row leaves a set that omits it: the digest read for one row is not the digest of two.
+    let (code, v) = run(&fx, &["ack", "src/lib.rs::base", "--reason", reason]);
+    assert_eq!(code, 0, "{v}");
+    let one = digest(&fx);
+    assert_ne!(one, both);
+    fx.edit("src/lib.rs", "pub fn base(x: u64)", "pub fn base(x: i64)");
+    let call = |d: &str| {
+        run(
+            &fx,
+            &[
+                "ack",
+                "--class",
+                "code",
+                "--reviewed-set",
+                d,
+                "--reason",
+                reason,
+            ],
+        )
+    };
+    let (code, v) = call(&one);
+    assert_eq!(code, 2, "a set that omits a stale row is refused: {v}");
+    let text = v.to_string();
+    assert!(
+        text.contains("src/lib.rs::base"),
+        "names the omitted row: {text}"
+    );
+    assert!(text.contains("src/lib.rs::plain"), "{text}");
+    let now = digest(&fx);
+    let (code, v) = call(&now);
+    assert_eq!(code, 0, "{v}");
+    let lock = std::fs::read_to_string(fx.root().join("frob.lock")).unwrap();
+    let ids: Vec<&str> = lock
+        .lines()
+        .filter_map(|l| l.strip_prefix("batch = \""))
+        .collect();
+    assert_eq!(ids.len(), 2, "both rows carry a batch id: {lock}");
+    assert_eq!(ids[0], ids[1], "one batch id for the whole set");
+    assert!(ids[0].starts_with(&now[..16]), "{ids:?}");
+    // The set is clear now, so the old digest names a row that is not stale: refused.
+    let (code, v) = call(&now);
+    assert_eq!(code, 2, "a cleared set is refused: {v}");
+}

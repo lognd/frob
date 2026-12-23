@@ -22,6 +22,8 @@ frob explain DRIFT001 --text
 frob explain DRIFT002 --text
 ```
 
+Answer an ack with a ticket (`frob ack SYMBOL --ticket ID --reason TEXT`, the full 26-character id; DRIFT007 fires when it is missing or closed), take a pin back with `frob ack --revoke KEY --reason TEXT`, and clear a whole class you have read with `frob ack --class CLASS --reviewed-set DIGEST --reason TEXT`, where DIGEST is `data.set_digests.CLASS` from `frob stale --json`. A set that moved since you read it is refused, and every row it writes carries one shared batch id.
+
 Read the diff before you ack; an ack nobody read is the failure this exists to stop. If the doc moved, `frob doc remap` rewrites the links from docs/MOVED.toml instead of re-acking.
 
 fails closed: a stale or dangling link is a finding and a stale row exits 1, never a quiet pass. Next, hold the line on findings you cannot fix yet.

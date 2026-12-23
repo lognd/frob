@@ -150,6 +150,8 @@ pub struct AckOptions {
     // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     /// `--ticket`: the ledger ticket (a full ULID) recorded on every row written; DRIFT007 judges its standing.
     pub ticket: Option<String>,
+    /// The batch id recorded on every row written by one `--reviewed-set` ack.
+    pub batch: Option<String>,
 }
 
 /// A planned ack with what a reviewer needs to read before approving it.
@@ -364,6 +366,7 @@ pub fn plan_ack(
 /// [`AckError::Resolve`] for a target that matches no (or several) symbols,
 /// [`AckError::Plan`] for an empty selection or a stale lock that `--all --reason` has not
 /// migrated, [`AckError::Tier`] / [`AckError::Config`] for a refused review, plus input collection errors.
+// frob:ticket 01MAHCT7DW41TZ6TQED734A3N3
 pub fn plan_ack_with(
     root: &Path,
     targets: &[String],
@@ -407,6 +410,7 @@ pub fn plan_ack_with(
         reason: reason.map(str::to_owned),
         all,
         ticket,
+        batch: opts.batch.clone(),
         ..PlanOptions::default()
     };
     let plain = gob_lock::plan(&inputs.lock, &current, &keys, &options)?;
