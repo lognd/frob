@@ -4,10 +4,9 @@ title = "crunk exports: token modes and palette modes reach the web exports"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
 reporter = "lognd"
 created = "2026-11-15T05:24:04Z"
-updated = "2026-12-21T16:41:47Z"
+updated = "2026-12-23T04:06:11Z"
 labels = ["no-story"]
 +++
 
