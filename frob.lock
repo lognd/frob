@@ -6240,6 +6240,21 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-06T10:18:08.503992078Z"
 
 [[symbol]]
+identity = "design/caps/frob.grmb::frob"
+symref = "design/caps/frob.grmb::frob"
+sig = "31f056b389445a3cdea4091cffaf7e38a79663767ce1fa1e5780ce9c10748d6c"
+body = "53a508fd597d49373ea0f5c78446616a3a186ca5efb91863f786e9e2972ba2b6"
+doc = "334d26d7f8db1099cb81c4f8f4b36c5137b25b39b89e5995a67b2a9ada1d0cb8"
+attr = "8bea9e7089874e2b51bc9fc005e55be486607759231e7aa1e82ff07c9eed0384"
+contract = "9d06c4fe6c05c7af4d21f016388afc0795a2ba29be6ffdd8aa340b317fd0bbfb"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-23T14:01:14.482767Z"
+reason = "Two grants stdio.read and stdio.write scoped to dismiss_gaps only; both cover the is_terminal probes in gob_cli::Presence::detect, no read or write occurs; attribution is fail-toward-agent"
+reviewer = "agent:independent-reviewer"
+reviewed = "1d1b2106f1315281e8986c73869cb9bfc0d9473cad8c40067d897cdc7f552d0a"
+verdict = "86f35d4325b1f8226dc36006bb0c5ecb3f374aa971b30fbd905ca974d549033a"
+
+[[symbol]]
 identity = "design/model.grmb::frob"
 symref = "design/model.grmb::frob"
 sig = "e7f7a5871d73d13cec371afce77a1c4219770917933ee3ef613044d5b72c27a6"
