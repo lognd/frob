@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-12T17:40:46Z"
-updated = "2026-12-12T18:58:05Z"
+updated = "2026-12-23T03:37:43Z"
 
 [[acceptance]]
 text = "Given a requeued ticket, when requeue succeeds, then the output states what remains of the worktree and branch"
