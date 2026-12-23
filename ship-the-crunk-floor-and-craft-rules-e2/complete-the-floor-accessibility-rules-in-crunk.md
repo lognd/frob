@@ -8,8 +8,8 @@ points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:43Z"
-updated = "2026-12-23T01:20:43Z"
-persona = "accessibility reviewer"
+updated = "2026-12-23T04:08:31Z"
+persona = "accessibility reviewer of a crunk site"
 capability = "the WCAG 2.2 AA floor is checked at the right tiers"
 outcome_text = "conformance claims rest on checks that report not_run when unproven"
 
