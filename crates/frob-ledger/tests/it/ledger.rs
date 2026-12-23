@@ -2467,3 +2467,103 @@ fn summaries_of_equals_the_summary_of_each_shown_ticket(layout: Layout) {
     }
 }
 both_layouts!(summaries_of_equals_the_summary_of_each_shown_ticket);
+
+/// Three tasks and an epic in a fresh ledger.
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+fn batch_fixture(layout: Layout) -> (tempfile::TempDir, Ledger, TicketId, Vec<TicketId>) {
+    let (dir, ledger) = fixture(layout, RefMode::Trunk);
+    let new = |t: &str, ty| {
+        ledger
+            .new_ticket(NewTicket::new(t, ty))
+            .expect("new")
+            .ticket
+            .front
+            .id
+    };
+    let epic = new("Epic", TicketType::Epic);
+    let tasks = (0..3)
+        .map(|i| new(&format!("T{i}"), TicketType::Task))
+        .collect();
+    (dir, ledger, epic, tasks)
+}
+
+/// A patch that sets `parent`.
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+fn reparent(parent: TicketId) -> Patch {
+    Patch {
+        sets: vec![(
+            "parent".to_owned(),
+            Some(toml::Value::String(parent.to_string())),
+        )],
+        ..Patch::default()
+    }
+}
+
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+// frob:tests crates/frob-ledger/src/update_batch.rs::Ledger.update_batch
+/// A batch update reparents every ticket in ONE ledger commit, and a repeat is `already`.
+fn update_batch_is_one_commit(layout: Layout) {
+    let (_dir, ledger, epic, tasks) = batch_fixture(layout);
+    let before = commits_since_root(ledger.repo(), layout).len();
+    let items: Vec<(TicketId, Patch)> = tasks.iter().map(|t| (*t, reparent(epic))).collect();
+    let applied = ledger.update_batch(&items, &[]).expect("batch");
+    assert_eq!(applied.len(), 3);
+    assert!(applied.iter().all(|a| !a.already));
+    assert!(applied.iter().all(|a| a.ticket.front.parent == Some(epic)));
+    assert_eq!(
+        commits_since_root(ledger.repo(), layout).len(),
+        before + 1,
+        "one ledger commit for the whole batch"
+    );
+    for t in &tasks {
+        assert_eq!(
+            ledger.show(*t).expect("show").ticket.front.parent,
+            Some(epic)
+        );
+    }
+    let again = ledger.update_batch(&items, &[]).expect("repeat");
+    assert!(again.iter().all(|a| a.already));
+    assert_eq!(
+        commits_since_root(ledger.repo(), layout).len(),
+        before + 1,
+        "a repeat writes nothing"
+    );
+}
+both_layouts!(update_batch_is_one_commit);
+
+// frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+// frob:tests crates/frob-ledger/src/update_batch.rs::Ledger.update_batch
+/// One bad item (a cycle through the batch, an unknown parent, a repeat) refuses the whole batch with every problem named and writes nothing.
+#[test]
+fn update_batch_refuses_everything_when_one_item_is_bad() {
+    let (_dir, ledger, epic, tasks) = batch_fixture(Layout::Dir);
+    let before = commits_since_root(ledger.repo(), Layout::Dir).len();
+    let ghost = TicketId::mint();
+    let items = vec![
+        (tasks[0], reparent(epic)),
+        (tasks[1], reparent(tasks[2])),
+        (tasks[2], reparent(tasks[1])),
+        (tasks[0], reparent(epic)),
+        (epic, reparent(ghost)),
+    ];
+    let err = ledger
+        .update_batch(&items, &["~nope: no such ticket".to_owned()])
+        .expect_err("refused");
+    let LedgerError::Invalid { message } = err else {
+        panic!("wrong error {err:?}");
+    };
+    assert!(message.contains("~nope: no such ticket"), "{message}");
+    assert!(message.contains("E-LINK-CYCLE"), "{message}");
+    assert!(message.contains("listed twice"), "{message}");
+    assert!(message.contains(&ghost.to_string()), "{message}");
+    assert!(message.contains("nothing was written"), "{message}");
+    assert_eq!(
+        commits_since_root(ledger.repo(), Layout::Dir).len(),
+        before,
+        "the ledger is untouched"
+    );
+    assert_eq!(
+        ledger.show(tasks[0]).expect("show").ticket.front.parent,
+        None
+    );
+}

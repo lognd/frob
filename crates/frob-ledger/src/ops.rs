@@ -551,7 +551,7 @@ impl Ledger {
         Ok((summary, ticket))
     }
 
-    fn already(s: &Synced, id: TicketId) -> Result<Applied> {
+    pub(crate) fn already(s: &Synced, id: TicketId) -> Result<Applied> {
         let (summary, ticket) = Self::load(s, id)?;
         Ok(Applied {
             ticket,
@@ -808,6 +808,38 @@ impl Ledger {
     // frob:ticket 01M963JV10EAW645ZDPKPZ121T
     /// Validate `patch` against ticket `id`: the ticket after it and the events it would write.
     fn plan_update(&self, s: &Synced, id: TicketId, patch: &Patch) -> Result<(Ticket, Vec<Event>)> {
+        self.plan_update_over(s, id, patch, &BTreeMap::new())
+    }
+
+    // frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+    /// Refuse parent `p` for ticket `id` when it is unknown or would close a cycle, counting parents in `moved`.
+    fn check_new_parent(
+        s: &Synced,
+        id: TicketId,
+        p: &str,
+        moved: &BTreeMap<TicketId, Option<TicketId>>,
+    ) -> Result<()> {
+        let parent: TicketId = p
+            .parse()
+            .map_err(|e: crate::id::ParseIdError| LedgerError::invalid(e.to_string()))?;
+        Self::require_exists(s, parent)?;
+        let parent_of = |t: TicketId| match moved.get(&t) {
+            Some(p) => Ok(*p),
+            None => Ok(s.index.summary(t)?.and_then(|x| x.parent)),
+        };
+        check_parent(&parent_of, id, parent)?;
+        Ok(())
+    }
+
+    // frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+    /// [`Self::plan_update`] where `moved` holds parents earlier items of one batch already set, so a cycle through them is seen.
+    pub(crate) fn plan_update_over(
+        &self,
+        s: &Synced,
+        id: TicketId,
+        patch: &Patch,
+        moved: &BTreeMap<TicketId, Option<TicketId>>,
+    ) -> Result<(Ticket, Vec<Event>)> {
         let (_, current) = Self::load(s, id)?;
         let actor = self.actor()?;
         let mut work = current;
@@ -836,12 +868,7 @@ impl Ledger {
             if name == "parent"
                 && let Some(p) = new.as_ref().and_then(toml::Value::as_str)
             {
-                let parent: TicketId = p
-                    .parse()
-                    .map_err(|e: crate::id::ParseIdError| LedgerError::invalid(e.to_string()))?;
-                Self::require_exists(s, parent)?;
-                let parent_of = |t: TicketId| Ok(s.index.summary(t)?.and_then(|x| x.parent));
-                check_parent(&parent_of, id, parent)?;
+                Self::check_new_parent(s, id, p, moved)?;
             }
             set_field(&mut work, name, new.as_ref()).map_err(LedgerError::invalid)?;
             self.check_points(name, work.front.points)?;

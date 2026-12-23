@@ -20,6 +20,7 @@ pub mod reindex_cmd;
 pub mod terminal_lease;
 pub mod triage_cmd;
 // frob:ticket 01M3ZX88FHDWF9C082QZR1PXXA
+pub mod update_batch;
 pub mod url_cmd;
 pub mod usage_cmd;
 pub mod write;

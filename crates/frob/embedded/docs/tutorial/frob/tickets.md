@@ -18,6 +18,8 @@ frob ticket list --doable --text
 frob ticket update notes --points 3
 ```
 
+To change many tickets at once, name them all (`frob ticket update A B C --parent EPIC`) or list them in a file with `--from FILE`, one `TICKET` or `TICKET key=value` per line. The whole batch lands in one ledger commit and is refused as a unit if any line is bad.
+
 The doable list shows only tickets nothing blocks, so the summary ticket waits until the notes ticket is done. A task with no criterion is refused, never created:
 
 ```sh

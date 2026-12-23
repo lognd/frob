@@ -1,0 +1,1 @@
+frob ticket update now takes several tickets (`frob ticket update A B C --parent EPIC`) or `--from FILE` with `TICKET` or `TICKET key=value` lines, and applies them as one all-or-nothing ledger commit with one reindex commit, reporting every unknown id and cycle together. Scope and acceptance edits stay single-ticket.

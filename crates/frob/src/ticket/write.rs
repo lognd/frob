@@ -340,7 +340,7 @@ fn good_first_body(body: &str, good_first: bool, labels: &mut Vec<String>) -> St
     )
 }
 
-/// Patch fields of a ticket: `--set key=value`, dedicated flags, label, scope and acceptance edits.
+/// Patch fields of a ticket, or of many tickets in one commit (`TICKET...` or `--from FILE`): `--set key=value`, dedicated flags, label, scope and acceptance edits.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket update",
@@ -352,17 +352,18 @@ fn good_first_body(body: &str, good_first: bool, labels: &mut Vec<String>) -> St
     exits(ok, refused, usage, internal)
 )]
 pub struct Update {
-    ticket: String,
+    pub(super) tickets: Vec<String>,
+    pub(super) from: Option<String>,
     sets: Vec<(String, String)>,
     add_labels: Vec<String>,
     remove_labels: Vec<String>,
-    add_scope: Vec<String>,
-    add_new_scope: Vec<String>,
-    remove_scope: Vec<String>,
+    pub(super) add_scope: Vec<String>,
+    pub(super) add_new_scope: Vec<String>,
+    pub(super) remove_scope: Vec<String>,
     clears: Vec<String>,
-    add_acceptance: Vec<String>,
-    remove_acceptance: Vec<usize>,
-    clear_acceptance: bool,
+    pub(super) add_acceptance: Vec<String>,
+    pub(super) remove_acceptance: Vec<usize>,
+    pub(super) clear_acceptance: bool,
     reason: Option<String>,
     wait: std::time::Duration,
 }
@@ -390,10 +391,13 @@ pub struct UpdateData {
     pub change: ChangeData,
     /// Evidence that lost a criterion to this update, empty when none did.
     pub lost_evidence: Vec<LostEvidence>,
+    /// A batch update (several tickets or `--from`): the change of every ticket, in order; empty for one ticket.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tickets: Vec<ChangeData>,
 }
 
 /// Whether the workspace config sets `[tickets] index_writer = "local"`.
-fn local_index_writer(ctx: &Context) -> Result<bool, CliError> {
+pub(super) fn local_index_writer(ctx: &Context) -> Result<bool, CliError> {
     let (_, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
     let cfg =
         crate::config::FrobConfig::load(&root).map_err(|e| crate::workspace::config_refusal(&e))?;
@@ -592,8 +596,18 @@ fn lost_evidence(
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct UpdateArgs {
-    #[command(flatten)]
-    ticket: TicketArg,
+    #[arg(
+        value_name = "TICKET",
+        num_args = 0..,
+        help = "Full ULID, ~handle or alias of the ticket; several tickets (or --from) update them all in ONE ledger commit, all or nothing"
+    )]
+    tickets: Vec<String>,
+    #[arg(
+        long,
+        value_name = "FILE",
+        help = "Batch: read tickets from FILE (`-` is stdin), one `TICKET` or `TICKET key=value` per line, `#` comments; the flags apply to every line; one write commit and one reindex commit, nothing written if any line is refused"
+    )]
+    from: Option<String>,
     #[arg(
         long = "set",
         value_name = "TEXT",
@@ -669,6 +683,48 @@ struct UpdateArgs {
     wait: crate::lease_cmd::WaitArg,
 }
 
+impl Update {
+    // frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
+    /// The patch the flags describe, plus `extra` `key=value` sets (a batch line's own).
+    pub(super) fn patch_with(
+        &self,
+        ledger: &frob_ledger::Ledger,
+        extra: &[(String, String)],
+    ) -> Result<Patch, CliError> {
+        let creates = frob_lease::unmatched::creates_label;
+        let mut patch = Patch {
+            add_labels: [
+                self.add_labels.clone(),
+                self.add_new_scope.iter().map(|g| creates(g)).collect(),
+            ]
+            .concat(),
+            remove_labels: [
+                self.remove_labels.clone(),
+                self.remove_scope.iter().map(|g| creates(g)).collect(),
+            ]
+            .concat(),
+            add_scope: [self.add_scope.clone(), self.add_new_scope.clone()].concat(),
+            remove_scope: self.remove_scope.clone(),
+            clears: self.clears.clone(),
+            add_acceptance: self.add_acceptance.clone(),
+            remove_acceptance: self.remove_acceptance.clone(),
+            clear_acceptance: self.clear_acceptance,
+            reason: self.reason.clone(),
+            ..Patch::default()
+        };
+        for (name, text) in self.sets.iter().chain(extra) {
+            let text = if name == "parent" && !text.is_empty() {
+                resolve(ledger, text)?.to_string()
+            } else {
+                text.clone()
+            };
+            let value = parse_text_value(name, &text).map_err(CliError::Usage)?;
+            patch.sets.push((name.clone(), value));
+        }
+        Ok(patch)
+    }
+}
+
 impl Command for Update {
     type Data = UpdateData;
 
@@ -696,8 +752,15 @@ impl Command for Update {
                 sets.push((field.to_owned(), v));
             }
         }
+        if a.tickets.is_empty() && a.from.is_none() {
+            return Err(CliError::Usage(
+                "name a ticket, several tickets, or `--from FILE`; see `frob ticket update --help`"
+                    .to_owned(),
+            ));
+        }
         Ok(Self {
-            ticket: a.ticket.ticket,
+            tickets: a.tickets,
+            from: a.from,
             sets,
             add_labels: a.add_labels,
             remove_labels: a.remove_labels,
@@ -718,37 +781,11 @@ impl Command for Update {
     fn run(&self, ctx: &Context) -> CliOutcome<UpdateData> {
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let ledger = open(ctx)?;
-        let id = resolve(&ledger, &self.ticket)?;
-        let creates = frob_lease::unmatched::creates_label;
-        let mut patch = Patch {
-            add_labels: [
-                self.add_labels.clone(),
-                self.add_new_scope.iter().map(|g| creates(g)).collect(),
-            ]
-            .concat(),
-            remove_labels: [
-                self.remove_labels.clone(),
-                self.remove_scope.iter().map(|g| creates(g)).collect(),
-            ]
-            .concat(),
-            add_scope: [self.add_scope.clone(), self.add_new_scope.clone()].concat(),
-            remove_scope: self.remove_scope.clone(),
-            clears: self.clears.clone(),
-            add_acceptance: self.add_acceptance.clone(),
-            remove_acceptance: self.remove_acceptance.clone(),
-            clear_acceptance: self.clear_acceptance,
-            reason: self.reason.clone(),
-            ..Patch::default()
-        };
-        for (name, text) in &self.sets {
-            let text = if name == "parent" && !text.is_empty() {
-                resolve(&ledger, text)?.to_string()
-            } else {
-                text.clone()
-            };
-            let value = parse_text_value(name, &text).map_err(CliError::Usage)?;
-            patch.sets.push((name.clone(), value));
+        if self.tickets.len() != 1 || self.from.is_some() {
+            return super::update_batch::run(ctx, &ledger, self);
         }
+        let id = resolve(&ledger, &self.tickets[0])?;
+        let patch = self.patch_with(&ledger, &[])?;
         refuse_holder_criteria_edit(ctx, &ledger, id, &patch)?;
         let lost = lost_evidence(&ledger, id, &patch)?;
         let repeated = repeated_criteria(&ledger, id, &patch);
@@ -778,6 +815,7 @@ impl Command for Update {
         let data = UpdateData {
             change: ChangeData::from(&applied),
             lost_evidence: lost,
+            tickets: Vec::new(),
         };
         let out = gob_cli::Payload::new(data).with_already(applied.already);
         let out = warnings
@@ -794,7 +832,10 @@ impl Command for Update {
 
 /// The live claims folded into a coverage map; empty (nothing covered) when the lease view or the ledger is unavailable.
 // frob:ticket 01M5DJ4K69T67D50C19B4NY6RM
-fn claim_cover(ctx: &Context, ledger: &frob_ledger::Ledger) -> frob_ledger::claim_cover::CoverMap {
+pub(super) fn claim_cover(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+) -> frob_ledger::claim_cover::CoverMap {
     use frob_ledger::guards::LeaseCheck;
     let claims = match super::read::build_lease_guard(&ctx.cwd, ctx.clock.clone()) {
         Ok(g) => g.claims(),
@@ -812,7 +853,7 @@ fn claim_cover(ctx: &Context, ledger: &frob_ledger::Ledger) -> frob_ledger::clai
 /// The new parent a `parent` patch value names: `Some(None)` for unset, `Some(Some(id))` for a ticket, `None` when unparseable.
 // frob:ticket 01M5DJ4K69T67D50C19B4NY6RM
 #[allow(clippy::option_option)] // outer: key absent; inner: parent cleared
-fn move_target(value: Option<&toml::Value>) -> Option<Option<frob_ledger::TicketId>> {
+pub(super) fn move_target(value: Option<&toml::Value>) -> Option<Option<frob_ledger::TicketId>> {
     match value {
         None => Some(None),
         Some(toml::Value::String(s)) if s.is_empty() => Some(None),

@@ -97,6 +97,7 @@ mod tour;
 mod triage;
 mod trust;
 mod tutorial;
+mod update_batch;
 mod verb_table_drift;
 mod wiring;
 mod work_unplanned;

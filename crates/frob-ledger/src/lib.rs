@@ -110,6 +110,7 @@ pub mod slug; // frob:ticket 01M3ZX82FBZHFCX6P69NRTFCH7
 pub mod sync_policy; // frob:ticket 01M5CW04GHM970H5KR4EV5KK0X
 pub mod tick;
 pub mod triage;
+pub mod update_batch; // frob:ticket 01MAGAY07GNYZ9FG1236FA72CA
 pub mod usage;
 mod write_gate; // frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
 
