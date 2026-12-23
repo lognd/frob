@@ -36,7 +36,8 @@ fn allow_trailer(message: &str) -> bool {
 }
 
 /// The blob listing of each commit tree read so far, shared by the scan and its revert check.
-type Listings = HashMap<Oid, Arc<BTreeMap<String, Oid>>>;
+type Listing = BTreeMap<String, Oid>;
+type Listings = HashMap<Oid, Arc<Listing>>;
 
 /// Paths whose blob differs between two trees (added, removed or changed).
 fn changed_paths(before: &BTreeMap<String, Oid>, after: &BTreeMap<String, Oid>) -> Vec<String> {
@@ -122,7 +123,7 @@ impl Ledger {
             return;
         }
         let chunk = want.len().div_ceil(workers);
-        let parts: Vec<Vec<(Oid, Arc<BTreeMap<String, Oid>>)>> = std::thread::scope(|scope| {
+        let parts: Vec<Vec<(Oid, Arc<Listing>)>> = std::thread::scope(|scope| {
             let handles: Vec<_> = want
                 .chunks(chunk)
                 .map(|part| {
@@ -149,7 +150,7 @@ impl Ledger {
     }
 
     /// Whether the scan diffs `c` against its single parent (not a merge, root, reindex, allowed or exempt commit).
-    fn is_scanned(&self, c: &gob_git::CommitInfo) -> bool {
+    fn is_scanned(c: &gob_git::CommitInfo) -> bool {
         let subject = c.message.lines().next().unwrap_or_default();
         c.parents.len() == 1
             && reindex_trailer(&c.message).is_none()
@@ -179,7 +180,7 @@ impl Ledger {
         let mut listings = Listings::new();
         let scanned: Vec<Oid> = commits
             .iter()
-            .filter(|c| self.is_scanned(c))
+            .filter(|c| Self::is_scanned(c))
             .flat_map(|c| [c.parents[0], c.id])
             .collect();
         self.prefetch_listings(&scanned, &mut listings);
