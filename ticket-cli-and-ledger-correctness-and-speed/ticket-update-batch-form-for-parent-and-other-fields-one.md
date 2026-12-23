@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-23T02:15:52Z"
-updated = "2026-12-23T11:23:59Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "ticket update accepts many ids (or --from FILE) and reindexes once; parenting 1000 tickets takes minutes, not hours (about 23 s per ticket today)"
