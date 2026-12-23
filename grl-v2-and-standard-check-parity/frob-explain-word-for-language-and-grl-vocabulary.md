@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T13:31:28Z"
-updated = "2026-12-23T04:29:30Z"
+updated = "2026-12-23T11:23:59Z"
 
 [[acceptance]]
 text = "frob explain WORD prints group, status, doc anchor and neighbours; unknown word suggests nearest; MDL000 rename errors point at it"
