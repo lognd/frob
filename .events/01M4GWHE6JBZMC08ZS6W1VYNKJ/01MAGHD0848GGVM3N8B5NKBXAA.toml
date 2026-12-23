@@ -1,0 +1,7 @@
+kind = "field"
+field = "labels"
+old = ["adoption:logand-app"]
+new = ["adoption:logand-app", "no-story"]
+at = "2026-12-23T04:08:55Z"
+actor = "lognd"
+rev = 1

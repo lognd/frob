@@ -8,11 +8,11 @@ points = 2
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-09T17:49:24Z"
-updated = "2026-12-23T03:40:10Z"
+updated = "2026-12-23T04:08:55Z"
 persona = "a repository maintainer"
 capability = "be warned when config names a deleted git branch"
 outcome_text = "stale branch names do not silently break tooling"
-labels = ["adoption:logand-app"]
+labels = ["adoption:logand-app", "no-story"]
 scope = ["crates/gob-check/**", "crates/frob-land/**", "changelog.d/**"]
 
 [[acceptance]]
