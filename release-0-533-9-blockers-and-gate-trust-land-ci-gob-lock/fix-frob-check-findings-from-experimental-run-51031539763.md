@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T10:52:33Z"
-updated = "2026-12-23T04:29:04Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "frob check on experimental run 51031539763 findings COH001 COH002 COH003 ERR002 COV001 are resolved by code"
