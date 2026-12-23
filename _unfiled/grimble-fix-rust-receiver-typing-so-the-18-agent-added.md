@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-15T15:40:55Z"
-updated = "2026-12-15T15:40:55Z"
+updated = "2026-12-23T07:13:24Z"
 +++
 
 Until fixed, rewrite their text to 'pending receiver typing, unreviewed'.
