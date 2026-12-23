@@ -1,0 +1,10 @@
+kind = "create"
+title = "Grimble CLI: check, explain, status and docs"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["Grimble's check, explain, status, init and docs behave as documented, with each reported gap fixed or closed."]
+at = "2026-12-23T02:12:36Z"
+actor = "lognd"
+rev = 1
