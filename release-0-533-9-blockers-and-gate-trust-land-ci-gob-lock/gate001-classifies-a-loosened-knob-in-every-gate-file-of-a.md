@@ -8,11 +8,12 @@ points = 5
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:14Z"
-updated = "2026-12-22T22:45:31Z"
+updated = "2026-12-23T04:08:49Z"
 persona = "the repository owner"
 capability = "see every change that makes the gate judge less, with its old and new value"
 outcome_text = "a threshold, exclude, allowlist or lint level cannot drift in the change it judges"
 idempotency_key = "rules-gate-w1-t4"
+labels = ["no-story"]
 scope = ["crates/gob-trust/src/policy/**", "crates/gob-check/src/gate001.rs"]
 
 [[acceptance]]
