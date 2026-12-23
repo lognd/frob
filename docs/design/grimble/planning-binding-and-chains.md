@@ -25,9 +25,10 @@ is the same relation from the test side. With `for STEP.VARIANT` on a
 scenario, the evidence covers the arms whose pattern matches that pair
 (a `=>` arm or a handle arm); the arm anchors are
 `scenario/S.NAME/arm[OWNER.STEP.VARIANT]` (section 9.4). Evidence for a
-pair is one fact wherever it is written: a `verified_by ... for PAIR` on
-the scenario or on any waypoint of an impl of that step covers the arm and
-every outcome-map entry that maps to that variant. A pair with no
+pair is owned (evidence-strength.md 2.1): a `verified_by ... for PAIR` on
+the scenario covers the arm, and one on the waypoint or flat impl that
+holds the outcome map covers that map entry; one owner's evidence never
+answers another owner's obligation. A pair with no
 covering evidence is ONE PLAN006 obligation (Advisory), whose detail
 names the pair, the uncovered arm and map entries (D184). An `unknown` arm is not a coverage subject (it matches no
 KNOWN pair, 15.4); a `_` arm is the covering arm of every known pair no
@@ -42,7 +43,7 @@ of 4.5:
 
 | Entity | Level | Paired test level of its `verified_by` (reading) | Derived link (the surface word, D164) |
 |---|---|---|---|
-| goal whose parent is an actor | `requirements` | `customer_test` (acceptance; may be a demo or review, `manual`) | - |
+| goal whose parent is an actor | `requirements` | `customer_test` (acceptance) | - |
 | goal whose parent is a goal | `requirement_spec` | `customer_test_plan` | `refines` its parent goal |
 | scenario | `system_spec` | `system_integration_test_plan` (system or e2e) | `realizes` each goal in `realizes` |
 | flow, contract | `system_design` | `subsystem_integration_test_plan` (integration or contract test) | - |
@@ -65,8 +66,10 @@ anchor is suppressed. A `vmodel` link may target a planning entity (a
 
 The pairing is the DEFAULT reading of the trace, not a constraint (R2
 verification, I1-I12): evidence whose own scope (a unit test cited as
-acceptance evidence) differs from the paired level is PLAN050 (Advisory),
-never an Error. Verification OBLIGATIONS are created when a level is
+acceptance evidence) differs from the paired level is not a finding of its own: the evidence counts only if it reaches the
+owner's target at the owner's level (evidence-strength.md 2.1), so a unit
+test cited as acceptance evidence does not count. PLAN050 was never built
+and is removed. Verification OBLIGATIONS are created when a level is
 written: a `verified_by` that does not resolve yet is `planned`, and a
 whole-body `sorry` (15.3) stands in for the evidence until tests exist. `grimble trace` shows goal,
 scenario, waypoints and code with the paired verification state per row

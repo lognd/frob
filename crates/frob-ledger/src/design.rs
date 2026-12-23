@@ -99,6 +99,22 @@ pub struct Entity {
     pub manual_rows: Vec<usize>,
     /// The written `sorry` holes of the entity (the export's `plan.sorries`); empty when none or grimble predates it.
     pub sorries: Vec<Sorry>,
+    /// Why the entity is critical (the export's `plan.critical`); `None` when it is not or grimble predates it.
+    pub critical: Option<String>,
+    /// The evidence items the entity cites (the export's `plan.evidence`); empty when none or grimble predates it.
+    pub evidence: Vec<EvidenceItem>,
+}
+
+// frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
+/// One evidence item of an entity: a cited test unit, or a non-stub case path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EvidenceItem {
+    /// The cited unit's symref (`path::fn`); `None` for a case path, which names no single test.
+    pub unit: Option<String>,
+    /// `yes` when the item counts toward the obligation, `no` or `unknown` otherwise (a case path reads `yes`).
+    pub counts: String,
+    /// True for a non-stub case path.
+    pub case: bool,
 }
 
 // frob:ticket 01MAG8DEG4B1JG4752900JWZB5
@@ -198,6 +214,28 @@ pub struct DesignGraph {
     requires: BTreeMap<String, BTreeSet<String>>,
 }
 
+// frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
+/// The `plan.evidence` items of one exported entity.
+fn evidence_of(e: &Value) -> Vec<EvidenceItem> {
+    e["plan"]["evidence"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|i| {
+            let case = i["case"].as_bool().unwrap_or(false);
+            EvidenceItem {
+                unit: i["unit"].as_str().map(str::to_owned),
+                counts: if case {
+                    "yes".to_owned()
+                } else {
+                    i["counts"].as_str().unwrap_or("unknown").to_owned()
+                },
+                case,
+            }
+        })
+        .collect()
+}
+
 // frob:ticket 01MAG8DEG4B1JG4752900JWZB5
 /// The `plan.sorries` rows of one exported entity.
 fn sorries_of(e: &Value) -> Vec<Sorry> {
@@ -287,6 +325,8 @@ impl DesignGraph {
                     .filter_map(|i| usize::try_from(i.as_u64()?).ok())
                     .collect(),
                 sorries: sorries_of(e),
+                critical: e["plan"]["critical"].as_str().map(str::to_owned),
+                evidence: evidence_of(e),
                 anchor: anchor.clone(),
             };
             graph.entities.insert(anchor, entity);

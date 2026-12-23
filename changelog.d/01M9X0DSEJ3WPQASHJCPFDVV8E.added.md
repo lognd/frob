@@ -1,0 +1,1 @@
+New rule PM051 `critical-not-verified` gates a release: a grimble critical obligation whose counting test has no passing recorded `frob test run` at the release commit is an Error, and Unresolved when the evidence store or a record's test names cannot be read. Run `frob test run` on a clean tree at the release commit, then check again; `frob explain PM051` shows the rule.

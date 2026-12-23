@@ -32,6 +32,13 @@ pub trait PmHost: LedgerHost {
         None
     }
 
+    /// The passing test runs frob recorded for the commit under check, which `PM051` joins against critical evidence.
+    ///
+    /// `None` when the product cannot read the evidence store; a critical obligation is then Unresolved, never passing.
+    fn passing_runs(&self) -> Option<crate::eval::critical::PassingRuns> {
+        None
+    }
+
     /// The design facts of tickets closed `done` that `PM039` judges; `None` when the product cannot read bindings or landed diffs.
     fn landed_design(&self) -> Option<Vec<crate::eval::design::LandedDesign>> {
         None

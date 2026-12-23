@@ -36,7 +36,7 @@ The five v1 levels stay first-class spellings, shown as written in every report.
 
 A planning goal is a need (no second declaration), a scenario is a requirement, an impl is a component, and a scenario arm is an **evidence slot**, not another requirement. Not every need is a goal.
 
-Evidence is a clause, not a node: a test unit, a conformance case, a document anchor, a `manual because=` attestation. A `decision` is a side node (section 4.3).
+Evidence is a clause, not a node: a test unit or a conformance case. A `ref` or document anchor is identity, not evidence, and there is no `manual` evidence (evidence-strength.md 4, 8). A `decision` is a side node (section 4.3).
 
 ### 2.2 Edges: direction read by kind (`refines`, `allocates`, `blocked_by` deleted)
 
@@ -56,10 +56,10 @@ A node's evidence state is one of six, and reports never merge them:
 | `planned` | a written `verified_by sorry` stands where the evidence is owed (a stated debt: the test is not written yet) |
 | `stub` | the target resolves but is a stub case (`status = "stub"`) |
 | `bound` | the target resolves to a real test unit or non-stub case; **never recorded as run** |
-| `verified` | `bound` and a recorded passing result exists for the current digest |
+| `verified` | `bound` and a recorded passing frob evidence event exists for the current digest; a recorded failure is `missing`, not `bound`. Owed only for critical items, judged at release by PM051 (evidence-strength.md 9.1 step 6) |
 | `stale` | the digest of the evidence or the cited section changed since it was bound or last acked |
 
-Items are ordered from weakest to strongest: **`missing` < `stub` < `planned` < `stale` < `bound` < `verified`**. A node with several evidence items takes the weakest of them (8 lithos rows mix resolving and unresolved selectors). A node's state is the **weakest of its own evidence and its children's**, and reports show both (`own: bound, children: stub`), so one test on a parent never masks unfinished design (15 lithos rows have all own selectors resolving and a child with unresolved ones). A node with no own evidence takes its children's state, shown as `via children`. **No own evidence and no children is `missing`, never vacuously bound or verified.** A written `verified_by sorry` on a node whose evidence is a stub or missing gives state `planned` and raises no VMOD004; a cited test that is skipped or `xfail` is a derived sorry bound to that test, gives no `planned` state and suppresses nothing. Lithos has 779 stub cases and no non-stub case is run today, so reports say "bound, never run" apart from "passed", and `verified` needs a recorded pass (section 12, question 14).
+Items are ordered from weakest to strongest: **`missing` < `stub` < `planned` < `stale` < `bound` < `verified`**. A node with several evidence items takes the weakest of them (8 lithos rows mix resolving and unresolved selectors). Only a `requirements`-level node also takes its children's state (`[vmodel] narrow_via_children`, evidence-strength.md 6b); any other node with no evidence of its own is `missing`. Reports show both (`own: bound, children: stub`), so one test on a parent never masks unfinished design (15 lithos rows have all own selectors resolving and a child with unresolved ones). A node with no own evidence takes its children's state, shown as `via children`. **No own evidence and no children is `missing`, never vacuously bound or verified.** A written `verified_by sorry` on a node whose evidence is a stub or missing gives state `planned` and raises no VMOD004; a cited test that is skipped or `xfail` is a derived sorry bound to that test, gives no `planned` state and suppresses nothing. Lithos has 779 stub cases and no non-stub case is run today, so reports say "bound, never run" apart from "passed", and `verified` needs a recorded pass (section 12, question 14).
 
 ### 2.4 Rules
 
@@ -79,9 +79,8 @@ Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048);
 | VMOD011 | decision-incomplete-or-open | a decision has no `because` or `decides`, two heads in its chain, or is `proposed`/`provisional` and decides an in-scope node (Error only at release) |
 | VMOD012 | disagreement | two sources for one id (two `text`, two doc tables), or two spellings of one edge that name different other ends. Agreement is silent; `frob:tests` and `frob:doc` are each honored and never both required |
 | VMOD013 | stale-planned-marker | a written `verified_by sorry` on an obligation that a cited item now fills **at `bound`** (a real test unit or non-stub case): the debt is paid, remove the sorry. Beside a stub or nothing the state stays `planned` and the sorry is not stale (79 of lithos's planned selectors point at stubs); 120 are stale today |
-| VMOD014 | evidence-not-evidence | a selector that exists but is not a test fn or a non-stub case; a missing target is SYS011 |
-| VMOD018 | evidence-does-not-reach (built; the "mismatch" scope below is the unbuilt remainder, reason `evidence-mismatch`) | evidence not exercising what it claims; decidable only where the case format declares the operation (`[vmodel.evidence.case] exercises`), else Unresolved, never guessed |
-| VMOD019 | waiver-expired | a waiver (3.4) past its expiry |
+| VMOD014 | evidence-not-evidence | any evidence item (a `verified_by` selector, a case path) that exists but is not a test fn or a non-stub case; a missing target is SYS011 |
+| VMOD018 | evidence-does-not-reach (built; the "mismatch" scope below is the unbuilt remainder, reason `evidence-mismatch`) | evidence not exercising what it claims; decided by static reach from the test to the owner's target (evidence-strength.md 9.2); Unresolved when the walk meets an opaque call, never guessed; there is no `exercises` key |
 
 SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged. A `verified_by sorry` cites no selector, so a test that does not exist yet raises no SYS011 or MDL005 (148 of lithos's selectors name a missing target today and become sorries): a stated debt is one finding in the debt report (PLAN015), not an Error. The id is a family, not 15 switches: `[vmodel.rules]` can disable or re-severity any id.
 
@@ -95,27 +94,26 @@ A node with no `status` reads as `accepted`: `[vmodel] default_status = "accepte
 
 ### 3.2 One table: rule x status x gate
 
-Severity for an `accepted` node, per gate. `-` means the rule does not run there. `Adv` is Advisory. Check is the edit loop (scoped to the diff plus a reverse index, so deleting a test or heading reaches its node); Land is the merge gate; Release is the whole model in release scope (3.4).
+Severity for an `accepted` node, per gate. `-` means the rule does not run there. There are no Adv or Warn cells (shared/rules.md 6.1.1): a rule is Error, or Unresolved where it cannot decide. Check is the edit loop (scoped to the diff plus a reverse index, so deleting a test or heading reaches its node); Land is the merge gate; Release is the whole model in release scope (3.4).
 
 | Rule | Check | Land | Release |
 |---|---|---|---|
-| VMOD001 unmet | Adv | Error if new (3.3) | Error (unmet need: Error) |
-| VMOD002 unjustified-design | Adv | Warn | Warn |
-| VMOD004 unverified-requirement | Adv | Error if new | Error unless waived; any `planned`, `stub` or `stale` in scope: Error |
-| VMOD005 untested-component | Adv | Warn | Warn |
-| VMOD006 orphan-test | Adv | Adv | Adv |
+| VMOD001 unmet | Error | Error if new (3.3) | Error (unmet need: Error) |
+| VMOD002 unjustified-design | Error | Error | Error |
+| VMOD004 unverified-requirement | Error | Error if new | Error unless waived; any `planned`, `stub` or `stale` in scope: Error |
+| VMOD005 untested-component | Error | Error | Error |
+| VMOD006 orphan-test | Error | Error | Error |
 | VMOD007 cycle | Error | Error | Error |
-| VMOD008 direction / skip | Error / Adv | Error / Adv | Error / Adv (`strict-levels`: Error) |
-| VMOD009 unowned | Adv | Adv | Warn |
-| VMOD010 lifecycle | Warn | Warn | Warn |
-| VMOD011 decision | Adv | Adv | Error if open on an in-scope node |
-| VMOD012 disagreement | Warn; two sources for one id: Error | same | same |
-| VMOD013 stale planned | Warn | Error only for sorries the diff made stale, rest baselined | Error |
+| VMOD008 direction / skip | Error | Error | Error |
+| VMOD009 unowned | Error | Error | Error |
+| VMOD010 lifecycle | Error | Error | Error |
+| VMOD011 decision | Error | Error | Error if open on an in-scope node |
+| VMOD012 disagreement | Error | same | same |
+| VMOD013 stale planned | Error | Error only for sorries the diff made stale, rest baselined | Error |
 | VMOD014 evidence-not-evidence | Error | Error | Error |
-| VMOD018 mismatch | Warn | Warn | Warn |
-| VMOD019 waiver-expired | - | - | Error |
+| VMOD018 mismatch | Error (Unresolved when opaque) | same | same |
 | SYS011 / MDL005 broken ref | Error (a test not written yet is `verified_by sorry`, which cites nothing) | same | same |
-| PLAN052 suspect evidence | Warn | Warn | Error |
+| PLAN052 suspect evidence | Error | Error | Error |
 
 **Ticket closeout** is a fourth gate, not a release column: PM047 (frob only) refuses `done` while any node the ticket `implements` is below `bound` or is `draft`. It runs at `frob ticket done`, in addition to Land.
 
@@ -136,7 +134,7 @@ Precondition for every gate: a grimble sibling that **times out or emits unparsa
 ### 3.4 Release profile, waivers, planned evidence (`verified_by sorry`)
 
 - **Release scope** selects on a node clause and a config list. A node may carry `tier "v0"` (additive clause), **inherited downward along nesting**. A milestone is a named set in `[vmodel.release]` in `grimble.toml` (reviewed like code): `milestones.v0 = { tiers = ["v0"], roots = ["need_x"] }`, where a root includes its subtree. `grimble release --milestone v0` checks that scope, so an early tier is not blocked by a later one. **A node with no tier is in every scope**, so nothing drops out silently, and the release report lists what the scope excluded.
-- **Waiver:** `waive NODE reason="..." until=DATE`, listed in the release report. `planned` is not a waiver. Expired: VMOD019.
+- **Accepted debt:** `accept` replaces the former `waive`; it lists in the release report, expires, and needs a separate reviewer. `planned` is not an accept. VMOD019 is retired: an expired accept is an ordinary finding again.
 - **Planned evidence:** `verified_by sorry [for OBLIGATION] because="<reason>" ticket=ID until=DATE;`, a clause of the model, in place of the retired `// planned:` comment marker. It is the existing `sorry` (PLAN015: Warn at check, Error at release; it taints, and `grimble status --sorry` lists it), not new grammar. A new sorry must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare ones already in the baseline are allowed: Warn at check, Error at release. A cited test that is skipped or `xfail` needs nothing written: it is a derived sorry bound to that test (evidence-foundations.md 7).
 
 ## 4. Derive, do not hand-write
@@ -309,7 +307,7 @@ Lithos (119 rows, 1507 cases) reviewed this page; its requirements and breaks ar
 | `frob:tests`/`frob:doc` either side, report only disagreement | 4.1, VMOD012 |
 | Staleness by hashing the cited unit/case/section/symbol | 4.4 |
 | Stage-gated debt with ratchet | 3.3, 3.4 |
-| Default noise policy (private refs exempt, children-verified parent) | 2.4, `[vmodel.noise]` |
+| Default noise policy (private refs exempt) | 2.4, `[vmodel.noise]` |
 | Join vmodel rows with goals (lift MDL006) | 2.2 |
 | `[check] exclude`, performance | 5, 9.2 |
 | Reports {parents, children, evidence state}, diff impact | 5.1, 5.2 |
@@ -358,7 +356,7 @@ Items 14 to 17 were open here and are now settled in one place, [config-consolid
 
 | # | Question | Decision | Where |
 |---|---|---|---|
-| 14 | Where is a "recorded passing result" stored? | Owner decided: a **generated run record**, never `frob.lock`, never in the tree, keyed by `(selector, evidence digest, commit, platform)`. The CI record for the exact commit is authoritative at release; the copy under `.frob/runs/` is for display only. A generic result file (one JSON object per line with selector and status, or JUnit) is accepted; the importer stamps commit, digest and platform itself. Until a source exists, release requires `bound` and says so | config-consolidation.md 4.5 and 7 (c) |
+| 14 | Where is a "recorded passing result" stored? | Owner decided: a **generated run record**, never `frob.lock`, never in the tree, keyed by `(selector, evidence digest, commit, platform)`. The CI record for the exact commit is authoritative at release; the copy under `.frob/runs/` is for display only. A generic result file (one JSON object per line with selector and status, or JUnit) is accepted; the importer stamps commit, digest and platform itself. Answered by evidence-strength.md 9.1 step 6: frob's own test-evidence events are the source, and PM051 judges them at release for critical items; a normal obligation is met at `bound` | config-consolidation.md 4.5 and 7 (c) |
 | 15 | Release scope: tier, milestone, or both? | Owner decided: both, one list. A node may carry `tier "v0"`, inherited down nesting; a milestone is a named set of tiers and root node ids in `[vmodel.release.milestones]` of the host config file. A node with no tier is in every scope; a tier no milestone lists and an undefined milestone name are Errors | config-consolidation.md 7 (b) |
 | 16 | Authored `implemented`? | Rejected (coordinator decision, confirmed): status is derived from evidence, and an authored claim cannot be falsified. A row that carries it is read as `accepted` and raises MDL012 (3.1) | config-consolidation.md 7 (d) |
 | 17 | Where does the baseline live? | In the one baseline file, as `[grimble.VMOD0xx]` tables of the existing store (rules.md 6.1.2), one sorted entry per line. There is no `vmodel-baseline.toml` and no `grimble vmodel baseline write`; `baseline adopt` and `baseline prune` are the writers. Nothing is appended by a land | config-consolidation.md 4.3 and 7 (a) |

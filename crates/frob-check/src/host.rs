@@ -139,6 +139,17 @@ impl PmHost for FrobInputs {
             .clone()
     }
 
+    // frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
+    fn passing_runs(&self) -> Option<frob_pm::PassingRuns> {
+        match passing_runs_at_head(&self.root) {
+            Ok(runs) => Some(runs),
+            Err(err) => {
+                tracing::debug!(%err, "evidence store unreadable; PM051 Unresolved");
+                None
+            }
+        }
+    }
+
     fn pm_config(&self) -> Result<PmConfig, String> {
         PmConfig::load(&self.root).map_err(|e| e.to_string())
     }
@@ -214,6 +225,42 @@ impl BaselineHost for FrobInputs {
 
 /// The ledger view of `ticket`, `None` when it is absent or unreadable.
 // frob:ticket 01MA0G52SXZA93PVGKR2A5H86C
+// frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
+/// The test names of every measured, passing, clean-tree evidence record taken at the checked-out commit.
+fn passing_runs_at_head(root: &std::path::Path) -> Result<frob_pm::PassingRuns, String> {
+    let ws = frob_evidence::Workspace::open(root, std::sync::Arc::new(gob_time::SystemClock::pin()))
+        .map_err(|e| e.to_string())?;
+    let head = ws
+        .ledger
+        .repo()
+        .head()
+        .map_err(|e| e.to_string())?
+        .oid
+        .ok_or_else(|| "no commit at HEAD".to_owned())?
+        .to_string();
+    let mut runs = frob_pm::PassingRuns {
+        head: head.clone(),
+        ..frob_pm::PassingRuns::default()
+    };
+    for id in ws.ledger.ticket_ids().map_err(|e| e.to_string())? {
+        for stored in frob_evidence::events::list(&ws.ledger, id).map_err(|e| e.to_string())? {
+            let r = &stored.record;
+            if r.head.as_deref() != Some(head.as_str())
+                || r.dirty
+                || r.passed != Some(true)
+                || !r.satisfies_close(&ws.store)
+            {
+                continue;
+            }
+            match r.test_names(&ws.store) {
+                Some(names) => runs.names.extend(names),
+                None => runs.unreadable += 1,
+            }
+        }
+    }
+    Ok(runs)
+}
+
 fn view_of(ledger: &frob_ledger::Ledger, ticket: &str) -> Option<frob_ledger::ops::TicketView> {
     let Ok(id) = ledger.resolve(ticket) else {
         tracing::debug!(ticket, "baseline ticket not in the ledger");

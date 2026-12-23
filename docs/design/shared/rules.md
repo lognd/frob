@@ -647,6 +647,8 @@ today are Errors that are baselined (6.1.2), waived (6.1.4) or fixed.
 
 **6.1.2 The baseline (replaces ratchet-as-Warn and the ramp-in).**
 
+The baseline is an adoption aid for a rule newly turned on against existing debt, never a way to keep a finding forever. A critical-tier VMOD021 finding is not baselinable at release (evidence-strength.md 6): `grimble check` never lets the baseline mute it, and at the release gate it is an Error whatever a table lists.
+
 - File: `<host>-baseline.toml` at the repo root, tracked, one per repo, where
   the host is the first of `frob`, `grimble`, `crunk` whose config file
   exists (`frob` when none does). It supersedes `frob-ratchet.lock.json`;

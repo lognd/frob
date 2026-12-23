@@ -48,6 +48,7 @@ pub use config::{
     ReadyRequirement,
 };
 pub use error::{PmError, Result};
+pub use eval::critical::PassingRuns;
 pub use host::{PmHost, relay_pm};
 pub use model::{Cycle, Day, Milestone, Object, ObjectId, ObjectKind, State};
 pub use store::{Applied, NewObject, PmStore};

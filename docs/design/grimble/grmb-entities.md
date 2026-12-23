@@ -168,10 +168,10 @@ about (an unresolved or non-node ref is MDL006; without it the claim is
 about the whole model). A statement pins nothing, so `because`, `owner` and
 `until` are all required (MDL008); for the other forms a separate `assumed`
 clause stays optional. The model cannot decide it: with no evidence it is
-Unresolved "attested by OWNER, no evidence" (CLAIM003) whatever its
-`proof`, never PROVED by say-so and never REFUTED by the flow graph; with
-evidence the kernel (G03) assigns the verdict of an evidenced `assumed`
-claim at the declared rung; a past `until` is REFUTED. An `extend` may not
+Unresolved "attested by OWNER, no evidence" (CLAIM003), never PROVED by
+say-so and never REFUTED by the flow graph; with evidence the kernel (G03)
+assigns the verdict of an evidenced `assumed` claim (a claim has no `proof`
+rung, evidence-strength.md 8); a past `until` is REFUTED. An `extend` may not
 set it (a scalar, MDL008).
 
 ```
