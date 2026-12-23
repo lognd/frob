@@ -1,2 +1,1 @@
-The frob-cli tests and snapshots now list the `evidence.reviewer_agents` knob (47 CFG001 findings on a fresh repository) and the doctor schema names `LayoutPath`.
-The changed-only scope prefix uses Path operations, the vocab page builds its text without discarded results, and frob:tests anchors use the member form.
+Dropped eleven accept CAP001 for env.read rows on crunk functions in design/model.grmb that CAP009 reports as silencing nothing since the receiver typing improved.
