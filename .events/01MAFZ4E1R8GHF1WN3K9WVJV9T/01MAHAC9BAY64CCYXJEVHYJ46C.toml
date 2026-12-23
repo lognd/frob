@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 4d25075a4751a09bf8cba9d0068b092e6e64a23b but not closed: E-DONE-CRITERIA-UNBOUND: closing ~9WVJV9T needs every acceptance criterion bound to passing evidence (criteria_evidenced); unbound: 1. Every registered verb follows the grammar in verb-cohesion.md; a table-driven test freezes it; frob top level has fewer than about 15 entries (remedy: frob ticket evidence add ~9WVJV9T --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); or, audited, frob ticket close ~9WVJV9T --outcome done --no-evidence --reason <why>)"
+at = "2026-12-23T11:23:59Z"
+actor = "lognd"
+rev = 1
