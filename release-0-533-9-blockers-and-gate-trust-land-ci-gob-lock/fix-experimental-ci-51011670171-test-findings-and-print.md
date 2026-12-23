@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T09:46:58Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "The CI-failing COH001/COV001/TEST001 items and the generated GRL print round-trip are fixed by code"
