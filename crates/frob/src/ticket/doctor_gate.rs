@@ -134,6 +134,49 @@ pub fn work_findings(
     issues
 }
 
+// frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
+/// The code of an open ticket that sits under no epic or other parent.
+pub const UNPARENTED: &str = "E-DOCTOR-UNPARENTED";
+
+// frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
+/// One `E-DOCTOR-UNPARENTED` issue per open non-epic ticket with no parent; triage intake and `standalone`-labelled tickets (created with `--standalone --reason`) are not judged.
+#[must_use]
+pub fn unparented_findings(all: &[Summary], standalone: &BTreeSet<TicketId>) -> Vec<Issue> {
+    all.iter()
+        .filter(|s| !matches!(s.category, Category::Done | Category::Triage))
+        .filter(|s| s.ty != TicketType::Epic && s.parent.is_none())
+        .filter(|s| !standalone.contains(&s.id))
+        .map(|s| Issue {
+            code: UNPARENTED.to_owned(),
+            ticket: s.id,
+            message: format!(
+                "{} is open and has no parent; file it under an epic with `frob ticket link {} --parent EPIC`, or recreate with `--standalone --reason`",
+                s.handle, s.handle
+            ),
+        })
+        .collect()
+}
+
+// frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
+/// The unparented-ticket report of `ledger`: counted by `--ratchet`, so the number can only fall.
+///
+/// # Errors
+/// [`CliError`] when the ledger cannot be listed.
+pub fn unparented_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
+    let all = ledger.list(&ListFilter::default()).map_err(cli_err)?;
+    let tagged = ListFilter {
+        label: Some(super::new_gate::STANDALONE_LABEL.to_owned()),
+        ..Default::default()
+    };
+    let standalone = ledger
+        .list(&tagged)
+        .map_err(cli_err)?
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    Ok(unparented_findings(&all, &standalone))
+}
+
 /// How many times each code in `codes` occurs.
 pub fn counts<'a>(codes: impl Iterator<Item = &'a str>) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
@@ -241,6 +284,47 @@ mod tests {
         );
         write_baseline(dir.path(), &m(&[("A", 1)])).expect("fall");
         assert!(write_baseline(dir.path(), &m(&[("A", 4)])).is_err());
+    }
+
+    // frob:tests unparented_findings
+    #[test]
+    fn only_open_parentless_non_epic_unexempt_tickets_are_flagged() {
+        let mk = |ty, category, parented: bool| {
+            let stamp: frob_ledger::model::Stamp = "2026-10-02T14:03:11Z".parse().expect("stamp");
+            Summary {
+                id: TicketId::mint(),
+                handle: "~T".to_owned(),
+                title: "t".to_owned(),
+                ty,
+                category,
+                outcome: None,
+                priority: frob_ledger::model::Priority::Medium,
+                class: frob_ledger::model::Class::default(),
+                due: None,
+                points: None,
+                parent: parented.then(TicketId::mint),
+                created: stamp,
+                updated: stamp,
+                blocked: false,
+                crates: Vec::new(),
+                products: Vec::new(),
+            }
+        };
+        let open = mk(TicketType::Task, Category::Todo, false);
+        let exempt = mk(TicketType::Task, Category::Todo, false);
+        let all = vec![
+            open.clone(),
+            exempt.clone(),
+            mk(TicketType::Epic, Category::Todo, false),
+            mk(TicketType::Task, Category::Done, false),
+            mk(TicketType::Task, Category::Triage, false),
+            mk(TicketType::Task, Category::Todo, true),
+        ];
+        let skip = BTreeSet::from([exempt.id]);
+        let got = unparented_findings(&all, &skip);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].ticket, open.id);
+        assert_eq!(got[0].code, UNPARENTED);
     }
 
     // frob:tests counts

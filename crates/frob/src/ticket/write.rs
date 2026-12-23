@@ -76,12 +76,14 @@ struct NewArgs {
     #[arg(
         long,
         value_name = "TEXT",
-        help = "Parent ticket (required unless --standalone --reason is given; epics need none)"
+        help = "Parent ticket (required unless --standalone (or --no-parent) --reason is given; epics need none)"
     )]
     parent: Option<String>,
+    // frob:ticket 01MAFYZ4P16F0GEAZJEEK0JX6C
     #[arg(
         long,
-        help = "Create the ticket with no parent; needs --reason and adds the standalone label"
+        alias = "no-parent",
+        help = "Create the ticket with no parent (alias --no-parent); needs --reason and adds the standalone label"
     )]
     standalone: bool,
     #[arg(

@@ -44,7 +44,7 @@ fn gaps(shape: &Shape<'_>) -> Vec<&'static str> {
     }
     let reasoned = shape.standalone && shape.reason.is_some_and(|r| !r.trim().is_empty());
     if shape.ty != TicketType::Epic && !shape.has_parent && !reasoned {
-        gaps.push("a parent (--parent TICKET) or --standalone --reason TEXT");
+        gaps.push("a parent (--parent TICKET, the epic it belongs under) or --no-parent --reason TEXT");
     }
     gaps
 }
@@ -67,7 +67,7 @@ pub fn check(shape: &Shape<'_>) -> Result<(), CliError> {
     }
     tracing::info!(gaps = gaps.len(), "ticket new refused: incomplete");
     let msg = format!("ticket new needs {}", gaps.join(" and "));
-    let remedy = "retry with `--acceptance \"...\"` and `--parent TICKET`, or `--standalone --reason \"why it has no parent\"`; chore, docs and epic tickets need no criteria, and the `no-criteria` label waives them";
+    let remedy = "retry with `--acceptance \"...\"` and `--parent TICKET`, or `--no-parent --reason \"why it has no parent\"` (alias of --standalone); chore, docs and epic tickets need no criteria, and the `no-criteria` label waives them";
     Err(Refusal::new(CODE, RefusalClass::GuardNeedsAction, msg)
         .with_remedy(remedy)
         .into())

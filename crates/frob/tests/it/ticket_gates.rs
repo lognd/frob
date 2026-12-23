@@ -56,7 +56,7 @@ fn ticket_new_refuses_a_task_without_criteria_or_a_parent_and_accepts_the_escape
     assert!(!bare.status.success(), "{}", text(&bare));
     let t = text(&bare);
     assert!(t.contains("E-TICKET-NEW-INCOMPLETE"), "{t}");
-    assert!(t.contains("--standalone --reason"), "{t}");
+    assert!(t.contains("--no-parent --reason"), "{t}");
 
     let no_reason = gated(
         dir.path(),
@@ -83,7 +83,7 @@ fn ticket_new_refuses_a_task_without_criteria_or_a_parent_and_accepts_the_escape
             "alone",
             "--acceptance",
             "it works",
-            "--standalone",
+            "--no-parent",
             "--reason",
             "a one-off",
         ],
@@ -153,4 +153,49 @@ fn work_refuses_a_ticket_that_is_not_ready_even_outside_a_cycle() {
         .output()
         .expect("work");
     assert!(escaped.status.success(), "{}", text(&escaped));
+}
+
+// frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
+// frob:tests crates/frob/src/ticket/doctor_cmd.rs::TicketDoctor
+#[test]
+fn ticket_doctor_reports_an_open_unparented_ticket_and_the_ratchet_holds_it() {
+    let dir = repo();
+    let made = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "new", "--title", "loose", "--acceptance", "a"])
+        .output()
+        .expect("new");
+    assert!(made.status.success(), "{}", text(&made));
+    let doctor = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "doctor"])
+        .output()
+        .expect("doctor");
+    let t = text(&doctor);
+    assert!(t.contains("E-DOCTOR-UNPARENTED"), "{t}");
+    let base = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "doctor", "--update-baseline"])
+        .output()
+        .expect("baseline");
+    assert!(base.status.success(), "{}", text(&base));
+    let held = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "doctor", "--ratchet"])
+        .output()
+        .expect("ratchet");
+    assert!(held.status.success(), "{}", text(&held));
+    let more = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "new", "--title", "loose2", "--acceptance", "a"])
+        .output()
+        .expect("new2");
+    assert!(more.status.success(), "{}", text(&more));
+    let grown = common::frob_command()
+        .current_dir(dir.path())
+        .args(["--json", "ticket", "doctor", "--ratchet"])
+        .output()
+        .expect("ratchet2");
+    assert!(!grown.status.success(), "{}", text(&grown));
+    assert!(text(&grown).contains("E-DOCTOR-UNPARENTED"));
 }

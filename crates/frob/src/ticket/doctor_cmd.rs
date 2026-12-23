@@ -32,7 +32,7 @@ pub struct DoctorData {
     pub ok: bool,
     /// Problems that are not TICK rules.
     pub issues: Vec<Issue>,
-    /// Work-truth findings (`WORK010`, `WORK011`, `WORK013`): ledger against the base's history; reported, they never make `ok` false and `--ratchet` counts them.
+    /// Work-truth findings (`WORK010`, `WORK011`, `WORK013`, `E-DOCTOR-UNPARENTED`): ledger against the base's history; reported, they never make `ok` false and `--ratchet` counts them.
     pub work: Vec<Issue>,
     /// Tickets whose frontmatter `--fix` rewrote.
     pub fixed: Vec<TicketId>,
@@ -154,7 +154,9 @@ impl Command for TicketDoctor {
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
         // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
-        let work = gate::work_truth_issues(&ledger)?;
+        let mut work = gate::work_truth_issues(&ledger)?;
+        // frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
+        work.extend(gate::unparented_issues(&ledger)?);
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {
