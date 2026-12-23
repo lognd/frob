@@ -2,8 +2,7 @@
 id = "01M2VFD1H39S1D6V13KY0Y36YX"
 title = "touched-set test selection misses tests that fake a changed function signature"
 type = "bug"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "low"
 points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
