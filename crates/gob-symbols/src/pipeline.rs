@@ -148,25 +148,33 @@ pub fn fold_file(entry: &FileEntry, text: &str) -> Result<Folded, crate::FoldErr
     })
 }
 
-// frob:ticket 01M68YF34HSMN38Y5MXEDBM1EV
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// Error-flow facts for every Rust `fn ... -> Result<T, E>` in `files` (entry plus its text),
 /// resolving `E` and `Result` aliases across all the files; non-Rust entries are ignored.
 pub fn workspace_rust_error_facts(files: &[(&FileEntry, &str)]) -> Vec<crate::FnErrorFacts> {
+    use rayon::prelude::*;
     let adapter = crate::RustAdapter;
-    let mut folded = Vec::new();
-    for (entry, text) in files {
-        match adapter_for_entry(&entry.path, &entry.language) {
-            Some(a) if a.language() == adapter.language() => {}
-            _ => continue,
-        }
-        let digest = entry.digest.to_string();
-        let input = input_of(entry, &digest, text.len());
-        let tree = adapter.parse(text, &ParseLimits::default());
-        match adapter.fold(&tree, &input) {
-            Ok(f) => folded.push((tree, f.file)),
-            Err(err) => tracing::error!(path = %entry.path, %err, "adapter bug: fold failed"),
-        }
-    }
+    // Parse and fold each file on its own (they share nothing); `collect` keeps the input order,
+    // so the linked result is identical to the sequential loop.
+    let folded: Vec<_> = files
+        .par_iter()
+        .filter_map(|(entry, text)| {
+            match adapter_for_entry(&entry.path, &entry.language) {
+                Some(a) if a.language() == adapter.language() => {}
+                _ => return None,
+            }
+            let digest = entry.digest.to_string();
+            let input = input_of(entry, &digest, text.len());
+            let tree = adapter.parse(text, &ParseLimits::default());
+            match adapter.fold(&tree, &input) {
+                Ok(f) => Some((tree, f.file)),
+                Err(err) => {
+                    tracing::error!(path = %entry.path, %err, "adapter bug: fold failed");
+                    None
+                }
+            }
+        })
+        .collect();
     tracing::debug!(files = folded.len(), "linking rust error facts");
     let refs: Vec<_> = folded.iter().map(|(t, f)| (t, f)).collect();
     crate::rust::rust_error_facts_linked(&refs)
@@ -492,5 +500,35 @@ mod error_facts_tests {
             matches!(&v[0].error, gob_ir::error_flow::RustErrorType::ClosedEnum { variants, .. }
             if variants == &["A", "B"])
         );
+    }
+
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    // frob:tests crates/gob-symbols/src/pipeline.rs::workspace_rust_error_facts
+    #[test]
+    fn parallel_fold_keeps_the_input_order_and_is_stable() {
+        let texts: Vec<String> = (0..40)
+            .map(|i| {
+                format!("pub enum E{i} {{ A, B }}\nfn f{i}() -> Result<(), E{i}> {{ Ok(()) }}\n")
+            })
+            .collect();
+        let entries: Vec<FileEntry> = texts
+            .iter()
+            .enumerate()
+            .map(|(i, t)| entry(&format!("src/m{i}.rs"), t))
+            .collect();
+        let files: Vec<(&FileEntry, &str)> = entries
+            .iter()
+            .zip(&texts)
+            .map(|(e, t)| (e, t.as_str()))
+            .collect();
+        let all = workspace_rust_error_facts(&files);
+        assert_eq!(all.len(), 40);
+        assert_eq!(all, workspace_rust_error_facts(&files));
+        // Folding one file alone gives the same facts as its slot in the whole run.
+        for (i, one) in files.iter().enumerate() {
+            let alone = workspace_rust_error_facts(std::slice::from_ref(one));
+            assert_eq!(alone.len(), 1);
+            assert_eq!(alone[0], all[i], "file {i} moved or changed");
+        }
     }
 }

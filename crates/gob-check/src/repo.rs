@@ -18,6 +18,7 @@ use crate::config::CheckTable;
 use crate::core::Core;
 use crate::product::{FULL_ONLY_REASON, Product, RepoGroup, Snapshot};
 use crate::report::{Stats, Tally};
+use rayon::prelude::*;
 use std::path::Path;
 
 use crate::rules::{Proc001, Proc002};
@@ -289,6 +290,7 @@ fn proc001(core: &Core, spawners: &[String], files: &mut FileInterner) -> Vec<Fi
 }
 
 // frob:ticket 01M5XMN90BZAYHQSK214270F1C
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// `PROC002` over the repository: one finding per print macro outside `presenters`.
 fn proc002(core: &Core, presenters: &[String], files: &mut FileInterner) -> Vec<Finding> {
     let id: RuleId = Proc002
@@ -297,17 +299,24 @@ fn proc002(core: &Core, presenters: &[String], files: &mut FileInterner) -> Vec<
         .unwrap_or_else(|e| unreachable!("derive validates the id: {e}"));
     let to_size = |n: usize| TextSize::new(u32::try_from(n).unwrap_or(u32::MAX));
     let mut out = Vec::new();
-    let paths = core
+    let paths: Vec<_> = core
         .entries
         .iter()
-        .filter(|e| crate::proc002::is_checked_path(&e.path, presenters));
-    for hit in paths.flat_map(|e| match core.text(&e.path) {
-        Ok(text) => crate::proc002::scan_text(Path::new(&e.path), &text),
-        Err(err) => {
-            tracing::debug!(path = %e.path, error = %err, "proc002 skipped unreadable file");
-            Vec::new()
-        }
-    }) {
+        .filter(|e| crate::proc002::is_checked_path(&e.path, presenters))
+        .collect();
+    // Read and scan the files in parallel; `collect` keeps the entry order, so the findings come
+    // out exactly as the sequential walk produced them.
+    let hits: Vec<Vec<_>> = paths
+        .par_iter()
+        .map(|e| match core.text(&e.path) {
+            Ok(text) => crate::proc002::scan_text(Path::new(&e.path), &text),
+            Err(err) => {
+                tracing::debug!(path = %e.path, error = %err, "proc002 skipped unreadable file");
+                Vec::new()
+            }
+        })
+        .collect();
+    for hit in hits.into_iter().flatten() {
         let rel = gob_path::forward_slashes(&hit.path);
         let span = Span::new(
             files.intern(&rel),
