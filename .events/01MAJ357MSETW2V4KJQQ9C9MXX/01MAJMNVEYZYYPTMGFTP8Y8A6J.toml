@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "superseded by 0.533.11"
+at = "2026-12-23T23:44:40Z"
+actor = "lognd"
+rev = 1
