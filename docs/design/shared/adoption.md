@@ -163,7 +163,7 @@ Property tests: (a) **heuristic never fails**: for every fixture without `[adopt
 | AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF, level 2 under 01MA5HPV1SY00HT06BKTEWB76D; `init --level` and levels 3 to 5 remain; waivers landed with AD6) |
 | AD6 | dismissal and waiver rows (`ack adopt:`, `approve adopt:skip:`), `.frob/seen.json` noise state | 3 | AD5, drift-lock DL3, IA reviewer path (done, ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8; decisions in section 11) |
 | AD7 | `init --with` scaffolds, draft model from layout, agent block with digest | 5 | AD2 |
-| AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 |
+| AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 (partial: 006 and 009 landed under ticket 01MA51K4DADE0MDE59KV7BYHH7; decisions in section 11) |
 
 Total 34. **Cheapest cut: AD1 + AD2 + AD3 (13 points)**: four detectors, `frob next`, the fixtures; read-only, nothing can fail a build, and it already answers "the user did not know". AD4 (3) is the next cut because it puts the hint where users look. Everything that can fail a build (AD5, ADOPT-CLAIM) waits until the gaps have been seen in real use.
 
@@ -186,6 +186,12 @@ AD6 decisions (2026-12-23, ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8). Where section 5 l
 - `capability` covers its own name and `capability.` predicates (`ci` waives `ci.runs_check`). The special capability `level` waives one lowering of `[adoption] level`; its fingerprint pins "level was -> now|removed", so it cannot be reused for a deeper lowering.
 - `.frob/seen.json` is local and git-ignored, keyed by rule to bucket fingerprint. The footer prints a gap once per bucket, never under `-q` or `--json`; `frob next` ignores it and always lists every open gap, plus `dismissed` and `waived` lines. `[adoption] hints = false` silences the footer only.
 - Not done here: `frob status` and `frob stale` do not yet list adoption rows, and releases do not yet count waivers like the single-member override.
+
+AD8 decisions, detectors ADOPT006 and ADOPT009 (2026-12-23, ticket 01MA51K4DADE0MDE59KV7BYHH7). The table in section 2 left both loosely worded; the conservative reading was taken. Still open under AD8: ADOPT002, 005, 008, 010 and `ADOPT-CLAIM`.
+
+- ADOPT006 harness set: `.claude/`, `AGENTS.md`, `CLAUDE.md` and `.cursor/` (a `CLAUDE.md` alone counts, since `frob init --agent` writes it). "No `frob agent install`" cannot be read: those hooks live in the user's home, so the detector never sees them and never claims them. The gap is answered only by project files `frob init --agent` writes: the `frob:agent-begin` block in `AGENTS.md` or `CLAUDE.md`, or a `frob` entry in `mcpServers` of `.claude/settings.json`. A malformed settings file counts as not wired, so the gap speaks and the command repairs it. Bucket: the set of harness names.
+- ADOPT009 symbols: "names code symbols" is read without a symbol index. A symbol is an inline single-backtick span outside fenced blocks that is `a::b`, `f()`, `snake_case` (an underscore, over three characters) or `CamelCase` (two or more capitals); words, flags, paths and commands are not. It speaks at ten or more distinct symbols across the first 200 markdown files (256 KiB each), only when a code file exists (so `docs-only` stays silent, as the fixture table says), and only when no markdown or code file (first 4000, 256 KiB each) contains the text `frob:doc`. Any link anywhere silences it: the gap is "you have none", and a repository with a few links is already on the drift path. The command is `frob stale` as listed; because it only lists drift, the topic `frob tutorial drift` is the real remedy and the fact sentence says what a link is. Bucket: the symbol count by magnitude.
+- Both are gaps only: no severity, never baselined, `[rules.ID] severity = "off"` dismisses, `frob ack adopt:ID` dismisses with a reason. Every gap carries a verified command and an existing tutorial topic, checked by the shared remedy and topic tests.
 
 | # | Decision | Default |
 |---|---|---|

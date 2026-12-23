@@ -15,10 +15,13 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// Ids of every detector that exists; the property test switches them all off.
-const DETECTORS: [&str; 4] = ["ADOPT001", "ADOPT003", "ADOPT004", "ADOPT007"];
+const DETECTORS: [&str; 6] = [
+    "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009",
+];
 
 /// The fixtures this slice can express.
-const NAMES: [&str; 7] = [
+const NAMES: [&str; 8] = [
+    "agent-repo",
     "bare",
     "partial",
     "docs-only",
@@ -65,8 +68,7 @@ fn run(dir: &Path, args: &[&str]) -> std::process::Output {
 // frob:ticket 01MAGMH6VV0Z249H43EGEZBVHS
 #[test]
 fn the_bank_holds_the_fixtures_this_slice_can_express() {
-    // The other section 9 fixtures need slices that do not exist yet: agent-repo (ADOPT006, AD8),
-    // partial-waived (waiver rows, AD6), full (level 5 is refused until specified, AD5) and
+    // The other section 9 fixtures need slices that do not exist yet: partial-waived (waiver rows, AD6), full (level 5 is refused until specified, AD5) and
     // dismissed (dismissal rows, AD6). `partial` declares level 1 with no CI step: a regression.
     let on_disk = gob_fs::dir_entries(&bank()).expect("fixture bank").len();
     assert_eq!(on_disk, NAMES.len(), "every fixture directory is listed");

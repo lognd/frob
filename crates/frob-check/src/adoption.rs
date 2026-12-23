@@ -91,6 +91,26 @@ pub struct Adopt003;
 )]
 pub struct Adopt004;
 
+/// An AI coding harness works in the repository but frob's agent wiring is absent.
+///
+/// A gap, not a finding. It speaks when `.claude/`, `AGENTS.md`, `CLAUDE.md` or `.cursor/` exists
+/// and neither the `frob:agent-begin` block in `AGENTS.md` or `CLAUDE.md` nor a `frob` MCP server in
+/// `.claude/settings.json` is present. The user-level hooks `frob agent install` writes live
+/// outside the repository, so they are never read and never silence the gap; `frob init --agent`
+/// writes the project files that do. The command offered is `frob init --agent`.
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT006",
+    slug = "agent-without-frob",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt006;
+
 /// UI design files exist but there is no `crunk.toml`.
 ///
 /// A gap, not a finding. It speaks when at least three `.css` or `.tsx` files exist and the
@@ -107,3 +127,24 @@ pub struct Adopt004;
     version = 1
 )]
 pub struct Adopt007;
+
+/// Markdown names many code symbols, code exists, and no `frob:doc` link ties a doc to code.
+///
+/// A gap, not a finding. It speaks when the markdown files (the first 200, 256 KiB each) name at
+/// least ten distinct code-like symbols in inline code (`a::b`, `f()`, `snake_case`, `CamelCase`;
+/// fenced blocks are skipped), at least one code file exists, and no markdown or code file contains
+/// a `frob:doc` directive. A docs-only repository never speaks. The command offered is `frob stale`,
+/// which lists drifted links and prints the `frob ack` command; `frob tutorial drift` teaches the
+/// `// frob:doc path#heading` comment that creates a link.
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT009",
+    slug = "docs-without-links",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt009;

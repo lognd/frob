@@ -26,6 +26,20 @@ pub const MIN_CODE_FILES: usize = 5;
 /// Design files (`.css`, `.tsx`) an `ADOPT007` gap needs before it speaks.
 pub const MIN_DESIGN_FILES: usize = 3;
 
+/// Distinct code-like symbols the markdown must name before an `ADOPT009` gap speaks (a README with two names is not nagged).
+pub const MIN_DOC_SYMBOLS: usize = 10;
+
+/// Markdown files read for symbols, and the bytes read of each: the walk stays bounded on a huge docs tree.
+const MAX_DOC_FILES: usize = 200;
+const MAX_DOC_BYTES: usize = 256 * 1024;
+
+/// Code files read looking for a `frob:doc` directive, and the bytes read of each.
+const MAX_LINK_SCAN_FILES: usize = 4000;
+const MAX_LINK_SCAN_BYTES: usize = 256 * 1024;
+
+/// Files and directories that mean an AI coding harness works in the repository.
+const HARNESS: &[&str] = &[".claude", "AGENTS.md", "CLAUDE.md", ".cursor"];
+
 /// Extensions of code in a language frob and grimble model.
 const CODE_EXTENSIONS: &[&str] = &[
     "rs", "py", "js", "jsx", "ts", "tsx", "go", "java", "kt", "cs", "c", "cpp", "rb",
@@ -123,6 +137,14 @@ pub struct Facts {
     pub markers: BTreeSet<String>,
     /// The text of each file under `.github/workflows`, with its path.
     pub workflows: Vec<(String, String)>,
+    /// Agent harness files and directories that exist (`.claude`, `AGENTS.md`, `CLAUDE.md`, `.cursor`), for `ADOPT006`.
+    pub harness: BTreeSet<String>,
+    /// True when the repository carries frob's agent wiring: the `frob:agent-begin` block in `AGENTS.md` or `CLAUDE.md`, or a `frob` MCP server in `.claude/settings.json`.
+    pub agent_wired: bool,
+    /// Distinct code-like symbols (`a::b`, `f()`, `snake_case`, `CamelCase`) the markdown names in inline code, for `ADOPT009`.
+    pub doc_symbols: usize,
+    /// True when a `frob:doc` directive exists in markdown or in code; only read when `doc_symbols` is enough to matter.
+    pub doc_links: bool,
 }
 
 impl Facts {
@@ -142,16 +164,139 @@ impl Facts {
             .filter(|m| root.join(m).exists())
             .map(|m| (*m).to_owned())
             .collect();
+        let harness: BTreeSet<String> = HARNESS
+            .iter()
+            .filter(|h| root.join(h).exists())
+            .map(|h| (*h).to_owned())
+            .collect();
+        let agent_wired = !harness.is_empty() && agent_wired(root);
+        let doc_symbols = count_doc_symbols(root, &files);
+        let doc_links = doc_symbols >= MIN_DOC_SYMBOLS && has_doc_links(root, &files);
         Self {
             files,
             markers,
             workflows: read_workflows(root),
+            harness,
+            agent_wired,
+            doc_symbols,
+            doc_links,
         }
     }
 
     fn has_file(&self, name: &str) -> bool {
         self.files.iter().any(|f| f == name)
     }
+}
+
+/// True when frob's agent wiring is in the repository at `root`.
+///
+/// Unreadable or malformed files count as not wired: the gap then speaks and its command repairs them.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads two agent files directly: the gap detectors run beside the walk, not as a rule"
+)]
+fn agent_wired(root: &Path) -> bool {
+    let block = ["AGENTS.md", "CLAUDE.md"].iter().any(|f| {
+        std::fs::read_to_string(root.join(f)).is_ok_and(|t| t.contains("<!-- frob:agent-begin -->"))
+    });
+    block
+        || std::fs::read_to_string(root.join(".claude/settings.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .is_some_and(|v| v.pointer("/mcpServers/frob").is_some())
+}
+
+/// The first `cap` bytes of `path` as text (cut at a char boundary), or `None` when unreadable.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads markdown and code directly: the gap detectors run beside the walk, not as a rule"
+)]
+fn read_capped(path: &Path, cap: usize) -> Option<String> {
+    let mut text = String::from_utf8_lossy(&std::fs::read(path).ok()?).into_owned();
+    if text.len() > cap {
+        let mut end = cap;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+    }
+    Some(text)
+}
+
+/// True when `token` (the inside of an inline code span) looks like a code symbol rather than a word, flag, path or command.
+fn is_symbol(token: &str) -> bool {
+    let ident = |s: &str| {
+        !s.is_empty()
+            && !s.starts_with(|c: char| c.is_ascii_digit())
+            && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    let bare = token.strip_suffix("()").unwrap_or(token);
+    if token != bare {
+        return bare.split("::").all(ident);
+    }
+    if token.contains("::") {
+        return token.split("::").all(ident);
+    }
+    if !ident(token) {
+        return false;
+    }
+    let camel = token.starts_with(|c: char| c.is_ascii_uppercase())
+        && token.chars().skip(1).any(|c| c.is_ascii_lowercase())
+        && token.chars().skip(1).any(|c| c.is_ascii_uppercase());
+    (token.contains('_') && token.len() > 3) || camel
+}
+
+/// The distinct symbols named in single-backtick spans of `text`, outside fenced blocks.
+fn markdown_symbols(text: &str, out: &mut BTreeSet<String>) {
+    let mut fenced = false;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
+            fenced = !fenced;
+            continue;
+        }
+        if fenced {
+            continue;
+        }
+        for (i, span) in line.split('`').enumerate() {
+            if i % 2 == 1 && is_symbol(span) {
+                out.insert(span.to_owned());
+            }
+        }
+    }
+}
+
+/// The distinct code-like symbols the markdown files in `files` name.
+fn count_doc_symbols(root: &Path, files: &[String]) -> usize {
+    let has_code = !with_extension(files, CODE_EXTENSIONS).is_empty();
+    if !has_code {
+        return 0;
+    }
+    let mut symbols = BTreeSet::new();
+    for f in with_extension(files, &["md"])
+        .into_iter()
+        .take(MAX_DOC_FILES)
+    {
+        if let Some(text) = read_capped(&root.join(f), MAX_DOC_BYTES) {
+            markdown_symbols(&text, &mut symbols);
+        }
+    }
+    symbols.len()
+}
+
+/// True when any markdown or code file in `files` carries a `frob:doc` directive.
+fn has_doc_links(root: &Path, files: &[String]) -> bool {
+    files
+        .iter()
+        .filter(|f| {
+            extension(f).eq_ignore_ascii_case("md")
+                || CODE_EXTENSIONS
+                    .iter()
+                    .any(|e| extension(f).eq_ignore_ascii_case(e))
+        })
+        .take(MAX_LINK_SCAN_FILES)
+        .any(|f| {
+            read_capped(&root.join(f), MAX_LINK_SCAN_BYTES).is_some_and(|t| t.contains("frob:doc"))
+        })
 }
 
 /// The rule id of the setup gap: the repository is not ready for frob yet.
@@ -402,6 +547,50 @@ fn adopt007(facts: &Facts) -> Option<Gap> {
     ))
 }
 
+// frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+/// `ADOPT006`: an agent harness (`.claude/`, `AGENTS.md`, `CLAUDE.md`, `.cursor/`) works here and frob's agent wiring is absent.
+///
+/// Wired means the `frob:agent-begin` block in `AGENTS.md` or `CLAUDE.md`, or a `frob` MCP server in
+/// the project `.claude/settings.json`. The user-level hooks `frob agent install` writes live
+/// outside the repository and are not readable from it, so the gap never claims them.
+fn adopt006(facts: &Facts) -> Option<Gap> {
+    if facts.harness.is_empty() || facts.agent_wired {
+        return None;
+    }
+    Some(Gap::new(
+        "ADOPT006",
+        format!(
+            "agent harness files present ({}), no frob agent block in AGENTS.md or CLAUDE.md and no frob MCP server in .claude/settings.json",
+            facts.harness.iter().cloned().collect::<Vec<_>>().join(", ")
+        ),
+        RemedyCommand::new("frob", "init").switch("agent"),
+        "frob",
+        "agents",
+    ))
+}
+
+// frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+/// `ADOPT009`: markdown names many code symbols, code exists, and no `frob:doc` link ties any doc to code.
+///
+/// A repository with no code never speaks (the symbols have nothing to drift from). The command is
+/// `frob stale`, which lists what drifted and prints the `frob ack` command; `frob tutorial drift`
+/// teaches the `// frob:doc path#heading` comment that creates a link.
+fn adopt009(facts: &Facts) -> Option<Gap> {
+    if facts.doc_symbols < MIN_DOC_SYMBOLS || facts.doc_links {
+        return None;
+    }
+    Some(Gap::new(
+        "ADOPT009",
+        format!(
+            "markdown names {} code symbols and no `frob:doc` link ties a doc to the code it describes",
+            facts.doc_symbols
+        ),
+        RemedyCommand::new("frob", "stale"),
+        "frob",
+        "drift",
+    ))
+}
+
 /// `floor(log2(n))` of `n` (0 for 0 and 1): a count's order of magnitude, so a bucket changes when a count doubles.
 fn magnitude(n: usize) -> u32 {
     n.checked_ilog2().unwrap_or(0)
@@ -442,6 +631,11 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
             "design:{}",
             magnitude(with_extension(&facts.files, DESIGN_EXTENSIONS).len())
         ),
+        "ADOPT006" => format!(
+            "harness:{}",
+            facts.harness.iter().cloned().collect::<Vec<_>>().join(",")
+        ),
+        "ADOPT009" => format!("symbols:{}", magnitude(facts.doc_symbols)),
         _ => String::new(),
     };
     blake3::hash(format!("{rule}\0{bucket}").as_bytes())
@@ -453,7 +647,8 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
 /// Every gap `facts` shows, in rule order, minus the ids in `off`.
 #[must_use]
 pub fn detect_from(facts: &Facts, off: &BTreeSet<String>) -> Vec<Gap> {
-    let detectors: [fn(&Facts) -> Option<Gap>; 4] = [adopt001, adopt003, adopt004, adopt007];
+    let detectors: [fn(&Facts) -> Option<Gap>; 6] =
+        [adopt001, adopt003, adopt004, adopt006, adopt007, adopt009];
     detectors
         .iter()
         .filter_map(|d| d(facts))
@@ -784,5 +979,176 @@ mod tests {
             .map(|g| g.rule)
             .collect();
         assert_eq!(rules, ["ADOPT004"]);
+    }
+
+    fn harness_facts(wired: bool) -> Facts {
+        Facts {
+            harness: BTreeSet::from(["AGENTS.md".to_owned(), ".claude".to_owned()]),
+            agent_wired: wired,
+            ..Facts::default()
+        }
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::adopt006
+    #[test]
+    fn a_harness_without_frob_wiring_is_a_gap_with_a_remedy() {
+        let gaps = detect_from(&harness_facts(false), &BTreeSet::new());
+        assert_eq!(gaps.len(), 1);
+        assert_eq!(gaps[0].rule, "ADOPT006");
+        assert_eq!(gaps[0].run, "frob init --agent");
+        assert_eq!(gaps[0].topic.render(), "frob tutorial agents");
+        assert!(
+            gaps[0].fact.contains(".claude, AGENTS.md"),
+            "{}",
+            gaps[0].fact
+        );
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::adopt006
+    #[test]
+    fn wiring_or_no_harness_silences_adopt006() {
+        assert!(ids(&harness_facts(true)).is_empty());
+        assert!(ids(&Facts::default()).is_empty());
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::agent_wired
+    #[test]
+    fn collect_reads_the_block_and_the_mcp_entry_as_wiring() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::write(root.join("AGENTS.md"), "# a\n").expect("agents");
+        assert!(!Facts::collect(root).agent_wired);
+        assert_eq!(rules_of(root), ["ADOPT006"]);
+        std::fs::create_dir_all(root.join(".claude")).expect("mkdir");
+        std::fs::write(root.join(".claude/settings.json"), "{ not json").expect("bad");
+        assert!(!Facts::collect(root).agent_wired, "malformed fails closed");
+        std::fs::write(
+            root.join(".claude/settings.json"),
+            r#"{"mcpServers":{"frob":{"command":"frob"}}}"#,
+        )
+        .expect("mcp");
+        assert!(Facts::collect(root).agent_wired);
+        std::fs::remove_file(root.join(".claude/settings.json")).expect("rm");
+        std::fs::write(
+            root.join("CLAUDE.md"),
+            "x\n<!-- frob:agent-begin -->\nb\n<!-- frob:agent-end -->\n",
+        )
+        .expect("block");
+        assert!(Facts::collect(root).agent_wired);
+        assert!(rules_of(root).is_empty());
+    }
+
+    fn rules_of(root: &Path) -> Vec<String> {
+        detect_from(&Facts::collect(root), &BTreeSet::new())
+            .into_iter()
+            .map(|g| g.rule)
+            .collect()
+    }
+
+    fn symbol_doc(n: usize) -> String {
+        use std::fmt::Write as _;
+        (0..n).fold(String::new(), |mut out, i| {
+            writeln!(out, "Call `do_thing_{i}()` here.").expect("write to string");
+            out
+        })
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::is_symbol
+    #[test]
+    fn symbols_are_code_like_spans_not_words_flags_or_paths() {
+        for yes in [
+            "a::b",
+            "f()",
+            "snake_case",
+            "FooBar",
+            "a::B::c()",
+            "MAX_FILES",
+        ] {
+            assert!(is_symbol(yes), "{yes}");
+        }
+        for no in [
+            "word",
+            "Word",
+            "--flag",
+            "src/lib.rs",
+            "a b",
+            "frob check",
+            "",
+            "1x_y",
+            "x_",
+            "::",
+            "A",
+        ] {
+            assert!(!is_symbol(no), "{no}");
+        }
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::adopt009
+    #[test]
+    fn docs_naming_symbols_with_no_links_are_a_gap_that_stale_and_the_drift_topic_answer() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::write(root.join("README.md"), symbol_doc(MIN_DOC_SYMBOLS)).expect("md");
+        assert!(
+            rules_of(root).is_empty(),
+            "docs alone have no code to drift from"
+        );
+        std::fs::write(root.join("lib.rs"), "fn main() {}\n").expect("code");
+        let gaps = detect_from(&Facts::collect(root), &BTreeSet::new());
+        assert_eq!(gaps.len(), 1);
+        assert_eq!(gaps[0].rule, "ADOPT009");
+        assert_eq!(gaps[0].run, "frob stale");
+        assert_eq!(gaps[0].topic.render(), "frob tutorial drift");
+        assert!(gaps[0].fact.contains("10 code symbols"), "{}", gaps[0].fact);
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::adopt009
+    #[test]
+    fn few_symbols_fenced_blocks_or_a_doc_link_silence_adopt009() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::write(root.join("lib.rs"), "fn main() {}\n").expect("code");
+        std::fs::write(root.join("README.md"), symbol_doc(MIN_DOC_SYMBOLS - 1)).expect("few");
+        assert!(rules_of(root).is_empty());
+        let fenced = format!("```\n{}```\n", symbol_doc(MIN_DOC_SYMBOLS + 5));
+        std::fs::write(root.join("README.md"), fenced).expect("fenced");
+        assert!(rules_of(root).is_empty(), "code fences are not prose");
+        std::fs::write(root.join("README.md"), symbol_doc(MIN_DOC_SYMBOLS)).expect("md");
+        assert_eq!(rules_of(root), ["ADOPT009"]);
+        std::fs::write(
+            root.join("lib.rs"),
+            "// frob:doc README.md#top\nfn f() {}\n",
+        )
+        .expect("link");
+        assert!(rules_of(root).is_empty());
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
+    #[test]
+    fn the_new_buckets_move_on_harness_names_and_symbol_doublings() {
+        let a = bucket_fingerprint("ADOPT006", &harness_facts(false));
+        let only = Facts {
+            harness: BTreeSet::from(["AGENTS.md".to_owned()]),
+            ..Facts::default()
+        };
+        assert_ne!(a, bucket_fingerprint("ADOPT006", &only));
+        let at = |n| {
+            bucket_fingerprint(
+                "ADOPT009",
+                &Facts {
+                    doc_symbols: n,
+                    ..Facts::default()
+                },
+            )
+        };
+        assert_eq!(at(12), at(13));
+        assert_ne!(at(12), at(24));
     }
 }

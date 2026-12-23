@@ -10,7 +10,7 @@ use std::path::Path;
 use frob_check::adoption::{Facts, GAP_CLASS, detect_from};
 use serde_json::Value;
 
-/// Facts that raise all four gaps.
+/// Facts that raise all six gaps.
 fn loud_facts() -> Facts {
     let mut files: Vec<String> = (0..6).map(|i| format!("src/m{i}.rs")).collect();
     files.extend(["Cargo.lock", "a.css", "b.css", "c.tsx"].map(str::to_owned));
@@ -21,6 +21,9 @@ fn loud_facts() -> Facts {
             ".github/workflows/ci.yml".to_owned(),
             "run: make".to_owned(),
         )],
+        harness: BTreeSet::from([".claude".to_owned(), "AGENTS.md".to_owned()]),
+        doc_symbols: 12,
+        ..Facts::default()
     }
 }
 
@@ -52,10 +55,15 @@ fn product_of(product: &str) -> (gob_cli::Cli, &'static [gob_cli::TopicFile]) {
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
 #[test]
-fn the_loud_facts_raise_the_four_adoption_gaps() {
+fn the_loud_facts_raise_the_six_adoption_gaps() {
     let gaps = detect_from(&loud_facts(), &BTreeSet::new());
     let ids: Vec<&str> = gaps.iter().map(|g| g.rule.as_str()).collect();
-    assert_eq!(ids, ["ADOPT001", "ADOPT003", "ADOPT004", "ADOPT007"]);
+    assert_eq!(
+        ids,
+        [
+            "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009"
+        ]
+    );
 }
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
@@ -251,5 +259,29 @@ fn next_lists_ladder_regressions_and_ci_prints_the_step_without_a_workflow() {
             .as_str()
             .is_some_and(|s| s.contains("frob check")),
         "{v}"
+    );
+}
+
+// frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+#[test]
+fn init_agent_answers_the_adopt006_gap_it_offers() {
+    let dir = gap_repo("");
+    std::fs::write(dir.path().join("AGENTS.md"), "# Agents\n").expect("AGENTS.md");
+    let open = |dir: &Path| -> Vec<String> {
+        let out = frob_in(dir, &["check", "--json", "--skip-tools"]);
+        let v: Value = serde_json::from_slice(&out.stdout).expect("json");
+        v["data"]["next"]
+            .as_array()
+            .expect("next array")
+            .iter()
+            .filter_map(|g| g["rule"].as_str().map(str::to_owned))
+            .collect()
+    };
+    assert!(open(dir.path()).contains(&"ADOPT006".to_owned()));
+    let init = frob_in(dir.path(), &["init", "--agent"]);
+    assert_eq!(init.status.code(), Some(0), "{init:?}");
+    assert!(
+        !open(dir.path()).contains(&"ADOPT006".to_owned()),
+        "the command a gap offers must answer it"
     );
 }

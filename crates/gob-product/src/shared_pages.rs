@@ -14,7 +14,9 @@ pub static SHARED_PAGES: &[Page] = gob_cli::rule_pages![
     "ADOPT001",
     "ADOPT003",
     "ADOPT004",
+    "ADOPT006",
     "ADOPT007",
+    "ADOPT009",
     "LADDER001",
 ];
 

@@ -16,7 +16,9 @@ use serde::Serialize;
 const DEFAULT_STEPS: usize = 3;
 
 /// The order steps are offered in: setup first, then the cheapest, most widely useful.
-const PRIORITY: [&str; 5] = ["ADOPT000", "ADOPT004", "ADOPT001", "ADOPT003", "ADOPT007"];
+const PRIORITY: [&str; 7] = [
+    "ADOPT000", "ADOPT004", "ADOPT001", "ADOPT003", "ADOPT006", "ADOPT007", "ADOPT009",
+];
 
 /// The GitHub Actions step `--ci` prints.
 pub const CI_STEP: &str = "- name: frob check\n  run: frob check";
@@ -348,6 +350,7 @@ mod tests {
                 ".github/workflows/ci.yml".to_owned(),
                 "run: make".to_owned(),
             )],
+            ..Facts::default()
         };
         detect_from(&facts, &BTreeSet::new())
     }
