@@ -2,7 +2,8 @@
 id = "01MADZH6NJDYA4EM1XC2H83MBE"
 title = "GRL v2 S16: GRL lint pack in GRL (rule, clause and example kinds)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
