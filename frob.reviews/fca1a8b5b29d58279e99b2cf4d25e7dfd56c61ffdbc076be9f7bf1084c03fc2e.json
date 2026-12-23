@@ -1,0 +1,6 @@
+{"packet":"17eaa182783692d5b9c004dc8c5ce87408a1987d26023a9012d95882033325fd","restated":"Query is renamed to verb design list and gains the stylesheets and reviews kinds; existing kinds behave identically.","decision":"approved","answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"crates/crunk/src/query.rs","line":39,"text":"\"reviews\","}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"crates/crunk/src/query.rs","line":30,"text":"pub const KINDS"}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"docs/reference/cli/crunk.md","line":17,"text":"stylesheets or reviews"}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"crates/crunk/tests/it/review.rs","line":66,"text":"\"design\", \"list\", \"reviews\""}}],
+"probes":{},"reasons":"Reviewed git log -p of query.rs (ae50223b1e0, 52911b68c41), docs/reference/cli/crunk.md and tests."}
