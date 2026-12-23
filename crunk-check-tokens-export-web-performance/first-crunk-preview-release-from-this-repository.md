@@ -8,12 +8,12 @@ points = 3
 parent = "01M43ANVJYA7GHN0Y8GX0SN72M"
 reporter = "lognd"
 created = "2026-10-04T11:30:17Z"
-updated = "2026-12-22T22:45:11Z"
+updated = "2026-12-23T04:08:50Z"
 persona = "a crunk user"
 capability = "install a first preview release of crunk"
 outcome_text = "I can try crunk without building it from source"
 idempotency_key = "crunk-plan-release"
-labels = ["area:crunk"]
+labels = ["area:crunk", "no-story"]
 scope = ["frob.toml", "changelog.d/**", "docs/crunk/release.md"]
 
 [[acceptance]]
