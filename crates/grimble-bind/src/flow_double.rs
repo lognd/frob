@@ -10,6 +10,9 @@
 //! (a member the contract lacks, a required member missing). A shape that cannot be read is a
 //! required Unresolved.
 //!
+//! Reason `no-counterpart` (a required Unresolved): the double's units are readable but none has the
+//! name of a crossing callee, so nothing was compared.
+//!
 //! Reasons `error-invented` and `error-missing` (Python `raise`, TypeScript `throw new X` and Rust `Err(Kind)` or `Err(E::Kind(..))`; the signature facts carry the errors
 //! a body raises directly and whether that set is closed). A set that is not known gives no
 //! finding. Built-in exceptions are ignored on both sides because any operation may raise them.
@@ -132,6 +135,7 @@ fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, 
     out.count("FLOW017", 1);
     let site = Some((d.file.as_str(), (d.span.start, d.span.end)));
     let (units, problems) = double_units(cx, idx, d);
+    let units_problem = !problems.is_empty();
     for why in problems {
         out.unresolved_required(
             "FLOW017",
@@ -144,15 +148,37 @@ fn check_double(cx: &Cx<'_>, idx: &SigIndex, table: &CrossingTable, d: &Entity, 
             site,
         );
     }
+    let mut compared = false;
     for to in flow_callees(table, flow) {
         let Some(real) = idx.fn_of(&to) else { continue };
         let Some((path, fake)) = units.iter().find(|u| u.1.qual.last() == real.qual.last()) else {
             continue;
         };
+        compared = true;
         compare(d, &to, real, fake, out);
         shape(cx, idx, d, flow, (path, fake), out);
         errors(d, &to, real, fake, out);
     }
+    if !compared && !units_problem {
+        no_counterpart(d, site, out);
+    }
+}
+
+/// Reason `no-counterpart`: the double's readable units pair with no crossing callee of the flow
+/// (a dynamic fake such as a `MagicMock` factory, a renamed method, a flow with no resolved
+/// crossing), so nothing was compared and a clean result would be a silent pass. Required Unresolved.
+// frob:ticket 01MACVB571YM1F9SA4MYJS39PD
+fn no_counterpart(d: &Entity, site: Option<(&str, (usize, usize))>, out: &mut Output) {
+    out.unresolved_required(
+        "FLOW017",
+        Reason::UnresolvedArgument,
+        &format!(
+            "`{}`: no-counterpart, no public unit of the double has the name of a crossing callee of the flow, so its drift from the real end is not ruled out",
+            d.anchor
+        ),
+        &format!("{}|no-counterpart", d.anchor),
+        site,
+    );
 }
 
 /// Exceptions any operation may raise, so naming one says nothing about the unit's contract.

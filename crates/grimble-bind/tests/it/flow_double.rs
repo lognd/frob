@@ -117,6 +117,31 @@ fn an_unannotated_fake_is_unresolved_never_clean() {
     assert_eq!(unresolved(&b, "FLOW017").len(), 1, "{:?}", b.findings);
 }
 
+// frob:tests crates/grimble-bind/src/flow_double.rs::no_counterpart
+#[test]
+fn a_dynamic_fake_that_pairs_with_no_callee_is_unresolved_never_clean() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "from unittest.mock import MagicMock\n\n\ndef make() -> int:\n    return MagicMock()\n",
+        "double fake_b { unit \"t/fake.py::make\"; stands_for f; }",
+    );
+    assert!(fired(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+    let u = unresolved(&b, "FLOW017");
+    assert_eq!(u.len(), 1, "{:?}", b.findings);
+    assert!(u[0].message.contains("no-counterpart"), "{}", u[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/flow_double.rs::no_counterpart
+#[test]
+fn a_fake_with_a_matching_unit_and_a_helper_is_clean() {
+    let b = repo(
+        "def put(x: int) -> int:\n    return x\n",
+        "def helper() -> int:\n    return 1\n\n\ndef put(x: int) -> int:\n    return 0\n",
+        "double fake_b { unit \"t/fake.py\"; stands_for f; }",
+    );
+    assert!(of(&b, "FLOW017").is_empty(), "{:?}", b.findings);
+}
+
 // frob:tests crates/grimble-bind/src/flow_double.rs::double_units
 #[test]
 fn a_unit_that_selects_no_file_is_unresolved() {
