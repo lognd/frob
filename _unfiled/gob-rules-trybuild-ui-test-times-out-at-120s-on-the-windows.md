@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-11-20T17:47:20Z"
-updated = "2026-11-20T17:47:20Z"
+updated = "2026-12-23T07:30:30Z"
 scope = ["crates/gob-rules/tests/**"]
 
 [[acceptance]]
