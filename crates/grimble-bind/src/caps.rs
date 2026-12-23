@@ -2739,6 +2739,13 @@ fn host_of_prefix(prefix: &str) -> Option<String> {
     (end > 0).then(|| prefix.to_owned())
 }
 
+/// A URL prefix whose host is not yet complete (`"https://evil.example" + path`), marked open-ended so
+/// the host judgement can deny a literal start no granted host extends (fails closed otherwise).
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+fn open_host(prefix: &str) -> Option<String> {
+    (!prefix.is_empty()).then(|| format!("{prefix}{}", grimble_model::args::OPEN_HOST_END))
+}
+
 /// The argument a call passes, as the string `judge` compares, for an atom of `kind`.
 // frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
 fn observed_arg(
@@ -2766,7 +2773,7 @@ fn observed_arg(
     };
     match (kind, first) {
         (ArgKind::Path | ArgKind::EnvName | ArgKind::Host, ArgValue::Str(s)) => Some(s.clone()),
-        (ArgKind::Host, ArgValue::Prefix(p)) => host_of_prefix(p),
+        (ArgKind::Host, ArgValue::Prefix(p)) => host_of_prefix(p).or_else(|| open_host(p)),
         (ArgKind::Binary, ArgValue::Str(s)) => shell_program(s),
         (ArgKind::Binary, ArgValue::Seq(v)) => v.first().cloned().flatten(),
         (ArgKind::Host, ArgValue::Seq(v)) if v.len() == 2 => {

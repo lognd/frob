@@ -1,0 +1,1 @@
+CAP001 now denies a `net.connect` whose literal URL start already names a host no granted host extends (`"https://evil.example" + path`) as a decided Error at every trust level; only a start a granted host could still grow into, or a wholly dynamic host, stays unresolved.

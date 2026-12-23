@@ -290,12 +290,40 @@ fn a_foreign_literal_host_prefix_plus_a_variable_is_a_certain_violation() {
 #[test]
 fn a_prefix_that_leaves_the_host_open_stays_unresolved() {
     let f = granted_host_findings(
-        "export const a = (h: string) => fetch(\"https://\" + h + \"/x\");\nexport const b = (h: string) => fetch(\"https://tracker\" + h);\n",
+        "export const a = (h: string) => fetch(\"https://\" + h + \"/x\");\nexport const b = (h: string) => fetch(\"https://shop\" + h);\n",
     );
     assert!(
         !f.is_empty() && f.iter().all(|(certain, _)| !*certain),
         "{f:?}"
     );
+}
+
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+// frob:tests crates/grimble-model/src/args.rs::judge_open_host
+#[test]
+fn a_foreign_literal_host_start_plus_a_variable_is_a_certain_violation() {
+    for src in [
+        "export const a = (h: string) => fetch(\"https://tracker\" + h);\n",
+        "export const a = (h: string) => fetch(`https://evil.example${h}`);\n",
+        "export const a = (p: string) => fetch(\"https://evil.example:\" + p);\n",
+        "export const a = (h: string) => fetch(\"//evil.example\" + h);\n",
+    ] {
+        let f = granted_host_findings(src);
+        assert!(f.iter().any(|(certain, _)| *certain), "{src}: {f:?}");
+    }
+}
+
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+// frob:tests crates/grimble-model/src/args.rs::judge_open_host
+#[test]
+fn a_foreign_literal_host_start_gates_a_trusted_node_too() {
+    let b = bind_src(
+        "src/x.ts",
+        "export const a = (h: string) => fetch(\"https://evil.example\" + h);\n",
+        "  may net.connect(\"shop.example.com\") because=\"api\";\n",
+    );
+    let f: Vec<_> = b.findings.iter().filter(|f| f.rule == "CAP001").collect();
+    assert!(f.iter().any(|f| f.reason.is_none()), "{:?}", b.findings);
 }
 
 // frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP

@@ -729,6 +729,46 @@ fn a_dynamic_argument_under_a_host_grant_gates_the_run() {
     }
 }
 
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+// frob:tests crates/grimble-model/src/args.rs::judge_open_host
+#[test]
+fn a_python_literal_host_start_outside_the_grant_is_a_decided_error() {
+    let grant = "  may net.connect(\"api.example.com\") because=\"api\";\n";
+    for src in [
+        "import urllib.request\n\ndef go(p):\n    urllib.request.urlopen('https://evil.example' + p)\n",
+        "import urllib.request\n\ndef go(p):\n    urllib.request.urlopen(f'https://evil.example{p}')\n",
+        "import urllib.request\n\ndef go(p):\n    urllib.request.urlopen('https://api.example.co' + p + '.evil')\n",
+    ] {
+        let b = bind_py(src, grant);
+        let f = of(&b, "CAP001");
+        // `api.example.co` can still grow into `api.example.com`: only the first two are decided
+        let decided = f.iter().any(|f| f.reason.is_none());
+        assert_eq!(
+            decided,
+            !src.contains("example.co'"),
+            "{src}: {:?}",
+            b.findings
+        );
+        assert!(!f.is_empty(), "{src}: {:?}", b.findings);
+    }
+}
+
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+// frob:tests crates/grimble-model/src/args.rs::judge_open_host
+#[test]
+fn a_python_host_start_the_grant_can_extend_stays_unresolved_and_gates() {
+    let grant = "  may net.connect(\"api.example.com\") because=\"api\";\n";
+    let src =
+        "import urllib.request\n\ndef go(p):\n    urllib.request.urlopen('https://api.' + p)\n";
+    let b = bind_py(src, grant);
+    let f = of(&b, "CAP001");
+    assert!(
+        !f.is_empty() && f.iter().all(|f| f.reason.is_some() && f.required),
+        "{:?}",
+        b.findings
+    );
+}
+
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 // frob:tests crates/grimble-bind/src/caps.rs::cap001
 #[test]

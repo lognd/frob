@@ -234,6 +234,8 @@ may net.connect(host="api.stripe.com", port=443, scheme="https") at "src/payment
 | `client.get(&url)` where `url` is a function parameter, `fn fetch(url: &str)` | param | deferred to each caller of `fetch` |
 | `client.get(&std::env::var("U")?)` | unknown | unresolved, reason `arg-unresolved`, slot `host` |
 | `client.get("https://evil.example/")` in the same symbol | literal, host outside the grant | denied (CAP001) |
+| `client.get("https://evil.example" + path)` | literal start, host still open, but no granted host extends `evil.example` | denied (CAP001, decided Error at every trust level) |
+| `client.get("https://api." + sub)` | literal start `api.` that the granted `api.stripe.com` extends | unresolved, reason `arg-unresolved`, slot `host` (cleared only by a grant with the slot open or an accept) |
 
 ## 5. Symbol-granular grants: `at`, `via`, `provides`
 

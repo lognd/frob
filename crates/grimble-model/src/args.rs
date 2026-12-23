@@ -643,7 +643,60 @@ fn observed_host(s: &str) -> Option<HostPort> {
     Some(HostPort { host, port })
 }
 
+/// Ends an observed host text whose tail is not statically known (`"https://evil.example" + path`):
+/// the text before it is the part of the host the call certainly starts with.
+pub const OPEN_HOST_END: char = '\u{2026}';
+
+/// True when `host` is one `grant_host` (a literal or a `*.` pattern) can name.
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+fn host_in(grant_host: &str, host: &str) -> bool {
+    match grant_host.strip_prefix("*.") {
+        Some(suffix) => host
+            .strip_suffix(suffix)
+            .is_some_and(|pre| pre.len() > 1 && pre.ends_with('.')),
+        None => grant_host == host,
+    }
+}
+
+/// Judges a host whose tail is open (`fixed` is the text the URL certainly starts with, after any
+/// scheme). A literal host the fixed text cannot grow into is `NoMatch` (decided: the call goes
+/// outside the grant whatever the rest is); anything the rest could still make granted stays `Unknown`.
+// frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+fn judge_open_host(grant: &str, fixed: &str) -> Judgement {
+    let fixed = fixed
+        .strip_prefix("//")
+        .unwrap_or(fixed)
+        .to_ascii_lowercase();
+    // userinfo, escapes, brackets or wildcards in the fixed text make the host unreadable
+    if fixed.contains(['@', '\\', '%', '*', '{', '}', '['])
+        || fixed.chars().any(char::is_whitespace)
+    {
+        return Judgement::Unknown;
+    }
+    let grant = grant.strip_suffix(":*").unwrap_or(grant);
+    let Some((gh, _)) = split_port(grant) else {
+        return Judgement::NoMatch;
+    };
+    if gh == ANY_HOST {
+        return Judgement::Match;
+    }
+    match fixed.split_once(':') {
+        // the host is complete, only the port is open
+        Some((host, _)) => match clean_host(host) {
+            Some(h) if !host_in(&gh, &h) => Judgement::NoMatch,
+            _ => Judgement::Unknown,
+        },
+        None if gh.starts_with("*.") => Judgement::Unknown,
+        None if gh.starts_with(fixed.as_str()) => Judgement::Unknown,
+        None => Judgement::NoMatch,
+    }
+}
+
 fn judge_host(grant: &str, observed: &str) -> Judgement {
+    if let Some(fixed) = observed.strip_suffix(OPEN_HOST_END) {
+        let fixed = fixed.split_once("://").map_or(fixed, |(_, rest)| rest);
+        return judge_open_host(grant, fixed);
+    }
     let Some(o) = observed_host(observed) else {
         return Judgement::Unknown;
     };
@@ -1321,6 +1374,44 @@ mod tests {
         );
         let h = judge_resolved(ArgKind::Host, "a.com", "https://a.com", &root).unwrap();
         assert_eq!(h, Judgement::Match);
+    }
+
+    // frob:ticket 01M9NKG5TNHV5VEX858FDKYKRP
+    // frob:tests crates/grimble-model/src/args.rs::judge_open_host
+    #[test]
+    fn an_open_host_tail_is_denied_only_when_no_granted_host_extends_it() {
+        let j = |g: &str, o: &str| judge(ArgKind::Host, g, &format!("{o}{OPEN_HOST_END}"));
+        // a literal start no granted host extends: the call leaves the grant whatever follows
+        assert_eq!(
+            j("api.example.com", "https://evil.example"),
+            Judgement::NoMatch
+        );
+        assert_eq!(j("api.example.com", "//evil"), Judgement::NoMatch);
+        assert_eq!(j("api.example.com", "EVIL.example"), Judgement::NoMatch);
+        // the host is complete up to the port, which is open
+        assert_eq!(
+            j("api.example.com", "https://evil.example:"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("api.example.com", "https://api.example.com:"),
+            Judgement::Unknown
+        );
+        // a granted host could still be what the open tail spells
+        assert_eq!(j("api.example.com", "https://"), Judgement::Unknown);
+        assert_eq!(j("api.example.com", "https://api."), Judgement::Unknown);
+        assert_eq!(
+            j("api.example.com", "https://api.example.com"),
+            Judgement::Unknown
+        );
+        // a wildcard host can be extended from any start; userinfo hides the host
+        assert_eq!(j("*.example.com", "https://anything"), Judgement::Unknown);
+        assert_eq!(
+            j("api.example.com", "https://api.example.com@evil"),
+            Judgement::Unknown
+        );
+        // the open host covers everything
+        assert_eq!(j("*", "https://evil.example"), Judgement::Match);
     }
 
     // frob:tests crates/grimble-model/src/args.rs::judge
