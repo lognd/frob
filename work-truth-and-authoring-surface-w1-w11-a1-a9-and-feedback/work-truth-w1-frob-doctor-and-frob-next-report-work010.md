@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:25Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "WORK010-WORK013 are reported with a fixture for a landed-but-open ticket and a closed-with-no-commit ticket; ratchet baseline recorded"
