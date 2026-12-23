@@ -4,9 +4,10 @@ title = "Speed up frob check: parallelise error-flow linking and PROC002 scan"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-23T15:15:46Z"
-updated = "2026-12-23T15:15:46Z"
+updated = "2026-12-23T15:58:41Z"
 labels = ["standalone"]
 
 [[acceptance]]
