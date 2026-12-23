@@ -38,29 +38,14 @@ fn rel(days: i64) -> String {
         .to_string()
 }
 
-/// Rewrite a guide script for execution: current dates for the cycle, the ticket handle captured from `ticket new`; no rule is turned off.
+/// Rewrite a guide script for execution: current dates for the cycle and line continuations joined; no rule is turned off.
 // frob:accept PATH001 because="false positive: the literal is a backslash-newline line continuation, not a path"
+// frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
 fn prepare(script: &str) -> String {
-    let joined = script
+    script
         .replace("\\\n", "")
         .replace("<today>", &rel(0))
-        .replace("<today+7>", &rel(7));
-    let capture = r#" --json | sed -n 's/.*"handle":"\(~[0-9A-Z]*\)".*/\1/p' | head -1)"#;
-    let lines: Vec<String> = joined
-        .lines()
-        .map(|l| {
-            // No rule is switched off: a guide that needs an override shows it in its own text.
-            if l.starts_with("frob ticket new") {
-                format!("H=$({l}{capture}")
-            } else {
-                l.to_owned()
-            }
-        })
-        .collect();
-    lines
-        .join("\n")
-        .replace("~Q5FEE2P", "\"$H\"")
-        .replace("Q5FEE2P", "${H#\\~}")
+        .replace("<today+7>", &rel(7))
 }
 
 /// Directory holding the product binaries under test.
@@ -72,35 +57,287 @@ fn bin_dir() -> PathBuf {
         .to_path_buf()
 }
 
-/// Run `script` with `sh -ex` in `cwd`, products first on `PATH` and a fixed git identity; panics with the transcript on failure.
-fn run_script(script: &str, cwd: &Path, git_config: &Path) {
-    let mut path = vec![bin_dir()];
-    path.extend(std::env::split_paths(
-        &std::env::var_os("PATH").unwrap_or_default(),
-    ));
-    // The script goes to a file beside the git config, so the shell runs a file, not an inline `-c` string.
-    let file = git_config.with_file_name("doc-script.sh");
-    std::fs::write(&file, script).expect("write script");
-    let mut cmd = Command::new("sh");
-    cmd.arg("-ex")
-        .arg(&file)
-        .current_dir(cwd)
-        .env("PATH", std::env::join_paths(path).expect("PATH"))
-        .env("GIT_CONFIG_GLOBAL", git_config)
-        .env_remove("FROB_LOG");
-    for (k, _) in std::env::vars() {
-        if k.starts_with("NEXTEST") || k == "CARGO_TARGET_DIR" {
-            cmd.env_remove(k);
+/// One lexical token of a doc command line.
+#[derive(Debug, PartialEq)]
+enum Tok {
+    /// A shell word with quotes removed.
+    Word(String),
+    /// An unquoted operator: `&&`, `||`, `>`, `>>` or `<<`.
+    Op(&'static str),
+}
+
+/// Split a command line into words and operators, honouring single and double quotes.
+// frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+fn tokenize(line: &str) -> Vec<Tok> {
+    let chars: Vec<char> = line.chars().collect();
+    let mut toks = Vec::new();
+    let mut word = String::new();
+    let mut live = false;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let two: String = chars[i..chars.len().min(i + 2)].iter().collect();
+        let op = match two.as_str() {
+            "&&" => Some("&&"),
+            "||" => Some("||"),
+            ">>" => Some(">>"),
+            "<<" => Some("<<"),
+            _ if c == '>' => Some(">"),
+            _ => None,
+        };
+        if c == '\'' || c == '"' {
+            live = true;
+            let close = chars[i + 1..]
+                .iter()
+                .position(|&d| d == c)
+                .expect("closing quote");
+            word.extend(&chars[i + 1..i + 1 + close]);
+            i += close + 2;
+        } else if let Some(op) = op {
+            if live {
+                toks.push(Tok::Word(std::mem::take(&mut word)));
+                live = false;
+            }
+            toks.push(Tok::Op(op));
+            i += op.len();
+        } else if c.is_whitespace() {
+            if live {
+                toks.push(Tok::Word(std::mem::take(&mut word)));
+                live = false;
+            }
+            i += 1;
+        } else {
+            word.push(c);
+            live = true;
+            i += 1;
         }
     }
-    let out = cmd.output().expect("run sh");
-    assert!(
-        out.status.success(),
-        "doc script failed ({:?})\n--- script\n{script}\n--- stderr\n{}\n--- stdout\n{}",
-        out.status,
-        String::from_utf8_lossy(&out.stderr),
-        String::from_utf8_lossy(&out.stdout)
-    );
+    if live {
+        toks.push(Tok::Word(word));
+    }
+    toks
+}
+
+/// The text `printf` prints for `format`: the `\n`, `\t` and `\\` escapes expanded.
+// frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+fn printf_text(format: &str) -> String {
+    let mut out = String::new();
+    let mut chars = format.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some(other) => out.push(other),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A doc-script interpreter: runs the commands the guides show in `cwd`, products first on `PATH`.
+// frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+struct Runner {
+    /// Current directory, moved by `cd`.
+    cwd: PathBuf,
+    /// The fixed git identity file.
+    git_config: PathBuf,
+    /// The ticket handle captured from `frob ticket new`.
+    handle: Option<String>,
+    /// Everything the commands printed, shown when one fails.
+    transcript: String,
+}
+
+impl Runner {
+    /// Substitute the guide's example ticket handle with the one captured from `ticket new`.
+    fn handled(&self, word: &str) -> String {
+        match &self.handle {
+            Some(h) => word
+                .replace("~Q5FEE2P", h)
+                .replace("Q5FEE2P", h.trim_start_matches('~')),
+            None => word.to_owned(),
+        }
+    }
+
+    /// Run one program with literal arguments and return its exit code and stdout.
+    fn spawn(&mut self, words: &[String]) -> (i32, String) {
+        let mut path = vec![bin_dir()];
+        path.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        let name = &words[0];
+        let local = bin_dir().join(name);
+        let program = if local.exists() {
+            local
+        } else {
+            PathBuf::from(name)
+        };
+        let mut args: Vec<String> = words[1..].to_vec();
+        let capture =
+            words.len() > 2 && words[0] == "frob" && words[1] == "ticket" && words[2] == "new";
+        if capture {
+            args.push("--json".to_owned());
+        }
+        let mut cmd = Command::new(program);
+        cmd.args(&args)
+            .current_dir(&self.cwd)
+            .env("PATH", std::env::join_paths(path).expect("PATH"))
+            .env("GIT_CONFIG_GLOBAL", &self.git_config)
+            .env_remove("FROB_LOG");
+        for (k, _) in std::env::vars() {
+            if k.starts_with("NEXTEST") || k == "CARGO_TARGET_DIR" {
+                cmd.env_remove(k);
+            }
+        }
+        let out = cmd
+            .output()
+            .unwrap_or_else(|e| panic!("run {words:?}: {e}"));
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        self.transcript.push_str(&format!(
+            "+ {words:?}\n{}{stdout}",
+            String::from_utf8_lossy(&out.stderr),
+        ));
+        if capture {
+            let marker = "\"handle\":\"";
+            if let Some(at) = stdout.find(marker) {
+                let rest = &stdout[at + marker.len()..];
+                if let Some(end) = rest.find('"') {
+                    self.handle = Some(rest[..end].to_owned());
+                }
+            }
+        }
+        (out.status.code().unwrap_or(-1), stdout)
+    }
+
+    /// Run one `&&` segment; returns its exit code.
+    fn segment(&mut self, toks: &[Tok], heredoc: Option<&str>) -> i32 {
+        let mut words = Vec::new();
+        let mut redirect: Option<(bool, PathBuf)> = None;
+        let mut it = toks.iter();
+        while let Some(t) = it.next() {
+            match t {
+                Tok::Word(w) => words.push(self.handled(w)),
+                Tok::Op(op @ (">" | ">>")) => {
+                    let Some(Tok::Word(file)) = it.next() else {
+                        panic!("redirect without a file")
+                    };
+                    redirect = Some((*op == ">>", self.cwd.join(self.handled(file))));
+                }
+                Tok::Op("<<") => {
+                    it.next();
+                }
+                Tok::Op(other) => panic!("unsupported operator {other}"),
+            }
+        }
+        let Some(first) = words.first().cloned() else {
+            return 0;
+        };
+        let produced = match first.as_str() {
+            "cd" => {
+                self.cwd = self.cwd.join(&words[1]).canonicalize().expect("cd target");
+                return 0;
+            }
+            "mkdir" => {
+                for dir in &words[1..] {
+                    std::fs::create_dir_all(self.cwd.join(dir)).expect("mkdir");
+                }
+                return 0;
+            }
+            "printf" => printf_text(&words[1]),
+            "cat" => heredoc.expect("cat takes a heredoc").to_owned(),
+            _ => {
+                let (code, stdout) = self.spawn(&words);
+                if redirect.is_some() {
+                    stdout
+                } else {
+                    return code;
+                }
+            }
+        };
+        match redirect {
+            Some((append, file)) => {
+                use std::io::Write;
+                let mut f = std::fs::OpenOptions::new()
+                    .create(true)
+                    .write(true)
+                    .append(append)
+                    .truncate(!append)
+                    .open(&file)
+                    .expect("open redirect target");
+                f.write_all(produced.as_bytes()).expect("write redirect");
+            }
+            None => self.transcript.push_str(&produced),
+        }
+        0
+    }
+
+    /// Run one logical line: `&&`-joined segments, optionally ending in `|| test $? -eq N`.
+    fn line(&mut self, line: &str, heredoc: Option<&str>) {
+        let toks = tokenize(line);
+        let (body, allowed) = match toks.iter().position(|t| *t == Tok::Op("||")) {
+            Some(at) => {
+                let code = match &toks[at + 1..] {
+                    [Tok::Word(t), Tok::Word(q), Tok::Word(eq), Tok::Word(n)]
+                        if t == "test" && q == "$?" && eq == "-eq" =>
+                    {
+                        n.parse::<i32>().expect("exit code")
+                    }
+                    other => panic!("unsupported `||` tail {other:?}"),
+                };
+                (&toks[..at], Some(code))
+            }
+            None => (&toks[..], None),
+        };
+        for seg in body.split(|t| *t == Tok::Op("&&")) {
+            let code = self.segment(seg, heredoc);
+            assert!(
+                code == 0 || Some(code) == allowed,
+                "doc command failed with {code}: {line}\n--- transcript\n{}",
+                self.transcript
+            );
+        }
+    }
+}
+
+/// Run the doc `script` command by command in `cwd`, products first on `PATH` and a fixed git identity; panics with the transcript on failure.
+// frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+fn run_script(script: &str, cwd: &Path, git_config: &Path) {
+    let mut runner = Runner {
+        cwd: cwd.to_path_buf(),
+        git_config: git_config.to_path_buf(),
+        handle: None,
+        transcript: String::new(),
+    };
+    let mut lines = script.lines();
+    while let Some(line) = lines.next() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let delim = tokenize(line)
+            .iter()
+            .position(|t| *t == Tok::Op("<<"))
+            .and_then(|at| match tokenize(line).get(at + 1) {
+                Some(Tok::Word(w)) => Some(w.clone()),
+                _ => None,
+            });
+        match delim {
+            Some(delim) => {
+                let mut body = String::new();
+                for l in lines.by_ref() {
+                    if l == delim {
+                        break;
+                    }
+                    body.push_str(l);
+                    body.push('\n');
+                }
+                runner.line(line, Some(&body));
+            }
+            None => runner.line(line, None),
+        }
+    }
 }
 
 /// A temp directory holding a git identity file and an empty work area.
@@ -130,7 +367,7 @@ fn readme_commands_succeed_in_a_fresh_repository() {
 /// Run `script` in a sandbox whose work dir is a git repository with one seed commit.
 fn run_in_seeded_repo(script: &str) {
     let (_tmp, config, work) = sandbox();
-    let setup = "git init -q -b main && mkdir src && echo '// seed' > src/lib.rs && git add -A && git commit -q -m seed\n";
+    let setup = "git init -q -b main\nmkdir src\nprintf '// seed\\n' > src/lib.rs\ngit add -A\ngit commit -q -m seed\n";
     run_script(&format!("{setup}{script}"), &work, &config);
 }
 

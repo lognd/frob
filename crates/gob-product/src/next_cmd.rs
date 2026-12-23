@@ -363,6 +363,19 @@ mod tests {
         assert_eq!(all.more, 0);
     }
 
+    // frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+    // frob:tests crates/gob-product/src/next_cmd.rs::open_gaps
+    #[test]
+    fn without_a_ledger_every_gap_stays_open_and_nothing_is_dismissed() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = gob_time::Stamp::from_unix(1_800_000_000);
+        let (open, dismissed) = open_gaps(dir.path(), loud(), now);
+        assert_eq!(open.len(), loud().len());
+        assert!(dismissed.is_empty());
+        let (none, lines) = open_gaps(dir.path(), Vec::new(), now);
+        assert!(none.is_empty() && lines.is_empty());
+    }
+
     // frob:ticket 01MA4NC2JQM8VVHQP6GCCCWJAJ
     // frob:tests crates/gob-product/src/next_cmd.rs::build
     #[test]

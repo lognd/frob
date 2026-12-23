@@ -206,7 +206,9 @@ In any git repository with at least one commit (these commands run unchanged in 
 frob --version
 frob init
 frob check
-frob ticket new --title "Add multiply" --scope 'src/**' --points 2
+frob ticket new --title "Add multiply" --scope 'src/**' --points 2 \
+    --standalone --reason "a one-person demo has no epic" \
+    --acceptance "Given two numbers, when mul runs, then it returns their product"
 frob ticket list
 frob board show
 ```

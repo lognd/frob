@@ -733,7 +733,9 @@ mod tests {
         assert!(!covers("model.parses", "model"));
     }
 
-    // frob:tests crates/gob-check/src/adoption_state.rs::subject_names
+    // frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
+    // frob:tests crates/gob-check/src/adoption_state.rs::dismissed_rule
+    // frob:tests crates/gob-check/src/adoption_state.rs::waived_capability
     #[test]
     fn subjects_split_into_dismissals_and_waivers() {
         assert_eq!(dismissed_rule("adopt:ADOPT003"), Some("ADOPT003"));
