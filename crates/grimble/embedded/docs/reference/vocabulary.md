@@ -42,9 +42,11 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | Word | Kind | Status | Owner | Documented in |
 |---|---|---|---|---|
 | `ceiling` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
+| `key` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `lang` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `outside` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `stands_for` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
+| `to` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `uses` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 
 ## flows and data
