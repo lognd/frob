@@ -533,6 +533,7 @@
 | [PM038](PM038.md) | implements-declared | error | manual | P- | false | A ticket closed done while an entity it implements is still declared at `status_hi`. |
 | [PM039](PM039.md) | done-untouched | error | manual | P- | false | A ticket closed done without touching anything bound to the design it implements. |
 | [PM040](PM040.md) | sorry-ticket | error | manual | P- | false | A `sorry` names no open work ticket, or names a closed or unknown one. |
+| [PM051](PM051.md) | critical-not-verified | error | manual | P- | false | A critical obligation counts a test, and frob has no passing recorded run of that test at the release commit. |
 
 ## PROC
 
