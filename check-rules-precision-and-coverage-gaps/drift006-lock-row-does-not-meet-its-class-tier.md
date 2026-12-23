@@ -2,13 +2,14 @@
 id = "01MA5F9DRZ7WHKT0JGXXT3AYNF"
 title = "DRIFT006: lock row does not meet its class tier"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-18T21:00:23Z"
-updated = "2026-12-23T11:24:06Z"
+updated = "2026-12-23T11:25:35Z"
 labels = ["standalone"]
 
 [[acceptance]]
