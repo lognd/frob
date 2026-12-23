@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGANTJ903PVEMR9QVNTD041"
 reporter = "lognd"
 created = "2026-12-23T02:11:34Z"
-updated = "2026-12-23T11:23:59Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "Ledger README renders a dashboard with collapsed open-ticket lists under 300 KB"
