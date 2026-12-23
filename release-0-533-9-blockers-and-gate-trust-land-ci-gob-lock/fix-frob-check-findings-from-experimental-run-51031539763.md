@@ -2,7 +2,8 @@
 id = "01MAEP3B28C58NTBQXMS10H4E9"
 title = "Fix frob check findings from experimental run 51031539763"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
