@@ -30,14 +30,15 @@ fn files_below(dir: &Path) -> Vec<PathBuf> {
 }
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+// frob:ticket 01MAHG901705520QX5MK0JM4X3
 /// The `/`-separated path of `path` relative to `root`.
 fn rel(root: &Path, path: &Path) -> Option<String> {
-    let rest = path.strip_prefix(root).ok()?;
-    let parts: Option<Vec<&str>> = rest.iter().map(|p| p.to_str()).collect();
-    Some(parts?.join("/"))
+    let rel = gob_path::RelPath::from_host(root, path).ok()?;
+    Some(rel.as_str().to_owned())
 }
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+// frob:ticket 01MAHG901705520QX5MK0JM4X3
 /// The `(mirror, source)` repo-relative paths of every mirror whose bytes differ from its source.
 ///
 /// A mirror whose source file does not exist is not judged here (the generator reports it).
@@ -51,11 +52,7 @@ pub(crate) fn stale_mirrors(root: &Path) -> Vec<(String, String)> {
     for dir in dirs {
         let base = dir.join(EMBEDDED_DIR);
         for mirror in files_below(&base) {
-            let Some(source) = mirror
-                .strip_prefix(&base)
-                .ok()
-                .and_then(|r| rel(Path::new(""), r))
-            else {
+            let Some(source) = rel(&base, &mirror) else {
                 continue;
             };
             let Ok(want) = std::fs::read(root.join(&source)) else {
