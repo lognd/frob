@@ -126,11 +126,16 @@ fn changed_since(root: &Path, base: &str) -> Result<BTreeSet<String>, CheckError
 }
 
 /// `root` below the work tree as a slash-terminated prefix; `None` when they coincide or are unrelated.
+// frob:ticket 01MA3PAPGRH6EQNK7BRRW6N5KR
 fn prefix_of(root: &Path, work_dir: Option<&Path>) -> Option<String> {
     let work = gob_fs::canonical(work_dir?).ok()?;
     let root = gob_fs::canonical(root).ok()?;
     let rel = root.strip_prefix(&work).ok()?;
-    let text = rel.to_string_lossy().replace('\\', "/");
+    let text = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/");
     (!text.is_empty()).then(|| format!("{text}/"))
 }
 
@@ -146,7 +151,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/crunk-check/src/scope.rs::Scope::keeps
+    // frob:tests crates/crunk-check/src/scope.rs::Scope.keeps
     #[test]
     fn a_directory_scope_keeps_files_below_it_and_not_a_sibling_prefix() {
         let s = scope(&["styles"]);

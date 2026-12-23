@@ -7,8 +7,6 @@
 /// The generated vocabulary cheat sheet, embedded at build time.
 const VOCABULARY: &str = include_str!("../embedded/docs/reference/vocabulary.md");
 
-use std::fmt::Write as _;
-
 /// The most neighbours a page lists before `and N more`.
 const NEIGHBOURS: usize = 12;
 
@@ -100,6 +98,7 @@ pub fn page(word: &str) -> Option<(&'static str, String)> {
 }
 
 /// The section of one row: its facts, what to write instead, and its neighbours.
+// frob:ticket 01MA3PAPGRH6EQNK7BRRW6N5KR
 fn section(found: &Word, all: &[Word]) -> String {
     let mut out = format!(
         "# `{}`: {} {}\n\n- Group: {}\n- Kind: {}\n- Status: {}\n- Defined in: `{}`\n",
@@ -108,10 +107,14 @@ fn section(found: &Word, all: &[Word]) -> String {
     if found.doc.is_empty() {
         out.push_str("- Documented in: not yet\n");
     } else {
-        let _ = writeln!(out, "- Documented in: docs/{}", found.doc);
+        out.push_str("- Documented in: docs/");
+        out.push_str(found.doc);
+        out.push('\n');
     }
     if let Some(text) = grimble_model::keywords::renamed_text(found.word) {
-        let _ = write!(out, "\n## What to write instead\n\n{text}\n");
+        out.push_str("\n## What to write instead\n\n");
+        out.push_str(&text);
+        out.push('\n');
     } else if found.status == "planned" {
         out.push_str(
             "\n## What to do\n\nThe word is designed but not built; do not write it yet.\n",
@@ -124,10 +127,10 @@ fn section(found: &Word, all: &[Word]) -> String {
     if !near.is_empty() {
         out.push_str("\n## Neighbours\n\nOther words of the same group:\n\n");
         for w in near.iter().take(NEIGHBOURS) {
-            let _ = writeln!(out, "- `{}` ({}, {})", w.word, w.kind, w.status);
+            out.extend(["- `", w.word, "` (", w.kind, ", ", w.status, ")\n"]);
         }
         if near.len() > NEIGHBOURS {
-            let _ = writeln!(out, "- and {} more", near.len() - NEIGHBOURS);
+            out.extend(["- and ", &(near.len() - NEIGHBOURS).to_string(), " more\n"]);
         }
     }
     out.push('\n');

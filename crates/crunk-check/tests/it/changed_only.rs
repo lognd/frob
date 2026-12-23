@@ -61,7 +61,7 @@ fn changed(base: Option<&str>, scope: Option<&[&str]>) -> CheckOptions {
     }
 }
 
-// frob:tests crates/crunk-check/src/scope.rs::Scope::apply
+// frob:tests crates/crunk-check/src/scope.rs::Scope.apply
 #[test]
 fn changed_hides_findings_in_files_unchanged_since_the_base() {
     let dir = repo();
@@ -84,7 +84,7 @@ fn changed_hides_findings_in_files_unchanged_since_the_base() {
     );
 }
 
-// frob:tests crates/crunk-check/src/scope.rs::Scope::resolve
+// frob:tests crates/crunk-check/src/scope.rs::Scope.resolve
 #[test]
 fn an_unknown_base_is_an_error_not_a_whole_project_run() {
     let dir = repo();
@@ -95,7 +95,7 @@ fn an_unknown_base_is_an_error_not_a_whole_project_run() {
     );
 }
 
-// frob:tests crates/crunk-check/src/scope.rs::Scope::resolve
+// frob:tests crates/crunk-check/src/scope.rs::Scope.resolve
 #[test]
 fn a_directory_that_is_no_repository_is_an_error() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -111,7 +111,7 @@ fn a_directory_that_is_no_repository_is_an_error() {
     );
 }
 
-// frob:tests crates/crunk-check/src/scope.rs::Scope::resolve
+// frob:tests crates/crunk-check/src/scope.rs::Scope.resolve
 #[test]
 fn changed_without_a_scope_is_refused() {
     let dir = repo();
@@ -122,7 +122,7 @@ fn changed_without_a_scope_is_refused() {
     );
 }
 
-// frob:tests crates/crunk-check/src/scope.rs::Scope::apply
+// frob:tests crates/crunk-check/src/scope.rs::Scope.apply
 #[test]
 fn ticket_scope_narrows_to_the_named_files_under_changed() {
     let dir = repo();
