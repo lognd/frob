@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23: L6 partial. Missing: E1 proven shortcut (no P1/P2 certificate facts); 'a grant contradicting a never does not load' unverified; no consumer of derived_critical beyond L8."
+at = "2026-12-23T17:45:15Z"
+actor = "lognd"
+rev = 1
