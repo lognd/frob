@@ -4,10 +4,9 @@ title = "crunk exports: carry composite tokens (shadow, typography) to all targe
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
 reporter = "lognd"
 created = "2026-11-15T05:24:04Z"
-updated = "2026-12-21T16:41:44Z"
+updated = "2026-12-23T04:06:10Z"
 labels = ["no-story"]
 +++
 
