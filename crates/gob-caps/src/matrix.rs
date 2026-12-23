@@ -35,6 +35,11 @@ const fn r(lang: Lang, fidelity: Fidelity, cells: [Precision; 12]) -> Row {
 
 use Fidelity::{F0, F1, F2, F3, F4};
 
+/// A language with no analysis beyond comments: every capability is a gap.
+const BARE: [Precision; 12] = [G, G, G, G, G, G, G, G, G, Syn, NA, NA];
+/// As [`BARE`], with visibility not applicable (scripts and plain data formats).
+const SCRIPT: [Precision; 12] = [G, G, NA, G, G, G, G, G, G, Syn, NA, NA];
+
 /// The capability matrix, indexed by `Lang as usize`.
 ///
 /// Column order: `resolve_ref`, `apply_targets`, `visibility`, `effects`, `test_items`, `imports`,
@@ -45,18 +50,18 @@ pub const MATRIX: [Row; 21] = [
     r(Lang::Rust,       F4, [LexI, By,  Kw,  Syn, Syn, Syn,  G,  Dec, Man, Syn, NA,  NA ]),
     r(Lang::Python,     F3, [Lex,  By,  Syn, Syn, Syn, Syn,  G,  G,   G,   Syn, NA,  NA ]),
     r(Lang::CSharp,     F1, [By,   G,   Kw,  G,  Syn, G,    G,  G,   Man, Syn, NA,  NA ]),
-    r(Lang::Go,         F1, [G,    G,   G,   G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::Java,       F1, [G,    G,   G,   G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::C,          F1, [G,    G,   G,   G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::Shell,      F1, [G,    G,   NA,  G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::PowerShell, F1, [G,    G,   NA,  G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::Batch,      F1, [G,    G,   NA,  G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
+    r(Lang::Go,         F1, BARE),
+    r(Lang::Java,       F1, BARE),
+    r(Lang::C,          F1, BARE),
+    r(Lang::Shell,      F1, SCRIPT),
+    r(Lang::PowerShell, F1, SCRIPT),
+    r(Lang::Batch,      F1, SCRIPT),
     r(Lang::TypeScript, F3, [Lex,  By,  Kw,  Syn, Syn, LexI, G,  G,   Man, Syn, Syn, Syn]),
     r(Lang::Css,        F2, [By,   G,   NA,  NA, NA,  G,    NA, G,   G,   Syn, Syn, NA ]),
     r(Lang::Html,       F1, [NA,   NA,  NA,  NA, NA,  G,    NA, G,   G,   Syn, Syn, Syn]),
     r(Lang::Markdown,   F3, [Lnk,  Lnk, NA,  NA, NA,  Syn,  NA, Dec, G,   Syn, NA,  NA ]),
-    r(Lang::Yaml,       F1, [G,    G,   NA,  G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
-    r(Lang::Toml,       F0, [G,    G,   G,   G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
+    r(Lang::Yaml,       F1, SCRIPT),
+    r(Lang::Toml,       F0, BARE),
     r(Lang::GithubActions, F3, [Syn, Syn, NA, G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
     r(Lang::Dockerfile, F2, [Syn,G,   G,   G,  G,   G,    G,  G,   G,   Syn, NA,  NA ]),
     r(Lang::Dotenv,     F1, [G,    G,   NA,  NA, NA,  NA,   NA, G,   NA,  Syn, NA,  NA ]),

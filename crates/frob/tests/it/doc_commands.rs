@@ -198,7 +198,8 @@ impl Runner {
             .unwrap_or_else(|e| panic!("run {words:?}: {e}"));
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
         let stderr = String::from_utf8_lossy(&out.stderr);
-        let _ = write!(self.transcript, "+ {words:?}\n{stderr}{stdout}");
+        self.transcript
+            .push_str(&format!("+ {words:?}\n{stderr}{stdout}"));
         if capture {
             let marker = "\"handle\":\"";
             if let Some(at) = stdout.find(marker) {

@@ -10,6 +10,7 @@
 
 pub mod class;
 pub mod compiled;
+pub mod rt;
 
 use std::fmt::Write as _;
 
@@ -26,9 +27,9 @@ pub fn generate(plan: &Plan) -> String {
     )
     .ok();
     out.push_str("#![forbid(unsafe_code)]\n\n");
-    out.push_str("use gob_plan::exec::outcome::{Outcomes, outcomes};\n");
+    out.push_str("use gob_plan::exec::Input;\n");
+    out.push_str("use gob_plan::exec::outcome::Outcomes;\n");
     out.push_str("use gob_plan::exec::relations::Relations;\n");
-    out.push_str("use gob_plan::exec::{ExecError, Input};\n");
     out.push_str("use gob_plan::plan::{Plan, PlanError};\n\n");
     writeln!(out, "/// The canonical plan bytes of rule {}.", plan.rule()).ok();
     writeln!(out, "pub static PLAN_BYTES: [u8; {}] = [", bytes.len()).ok();
@@ -50,27 +51,14 @@ pub fn generate(plan: &Plan) -> String {
     out
 }
 
-/// The fixed tail of every generated module: its error type and `run`.
-const RUN: &str = "/// Why the generated rule could not run.
-#[derive(Debug)]
-pub enum RunError {
-    /// The embedded bytes are malformed.
-    Plan(PlanError),
-    /// The executor refused the plan.
-    Exec(ExecError),
-}
+/// The fixed tail of every generated module: the shared error type and `run`.
+const RUN: &str = "pub use gob_plan::codegen::rt::RunError;
 
 /// Runs the rule over `input`.
 ///
 /// # Errors
 /// A [`RunError`] when the embedded plan is malformed or the executor refuses it.
 pub fn run(input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
-    let plan = plan().map_err(RunError::Plan)?;
-    execute(&plan, input, rels)
-}
-
-/// Executes `plan` over `input`, naming the executor's refusal.
-fn execute(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
-    outcomes(plan, input, rels).map_err(RunError::Exec)
+    gob_plan::codegen::rt::run_plan(&PLAN_BYTES, input, rels)
 }
 ";

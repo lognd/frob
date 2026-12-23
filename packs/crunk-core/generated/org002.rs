@@ -3,9 +3,9 @@
 
 #![forbid(unsafe_code)]
 
-use gob_plan::exec::outcome::{Outcomes, outcomes};
+use gob_plan::exec::Input;
+use gob_plan::exec::outcome::Outcomes;
 use gob_plan::exec::relations::Relations;
-use gob_plan::exec::{ExecError, Input};
 use gob_plan::plan::{Plan, PlanError};
 
 /// The canonical plan bytes of rule ORG002.
@@ -49,25 +49,12 @@ pub fn plan() -> Result<Plan, PlanError> {
     Plan::load_embedded(&PLAN_BYTES)
 }
 
-/// Why the generated rule could not run.
-#[derive(Debug)]
-pub enum RunError {
-    /// The embedded bytes are malformed.
-    Plan(PlanError),
-    /// The executor refused the plan.
-    Exec(ExecError),
-}
+pub use gob_plan::codegen::rt::RunError;
 
 /// Runs the rule over `input`.
 ///
 /// # Errors
 /// A [`RunError`] when the embedded plan is malformed or the executor refuses it.
 pub fn run(input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
-    let plan = plan().map_err(RunError::Plan)?;
-    execute(&plan, input, rels)
-}
-
-/// Executes `plan` over `input`, naming the executor's refusal.
-fn execute(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
-    outcomes(plan, input, rels).map_err(RunError::Exec)
+    gob_plan::codegen::rt::run_plan(&PLAN_BYTES, input, rels)
 }
