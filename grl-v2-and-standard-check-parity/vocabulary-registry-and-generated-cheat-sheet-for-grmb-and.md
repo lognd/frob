@@ -2,7 +2,8 @@
 id = "01MAEZ68SR66R01EFW0MKPGQP2"
 title = "Vocabulary registry and generated cheat sheet for grmb and GRL words"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
