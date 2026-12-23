@@ -1,0 +1,63 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-23T11:25:09Z"
+digest = "56e3cbe2cacd8192964e083ca66e5408e1f7aee7a2f3b3a43ec5b523574b30ea"
+exit_code = 0
+head = "35dd27312b47c05c0e780eb20b46a68aca18d53e"
+inline = '''
+   Compiling gob-path v0.533.8 (<worktree>\crates\gob-path)
+   Compiling gob-caps v0.533.8 (<worktree>\crates\gob-caps)
+   Compiling gob-fs v0.533.8 (<worktree>\crates\gob-fs)
+   Compiling gob-walk v0.533.8 (<worktree>\crates\gob-walk)
+   Compiling gob-macros v0.533.8 (<worktree>\crates\gob-macros)
+   Compiling gob-ir v0.533.8 (<worktree>\crates\gob-ir)
+   Compiling gob-languages v0.533.8 (<worktree>\crates\gob-languages)
+   Compiling gob-log v0.533.8 (<worktree>\crates\gob-log)
+   Compiling gob-lock v0.533.8 (<worktree>\crates\gob-lock)
+   Compiling gob-rules v0.533.8 (<worktree>\crates\gob-rules)
+   Compiling gob-serve v0.533.8 (<worktree>\crates\gob-serve)
+   Compiling gob-exec v0.533.8 (<worktree>\crates\gob-exec)
+   Compiling gob-diagnostics v0.533.8 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-config v0.533.8 (<worktree>\crates\gob-config)
+   Compiling gob-time v0.533.8 (<worktree>\crates\gob-time)
+   Compiling gob-term v0.533.8 (<worktree>\crates\gob-term)
+   Compiling gob-cli v0.533.8 (<worktree>\crates\gob-cli)
+    Finished `test` profile [unoptimized] target(s) in 23.25s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 21dc9ad2-2a77-4c5b-98fb-1797834c732a with nextest profile: default
+    Starting 22 tests across 2 binaries (178 tests skipped)
+        PASS [   0.013s] gob-cli tutorial::tests::an_agent_reads_only_the_commands_of_the_menu
+        PASS [   0.017s] gob-cli tutorial::tests::the_verb_entry_point_serves_the_menu_a_topic_and_refuses_an_unknown_id
+        PASS [   0.022s] gob-cli tutorial::tests::a_detected_agent_reads_only_the_commands_of_the_menu
+        PASS [   0.027s] gob-cli tutorial::tests::an_agent_reads_the_same_json_as_a_person
+        PASS [   0.032s] gob-cli tutorial::tests::a_topic_ends_its_next_lines_with_the_menu
+        PASS [   0.037s] gob-cli tutorial::tests::an_agent_reads_only_the_commands_of_a_topic
+        PASS [   0.044s] gob-cli tutorial_check::tests::a_planned_word_forces_the_status_down
+        PASS [   0.048s] gob-cli tutorial_check::tests::a_good_page_is_clean_and_built
+        PASS [   0.052s] gob-cli tutorial_check::tests::a_planned_page_may_not_hold_a_runnable_fence
+        PASS [   0.057s] gob-cli tutorial::tests::no_topic_prints_the_menu_with_one_command_per_topic
+        PASS [   0.062s] gob-cli tutorial_check::tests::a_stale_planned_entry_must_leave_the_list
+        PASS [   0.066s] gob-cli tutorial::tests::an_unknown_topic_is_a_usage_error_naming_the_closest
+        PASS [   0.057s] gob-cli tutorial_check::tests::an_over_budget_page_fails
+        PASS [   0.059s] gob-cli tutorial_check::tests::an_unknown_command_rule_and_word_fail
+        PASS [   0.058s] gob-cli tutorial_check::tests::an_unknown_flag_in_prose_fails
+        PASS [   0.058s] gob-cli tutorial_check::tests::fence_rules_fire
+        PASS [   0.060s] gob-cli tutorial_check::tests::graph_defects_fire
+        PASS [   0.058s] gob-cli tutorial_run::tests::quotes_group_and_empty_quotes_stay
+        PASS [   0.058s] gob-cli tutorial_run::tests::the_exit_marker_is_split_off
+        PASS [   0.062s] gob-cli::it serve::a_product_without_next_or_tutorial_tools_gets_no_instructions
+        PASS [   0.063s] gob-cli::it tutorial_schema::the_tutorial_json_schema_matches_its_snapshot
+        PASS [   0.062s] gob-cli::it usage_missing_args::a_bare_product_shows_a_person_next_and_the_tutorial
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.121s] 22 tests run: 22 passed, 178 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-cli tutorial"
+size = 3584
+status = "measured"
+test_count = 22
+tests_digest = "be19528452b22971a8cac5a9f876af032e12a7e7e94a74ae7cd63074c14bc842"
+at = "2026-12-23T11:25:09Z"
+actor = "lognd"
+rev = 1
