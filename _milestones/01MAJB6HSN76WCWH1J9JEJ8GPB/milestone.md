@@ -6,4 +6,8 @@ state = "released"
 epics = ["01MAJB727SAVW8EZ9KD1JTWT3M"]
 created = "2026-12-23T20:59:02Z"
 updated = "2026-12-23T20:59:19Z"
+
+[[criteria]]
+text = "unbound the release smoke fixture loop passes on every platform and 0.533.10 is published"
+bound = false
 +++

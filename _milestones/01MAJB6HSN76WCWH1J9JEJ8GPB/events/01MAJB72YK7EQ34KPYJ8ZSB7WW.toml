@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "unbound the release smoke fixture loop passes on every platform and 0.533.10 is published"
+at = "2026-12-23T20:59:19Z"
+actor = "lognd"
+rev = 1
