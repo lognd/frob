@@ -5,7 +5,8 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-02T08:07:44Z"
-updated = "2026-11-03T05:56:39Z"
+updated = "2026-12-23T03:48:47Z"
 +++
