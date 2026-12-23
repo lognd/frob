@@ -1287,7 +1287,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                             certain,
                             arg: None,
                             origin: None,
-                            delete: false,
+                            delete: is_file_removal(atom, &callee),
                         },
                     );
                 }
@@ -1932,7 +1932,7 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
                             certain,
                             arg: None,
                             origin: None,
-                            delete: false,
+                            delete: is_file_removal(atom, &callee),
                         },
                     );
                 }
@@ -2176,6 +2176,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
             continue;
         }
         for Hit { atom, certain } in hits {
+            let delete = is_file_removal(&atom, callee);
             let u = Use {
                 atom,
                 file: path.to_owned(),
@@ -2190,7 +2191,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
                 certain,
                 arg: None,
                 origin: None,
-                delete: false,
+                delete,
             };
             route(&mut uses, &owner, u);
         }
@@ -5463,6 +5464,28 @@ pub(crate) fn may_change_state(atom: &str) -> bool {
     a == "db"
         || a.starts_with("unbounded-effect/")
         || STATE_CHANGING.iter().any(|s| atom_within(a, s))
+}
+
+/// True when `callee` is a file or directory removal of the `fs.write` family (`os.remove`, `shutil.rmtree`,
+/// `Path.unlink`, `fs::remove_file`, ..): a delete of something the model cannot tie to a node (language-v2 L16).
+///
+/// Such a use carries no table, so a bound one leaves the erasing scenario's summary open (a required Unresolved)
+/// and never answers a node.
+// frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+fn is_file_removal(atom: &str, callee: &str) -> bool {
+    const REMOVALS: &[&str] = &[
+        "remove",
+        "unlink",
+        "rmdir",
+        "rmtree",
+        "removedirs",
+        "remove_file",
+        "remove_dir",
+        "remove_dir_all",
+    ];
+    let a = gob_ir::registry::canonical(atom).unwrap_or(atom);
+    let last = callee.rsplit(['.', ':']).next().unwrap_or(callee);
+    a == "fs.write" && REMOVALS.contains(&last)
 }
 
 /// The tables each unit deletes from, and whether the delete is surely the unit's own (a Must owner, a resolved receiver).

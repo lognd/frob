@@ -34,7 +34,8 @@
 //! (`plan::erase_facts`). An open summary is a required Unresolved. An external acknowledgement
 //! needs `assumed` on a node, which is not built; the exit for such a node is `held` or an approved
 //! `accept FLOW013`. A flow that carries an owed label to a node that does not resolve is a
-//! required Unresolved.
+//! required Unresolved. A file removal (`os.remove`, `shutil.rmtree`, `Path.unlink`, `fs::remove_file`, ..) in a
+//! bound unit ties to no node, so it leaves the summary open (a required Unresolved) and never answers.
 //!
 //! Not built: PLAN065 and PLAN016 for `erases`, and the config read behind `expires`.
 

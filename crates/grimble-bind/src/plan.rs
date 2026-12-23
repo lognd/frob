@@ -2223,6 +2223,9 @@ fn deleted_in(
                 out.answered
                     .insert(t.rsplit('.').next().unwrap_or(t).to_lowercase());
             }
+            (None, true) => out.open.push(
+                "a file removal or a delete of a table the model cannot name, which it cannot tie to a node".to_owned(),
+            ),
             _ => out
                 .open
                 .push("a delete that is not surely this unit's own".to_owned()),

@@ -1,0 +1,1 @@
+A file removal (`os.remove`, `shutil.rmtree`, `Path.unlink`, `fs::remove_file` and the like) in a unit bound under an erasing scenario now leaves FLOW013 a required Unresolved instead of a plain `no-delete`: it ties to no node, so it never answers, and it is never read as clean. The same removal in an unbound unit still gives `no-delete`.

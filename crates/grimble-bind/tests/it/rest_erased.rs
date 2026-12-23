@@ -80,3 +80,33 @@ fn an_open_summary_is_a_required_unresolved() {
     assert!(f[0].message.contains("not fully known"), "{}", f[0].message);
     assert!(b.rest[0].line().contains("open"), "{}", b.rest[0].line());
 }
+
+// frob:tests crates/grimble-bind/src/plan.rs::deleted_in
+#[test]
+fn a_file_removal_in_a_bound_unit_is_a_required_unresolved() {
+    let b = bind("import os\n\ndef purge():\n    os.remove('/data/users.db')\n");
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.contains("not fully known"), "{}", f[0].message);
+    assert!(f[0].message.contains("file removal"), "{}", f[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::deleted_in
+#[test]
+fn a_file_removal_in_an_unbound_unit_is_no_answer() {
+    let b = bind(
+        "import os\n\ndef other():\n    os.remove('/data/users.db')\n\ndef purge():\n    return 1\n",
+    );
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.starts_with("no-delete"), "{}", f[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::deleted_in
+#[test]
+fn a_file_removal_beside_the_table_delete_still_answers() {
+    let b = bind(&format!(
+        "import os\nimport sqlite3\n\ndef purge():\n{DELETE}    os.remove('/tmp/cache')\n"
+    ));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
