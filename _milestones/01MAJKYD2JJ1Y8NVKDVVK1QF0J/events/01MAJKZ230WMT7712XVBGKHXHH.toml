@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.11"
+reason = "only non-required dev-artifacts jobs are red; 0.533.10 wheel smoke failure fixed by the wheel_smoke.rs adoption-level commit (owner-authorised)"
+at = "2026-12-23T23:32:05Z"
+actor = "lognd"
+rev = 1
