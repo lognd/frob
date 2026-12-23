@@ -1,0 +1,11 @@
+kind = "create"
+title = "Commit the crunk research docs and reconciliation"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MAG7PWHJ7D7FMRXZRA0VA48Z"
+acceptance = ["Given the crunk research notes, when the docs commit lands, then docs/design/crunk/research holds synthesis, run notes, tooling, reconciliation section 6 and the ticket map."]
+at = "2026-12-23T01:19:35Z"
+actor = "lognd"
+rev = 1
