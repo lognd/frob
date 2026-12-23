@@ -1,0 +1,9 @@
+kind = "create"
+title = "Build the crunk rule substrate (E1)"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["Given the crunk design tool, when this epic closes, then every child ticket is done and the rule substrate ships with metadata, floor enforcement and versioned data."]
+at = "2026-12-23T01:19:20Z"
+actor = "lognd"
+rev = 1
