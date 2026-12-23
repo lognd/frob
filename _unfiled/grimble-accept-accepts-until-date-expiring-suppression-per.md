@@ -5,8 +5,9 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-06T13:50:11Z"
-updated = "2026-11-12T12:29:45Z"
+updated = "2026-12-23T08:20:35Z"
 idempotency_key = "grimble-accept-until"
 +++
