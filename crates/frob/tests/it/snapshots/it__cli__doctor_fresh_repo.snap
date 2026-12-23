@@ -891,7 +891,7 @@ expression: v
           "language": "dotenv"
         },
         {
-          "adapter": "grimble-model/v2/grmb:grimble-model@0.533.10:major2",
+          "adapter": "grimble-model/v2/grmb:grimble-model@0.533.11:major2",
           "capabilities": [
             {
               "capability": "resolve_ref",
