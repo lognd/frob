@@ -4,9 +4,10 @@ title = "crunk: cross-project fingerprint check, per-token use/avoid notes, film
 type = "task"
 category = "todo"
 priority = "medium"
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-11-15T05:19:40Z"
-updated = "2026-12-23T04:06:09Z"
+updated = "2026-12-23T08:46:23Z"
 labels = ["no-story"]
 +++
 
