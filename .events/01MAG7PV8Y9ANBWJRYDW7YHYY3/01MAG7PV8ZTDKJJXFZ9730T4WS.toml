@@ -1,0 +1,9 @@
+kind = "create"
+title = "Build crunk renderers, oracles and companions (E6)"
+type = "epic"
+category = "todo"
+priority = "medium"
+acceptance = ["Given the crunk design tool, when this epic closes, then every child ticket is done and its outcome is demonstrable by the listed acceptance in each child."]
+at = "2026-12-23T01:19:32Z"
+actor = "lognd"
+rev = 1
