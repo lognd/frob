@@ -4,13 +4,13 @@
 [[topic]]
 product = "crunk"
 id = "cheat"
-tokens = 309
+tokens = 313
 status = "built"
 
 [[topic]]
 product = "crunk"
 id = "edit"
-tokens = 312
+tokens = 316
 status = "built"
 
 [[topic]]
@@ -46,7 +46,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "cheat"
-tokens = 458
+tokens = 476
 status = "built"
 
 [[topic]]
@@ -106,7 +106,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "tickets"
-tokens = 286
+tokens = 352
 status = "built"
 
 [[topic]]

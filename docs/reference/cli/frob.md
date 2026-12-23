@@ -218,6 +218,7 @@ Flags a verb declares itself:
 | `cycle plan` | `--points <TEXT>` | Fill to this many points instead of the cycle's capacity (needed while capacity is not enforced) |
 | `doc remap` | `--dry-run` | Report what would change without changing it |
 | `doctor` | `--gc-plan` | Also run the dry-run garbage-collection plan (slower): what a pass would reclaim |
+| `doctor` | `--sorries` | Also list every grimble `sorry` grouped by its ticket= (runs `grimble graph show`); a sorry with no open ticket= is flagged by PM040 |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `init` | `--adoption-level <N>` | Declare [adoption] level = N (0 observe, 1 gate, 2 track, 3 model, 4 prove); a new repository gets 1 by default, see `frob tutorial ratchet` |
 | `init` | `--agent` | Also write .claude/settings.json (the frob MCP server, an allowlist for read verbs) and the frob block in AGENTS.md and CLAUDE.md |
@@ -361,14 +362,14 @@ Flags a verb declares itself:
 | `ticket new` | `--implements <design:ANCHOR>` | Design anchor this ticket implements, validated against `grimble graph show --json` (repeatable) |
 | `ticket new` | `--label <TEXT>` | Label (repeatable) |
 | `ticket new` | `--new-scope <TEXT>` | Write-scope glob for files this ticket will create: scope plus a `creates:` label that silences the zero-match warning (repeatable) |
-| `ticket new` | `--parent <TEXT>` | Parent ticket (required unless --standalone --reason is given; epics need none) |
+| `ticket new` | `--parent <TEXT>` | Parent ticket (required unless --standalone (or --no-parent) --reason is given; epics need none) |
 | `ticket new` | `--persona <TEXT>` | Story persona |
 | `ticket new` | `--points <TEXT>` | Story points: 1, 2, 3, 5, 8 or 13 |
 | `ticket new` | `--priority <VALUE>` | Priority (default medium) |
 | `ticket new` | `--reason <TEXT>` | Why the ticket has no parent (with --standalone) |
 | `ticket new` | `--scope <TEXT>` | Write-scope glob (repeatable) |
 | `ticket new` | `--so-that <TEXT>` | Story outcome (so that ...) |
-| `ticket new` | `--standalone` | Create the ticket with no parent; needs --reason and adds the standalone label |
+| `ticket new` | `--standalone` | Create the ticket with no parent (alias --no-parent); needs --reason and adds the standalone label |
 | `ticket new` | `--title <TEXT>` | Ticket title |
 | `ticket new` | `--type <VALUE>` | Ticket type (default task) |
 | `ticket plan` | `--apply` | Create the tickets (default: only propose them) |

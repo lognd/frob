@@ -627,6 +627,7 @@ dependencies = [
  "gob-exec",
  "gob-frameworks",
  "gob-fs",
+ "gob-git",
  "gob-lock",
  "gob-mdtest",
  "gob-packs",

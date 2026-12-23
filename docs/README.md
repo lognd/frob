@@ -104,6 +104,12 @@ The older plain form, one `Key: value` line per key, is still read.
 |---|---|---|---|
 | [design/README.md](design/README.md) | Design map | current | frob |
 | [design/crunk/crunk.md](design/crunk/crunk.md) | crunk: an agent-first design tool where every interface is batch-checkable (D108-D117) | draft | crunk |
+| [design/crunk/research/run1-ai-slop-and-designers.md](design/crunk/research/run1-ai-slop-and-designers.md) | crunk research run 1 of 3 | draft | crunk |
+| [design/crunk/research/run2-process-motion-i18n-trust.md](design/crunk/research/run2-process-motion-i18n-trust.md) | crunk research run 2 of 3 | draft | crunk |
+| [design/crunk/research/run3-gaps-and-structure.md](design/crunk/research/run3-gaps-and-structure.md) | crunk research run 3 of 3 | draft | crunk |
+| [design/crunk/research/synthesis.md](design/crunk/research/synthesis.md) | crunk synthesis: vision, rule catalogue, architecture, work breakdown, risks | draft | crunk |
+| [design/crunk/research/tickets.md](design/crunk/research/tickets.md) | crunk tickets: ULID map | draft | crunk |
+| [design/crunk/research/tooling.md](design/crunk/research/tooling.md) | crunk tooling research (2026-12-22) | draft | crunk |
 | [design/dup.md](design/dup.md) | Dup: duplicate-code tiers and their cost | draft | grimble |
 | [design/frob/distributed-tickets.md](design/frob/distributed-tickets.md) | Distributed tickets: many people and agents on one ledger | draft | frob |
 | [design/frob/migration.md](design/frob/migration.md) | Migration from v1 and rollout | draft | frob |
@@ -261,7 +267,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (432 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (433 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 | [reference/vocabulary.md](reference/vocabulary.md) | Vocabulary cheat sheet | generated | - |
 

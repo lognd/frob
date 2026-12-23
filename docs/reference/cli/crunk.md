@@ -78,6 +78,7 @@ Flags a verb declares itself:
 | `cache prune` | `--all` | Delete every row, not only those of other engines |
 | `cache prune` | `--dry-run` | Report what would change without changing it |
 | `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |
+| `check` | `--changed` | Changed-only: report only findings in files changed since the merge-base with --base REF and/or under --ticket-scope PATH (an unknown ref is an error; project-level findings stay) |
 | `check` | `--contrast` | Add the contrast table (every declared role pair in every mode) under contrast |
 | `check` | `--dry-run` | With --fix: compute the same diff and write nothing |
 | `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity: error or none (default: [check] `fail_on`) |
