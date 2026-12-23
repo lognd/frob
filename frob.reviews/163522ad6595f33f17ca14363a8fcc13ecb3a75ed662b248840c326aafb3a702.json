@@ -1,0 +1,6 @@
+{"packet":"a087cedfc061e5e216fedf9cdd0c873f45d4df0f34ffc48957767e4627841e8e","restated":"Removes the CAP001 net.connect accept on train_state.rs from the frob node; the accept silenced nothing (CAP009).","decision":"approved","answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"design/model.grmb","line":53,"text":"owns \"crates/frob/**\";"}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"crates/frob-land/src/train_state.rs","line":19,"text":"use std::path::{Path, PathBuf};"}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"crates/frob-land/src/train_state.rs","line":18,"text":"use gob_path::Shown;"}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"crates/frob-land/src/train_state.rs","line":25,"text":"use serde::{Deserialize, Serialize};"}}],
+"probes":{},"reasons":"Accept removal is sound: train_state.rs imports no network crate, and the cited .get is serde_json::Value::get on a local file read. Only the attr facet changed."}
