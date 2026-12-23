@@ -70,14 +70,14 @@ enum Tok {
 // frob:ticket 01MAH8N7MV2FCJGSPVJRVWGQFA
 fn tokenize(line: &str) -> Vec<Tok> {
     let chars: Vec<char> = line.chars().collect();
-    let mut toks = Vec::new();
+    let mut tokens = Vec::new();
     let mut word = String::new();
     let mut live = false;
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
-        let two: String = chars[i..chars.len().min(i + 2)].iter().collect();
-        let op = match two.as_str() {
+        let pair: String = chars[i..chars.len().min(i + 2)].iter().collect();
+        let op = match pair.as_str() {
             "&&" => Some("&&"),
             "||" => Some("||"),
             ">>" => Some(">>"),
@@ -95,14 +95,14 @@ fn tokenize(line: &str) -> Vec<Tok> {
             i += close + 2;
         } else if let Some(op) = op {
             if live {
-                toks.push(Tok::Word(std::mem::take(&mut word)));
+                tokens.push(Tok::Word(std::mem::take(&mut word)));
                 live = false;
             }
-            toks.push(Tok::Op(op));
+            tokens.push(Tok::Op(op));
             i += op.len();
         } else if c.is_whitespace() {
             if live {
-                toks.push(Tok::Word(std::mem::take(&mut word)));
+                tokens.push(Tok::Word(std::mem::take(&mut word)));
                 live = false;
             }
             i += 1;
@@ -113,9 +113,9 @@ fn tokenize(line: &str) -> Vec<Tok> {
         }
     }
     if live {
-        toks.push(Tok::Word(word));
+        tokens.push(Tok::Word(word));
     }
-    toks
+    tokens
 }
 
 /// The text `printf` prints for `format`: the `\n`, `\t` and `\\` escapes expanded.
@@ -196,10 +196,8 @@ impl Runner {
             .output()
             .unwrap_or_else(|e| panic!("run {words:?}: {e}"));
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-        self.transcript.push_str(&format!(
-            "+ {words:?}\n{}{stdout}",
-            String::from_utf8_lossy(&out.stderr),
-        ));
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        self.transcript.push_str(&format!("+ {words:?}\n{stderr}{stdout}"));
         if capture {
             let marker = "\"handle\":\"";
             if let Some(at) = stdout.find(marker) {
@@ -237,7 +235,7 @@ impl Runner {
         };
         let produced = match first.as_str() {
             "cd" => {
-                self.cwd = self.cwd.join(&words[1]).canonicalize().expect("cd target");
+                self.cwd = gob_fs::canonical(&self.cwd.join(&words[1])).expect("cd target");
                 return 0;
             }
             "mkdir" => {

@@ -91,7 +91,7 @@ fn seed_embedded(workspace: &Path) -> Result<(), String> {
 
 /// Run the generation through the frob-side binary, inheriting its output.
 ///
-/// A write run first seeds the mirrors a new rule page needs (see [`seed_embedded`]).
+/// A write run first seeds the mirrors a new rule page needs (see `seed_embedded`).
 ///
 /// # Errors
 /// A one-line message when the binary cannot run or exits non-zero.

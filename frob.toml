@@ -8,7 +8,7 @@ base = "experimental"
 fail_on = "error"
 # Paths no product inspects: deliberately broken test corpora, fixtures and extracted inline inputs.
 # Each product adds its own below in [check.<product>] exclude_also.
-exclude = ["crates/*/tests/corpus/**", "crates/*/tests/mdtest/**", "crates/*/tests/mdtest_fail/**", "crates/*/tests/fixtures/**", "tests/crunk-parity/fixtures/**", "crates/*/resources/inline/**", "crates/*/embedded/**"]
+exclude = ["crates/*/tests/corpus/**", "crates/*/tests/mdtest/**", "crates/*/tests/mdtest_fail/**", "crates/*/tests/fixtures/**", "tests/crunk-parity/fixtures/**", "crates/*/resources/inline/**", "crates/*/embedded/**", "frob.reviews/**"]
 # Which Unresolved findings fail the gate: `required`, `never` or `all`.
 fail_on_unresolved = "required"
 # Wall-clock bound in seconds of one sibling `check --json` run (sibling-contract.md section 7).
