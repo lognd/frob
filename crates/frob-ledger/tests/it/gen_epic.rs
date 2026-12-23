@@ -72,17 +72,42 @@ fn text(tree: &Tree, path: &str) -> String {
     .expect("utf8")
 }
 
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 #[test]
-fn readme_lists_unfiled_first_and_the_epic_page_groups_the_sub_epic() {
+fn readme_is_a_dashboard_with_collapsed_open_lists_and_the_epic_page_groups_the_sub_epic() {
     let tree = reindexed();
     let front = text(&tree, "README.md");
-    let unfiled = front.find("## _unfiled (1)").expect("unfiled section");
-    let epics = front.find("## Epics").expect("epics section");
-    assert!(unfiled < epics, "{front}");
+    let order = [
+        "## Summary",
+        "## Epics",
+        "## Open tickets by epic",
+        "## Unfiled",
+        "## Completed",
+        "## Browse",
+    ];
+    let at: Vec<usize> = order
+        .iter()
+        .map(|h| front.find(h).unwrap_or_else(|| panic!("{h}: {front}")))
+        .collect();
+    assert!(at.windows(2).all(|w| w[0] < w[1]), "{front}");
     assert!(
-        front.contains("[parser-rewrite/](parser-rewrite/README.md)"),
+        front.contains("[Parser rewrite](parser-rewrite/README.md)"),
         "{front}"
     );
+    assert!(
+        front.contains("<details>\n<summary><b>Parser rewrite</b>"),
+        "{front}"
+    );
+    assert!(
+        front.contains("</summary>\n\n| Ticket |"),
+        "blank line after summary: {front}"
+    );
+    assert!(
+        front.contains("**1 open tickets have no epic.**"),
+        "{front}"
+    );
+    assert!(front.contains("frob ticket doctor"), "{front}");
+    assert!(front.contains("n/a"), "no velocity data: {front}");
     let page = text(&tree, "parser-rewrite/README.md");
     let sub = page.find("## Lexer (").expect("sub-epic group");
     assert!(
@@ -90,6 +115,19 @@ fn readme_lists_unfiled_first_and_the_epic_page_groups_the_sub_epic() {
         "{page}"
     );
     assert!(page.contains("### todo (1)"), "{page}");
+}
+
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+#[test]
+fn closed_unfiled_tickets_are_counts_only_and_open_ones_have_their_own_page() {
+    let tree = reindexed();
+    let unfiled = text(&tree, "indexes/unfiled.md");
+    assert!(unfiled.contains("## todo (1)"), "{unfiled}");
+    assert!(
+        unfiled.contains("](../_unfiled/loose-end.md) |"),
+        "{unfiled}"
+    );
+    assert!(text(&tree, "indexes/README.md").contains("[unfiled](unfiled.md)"));
 }
 
 // frob:tests crates/frob-ledger/src/gen/epic.rs::CoverageDrift.rule

@@ -700,7 +700,7 @@ order, capped pages.
 #### 11.3.1 Ticket branch
 
 ```text
-README.md                     G  front door (3.3)
+README.md                     G  front door: a dashboard (section 11.3.1a)
 GLOSSARY.md                   G  fields, states, links, handles: this repository's effective config
 TOUR.md                       G  the repository tour (section 11.5)
 guide/README.md               I  two entry points: New here / Working here (section 11.4)
@@ -715,6 +715,7 @@ indexes/by-component.md       G
 indexes/ready.md              G  doable and unblocked, ranked
 indexes/good-first.md         G  ready good-first tickets with their start notes (section 11.4.2)
 indexes/blocked.md            G
+indexes/unfiled.md            G  open tickets without an epic, by status
 indexes/recent.md             G  last 50 events
 indexes/done/<YYYY-MM>.md     G
 indexes/by-id/<xx>.md         G  the permanent lookup (frob/tickets.md section 2.3)
@@ -732,6 +733,47 @@ commands, refreshed by reindex when the frob version changes. Neither
 is edited by hand. The content of each page follows survey 7.2.1 to
 7.2.5 (front door order, epic page, index axes, glossary from the
 effective configuration, never the defaults).
+
+##### 11.3.1a The front door is a dashboard
+
+The owner opens the ticket branch to see where the work stands, so
+`README.md` answers that in one screen and sends everything else to a
+page. Top to bottom:
+
+1. **Contents** line with anchors, so a phone reader can jump.
+2. **Summary**: open, blocked and done tickets and points, then the
+   velocity (points and tickets closed per week over the last 8 weeks)
+   and the estimated weeks to clear the open points (`n/a` with no
+   closes in the window).
+3. **Epics**: one compact table, open points first: epic (links its
+   page), handle, open, open points, done, done points, done percent,
+   points per week. Columns are the same on every table: counts before
+   points, numbers right aligned.
+4. **Open tickets by epic**: one collapsed `<details>` block per epic with
+   open tickets (handle as the link text, title, priority, points,
+   status; best first, 100 rows then a pointer). Blocked tickets say
+   `(blocked)` in the status column. Closed tickets are never listed; the
+   block ends with a link to the epic page that carries them.
+5. **Unfiled**: the count of open tickets with no epic and the remedy
+   (`frob ticket doctor`, then parent them or `--standalone`), then a
+   collapsed block of open unfiled tickets by status. The full list is
+   `indexes/unfiled.md` (GEN001 checks it). Closed unfiled tickets are
+   counts only, not listed or moved.
+6. **Completed**: closed tickets by month (count, points), each linking
+   `indexes/done/<month>.md`.
+7. **Browse**: links to the indexes, glossary, tour and guide.
+
+Rules. Every `<summary>` is followed by a blank line, or GitHub does not
+render the table inside. Titles are escaped in cells and summaries.
+Link text is a handle or a short title, never a long path. Epic pages
+link back to the front door, the indexes and the glossary. The size
+target is under 300 KB; the only unbounded list, open unfiled tickets,
+is capped inline and complete on its own page.
+
+Determinism. "Now" for velocity is the timestamp inside the newest event
+ULID (the as-of line), never the wall clock. A ticket's close time is its
+`updated` stamp once it is done, the rule `indexes/done/<month>.md`
+uses. Weeks to clear is open points divided by points per week.
 
 #### 11.3.2 Code repository
 

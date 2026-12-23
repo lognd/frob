@@ -343,6 +343,7 @@ fn group(rows: &[Row]) -> Groups<'_> {
 
 /// Render every index page.
 #[must_use]
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     let rows = load(input);
     let mut pages: Vec<(String, String)> = Vec::new();
@@ -385,7 +386,7 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     pages.push(("blocked".into(), blocked_page(input, &rows)));
     pages.push(("recent".into(), recent_page(input, &rows)));
     let mut map = String::from(
-        "- [by-status](by-status.md)\n- [by-milestone](by-milestone.md)\n- [by-component](by-component.md)\n- [ready](ready.md)\n- [blocked](blocked.md)\n- [recent](recent.md)\n- [by-id](by-id/): the permanent lookup\n",
+        "- [by-status](by-status.md)\n- [by-milestone](by-milestone.md)\n- [by-component](by-component.md)\n- [ready](ready.md)\n- [blocked](blocked.md)\n- [unfiled](unfiled.md): open tickets without an epic\n- [recent](recent.md)\n- [by-id](by-id/): the permanent lookup\n",
     );
     for (month, list) in &done_by_month {
         let intro = "Done tickets, newest first.";

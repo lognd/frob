@@ -3,6 +3,7 @@
 
 pub mod by_id;
 pub mod code_readme; // frob:ticket 01M3ZX87403VR4YVK4QMJ7KPBV
+pub mod dashboard; // frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub mod epic; // frob:ticket 01M3ZX860YGPCJE6ETPJADMNFE
 pub mod glossary; // frob:ticket 01M3ZX86CE8WDE9PJHNS90ZNMR
 pub mod good_first; // frob:ticket 01M3ZX87QPD21PCSSSAJHVK7HJ

@@ -75,10 +75,11 @@ fn target(path: &str, dir: Option<&str>) -> String {
     rel.replace(' ', "%20")
 }
 
-/// One ticket row of a status table; links are relative to `dir` when given.
-fn row_line(r: &Row, dir: Option<&str>) -> String {
+/// One ticket row of a status table; links are relative to `dir` when given, else prefixed by `up`.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+fn row_line(r: &Row, dir: Option<&str>, up: &str) -> String {
     format!(
-        "| {} | {} | {} | {} | [{}]({}) |\n",
+        "| {} | {} | {} | {} | [{}]({up}{}) |\n",
         r.handle,
         cell(&r.front.title),
         r.front.priority,
@@ -91,7 +92,19 @@ fn row_line(r: &Row, dir: Option<&str>) -> String {
 }
 
 /// One `### status (n)` table per non-empty category of `rows`, in category order.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub(super) fn status_sections(rows: &[&Row], dir: Option<&str>, level: &str) -> String {
+    status_sections_up(rows, dir, level, "")
+}
+
+/// [`status_sections`] for a page one directory down: root-relative links are prefixed by `up`.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+pub(super) fn status_sections_up(
+    rows: &[&Row],
+    dir: Option<&str>,
+    level: &str,
+    up: &str,
+) -> String {
     let mut out = String::new();
     for c in Category::ALL {
         let mut in_c: Vec<&Row> = rows
@@ -110,7 +123,7 @@ pub(super) fn status_sections(rows: &[&Row], dir: Option<&str>, level: &str) -> 
             in_c.len()
         ).ok();
         for r in in_c {
-            out.push_str(&row_line(r, dir));
+            out.push_str(&row_line(r, dir, up));
         }
         out.push('\n');
     }
@@ -136,6 +149,7 @@ pub(super) fn top_of<'a>(dir: &str, rows: &[&'a Row]) -> Option<&'a Row> {
 
 /// Render one `<epic>/README.md` per top-epic directory.
 #[must_use]
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     let rows = load(input);
     let titles: BTreeMap<_, _> = rows.iter().map(|r| (r.id, r)).collect();
@@ -164,7 +178,7 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
         let mut page = header(
             input,
             title,
-            "Tickets of this epic by sub-epic and status. [Back to the front door](../README.md).",
+            "Tickets of this epic by sub-epic and status. [Back to the front door](../README.md) | [Indexes](../indexes/README.md) | [Glossary](../GLOSSARY.md).",
         );
         if let Some(t) = top {
             writeln!(
@@ -199,16 +213,18 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     out
 }
 
-/// `GEN001` cross-check: every ticket is on exactly one epic page (or the `_unfiled` section of
-/// the front door), given the `pages` that [`render`] and [`super::readme::render`] produced.
+/// `GEN001` cross-check: every ticket is on exactly one epic page (or the open `_unfiled` page), given the `pages` that [`render`] and [`super::readme::render`] produced.
 #[must_use]
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub fn check(input: &GenInput<'_>, pages: &[(String, Vec<u8>)]) -> Vec<CoverageDrift> {
     let rows = load(input);
     let mut drift = Vec::new();
     for r in &rows {
         let (page, dir) = match dir_of(&r.path) {
             Some(d) if d != UNFILED_DIR => (format!("{d}/{PAGE}"), Some(d)),
-            _ => (super::readme::PATH.to_owned(), None),
+            // Closed unfiled tickets are counts only; open ones are on the unfiled page.
+            _ if r.front.category.is_terminal() => continue,
+            _ => (super::readme::UNFILED_PATH.to_owned(), None),
         };
         // The top epic's own ticket is the page header, not a table row.
         if r.path.ends_with(&format!("/{EPIC_FILE}")) && dir.is_some() {
@@ -222,7 +238,8 @@ pub fn check(input: &GenInput<'_>, pages: &[(String, Vec<u8>)]) -> Vec<CoverageD
             }
             continue;
         }
-        let needle = format!("]({}) |", target(&r.path, dir));
+        let up = if dir.is_none() { "../" } else { "" };
+        let needle = format!("]({up}{}) |", target(&r.path, dir));
         let count: usize = pages
             .iter()
             .filter(|(p, _)| *p == page)
