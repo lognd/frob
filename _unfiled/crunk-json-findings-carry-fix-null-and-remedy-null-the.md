@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-12T17:24:09Z"
-updated = "2026-12-12T18:58:08Z"
+updated = "2026-12-23T08:44:32Z"
 
 [[acceptance]]
 text = "Given a crunk JSON finding with a nearest token, when it is emitted, then the suggestion, distance and reason it is suggestion-only are structured fields"
