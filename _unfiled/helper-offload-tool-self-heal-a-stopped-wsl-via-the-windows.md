@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "high"
 points = 3
+parent = "01MAGAQZFNWGHSB59THDR503PW"
 reporter = "lognd"
 created = "2026-11-01T21:58:50Z"
-updated = "2026-11-13T12:48:53Z"
+updated = "2026-12-23T04:02:24Z"
 scope = ["docs/**"]
 +++
 
