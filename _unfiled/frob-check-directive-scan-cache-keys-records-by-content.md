@@ -5,8 +5,9 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M4D6NB00MBEV0PRHN15CXZP8"
 reporter = "lognd"
 created = "2026-11-12T00:35:36Z"
-updated = "2026-11-12T12:29:47Z"
+updated = "2026-12-23T09:13:51Z"
 idempotency_key = "dirscan-cache-path"
 +++
