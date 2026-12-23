@@ -3,6 +3,7 @@ id: config
 title: Read and fill in frob.toml
 status: built
 next: cheat | The commands on one page
+defs: 367bdf0e7a470e19
 ---
 
 Every knob lives in frob.toml, and `frob config show` prints all of them merged (defaults, then the file) with where each value came from (the default or the file). Read it before you change a knob, and run it with `--json` when a program reads it. `frob config show --effective` is the same view.

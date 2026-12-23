@@ -3,6 +3,7 @@ id: cheat
 title: The commands on one page
 status: built
 next: first | Start again from the first run
+defs: 0da92af20dc9ec1f
 ---
 
 The exit codes are 0 ok, 1 findings or drift, 2 usage, 3 refused. Every verb takes `--json`. This is the whole loop, in order:

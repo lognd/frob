@@ -4,6 +4,7 @@ title: Promise what survives an outage
 status: planned
 slice: L12, L13
 next: vmodel | Trace a need down to a design
+defs: 37d42a49739267b9
 ---
 
 This topic is planned, not built, so it holds no runnable example. Two sentences will let a model promise things about failure and deployment. The first says a goal still works when a node is down, and the second says two nodes are released together as one deployable. The parser reads both today, and `grimble check` refuses each one on purpose with MDL000 and the slice that will build it. Write one before then and the model fails; nothing is silently ignored:

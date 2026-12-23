@@ -3,6 +3,7 @@ id: loop
 title: Read a finding and fix it
 status: built
 next: debt | Park a finding with a dated accept
+defs: cc95a18b0a239a52
 ---
 
 The daily loop is: check, read the finding, explain the rule, fix or park, check again. A finding line gives the file, the line, the severity, the rule id and a message that names the fix. Here the code reads a file and no grant covers it, so `grimble check` exits 1:

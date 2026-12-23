@@ -80,6 +80,9 @@ pub struct Front {
     pub next: Vec<(String, String)>,
     /// Menu only: the topic ids in order.
     pub topics: Vec<String>,
+    /// Digest of the definitions of the commands, flags and rules the page uses, as last read
+    /// (lock d); the checker computes the current one and fails the page when they differ.
+    pub defs: Option<String>,
 }
 
 /// One fenced block of a topic body.
@@ -147,6 +150,7 @@ fn set_key(front: &mut Front, key: &str, value: &str, line: usize) -> Result<(),
                 .ok_or_else(|| front_error(line, "status is built, planned or partly"))?;
         }
         "slice" => front.slice = Some(value.to_owned()),
+        "defs" => front.defs = Some(value.to_owned()),
         "planned" => {
             front.planned = value
                 .split(',')
@@ -197,6 +201,7 @@ pub fn parse_page(text: &str) -> Result<Page, String> {
         planned: Vec::new(),
         next: Vec::new(),
         topics: Vec::new(),
+        defs: None,
     };
     let mut line_no = 1;
     let mut closed = false;

@@ -3,6 +3,7 @@ id: tickets
 title: Make and link tickets
 status: built
 next: first | Your first check
+defs: d1878923f5c19a38
 ---
 
 A ticket is one unit of work with acceptance criteria. The types to use are task and chore. A ticket needs a parent or `--standalone` with a reason, and a task needs at least one `--acceptance` criterion, so work is never open-ended. The alias option gives a name to use instead of the id:

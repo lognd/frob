@@ -3,6 +3,7 @@ id: tokens
 title: Keep the token files honest
 status: built
 next: edit | Change a screen by id
+defs: eb4252be2c011d3f
 ---
 
 The palette and scales in crunk.toml are the source; `styles/tokens.css` is generated from them. `crunk tokens --check` compares the files on disk with the render, exits 1 on drift and writes nothing. `crunk tokens` rewrites them, and `--dry-run` reports what it would write:

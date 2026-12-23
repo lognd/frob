@@ -3,6 +3,7 @@ id: first
 title: Your first model
 status: built
 next: capabilities | Say what a node may do
+defs: 2b30f76eb734a0f9
 ---
 
 A grimble model is a file under design/ that names the parts of your system. The smallest valid model declares the language version and a module:

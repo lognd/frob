@@ -3,6 +3,7 @@ id: vet
 title: Vet your locked dependencies
 status: built
 next: debt | Park a finding with a dated accept
+defs: ce8da2b5cb276995
 ---
 
 `grimble vet` reads Cargo.lock and reports advisories, unvetted additions, duplicate versions and missing registry metadata. The first run leaves a local marker, so `frob next` stops offering ADOPT003. An allowlist in grimble-vet.toml (`allow = ["serde"]`) names packages you have vetted by hand:

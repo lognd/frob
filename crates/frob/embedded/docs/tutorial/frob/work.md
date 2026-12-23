@@ -3,6 +3,7 @@ id: work
 title: Pick a ticket and work it
 status: built
 next: evidence | Record the evidence a land needs
+defs: 14c8b73e1731c6d7
 ---
 
 Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree:

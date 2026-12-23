@@ -3,6 +3,7 @@ id: agents
 title: Let a coding agent work here
 status: built
 next: land | Work a ticket and land it
+defs: 07eade53ec1bbad0
 ---
 
 An agent told "adopt frob" runs `frob next`, follows the one command it prints and repeats. `frob init --agent` also writes the agent's project settings and an AGENTS.md block that says so. `frob next --for agent` prints bare lines, `step, command, topic`, with no prose:

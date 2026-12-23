@@ -1,5 +1,5 @@
 //! `frob tutorial` end to end: the drift locks of docs/design/shared/tutorial.md section 4a
-//! (except the touch-a-word rule, slice T12), run against the real tool.
+//! including the touch-a-word lock (TUT060, slice T12), run against the real tool.
 
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 

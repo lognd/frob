@@ -41,7 +41,7 @@ pub fn known_from_repo(
     words: BTreeSet<String>,
 ) -> Result<Known, String> {
     let dir = root.join("docs/reference/rules");
-    let rules = gob_fs::dir_entries(&dir)
+    let rules: BTreeSet<String> = gob_fs::dir_entries(&dir)
         .map_err(|e| format!("{}: {e}", gob_path::Shown::of(&dir)))?
         .into_iter()
         .filter_map(|e| {
@@ -51,7 +51,19 @@ pub fn known_from_repo(
                 .map(str::to_owned)
         })
         .collect();
+    let mut defs = crate::tutorial_defs::cli_definitions(cli);
+    for id in &rules {
+        let page = dir.join(format!("{id}.md"));
+        let text = gob_fs::read_regular_capped(&page, MAX_PLANNED_WORDS_BYTES)
+            .map_err(|e| format!("{}: {e}", gob_path::Shown::of(&page)))?
+            .unwrap_or_default();
+        defs.insert(
+            format!("rule:{id}"),
+            crate::tutorial_page::sha256_hex(&text),
+        );
+    }
     Ok(Known {
+        defs,
         product: product.to_owned(),
         verbs: cli.verb_flags(),
         rules,

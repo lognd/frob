@@ -3,6 +3,7 @@ id: debt
 title: Park a finding with a dated accept
 status: built
 next: loop | Read a finding and fix it
+defs: e304aed978c6b749
 ---
 
 When a finding cannot be fixed today, park it with an accept: the rule, the atom it covers, a named owner, an end date and a reason. Nothing is parked silently. An accept is debt, so it ends: it may run 90 days by default (`[grimble] accept_max_days`), and once its date passes the finding is live again and CAP007 reports the lapsed accept. Write it inside the node whose code uses the atom:

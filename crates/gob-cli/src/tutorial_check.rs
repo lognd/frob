@@ -36,6 +36,8 @@ pub struct Known {
     pub words: BTreeSet<String>,
     /// Words, ids, verbs and flags known to be unbuilt (`docs/tutorial/planned-words.txt`).
     pub planned: BTreeSet<String>,
+    /// The text of every command, flag and rule page, for lock d (`cli_definitions` plus `rule:ID`).
+    pub defs: BTreeMap<String, String>,
 }
 
 /// One defect found in a page.
@@ -517,8 +519,44 @@ fn check_page(id: &str, page: &Page, known: &Known, report: &mut Report) {
     report.problems.extend(problems);
     report.status.insert(id.to_owned(), (status, planned));
     let mut uses = names.built;
+    check_defs(id, page, &uses, known, report);
     uses.extend(names.planned.into_iter().map(|p| format!("planned:{p}")));
     report.uses.insert(id.to_owned(), uses);
+}
+
+/// Lock d: the page's `defs:` equals the digest of the definitions of the names it uses now.
+///
+/// A page that names nothing with a definition, or a product with no definition table, is not judged.
+// frob:ticket 01MA2PVZP3VY5YXE45S4QGXNXK
+fn check_defs(id: &str, page: &Page, uses: &BTreeSet<String>, known: &Known, report: &mut Report) {
+    if id == "menu" || known.defs.is_empty() {
+        return;
+    }
+    let keys: Vec<&String> = uses
+        .iter()
+        .filter(|k| crate::tutorial_defs::lookup(&known.defs, k).is_some())
+        .collect();
+    if keys.is_empty() {
+        return;
+    }
+    let now = crate::tutorial_defs::defs_digest(&known.defs, keys.iter().copied());
+    if page.front.defs.as_deref() == Some(now.as_str()) {
+        return;
+    }
+    let names = keys
+        .iter()
+        .map(|k| k.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    report.problems.push(Problem {
+        topic: id.to_owned(),
+        line: 1,
+        code: "TUT060",
+        message: format!(
+            "a command, flag or rule this page uses changed since it was last read (or `defs:` is missing). Read what it says about {names} against `{} <verb> --help` and `{} explain RULE`, fix the page, then set `defs: {now}` in its frontmatter",
+            known.product, known.product
+        ),
+    });
 }
 
 #[cfg(test)]
@@ -561,6 +599,28 @@ mod tests {
         assert!(r.problems.is_empty(), "{}", r.render());
         assert_eq!(r.status["first"].0, Status::Built);
         assert!(r.uses["first"].contains("flag:check --json"));
+    }
+
+    // frob:tests crates/gob-cli/src/tutorial_check.rs::check_defs
+    #[test]
+    fn touching_a_used_definition_fails_the_page_until_defs_is_updated() {
+        let mut k = known();
+        k.defs.insert("cmd:check".into(), "runs checks".into());
+        k.defs.insert("rule:CAP001".into(), "page one".into());
+        let body = "Run `x check` and read CAP001.";
+        let missing = run(&page("status: built\n", body), &k);
+        assert_eq!(codes(&missing), ["TUT060"], "{}", missing.render());
+        let now = crate::tutorial_defs::defs_digest(&k.defs, &missing.uses["first"]);
+        let ok = run(&page(&format!("status: built\ndefs: {now}\n"), body), &k);
+        assert!(ok.problems.is_empty(), "{}", ok.render());
+        k.defs.insert("rule:CAP001".into(), "page two".into());
+        let touched = run(&page(&format!("status: built\ndefs: {now}\n"), body), &k);
+        assert_eq!(codes(&touched), ["TUT060"], "{}", touched.render());
+        assert!(touched.problems[0].message.contains("rule:CAP001"));
+        k.defs.insert("rule:CAP002".into(), "unrelated".into());
+        k.defs.insert("rule:CAP001".into(), "page one".into());
+        let unrelated = run(&page(&format!("status: built\ndefs: {now}\n"), body), &k);
+        assert!(unrelated.problems.is_empty(), "{}", unrelated.render());
     }
 
     // frob:tests crates/gob-cli/src/tutorial_check.rs::check

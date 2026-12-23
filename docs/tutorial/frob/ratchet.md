@@ -3,6 +3,7 @@ id: ratchet
 title: Baseline, dismiss, ack and approve
 status: built
 next: land | Work a ticket and land it
+defs: add5c39fe24490d9
 ---
 
 The ratchet lets a repository go green without fixing everything today, and only ever tightens. `frob baseline adopt RULE --reason TEXT --ticket TICKET` records the standing Error findings of one rule as debt under an owning ticket, in frob-baseline.toml. A later run fails with BASE001 if the table grows, so removing debt is always allowed and adding it never is. `frob baseline prune` drops keys whose finding is gone. `frob rule dismiss RULE FINGERPRINT --reason TEXT` records one false positive in the precision history; it never unblocks `frob land`.

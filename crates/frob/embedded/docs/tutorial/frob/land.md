@@ -3,6 +3,7 @@ id: land
 title: Work a ticket and land it
 status: built
 next: release | Cut a release
+defs: af4e1e00b79d71c4
 ---
 
 A ticket is worked on its own branch and landed once its evidence is in. `frob work notes` leases the ticket and makes a worktree and branch; the lease holds the scope, so `frob check` flags edits outside it as SCOPE001. Here `--here` leases it in this checkout so the example stays in one directory. `frob check --ticket` judges only what the ticket touches, and the ticket needs a changelog fragment (`frob ticket fragment notes`) before it can land:

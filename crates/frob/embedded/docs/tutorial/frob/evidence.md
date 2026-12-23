@@ -3,6 +3,7 @@ id: evidence
 title: Record the evidence a land needs
 status: built
 next: gates | Hold the line on findings
+defs: ed5aa2ca8bf0dbcd
 ---
 
 Evidence is a measured record on the ticket, and `frob land` refuses a ticket without it (E-EVIDENCE-MISSING). The quickest source is `frob test run --base BASE`: it runs only the tests your change reaches and records the passing run on the leased ticket. `--all` runs every test, `--dry-run` reports what would run, and `--record-failures` also records failing runs.
