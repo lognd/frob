@@ -114,7 +114,7 @@ pub fn pm037_sorry_stories(
         }
         let link = frob_ledger::design::link_of(&e.anchor);
         let has_story = links.iter().any(|(f, impls)| {
-            f.is_live() && stories.contains(&f.id) && impls.iter().any(|l| *l == link)
+            f.is_live() && stories.contains(&f.id) && impls.contains(&link)
         });
         if has_story {
             continue;
