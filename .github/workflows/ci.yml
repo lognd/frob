@@ -209,8 +209,15 @@ jobs:
       - name: rustfmt
         if: runner.os == 'Linux'
         run: cargo dev ci --step fmt
+      # Linux only: the Windows leg's clippy (478 s of a 48-minute job in run 51439620511) is a
+      # duplicate. `clippy-windows` below lints the same code with the same flags for
+      # x86_64-pc-windows-gnu, so every cfg(windows) item is covered, and the repo has no
+      # target_env (msvc against gnu) split. Windows keeps nextest, docs and gen, which are not
+      # duplicates. crates/gob-dev/tests/it/ci_parity.rs (CI_WINDOWS_EXEMPT) names this exemption;
+      # a local `cargo dev ci` still runs clippy on every host.
       - name: clippy
-        run: cargo $DEV ci --step clippy
+        if: runner.os == 'Linux'
+        run: cargo dev ci --step clippy
       - name: clippy for the Windows target
         if: runner.os == 'Linux'
         run: cargo dev ci --step clippy-windows

@@ -55,6 +55,12 @@ fn workflow_steps(text: &str) -> Vec<WorkflowStep> {
 const LINUX_PREFIX: &str = "cargo dev ci --step ";
 const BOTH_PREFIX: &str = "cargo $DEV ci --step ";
 
+/// Steps that run on every host under `cargo dev ci` but that `ci.yml` runs on Linux only because
+/// the Windows leg would repeat them: `clippy` lints the Windows target through the Linux
+/// `clippy-windows` step (same flags, `x86_64-pc-windows-gnu`, and the repo has no `target_env`
+/// split), so the MSVC leg's 8 minutes added nothing.
+const CI_WINDOWS_EXEMPT: &[&str] = &["clippy"];
+
 /// The first deviation of `ci.yml` from the `cargo dev ci` step list, naming the offending step.
 ///
 /// Linux must run every step in order (through `cargo dev`), across the jobs in [`STEP_JOBS`];
@@ -134,7 +140,7 @@ fn parity(text: &str, steps: &[Step]) -> Result<(), String> {
     }
     let want_win: Vec<&str> = steps
         .iter()
-        .filter(|s| !s.linux_only)
+        .filter(|s| !s.linux_only && !CI_WINDOWS_EXEMPT.contains(&s.name))
         .map(|s| s.name)
         .collect();
     if windows != want_win {

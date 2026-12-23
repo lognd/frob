@@ -134,6 +134,7 @@ Redundant work found:
 | `crates-verify` waited for the whole artifact build although it uses none of its output | release | the artifact job's wall time |
 | `doctor` and `check` build frob-cli through different cargo selections (`-p frob-cli` against `-p frob-cli -p grimble -p crunk`) | `frob-self` | see follow-ups |
 | `cargo dev gen all --check` rebuilds gob-dev in the shared target dir after nextest on Windows (the tool lives in `target/dev-tool`) | `rust` Windows | most of the 163 s |
+| `clippy` ran on both OSes (478 s on Windows in run 51439620511) although `clippy-windows` lints the same code for the Windows target from Linux and the repo has no `target_env` split | `rust` Windows | 478 s of the 48-minute Windows leg, less what nextest then compiles itself (build scripts, proc macros); `docs` and `gen` stay because rustdoc skips cfg(windows) items on Linux and GEN001 once failed only on Windows (backslash paths) |
 | `cone-compare` builds frob-cli in release, a profile no other job has warm | `cone-compare` | 238 s, parallel, pushes only |
 | `crates` publish verifies each crate again after `crates-verify` | release | one workspace compile; kept (the registry is a different resolver input) |
 
