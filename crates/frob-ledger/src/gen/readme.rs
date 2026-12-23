@@ -14,7 +14,7 @@ use crate::layout::UNFILED_DIR;
 use crate::model::Category;
 use crate::reindex::GenInput;
 
-use super::dashboard::{self, Tally, VELOCITY_WEEKS};
+use super::dashboard::{self, Tally, VELOCITY_WEEKS, count_of};
 use super::epic::{self, by_dir, dir_of, status_sections_up, top_of};
 use super::indexes::{Row, cell, header, load, ranked};
 
@@ -81,6 +81,19 @@ fn epic_views<'a>(rows: &'a [Row], now: Option<i64>) -> Vec<EpicView<'a>> {
     views
 }
 
+/// A sentence naming done tickets with no close event, which velocity leaves out.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+fn unknown_note(t: &Tally) -> String {
+    if t.unknown_date == 0 {
+        String::new()
+    } else {
+        format!(
+            " {} have no close event and are left out of velocity.",
+            count_of(t.unknown_date, "done ticket")
+        )
+    }
+}
+
 // frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 fn summary(rows: &[Row], now: Option<i64>) -> String {
     let all: Vec<&Row> = rows.iter().collect();
@@ -89,7 +102,7 @@ fn summary(rows: &[Row], now: Option<i64>) -> String {
     format!(
         "## Summary\n\n| | Tickets | Points |\n|---|--:|--:|\n| Open | {} | {} |\n| Blocked | {} | |\n| Done | {} | {} |\n\n\
          Velocity over the last {VELOCITY_WEEKS} weeks: **{} points/week**, {} tickets/week. \
-         Estimated weeks to clear the open points: **{}**.\n\n",
+         Estimated weeks to clear the open points: **{}**.{}\n\n",
         t.open,
         t.open_points,
         t.blocked,
@@ -98,6 +111,7 @@ fn summary(rows: &[Row], now: Option<i64>) -> String {
         dashboard::per_week(pts),
         dashboard::per_week(n as u64),
         dashboard::weeks_to_clear(t.open_points, pts),
+        unknown_note(&t),
     )
 }
 
@@ -166,8 +180,8 @@ fn open_table(rows: &[&Row], cap: usize) -> String {
     if open.len() > cap {
         writeln!(
             out,
-            "\n{} more open tickets on the epic page.",
-            open.len() - cap
+            "\n{} more on the epic page.",
+            count_of(open.len() - cap, "open ticket")
         )
         .ok();
     }
@@ -207,10 +221,12 @@ fn in_category<'a>(rows: &[&'a Row], c: Category) -> Vec<&'a Row> {
 fn unfiled_section(unfiled: &[&Row]) -> String {
     let t = dashboard::tally(unfiled);
     let mut out = format!(
-        "## Unfiled\n\n**{} open tickets have no epic.** Fix with `frob ticket doctor`, then parent them \
+        "## Unfiled\n\n**{} {} no epic.** Fix with `frob ticket doctor`, then parent them \
          (`frob ticket update TICKET --parent EPIC`) or mark them `--standalone`. {} closed ones are counted only. \
          Full open list: [indexes/unfiled.md](indexes/unfiled.md).\n\n",
-        t.open, t.done
+        count_of(t.open, "open ticket"),
+        if t.open == 1 { "has" } else { "have" },
+        t.done
     );
     let counts: Vec<String> = Category::ALL
         .iter()
@@ -246,8 +262,7 @@ fn unfiled_section(unfiled: &[&Row]) -> String {
 fn completed_section(rows: &[Row]) -> String {
     let mut months: BTreeMap<String, (usize, u64)> = BTreeMap::new();
     for r in rows.iter().filter(|r| r.front.category.is_terminal()) {
-        let month: String = r.front.updated.to_string().chars().take(7).collect();
-        let e = months.entry(month).or_default();
+        let e = months.entry(dashboard::close_month(r)).or_default();
         e.0 += 1;
         e.1 += r.front.points.map_or(0, |p| u64::from(p.get()));
     }
@@ -304,8 +319,9 @@ fn unfiled_page(input: &GenInput<'_>, unfiled: &[&Row]) -> String {
         .filter(|r| !r.front.category.is_terminal())
         .collect();
     let intro = format!(
-        "{} open tickets have no epic: run `frob ticket doctor`, then parent them or mark them `--standalone`. [Back to the front door](../README.md).",
-        open.len()
+        "{} {} no epic: run `frob ticket doctor`, then parent them or mark them `--standalone`. [Back to the front door](../README.md).",
+        count_of(open.len(), "open ticket"),
+        if open.len() == 1 { "has" } else { "have" }
     );
     format!(
         "{}{}",

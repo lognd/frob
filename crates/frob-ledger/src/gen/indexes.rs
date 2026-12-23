@@ -40,6 +40,8 @@ pub(super) struct Row {
     pub(super) path: String,
     /// Open tickets that block this one.
     pub(super) blockers: Vec<TicketId>,
+    /// Unix seconds of the event that closed the ticket, when the ledger has one.
+    pub(super) closed: Option<i64>,
 }
 
 /// Escape `text` for one table cell.
@@ -182,6 +184,7 @@ fn build_rows(
     mut blockers: BTreeMap<TicketId, Vec<TicketId>>,
     handle_of: &BTreeMap<TicketId, String>,
 ) -> Vec<Row> {
+    let closes = super::dashboard::close_times(input.tree);
     fronts
         .into_iter()
         .map(|(id, front)| {
@@ -195,6 +198,7 @@ fn build_rows(
                 body: bodies.remove(&id).unwrap_or_default(),
                 front,
                 blockers: b,
+                closed: closes.get(&id.to_string()).copied(),
             }
         })
         .collect()
@@ -319,8 +323,10 @@ fn group(rows: &[Row]) -> Groups<'_> {
             by_component.entry(c).or_default().push(r);
         }
         if r.front.category.is_terminal() {
-            let month: String = r.front.updated.to_string().chars().take(7).collect();
-            done_by_month.entry(month).or_default().push(r);
+            done_by_month
+                .entry(super::dashboard::close_month(r))
+                .or_default()
+                .push(r);
         }
     }
     for list in by_status

@@ -1,12 +1,17 @@
 //! Totals and velocity for the front door (`docs/design/shared/documentation.md section 11.3.1`).
 //!
 //! Everything here is a pure function of the ticket rows and the "as of" event: "now" is the
-//! timestamp inside the newest event ULID, never the wall clock. A ticket's close time is its
-//! `updated` stamp once it is terminal (the same rule `indexes/done/<month>.md` uses).
+//! timestamp inside the newest event ULID, never the wall clock. A ticket's close time is the ULID
+//! time of the last event that moved it to `done`; a done ticket with no such event has no known
+//! close time and is left out of velocity.
 // frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+
+use std::collections::BTreeMap;
 
 use super::indexes::Row;
 use crate::id::parse_ulid;
+use crate::layout::EVENTS_DIR;
+use crate::reindex::Tree;
 
 /// Weeks of history the velocity covers.
 pub(super) const VELOCITY_WEEKS: i64 = 8;
@@ -22,6 +27,8 @@ pub(super) struct Tally {
     pub(super) done: usize,
     pub(super) done_points: u64,
     pub(super) blocked: usize,
+    /// Done tickets whose close time is unknown.
+    pub(super) unknown_date: usize,
 }
 
 fn points_of(r: &Row) -> u64 {
@@ -36,6 +43,7 @@ pub(super) fn tally(rows: &[&Row]) -> Tally {
         if r.front.category.is_terminal() {
             t.done += 1;
             t.done_points += points_of(r);
+            t.unknown_date += usize::from(r.closed.is_none());
         } else {
             t.open += 1;
             t.open_points += points_of(r);
@@ -52,12 +60,57 @@ pub(super) fn now_secs(as_of: Option<&str>) -> Option<i64> {
     i64::try_from(ms / 1000).ok()
 }
 
+/// Unix seconds of the last `to = "done"` transition of every ticket, from the event files of `tree`.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+pub(super) fn close_times(tree: &Tree) -> BTreeMap<String, i64> {
+    let prefix = format!("{EVENTS_DIR}/");
+    let mut last: BTreeMap<&str, &str> = BTreeMap::new();
+    for (path, bytes) in tree {
+        let Some((ticket, file)) = path.strip_prefix(&prefix).and_then(|r| r.split_once('/'))
+        else {
+            continue;
+        };
+        let Some(event) = file.strip_suffix(".toml") else {
+            continue;
+        };
+        if is_done_transition(bytes) && last.get(ticket).is_none_or(|e| *e < event) {
+            last.insert(ticket, event);
+        }
+    }
+    last.into_iter()
+        .filter_map(|(t, e)| Some((t.to_owned(), now_secs(Some(e))?)))
+        .collect()
+}
+
+/// True when the event file is a `transition` whose `to` is `done`.
+fn is_done_transition(bytes: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return false;
+    };
+    text.lines().any(|l| l == "kind = \"transition\"") && text.lines().any(|l| l == "to = \"done\"")
+}
+
+/// `1 ticket`, `2 tickets`.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+pub(super) fn count_of(n: usize, noun: &str) -> String {
+    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
+}
+
+/// `YYYY-MM` the ticket closed in: its close event, else its `updated` stamp.
+// frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
+pub(super) fn close_month(r: &Row) -> String {
+    let stamp = r
+        .closed
+        .map_or(r.front.updated, crate::model::Stamp::from_unix);
+    stamp.to_string().chars().take(7).collect()
+}
+
 /// Points and tickets closed in the last [`VELOCITY_WEEKS`] weeks before `now`.
 // frob:ticket 01MAGAP3QAD634RB3JXJVQ8WP7
 pub(super) fn recent_closed(rows: &[&Row], now: Option<i64>) -> (u64, usize) {
     let Some(now) = now else { return (0, 0) };
     let window = rows.iter().filter(|r| {
-        let age = now - r.front.updated.unix();
+        let age = r.closed.map_or(-1, |c| now - c);
         r.front.category.is_terminal() && (0..VELOCITY_WEEKS * WEEK_SECS).contains(&age)
     });
     window.fold((0, 0), |(p, n), r| (p + points_of(r), n + 1))
@@ -100,6 +153,43 @@ mod tests {
         assert_eq!(weeks_to_clear(0, 8), "n/a");
         // 16 points in 8 weeks is 2/week, so 40 open points take 20 weeks.
         assert_eq!(weeks_to_clear(40, 16), "20.0");
+    }
+
+    // frob:tests crates/frob-ledger/src/gen/dashboard.rs::count_of
+    #[test]
+    fn count_of_pluralises() {
+        assert_eq!(count_of(1, "open ticket"), "1 open ticket");
+        assert_eq!(count_of(0, "open ticket"), "0 open tickets");
+        assert_eq!(count_of(2, "open ticket"), "2 open tickets");
+    }
+
+    // frob:tests crates/frob-ledger/src/gen/dashboard.rs::close_times
+    #[test]
+    fn close_time_is_the_last_done_transition_event_not_the_update_stamp() {
+        let mut tree = Tree::new();
+        let ev = |kind: &str, to: &str| format!("kind = \"{kind}\"\nto = \"{to}\"\n").into_bytes();
+        tree.insert(
+            ".events/T1/01ARZ3NDEKTSV4RRFFQ69G5FAV.toml".into(),
+            ev("transition", "done"),
+        );
+        tree.insert(
+            ".events/T1/01BX5ZZKBKACTAV9WEVGEMMVRZ.toml".into(),
+            ev("transition", "done"),
+        );
+        tree.insert(
+            ".events/T1/01CX5ZZKBKACTAV9WEVGEMMVRZ.toml".into(),
+            ev("comment", "done"),
+        );
+        tree.insert(
+            ".events/T2/01ARZ3NDEKTSV4RRFFQ69G5FAV.toml".into(),
+            ev("transition", "todo"),
+        );
+        let times = close_times(&tree);
+        assert_eq!(times.len(), 1, "{times:?}");
+        assert_eq!(
+            times["T1"],
+            now_secs(Some("01BX5ZZKBKACTAV9WEVGEMMVRZ")).expect("ulid")
+        );
     }
 
     // frob:tests crates/frob-ledger/src/gen/dashboard.rs::per_week

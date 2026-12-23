@@ -102,10 +102,7 @@ fn readme_is_a_dashboard_with_collapsed_open_lists_and_the_epic_page_groups_the_
         front.contains("</summary>\n\n| Ticket |"),
         "blank line after summary: {front}"
     );
-    assert!(
-        front.contains("**1 open tickets have no epic.**"),
-        "{front}"
-    );
+    assert!(front.contains("**1 open ticket has no epic.**"), "{front}");
     assert!(front.contains("frob ticket doctor"), "{front}");
     assert!(front.contains("n/a"), "no velocity data: {front}");
     let page = text(&tree, "parser-rewrite/README.md");
