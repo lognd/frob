@@ -5,9 +5,10 @@ type = "chore"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-31T03:56:07Z"
-updated = "2026-10-31T03:56:07Z"
+updated = "2026-12-23T07:26:44Z"
 scope = ["crates/gob-dev/**"]
 
 [[acceptance]]
