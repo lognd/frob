@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 8
+parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-11T18:50:57Z"
-updated = "2026-10-28T12:55:51Z"
+updated = "2026-12-23T03:13:14Z"
 labels = ["no-story"]
 scope = ["Cargo.toml,.cargo/**,docs/**,crates/gob-dev/**"]
 
