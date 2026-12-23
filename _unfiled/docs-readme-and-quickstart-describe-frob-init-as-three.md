@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-12-12T20:39:46Z"
-updated = "2026-12-12T20:39:46Z"
+updated = "2026-12-23T03:47:15Z"
 labels = ["docs-audit"]
 scope = ["README.md", "docs/guides/quickstart.md", "docs/guides/less-common-verbs.md"]
 
