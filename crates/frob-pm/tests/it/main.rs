@@ -4,3 +4,4 @@ mod config;
 mod corpus;
 mod host;
 mod pm;
+mod verified;
