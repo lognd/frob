@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
 reporter = "lognd"
 created = "2026-12-23T01:31:53Z"
-updated = "2026-12-23T11:23:59Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "A sorry's ticket= is exported in graph show and PM040 warns when it is missing and errors when it names a nonexistent or closed ticket"
