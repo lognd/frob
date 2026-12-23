@@ -1,0 +1,11 @@
+kind = "create"
+title = "Ledger README dashboard: summary, velocity, epic table, collapsed open-ticket lists"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAGANTJ903PVEMR9QVNTD041"
+acceptance = ["Ledger README renders a dashboard with collapsed open-ticket lists under 300 KB"]
+at = "2026-12-23T02:11:34Z"
+actor = "lognd"
+rev = 1
