@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T22:34:27Z"
-updated = "2026-12-22T22:57:29Z"
+updated = "2026-12-23T01:16:01Z"
 
 [[acceptance]]
 text = "frob's sibling merge accepts a grimble document whose suppressed Unresolved finding is parked by an accept carrying a known reason= code, and still rejects one without"
