@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-10-30T04:03:10Z"
-updated = "2026-12-23T04:23:32Z"
+updated = "2026-12-23T08:06:08Z"
 labels = ["no-story", "no-criteria"]
 scope = ["crates/grimble-check/src/log/**", "docs/design/output-atoms.md"]
 +++
