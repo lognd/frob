@@ -64,9 +64,18 @@ pub const KEYWORDS: &[&str] = &[
 
 // frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
 /// Words the parser matches by spelling at one fixed position (`ceiling`, the `uses` of `never N uses`,
-/// `outside`, the `lang` and `stands_for` clauses). They stay plain identifiers elsewhere, so they are
-/// not in [`KEYWORDS`]; the vocabulary registry lists them from here.
-pub const CONTEXTUAL_WORDS: &[&str] = &["ceiling", "lang", "outside", "stands_for", "uses"];
+/// `outside`, the `lang` and `stands_for` clauses, the `to` and `key` clauses of a `link`). They stay
+/// plain identifiers elsewhere, so they are not in [`KEYWORDS`]; the vocabulary registry lists them
+/// from here.
+pub const CONTEXTUAL_WORDS: &[&str] = &[
+    "ceiling",
+    "key",
+    "lang",
+    "outside",
+    "stands_for",
+    "to",
+    "uses",
+];
 
 /// True when `word` is reserved.
 pub fn is_keyword(word: &str) -> bool {
