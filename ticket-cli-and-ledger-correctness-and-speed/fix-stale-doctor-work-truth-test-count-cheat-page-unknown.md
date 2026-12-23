@@ -2,8 +2,7 @@
 id = "01MAGAF1AVHM4QZNSS3NB20TVH"
 title = "fix stale doctor work-truth test count, cheat page unknown flags, stale tutorial acks"
 type = "chore"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 2
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
