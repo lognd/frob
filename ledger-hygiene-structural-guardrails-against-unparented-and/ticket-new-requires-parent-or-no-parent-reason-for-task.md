@@ -2,7 +2,8 @@
 id = "01MAFYZ4P16F0GEAZJEEK0JX6C"
 title = "ticket new requires --parent (or --no-parent --reason) for task, chore and bug"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
