@@ -1,0 +1,11 @@
+kind = "create"
+title = "Speed up frob check: parallelise error-flow linking and PROC002 scan"
+type = "task"
+category = "todo"
+priority = "medium"
+labels = ["standalone"]
+acceptance = ["error-flow and PROC002 run in parallel with findings identical to the sequential result"]
+body = "Standalone: CI frob check step takes about 29 minutes; cheap local speed-ups"
+at = "2026-12-23T15:15:46Z"
+actor = "lognd"
+rev = 1
