@@ -2,8 +2,8 @@
 //!
 //! The token-economy entry to the design system for agents (design crunk.md section 5, interop
 //! row): the bare verb returns ids and one-line summaries only, and `--node ID` drills into the
-//! single node it names. Search over the design system is [`crate::query`] (`find`) and the
-//! code map is [`crate::map`]; this module does not repeat either. The verb is `read_only`, so
+//! single node it names. Search over the design system is [`crate::query`] (`design list`); this module does not
+//! repeat it. The verb is `read_only`, so
 //! `crunk serve` lists it as an MCP tool.
 //!
 //! # Edge cases
