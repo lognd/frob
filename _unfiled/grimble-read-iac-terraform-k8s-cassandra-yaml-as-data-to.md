@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 8
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-15T14:06:52Z"
-updated = "2026-12-15T14:06:52Z"
+updated = "2026-12-23T08:28:36Z"
 +++
 
 Follow-up to docs/design/grimble/distributed-stacks.md. Related: ~J4YX5HQ (Terraform/HCL ingestion).
