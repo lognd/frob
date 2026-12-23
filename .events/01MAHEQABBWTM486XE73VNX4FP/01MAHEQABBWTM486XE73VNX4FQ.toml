@@ -1,0 +1,12 @@
+kind = "create"
+title = "Split rooted_repo, unseen and seed_missing for COH001/COH002"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["rooted_repo, unseen and seed_missing each do one job; behavior unchanged; coherence findings gone"]
+body = "Standalone: COH001 and COH002 findings in experimental CI run 51329864688"
+at = "2026-12-23T12:41:21Z"
+actor = "lognd"
+rev = 1
