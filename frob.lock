@@ -6417,6 +6417,21 @@ reviewed = "65effeaa224ef57653abe119c6851c5433e548752327a139f133417d1ff979ca"
 verdict = "21a417a86d1db204a1076f8a3cbb540baadf08904abd6a593d85ecbc88e962a6"
 
 [[symbol]]
+identity = "docs/tutorial/frob/drift.md"
+symref = "docs/tutorial/frob/drift.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "4e4a3b95eb65d622923bd85efd94ae79864cbaf88975ae56c09931c1777e2463"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-23T10:41:06.7760425Z"
+reason = "Checked every command and flag in the page against frob help, the CLI reference and the generated DRIFT rule pages"
+reviewer = "agent:independent-reviewer"
+reviewed = "601c09d1f2ab8f83ff8107914d05befbc921fd7685176a51c8ddcecafc28d80f"
+verdict = "341b1430f70286ad7168f34b180cc5351c1df3b084bb82dd7e573a09f56a0d2c"
+
+[[symbol]]
 identity = "docs/tutorial/frob/evidence.md"
 symref = "docs/tutorial/frob/evidence.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
