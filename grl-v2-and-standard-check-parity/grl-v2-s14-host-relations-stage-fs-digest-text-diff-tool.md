@@ -2,7 +2,8 @@
 id = "01MADZH5H49T0J6DB95ZYAHWZ7"
 title = "GRL v2 S14: host relations (stage, fs, digest, text, diff, tool)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
