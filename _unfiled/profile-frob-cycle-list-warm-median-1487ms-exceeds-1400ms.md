@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-11-15T21:31:50Z"
-updated = "2026-11-15T21:31:50Z"
+updated = "2026-12-23T02:39:26Z"
 scope = ["crates/gob-dev/profile.toml"]
 
 [[acceptance]]
