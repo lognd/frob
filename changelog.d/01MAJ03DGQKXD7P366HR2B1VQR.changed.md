@@ -1,0 +1,1 @@
+Refresh docs/design/grimble/LANGUAGE.md and language-v2.md section 11 to the code: L9 (class flow approval, MDL013 dated grant), L10 (grants on flows, FLOW011 op-against-verb, FLOW019, FLOW020), double, defer, required clearance, link and the patch-opaque reach reason now read as built; the remaining refusals (key, may via) are named.

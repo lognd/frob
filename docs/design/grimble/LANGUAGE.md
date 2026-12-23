@@ -38,8 +38,8 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `extend`, `namespace`, `use`, `ceiling` | structure | see the item EBNF | adopted | [grmb-grammar-scoping 4.9 to 4.11](grmb-grammar-scoping.md) |
 | top-level exception | structure | `accept RULE on REF ...;` | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
-| `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | adopted: parse, format, check (LK K2); graph reasons planned | [LK 4.1](links.md) |
-| `double` | code binding | `double NAME { unit; stands_for; verified_by }` | partial (L18: item, `for outage`, FLOW017 `signature`; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
+| `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | adopted: parse, format, check (LK K2); VMOD023 `unapproved` and `end-not-product`; the other reasons are planned | [LK 4.1](links.md) |
+| `double` | code binding | `double NAME { unit; stands_for; verified_by }` | built (L18: item, `for outage`, FLOW017 `signature`, `shape`, `type-unresolved`, `error-invented`, `error-missing`, VMOD021; `for sends\|returns` and the store-double rules wait; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
 | `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | open (DS 7 item 1; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
 | `taint` | capabilities | `taint NAME { source; sink; }` | open: designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
 
@@ -56,7 +56,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | every entity | `accept` | exception clauses (section 4) | adopted; `defer` and `hotfix` were removed pre-v1 (write `accept`) | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
-| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
+| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; required with no default (MDL008; a flow into a node with none is read against `Public`) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
 | `node` | `owns`, `may`, `use NAME`, `surface`, `config` | owned code; grant; include a policy; intended public API; the files holding the node's own allow rows (L19) | adopted (`surface` is read by SYS014, reserved-words.md RW4) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
@@ -159,8 +159,8 @@ Reserved words (56 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `must` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
-| `double` | test fake of a flow | partial (L18: `double NAME { unit; stands_for; verified_by ... for outage }`, FLOW017) | B pass | [EF 6.2](evidence-foundations.md), [language-v2 L18](language-v2.md) |
-| `link` | a connection the call graph cannot see | adopted: parse, format, check; VMOD023 `unapproved` and `end-not-product` built, graph reasons planned | B pass | [LK 4](links.md) |
+| `double` | test fake of a flow | built (L18: `double NAME { unit; stands_for; verified_by ... for outage }`, FLOW017; `for sends\|returns` still refused) | B pass | [EF 6.2](evidence-foundations.md), [language-v2 L18](language-v2.md) |
+| `link` | a connection the call graph cannot see | adopted: parse, format, check; VMOD023 `unapproved` and `end-not-product` built; the code-reading reasons, the approve CLI and the inertness of an unapproved link for evidence are not built | B pass | [LK 4](links.md) |
 | `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
 | `include` | deprecated file include (MDL012); also a chain element | adopted; the file form is deleted at v1 | - | [grmb-lexical 3.2](grmb-lexical.md) |
 
@@ -212,7 +212,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `critical` | needs two kinds of evidence | adopted (ES slice 4b) | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
 | `artifact`, `decision` | V-model item heads | adopted | B pass (`decides`) | [ES 3](evidence-strength.md) |
 | `link`, `from`, `to`, `key` | a connection the tool cannot see | adopted (parse, format, check); VMOD023 unapproved built | weak both (owner's word) | [LK 4](links.md) |
-| `double`, `unit`, `stands_for` | a test fake admitted through conformance | partial (L18) | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
+| `double`, `unit`, `stands_for` | a test fake admitted through conformance | built (L18) | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
 | `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
 | `always` | `always S uses A` | open | B wrong | [DS 3.1](distributed-stacks.md) |
@@ -274,7 +274,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | The enforcer is checked by entry port, enforcer shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
 | Obligations `sealed` (renamed from `routed`, then interim `guarded`, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
-| `clearance` is required, no default | planned (ruling E; slice B0) | [BD 2](boundaries.md) |
+| `clearance` is required, no default | built (MDL008, ruling E) | [BD 2](boundaries.md) |
 | One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
 | Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
 | Approval class `boundary` | open (BD 14 item 1) | [BD 10.3](boundaries.md) |
@@ -381,8 +381,8 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | FLOW016 | [design-guarantees](design-guarantees.md) 8 | implemented as a required Unresolved per `ships with` pair; the config reader (DS D5) and `accept FLOW016 reason=config-opaque` are not built (language-v2 L13) |
 | FLOW009 | [flows-v2](flows-v2.md) 5.1 | implemented (`flow-surface-missing`) |
 | `only SEL {, SEL}` (flow clause) | [flows-v2](flows-v2.md) 3.1 | implemented, selector form and slot form `only (slot=V)`; the slot form names the part of a codeless object a flow's grants may reach, and a flow grant outside it is MDL008. SYS014/CAP001 do not yet enforce slot operands against code uses |
-| `may ATOM(...)` inside a flow | [flows-v2](flows-v2.md) 3.1, [cohesion](cohesion.md) R2 | implemented (L10); the grant is the subject node's grant, tagged with the flow, and a flow judged absent by L9 grants nothing. `may ... via` and `key` stay refused as not built (L10) |
-| FLOW011 `flow-data-against-verb` | [language-v2](language-v2.md) L10/L14 | partially implemented: reasons `op-against-verb` (a `reads` flow with a state-changing grant, a `writes` flow with only read grants; an atom no registry names is Unresolved), `returns-data` and `contract-wrong-side` (from the signatures of the crossing callees, Rust and Python; an unresolved signature is Unresolved). Reason (c) `async-returns-nothing` waits for link facts |
+| `may ATOM(...)` inside a flow | [flows-v2](flows-v2.md) 3.1, [cohesion](cohesion.md) R2 | implemented (L10); the grant is the subject node's grant, tagged with the flow, and a flow judged absent by L9 grants nothing. `may ... via` and `key` stay refused as not built (L10); `only (slot=value)` is built |
+| FLOW011 `flow-data-against-verb` | [language-v2](language-v2.md) L10/L14 | implemented (L10 and L14): reasons `op-against-verb` (a `reads` flow with a state-changing grant, a `writes` flow with only read grants; an atom no registry names is Unresolved), `returns-data` and `contract-wrong-side` (from the signatures of the crossing callees, Rust and Python; an unresolved signature is Unresolved). Reason (c) `async-returns-nothing` is built from the callee's own `async` keyword (Rust, Python, TypeScript) for `reads` flows; a `calls` flow waits for link facts |
 | FLOW010 `flow-mediator-leak` | [flows-v2](flows-v2.md) 5.2, [language-v2](language-v2.md) L14 | implemented for Rust and Python signatures: a public unit of the `surface` of a mediator of `A depends on B only via C` takes or returns a type `B` owns, or returns a `C` type with a public field of one; a type that cannot be placed is a required Unresolved. TypeScript and other languages are not read (their surface is Unresolved) |
 | FLOW019 `grant-off-flow` | [language-v2](language-v2.md) X2 | implemented: a node-level `may` whose `program`, `host` or `table` slot names a declared node; a wildcard that could name one is Unresolved. Fires on this repository's own `may process.spawn` until moved onto flows |
 | FLOW020 `offer-outside-surface` | [language-v2](language-v2.md) X3 | implemented: `offers ATOM via U` with `U` outside the node's `surface`; a pattern `U` that may reach outside is Unresolved |
@@ -401,10 +401,10 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | VMOD001, VMOD002 | [V2 2.4](vmodel-v2.md) | adopted |
 | VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted |
 | VMOD004 to VMOD013 | [V2 2.4](vmodel-v2.md) | planned |
-| VMOD018 `evidence-does-not-reach` | [RR 2](reach-rules.md) | adopted (slice 6a: component reach only, behind `[grimble] reach = "component"`) |
+| VMOD018 `evidence-does-not-reach` | [RR 2](reach-rules.md) | adopted (slice 6a: component reach only, behind `[grimble] reach = "component"`; slice 6 patch forms built: a mocked unit is decided no with reason `mocked`, a computed or unresolved patch target is Unresolved with reason `patch-opaque`) |
 | VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
 | VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | adopted (slice 4b: planning owners and boundaries; claims, artifacts, flows and contracts not read yet) |
-| VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | VMOD023 partial (unapproved, end-not-product); VMOD022 planned |
+| VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | VMOD023 partial (unapproved, end-not-product; the other reasons, the approve CLI and evidence inertness are not built); VMOD022 planned |
 | VMOD003, VMOD015 to VMOD017 not allocated; VMOD020 "taken" per ES 7 | [V2 2.4](vmodel-v2.md) | open: no design row found for VMOD020 |
 | RACE001 to RACE008 | [CC 4.2](concurrency.md) | planned |
 | GUAR001 to GUAR004 | [DS 3.2](distributed-stacks.md) | open (DS 7) |
@@ -428,7 +428,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `escalate` | `propagate` | adopted; re-poll done, 4 of 5 for `propagate` (LA 10 F) | [KR 2](keyword-renames.md) |
 | `excuse ATOM for SEL` | `exempt ATOM at SEL` | adopted | [KR 2](keyword-renames.md) |
 | `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
-| `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | planned | [DF 5](debt-forms.md) |
+| `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | done (removed pre-v1, MDL000 names `accept`) | [DF 5](debt-forms.md) |
 | `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | open (DF 8 item 2) | [DF 5](debt-forms.md) |
 | `attests "S" on N;` + `assumed ...;` | `assumed "S" on N because= owner= until=;` | planned | [DF 5](debt-forms.md) |
 | `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
@@ -438,8 +438,8 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `verified_by manual because=` | nothing | removed (4a) | [ES 8](evidence-strength.md) |
 | `planned:` marker (V2) | `verified_by sorry` | planned (EF decision 3) | [V2 3.4](vmodel-v2.md) |
 | `waive` (V2 3.4; v1) | `accept` | planned for V2; done for v1 | [ES 8](evidence-strength.md), [SE 7](grmb-selectors-exceptions.md) |
-| `reach explicit` (RR 4.2) | the `link` item | planned | [LK](links.md) |
-| `[evidence.store_double.NAME]`, `[evidence] store_doubles` | the `double` item | planned (EF decision 9) | [EF 6.2](evidence-foundations.md) |
+| `reach explicit` (RR 4.2) | the `link` item | adopted (parse, format, check; VMOD023 `unapproved`, `end-not-product`) | [LK](links.md) |
+| `[evidence.store_double.NAME]`, `[evidence] store_doubles` | the `double` item | adopted (L18); the store-double rules are planned (EF decision 9) | [EF 6.2](evidence-foundations.md) |
 | reason `store-double` | `double-undeclared`, `double-unverified` | planned | [SP decisions](step-properties.md) |
 | "attester", "ack" for approval | independent approval at a tier | planned | [IA](independent-approval.md) |
 | PLAN065 `plan-fact-unneeded` | `plan-keyword-unneeded` | planned | [CP 12](code-proofs.md) |
