@@ -2,8 +2,7 @@
 id = "01MAE6WB9Q2NH6E6AWH8634YZV"
 title = "refactor move: rekey lock rows and baseline keys (R3)"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
