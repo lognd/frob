@@ -293,5 +293,5 @@ The older plain form, one `Key: value` line per key, is still read.
 - [schemas/](schemas/): 11 files that are not documents.
 - [tutorial/](tutorial/): 2 files that are not documents.
 - [tutorial/crunk/](tutorial/crunk/): 6 files that are not documents.
-- [tutorial/frob/](tutorial/frob/): 13 files that are not documents.
+- [tutorial/frob/](tutorial/frob/): 14 files that are not documents.
 - [tutorial/grimble/](tutorial/grimble/): 12 files that are not documents.
