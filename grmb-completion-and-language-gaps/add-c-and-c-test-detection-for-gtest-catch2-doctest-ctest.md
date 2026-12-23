@@ -2,8 +2,7 @@
 id = "01MAF11MTW7KYTHK9ZEX4Y02DJ"
 title = "Add C and C++ test detection for gtest, Catch2, doctest, CTest, Unity and cmocka"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
