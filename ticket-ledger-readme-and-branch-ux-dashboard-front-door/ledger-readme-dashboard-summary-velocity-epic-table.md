@@ -2,8 +2,7 @@
 id = "01MAGAP3QAD634RB3JXJVQ8WP7"
 title = "Ledger README dashboard: summary, velocity, epic table, collapsed open-ticket lists"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAGANTJ903PVEMR9QVNTD041"
