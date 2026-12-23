@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T11:49:20Z"
-updated = "2026-12-23T04:28:51Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "Generated docs match generators; fuzz-nightly upload-artifact step sits at the granted index; run_profile callback finding resolved in code"
