@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
+parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-12T17:23:56Z"
-updated = "2026-12-12T18:58:10Z"
+updated = "2026-12-23T08:40:54Z"
 
 [[acceptance]]
 text = "Given existing :root custom properties, when crunk imports them, then explain and query find see those tokens"
