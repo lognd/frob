@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-04T13:47:01Z"
-updated = "2026-10-27T02:58:09Z"
+updated = "2026-12-23T07:32:22Z"
 
 [[acceptance]]
 text = "Given a file whose line endings change after it was read for analysis, when check --fix applies, then it refuses with E-FIX-STALE"
