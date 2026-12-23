@@ -4,9 +4,10 @@ title = "crunk: identity brief (design/brief.toml) as a precondition with BRIEF0
 type = "task"
 category = "todo"
 priority = "medium"
+parent = "01MAG7PR3F5JQ1GBNHFE0FVVPZ"
 reporter = "lognd"
 created = "2026-11-15T05:19:37Z"
-updated = "2026-12-23T04:04:31Z"
+updated = "2026-12-23T08:40:38Z"
 labels = ["no-story"]
 +++
 
