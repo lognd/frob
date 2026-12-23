@@ -110,3 +110,44 @@ fn a_call_the_walk_cannot_place_is_unresolved_never_a_pass() {
 fn the_rule_is_off_unless_reach_is_component() {
     assert!(hits(&bind("test_other", CALLS, false, &[])).is_empty());
 }
+
+const PATCH_HEAD: &str = "from unittest.mock import patch\nfrom work import run\n\n\n";
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_decorator_patch_of_the_unit_is_a_decided_miss() {
+    let t = format!(
+        "{PATCH_HEAD}@patch(\"work.run\")\ndef test_run(m):\n    m.return_value = 1\n    assert run() == 1\n"
+    );
+    let h = hits(&bind("test_run", &t, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(h[0].0, "decided, not Unresolved: {h:?}");
+    assert!(
+        h[0].1.contains("mocked") && h[0].1.contains("patches `work.run`"),
+        "{h:?}"
+    );
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_monkeypatch_in_the_body_names_its_line() {
+    let t = "from work import run\n\n\ndef test_run(monkeypatch):\n    monkeypatch.setattr(\"work.run\", lambda: 1)\n    assert run() == 1\n";
+    let h = hits(&bind("test_run", t, true, &[]));
+    assert_eq!(h.len(), 1, "{h:?}");
+    assert!(h[0].0 && h[0].1.contains("at line 5"), "{h:?}");
+}
+
+// frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+// frob:tests crates/grimble-bind/src/evidence/reach.rs::unmocked
+#[test]
+fn a_patch_of_another_unit_or_a_with_block_is_not_read() {
+    let other =
+        format!("{PATCH_HEAD}@patch(\"work.other\")\ndef test_run(m):\n    assert run() == 1\n");
+    assert!(hits(&bind("test_run", &other, true, &[])).is_empty());
+    let with = format!(
+        "{PATCH_HEAD}def test_run():\n    with patch(\"work.run\"):\n        pass\n    assert run() == 1\n"
+    );
+    assert!(hits(&bind("test_run", &with, true, &[])).is_empty());
+}

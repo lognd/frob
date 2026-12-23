@@ -918,6 +918,52 @@ pub fn helper_like(name: &str) -> bool {
     HELPERISH.is_match(name)
 }
 
+/// A string-literal patch of a dotted name in a Python test: `@patch("a.b.f")`, `mocker.patch("a.b.f")`,
+/// `monkeypatch.setattr("a.b.f", ...)`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Patch {
+    /// The file line, or `None` for a decorator above the unit.
+    pub line: Option<u32>,
+    /// The dotted name patched, as written.
+    pub target: String,
+}
+
+impl Body {
+    /// The literal patches of this unit, decorators first (reach-rules.md 3, cheat 4).
+    ///
+    /// Python only. A `with patch(...)` block covers just the calls inside it and `patch.object(mod, "f")`
+    /// names no module, so neither is read; a computed target is not a literal and is not read either.
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    pub fn patches(&self) -> Vec<Patch> {
+        static PATCH: LazyLock<Regex> = LazyLock::new(|| {
+            re(
+                r#"(?:\bpatch|\bmonkeypatch\.setattr)\s*\(\s*["']([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)["']"#,
+            )
+        });
+        if self.lang != Lang::Py {
+            return Vec::new();
+        }
+        let mut out: Vec<Patch> = Vec::new();
+        for t in self.head.lines() {
+            out.extend(PATCH.captures_iter(t).map(|c| Patch {
+                line: None,
+                target: c[1].to_owned(),
+            }));
+        }
+        for l in &self.lines {
+            let code = self.code(l);
+            if code.trim_start().starts_with("with ") {
+                continue;
+            }
+            out.extend(PATCH.captures_iter(&code).map(|c| Patch {
+                line: Some(l.no),
+                target: c[1].to_owned(),
+            }));
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

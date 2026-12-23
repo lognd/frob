@@ -1,0 +1,1 @@
+grimble: with `[grimble] reach = "component"`, a Python test that patches the unit an impl binds by a string literal (`@patch("pkg.mod.fn")`, `mocker.patch`, `monkeypatch.setattr`) is a decided VMOD018 miss naming the patch ("mocked"); `with patch` blocks, `patch.object` and computed targets are not read yet (vmodel v2 slice 6, reach-rules.md 3 cheat 4).

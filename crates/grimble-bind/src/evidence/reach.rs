@@ -150,7 +150,47 @@ impl Walk<'_> {
     }
 }
 
+/// The dotted name a target symref has as a Python import path: `api/pay.py::Svc.charge` is `api.pay.Svc.charge`.
+fn dotted(target: &str) -> Option<String> {
+    let (file, unit) = target.split_once("::")?;
+    let module = file.strip_suffix(".py")?.replace('/', ".");
+    let module = module.strip_suffix(".__init__").unwrap_or(&module);
+    Some(format!("{module}.{unit}"))
+}
+
+/// True when the patched dotted name `patch` is the dotted name `full` (either may carry extra leading packages).
+fn names_same(patch: &str, full: &str) -> bool {
+    patch == full || full.ends_with(&format!(".{patch}")) || patch.ends_with(&format!(".{full}"))
+}
+
 impl Reach<'_> {
+    /// A walk found a path: it counts unless the test patches a unit the owner binds (reach-rules.md 3, cheat 4).
+    ///
+    /// Only a Python string-literal `patch`, `mocker.patch` or `monkeypatch.setattr` of the target's own dotted name
+    /// is read (`Body::patches`); a mock below the target, a `with patch` block, `patch.object` and a computed target
+    /// are not seen, so this stays a decided miss only for what it names.
+    // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
+    fn unmocked(&self, test: &str, targets: &BTreeSet<&str>) -> Component {
+        let Some((_, _, _, body)) = self.unit(test) else {
+            return Component::Yes;
+        };
+        for p in body.patches() {
+            let hit = targets
+                .iter()
+                .find(|t| dotted(t).is_some_and(|d| names_same(&p.target, &d)));
+            if let Some(t) = hit {
+                let at = p
+                    .line
+                    .map_or("its decorator".to_owned(), |l| format!("line {l}"));
+                return Component::No(format!(
+                    "mocked: {test} patches `{}` at {at}, which is {t}; a patched unit does not count",
+                    p.target
+                ));
+            }
+        }
+        Component::Yes
+    }
+
     /// Does `test` reach one of `targets` over `Must` call edges, through at most eight test-code hops?
     ///
     /// `index` is [`CallIndex::build`] over this reach's graph. A test with no readable unit, a walk over
@@ -178,7 +218,7 @@ impl Reach<'_> {
             index.starts(&start).into_iter().map(|s| (s, 0)).collect();
         while let Some((unit, hops)) = todo.pop() {
             match walk.expand(&unit, hops, &mut todo) {
-                Some(true) => return Component::Yes,
+                Some(true) => return self.unmocked(test, targets),
                 Some(false) => {
                     return Component::Unknown(format!("budget: {MAX_EXPANSIONS} edges expanded"));
                 }
