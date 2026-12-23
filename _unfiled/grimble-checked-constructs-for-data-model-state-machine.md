@@ -4,9 +4,10 @@ title = "grimble: checked constructs for data model, state machine, deployment, 
 type = "task"
 category = "todo"
 priority = "medium"
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T05:14:13Z"
-updated = "2026-12-23T04:04:30Z"
+updated = "2026-12-23T08:22:47Z"
 labels = ["no-story"]
 +++
 
