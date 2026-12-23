@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
 reporter = "lognd"
 created = "2026-12-22T22:46:47Z"
-updated = "2026-12-23T11:23:59Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "ticket new without a parent is refused with a breadcrumb unless --no-parent --reason is given"
