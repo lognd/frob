@@ -1,0 +1,10 @@
+kind = "create"
+title = "Config, init and baseline fixes"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["frob.toml, init and baseline files are validated and explained, with each listed gap fixed or closed."]
+at = "2026-12-23T02:12:42Z"
+actor = "lognd"
+rev = 1
