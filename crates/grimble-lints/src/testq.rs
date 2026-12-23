@@ -793,10 +793,16 @@ mod tests {
     // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
     // frob:tests crates/grimble-lints/src/testq.rs::scan
     #[test]
-    fn unity_and_cmocka_functions_are_read_as_tests() {
+    fn unity_functions_are_read_as_tests() {
         let unity = "#include \"unity.h\"\nvoid test_a(void) { int x = 1; }\nvoid test_b(void) { TEST_ASSERT_EQUAL(1, 1); }\n";
         let sites = c_sites(Language::C, unity, Kind::NoAssertion);
         assert_eq!(sites.len(), 1, "{sites:?}");
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn cmocka_functions_are_read_as_tests() {
         let cmocka = "#include <cmocka.h>\nstatic void t(void **s) { assert_int_equal(1, 1); }\nint main(void) { const struct CMUnitTest ts[] = { cmocka_unit_test(t) }; return 0; }\n";
         let sites = c_sites(Language::C, cmocka, Kind::NoAssertion);
         assert!(sites.is_empty(), "{sites:?}");

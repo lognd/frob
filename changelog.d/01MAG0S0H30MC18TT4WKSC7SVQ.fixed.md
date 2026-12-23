@@ -1,0 +1,1 @@
+Fixed the `frob check` COH001 errors by splitting the multi-job units and tests into single-job ones, and the ticket index and cache stats SQL are now whole literals so the capability model reads their tables; `design/model.grmb` gains narrow `db.query`/`db.exec` grants for the local SQLite index and cache.

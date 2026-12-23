@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::str::FromStr;
 
-use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, params};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -18,9 +18,6 @@ use crate::error::{Candidate, LedgerError, Result};
 use crate::id::{TicketId, compute_handles, display_handle};
 use crate::links::{Edge, edges_of};
 use crate::model::{Category, Class, LinkKind, Outcome, Priority, Stamp, Ticket, TicketType};
-
-/// Ids bound per `IN (...)` query by [`Index::scopes`] (well under SQLite's variable limit).
-const SCOPE_BATCH: usize = 400;
 
 /// Schema version; a mismatch drops and recreates every table.
 pub const INDEX_FORMAT: i64 = 3;
@@ -148,7 +145,15 @@ where
     })
 }
 
-const SUMMARY_COLS: &str = "id, handle, title, type, category, outcome, priority, points, parent, created, updated, blocked, class, due, crates, products";
+/// One ticket summary by id (`?1`); a whole literal so the model can read the table it touches.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+const SUMMARY_BY_ID_SQL: &str = "SELECT id, handle, title, type, category, outcome, priority, points, parent, created, updated, blocked, class, due, crates, products FROM tickets WHERE id = ?1";
+
+/// Summaries matching every given filter, oldest first. A NULL parameter drops its filter:
+/// `?1` category, `?2` type, `?3` parent, `?4` label, `?5` blocked (0 or 1), `?6` crate,
+/// `?7` product, `?8` text. A whole literal so the model can read the tables it touches.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+const LIST_SQL: &str = "SELECT id, handle, title, type, category, outcome, priority, points, parent, created, updated, blocked, class, due, crates, products FROM tickets WHERE (?1 IS NULL OR category = ?1) AND (?2 IS NULL OR type = ?2) AND (?3 IS NULL OR parent = ?3) AND (?4 IS NULL OR id IN (SELECT id FROM labels WHERE label = ?4)) AND (?5 IS NULL OR blocked = ?5) AND (?6 IS NULL OR instr(',' || crates || ',', ',' || ?6 || ',') > 0) AND (?7 IS NULL OR instr(',' || products || ',', ',' || ?7 || ',') > 0) AND (?8 IS NULL OR instr(lower(title), lower(?8)) > 0 OR instr(lower(json_extract(doc, '$.body')), lower(?8)) > 0) ORDER BY id";
 
 fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Summary> {
     let outcome: Option<String> = r.get(5)?;
@@ -398,30 +403,23 @@ impl Index {
     ///
     /// A SQLite error or a corrupt stored scope.
     // frob:ticket 01M96DJK1MV847FY362DVNNMMG
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
     pub fn scopes(&self, ids: &[TicketId]) -> Result<BTreeMap<TicketId, Vec<String>>> {
         let mut out = BTreeMap::new();
-        for chunk in ids.chunks(SCOPE_BATCH) {
-            let marks = vec!["?"; chunk.len()].join(",");
-            let sql = format!(
-                "SELECT id, json_extract(doc, '$.front.scope') FROM tickets WHERE id IN ({marks})"
-            );
-            let mut stmt = self.conn.prepare_cached(&sql)?;
-            let args = chunk.iter().map(ToString::to_string);
-            let rows = stmt.query_map(params_from_iter(args), |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
-            })?;
-            for row in rows {
-                let (id, raw) = row?;
-                let id: TicketId = id
-                    .parse()
-                    .map_err(|_| LedgerError::malformed("index.id", id))?;
-                let scope = match raw {
-                    None => Vec::new(),
-                    Some(text) => serde_json::from_str(&text)
-                        .map_err(|e| LedgerError::malformed("index.scope", e.to_string()))?,
-                };
-                out.insert(id, scope);
-            }
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT json_extract(doc, '$.front.scope') FROM tickets WHERE id = ?1",
+        )?;
+        for id in ids {
+            let raw: Option<Option<String>> = stmt
+                .query_row([id.to_string()], |r| r.get::<_, Option<String>>(0))
+                .optional()?;
+            let Some(raw) = raw else { continue };
+            let scope = match raw {
+                None => Vec::new(),
+                Some(text) => serde_json::from_str(&text)
+                    .map_err(|e| LedgerError::malformed("index.scope", e.to_string()))?,
+            };
+            out.insert(*id, scope);
         }
         Ok(out)
     }
@@ -434,11 +432,7 @@ impl Index {
     pub fn summary(&self, id: TicketId) -> Result<Option<Summary>> {
         Ok(self
             .conn
-            .query_row(
-                &format!("SELECT {SUMMARY_COLS} FROM tickets WHERE id = ?1"),
-                [id.to_string()],
-                summary_row,
-            )
+            .query_row(SUMMARY_BY_ID_SQL, [id.to_string()], summary_row)
             .optional()?)
     }
 
@@ -448,53 +442,22 @@ impl Index {
     ///
     /// A SQLite error.
     // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
     pub fn list(&self, filter: &ListFilter) -> Result<Vec<Summary>> {
-        let mut clauses: Vec<&str> = Vec::new();
-        let mut args: Vec<String> = Vec::new();
-        if let Some(c) = filter.category {
-            clauses.push("category = ?");
-            args.push(c.to_string());
-        }
-        if let Some(t) = filter.ty {
-            clauses.push("type = ?");
-            args.push(t.to_string());
-        }
-        if let Some(p) = filter.parent {
-            clauses.push("parent = ?");
-            args.push(p.to_string());
-        }
-        if let Some(l) = &filter.label {
-            clauses.push("id IN (SELECT id FROM labels WHERE label = ?)");
-            args.push(l.clone());
-        }
-        match filter.blocked {
-            Some(true) => clauses.push("blocked = 1"),
-            Some(false) => clauses.push("blocked = 0"),
-            None => {}
-        }
-        if let Some(k) = &filter.krate {
-            clauses.push("instr(',' || crates || ',', ',' || ? || ',') > 0");
-            args.push(k.clone());
-        }
-        if let Some(p) = &filter.product {
-            clauses.push("instr(',' || products || ',', ',' || ? || ',') > 0");
-            args.push(p.clone());
-        }
-        if let Some(t) = &filter.text {
-            clauses.push(
-                "(instr(lower(title), lower(?)) > 0 OR instr(lower(json_extract(doc, '$.body')), lower(?)) > 0)",
-            );
-            args.push(t.clone());
-            args.push(t.clone());
-        }
-        let wher = if clauses.is_empty() {
-            String::new()
-        } else {
-            format!(" WHERE {}", clauses.join(" AND "))
-        };
-        let sql = format!("SELECT {SUMMARY_COLS} FROM tickets{wher} ORDER BY id");
-        let mut stmt = self.conn.prepare_cached(&sql)?;
-        let rows = stmt.query_map(params_from_iter(args.iter()), summary_row)?;
+        let mut stmt = self.conn.prepare_cached(LIST_SQL)?;
+        let rows = stmt.query_map(
+            params![
+                filter.category.map(|c| c.to_string()),
+                filter.ty.map(|t| t.to_string()),
+                filter.parent.map(|p| p.to_string()),
+                filter.label,
+                filter.blocked.map(i64::from),
+                filter.krate,
+                filter.product,
+                filter.text,
+            ],
+            summary_row,
+        )?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
@@ -513,12 +476,9 @@ impl Index {
         let matches: Vec<String> = if let Some(suffix) = input.strip_prefix('~') {
             self.ids_with_suffix(suffix)?
         } else if let Ok(id) = input.parse::<TicketId>() {
-            self.ids_where("SELECT id FROM tickets WHERE id = ?1", &id.to_string())?
+            self.ids_by_id(&id.to_string())?
         } else {
-            let aliased = self.ids_where(
-                "SELECT id FROM aliases WHERE alias = ?1 GROUP BY id ORDER BY id",
-                input,
-            )?;
+            let aliased = self.ids_by_alias(input)?;
             if aliased.is_empty() {
                 self.ids_with_suffix(input)?
             } else {
@@ -551,21 +511,34 @@ impl Index {
 
     /// The ids ending in `suffix` (any case); none unless it is non-empty and alphanumeric.
     // frob:ticket 01M9NNF68N1CJADVY47G2BY1CZ
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
     fn ids_with_suffix(&self, suffix: &str) -> Result<Vec<String>> {
         let suffix = suffix.to_ascii_uppercase();
         if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_alphanumeric()) {
             return Ok(Vec::new());
         }
-        self.ids_where(
+        let mut stmt = self.conn.prepare_cached(
             "SELECT id FROM tickets WHERE substr(id, -length(?1)) = ?1 ORDER BY id",
-            &suffix,
-        )
+        )?;
+        id_column(&mut stmt, &suffix)
     }
 
-    fn ids_where(&self, sql: &str, arg: &str) -> Result<Vec<String>> {
-        let mut stmt = self.conn.prepare_cached(sql)?;
-        let rows = stmt.query_map([arg], |r| r.get::<_, String>(0))?;
-        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    /// The id equal to `id`, as a list of zero or one.
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    fn ids_by_id(&self, id: &str) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT id FROM tickets WHERE id = ?1")?;
+        id_column(&mut stmt, id)
+    }
+
+    /// The ids carrying the alias `alias`.
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    fn ids_by_alias(&self, alias: &str) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT id FROM aliases WHERE alias = ?1 GROUP BY id ORDER BY id")?;
+        id_column(&mut stmt, alias)
     }
 
     /// Every ticket id, in ULID order.
@@ -645,16 +618,20 @@ impl Index {
     }
 }
 
+/// The first column of every row `stmt` returns for `arg`, as ids.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+fn id_column(stmt: &mut rusqlite::CachedStatement<'_>, arg: &str) -> Result<Vec<String>> {
+    let rows = stmt.query_map([arg], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
 /// Remove every row of ticket `id` from the index tables.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
 fn delete_rows(tx: &rusqlite::Transaction<'_>, id: &str) -> Result<()> {
-    for (table, col) in [
-        ("tickets", "id"),
-        ("links", "src"),
-        ("labels", "id"),
-        ("aliases", "id"),
-    ] {
-        tx.execute(&format!("DELETE FROM {table} WHERE {col} = ?1"), [id])?;
-    }
+    tx.execute("DELETE FROM tickets WHERE id = ?1", [id])?;
+    tx.execute("DELETE FROM links WHERE src = ?1", [id])?;
+    tx.execute("DELETE FROM labels WHERE id = ?1", [id])?;
+    tx.execute("DELETE FROM aliases WHERE id = ?1", [id])?;
     Ok(())
 }
 

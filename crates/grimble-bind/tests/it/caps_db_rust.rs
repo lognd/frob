@@ -165,6 +165,12 @@ fn rust_sql_the_analysis_cannot_read_fails_closed() {
             .any(|x| x.contains("unbounded-effect/opaque-value")),
         "{m:?}"
     );
+}
+
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/grimble-bind/src/caps/db.rs::refined
+#[test]
+fn rust_sql_with_two_statements_fails_closed() {
     let two = rs(
         "use rusqlite::Connection;",
         "conn: &Connection",

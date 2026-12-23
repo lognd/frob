@@ -45,37 +45,62 @@ fn c_and_cpp_test_paths_are_recognised() {
     }
 }
 
-// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
 // frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
 #[test]
-fn gtest_catch2_doctest_boost_unity_cmocka_are_scanned() {
+fn gtest_cases_and_fixtures_are_scanned() {
     let s = c_test_scan(SRC);
     assert_eq!(s.cases.len(), 2);
     assert_eq!(s.cases[0].name, "Suite.Name");
     assert_eq!(s.cases[0].framework, CTestFramework::GoogleTest);
     assert!(s.cases[1].fixture);
+}
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
+#[test]
+fn catch2_cases_are_scanned_and_hidden_ones_skipped() {
     let s = c_test_scan(
         "#include <catch2/catch.hpp>\nTEST_CASE(\"adds\", \"[.]\") { SECTION(\"a\") { CHECK(1); } }\n",
     );
     assert_eq!(s.cases.len(), 1);
     assert_eq!(s.cases[0].framework, CTestFramework::Catch2);
     assert!(s.cases[0].skipped);
+}
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
+#[test]
+fn doctest_cases_are_scanned() {
     let s = c_test_scan("#include <doctest/doctest.h>\nTEST_CASE(\"d\") { CHECK(1); }\n");
     assert_eq!(s.cases[0].framework, CTestFramework::Doctest);
+}
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
+#[test]
+fn boost_cases_are_scanned() {
     let s = c_test_scan(
         "#include <boost/test/unit_test.hpp>\nBOOST_AUTO_TEST_CASE(b) { BOOST_CHECK(1); }\n",
     );
     assert_eq!(s.cases[0].framework, CTestFramework::Boost);
+}
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
+#[test]
+fn unity_functions_are_scanned() {
     let s = c_test_scan(
         "#include \"unity.h\"\nvoid test_a(void) { TEST_ASSERT(1); }\nvoid helper(void) {}\n",
     );
     assert_eq!(s.cases.len(), 1);
     assert_eq!(s.cases[0].framework, CTestFramework::Unity);
+}
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/gob-symbols/src/c_test.rs::c_test_scan
+#[test]
+fn cmocka_registered_tests_are_scanned() {
     let s = c_test_scan(
         "#include <cmocka.h>\nstatic void t(void **s) {}\nstatic void u(void **s) {}\nint main(void) { const struct CMUnitTest ts[] = { cmocka_unit_test(t) }; return 0; }\n",
     );

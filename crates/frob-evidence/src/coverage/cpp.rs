@@ -341,6 +341,23 @@ fn segment_lines(report: &mut Report, file: &str, segs: &[Segment]) {
 ///
 /// [`CoverageError::Unparseable`] for another `type`, another major version, a malformed segment or branch, or no measured line.
 pub fn llvm_cov_to_lcov(value: &serde_json::Value) -> Result<String, CoverageError> {
+    let data = llvm_export_data(value)?;
+    let mut report = Report::default();
+    for entry in data {
+        let files = entry
+            .get("files")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| bad("llvm-cov data entry has no `files` array"))?;
+        for f in files {
+            llvm_file(&mut report, f)?;
+        }
+    }
+    report.into_lcov("llvm-cov")
+}
+
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+/// Check the `llvm-cov export` envelope (type, major version) and return its `data` array.
+fn llvm_export_data(value: &serde_json::Value) -> Result<&Vec<serde_json::Value>, CoverageError> {
     if value.get("type").and_then(serde_json::Value::as_str) != Some("llvm.coverage.json.export") {
         return Err(bad("llvm-cov JSON `type` is not llvm.coverage.json.export"));
     }
@@ -353,53 +370,60 @@ pub fn llvm_cov_to_lcov(value: &serde_json::Value) -> Result<String, CoverageErr
             "llvm-cov export version `{version}` is not supported (need 2.x)"
         )));
     }
-    let data = value
+    value
         .get("data")
         .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| bad("llvm-cov JSON has no `data` array"))?;
-    let mut report = Report::default();
-    for entry in data {
-        let files = entry
-            .get("files")
-            .and_then(serde_json::Value::as_array)
-            .ok_or_else(|| bad("llvm-cov data entry has no `files` array"))?;
-        for f in files {
-            let name = f
-                .get("filename")
-                .and_then(serde_json::Value::as_str)
-                .filter(|n| !n.is_empty())
-                .ok_or_else(|| bad("llvm-cov file entry has no `filename`"))?;
-            let raw = f
-                .get("segments")
-                .and_then(serde_json::Value::as_array)
-                .ok_or_else(|| bad(format!("llvm-cov file `{name}` has no `segments` array")))?;
-            let segs = raw
-                .iter()
-                .map(|s| segment(s, name))
-                .collect::<Result<Vec<_>, _>>()?;
-            report.files.entry(name.to_owned()).or_default();
-            segment_lines(&mut report, name, &segs);
-            if let Some(branches) = f.get("branches") {
-                let branches = branches
-                    .as_array()
-                    .ok_or_else(|| bad(format!("llvm-cov `{name}` branches is not an array")))?;
-                for (i, b) in branches.iter().enumerate() {
-                    let a = b.as_array().filter(|a| a.len() >= 6).ok_or_else(|| {
-                        bad(format!("llvm-cov branch in `{name}` is not a tuple"))
-                    })?;
-                    let n = |k: usize| {
-                        a[k].as_u64().ok_or_else(|| {
-                            bad(format!("llvm-cov branch in `{name}` has a bad number"))
-                        })
-                    };
-                    let (line, taken, not_taken) = (n(0)?, n(4)?, n(5)?);
-                    report.branch(name, (line, i as u64, 0), taken);
-                    report.branch(name, (line, i as u64, 1), not_taken);
-                }
-            }
-        }
+        .ok_or_else(|| bad("llvm-cov JSON has no `data` array"))
+}
+
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+/// Add one `llvm-cov` file entry's segments (and branches, when present) to `report`.
+fn llvm_file(report: &mut Report, f: &serde_json::Value) -> Result<(), CoverageError> {
+    let name = f
+        .get("filename")
+        .and_then(serde_json::Value::as_str)
+        .filter(|n| !n.is_empty())
+        .ok_or_else(|| bad("llvm-cov file entry has no `filename`"))?;
+    let raw = f
+        .get("segments")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| bad(format!("llvm-cov file `{name}` has no `segments` array")))?;
+    let segs = raw
+        .iter()
+        .map(|s| segment(s, name))
+        .collect::<Result<Vec<_>, _>>()?;
+    report.files.entry(name.to_owned()).or_default();
+    segment_lines(report, name, &segs);
+    if let Some(branches) = f.get("branches") {
+        llvm_branches(report, name, branches)?;
     }
-    report.into_lcov("llvm-cov")
+    Ok(())
+}
+
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+/// Add one file's `llvm-cov` branch tuples to `report` as taken and not-taken counts.
+fn llvm_branches(
+    report: &mut Report,
+    name: &str,
+    branches: &serde_json::Value,
+) -> Result<(), CoverageError> {
+    let branches = branches
+        .as_array()
+        .ok_or_else(|| bad(format!("llvm-cov `{name}` branches is not an array")))?;
+    for (i, b) in branches.iter().enumerate() {
+        let a = b
+            .as_array()
+            .filter(|a| a.len() >= 6)
+            .ok_or_else(|| bad(format!("llvm-cov branch in `{name}` is not a tuple")))?;
+        let n = |k: usize| {
+            a[k].as_u64()
+                .ok_or_else(|| bad(format!("llvm-cov branch in `{name}` has a bad number")))
+        };
+        let (line, taken, not_taken) = (n(0)?, n(4)?, n(5)?);
+        report.branch(name, (line, i as u64, 0), taken);
+        report.branch(name, (line, i as u64, 1), not_taken);
+    }
+    Ok(())
 }
 
 // frob:ticket 01MAF11P8B6QB96FGKJQP3G580

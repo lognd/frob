@@ -779,6 +779,11 @@ mod tests {
     fn a_shell_with_a_command_flag_is_certain() {
         let v = spawn_of("Command::new(\"sh\").arg(\"-c\").arg(s).status().unwrap();");
         assert_eq!(v.map(|x| x.0), Some(Verdict::Certain));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    #[test]
+    fn a_shell_with_a_combined_command_flag_is_certain() {
         let v = spawn_of(
             "let mut c = Command::new(\"bash\");\nc.args([\"-lc\", s]);\nc.spawn().unwrap();",
         );

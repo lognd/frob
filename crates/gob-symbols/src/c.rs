@@ -586,10 +586,20 @@ mod tests {
         assert_eq!(recv(src, "run"), typed("Foo"));
         assert_eq!(recv(src, "go"), typed("Bar"));
         assert_eq!(recv(src, "hop"), typed("Foo"));
-        // A local of the same name shadows the member, with its own type.
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/c_recv.rs::FileTypes
+    #[test]
+    fn a_local_shadows_a_data_member_of_the_same_name() {
         let src = "class A { Foo foo_; void g() { Baz foo_; foo_.run(); } };";
         assert_eq!(recv(src, "run"), typed("Baz"));
-        // A member of a class declared in another file is unknown here.
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/c_recv.rs::FileTypes
+    #[test]
+    fn a_member_of_a_class_declared_in_another_file_is_unknown() {
         assert_eq!(recv("void A::g() { foo_.run(); }", "run"), Receiver::Expr);
     }
 

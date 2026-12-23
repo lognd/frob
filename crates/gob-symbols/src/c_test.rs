@@ -627,11 +627,18 @@ pub fn is_c_test_text(text: &str) -> bool {
 
 /// The test `rec` is, read from the file `text`; `None` for a non-test or a symbol that is not a free function.
 // frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
 pub fn c_test(rec: &SymbolRecord, text: &str) -> Option<CTest> {
     let path = rec.symref.path();
     if rec.kind != SymbolKind::Function || !(is_c_path(path) || is_cpp_path(path)) {
         return None;
     }
+    c_test_in_span(rec, text)
+}
+
+/// The test case of `text` that starts inside the span of `rec`.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+fn c_test_in_span(rec: &SymbolRecord, text: &str) -> Option<CTest> {
     let (from, to) = (
         usize::try_from(u32::from(rec.span.start())).ok()?,
         usize::try_from(u32::from(rec.span.end())).ok()?,

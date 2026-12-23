@@ -302,16 +302,22 @@ fn call_site(text: &str, n: Node<'_>, out: &mut Vec<Site>) {
 }
 
 /// `errno = EXXX` names a member, `errno = <expr>` an unnamed failure.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
 fn errno_assignment(text: &str, n: Node<'_>) -> Option<Site> {
     let left = n.child_by_field_name("left")?;
     if left.kind() != "identifier" || text_of(text, left) != "errno" {
         return None;
     }
-    let right = n.child_by_field_name("right")?;
+    Some(errno_value(text, n, n.child_by_field_name("right")?))
+}
+
+/// The failure an `errno = <right>` assignment `n` records: a named member or an unnamed one.
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+fn errno_value(text: &str, n: Node<'_>, right: Node<'_>) -> Site {
     if right.kind() == "identifier" && is_errno_name(text_of(text, right)) {
-        return Some(Site::Errno(text_of(text, right).to_owned()));
+        return Site::Errno(text_of(text, right).to_owned());
     }
-    Some(Site::Unnamed("errno-dynamic".to_owned(), line_of(n)))
+    Site::Unnamed("errno-dynamic".to_owned(), line_of(n))
 }
 
 /// `return EXXX;` / `return -EXXX;` names a member; `return -1;` / `return NULL;` does not.

@@ -207,6 +207,7 @@ fn format_detection_routes_each_report_and_refuses_the_ambiguous() {
     unparseable(to_lcov_text(&[0xff, 0xfe, 0x00]));
 }
 
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
 // frob:tests crates/frob-evidence/src/coverage/cpp.rs::CppCoverage.has_tests
 #[test]
 fn has_tests_needs_a_test_framework_or_cmake_test() {
@@ -218,6 +219,12 @@ fn has_tests_needs_a_test_framework_or_cmake_test() {
     assert!(!CppCoverage.has_tests(root));
     touch(root, "t/a_test.cpp", "#include <gtest/gtest.h>\n");
     assert!(CppCoverage.has_tests(root));
+}
+
+// frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+// frob:tests crates/frob-evidence/src/coverage/cpp.rs::CppCoverage.has_tests
+#[test]
+fn has_tests_accepts_a_cmake_add_test() {
     let other = tempfile::tempdir().expect("tempdir");
     touch(
         other.path(),

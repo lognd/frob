@@ -915,26 +915,25 @@ impl Cache {
     }
 
     /// Row counts per table (zeros and `null = true` for the null cache).
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
     pub fn stats(&self) -> CacheStats {
-        let count = |c: &Connection, t: &str| -> rusqlite::Result<u64> {
-            let n: i64 = c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get(0))?;
-            // COUNT(*) is never negative.
-            Ok(u64::try_from(n).unwrap_or(0))
-        };
         self.with("stats", |c| {
+            let (artifacts, findings, repo_rule, artifact_bytes): (i64, i64, i64, i64) = c
+                .query_row(
+                    "SELECT (SELECT COUNT(*) FROM artifacts), (SELECT COUNT(*) FROM findings), \
+                     (SELECT COUNT(*) FROM repo_rule), \
+                     (SELECT COALESCE(SUM(length(bytes)), 0) FROM artifacts)",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )?;
+            // COUNT(*) and a sum of lengths are never negative.
+            let n = |v: i64| u64::try_from(v).unwrap_or(0);
             Ok(CacheStats {
                 null: false,
-                artifacts: count(c, "artifacts")?,
-                findings: count(c, "findings")?,
-                repo_rule: count(c, "repo_rule")?,
-                artifact_bytes: {
-                    let n: i64 = c.query_row(
-                        "SELECT COALESCE(SUM(length(bytes)), 0) FROM artifacts",
-                        [],
-                        |r| r.get(0),
-                    )?;
-                    u64::try_from(n).unwrap_or(0)
-                },
+                artifacts: n(artifacts),
+                findings: n(findings),
+                repo_rule: n(repo_rule),
+                artifact_bytes: n(artifact_bytes),
             })
         })
         .unwrap_or(CacheStats {

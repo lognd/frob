@@ -1000,15 +1000,33 @@ mod tests {
     // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
     // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
     #[test]
-    fn annotations_type_parameters_variables_and_returns() {
+    fn a_parameter_annotation_types_the_name() {
         let t = tys("import socket\ndef go(s: socket.socket):\n    s.connect(1)\n");
         assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_variable_annotation_types_the_name() {
         let t = tys("import socket\ndef go():\n    s: socket.socket = get()\n    s.connect(1)\n");
         assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_return_annotation_types_the_call_result() {
         let t = tys(
             "import socket\ndef mk() -> socket.socket:\n    return get()\n\ndef go():\n    s = mk()\n    s.connect(1)\n",
         );
         assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn an_aliased_annotation_types_the_parameter() {
         let t = tys("from socket import socket as S\ndef go(s: S):\n    s.send(1)\n");
         assert_eq!(sock(&t, "send").as_deref(), Some("socket.socket"));
     }
@@ -1029,13 +1047,25 @@ mod tests {
     // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
     // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
     #[test]
-    fn a_cursor_has_its_connections_type_and_a_socket_has_no_cursor() {
+    fn a_cursor_has_its_connections_type() {
         let t = tys(
             "import sqlite3\ndef go():\n    c = sqlite3.connect('x')\n    cur = c.cursor()\n    cur.execute('x')\n",
         );
         assert_eq!(sock(&t, "execute").as_deref(), Some("sqlite3.connect"));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_cursor_of_an_untyped_connection_is_untyped() {
         let t = tys("import sqlite3\ndef go(c):\n    cur = c.cursor()\n    cur.execute('x')\n");
         assert_eq!(sock(&t, "execute"), None);
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_socket_has_no_cursor() {
         let t = tys(
             "import socket\ndef go():\n    c = socket.socket()\n    cur = c.cursor()\n    cur.send(1)\n",
         );
@@ -1050,6 +1080,12 @@ mod tests {
             "import socket\ndef pair():\n    return socket.socketpair()\n\ndef go():\n    a, b = pair()\n    a.send(1)\n",
         );
         assert_eq!(sock(&t, "send").as_deref(), Some("socket.socketpair"));
+    }
+
+    // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_pair_from_an_untyped_function_stays_untyped() {
         let t =
             tys("def pair():\n    return get()\n\ndef go():\n    a, b = pair()\n    a.send(1)\n");
         assert_eq!(sock(&t, "send"), None);
