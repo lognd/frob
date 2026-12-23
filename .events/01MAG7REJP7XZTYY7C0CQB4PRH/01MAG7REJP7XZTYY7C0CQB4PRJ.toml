@@ -1,0 +1,12 @@
+kind = "create"
+title = "Enforce the floor so profiles cannot relax it"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAG7PFHP65E2X5GP4C6BX3FY"
+acceptance = ["Given a rule with relaxable=false, when a profile or waiver tries to relax it, then the check errors (META002 core)."]
+body = "M1. Depends on W1. See docs/design/crunk/research/synthesis.md sections 4 and 6; section 6 wins where it disagrees with a catalogue row."
+at = "2026-12-23T01:20:25Z"
+actor = "lognd"
+rev = 1
