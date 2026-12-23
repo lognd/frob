@@ -8,7 +8,7 @@
 
 // frob:ticket 01M4CT0AF76FJTWFG10SKXJZAZ
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use frob_ledger::Ledger;
 use frob_ledger::event::{Event, EventBody};
@@ -137,6 +137,7 @@ fn entered(events: &[Event], summary: &Summary) -> Stamp {
 }
 
 // frob:ticket 01M963JVN870TV2M6QB85QJX1K
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 /// Run `PM008` and `PM009` over every in-progress and ready (`todo`, non-epic) ticket of `ledger` at `now`.
 ///
 /// # Errors
@@ -144,6 +145,12 @@ fn entered(events: &[Event], summary: &Summary) -> Stamp {
 /// Ledger read failures.
 pub fn evaluate(ledger: &Ledger, limits: &PmMaxAgeTable, now: Stamp) -> Result<Evaluation> {
     let mut out = Evaluation::default();
+    // A parent's points are derived from its children, so PM009 only asks leaves for their own.
+    let parents: BTreeSet<_> = ledger
+        .list(&ListFilter::default())?
+        .iter()
+        .filter_map(|s| s.parent)
+        .collect();
     for category in [Category::InProgress, Category::Todo] {
         let filter = ListFilter {
             category: Some(category),
@@ -165,7 +172,7 @@ pub fn evaluate(ledger: &Ledger, limits: &PmMaxAgeTable, now: Stamp) -> Result<E
                 let age = age_days(entered(&events[&s.id], &s), now);
                 out.findings.extend(pm008(&s.handle, category, age, limit));
             }
-            if category == Category::Todo {
+            if category == Category::Todo && !parents.contains(&s.id) {
                 out.findings.extend(pm009(&s.handle, s.points));
             }
         }
