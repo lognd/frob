@@ -2045,7 +2045,9 @@ impl<'a> RustFold<'a> {
             if self.t(n) == "_" {
                 return Some("_".to_owned());
             }
-            self.dyn_head(n).or_else(|| self.plain_type(n))
+            self.nested_name(n)
+                .or_else(|| self.dyn_head(n))
+                .or_else(|| self.plain_type(n))
         };
         let tuple_elems = |n: Node<'_>| -> Option<Vec<Option<String>>> {
             let elems: Vec<Option<String>> = children(n)
@@ -2130,6 +2132,25 @@ impl<'a> RustFold<'a> {
                 .filter(|c| c.is_named() && !is_comment(*c))
                 .count()
         })
+    }
+
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// `Head<A>` / `Head<A,B>` when `t` (through references) is a standard generic type over plain names, so a generic
+    /// argument such as the `Vec<Env>` of `OnceLock<Vec<Env>>` keeps its own element type.
+    fn nested_name(&self, t: Node<'_>) -> Option<String> {
+        if t.kind() == "reference_type" {
+            return self.nested_name(t.child_by_field_name("type")?);
+        }
+        if t.kind() != "generic_type" || self.cell_head(t).is_some() {
+            return None;
+        }
+        if let Some(inner) = self.pointer_inner(t) {
+            return self.nested_name(inner);
+        }
+        let shape = self.ret_type(t)?;
+        let head = self.plain_type(t)?;
+        let nested = crate::stdtypes::encode(&shape);
+        (nested.contains('<') && nested.starts_with(head.rsplit("::").next()?)).then_some(nested)
     }
 
     /// The plain type named by `t` (through references), when it says what a method call on it reaches.

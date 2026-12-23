@@ -79,14 +79,56 @@ fn bare(head: &str) -> RetType {
     }
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
 /// `head<inner>`: the shape `inner` wrapped in the generic type `head` (a tuple `inner` is kept as elements).
 pub(crate) fn wrap(head: &str, inner: &RetType) -> RetType {
     let tuple = inner.head == TUPLE;
     RetType {
         head: head.to_owned(),
-        arg: (!tuple).then(|| inner.head.clone()),
+        arg: (!tuple).then(|| encode(inner)),
         arg2: None,
         tuple: tuple.then(|| inner.tuple.clone()).flatten(),
+    }
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+/// The generic argument text standing for `s`: its head, or `Head<A>` / `Head<A,B>` for a standard type whose own
+/// arguments are plain names, so `OnceLock<Vec<Env>>` keeps the `Env` one level down.
+pub(crate) fn encode(s: &RetType) -> String {
+    let plain = |a: &str| a != "Self" && a != "_" && !a.contains(['<', '>', ',']);
+    let last = s.head.rsplit("::").next().unwrap_or(&s.head);
+    match (&s.arg, &s.arg2) {
+        (Some(a), b)
+            if s.tuple.is_none()
+                && class(last).is_some()
+                && !s.head.contains(['<', '>'])
+                && plain(a)
+                && b.as_deref().is_none_or(plain) =>
+        {
+            match b {
+                Some(b) => format!("{last}<{a},{b}>"),
+                None => format!("{last}<{a}>"),
+            }
+        }
+        _ => s.head.clone(),
+    }
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+/// The shape a generic argument text stands for: the inverse of [`encode`].
+pub(crate) fn decode(a: &str) -> RetType {
+    let Some((head, rest)) = a.split_once('<') else {
+        return bare(a);
+    };
+    let Some(body) = rest.strip_suffix('>') else {
+        return bare(a);
+    };
+    let mut args = body.split(',').map(str::to_owned);
+    RetType {
+        head: head.to_owned(),
+        arg: args.next(),
+        arg2: args.next(),
+        tuple: None,
     }
 }
 
@@ -100,21 +142,23 @@ fn tuple_of(elems: Vec<Option<String>>) -> RetType {
     }
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
 /// The first generic argument of `s` as a shape (`Foo` in `Vec<Foo>`, the tuple in `Option<(A, B)>`).
 pub(crate) fn inner(s: &RetType) -> Option<RetType> {
     if s.head == JSON_ARRAY {
         return Some(bare(JSON));
     }
     match (&s.arg, &s.tuple) {
-        (Some(a), _) if a != "Self" => Some(bare(a)),
+        (Some(a), _) if a != "Self" => Some(decode(a)),
         (None, Some(t)) if s.head != TUPLE => Some(tuple_of(t.clone())),
         _ => None,
     }
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
 /// The second generic argument of `s` as a shape (`V` in `HashMap<K, V>`).
 fn second(s: &RetType) -> Option<RetType> {
-    s.arg2.as_deref().filter(|a| *a != "Self").map(bare)
+    s.arg2.as_deref().filter(|a| *a != "Self").map(decode)
 }
 
 /// The item that iterating `s` (`for x in s`) yields.
@@ -216,9 +260,10 @@ fn seq_step(s: &RetType, name: &str) -> Option<RetType> {
     })
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
 /// Methods of `HashMap` and `BTreeMap`.
 fn map_step(s: &RetType, name: &str) -> Option<RetType> {
-    let key = || s.arg.as_deref().filter(|a| *a != "Self").map(bare);
+    let key = || s.arg.as_deref().filter(|a| *a != "Self").map(decode);
     Some(match name {
         "iter" | "iter_mut" | "into_iter" | "drain" => {
             wrap(ITER, &tuple_of(vec![s.arg.clone(), s.arg2.clone()]))
@@ -260,6 +305,7 @@ fn result_step(s: &RetType, name: &str) -> Option<RetType> {
     })
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
 /// Methods of an iterator over `inner(s)`.
 fn iter_step(s: &RetType, name: &str) -> Option<RetType> {
     let item = inner(s)?;
@@ -271,7 +317,7 @@ fn iter_step(s: &RetType, name: &str) -> Option<RetType> {
             ITER,
             &tuple_of(vec![
                 Some("usize".to_owned()),
-                (item.head != TUPLE).then(|| item.head.clone()),
+                (item.head != TUPLE).then(|| encode(&item)),
             ]),
         ),
         "next" | "last" | "nth" | "min" | "max" | "find" | "next_back" | "min_by_key"

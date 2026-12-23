@@ -1323,6 +1323,7 @@ impl SymbolGraph {
         (!idx.is_alias(&ty.file, &ty.head)).then_some(ty)
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
     /// [`Self::receiver_ty`] without the final alias check (`Result` may be an alias that `?` still opens).
     fn receiver_ty_raw(&self, idx: &Index, caller: &Symref, r: &Receiver) -> Option<Ty> {
         let key = (caller.clone(), r.clone());
@@ -1366,6 +1367,9 @@ impl SymbolGraph {
                     return None;
                 }
                 match (t.arg, t.tuple) {
+                    (Some(nested), _) if nested.contains('<') => {
+                        Ty::from_shape(&stdtypes::decode(&nested), &t.file)
+                    }
                     (Some(head), _) => {
                         let bound = t.bound.filter(|_| head == "Self");
                         Ty {
@@ -1385,7 +1389,7 @@ impl SymbolGraph {
                 if t.head != stdtypes::TUPLE {
                     return None;
                 }
-                Ty::plain(t.tuple?.get(*i)?.clone()?, &t.file)
+                Ty::from_shape(&stdtypes::decode(t.tuple?.get(*i)?.as_deref()?), &t.file)
             }
             Receiver::Mapped { recv, result, kind } => {
                 self.mapped_ty(idx, caller, recv, result, *kind)?

@@ -996,3 +996,39 @@ fn custom_type_receivers_resolve_through_fields_and_returns() {
         );
     }
 }
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn nested_generics_type_receivers_one_level_deeper() {
+    let g = shadow_graph(
+        "use std::collections::HashMap;
+         use std::sync::{Mutex, OnceLock};
+         static ALL: OnceLock<Vec<Env>> = OnceLock::new();
+         pub fn t1() { for e in ALL.get().unwrap().iter() { e.hit(); } }
+         pub fn t2(c: &OnceLock<Vec<Env>>) { c.get().unwrap().first().unwrap().hit(); }
+         pub fn t3(m: &HashMap<String, Vec<Env>>) { for e in m.get(\"a\").unwrap() { e.hit(); } }
+         pub fn t4(m: &HashMap<String, Vec<Env>>) { for vs in m.values() { for e in vs { e.hit(); } } }
+         pub fn t5(m: &HashMap<String, Vec<Env>>) { for (_k, vs) in m { vs.iter().for_each(|e| e.hit()); } }
+         pub struct Pool { pub m: Mutex<Vec<Env>> }
+         pub fn t6(p: &Pool) { p.m.lock().unwrap().first().unwrap().hit(); }
+         pub fn t7(o: Option<Vec<Env>>) { o.unwrap().iter().next().unwrap().hit(); }
+         pub fn s1(m: &HashMap<String, Vec<Env>>) { m.get(\"a\").unwrap().get(0); }
+         pub fn s2() { let c = ext::make(); c.get().unwrap().iter().next().unwrap().hit(); }",
+    );
+    for f in ["t1", "t2", "t3", "t4", "t5", "t6", "t7"] {
+        assert_eq!(
+            edges_to(&g, f, ".hit"),
+            vec![("c/src/lib.rs::Env.hit".to_owned(), Status::Must)],
+            "{f}"
+        );
+    }
+    // The vector's own `get` is the standard one, not `Env::get`.
+    assert!(
+        edges_to(&g, "s1", "Env.get").is_empty(),
+        "{:?}",
+        edges_to(&g, "s1", ".")
+    );
+    // An unknown receiver stays a name match.
+    assert_eq!(edges_to(&g, "s2", ".hit").len(), 1);
+}
