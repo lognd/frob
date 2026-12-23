@@ -2,8 +2,7 @@
 id = "01MAG0S0H30MC18TT4WKSC7SVQ"
 title = "Fix COH001 and CAP001 frob check errors from experimental CI run 51190930461"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 reporter = "lognd"
