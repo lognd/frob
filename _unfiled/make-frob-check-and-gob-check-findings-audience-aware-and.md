@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-30T14:12:38Z"
-updated = "2026-11-16T10:45:25Z"
+updated = "2026-12-23T07:34:27Z"
 labels = ["no-story", "good-first"]
 scope = ["crates/frob-check/**, crates/gob-check/**"]
 
