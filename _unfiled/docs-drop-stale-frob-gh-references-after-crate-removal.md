@@ -5,9 +5,10 @@ type = "docs"
 category = "todo"
 priority = "low"
 points = 1
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-10-13T18:47:19Z"
-updated = "2026-10-27T02:58:18Z"
+updated = "2026-12-23T03:44:29Z"
 scope = ["docs/design/**", "crates/frob-release/src/culprit.rs", "crates/gob-dev/src/publish.rs"]
 +++
 
