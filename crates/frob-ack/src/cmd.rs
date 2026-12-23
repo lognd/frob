@@ -11,7 +11,7 @@ use gob_walk::ContentSource;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::ack::{AckOptions, ack_with, plan_ack_with};
+use crate::ack::{AckOptions, ack_with, plan_ack_with, revoke_with};
 use crate::error::AckError;
 use crate::eval::{Raw, raw_all};
 use crate::inputs::{Inputs, section_digest};
@@ -54,6 +54,9 @@ pub struct AckData {
     pub review_packet: Option<String>,
     /// Working-tree `[drift.*]` tier downgrades that were ignored in favour of the base ref's.
     pub downgrades: Vec<String>,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// The row `--revoke` revoked; absent for an ack.
+    pub revoked: Option<String>,
 }
 
 /// Acknowledge symbols: record their digests in frob.lock and commit it on the current branch.
@@ -75,6 +78,8 @@ pub struct Ack {
     reviewer: Option<String>,
     verdict: Option<PathBuf>,
     base_ref: Option<String>,
+    ticket: Option<String>,
+    revoke: Option<String>,
 }
 
 /// The flags of `ack`, declared once.
@@ -119,6 +124,20 @@ struct AckArgs {
         help = "The ref whose frob.toml floors the drift tiers (default: [check] base)"
     )]
     base_ref: Option<String>,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    #[arg(
+        long,
+        value_name = "ID",
+        help = "The ledger ticket this ack answers, recorded on each row written; DRIFT007 fires when it is missing or (at tier review or above) closed"
+    )]
+    ticket: Option<String>,
+    #[arg(
+        long,
+        value_name = "KEY",
+        conflicts_with_all = ["targets", "all", "review", "verdict", "ticket"],
+        help = "Revoke the approval on lock row KEY (needs --reason); DRIFT005 reports it until a reviewer or a higher tier re-acks"
+    )]
+    revoke: Option<String>,
 }
 
 impl Command for Ack {
@@ -138,6 +157,8 @@ impl Command for Ack {
             reviewer: a.reviewer,
             verdict: a.verdict,
             base_ref: a.base_ref,
+            ticket: a.ticket,
+            revoke: a.revoke,
         })
     }
 
@@ -149,7 +170,32 @@ impl Command for Ack {
             verdict_file: self.verdict.clone(),
             base_ref: self.base_ref.clone(),
             enforce: false,
+            ticket: self.ticket.clone(),
         };
+        if let Some(key) = &self.revoke {
+            let out = revoke_with(
+                &root,
+                key,
+                self.reason.as_deref().unwrap_or_default(),
+                ctx.clock.now(),
+                &opts,
+                ctx.dry_run,
+            )?;
+            let already = out.acked.is_empty();
+            return Ok(Payload::new(AckData {
+                revoked: out.acked.first().cloned(),
+                acked: Vec::new(),
+                commit: out.commit,
+                branch: out.branch,
+                lock_file: out.lock_file,
+                dry_run: ctx.dry_run,
+                reviewer: None,
+                review_digest: None,
+                review_packet: None,
+                downgrades: out.downgrades,
+            })
+            .with_already(already));
+        }
         let data = if ctx.dry_run {
             let p = plan_ack_with(
                 &root,
@@ -169,6 +215,7 @@ impl Command for Ack {
                 review_digest: p.digest,
                 review_packet: p.packet,
                 downgrades: p.downgrades,
+                revoked: None,
             }
         } else {
             let out = ack_with(
@@ -189,6 +236,7 @@ impl Command for Ack {
                 review_digest: out.digest,
                 review_packet: None,
                 downgrades: out.downgrades,
+                revoked: None,
             }
         };
         let already = data.acked.is_empty();

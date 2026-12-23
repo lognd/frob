@@ -29,6 +29,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DRIFT004",
     "DRIFT005",
     "DRIFT006",
+    "DRIFT007",
     "EXC016",
     "INV002",
     "PM002",

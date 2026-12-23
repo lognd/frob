@@ -222,6 +222,7 @@
 | [DRIFT004](DRIFT004.md) | reattest-required | error | manual | P0 | false | A lock entry was recorded under another file version or digest scheme and must be re-attested. |
 | [DRIFT005](DRIFT005.md) | missing-link-row | error | manual | P+ | false | A tutorial topic has no row in `frob.lock`: it was never acked. |
 | [DRIFT006](DRIFT006.md) | tier-not-met | error | manual | P+ | false | A lock row does not meet the approval tier its drift class is configured for. |
+| [DRIFT007](DRIFT007.md) | ticket-not-open | error | manual | P+ | false | A lock row rests on a ticket that is missing from the ledger or closed. |
 
 ## DSL
 

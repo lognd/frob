@@ -147,6 +147,9 @@ pub struct AckOptions {
     pub base_ref: Option<String>,
     /// Refuse an ack whose tier the reviewer flags do not meet (false for a dry run).
     pub enforce: bool,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// `--ticket`: the ledger ticket (a full ULID) recorded on every row written; DRIFT007 judges its standing.
+    pub ticket: Option<String>,
 }
 
 /// A planned ack with what a reviewer needs to read before approving it.
@@ -229,6 +232,60 @@ fn reviewer_for(
         .then(|| review::reviewer_name(policy, opts))
         .flatten()
         .map(|n| format!("{}{n}", tier::AGENT_PREFIX)))
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// Whether `id` is a full ULID: 26 Crockford base32 characters.
+pub(crate) fn is_ticket_id(id: &str) -> bool {
+    id.len() == 26
+        && id
+            .bytes()
+            .all(|b| b"0123456789ABCDEFGHJKMNPQRSTVWXYZ".contains(&b))
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// `id` trimmed, when it is a full ULID (26 Crockford base32 characters), else a usage error.
+fn valid_ticket(id: &str) -> Result<String, AckError> {
+    let id = id.trim().to_ascii_uppercase();
+    if is_ticket_id(&id) {
+        Ok(id)
+    } else {
+        Err(AckError::Usage(format!(
+            "--ticket `{id}` is not a full ticket id (26 characters, as `frob ticket show` prints)"
+        )))
+    }
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// Refuses to re-ack a revoked row of `acked` unless the ack is judged by a reviewer or the class
+/// now demands a higher tier than the row stood at when it was revoked.
+fn refuse_revoked(
+    policy: &tier::Policy,
+    opts: &AckOptions,
+    acked: &[String],
+    lock: &LockFile,
+) -> Result<(), AckError> {
+    if opts.judged() {
+        return Ok(());
+    }
+    for k in acked {
+        let Some(rev) = lock.entries.get(k).and_then(|e| e.revoked.as_ref()) else {
+            continue;
+        };
+        let now = policy.tier(tier::class_of(k));
+        let was = gob_lock::Tier::parse(&rev.tier).unwrap_or(gob_lock::Tier::None);
+        if now <= was {
+            return Err(tier_refusal(
+                "E-ACK-REVOKED",
+                format!(
+                    "`{k}` was revoked by {} on {} ({}); a self-ack does not undo that",
+                    rev.by, rev.at, rev.reason
+                ),
+                "re-ack it through a reviewer (--review, or --reviewer NAME --verdict FILE), or raise the class's tier on the base branch",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The subject digest of each of `keys` as the tree stands now (the recheck after a review).
@@ -343,15 +400,20 @@ pub fn plan_ack_with(
         .into_iter()
         .collect();
     let repo = Repo::discover(root).ok();
+    let ticket = opts.ticket.as_deref().map(valid_ticket).transpose()?;
     let mut options = PlanOptions {
         actor: actor_of(repo.as_ref()),
         at: at.precise(),
         reason: reason.map(str::to_owned),
         all,
+        ticket,
         ..PlanOptions::default()
     };
     let plain = gob_lock::plan(&inputs.lock, &current, &keys, &options)?;
     let policy = tier::policy(root, opts.base_ref.as_deref())?;
+    if opts.enforce {
+        refuse_revoked(&policy, opts, &plain.acked, &inputs.lock)?;
+    }
     let downgrades: Vec<String> = policy
         .downgrades
         .iter()
@@ -550,6 +612,85 @@ pub fn ack_with(
     };
     let committed = record_ack(root, Repo::discover(root), &written)?;
     if let Some((branch, oid)) = committed {
+        out.commit = Some(oid);
+        out.branch = Some(branch);
+    }
+    Ok(out)
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// Revokes the approval recorded on lock row `key` (`frob ack --revoke KEY --reason TEXT`): the row
+/// stays, marked revoked with who, when, why and the tier it stood at, and DRIFT005 reports it
+/// until a reviewer or a higher tier re-acks it. A row already revoked is left as it is.
+///
+/// Nothing is written when `dry_run`.
+///
+/// # Errors
+///
+/// [`AckError::Usage`] for an empty reason, a stale lock or a key with no row, plus config, lock and
+/// git errors.
+pub fn revoke_with(
+    root: &Path,
+    key: &str,
+    reason: &str,
+    at: gob_time::Stamp,
+    opts: &AckOptions,
+    dry_run: bool,
+) -> Result<AckOutcome, AckError> {
+    if reason.trim().is_empty() {
+        return Err(AckError::Usage(
+            "--revoke needs --reason TEXT saying why the approval no longer stands".to_owned(),
+        ));
+    }
+    let lock_file = file_name(PRODUCT);
+    let mut lock = LockFile::load(&root.join(&lock_file))?;
+    if lock.is_stale() {
+        return Err(AckError::Usage(
+            "frob.lock is stale; migrate it with `frob ack --all --reason TEXT` first".to_owned(),
+        ));
+    }
+    let policy = tier::policy(root, opts.base_ref.as_deref())?;
+    let repo = Repo::discover(root);
+    let by = actor_of(repo.as_ref().ok());
+    let entry = lock.entries.get_mut(key).ok_or_else(|| {
+        AckError::Usage(format!(
+            "`{key}` has no row in {lock_file}, so there is nothing to revoke"
+        ))
+    })?;
+    let mut out = AckOutcome {
+        acked: Vec::new(),
+        commit: None,
+        branch: None,
+        lock_file: lock_file.clone(),
+        reviewer: None,
+        digest: None,
+        downgrades: policy
+            .downgrades
+            .iter()
+            .map(tier::Downgrade::describe)
+            .collect(),
+    };
+    if entry.revoked.is_some() {
+        return Ok(out);
+    }
+    entry.revoked = Some(gob_lock::Revocation {
+        by,
+        at: at.precise(),
+        reason: reason.to_owned(),
+        tier: policy.tier(tier::class_of(key)).as_str().to_owned(),
+    });
+    out.acked.push(key.to_owned());
+    if dry_run {
+        return Ok(out);
+    }
+    let message = format!("revoke: {key}\n\n{reason}");
+    let written = Written {
+        lock_file: &lock_file,
+        lock: &lock,
+        verdicts: &BTreeMap::new(),
+        message: &message,
+    };
+    if let Some((branch, oid)) = record_ack(root, repo, &written)? {
         out.commit = Some(oid);
         out.branch = Some(branch);
     }

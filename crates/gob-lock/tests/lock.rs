@@ -571,3 +571,27 @@ fn a_second_review_round_trips_and_is_absent_when_unset() {
     assert_eq!(back.entries["a.rs::a"], e);
     assert!(back.entries["b.rs::b"].second_review.is_none());
 }
+
+// frob:tests crates/gob-lock/src/file.rs::LockEntry
+#[test]
+fn ticket_and_revocation_round_trip() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("frob.lock");
+    let mut lock = LockFile::default();
+    let mut e = entry("1");
+    e.ticket = Some("01MA2Z3E50NFKXH6Y9Q6P66K5V".to_owned());
+    e.revoked = Some(gob_lock::Revocation {
+        by: "Me <me@example.com>".to_owned(),
+        at: "2026-12-23T00:00:00Z".to_owned(),
+        reason: "misread".to_owned(),
+        tier: "review".to_owned(),
+    });
+    lock.entries.insert("a.rs::a".to_owned(), e);
+    lock.save(&path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        text.contains("ticket = ") && text.contains("[symbol.revoked]"),
+        "{text}"
+    );
+    assert_eq!(LockFile::load(&path).unwrap(), lock);
+}

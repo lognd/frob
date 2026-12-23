@@ -19,6 +19,7 @@ use crate::rules::drift003::Drift003;
 use crate::rules::drift004::Drift004;
 use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
+use crate::rules::drift007::Drift007;
 use crate::tier::{class_of, reader, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.
@@ -65,7 +66,7 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 7] {
+fn rules() -> [(&'static RuleDef, RuleFn); 8] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
@@ -73,6 +74,7 @@ fn rules() -> [(&'static RuleDef, RuleFn); 7] {
         (Drift004::DEF, drift004),
         (Drift005::DEF, drift005),
         (Drift006::DEF, drift006),
+        (Drift007::DEF, drift007),
         (Affect001::DEF, affect001),
     ]
 }
@@ -187,7 +189,23 @@ pub(crate) fn drift005(inputs: &Inputs) -> Vec<Raw> {
     if inputs.lock.is_stale() {
         return Vec::new();
     }
-    pins(&inputs.graph, &inputs.lock)
+    let revoked = inputs.lock.entries.iter().filter_map(|(key, e)| {
+        let r = e.revoked.as_ref()?;
+        Some(Raw::new(
+            Drift005::DEF,
+            None,
+            format!(
+                "lock row `{key}` was revoked by {} on {} ({}); re-ack it through a reviewer once it is right: `{}`",
+                r.by,
+                r.at,
+                r.reason,
+                ack_command(key)
+            ),
+            &key,
+        ))
+    });
+    revoked
+        .chain(pins(&inputs.graph, &inputs.lock)
         .into_iter()
         .filter(|p| p.state == PinState::Missing)
         .map(|p| {
@@ -201,8 +219,82 @@ pub(crate) fn drift005(inputs: &Inputs) -> Vec<Raw> {
                 ),
                 &Symref::file(&p.path),
             )
-        })
+        }))
         .collect()
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// DRIFT007: a row's recorded ticket is missing from the ledger, or closed under a class at tier `review` or above.
+///
+/// A ledger that cannot be read leaves the standing unknown: that is reported at the lowest severity, never passed.
+pub(crate) fn drift007(inputs: &Inputs) -> Vec<Raw> {
+    let meta = Drift007::DEF;
+    let Some(standings) = &inputs.standings else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (key, entry) in &inputs.lock.entries {
+        let Some(ticket) = &entry.ticket else {
+            continue;
+        };
+        if !crate::ack::is_ticket_id(ticket) {
+            out.push(Raw::new(
+                meta,
+                None,
+                format!(
+                    "lock row `{key}` names `{ticket}`, which is not a ticket id (26 characters, as `frob ticket show` prints); re-ack with `frob ack {key} --ticket ID --reason \"...\"`"
+                ),
+                &key,
+            ));
+            continue;
+        }
+        let class = class_of(key);
+        let tier = inputs
+            .drift
+            .as_ref()
+            .map_or(gob_config::DriftTier::Review, |p| p.tier(class));
+        let (message, unknown) = match standings {
+            Err(why) => (
+                format!(
+                    "lock row `{key}` names ticket {ticket}, but its standing cannot be read ({why})"
+                ),
+                true,
+            ),
+            Ok(s) => match s.lookup(ticket) {
+                gob_ticket_standing::Lookup::Open => continue,
+                gob_ticket_standing::Lookup::Missing => (
+                    format!(
+                        "lock row `{key}` names ticket {ticket}, which the ledger does not hold; name a real ticket with `frob ack {key} --ticket ID --reason \"...\"`"
+                    ),
+                    false,
+                ),
+                gob_ticket_standing::Lookup::Closed(outcome) => {
+                    if tier < gob_config::DriftTier::Review {
+                        continue;
+                    }
+                    (
+                        format!(
+                            "lock row `{key}` (class {class}, tier `{}`) rests on ticket {ticket}, which is closed ({outcome}); re-ack it under an open ticket with `frob ack {key} --ticket ID --review --reason \"...\"`",
+                            tier.as_str()
+                        ),
+                        false,
+                    )
+                }
+                gob_ticket_standing::Lookup::Unreadable(why) => (
+                    format!(
+                        "lock row `{key}` names ticket {ticket}, whose events cannot be read ({why})"
+                    ),
+                    true,
+                ),
+            },
+        };
+        let mut raw = Raw::new(meta, None, message, &key);
+        if unknown {
+            raw.severity = Severity::Unresolved;
+        }
+        out.push(raw);
+    }
+    out
 }
 
 // frob:ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF

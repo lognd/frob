@@ -101,7 +101,8 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         "ack",
         "frob",
         &[
-            "all", "base-ref", "dry-run", "reason", "review", "reviewer", "verdict",
+            "all", "base-ref", "dry-run", "reason", "review", "reviewer", "revoke", "ticket",
+            "verdict",
         ],
     ),
     ("ack", "grimble", &["all", "dry-run", "reason", "rename"]),

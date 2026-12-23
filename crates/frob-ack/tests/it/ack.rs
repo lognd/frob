@@ -605,3 +605,94 @@ fn a_fresh_worktree_shares_the_primary_checkouts_cache_not_its_own() {
         "the worktree opens the shared cache instead of creating its own"
     );
 }
+
+const TICKET: &str = "01MA2Z3E50NFKXH6Y9Q6P66K5V";
+
+fn with_ticket(
+    fx: &Fixture,
+    targets: &[&str],
+    ticket: &str,
+) -> Result<frob_ack::AckOutcome, frob_ack::AckError> {
+    let t: Vec<String> = targets.iter().map(|s| (*s).to_owned()).collect();
+    frob_ack::ack_with(
+        fx.root(),
+        &t,
+        false,
+        Some("reviewed the contract in full"),
+        gob_time::Clock::now(&gob_time::SystemClock),
+        &frob_ack::AckOptions {
+            ticket: Some(ticket.to_owned()),
+            ..frob_ack::AckOptions::default()
+        },
+    )
+}
+
+// frob:tests crates/frob-ack/src/ack.rs::plan_ack_with
+// frob:tests crates/frob-ack/src/eval.rs::drift007
+#[test]
+fn ticket_is_recorded_validated_and_judged_against_the_ledger() {
+    let fx = Fixture::new();
+    let bad = with_ticket(&fx, &["src/lib.rs::plain"], "not-a-ticket").unwrap_err();
+    assert!(bad.to_string().contains("--ticket"), "{bad}");
+    let out = with_ticket(&fx, &["src/lib.rs::plain"], TICKET).expect("ack");
+    assert_eq!(out.acked, ["src/lib.rs::plain"]);
+    let lock = std::fs::read_to_string(fx.root().join("frob.lock")).unwrap();
+    assert!(lock.contains(&format!("ticket = \"{TICKET}\"")), "{lock}");
+    // No ledger branch: the standing is unknown, which is reported, never passed.
+    let found = fx.findings();
+    assert_eq!(ids(&found), ["DRIFT007"], "{found:?}");
+    assert!(messages(&found, "DRIFT007")[0].contains("cannot be read"));
+    // A ledger that does not hold the ticket: an error.
+    let empty = git(fx.root(), &["hash-object", "-t", "tree", "/dev/null"]);
+    let commit = git(fx.root(), &["commit-tree", &empty, "-m", "ledger"]);
+    git(
+        fx.root(),
+        &["update-ref", "refs/heads/frob-tickets", &commit],
+    );
+    let found = fx.findings();
+    assert_eq!(ids(&found), ["DRIFT007"], "{found:?}");
+    assert!(
+        messages(&found, "DRIFT007")[0].contains("does not hold"),
+        "{found:?}"
+    );
+}
+
+// frob:tests crates/frob-ack/src/ack.rs::revoke_with
+// frob:tests crates/frob-ack/src/ack.rs::refuse_revoked
+#[test]
+fn revoke_marks_the_row_fires_drift005_and_a_self_ack_cannot_undo_it() {
+    let fx = Fixture::new();
+    fx.ack(&["src/lib.rs::plain"]);
+    let now = || gob_time::Clock::now(&gob_time::SystemClock);
+    let opts = frob_ack::AckOptions::default();
+    let key = "src/lib.rs::plain";
+    assert!(frob_ack::revoke_with(fx.root(), key, " ", now(), &opts, false).is_err());
+    assert!(
+        frob_ack::revoke_with(fx.root(), "src/lib.rs::nope", "x", now(), &opts, false).is_err()
+    );
+    let dry = frob_ack::revoke_with(fx.root(), key, "wrong", now(), &opts, true).unwrap();
+    assert_eq!(dry.acked, [key]);
+    assert!(dry.commit.is_none());
+    assert_eq!(ids(&fx.findings()), Vec::<String>::new());
+    let out = frob_ack::revoke_with(
+        fx.root(),
+        key,
+        "the contract was misread",
+        now(),
+        &opts,
+        false,
+    )
+    .unwrap();
+    assert_eq!(out.acked, [key]);
+    assert!(out.commit.is_some());
+    let log = git(fx.root(), &["log", "--format=%s", "main"]);
+    assert!(log.lines().any(|l| l == format!("revoke: {key}")), "{log}");
+    let found = fx.findings();
+    assert_eq!(ids(&found), ["DRIFT005"], "{found:?}");
+    assert!(messages(&found, "DRIFT005")[0].contains("revoked"));
+    let again = frob_ack::revoke_with(fx.root(), key, "again", now(), &opts, false).unwrap();
+    assert!(again.acked.is_empty() && again.commit.is_none());
+    let t = [key.to_owned()];
+    let err = frob_ack::ack(fx.root(), &t, false, Some("trust me"), now()).unwrap_err();
+    assert!(err.to_string().contains("E-ACK-REVOKED"), "{err}");
+}

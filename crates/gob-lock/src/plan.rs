@@ -87,6 +87,9 @@ pub struct PlanOptions {
     // frob:ticket 01MA5KJZNKWY8V79RNCWAAFRKG
     /// Per key, the subject digest and stored-verdict digest a runner-judged review recorded; overrides `reviewed` for that key.
     pub marks: BTreeMap<String, (String, String)>,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// The ledger ticket to record on every symbol row written (`--ticket`).
+    pub ticket: Option<String>,
 }
 
 /// What [`plan`] decided: the lock to write and which entries changed.
@@ -124,6 +127,8 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
             .or_else(|| opts.reviewer.as_ref().and(opts.reviewed.clone())),
         verdict: mark.map(|m| m.1.clone()),
         second_review: None,
+        ticket: opts.ticket.clone(),
+        revoked: None,
         targets,
     }
 }
@@ -132,10 +137,13 @@ fn symbol_entry(cur: &CurrentSymbol, key: &str, opts: &PlanOptions) -> LockEntry
 /// does not add a reviewer that `old` lacks (a self-ack is upgraded by a review, a review is never
 /// downgraded by a self-ack).
 fn same_review(old: &LockEntry, fresh: &LockEntry) -> bool {
-    fresh.reviewer.is_none()
-        || (old.reviewer == fresh.reviewer
-            && old.reviewed == fresh.reviewed
-            && old.verdict == fresh.verdict)
+    // A revoked row is never "already acked"; a new ticket is a change, an absent one is not.
+    old.revoked.is_none()
+        && (fresh.ticket.is_none() || old.ticket == fresh.ticket)
+        && (fresh.reviewer.is_none()
+            || (old.reviewer == fresh.reviewer
+                && old.reviewed == fresh.reviewed
+                && old.verdict == fresh.verdict))
 }
 
 fn same_facets(a: &LockEntry, b: &LockEntry) -> bool {

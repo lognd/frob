@@ -50,6 +50,10 @@ pub enum AckError {
     /// `frob.toml` (or the `--base-ref`) cannot be trusted to set the drift tiers.
     #[error("E-ACK-CONFIG: {0}")]
     Config(String),
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// A flag value or a revoke target that cannot be used.
+    #[error("E-ACK-USAGE: {0}")]
+    Usage(String),
     /// A file could not be read.
     #[error("E-ACK-IO: read {path}: {source}")]
     Io {
@@ -64,7 +68,10 @@ impl From<AckError> for CliError {
     // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn from(e: AckError) -> Self {
         match &e {
-            AckError::Resolve { .. } | AckError::Plan(_) | AckError::Config(_) => {
+            AckError::Resolve { .. }
+            | AckError::Plan(_)
+            | AckError::Config(_)
+            | AckError::Usage(_) => {
                 Self::Usage(e.to_string())
             }
             AckError::Tier {

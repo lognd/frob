@@ -11,6 +11,7 @@ use gob_symbols::{
     Digests, EXTRACTOR_VERSION, FacetDigest, SymbolGraph, Symref, build_graph, extract_file,
 };
 use gob_text::{FileInterner, Span, TextRange, TextSize};
+use gob_ticket_standing::Standings;
 use gob_walk::{ContentReader, ContentSource, FileEntry, Roles, WalkConfig, walk};
 use serde::{Deserialize, Serialize};
 
@@ -162,6 +163,8 @@ pub struct Inputs {
     pub now: String,
     /// The repository root, where the stored verdicts a row names are read from.
     pub root: PathBuf,
+    /// The ledger standing of every ticket a lock row names; `None` when no row names one.
+    pub standings: Option<Result<Standings, String>>,
 }
 
 /// The digest recorded for a markdown section: blake3 over its sig and body digests.
@@ -225,6 +228,7 @@ impl Inputs {
         });
         let lock = LockFile::load(&root.join(file_name(PRODUCT)))?;
         let (drift, now) = Self::drift_view(root);
+        let standings = Self::standings_view(root, &lock);
         tracing::info!(
             symbols = graph.node_count(),
             docs = docs.len(),
@@ -241,7 +245,23 @@ impl Inputs {
             drift,
             now,
             root: root.to_path_buf(),
+            standings,
         })
+    }
+
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// The ledger standing of every ticket `lock`'s rows name; `None` when none names one, `Err` when no ledger can be read.
+    pub fn standings_view(root: &Path, lock: &LockFile) -> Option<Result<Standings, String>> {
+        let wanted: std::collections::BTreeSet<String> = lock
+            .entries
+            .values()
+            .filter_map(|e| e.ticket.clone())
+            .collect();
+        if wanted.is_empty() {
+            return None;
+        }
+        let branch = gob_config::ledger_branch(root);
+        Some(gob_ticket_standing::read(root, &branch, &wanted).map_err(|e| e.to_string()))
     }
 
     /// The drift policy of the repository at `root` and the time ages are measured to; `Err` when the
@@ -286,6 +306,16 @@ impl Inputs {
             let doc = std::fs::read(self.root.join(gob_review::verdict_path(v))).ok();
             h.update(v.as_bytes());
             h.update(blake3::hash(&doc.unwrap_or_default()).as_bytes());
+        }
+        // DRIFT007 reads ticket standings, which change with the ledger and not with any file here.
+        if self.standings.is_some() {
+            h.update(
+                format!(
+                    "{:?}",
+                    gob_ticket_standing::tips(&self.root, &gob_config::ledger_branch(&self.root))
+                )
+                .as_bytes(),
+            );
         }
         if self.drift.as_ref().is_ok_and(|p| {
             p.configured.iter().any(|c| {

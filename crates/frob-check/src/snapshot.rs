@@ -865,6 +865,7 @@ fn assemble(
         inputs: FrobInputs {
             root: root.clone(),
             ack: Inputs {
+                standings: Inputs::standings_view(root, &lock),
                 drift,
                 now,
                 graph,

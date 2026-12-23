@@ -46,7 +46,7 @@ pub use dual::{
 pub use file::{
     AckLogEntry, AckLogKind, ContractPin, DIGEST_SCHEME, EntryKind, FlowEnd, FlowEntry,
     LOCK_VERSION, LockEntry, LockError, LockFile, LockTarget, PinMember, ReadyEntry, Reattest,
-    ReviewEntry, ReviewVerdict, SeamPin, SeamUnit, SecondReview, file_name,
+    ReviewEntry, ReviewVerdict, Revocation, SeamPin, SeamUnit, SecondReview, file_name,
 };
 pub use plan::{Current, CurrentFlow, CurrentSymbol, FacetSet, Plan, PlanError, PlanOptions, plan};
 pub use review::{

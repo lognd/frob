@@ -36,7 +36,9 @@ pub mod rules;
 pub mod stale;
 pub mod tier;
 
-pub use ack::{AckOptions, AckOutcome, AckPlan, ack, ack_with, plan_ack, plan_ack_with};
+pub use ack::{
+    AckOptions, AckOutcome, AckPlan, ack, ack_with, plan_ack, plan_ack_with, revoke_with,
+};
 pub use cmd::{Ack, AckData, GraphAffects, GraphWhy, register};
 pub use error::AckError;
 pub use eval::{check, evaluate, partial_parse_files};

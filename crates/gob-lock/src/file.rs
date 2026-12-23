@@ -112,8 +112,28 @@ pub struct LockEntry {
     /// The second independent verdict of a class at tier `dual`, recorded on top of the first
     /// (`reviewer`) when both reviewed the facets this row holds; `None` otherwise.
     pub second_review: Option<SecondReview>,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// The ledger ticket the ack was made for (`--ticket`); `None` when none was given.
+    pub ticket: Option<String>,
+    /// Set by `frob ack --revoke`: the row no longer vouches for anything until it is re-acked.
+    pub revoked: Option<Revocation>,
     /// Doc sections bound to the symbol, sorted by `target`.
     pub targets: Vec<LockTarget>,
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// A revocation recorded on a `[[symbol]]` row (`frob ack --revoke`): who, when, why, and the tier
+/// the row stood at, which a re-ack must exceed or answer with a reviewer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Revocation {
+    /// `Name <email>` or `unknown`.
+    pub by: String,
+    /// When (RFC 3339, UTC).
+    pub at: String,
+    /// Why, as given to `--reason`.
+    pub reason: String,
+    /// The tier the row's class held when it was revoked (`self`, `review`, ...).
+    pub tier: String,
 }
 
 /// The second reviewer's mark on a `[[symbol]]` row (tier `dual`): the same three fields as the first.
@@ -145,6 +165,8 @@ impl LockEntry {
             reviewed: None,
             verdict: None,
             second_review: None,
+            ticket: None,
+            revoked: None,
             targets: Vec::new(),
         }
     }
@@ -480,6 +502,10 @@ struct SymbolRow {
     verdict: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     second_review: Option<SecondReview>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ticket: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revoked: Option<Revocation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     targets: Vec<LockTarget>,
 }
@@ -594,6 +620,8 @@ impl LockFile {
                 reviewed: r.reviewed,
                 verdict: r.verdict,
                 second_review: r.second_review,
+                ticket: r.ticket,
+                revoked: r.revoked,
                 targets: r.targets,
             };
             if lock.entries.insert(r.symref.clone(), e).is_some() {
@@ -637,6 +665,8 @@ impl LockFile {
                     reviewed: e.reviewed.clone(),
                     verdict: e.verdict.clone(),
                     second_review: e.second_review.clone(),
+                    ticket: e.ticket.clone(),
+                    revoked: e.revoked.clone(),
                     targets: e.targets.clone(),
                 })
                 .collect(),
