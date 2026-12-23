@@ -102,6 +102,7 @@ log "init ok"
 fj ticket new --title "Make add overflow-safe" \
     --acceptance "add does not panic on two large numbers" \
     --scope 'src/**' --scope 'changelog.d/**' \
+    --points 1 \
     --no-parent --reason "smoke fixture has no epic"
 env="$out"
 handle="$(printf '%s\n' "$env" | pick handle)"
