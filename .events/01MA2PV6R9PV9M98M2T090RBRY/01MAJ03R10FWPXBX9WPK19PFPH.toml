@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23: L9 is largely built, contrary to language-v2 section 11: flow_approval.rs (class flow, fingerprint verb/surface/labels), MDL013 dated-grant (mdl013.rs), dated grants rewritten (commit caa60f42425). To verify before closing: the price list of section 5 end to end and 'an accept is never cheaper than the permission it replaces'. Docs refresh ticket ~R2B1VQR."
+at = "2026-12-23T17:45:15Z"
+actor = "lognd"
+rev = 1
