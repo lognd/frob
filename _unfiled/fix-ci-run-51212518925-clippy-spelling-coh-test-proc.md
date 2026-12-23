@@ -2,8 +2,7 @@
 id = "01MAG8D3DHNB1T28T3ASN08ZWA"
 title = "Fix CI run 51212518925: clippy, spelling, COH/TEST/PROC findings, profile timeout"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 reporter = "lognd"
