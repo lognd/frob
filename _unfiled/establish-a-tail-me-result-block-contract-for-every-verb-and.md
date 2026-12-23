@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 3
+parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "human"
 created = "2026-09-05T00:00:00Z"
-updated = "2026-10-27T02:57:40Z"
+updated = "2026-12-23T03:54:41Z"
 aliases = ["T-3879"]
 labels = ["v1-cluster:G2", "triage:accepted"]
 +++
