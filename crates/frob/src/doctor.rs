@@ -99,7 +99,7 @@ pub struct Toolchain {
     /// How to install pytest, when it did not run.
     pub pytest_remedy: Option<String>,
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
-    /// The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none.
+    /// The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none. Executables the config declares (`[[check.tool]]` programs, `requires`, extra `[evidence] allowed_tools`, `cargo-nextest` for a Rust root) that are not on `PATH` are appended with `language` `check`, `evidence` or `rust` and an install hint.
     pub detected: Vec<DetectedTool>,
 }
 
@@ -721,13 +721,14 @@ impl Doctor {
     // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
     // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
     // frob:ticket 01MA10AFK1SG3YE218VRTVTDFS
+    // frob:ticket 01MA2NMH5VJVNZD6QAG16QRTD6
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let located = Located::discover(&ctx.cwd);
         let python = probe_python(&runner, &ctx.cwd);
         let python_warning = python_warning(&located.root, &python);
         let pytest = probe_repo_pytest(&runner, &located.root, &ctx.cwd);
-        let toolchain = Toolchain {
+        let mut toolchain = Toolchain {
             rustc: probe(
                 &runner,
                 Program::Tool {
@@ -748,6 +749,12 @@ impl Doctor {
         }
 
         let cfg = crate::workspace::load_config(&located.root)?;
+        let declared_missing = crate::doctor_tools::missing_tools(&located.root, &cfg);
+        let tool_warnings: Vec<String> = declared_missing
+            .iter()
+            .filter_map(|t| t.remedy.clone())
+            .collect();
+        toolchain.detected.extend(declared_missing);
 
         let cache = cache_info(&located, &cfg);
 
@@ -787,6 +794,7 @@ impl Doctor {
             ));
         }
         warnings.extend(python_warning);
+        warnings.extend(tool_warnings);
         warnings.extend(lands_warning(&lands, &cfg.sync.remote));
         // frob:ticket 01M5BJ2EVKDA4RYRDFRVHZ1FDQ
         warnings.extend(crate::agent_cmd::drift_warnings(&located.root, &cfg));

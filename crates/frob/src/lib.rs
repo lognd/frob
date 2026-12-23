@@ -28,6 +28,7 @@ pub mod dismiss_cmd;
 pub mod doc_cmd;
 pub mod doctor;
 pub(crate) mod doctor_js;
+pub(crate) mod doctor_tools;
 pub mod doctor_sorries;
 pub mod explain_cmd;
 pub mod find_cmd;
