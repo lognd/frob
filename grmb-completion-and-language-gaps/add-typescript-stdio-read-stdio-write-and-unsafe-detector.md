@@ -2,7 +2,8 @@
 id = "01MAF11STKN75KN4XPHYJDQTYD"
 title = "Add TypeScript stdio.read, stdio.write and unsafe detector rows"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
