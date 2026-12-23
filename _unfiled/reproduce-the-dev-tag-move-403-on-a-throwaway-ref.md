@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 5
+parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
 reporter = "lognd"
 created = "2026-10-13T18:50:13Z"
-updated = "2026-10-27T02:58:19Z"
+updated = "2026-12-23T07:53:50Z"
 scope = ["docs/design/build-test-ci.md"]
 +++
 
