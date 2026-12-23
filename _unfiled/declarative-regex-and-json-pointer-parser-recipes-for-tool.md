@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "lognd"
 created = "2026-11-15T06:20:18Z"
-updated = "2026-11-15T06:20:21Z"
+updated = "2026-12-23T03:53:22Z"
 idempotency_key = "static-research-k7"
 labels = ["no-story"]
 
