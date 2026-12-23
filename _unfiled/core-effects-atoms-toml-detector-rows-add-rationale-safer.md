@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-11-05T17:04:14Z"
-updated = "2026-11-05T17:06:20Z"
+updated = "2026-12-23T04:09:24Z"
 labels = ["no-story"]
 scope = ["packs/core-effects/**"]
 +++
