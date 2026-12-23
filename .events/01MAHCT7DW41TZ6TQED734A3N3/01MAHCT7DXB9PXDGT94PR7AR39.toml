@@ -1,0 +1,12 @@
+kind = "create"
+title = "DL6: batch id on rows, test 15, drift flag breadcrumbs"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["A --reviewed-set ack stamps one batch id on every row; a test proves an omitted or cleared stale row is refused; drift and cheat topics name the flags"]
+body = "Standalone: DL6 gaps: batch id on lock rows, design test 15 coverage (omitted or cleared row refused), tutorial and cheat breadcrumbs for ack --ticket/--revoke/--reviewed-set"
+at = "2026-12-23T12:07:59Z"
+actor = "lognd"
+rev = 1
