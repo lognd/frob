@@ -1,0 +1,12 @@
+kind = "create"
+title = "frob stale Learn names drift topic"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["frob stale --help ends Learn: frob tutorial drift"]
+body = "Standalone: small follow-up to the drift tutorial topic"
+at = "2026-12-23T10:50:26Z"
+actor = "lognd"
+rev = 1
