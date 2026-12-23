@@ -167,9 +167,22 @@ pub fn flow_verb_message(verb: &str) -> Option<String> {
 
 // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
 /// The MDL000 text for a renamed word written in its old spelling (also the MDL013 text for the
-/// renamed capability stand-in `unknown-callee` in an `accept ... atom=`).
+/// renamed capability stand-in `unknown-callee` in an `accept ... atom=`), ending in the
+/// `grimble explain WORD` page of the word (the capability stand-in has none).
 pub fn renamed_message(word: &str) -> Option<String> {
+    let text = renamed_text(word)?;
+    if word == gob_rules::unbounded::RENAMED_FROM {
+        return Some(text);
+    }
+    Some(format!("{text}; see `grimble explain {word}`"))
+}
+
+// frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+/// The text of [`renamed_message`] without its `explain` pointer.
+pub fn renamed_text(word: &str) -> Option<String> {
     match word {
         // language-v2.md 3.7: the flow words and the arrow claims.
         "label" => Some(

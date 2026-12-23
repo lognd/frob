@@ -1,6 +1,7 @@
 //! `explain RULE`: the full rule page, offline, from pages embedded in the binary.
 
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
+// frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, ExplainData, Outcome, Page};
@@ -210,7 +211,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "WORK004",
 ];
 
-/// When a finding, error code or verb is unclear: print its page offline (a rule page, or an error code's or verb's when, next step, topic and example); an unknown id exits 2 with the closest ids.
+/// When a finding, error code, verb or word is unclear: print its page offline (a rule page, an error code's or verb's when, next step, topic and example, or a language or GRL word's group, status, doc anchor and neighbours); an unknown id exits 2 with the closest ids.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
@@ -233,7 +234,7 @@ pub struct Explain {
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "A rule id (CAP002), an error code (E-USAGE) or a verb path (vet refresh); or `links`, `layers`, `flow NAME`, `outage NODE`, `rest LABEL`"
+        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `flow NAME`, `outage NODE`, `rest LABEL`"
     )]
     rule: String,
     #[arg(
@@ -287,6 +288,8 @@ impl Explain {
             "links" => crate::links_cmd::lines(&root())?,
             "outage" => self.outage_rows(&root())?,
             "rest" => self.rest_rows(&root())?,
+            // A bare `flow` is the keyword, answered from the vocabulary.
+            "flow" if self.name.is_none() => return Ok(None),
             "layers" | "flow" => self.flow_rows(&root(), &word)?,
             _ => return Ok(None),
         };
@@ -364,10 +367,18 @@ impl Explain {
             return Ok(cli.explain_rule(ctx, &id, &page));
         }
         let words = self.words();
-        cli.explain_entry(&words).ok_or_else(|| {
-            let ids: Vec<&'static str> = rules.iter().map(|(id, _)| *id).collect();
-            cli.unknown_id(&words, &ids)
-        })
+        if let Some(payload) = cli.explain_entry(&words) {
+            return Ok(payload);
+        }
+        // A word of the language or of GRL: the vocabulary registry's page.
+        for typed in [words.as_str(), self.rule.trim()] {
+            if let Some((word, page)) = crate::vocab_page::page(typed) {
+                return Ok(cli.explain_rule(ctx, word, &page));
+            }
+        }
+        let mut ids: Vec<&'static str> = rules.iter().map(|(id, _)| *id).collect();
+        ids.extend(crate::vocab_page::ids());
+        Err(cli.unknown_id(&words, &ids))
     }
 
     /// The id as typed: the first word, then the second when there is one (`vet refresh`).
@@ -434,6 +445,28 @@ mod tests {
         let (exit, _, _) =
             gob_cli::run_for_test(&cli, &["explain", "NOPE999", "--text"], dir.path());
         assert_eq!(exit, 2);
+    }
+
+    // frob:tests crates/grimble/src/explain_cmd.rs::Explain.rule_or_entry
+    #[test]
+    fn explain_answers_a_word_and_suggests_the_nearest_for_a_typo() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cli = crate::cli();
+        for word in ["ambient", "node", "flow"] {
+            let (exit, out, err) =
+                gob_cli::run_for_test(&cli, &["explain", word, "--text"], dir.path());
+            assert_eq!(exit, 0, "{word}: {out}{err}");
+            assert!(out.contains("Group:"), "{word}: {out}");
+            assert!(out.contains("Documented in:"), "{word}: {out}");
+            assert!(out.contains("Neighbours"), "{word}: {out}");
+        }
+        let (_, out, _) =
+            gob_cli::run_for_test(&cli, &["explain", "ambient", "--text"], dir.path());
+        assert!(out.contains("on_fault"), "{out}");
+        let (exit, out, err) =
+            gob_cli::run_for_test(&cli, &["explain", "exemptt", "--text"], dir.path());
+        assert_eq!(exit, 2);
+        assert!(format!("{out}{err}").contains("exempt"), "{out}{err}");
     }
 
     // frob:tests crates/grimble/src/explain_cmd.rs::PAGES

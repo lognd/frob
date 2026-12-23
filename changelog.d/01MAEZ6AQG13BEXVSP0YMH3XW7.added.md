@@ -1,0 +1,1 @@
+grimble explain WORD now answers any language or GRL word (for example `ambient`, `node`, `flow`) with its group, kind, status, doc anchor and neighbours, read from the embedded vocabulary registry; a refused old spelling says what to write instead, and a near miss suggests the nearest words. MDL000 rename messages end in `see grimble explain WORD`.

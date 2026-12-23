@@ -37,6 +37,7 @@ pub mod tutorial_cmd;
 pub mod vet_cmd;
 pub mod vet_refresh;
 pub mod vmodel_view;
+pub mod vocab_page;
 pub mod why_cmd;
 mod workspace;
 
