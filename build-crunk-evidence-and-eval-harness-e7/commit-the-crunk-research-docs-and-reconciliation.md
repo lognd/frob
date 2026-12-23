@@ -8,7 +8,7 @@ points = 2
 parent = "01MAG7PWHJ7D7FMRXZRA0VA48Z"
 reporter = "lognd"
 created = "2026-12-23T01:19:35Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "Given the crunk research notes, when the docs commit lands, then docs/design/crunk/research holds synthesis, run notes, tooling, reconciliation section 6 and the ticket map."
