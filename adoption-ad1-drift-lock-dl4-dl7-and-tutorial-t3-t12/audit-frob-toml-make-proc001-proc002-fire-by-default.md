@@ -2,7 +2,8 @@
 id = "01MAG0HZ8B3ADF32CFGXTJ9DG8"
 title = "Audit frob.toml, make PROC001/PROC002 fire by default, extensive init template"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
