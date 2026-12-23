@@ -2,7 +2,8 @@
 id = "01MAEM142R1R0GDESHBPWFE16X"
 title = "Finish verb-naming renames: stats, tour, ticket doable"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
