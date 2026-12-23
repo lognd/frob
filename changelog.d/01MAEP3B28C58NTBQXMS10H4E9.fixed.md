@@ -1,1 +1,0 @@
-Clear the `frob check` findings from experimental run 51031539763: `grl_side_observed` is split into `plan_of` and `fired_keys` (COH003), the CI003 parity test is four tests (COH001), `run_profile` returns a decision and saves once in the caller (COH002), a discarded write result in a test is handled (ERR002), and `SideTable::is_unavailable` has a test (COV001).

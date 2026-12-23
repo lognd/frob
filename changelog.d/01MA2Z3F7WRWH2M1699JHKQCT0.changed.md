@@ -1,1 +1,0 @@
-New rule `GEN001` (embedded-mirror-stale) in `frob check`: a file under `crates/<crate>/embedded/` whose bytes differ from the repository file it copies is an error naming `cargo dev gen embedded`; the full regeneration comparison stays `cargo dev gen --check`.

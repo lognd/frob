@@ -1,1 +1,0 @@
-`frob ticket doctor --plan FILE` reads the output of `grimble status --view plan --json > FILE` and reports `WORK012` in the `work` list for every open ticket named by a plan item whose `delivers` probes all read built, with the evidence-then-closeout route in the message (work-truth slice W1b).

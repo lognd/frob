@@ -1,1 +1,0 @@
-Generated rule modules share one `RunError` and `run_plan` from `gob_plan::codegen::rt`, so each generated file is its plan bytes and a one-line `run` and the duplicated 252-token tail (DUP002) is gone.

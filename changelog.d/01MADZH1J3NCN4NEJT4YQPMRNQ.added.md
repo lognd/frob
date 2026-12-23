@@ -1,1 +1,0 @@
-GRL parity harness core: `frob_check::parity` runs a native rule and its GRL equivalent over the same fixtures and diffs findings on rule, path and line, with a `Known` hook for accepted divergences; first pair is TODO001.

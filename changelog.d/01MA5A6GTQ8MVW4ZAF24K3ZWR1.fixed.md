@@ -1,1 +1,0 @@
-CAP001: a call through a function parameter is decided when the parameter is forwarded from another parameter that every caller of the forwarding function fills with a closure or fn item (followed up to four hops; unproven hops stay `unbounded-effect/opaque-value`).

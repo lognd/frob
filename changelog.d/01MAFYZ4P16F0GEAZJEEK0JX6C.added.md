@@ -1,1 +1,0 @@
-`frob ticket new` accepts `--no-parent` (an alias of `--standalone`; both need `--reason`), and a ticket created with no parent is refused with a breadcrumb naming `--parent` and `--no-parent --reason`.

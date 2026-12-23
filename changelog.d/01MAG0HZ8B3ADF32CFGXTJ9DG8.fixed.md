@@ -1,1 +1,0 @@
-This repository's own `frob.toml` was audited against the config schema: dead `[coverage] report` and `[release] registry_setup` keys that equal their defaults were dropped, stale comments and retired ticket ids were corrected, and the PROC001 and PROC002 comments describe the new absent-versus-empty semantics.

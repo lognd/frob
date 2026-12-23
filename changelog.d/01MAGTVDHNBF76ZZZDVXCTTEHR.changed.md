@@ -1,1 +1,0 @@
-Docs: the grimble rule tables (grmb-rules.md MDL/SYS/AMB, binding-rules.md, authoring-surface.md) no longer present Warn or Advisory as live severities, per shared/rules.md 6.1.1; dev-loop.md recommends SCCACHE_BASEDIRS for cross-worktree sccache hits (ticket 01MAGTVDHNBF76ZZZDVXCTTEHR).

@@ -1,1 +1,0 @@
-Rule `REFAC001` finds a file or directory moved by hand (`mv`, `git mv`) whose old path still carries lock rows, doc targets or directive targets, and `frob next` offers the exact `frob refactor move FROM TO` to carry them.

@@ -1,1 +1,0 @@
-core-effects 1.17.0: C and C++ `unsafe` (inline asm, setjmp and longjmp, a cast to a pointer to a volatile type, C++ reinterpret_cast) and `code.eval` (system and popen, which hand a string to the shell) are detected; dlopen stays ffi.

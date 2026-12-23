@@ -1,1 +1,0 @@
-The doc-command tests run each guide line as an argument vector (no shell is spawned with a script, which CAP001 reads as code.eval); the README ticket example now carries the acceptance and parent flags it needs, and two stale test anchors and an untested open_gaps are covered.

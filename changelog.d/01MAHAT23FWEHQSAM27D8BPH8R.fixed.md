@@ -1,1 +1,0 @@
-CI burn-down: the adoption seen-state is written through the shared atomic writer, `frob ack adopt:` records its lock through single-job helpers, and the `frob stale` tutorial example cites a heading that exists.

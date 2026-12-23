@@ -1,1 +1,0 @@
-GRL lint pack (S16): `model.grl_rules`, `model.grl_clauses` and `model.grl_examples` expose a parsed pack, and the lints GRL101, GRL102, GRL104 and GRL105 under `packs/std/lint/` are ordinary GRL rules over them.

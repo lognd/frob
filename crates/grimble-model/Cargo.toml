@@ -12,23 +12,23 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-time = { version = "0.533.8", path = "../gob-time" }
-gob-caps = { version = "0.533.8", path = "../gob-caps" }
-gob-directives = { version = "0.533.8", path = "../gob-directives" }
-gob-path = { version = "0.533.8", path = "../gob-path" }
-gob-ir = { version = "0.533.8", path = "../gob-ir" }
-gob-languages = { version = "0.533.8", path = "../gob-languages" }
-gob-rules = { version = "0.533.8", path = "../gob-rules" }
-gob-symbols = { version = "0.533.8", path = "../gob-symbols" }
-gob-text = { version = "0.533.8", path = "../gob-text" }
-gob-walk = { version = "0.533.8", path = "../gob-walk" }
+gob-time = { version = "0.533.9", path = "../gob-time" }
+gob-caps = { version = "0.533.9", path = "../gob-caps" }
+gob-directives = { version = "0.533.9", path = "../gob-directives" }
+gob-path = { version = "0.533.9", path = "../gob-path" }
+gob-ir = { version = "0.533.9", path = "../gob-ir" }
+gob-languages = { version = "0.533.9", path = "../gob-languages" }
+gob-rules = { version = "0.533.9", path = "../gob-rules" }
+gob-symbols = { version = "0.533.9", path = "../gob-symbols" }
+gob-text = { version = "0.533.9", path = "../gob-text" }
+gob-walk = { version = "0.533.9", path = "../gob-walk" }
 inventory = "0.3"
 thiserror = "2"
 toml = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-gob-fs = { version = "0.533.8", path = "../gob-fs" }
+gob-fs = { version = "0.533.9", path = "../gob-fs" }
 gob-testsupport = { path = "../gob-testsupport" }
 insta = "1"
 gob-mdtest = { path = "../gob-mdtest" }
