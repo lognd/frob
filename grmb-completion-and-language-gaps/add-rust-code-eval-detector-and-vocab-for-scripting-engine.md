@@ -2,8 +2,7 @@
 id = "01MAF11RCDM9Y1X36MSJ51V8XB"
 title = "Add Rust code.eval detector and vocab for scripting-engine and dynamic-load crates"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
