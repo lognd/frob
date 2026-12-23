@@ -4,10 +4,11 @@ title = "crunk: one-target critique loop with accept-only-if-better ratchet"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 parent = "01MAG7PWHJ7D7FMRXZRA0VA48Z"
 reporter = "lognd"
 created = "2026-11-15T05:19:39Z"
-updated = "2026-12-23T08:57:00Z"
+updated = "2026-12-23T21:47:11Z"
 labels = ["no-story"]
 +++
 
