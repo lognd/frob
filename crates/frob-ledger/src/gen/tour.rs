@@ -153,7 +153,10 @@ fn events_of(input: &GenInput<'_>, want: Want) -> BTreeMap<TicketId, Vec<Event>>
     };
     let entries = input
         .tree
-        .range::<str, _>((std::ops::Bound::Included(start.as_str()), std::ops::Bound::Unbounded))
+        .range::<str, _>((
+            std::ops::Bound::Included(start.as_str()),
+            std::ops::Bound::Unbounded,
+        ))
         .take_while(|(path, _)| path.starts_with(&start));
     for (path, bytes) in entries {
         let Some(rest) = path.strip_prefix(&prefix) else {
@@ -254,7 +257,7 @@ fn pick(facts: &Facts<'_>, rows: &[Row]) -> Pins {
 /// Keep each previous pin that still qualifies; replace the others and say so.
 #[must_use]
 pub fn resolve(input: &GenInput<'_>, previous: &Pins) -> Resolved {
-    resolve_rows(input, &load(input), previous)
+    resolve_rows(input, load(input), previous)
 }
 
 /// [`resolve`] over rows the caller already loaded.
@@ -318,7 +321,7 @@ fn fill(template: &str, vars: &[(&str, String)]) -> String {
 /// Render `TOUR.md` for explicit `pins` and `notes`.
 #[must_use]
 pub fn render_with(input: &GenInput<'_>, pins: &Pins, notes: &[String]) -> Vec<(String, Vec<u8>)> {
-    render_rows(input, &load(input), pins, notes)
+    render_rows(input, load(input), pins, notes)
 }
 
 /// [`render_with`] over rows the caller already loaded.
@@ -414,9 +417,9 @@ fn render_rows(
 #[must_use]
 pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     let rows = load(input);
-    let r = resolve_rows(input, &rows, &input.tour.pins);
+    let r = resolve_rows(input, rows, &input.tour.pins);
     tracing::debug!(notes = r.notes.len(), "tour pins resolved");
-    render_rows(input, &rows, &r.pins, &r.notes)
+    render_rows(input, rows, &r.pins, &r.notes)
 }
 
 /// A bullet list of `` `name`: about `` lines, or `fallback` when nothing is configured.

@@ -368,7 +368,7 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
         by_milestone,
         by_component,
         done_by_month,
-    } = group(&rows);
+    } = group(rows);
     pages.push((
         "by-status".into(),
         format!(
@@ -397,9 +397,9 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
             grouped(&by_component)
         ),
     ));
-    pages.push(("ready".into(), ready_page(input, &rows)));
-    pages.push(("blocked".into(), blocked_page(input, &rows)));
-    pages.push(("recent".into(), recent_page(input, &rows)));
+    pages.push(("ready".into(), ready_page(input, rows)));
+    pages.push(("blocked".into(), blocked_page(input, rows)));
+    pages.push(("recent".into(), recent_page(input, rows)));
     let mut map = String::from(
         "- [by-status](by-status.md)\n- [by-milestone](by-milestone.md)\n- [by-component](by-component.md)\n- [ready](ready.md)\n- [blocked](blocked.md)\n- [unfiled](unfiled.md): open tickets without an epic\n- [recent](recent.md)\n- [by-id](by-id/): the permanent lookup\n",
     );
@@ -531,7 +531,10 @@ mod tests {
         assert!(std::ptr::eq(first, load(&input).as_ptr()));
         let by_id = crate::r#gen::by_id::render(&input);
         let _ = render(&input);
-        assert!(std::ptr::eq(first, load(&input).as_ptr()), "rows are built once");
+        assert!(
+            std::ptr::eq(first, load(&input).as_ptr()),
+            "rows are built once"
+        );
         let page = page(&by_id, &crate::r#gen::by_id::page_path(id));
         assert!(page.contains("| Shared title |"), "{page}");
     }

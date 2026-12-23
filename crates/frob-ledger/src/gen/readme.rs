@@ -289,18 +289,18 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
         .iter()
         .filter(|r| dir_of(&r.path) == Some(UNFILED_DIR))
         .collect();
-    let views = epic_views(&rows, now);
+    let views = epic_views(rows, now);
     let mut page = header(
         input,
         "Tickets",
         "Start with [GLOSSARY](GLOSSARY.md) for the vocabulary and [indexes](indexes/README.md) for lists.",
     );
     page.push_str(CONTENTS);
-    page.push_str(&summary(&rows, now));
+    page.push_str(&summary(rows, now));
     page.push_str(&epics_table(&views));
     page.push_str(&epic_blocks(&views));
     page.push_str(&unfiled_section(&unfiled));
-    page.push_str(&completed_section(&rows));
+    page.push_str(&completed_section(rows));
     page.push_str(BROWSE);
     vec![
         (PATH.to_owned(), page.into_bytes()),

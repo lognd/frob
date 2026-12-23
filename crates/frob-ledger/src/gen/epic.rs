@@ -154,7 +154,7 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     let rows = load(input);
     let titles: BTreeMap<_, _> = rows.iter().map(|r| (r.id, r)).collect();
     let mut out = Vec::new();
-    for (dir, members) in by_dir(&rows) {
+    for (dir, members) in by_dir(rows) {
         let top = top_of(dir, &members);
         let title = top.map_or(dir, |t| t.front.title.as_str());
         let top_id = top.map(|t| t.id);

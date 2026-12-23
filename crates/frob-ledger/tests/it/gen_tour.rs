@@ -246,7 +246,7 @@ fn a_pinned_ticket_that_vanishes_is_replaced_and_a_note_reports_it() {
         as_of: None,
         paths: &paths,
         tour: &frob_ledger::r#gen::tour::NO_TOUR,
-        rows: Default::default(),
+        rows: frob_ledger::reindex::RowCache::default(),
     };
     let first = tour::resolve(&view, &Pins::default());
     assert_eq!(first.pins.closed, Some(l.newer));
@@ -263,7 +263,7 @@ fn a_pinned_ticket_that_vanishes_is_replaced_and_a_note_reports_it() {
         as_of: None,
         paths: &paths2,
         tour: &frob_ledger::r#gen::tour::NO_TOUR,
-        rows: Default::default(),
+        rows: frob_ledger::reindex::RowCache::default(),
     };
     let second = tour::resolve(&view2, &first.pins);
     assert_eq!(second.pins.closed, Some(l.older));
