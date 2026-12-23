@@ -2,7 +2,8 @@
 id = "01MAF11PZD3P7Z6PZSGBCRJHT5"
 title = "Add C and C++ error and panic facts"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
