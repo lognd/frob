@@ -147,7 +147,7 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         &["base", "fail-on", "only", "summary", "ticket-scope"],
     ),
     ("doctor", "crunk", &[]),
-    ("doctor", "frob", &["gc-plan"]),
+    ("doctor", "frob", &["gc-plan", "sorries"]),
     ("doctor", "grimble", &[]),
     ("explain", "crunk", &[]),
     ("explain", "frob", &[]),

@@ -94,6 +94,8 @@ claim shell_vetted {
 
 > An exit is the mark of temporary: `until=` (a date) or `ticket=` (an event). An `accept` always has one of the two. An `exempt` never has one. An `assumed` has one unless a fingerprint can end it. A `sorry` needs none because a release ends it.
 
+**A `sorry` names its ticket (frob).** `sorry ... ticket="~XXXXXXX"` names any open work ticket (task, chore, bug, epic; a story is allowed); many sorries may share one. `grimble graph show` exports each written sorry under `plan.sorries`. PM040 reports a missing ticket as Unresolved and an unknown or closed ticket as an Error; PM037 also flags a sorry-ed scenario with no live story. `frob doctor --sorries` lists the sorries grouped by ticket.
+
 | Word | What ends it | Then |
 |---|---|---|
 | `accept` | the date (CAP007); its ticket ceasing to be open (CAP007: done, dropped, missing, or the ledger unreadable);  the subject's fingerprint changing (EXC005, the approval goes stale); the finding disappearing (CAP009); with `reason=`, the finding becoming decided | the finding is live again |

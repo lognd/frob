@@ -566,6 +566,9 @@ pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
         }));
         section(&mut out, "Languages", &rows);
     }
+    if let Some(r) = &d.sorries {
+        section(&mut out, "Sorries", &crate::doctor_sorries::rows_of(r));
+    }
     tracing::debug!(rows = out.len(), "text_view: doctor");
     out
 }

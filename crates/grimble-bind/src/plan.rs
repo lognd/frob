@@ -457,8 +457,18 @@ fn clause_files(n: &PlanNode) -> Vec<String> {
     files.into_iter().collect()
 }
 
+// frob:ticket 01MAG8DEG4B1JG4752900JWZB5
 fn plan_object(n: &PlanNode) -> Option<Value> {
     let mut object = plan_kind_object(n)?;
+    // every written sorry with its debt keys: frob joins `ticket` against the ledger (PM040)
+    if !n.sorries.is_empty() {
+        let rows: Vec<Value> = n
+            .sorries
+            .iter()
+            .map(|d| json!({ "ticket": d.ticket, "because": d.because }))
+            .collect();
+        object["sorries"] = Value::Array(rows);
+    }
     // a written `sorry` on the entity: a derived sorry on it is reported once beside this one
     if n.whole_sorry {
         object["sorry"] = json!(true);

@@ -34,6 +34,8 @@ pub const SUMMARY: &str =
 pub struct Doctor {
     /// Also run the dry-run garbage-collection plan (what a pass would reclaim); costly, so opt-in.
     gc_plan: bool,
+    /// Also list every written grimble `sorry` grouped by its `ticket=` (runs `grimble graph show`); opt-in.
+    sorries: bool,
 }
 
 /// One capability of an adapter with its precision label.
@@ -298,6 +300,9 @@ pub struct DoctorData {
     /// Language adapters: fidelity and capability precisions.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub languages: Option<LanguagesReport>,
+    /// Written `sorry` holes grouped by ticket; present with `--sorries`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sorries: Option<crate::doctor_sorries::SorriesReport>,
 }
 
 // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
@@ -679,10 +684,15 @@ struct DoctorArgs {
         help = "Also run the dry-run garbage-collection plan (slower): what a pass would reclaim"
     )]
     gc_plan: bool,
+    #[arg(
+        long,
+        help = "Also list every grimble `sorry` grouped by its ticket= (runs `grimble graph show`); a sorry with no open ticket= is flagged by PM040"
+    )]
+    sorries: bool,
 }
 
 impl Doctor {
-    /// Add the `--gc-plan` flag to the generic `doctor` verb.
+    /// Add the `--gc-plan` and `--sorries` flags to the generic `doctor` verb.
     pub fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
         gob_cli::augment::<DoctorArgs>(cmd)
     }
@@ -694,7 +704,10 @@ impl Doctor {
     /// Never today; the signature matches the verb contract.
     pub fn from_matches(matches: &gob_cli::clap::ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<DoctorArgs>(matches)?;
-        Ok(Self { gc_plan: a.gc_plan })
+        Ok(Self {
+            gc_plan: a.gc_plan,
+            sorries: a.sorries,
+        })
     }
 
     /// Survey the environment and return the report.
@@ -751,6 +764,9 @@ impl Doctor {
         let leases = lease_info(&located, &cfg, false, &ctx.clock);
         let lands = lands_info(&located, &cfg, &ctx.clock);
         let languages = Some(languages_report(&located.root, &cfg));
+        let sorries = self
+            .sorries
+            .then(|| sorries_section(&located, &cfg, ctx));
         tracing::info!(
             git = git.discovered,
             cache = %cache.state,
@@ -796,6 +812,7 @@ impl Doctor {
             leases,
             lands,
             languages,
+            sorries,
         })
         .with_findings(findings.into_iter().chain(protection).collect());
         let payload = {
@@ -805,6 +822,23 @@ impl Doctor {
         Ok(warnings
             .into_iter()
             .fold(payload, gob_cli::Payload::with_warning))
+    }
+}
+
+// frob:ticket 01MAG8DHT9ZE1EHPTPTM0SRKEH
+/// The `--sorries` section: the model's sorries grouped by ticket, judged against the ledger when it opens.
+fn sorries_section(
+    located: &Located,
+    cfg: &FrobConfig,
+    ctx: &Context,
+) -> crate::doctor_sorries::SorriesReport {
+    let ledger = located
+        .repo
+        .clone()
+        .map(|r| frob_ledger::Ledger::open(r, cfg.ledger(), ctx.clock.clone()));
+    match frob_ledger::design::DesignGraph::load(&located.root) {
+        Ok(graph) => crate::doctor_sorries::report(&graph, ledger.as_ref()),
+        Err(e) => crate::doctor_sorries::unavailable(&e.to_string()),
     }
 }
 

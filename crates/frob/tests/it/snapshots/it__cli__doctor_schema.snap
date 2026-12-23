@@ -1,6 +1,5 @@
 ---
 source: crates/frob/tests/it/cli.rs
-assertion_line: 241
 expression: v
 ---
 {
@@ -732,6 +731,84 @@ expression: v
       ],
       "type": "object"
     },
+    "SorriesReport": {
+      "description": "The `sorries` section of `doctor --sorries`.",
+      "properties": {
+        "error": {
+          "description": "Why the section is empty when it could not be read, with the fix.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tickets": {
+          "description": "One row per ticket; the unnamed group is last.",
+          "items": {
+            "$ref": "#/$defs/SorryTicketRow"
+          },
+          "type": "array"
+        },
+        "total": {
+          "description": "Every written sorry.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "tickets"
+      ],
+      "type": "object"
+    },
+    "SorryItem": {
+      "description": "One sorry of a group.",
+      "properties": {
+        "anchor": {
+          "description": "The anchor of the entity carrying the sorry.",
+          "type": "string"
+        },
+        "because": {
+          "description": "Its `because=`, when written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "anchor"
+      ],
+      "type": "object"
+    },
+    "SorryTicketRow": {
+      "description": "The sorries naming one ticket (or none).",
+      "properties": {
+        "sorries": {
+          "description": "The sorries, in graph order.",
+          "items": {
+            "$ref": "#/$defs/SorryItem"
+          },
+          "type": "array"
+        },
+        "state": {
+          "description": "`open`, `closed`, `unknown` or `unnamed`.",
+          "type": "string"
+        },
+        "ticket": {
+          "description": "The `ticket=` as written; null for the sorries that name none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "sorries"
+      ],
+      "type": "object"
+    },
     "Toolchain": {
       "description": "Versions of the tools frob shells out to.",
       "properties": {
@@ -908,6 +985,17 @@ expression: v
         "$ref": "#/$defs/SiblingRow"
       },
       "type": "array"
+    },
+    "sorries": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SorriesReport"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Written `sorry` holes grouped by ticket; present with `--sorries`."
     },
     "toolchain": {
       "$ref": "#/$defs/Toolchain",

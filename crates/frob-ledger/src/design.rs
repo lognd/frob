@@ -97,6 +97,18 @@ pub struct Entity {
     pub arms: Vec<String>,
     /// The `verified_by[i]` indices that are `manual` rows (the export's `plan.manual_rows`; empty when it has none or grimble predates it).
     pub manual_rows: Vec<usize>,
+    /// The written `sorry` holes of the entity (the export's `plan.sorries`); empty when none or grimble predates it.
+    pub sorries: Vec<Sorry>,
+}
+
+// frob:ticket 01MAG8DEG4B1JG4752900JWZB5
+/// One written `sorry` of a planning entity with its `ticket=` and `because=` keys.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sorry {
+    /// The `ticket=` value as written; `None` when the sorry names no ticket.
+    pub ticket: Option<String>,
+    /// The `because=` value as written.
+    pub because: Option<String>,
 }
 
 /// One PLAN obligation of the graph (`unrealized_goal`, `unimplemented_step`, `unbound_impl`, ...).
@@ -186,6 +198,21 @@ pub struct DesignGraph {
     requires: BTreeMap<String, BTreeSet<String>>,
 }
 
+// frob:ticket 01MAG8DEG4B1JG4752900JWZB5
+/// The `plan.sorries` rows of one exported entity.
+fn sorries_of(e: &Value) -> Vec<Sorry> {
+    let text = |v: &Value, k: &str| v[k].as_str().map(str::to_owned);
+    e["plan"]["sorries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|d| Sorry {
+            ticket: text(d, "ticket"),
+            because: text(d, "because"),
+        })
+        .collect()
+}
+
 /// The anchor of a `design:<anchor>` link, or an error when the shape is wrong.
 ///
 /// # Errors
@@ -259,6 +286,7 @@ impl DesignGraph {
                     .flatten()
                     .filter_map(|i| usize::try_from(i.as_u64()?).ok())
                     .collect(),
+                sorries: sorries_of(e),
                 anchor: anchor.clone(),
             };
             graph.entities.insert(anchor, entity);

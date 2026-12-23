@@ -532,6 +532,7 @@
 | [PM037](PM037.md) | obligation-unplanned | error | manual | P- | false | A design obligation has no live implementing ticket. |
 | [PM038](PM038.md) | implements-declared | error | manual | P- | false | A ticket closed done while an entity it implements is still declared at `status_hi`. |
 | [PM039](PM039.md) | done-untouched | error | manual | P- | false | A ticket closed done without touching anything bound to the design it implements. |
+| [PM040](PM040.md) | sorry-ticket | error | manual | P- | false | A `sorry` names no open work ticket, or names a closed or unknown one. |
 
 ## PROC
 

@@ -6,6 +6,7 @@
 //! the planning join sees nothing.
 
 // frob:ticket 01M4FDBDC401KMNN4C12QTA3PK
+// frob:ticket 01MAG8DHT9ZE1EHPTPTM0SRKEH
 
 use std::collections::BTreeSet;
 
@@ -95,6 +96,44 @@ pub fn pm037(
     out
 }
 
+// frob:ticket 01MAG8DHT9ZE1EHPTPTM0SRKEH
+/// Flag every scenario that carries a written `sorry` and has no live story implementing it.
+///
+/// The scenario is the spec of record; the story is the planning wrapper that carries the debt in the
+/// ledger. A sorry names an open work ticket by `ticket=`; this asks only that the sorry-ed scenario
+/// itself has a live story, so no story is filed per sorry.
+pub fn pm037_sorry_stories(
+    graph: &DesignGraph,
+    links: &[(frob_ledger::design::TicketFacts, Vec<String>)],
+    stories: &BTreeSet<frob_ledger::TicketId>,
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for e in graph.entities() {
+        if e.kind != "scenario" || e.sorries.is_empty() {
+            continue;
+        }
+        let link = frob_ledger::design::link_of(&e.anchor);
+        let has_story = links.iter().any(|(f, impls)| {
+            f.is_live() && stories.contains(&f.id) && impls.iter().any(|l| *l == link)
+        });
+        if has_story {
+            continue;
+        }
+        tracing::debug!(anchor = %e.anchor, "PM037: sorry-ed scenario without a live story");
+        out.push(Finding::new(
+            rule_id(),
+            Severity::Error,
+            None,
+            format!(
+                "scenario `{}` carries a `sorry` and has no live story; create one with `frob ticket new --type story --implements design:{}` (or `frob ticket plan --from-design --apply`), one story covers all its sorries",
+                e.anchor, e.anchor
+            ),
+            &format!("design:{}", e.anchor),
+        ));
+    }
+    out
+}
+
 /// Flag every ticket closed `done` that implements an entity whose `status_hi` is still `declared`.
 ///
 /// The close guard `design_bound` refuses such a close up front; this rule is the audit of the
@@ -156,7 +195,18 @@ pub fn evaluate(ledger: &Ledger, graph: &DesignGraph) -> Result<Vec<Finding>, St
         tracing::debug!("PM037: no ticket uses implements; planning join not in use");
         return Ok(Vec::new());
     }
-    let out = pm037(graph, &links);
+    let mut out = pm037(graph, &links);
+    let filter = frob_ledger::index::ListFilter {
+        ty: Some(frob_ledger::model::TicketType::Story),
+        ..Default::default()
+    };
+    let stories = ledger
+        .list(&filter)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    out.extend(pm037_sorry_stories(graph, &links, &stories));
     tracing::info!(findings = out.len(), "PM037 evaluated");
     Ok(out)
 }
@@ -182,6 +232,27 @@ mod tests {
         let found = pm037(&graph, &[(facts, vec!["design:impl/a.b".to_owned()])]);
         assert_eq!(found.len(), 1);
         assert!(found[0].message.contains("impl/a.c"));
+    }
+
+    // frob:tests crates/frob-pm/src/eval/design.rs::pm037_sorry_stories
+    #[test]
+    fn a_sorry_scenario_needs_a_live_story() {
+        let graph = DesignGraph::from_json(
+            r#"{"entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":"~T"}]}}],"obligations":[],"edges":[]}"#,
+        )
+        .expect("graph");
+        let facts = TicketFacts {
+            id: TicketId::mint(),
+            category: Category::Todo,
+            outcome: None,
+        };
+        let links = [(facts, vec!["design:scenario/a.s".to_owned()])];
+        let none = BTreeSet::new();
+        let found = pm037_sorry_stories(&graph, &links, &none);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].message.contains("--type story"));
+        let stories = BTreeSet::from([facts.id]);
+        assert!(pm037_sorry_stories(&graph, &links, &stories).is_empty());
     }
 
     const GRAPH_HI: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;

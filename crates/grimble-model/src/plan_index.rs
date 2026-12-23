@@ -130,6 +130,34 @@ pub struct PlanEdge {
     pub scenario: Option<String>,
 }
 
+// frob:ticket 01MAG8DEG4B1JG4752900JWZB5
+/// The debt keys of one written `sorry` that frob joins against the ledger (`ticket=` names the open work ticket).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SorryDebt {
+    /// The `ticket=` value as written, `None` when the sorry names none.
+    pub ticket: Option<String>,
+    /// The `because=` value as written, `None` when absent.
+    pub because: Option<String>,
+}
+
+impl SorryDebt {
+    // frob:ticket 01MAG8DEG4B1JG4752900JWZB5
+    /// The debt keys of `d`.
+    #[must_use]
+    pub fn of(d: &crate::plan::Debt) -> Self {
+        let key = |k: &str| {
+            d.keys
+                .iter()
+                .find(|e| e.key.text == k)
+                .map(|e| e.value.value.clone())
+        };
+        Self {
+            ticket: key("ticket"),
+            because: key("because"),
+        }
+    }
+}
+
 /// One planning entity with the facts of its kind filled in.
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // one flag per planning fact of the entity kinds
@@ -155,6 +183,8 @@ pub struct PlanNode {
     pub planned_rows: Vec<PlanClause>,
     /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
     pub whole_sorry: bool,
+    /// Every written `sorry` of the entity (whole-body, or a chain tail of a scenario) with its debt keys.
+    pub sorries: Vec<SorryDebt>,
     /// Actor kind word.
     pub actor_kind: Option<String>,
     /// Actor `node`, or the `in node` of an impl (a node anchor).
@@ -513,6 +543,8 @@ struct Walk<'t> {
     scenario: String,
     /// A chain ends in `sorry`.
     sorry: bool,
+    /// The debt keys of each `sorry` tail met.
+    debts: Vec<SorryDebt>,
     /// An `include` names no scenario.
     unknown_include: bool,
 }
@@ -626,10 +658,25 @@ impl Walk<'_> {
                     self.chain(o, prev);
                 }
             }
-            Tail::Sorry(_) => self.sorry = true,
+            Tail::Sorry(d) => {
+                self.sorry = true;
+                self.debts.push(SorryDebt::of(d));
+            }
             Tail::EndOk(_) | Tail::EndErr(_) => {}
         }
     }
+}
+
+// frob:ticket 01MAG8DEG4B1JG4752900JWZB5
+/// The debt keys of every whole-body `sorry` clause of an impl or page.
+fn clause_sorries(clauses: &[crate::plan::PClause]) -> Vec<SorryDebt> {
+    clauses
+        .iter()
+        .filter_map(|c| match &c.kind {
+            PClauseKind::Sorry(d) => Some(SorryDebt::of(d)),
+            _ => None,
+        })
+        .collect()
 }
 
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
@@ -792,6 +839,7 @@ impl Build<'_, '_> {
             edges: BTreeSet::new(),
             scenario: anchor.clone(),
             sorry: false,
+            debts: Vec::new(),
             unknown_include: false,
         };
         for m in &s.members {
@@ -829,6 +877,7 @@ impl Build<'_, '_> {
             }
         }
         n.chain_sorry = w.sorry;
+        n.sorries = std::mem::take(&mut w.debts);
         n.unknown_include = w.unknown_include;
         n.uses = w.uses;
         n.arms = w.arms;
@@ -923,6 +972,7 @@ impl Build<'_, '_> {
             .clauses
             .iter()
             .any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
+        n.sorries = clause_sorries(&i.clauses);
         n.waypoints = plan_waypoints(&anchor, &i.clauses);
         n.set_clauses(&i.clauses);
         self.nodes.push(n);
@@ -950,6 +1000,7 @@ impl Build<'_, '_> {
             .clauses
             .iter()
             .any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
+        n.sorries = clause_sorries(&p.clauses);
         n.set_clauses(&p.clauses);
         self.nodes.push(n);
     }
