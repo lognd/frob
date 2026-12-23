@@ -2,7 +2,8 @@
 id = "01MAF11NH81ZR09V1632CR30H9"
 title = "Add C++ symbol, call-graph and receiver typing for classes, namespaces, overloads and templates"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
