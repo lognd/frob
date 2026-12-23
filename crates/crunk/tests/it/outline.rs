@@ -158,7 +158,7 @@ fn outline_unknown_node_is_a_usage_error() {
 #[test]
 fn guidelines_default_then_project_file() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["guidelines", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["agent", "brief", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json_of(&out);
     assert_eq!(env["data"]["source"], "builtin");
@@ -170,7 +170,7 @@ fn guidelines_default_then_project_file() {
     );
 
     std::fs::write(dir.path().join("design/guidelines.md"), "# Mine\n").expect("write");
-    let (code, out, _) = crunk(dir.path(), &["guidelines", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["agent", "brief", "--json"]);
     assert_eq!(code, 0, "{out}");
     let env = json_of(&out);
     assert_eq!(env["data"]["source"], "project");
@@ -193,7 +193,7 @@ fn serve_lists_outline_guidelines_search_and_map_as_read_only_tools() {
     let tools = reply["result"]["tools"].as_array().expect("tools");
     for name in [
         "crunk_outline",
-        "crunk_guidelines",
+        "crunk_agent_brief",
         "crunk_query",
         "crunk_map",
     ] {

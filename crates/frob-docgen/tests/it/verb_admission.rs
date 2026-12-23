@@ -326,14 +326,13 @@ const PRODUCT_ONE_WORD: [(&str, &str); 7] = [
     ("crunk", "tokens"),
 ];
 /// Paths whose last word reads as a noun although the verb is an entry point or an act.
-const NOUN_SECOND_WORD: [&str; 2] = ["agent hook", "teach reset"];
+const NOUN_SECOND_WORD: [&str; 3] = ["agent brief", "agent hook", "teach reset"];
 /// The read names (G5), plus the shared heads that may end a path (`ticket doctor`).
 const READ_WORDS: [&str; 6] = ["show", "list", "status", "explain", "why", "diff"];
 
 /// Verbs not yet renamed (ticket 01MADZCXGPZT31WX5RKMDVE2B2). Shrink only: an entry here
 /// that the registry no longer violates fails the test, so rows are deleted as renames land.
 const NOT_YET_RENAMED: &[(&str, &str)] = &[
-    ("crunk", "guidelines"),
     ("crunk", "map"),
     ("crunk", "new"),
     ("crunk", "outline"),
@@ -341,7 +340,6 @@ const NOT_YET_RENAMED: &[(&str, &str)] = &[
     ("crunk", "query"),
     ("crunk", "review"),
     ("crunk", "stamp"),
-    ("frob", "agent brief"),
     ("frob", "mirror run"),
     ("grimble", "config"),
 ];

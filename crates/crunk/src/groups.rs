@@ -9,6 +9,13 @@ use gob_cli::GroupDoc;
 /// Every verb group crunk registers.
 pub const GROUPS: &[GroupDoc] = &[
     GroupDoc::new(
+        "agent",
+        "Use when an agent needs the project's design rules as text: `agent brief` prints the project guidelines or the built-in default.",
+        "outline",
+        "menu",
+        "agent brief",
+    ),
+    GroupDoc::new(
         "baseline",
         "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
         "check",

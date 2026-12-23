@@ -6,15 +6,15 @@
 
 | Verb | Idempotent | Dry run | Exits | Summary |
 |---|---|---|---|---|
+| `agent brief` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return the agent-guidelines file: the project's own, else the built-in default. |
 | `approve` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Approve (or `--reject`) screen states: record a human review into crunk.lock; needs a terminal unless --non-interactive. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `cache ls` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the location, size and row counts of the repository's check cache. |
 | `cache prune` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Delete cache rows no run of this build can hit, or every row with `--all`. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
-| `diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the tokens added, removed or changed in another spec. |
+| `design edit` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Apply an id-addressed JSON Patch to a screen, component or content file. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report the crunk version, the repository root and the state of crunk.toml. |
-| `edit` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Apply an id-addressed JSON Patch to a screen, component or content file. |
 | `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list), an error code or verb (when, next step, topic, example) or, when the argument is none of these, a token (value, group, where defined, every use site and utilities). |
 | `export csharp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the C# constants export, or write it to `--out`. |
 | `export css` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the CSS custom-property export, or write it to `--out`. |
@@ -27,7 +27,6 @@
 | `gallery enumerate` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the cells the spec enumerates. |
 | `gallery render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Render the selected cells to PNGs and record them in the manifest. |
 | `gallery triage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Serve a local contact sheet and save keyboard verdicts to the manifest. |
-| `guidelines` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return the agent-guidelines file: the project's own, else the built-in default. |
 | `handoff ready` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Hand a screen off: record its content hash and lock the screen file. |
 | `import dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Validate a DTCG file and store it as the project's token interchange document. |
 | `init` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a crunk project in the working directory. |
@@ -37,7 +36,6 @@
 | `outline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return a sparse outline of the design system, or with `--node ID` only that node in full. |
 | `preview` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the design spec as a terminal sheet. |
 | `query` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Ask a question of the project: find, component, dupes, unused, uses, color or violations. |
-| `rename` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rename a token (`--color-ink`) and rewrite every reference in CSS, TSX and spec files. |
 | `render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Solve the scenes of the selected cells and write their layout-solve JSON. |
 | `review` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the screen states that need a human review and what changed since the last ack. |
 | `rule list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the std pack rules that `[packs]` in crunk.toml switches on. |
@@ -45,7 +43,9 @@
 | `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report where a screen stands on handoff; `handoff ready` hands it off. |
 | `tokens` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Write, preview (`--target`) or drift-check (`--check`) the generated token files. |
+| `tokens diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the tokens added, removed or changed in another spec. |
 | `tokens extract` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Promote a hex colour, px/rem length or ms/s duration literal to a token and rewrite its uses. |
+| `tokens rename` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Rename a token (`--color-ink`) and rewrite every reference in CSS, TSX and spec files. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 
 ## Flags
@@ -89,8 +89,8 @@ Flags a verb declares itself:
 | `check` | `--ticket-scope <PATH>` | Repo-relative paths per-file rules are narrowed to (echoed; no per-file rule yet) |
 | `check` | `--tier <TIER>` | Run rules up to this tier; rules above it are listed under not_run, never clean |
 | `check` | `--trust-node-tailwind` | Allow `[tailwind] engine = "node"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust |
-| `edit` | `--dry-run` | Report what would change without changing it |
-| `edit` | `--patch <PATCH.json>` | A JSON array of RFC 6902 operations; array elements are addressed by id or name |
+| `design edit` | `--dry-run` | Report what would change without changing it |
+| `design edit` | `--patch <PATCH.json>` | A JSON array of RFC 6902 operations; array elements are addressed by id or name |
 | `export csharp` | `--dry-run` | Report what would change without changing it |
 | `export csharp` | `--out <PATH>` | Write here instead of printing |
 | `export css` | `--dry-run` | Report what would change without changing it |
@@ -139,7 +139,6 @@ Flags a verb declares itself:
 | `query` | `--only <RULE>` | violations: keep one rule id or family |
 | `query` | `--path <GLOB>` | violations: keep paths matching this glob |
 | `query` | `--threshold <SCORE>` | dupes: minimum shared-declaration score, 0 to 1 (default 0.6) |
-| `rename` | `--dry-run` | Report what would change without changing it |
 | `render` | `--engine <ENGINE>` | solve (the scene solver) or browser (needs the gallery feature) |
 | `render` | `--jobs <N>` | Worker threads (default: available cores); output order never depends on it |
 | `render` | `--out <DIR>` | Output directory, relative to the project root |
@@ -159,4 +158,5 @@ Flags a verb declares itself:
 | `tokens extract` | `--dry-run` | Report what would change without changing it |
 | `tokens extract` | `--name <KEY>` | Palette key for the token (default c<hex>) |
 | `tokens extract` | `--scale <SCALE>` | Scale a length joins (default spacing) |
+| `tokens rename` | `--dry-run` | Report what would change without changing it |
 | `tutorial` | `--for <WHO>` | Format for an agent (only the commands) or a human; default is detected from the environment |

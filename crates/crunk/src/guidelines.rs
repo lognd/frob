@@ -49,10 +49,10 @@ pub enum Source {
 /// Return the agent-guidelines file: the project's own, else the built-in default.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "guidelines",
+    verb = "agent brief",
     next = "outline",
     topic = "menu",
-    example = "guidelines",
+    example = "agent brief",
     product = "crunk",
     idempotent = true,
     read_only,

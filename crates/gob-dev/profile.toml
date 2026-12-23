@@ -590,8 +590,8 @@ readonly = true
 exit = [0, 1, 2, 3]
 budget_ms = 500
 
-[scenario."crunk guidelines"]
-args = ["guidelines"]
+[scenario."crunk agent brief"]
+args = ["agent", "brief"]
 readonly = true
 exit = [0, 1, 3]
 budget_ms = 500
