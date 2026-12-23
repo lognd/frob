@@ -696,3 +696,52 @@ fn revoke_marks_the_row_fires_drift005_and_a_self_ack_cannot_undo_it() {
     let err = frob_ack::ack(fx.root(), &t, false, Some("trust me"), now()).unwrap_err();
     assert!(err.to_string().contains("E-ACK-REVOKED"), "{err}");
 }
+
+// frob:tests crates/frob-ack/src/stale.rs::batch_targets
+// frob:tests crates/frob-ack/src/stale.rs::set_digest
+#[test]
+fn reviewed_set_acks_the_class_read_and_refuses_a_set_that_moved() {
+    let fx = Fixture::new();
+    let reason = "contract reviewed carefully";
+    let (code, v) = run(&fx, &["ack", "src/lib.rs::greet", "--reason", reason]);
+    assert_eq!(code, 0, "{v}");
+    let (code, v) = run(&fx, &["ack", "--class", "doc-code", "--reviewed-set", "x"]);
+    assert_eq!(code, 2, "nothing stale yet: {v}");
+    fx.edit("src/lib.rs", "hello {name}", "hi {name}");
+    let (_, v) = run(&fx, &["stale", "--class", "doc-code"]);
+    let read = v["data"]["set_digests"]["doc-code"]
+        .as_str()
+        .expect("a digest for the stale class")
+        .to_owned();
+    let args = |d: &str| {
+        vec![
+            "ack".to_owned(),
+            "--class".to_owned(),
+            "doc-code".to_owned(),
+            "--reviewed-set".to_owned(),
+            d.to_owned(),
+            "--reason".to_owned(),
+            reason.to_owned(),
+        ]
+    };
+    let call = |d: &str| {
+        let a = args(d);
+        let refs: Vec<&str> = a.iter().map(String::as_str).collect();
+        run(&fx, &refs)
+    };
+    let (code, v) = call("0000");
+    assert_eq!(code, 2, "{v}");
+    assert!(v.to_string().contains(&read), "names the current digest: {v}");
+    // Editing the same anchor again moves the digest, so the set read is no longer the set acked.
+    fx.edit("src/lib.rs", "hi {name}", "yo {name}");
+    let (code, v) = call(&read);
+    assert_eq!(code, 2, "{v}");
+    let (_, v) = run(&fx, &["stale", "--class", "doc-code"]);
+    let fresh = v["data"]["set_digests"]["doc-code"].as_str().unwrap().to_owned();
+    assert_ne!(fresh, read);
+    let (code, v) = call(&fresh);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(v["data"]["acked"][0], "src/lib.rs::greet");
+    let (_, v) = run(&fx, &["stale"]);
+    assert_eq!(v["data"]["count"], 0, "{v}");
+}

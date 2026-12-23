@@ -1,6 +1,6 @@
 # Drift lock v2: one lock model for every doc, code and generated link
 
-> **Status:** draft | **Owner:** gob | **Decisions:** DL4 choices recorded (section 8, D1 to D9) | **Audience:** contributor | **Implementation:** DL2 and DL3 built as the cheapest cut (`frob stale`, tutorial topic pins as `frob.lock` rows at tier `self`, DRIFT005); DL1 config half built (`[drift.<class>]` tables, validated, unread); DL4 built 2026-12-18 and DRIFT006 built 2026-12-18 (ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF; judged only for classes with a `[drift.<class>]` table, `warn` and a row younger than `error_after` report as `unresolved`, an unresolvable base floors `tutorial` at `review`) (reviewer fields on lock rows, `frob ack --reviewer-agent --reviewed-digest --base-ref`, base-ref tier floor); DL6 built in part (ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V): `frob ack --ticket ID`, DRIFT007 and `frob ack --revoke KEY` (a revoked-row field, not a link row); batch `--reviewed-set` not built; DL1 lock `[link]` section, DL5 and DL7 planned
+> **Status:** draft | **Owner:** gob | **Decisions:** DL4 choices recorded (section 8, D1 to D9) | **Audience:** contributor | **Implementation:** DL2 and DL3 built as the cheapest cut (`frob stale`, tutorial topic pins as `frob.lock` rows at tier `self`, DRIFT005); DL1 config half built (`[drift.<class>]` tables, validated, unread); DL4 built 2026-12-18 and DRIFT006 built 2026-12-18 (ticket 01MA5F9DRZ7WHKT0JGXXT3AYNF; judged only for classes with a `[drift.<class>]` table, `warn` and a row younger than `error_after` report as `unresolved`, an unresolvable base floors `tutorial` at `review`) (reviewer fields on lock rows, `frob ack --reviewer-agent --reviewed-digest --base-ref`, base-ref tier floor); DL6 built in part (ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V): `frob ack --ticket ID`, DRIFT007 and `frob ack --revoke KEY` (a revoked-row field, not a link row); batch `ack --class C --reviewed-set D` built 2026-12-23 (one commit; no `batch` id field on rows); DL1 lock `[link]` section, DL5 and DL7 planned
 
 One purpose: audit every way this repository stops a page, a generated file or a digest from drifting away from what it describes, and replace the many mechanisms with one lock model that rides `frob ack`, the `[approvals]` ledger and independent approval. Written 2026-12-17 against `origin/dev-next` (`d8de2fee3a`), docs only; nothing was built or run for it. Vocabulary: IA = [grimble/independent-approval.md](../grimble/independent-approval.md), EF = [grimble/evidence-foundations.md](../grimble/evidence-foundations.md), CC = [config-consolidation.md](config-consolidation.md) 4.2, TUT = [tutorial.md](tutorial.md) 4a, DOCS = [documentation.md](documentation.md) 8 and 10.
 
@@ -115,7 +115,7 @@ Prints, for each side, the git diff of the anchor's text from the row's `commit`
 - Any anchor of 3.1 is accepted; a path still means "every symbol in the file" for compatibility with today's usage.
 - `--reason` is required when the class says so (default: required at every tier); the stock reasons rejected by IA 3 are rejected here.
 - `--ticket` stores the ledger ticket id; `frob check` verifies the ticket exists and, for a `review` class, is not closed (rule DRIFT007).
-- **Batch**: `frob ack --class tutorial --batch --reviewed-set D` acks every stale link of the class in one commit with one `batch` id; `D` is the digest of the sorted `(id, current digest)` list printed by `frob stale --json`, so the set acked is the set read. `--all` is kept only at tier `self`.
+- **Batch** (built; `--batch` is implied by `--reviewed-set` and not a flag): `frob ack --class tutorial --reviewed-set D` acks every stale link of the class in one commit with one `batch` id; `D` is the digest of the sorted `(id, current digest)` list printed by `frob stale --json` as `data.set_digests.<class>` (blake3 over the sorted `(id, current facet digests)` lines of that class), so the set acked is the set read. `--all` is kept only at tier `self`.
 - `--dry-run` and the commit-on-current-branch behaviour are unchanged.
 
 ### 4.4 `frob ack --revoke ID --reason T`
@@ -177,7 +177,7 @@ Negative (each must fail with a message naming the fix):
 
 13. Self-approval at tier `review`: the commit's author acks it, by human git identity or a listed agent that authored the change: DRIFT006, no row written.
 14. Wrong or absent `--reviewed-digest`, or one computed before the diff changed: refused; a digest from another row: refused.
-15. `--reviewed-set` that omits a stale row: refused, naming the missing row; one that includes a non-stale row: refused.
+15. (built as one digest check, not a per-row diff) `--reviewed-set` that omits a stale row: refused, naming the missing row; one that includes a non-stale row: refused.
 16. An anchor that does not resolve: DRIFT002 with the nearest name by edit distance, and `frob ack` refuses it (no row for nothing).
 17. Stock reason (`ok`, `lgtm`, `done`) at a reason-required class: refused.
 18. `--all` at tier `review`: refused.
@@ -195,7 +195,7 @@ Negative (each must fail with a message naming the fix):
 4. **O4 age escalation.** Default off (Error from day one) until the owner asks; the field exists.
 5. **O5 `name:` anchors read registries, not source files.** Default yes; they stay as strict as the registry and fail closed when a name cannot be resolved (DRIFT002).
 6. **O6 `frob stale` as the single listing and `frob check` embeds only cheap derived checks.** Default yes.
-7. **O7 ticket field.** Default optional, required for `review`-tier rows.
+7. **O7 ticket field.** Default optional, required for `review`-tier rows. **Decided 2026-12-23 (DL6):** DRIFT007 judges only a ticket a row records (missing from the ledger, not an id, closed under tier `review` or above); a row with no ticket is never flagged, because section 6 defines DRIFT007 as "the ticket on a row does not exist, or is closed" and old reviewed rows carry none. "Required" for `review` rows is not enforced by a rule; it is the `--ticket` habit `frob ack --help` names.
 
 **DL4 decisions (built 2026-12-18, ticket 01MA5DE7VZ6XPRTG5Q2SYJ016Y).** The doc left these open; each takes the safest reading.
 

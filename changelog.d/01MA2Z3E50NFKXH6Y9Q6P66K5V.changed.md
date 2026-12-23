@@ -1,0 +1,1 @@
+`frob ack --class C --reviewed-set D` acks every stale row of a class in one commit. `D` is `data.set_digests.<class>` from `frob stale --json`, a digest of the sorted `(id, current facet digests)` list, so a set that moved since it was read is refused. A row with no recorded ticket is never flagged by DRIFT007 (drift-lock-v2 O7, DL6).

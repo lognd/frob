@@ -150,9 +150,11 @@ Flags a verb declares itself:
 |---|---|---|
 | `ack` | `--all` | Re-ack every acked symbol and every frob:doc binding |
 | `ack` | `--base-ref <REF>` | The ref whose frob.toml floors the drift tiers (default: [check] base) |
+| `ack` | `--class <CLASS>` | Batch: the class (doc-code, code or tutorial) whose whole stale set `--reviewed-set` acks |
 | `ack` | `--dry-run` | Report what would change without changing it |
 | `ack` | `--reason <TEXT>` | Why the current state is acknowledged |
 | `ack` | `--review` | Have the [review] runner of the base ref's frob.toml review it; a row is written only on an approving verdict |
+| `ack` | `--reviewed-set <DIGEST>` | Batch: ack every stale row of --class in one commit; DIGEST is data.set_digests.<class> from `frob stale --class C --json`, so the set acked is the set read (refused when the set moved) |
 | `ack` | `--reviewer <NAME>` | The listed reviewer the verdict is from (default: [review] reviewer); a row at tier dual needs a second run by another listed reviewer whose model of record differs |
 | `ack` | `--revoke <KEY>` | Revoke the approval on lock row KEY (needs --reason); DRIFT005 reports it until a reviewer or a higher tier re-acks |
 | `ack` | `--ticket <ID>` | The ledger ticket this ack answers, recorded on each row written; DRIFT007 fires when it is missing or (at tier review or above) closed |
@@ -302,7 +304,7 @@ Flags a verb declares itself:
 | `self update` | `--refresh` | Ask GitHub even when the cached release list is fresh |
 | `self update` | `--version <X.Y.Z>` | Install exactly this stable version, up or down |
 | `self update` | `-y, --yes` | Update grimble and crunk too without asking |
-| `stale` | `--class <CLASS>` | Only this class: doc-code, code or tutorial |
+| `stale` | `--class <CLASS>` | Only this class: doc-code, code or tutorial; with --json, data.set_digests.<class> is what `frob ack --class C --reviewed-set D` takes to ack the whole class in one commit |
 | `stale` | `--diff <ID>` | Print the diff of one listed anchor from the commit that acked it to the work tree |
 | `status` | `--section <NAME>` | With --view stats, the sections to show: velocity, remaining, throughput, times, cost (default all) |
 | `status` | `--view <VIEW>` | Report another view instead of the standing: `stats` (velocity, capacity, points remaining, throughput, cycle and lead times, cost per point) |

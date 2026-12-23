@@ -87,7 +87,7 @@ fn doc_bound(inputs: &Inputs) -> impl Iterator<Item = &SymbolRecord> {
 
 /// The `frob:doc` directives of `inputs` grouped by the symbol they bind, so one ack does not
 /// rescan every directive for every symbol it looks at.
-fn bindings_by_symbol(inputs: &Inputs) -> HashMap<&Symref, Vec<&DocDirective>> {
+pub(crate) fn bindings_by_symbol(inputs: &Inputs) -> HashMap<&Symref, Vec<&DocDirective>> {
     let mut by: HashMap<&Symref, Vec<&DocDirective>> = HashMap::new();
     for d in &inputs.docs {
         by.entry(&d.symbol).or_default().push(d);
@@ -96,7 +96,7 @@ fn bindings_by_symbol(inputs: &Inputs) -> HashMap<&Symref, Vec<&DocDirective>> {
 }
 
 /// The ack-relevant state of `rec` now: facets and bound doc section digests.
-fn current_of(
+pub(crate) fn current_of(
     inputs: &Inputs,
     bindings: &HashMap<&Symref, Vec<&DocDirective>>,
     rec: &SymbolRecord,

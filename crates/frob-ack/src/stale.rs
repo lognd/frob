@@ -23,6 +23,9 @@ use crate::pins::{PinState, pins};
 /// How many first-parent commits `--diff` walks back to find the commit that recorded a row.
 const DIFF_WALK: usize = 400;
 
+/// The classes of stale items.
+const CLASSES: [&str; 3] = ["doc-code", "code", "tutorial"];
+
 /// The schema id of `frob stale --json` data.
 pub const SCHEMA_ID: &str = "frob.stale/1";
 
@@ -73,6 +76,9 @@ pub struct StaleData {
     pub count: usize,
     /// The stale items, oldest first, missing rows last.
     pub stale: Vec<StaleItem>,
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+    /// Per class with a stale item: the digest `frob ack --class C --reviewed-set D` must be given, over the sorted `(id, current digest)` list of that class.
+    pub set_digests: BTreeMap<String, String>,
     /// The same items as `CODE message` lines.
     pub issues: Vec<StaleIssue>,
     /// With `--diff`: the unified diff of the anchor's file from the ack commit to the work tree.
@@ -170,6 +176,80 @@ fn item(
         regen_command: None,
         ticket: None,
     }
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// The digest of a stale set: blake3 over the sorted `(id, current facet digests)` lines, so the
+/// digest changes when any listed anchor is edited again or the set gains or loses a row.
+pub(crate) fn set_digest(inputs: &Inputs, items: &[&StaleItem]) -> String {
+    let bindings = crate::ack::bindings_by_symbol(inputs);
+    let mut ids: Vec<&StaleItem> = items.to_vec();
+    ids.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut h = blake3::Hasher::new();
+    for i in ids {
+        let now = Symref::parse(&i.id)
+            .ok()
+            .and_then(|s| inputs.graph.get(&s))
+            .map_or_else(
+                || "(gone)".to_owned(),
+                |rec| {
+                    let cur = crate::ack::current_of(inputs, &bindings, rec);
+                    crate::review::packet(&i.id, &cur, None, "", None).fingerprint
+                },
+            );
+        h.update(i.id.as_bytes());
+        h.update(b"\0");
+        h.update(now.as_bytes());
+        h.update(b"\n");
+    }
+    h.finalize().to_hex().to_string()
+}
+
+fn by_class(items: &[StaleItem]) -> BTreeMap<String, Vec<&StaleItem>> {
+    let mut m: BTreeMap<String, Vec<&StaleItem>> = BTreeMap::new();
+    for i in items {
+        m.entry(i.class.clone()).or_default().push(i);
+    }
+    m
+}
+
+// frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
+/// The anchors `frob ack --class CLASS --reviewed-set DIGEST` acks: every stale item of the class,
+/// provided `digest` is the set digest `frob stale --json` printed for it. A set that moved since
+/// it was read (a row added, cleared or edited again) is refused, so the set acked is the set read.
+///
+/// # Errors
+///
+/// [`AckError::Usage`] for an unknown class, an empty set or a digest that no longer matches.
+pub(crate) fn batch_targets(
+    root: &Path,
+    class: &str,
+    digest: &str,
+) -> Result<Vec<String>, AckError> {
+    if !CLASSES.contains(&class) {
+        return Err(AckError::Usage(format!(
+            "unknown class `{class}`; classes are doc-code, code and tutorial"
+        )));
+    }
+    let inputs = Inputs::collect(root)?;
+    let items = stale_items(&inputs, "");
+    let set: Vec<&StaleItem> = items.iter().filter(|i| i.class == class).collect();
+    if set.is_empty() {
+        return Err(AckError::Usage(format!(
+            "no stale {class} row to ack; `frob stale --class {class}` lists none"
+        )));
+    }
+    let now = set_digest(&inputs, &set);
+    if now != digest {
+        let ids: Vec<&str> = set.iter().map(|i| i.id.as_str()).collect();
+        tracing::info!(class, given = digest, now = %now, "reviewed-set mismatch");
+        return Err(AckError::Usage(format!(
+            "--reviewed-set {digest} is not the digest of the stale {class} set now ({n} rows: {ids}); the set changed or was not the one read. Re-read `frob stale --class {class} --json` (data.set_digests.{class} is {now}), review it, then re-run",
+            n = set.len(),
+            ids = ids.join(", ")
+        )));
+    }
+    Ok(set.iter().map(|i| i.id.clone()).collect())
 }
 
 /// Every stale item of `inputs` at time `now` (RFC 3339), oldest first and missing rows last.
@@ -312,7 +392,7 @@ struct StaleArgs {
     #[arg(
         long,
         value_name = "CLASS",
-        help = "Only this class: doc-code, code or tutorial"
+        help = "Only this class: doc-code, code or tutorial; with --json, data.set_digests.<class> is what `frob ack --class C --reviewed-set D` takes to ack the whole class in one commit"
     )]
     class: Option<String>,
     #[arg(
@@ -348,6 +428,7 @@ impl Command for Stale {
                 ok: true,
                 count: 0,
                 stale: Vec::new(),
+                set_digests: BTreeMap::new(),
                 issues: Vec::new(),
                 diff: Some(text.clone()),
             };
@@ -355,7 +436,7 @@ impl Command for Stale {
         }
         let mut stale = stale_items(&inputs, &ctx.clock.now().precise());
         if let Some(class) = &self.class {
-            if !["doc-code", "code", "tutorial"].contains(&class.as_str()) {
+            if !CLASSES.contains(&class.as_str()) {
                 return Err(CliError::Usage(format!(
                     "unknown class `{class}`; classes are doc-code, code and tutorial"
                 )));
@@ -370,11 +451,16 @@ impl Command for Stale {
             })
             .collect();
         tracing::info!(count = stale.len(), "frob stale");
+        let set_digests = by_class(&stale)
+            .into_iter()
+            .map(|(c, v)| (c, set_digest(&inputs, &v)))
+            .collect();
         Ok(Payload::new(StaleData {
             schema: SCHEMA_ID.to_owned(),
             ok: stale.is_empty(),
             count: stale.len(),
             stale,
+            set_digests,
             issues,
             diff: None,
         }))

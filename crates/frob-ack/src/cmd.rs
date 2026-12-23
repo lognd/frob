@@ -80,6 +80,8 @@ pub struct Ack {
     base_ref: Option<String>,
     ticket: Option<String>,
     revoke: Option<String>,
+    class: Option<String>,
+    reviewed_set: Option<String>,
     until: Option<String>,
 }
 
@@ -139,6 +141,21 @@ struct AckArgs {
         help = "Revoke the approval on lock row KEY (needs --reason); DRIFT005 reports it until a reviewer or a higher tier re-acks"
     )]
     revoke: Option<String>,
+    #[arg(
+        long,
+        value_name = "CLASS",
+        requires = "reviewed_set",
+        help = "Batch: the class (doc-code, code or tutorial) whose whole stale set `--reviewed-set` acks"
+    )]
+    class: Option<String>,
+    #[arg(
+        long,
+        value_name = "DIGEST",
+        requires = "class",
+        conflicts_with_all = ["targets", "all", "revoke"],
+        help = "Batch: ack every stale row of --class in one commit; DIGEST is data.set_digests.<class> from `frob stale --class C --json`, so the set acked is the set read (refused when the set moved)"
+    )]
+    reviewed_set: Option<String>,
     // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
     #[arg(
         long,
@@ -167,11 +184,14 @@ impl Command for Ack {
             base_ref: a.base_ref,
             ticket: a.ticket,
             revoke: a.revoke,
+            class: a.class,
+            reviewed_set: a.reviewed_set,
             until: a.until,
         })
     }
 
     // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
+    // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V
     fn run(&self, ctx: &Context) -> Outcome<AckData> {
         let root = root_of(ctx);
         if self.until.is_some() && !self.targets.iter().any(|t| crate::adopt::is_adopt_target(t)) {
@@ -236,10 +256,14 @@ impl Command for Ack {
             })
             .with_already(already));
         }
+        let targets = match (&self.class, &self.reviewed_set) {
+            (Some(class), Some(digest)) => crate::stale::batch_targets(&root, class, digest)?,
+            _ => self.targets.clone(),
+        };
         let data = if ctx.dry_run {
             let p = plan_ack_with(
                 &root,
-                &self.targets,
+                &targets,
                 self.all,
                 self.reason.as_deref(),
                 ctx.clock.now(),
@@ -260,7 +284,7 @@ impl Command for Ack {
         } else {
             let out = ack_with(
                 &root,
-                &self.targets,
+                &targets,
                 self.all,
                 self.reason.as_deref(),
                 ctx.clock.now(),
