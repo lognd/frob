@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-10-30T06:58:46Z"
-updated = "2026-11-03T05:56:46Z"
+updated = "2026-12-23T07:57:08Z"
 scope = ["crates/grimble-bind/**", "crates/gob-symbols/**"]
 +++
 
