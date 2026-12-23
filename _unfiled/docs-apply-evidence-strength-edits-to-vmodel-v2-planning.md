@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-12-15T14:06:42Z"
-updated = "2026-12-15T14:06:42Z"
+updated = "2026-12-23T03:43:45Z"
 +++
 
 Apply the doc edits listed in docs/design/grimble/evidence-strength.md (section 10).
