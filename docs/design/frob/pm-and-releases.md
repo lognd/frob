@@ -403,8 +403,8 @@ Wiring `frob status --view stats` to prefer the journal total when the ledger ha
 ## 8. Rule family PM (generated like every other family)
 
 Built and documented under docs/reference/rules: PM001-PM013, PM031-PM034 and
-PM036-PM039. Every other id in this table (PM014, PM015, PM020-PM030, PM035
-and PM040-PM049) is **Status: planned**: specified, with no rule file and no
+PM036-PM039, PM047 and PM051. Every other id in this table (PM014, PM015, PM020-PM030, PM035,
+PM040-PM046, PM048 and PM049) is **Status: planned**: specified, with no rule file and no
 page yet.
 
 | Id | Checks |

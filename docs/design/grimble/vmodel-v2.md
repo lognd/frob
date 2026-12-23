@@ -117,6 +117,8 @@ Severity for an `accepted` node, per gate. `-` means the rule does not run there
 
 **Ticket closeout** is a fourth gate, not a release column: PM047 (frob only) refuses `done` while any node the ticket `implements` is below `bound` or is `draft`. It runs at `frob ticket done`, in addition to Land.
 
+Built (ticket ~XCTTEHR) as a release-gate audit rule, not yet a `frob ticket done` guard. Decisions: it is audit-only at the release gate (the conservative choice; no per-project default-off exists for rules); "below bound" is read from the design graph as an open PLAN005 or PLAN006 obligation or any written sorry, because the graph carries no `draft` status; a link that does not resolve is skipped, not reported.
+
 Landing-ticket rule: a written `verified_by sorry` whose `ticket=` is the landing ticket and that is still open is an Error at Land. A sorry that names a **ticket id** which is terminal while evidence is still not `bound` is an Error everywhere (a task id such as `T10` is never terminal, so this rule applies to ticket ids only). A newly accepted node that fails closure is an Error at Land.
 
 ### 3.3 Ratchet and the failing sibling

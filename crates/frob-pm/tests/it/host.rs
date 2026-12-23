@@ -80,7 +80,7 @@ fn the_stub_host_answers_lease_questions() {
 // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
 #[test]
 fn bind_yields_one_relay_per_pm_rule() {
-    assert_eq!(frob_pm::rules::bind::<Stub>().len(), 11);
+    assert_eq!(frob_pm::rules::bind::<Stub>().len(), 12);
 }
 
 // frob:tests crates/frob-pm/src/legacy/good_first.rs::max_points

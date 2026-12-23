@@ -7,6 +7,7 @@ pub mod membership;
 pub mod milestone;
 pub mod replenish;
 pub mod sorry;
+pub mod verified;
 pub mod wip;
 
 use gob_rules::{Finding, RuleDecl, RuleId};
