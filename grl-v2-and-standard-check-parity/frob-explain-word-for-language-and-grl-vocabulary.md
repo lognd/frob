@@ -2,8 +2,7 @@
 id = "01MAEZ6AQG13BEXVSP0YMH3XW7"
 title = "frob explain WORD for language and GRL vocabulary"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
