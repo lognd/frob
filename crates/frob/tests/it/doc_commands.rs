@@ -3,6 +3,7 @@
 #![cfg(unix)]
 
 use gob_path::Shown;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -72,7 +73,7 @@ fn tokenize(line: &str) -> Vec<Tok> {
     let chars: Vec<char> = line.chars().collect();
     let mut tokens = Vec::new();
     let mut word = String::new();
-    let mut live = false;
+    let mut pending = false;
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
@@ -86,7 +87,7 @@ fn tokenize(line: &str) -> Vec<Tok> {
             _ => None,
         };
         if c == '\'' || c == '"' {
-            live = true;
+            pending = true;
             let close = chars[i + 1..]
                 .iter()
                 .position(|&d| d == c)
@@ -94,25 +95,25 @@ fn tokenize(line: &str) -> Vec<Tok> {
             word.extend(&chars[i + 1..i + 1 + close]);
             i += close + 2;
         } else if let Some(op) = op {
-            if live {
+            if pending {
                 tokens.push(Tok::Word(std::mem::take(&mut word)));
-                live = false;
+                pending = false;
             }
             tokens.push(Tok::Op(op));
             i += op.len();
         } else if c.is_whitespace() {
-            if live {
+            if pending {
                 tokens.push(Tok::Word(std::mem::take(&mut word)));
-                live = false;
+                pending = false;
             }
             i += 1;
         } else {
             word.push(c);
-            live = true;
+            pending = true;
             i += 1;
         }
     }
-    if live {
+    if pending {
         tokens.push(Tok::Word(word));
     }
     tokens
@@ -197,8 +198,7 @@ impl Runner {
             .unwrap_or_else(|e| panic!("run {words:?}: {e}"));
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
         let stderr = String::from_utf8_lossy(&out.stderr);
-        self.transcript
-            .push_str(&format!("+ {words:?}\n{stderr}{stdout}"));
+        let _ = write!(self.transcript, "+ {words:?}\n{stderr}{stdout}");
         if capture {
             let marker = "\"handle\":\"";
             if let Some(at) = stdout.find(marker) {
