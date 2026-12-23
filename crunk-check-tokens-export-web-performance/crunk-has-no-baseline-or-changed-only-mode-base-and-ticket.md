@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-12T17:23:54Z"
-updated = "2026-12-23T11:23:59Z"
+updated = "2026-12-23T17:42:08Z"
 
 [[acceptance]]
 text = "Given a legacy site with existing errors, when crunk check runs with a baseline, then only findings not in the baseline are reported"
