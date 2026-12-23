@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 3
+parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-10-09T19:05:33Z"
-updated = "2026-12-17T19:07:52Z"
+updated = "2026-12-23T03:05:13Z"
 labels = ["no-story"]
 scope = ["crates/gob-check/src/sibling_doc.rs", "crates/gob-check/src/sibling.rs"]
 
