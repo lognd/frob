@@ -1,0 +1,1 @@
+Fix the quoted-command and remedy-text drift left by the verb renames: `docs/why/crunk.md` now says `crunk handoff stamp`, the vocabulary page points to `grimble rule words`, and the `opens_once` test subscriber always registers its callsites so parallel tests cannot hide discoveries.

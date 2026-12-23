@@ -1,14 +1,27 @@
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
 //! A `DiscoverScope` makes one check run open its work tree fewer times than without.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::cell::Cell;
 
 use frob_check::{CheckOptions, run};
 use gob_git::DiscoverScope;
 
-/// Counts `repository discovered` events on the thread that installs it.
-#[derive(Clone, Default)]
-struct Opens(Arc<AtomicUsize>);
+thread_local! {
+    /// `repository discovered` events seen so far on this thread.
+    static SEEN: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Counts `repository discovered` events per thread. It is installed as the process-wide default
+/// (once): a scoped per-test dispatcher races tracing's callsite-interest cache when tests run in
+/// parallel, and a lost registration reads as zero discoveries.
+struct Opens;
+
+fn install_counter() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        tracing::subscriber::set_global_default(Opens).expect("no other global tracing default");
+    });
+}
 
 impl tracing::Subscriber for Opens {
     fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
@@ -33,7 +46,7 @@ impl tracing::Subscriber for Opens {
         let mut v = V(false);
         event.record(&mut v);
         if v.0 {
-            self.0.fetch_add(1, Ordering::SeqCst);
+            SEEN.with(|n| n.set(n.get() + 1));
         }
     }
 }
@@ -63,16 +76,15 @@ fn fixture() -> tempfile::TempDir {
 
 /// Discoveries one check run of `root` logs on this thread.
 fn opens_of(root: &std::path::Path) -> usize {
-    let opens = Opens::default();
+    install_counter();
+    let before = SEEN.with(Cell::get);
     let options = CheckOptions {
         skip_telemetry: true,
         skip_tools: true,
         ..CheckOptions::default()
     };
-    tracing::subscriber::with_default(opens.clone(), || {
-        run(root, &options).expect("run");
-    });
-    opens.0.load(Ordering::SeqCst)
+    run(root, &options).expect("run");
+    SEEN.with(Cell::get) - before
 }
 
 /// Discoveries one check run of `root` logs inside a `DiscoverScope`.

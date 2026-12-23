@@ -3,6 +3,7 @@
 //! (`docs/reference/vocabulary.md`), so the terminal, the web page and the drift tests share one source.
 
 // frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
 
 /// The generated vocabulary cheat sheet, embedded at build time.
 const VOCABULARY: &str = include_str!("../embedded/docs/reference/vocabulary.md");
@@ -92,7 +93,7 @@ pub fn page(word: &str) -> Option<(&'static str, String)> {
         out.push_str(&section(w, &all));
     }
     out.push_str(
-        "\nAll words: docs/reference/vocabulary.md; `grimble rule catalog` lists the GRL words.\n",
+        "\nAll words: docs/reference/vocabulary.md; `grimble rule words` lists the GRL words.\n",
     );
     Some((first.word, out))
 }

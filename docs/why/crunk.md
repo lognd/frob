@@ -70,7 +70,7 @@ Companion pages: [why grimble](grimble.md), the [crunk guide](../guides/crunk.md
 
 **Real story (this repository).** `5f42948c80` "make STATE007 inapplicable on component-only projects" (2026-11-15). Its body: "inapplicable counted components while subjects counted only screens", two counts of different things that disagreed. `9f066cd681` "stamp screen content hashes with resolved token values" (2026-11-15) made a screen's recorded hash change when a token it resolves changes, so STATE007 stays accurate when a token moves.
 
-**Caught by.** [CRAFT001](../reference/rules/CRAFT001.md), [CRAFT002](../reference/rules/CRAFT002.md), [CRAFT005](../reference/rules/CRAFT005.md), [STATE001](../reference/rules/STATE001.md), [STATE002](../reference/rules/STATE002.md), [STATE003](../reference/rules/STATE003.md), [STATE004](../reference/rules/STATE004.md), [STATE005](../reference/rules/STATE005.md), [STATE006](../reference/rules/STATE006.md), [STATE007](../reference/rules/STATE007.md). Commands: `crunk stamp`, `crunk status`.
+**Caught by.** [CRAFT001](../reference/rules/CRAFT001.md), [CRAFT002](../reference/rules/CRAFT002.md), [CRAFT005](../reference/rules/CRAFT005.md), [STATE001](../reference/rules/STATE001.md), [STATE002](../reference/rules/STATE002.md), [STATE003](../reference/rules/STATE003.md), [STATE004](../reference/rules/STATE004.md), [STATE005](../reference/rules/STATE005.md), [STATE006](../reference/rules/STATE006.md), [STATE007](../reference/rules/STATE007.md). Commands: `crunk handoff stamp`, `crunk status`.
 
 </details>
 
@@ -102,7 +102,7 @@ Companion pages: [why grimble](grimble.md), the [crunk guide](../guides/crunk.md
 
 **Real story (this repository).** `0ad9937f75` "dark-mode COLOR001" (2026-12-06). The code comment added with it says a literal is judged once, against the default palette, is not off-palette when any mode's palette holds it, and is reported once, not once per mode. The test added with the fix, `a_dark_palette_literal_is_not_off_palette_and_a_stray_one_is_reported_once`, pins both: a value held by any mode's palette is not off-palette, and a stray one is reported exactly once.
 
-**Caught by.** [COLOR001](../reference/rules/COLOR001.md), [COLOR002](../reference/rules/COLOR002.md), [SPACE001](../reference/rules/SPACE001.md), [TYPE001](../reference/rules/TYPE001.md), [TYPE002](../reference/rules/TYPE002.md), [TYPE003](../reference/rules/TYPE003.md), [RADIUS001](../reference/rules/RADIUS001.md), [SIZE001](../reference/rules/SIZE001.md), [LAYER001](../reference/rules/LAYER001.md). Commands: `crunk query color`, `crunk tokens extract`, `crunk check --fix`.
+**Caught by.** [COLOR001](../reference/rules/COLOR001.md), [COLOR002](../reference/rules/COLOR002.md), [SPACE001](../reference/rules/SPACE001.md), [TYPE001](../reference/rules/TYPE001.md), [TYPE002](../reference/rules/TYPE002.md), [TYPE003](../reference/rules/TYPE003.md), [RADIUS001](../reference/rules/RADIUS001.md), [SIZE001](../reference/rules/SIZE001.md), [LAYER001](../reference/rules/LAYER001.md). Commands: `crunk design list colors`, `crunk tokens extract`, `crunk check --fix`.
 
 </details>
 
@@ -150,7 +150,7 @@ Companion pages: [why grimble](grimble.md), the [crunk guide](../guides/crunk.md
 
 **Real story (this repository).** `9f066cd681` (2026-11-15) folded the resolved value of every token into the screen content hash, "as COMP009 does for components", so changing a token invalidates the recorded hash instead of leaving a stale "ready" stamp.
 
-**Caught by.** [COMP001](../reference/rules/COMP001.md), [COMP002](../reference/rules/COMP002.md), [COMP003](../reference/rules/COMP003.md), [COMP004](../reference/rules/COMP004.md), [COMP005](../reference/rules/COMP005.md), [COMP006](../reference/rules/COMP006.md), [COMP007](../reference/rules/COMP007.md), [COMP008](../reference/rules/COMP008.md), [COMP009](../reference/rules/COMP009.md), [SPEC001](../reference/rules/SPEC001.md), [HUMAN001](../reference/rules/HUMAN001.md), [HUMAN002](../reference/rules/HUMAN002.md). Commands: `crunk review`, `crunk approve`, `crunk status`, `crunk stamp`.
+**Caught by.** [COMP001](../reference/rules/COMP001.md), [COMP002](../reference/rules/COMP002.md), [COMP003](../reference/rules/COMP003.md), [COMP004](../reference/rules/COMP004.md), [COMP005](../reference/rules/COMP005.md), [COMP006](../reference/rules/COMP006.md), [COMP007](../reference/rules/COMP007.md), [COMP008](../reference/rules/COMP008.md), [COMP009](../reference/rules/COMP009.md), [SPEC001](../reference/rules/SPEC001.md), [HUMAN001](../reference/rules/HUMAN001.md), [HUMAN002](../reference/rules/HUMAN002.md). Commands: `crunk design list reviews`, `crunk approve`, `crunk status`, `crunk handoff stamp`.
 
 </details>
 
