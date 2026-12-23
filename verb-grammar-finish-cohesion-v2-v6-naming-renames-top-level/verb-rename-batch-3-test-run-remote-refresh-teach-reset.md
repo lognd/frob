@@ -2,8 +2,7 @@
 id = "01MAEG2CMN5RPB0JC7Z0C5NK14"
 title = "Verb rename batch 3: test run, remote refresh, teach reset, profile show/set"
 type = "chore"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
