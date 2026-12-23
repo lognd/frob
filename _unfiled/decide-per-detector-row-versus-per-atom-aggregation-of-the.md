@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-11-05T17:04:15Z"
-updated = "2026-11-05T17:06:20Z"
+updated = "2026-12-23T02:51:55Z"
 labels = ["no-story"]
 scope = ["crates/gob-packs/src/tier1/mod.rs"]
 +++
