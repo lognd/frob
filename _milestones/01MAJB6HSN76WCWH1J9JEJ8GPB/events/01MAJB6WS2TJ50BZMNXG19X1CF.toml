@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.10"
+reason = "only non-required dev-artifacts jobs are red; 0.533.9 smoke failure fixed by the fixture-loop commits (owner-authorised)"
+at = "2026-12-23T20:59:06Z"
+actor = "lognd"
+rev = 1
