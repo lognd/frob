@@ -5,9 +5,10 @@ type = "security"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-11-30T00:57:57Z"
-updated = "2026-11-30T01:59:19Z"
+updated = "2026-12-23T02:50:55Z"
 labels = ["no-story"]
 +++
 
