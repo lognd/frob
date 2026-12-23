@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:35Z"
-updated = "2026-12-12T20:46:35Z"
+updated = "2026-12-23T07:17:29Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]
