@@ -2,8 +2,7 @@
 id = "01MAF12WTQQ15EGN95P5509311"
 title = "Place unresolved edges so SYS013 unplaced-edge accepts and the CLAIM003 frob-dependency accepts can go"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
