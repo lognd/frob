@@ -302,6 +302,12 @@
 |---|---|---|---|---|---|---|
 | [GATE001](GATE001.md) | policy-weakened | error | manual | P+ | false | The effective policy got weaker between the base ref and head. |
 
+## GEN
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [GEN001](GEN001.md) | embedded-mirror-stale | error | manual | P+ | false | An embedded mirror differs from the repository file it copies. |
+
 ## GRL
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

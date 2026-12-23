@@ -10,6 +10,7 @@ use gob_symbols::{Status, SymbolKind, SymbolRecord, Symref, Target};
 use gob_text::{FileInterner, Span};
 
 use crate::age::drift008;
+use crate::mirror::gen001;
 use crate::inputs::{DocDirective, Inputs, section_digest};
 use crate::pins::{PinState, pins};
 use crate::repo_rule;
@@ -22,6 +23,7 @@ use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
 use crate::rules::drift007::Drift007;
 use crate::rules::drift008::Drift008;
+use crate::rules::gen001::Gen001;
 use crate::tier::{class_of, reader, row_meets_tier};
 
 /// How many dependent names an AFFECT001 message lists.
@@ -68,7 +70,7 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 9] {
+fn rules() -> [(&'static RuleDef, RuleFn); 10] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
@@ -78,6 +80,7 @@ fn rules() -> [(&'static RuleDef, RuleFn); 9] {
         (Drift006::DEF, drift006),
         (Drift007::DEF, drift007),
         (Drift008::DEF, drift008),
+        (Gen001::DEF, gen001),
         (Affect001::DEF, affect001),
     ]
 }

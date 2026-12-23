@@ -30,6 +30,7 @@ pub mod dual;
 mod error;
 mod eval;
 mod host;
+mod mirror;
 mod inputs;
 pub mod pins;
 mod repo_rule;

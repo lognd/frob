@@ -307,6 +307,8 @@ impl Inputs {
             h.update(v.as_bytes());
             h.update(blake3::hash(&doc.unwrap_or_default()).as_bytes());
         }
+        // GEN001 reads the embedded mirrors and their sources from disk.
+        h.update(format!("{:?}", crate::mirror::stale_mirrors(&self.root)).as_bytes());
         // DRIFT007 reads ticket standings, which change with the ledger and not with any file here.
         if self.standings.is_some() {
             h.update(
