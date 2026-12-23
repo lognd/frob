@@ -132,25 +132,25 @@ What finds stale: the survey's counts are written as **`gen:` blocks over ledger
 
 | Surface | What it shows | Severity |
 |---|---|---|
-| `grimble check` | WORK031 (recommendation outside an item), WORK032 (dangling resolution), the page rules of section 8 | Warn, Error at release for WORK032 |
+| `grimble check` | WORK031 (recommendation outside an item), WORK032 (dangling resolution), the page rules of section 8 | Error (baselined while adopting); WORK032 also at the release gate |
 | `frob next` | one list: open questions (owner), unconsolidated findings oldest first, landed-but-open tickets, ready slices | ordering only |
-| `frob doctor` | counts and ages: "3 open questions waiting on the owner (oldest 9 days)", "12 findings unconsolidated (oldest 33 days)", "2 reports with unrecorded findings" | Warn over `[work]` limits |
-| `frob land` | a ticket whose report names findings or asks that are not items; a page edited in the diff whose header is stale | Warn, Error after the section 9 ratchet |
+| `frob doctor` | counts and ages: "3 open questions waiting on the owner (oldest 9 days)", "12 findings unconsolidated (oldest 33 days)", "2 reports with unrecorded findings" | Error over `[work]` limits (baselined while adopting) |
+| `frob land` | a ticket whose report names findings or asks that are not items; a page edited in the diff whose header is stale | Error, baselined until the section 9 ratchet burns it down |
 | release gate | any `open` question older than `owner_days` on a page or item in the release scope, any finding `accepted` with no `resolved_by` | Error at release |
 
-All read-only first, per work-truth: report, then Warn, then Error.
+All read-only first, per work-truth: report, then Error with a baseline (`Warn` is retired, shared/rules.md 6.1.1), then Error without one.
 
 ## 8. Prose quality rules a machine can check
 
-Few and mechanical; each has a baseline so adoption is not noisy. All are Warn except where marked.
+Few and mechanical; each has a baseline so adoption is not noisy. All are Error with a baseline (shared/rules.md 6.1.1), except where marked.
 
 | Rule | Check | Noise control |
 |---|---|---|
 | page has status and owner | header present and matches the register (already planned as WORK020) | generated, so authors rarely write it |
 | no duplicate claims | two findings or two open questions whose normalized `text` is identical (token-set Jaccard over 0.9), or two pages with the same `home_of` | exact and near-exact only; never semantic |
 | link rot | a relative link or `PATH#anchor` that does not resolve; a `resolved_by` target that vanished | existing DOC rules; extend to anchors |
-| orphan page | a page no README index row, no `page` register entry, and no inbound link | baseline; Advisory |
-| essay with no claims | an `audit` or `survey` page of over 80 lines with zero findings | Advisory; clears by adding one finding or changing kind to `research` |
+| orphan page | a page no README index row, no `page` register entry, and no inbound link | baseline |
+| essay with no claims | an `audit` or `survey` page of over 80 lines with zero findings | baseline; clears by adding one finding or changing kind to `research` |
 | stale count | a number in a `gen:` block that differs from its query | already GEN001 |
 
 Not checked: style, length, tone, or "is this recommendation good". That is review, not lint.

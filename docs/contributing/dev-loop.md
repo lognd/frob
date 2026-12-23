@@ -62,6 +62,7 @@ hurt: one full dependency build needs several GB, and a `frob check` about 800 M
 
 - **Private target directory.** Give each worktree its own build output:
   `CARGO_TARGET_DIR=<worktree>/target-private CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build -j 2 -p <crate>`.
+  If you use sccache, also set `SCCACHE_BASEDIRS=C:/t` (the common parent of your worktrees): it lets sccache hit across worktrees (measured: second-worktree misses fell from 107 to 28 on a 4-crate check) and takes effect only when the sccache server starts.
   A target shared by worktrees mixes artifacts of different trees and gives stale-artifact failures. Work on one crate (`-p`),
   never the whole workspace. Delete `target-private` before you hand the worktree over: `frob check`
   reports it (READ001). (`frob check` and `frob land` export their own shared `CARGO_TARGET_DIR` to the

@@ -25,8 +25,7 @@ reports Unresolved("vacuous"), required when the rule is flagged
 `must_measure` (docs/design/shared/cli-contract.md section 2). An `accept` cannot park an Unresolved
 finding (EXC016).
 
-Severity column: proposed defaults; Warn rules become Error under
-`[grimble] strict = true` where the table says "strict".
+Severity column: the original proposed defaults. `Warn` is retired (shared/rules.md 6.1.1), so every implemented rule here reports Error (or Unresolved); the "strict" notes describe the earlier two-level design, and a project baselines or turns a rule off with `[rules.<id>]`.
 
 | Id | Alias | Polarity | Severity | Subject | `must_measure` |
 |---|---|---|---|---|---|

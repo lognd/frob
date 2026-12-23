@@ -23,6 +23,8 @@ P+ (presence) over the exact model term; a rule whose subject sits inside
 a `hole(kind=parse-error)` or an `opaque` reports one Unresolved for that subject instead (a `sorry` is no such hole, but the Unknown type and trigger it causes make the rules that read them Unresolved, 12.3, 12.6)
 of an Error (the model must fail loudly, not quietly pass).
 
+The Severity column of the MDL, SYS and AMB tables below is the original design target. `Warn` and `Advisory` are retired (shared/rules.md 6.1.1): an implemented rule reports Error (or Unresolved) and a project turns it off, baselines it or waives it.
+
 | Id | Alias | Severity | Condition |
 |---|---|---|---|
 | MDL000 | MDL-SYNTAX | Error | lexical or syntax error, bad encoding, forbidden construct (a hand-written `baseline`, a bare `because "..."`, a slug rule alias) |
@@ -30,7 +32,7 @@ of an Error (the model must fail loudly, not quietly pass).
 | MDL002 | MDL-UNRESOLVED-INCLUDE | Error | a `use`d file or glob matches nothing, escapes the repo, is not readable (the alias keeps its pre-`use` name) |
 | MDL003 | MDL-INCLUDE-CYCLE | Error | the `use` graph has a cycle (the offending `use` is skipped) |
 | MDL004 | MDL-UNKNOWN-PACK | Error | pack not in `packs/`, not enabled in `grimble.toml`, or version or digest differs from the pin |
-| MDL005 | MDL-SELECTOR-NO-FILE | Warn | a selector's PATH matches no file in the walk. A WARNING by design: a model may legitimately describe code that does not exist yet. It suppresses SYS001 for the same selector so one root cause is one finding; a selector whose file matches but whose units do not is SYS001 |
+| MDL005 | MDL-SELECTOR-NO-FILE | Warn | a selector's PATH matches no file in the walk. Designed as a warning, now an Error that a project baselines or turns off (shared/rules.md 6.1.1): a model may legitimately describe code that does not exist yet. It suppresses SYS001 for the same selector so one root cause is one finding; a selector whose file matches but whose units do not is SYS001 |
 | MDL006 | MDL-UNRESOLVED-REF | Error | a reference (flow endpoint, claim operand, link, exception target, `frob:tests` target) resolves to no entity, or to an entity of the wrong kind (except a V-model link target that is neither a vmodel nor a planning entity, which is MDL014) |
 | MDL007 | MDL-VERSION | Error | missing header, unsupported major, or files of one model with different majors |
 | MDL008 | MDL-FIELD | Error | a required field is missing (`trust`, flow `label`, contract `shape`, claim `what`, vmodel `kind` and `level`, a template's `exempt` clause, an exemption's `for` or non-empty `because`), a scalar clause appears twice, two waypoints of one chain share a name, or an `extend` sets a scalar; also a `may` grant with neither `because=` nor `ticket=` (Warn); `may net.connect` with no argument (name the host, or write the undated open host `"*"`, priced grant-high, tier `dual`) |
