@@ -8,11 +8,12 @@ points = 8
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:38Z"
-updated = "2026-12-22T22:45:33Z"
+updated = "2026-12-23T04:08:34Z"
 persona = "the repository owner"
 capability = "know that no finding was silenced by the agent that caused it"
 outcome_text = "fixing the code is cheaper for an agent than suppressing the finding"
 idempotency_key = "rules-gate-w1-t6"
+labels = ["no-story"]
 scope = ["crates/frob-obligations/**", "crates/frob-check/src/exception_growth.rs"]
 
 [[acceptance]]
