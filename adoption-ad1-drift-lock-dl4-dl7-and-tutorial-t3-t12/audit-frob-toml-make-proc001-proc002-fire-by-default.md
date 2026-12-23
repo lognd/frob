@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-22T23:14:28Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "frob.toml has no stale keys; PROC001/PROC002 fire by default for Rust repos; frob init writes an extensive commented template that loads clean"
