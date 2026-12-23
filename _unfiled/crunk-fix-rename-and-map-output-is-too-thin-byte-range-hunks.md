@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-12T17:24:11Z"
-updated = "2026-12-12T18:58:09Z"
+updated = "2026-12-23T02:15:41Z"
 
 [[acceptance]]
 text = "Given crunk fix, rename and map, when they run, then they print line-numbered hunks, an applied count and file names"
