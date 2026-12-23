@@ -2,7 +2,8 @@
 id = "01MAGDWZBMVWJ8M0DVSTCZ9CJB"
 title = "Fix windows CI doc drift tests: crunk research rule ids, crunk token verbs, remedies"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
