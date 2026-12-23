@@ -10,8 +10,8 @@ use gob_git::{CommitOptions, RelPath, Repo};
 
 const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
 
-/// A ledger holding one ticket that implements `anchor`, closed `done` when `done`.
-fn ledger_with(dir: &std::path::Path, anchor: &str, done: bool) -> Ledger {
+/// A ledger over a fresh repo at `dir` holding one root commit and no tickets.
+fn empty_ledger(dir: &std::path::Path) -> Ledger {
     let repo = Repo::init(dir).expect("init");
     std::fs::write(repo.git_dir().join("HEAD"), "ref: refs/heads/main\n").expect("head");
     let cfg = std::fs::read_to_string(repo.git_dir().join("config")).expect("config");
@@ -31,11 +31,16 @@ fn ledger_with(dir: &std::path::Path, anchor: &str, done: bool) -> Ledger {
         &CommitOptions::default(),
     )
     .expect("root commit");
-    let ledger = Ledger::open(
+    Ledger::open(
         repo,
         LedgerConfig::default(),
         std::sync::Arc::new(gob_time::SystemClock),
-    );
+    )
+}
+
+/// A ledger holding one ticket that implements `anchor`, closed `done` when `done`.
+fn ledger_with(dir: &std::path::Path, anchor: &str, done: bool) -> Ledger {
+    let ledger = empty_ledger(dir);
     let mut t = NewTicket::new("implement it", TicketType::Task);
     t.implements = vec![format!("design:{anchor}")];
     let id = ledger.new_ticket(t).expect("ticket").ticket.front.id;
