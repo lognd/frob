@@ -2,8 +2,7 @@
 id = "01MAF60DWFK002AVR9411QE91E"
 title = "Audit all accepts toward zero and gate far-future or ticketless accepts"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
