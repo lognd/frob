@@ -56,3 +56,24 @@ module m;
 node a : trusted { kind component; owns "a/**"; }
 node d : trusted { owns "design/**"; }
 ```
+
+## Examples
+
+### VMOD023 link-invalid / Examples / Fires case 1 #1 (line 24) (fire)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node d : trusted { owns "design/**"; }
+link q : queue { from "a/p.py::publish"; to "a/c.py::consume"; key "jobs"; assumed because="the broker routes jobs" owner=lognd; }
+```
+
+### VMOD023 link-invalid / Examples / Clean case 2 #2 (line 34) (clean)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node d : trusted { owns "design/**"; }
+```

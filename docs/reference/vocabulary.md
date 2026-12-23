@@ -248,13 +248,10 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `config` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `dimension` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `except` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
-| `key` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
-| `link` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `needs` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `order` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `quantity` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `shared` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
-| `to` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `values` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 
 ## planning bodies
@@ -276,6 +273,7 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `handle` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
 | `idempotent` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
 | `in` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
+| `link` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `max` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
 | `non_goal` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
 | `ok` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
