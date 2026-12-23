@@ -150,6 +150,17 @@ impl PmHost for FrobInputs {
         }
     }
 
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    fn milestone_findings(&self, ledger: &frob_ledger::Ledger) -> Result<Vec<Finding>, String> {
+        self.milestone_eval
+            .get_or_init(|| {
+                frob_pm::eval::milestone::evaluate(ledger)
+                    .map(|e| e.findings)
+                    .map_err(|e| e.to_string())
+            })
+            .clone()
+    }
+
     fn pm_config(&self) -> Result<PmConfig, String> {
         PmConfig::load(&self.root).map_err(|e| e.to_string())
     }

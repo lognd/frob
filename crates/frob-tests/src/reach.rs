@@ -47,17 +47,67 @@ impl Sources {
         let root = &self.root;
         self.cache
             .entry(path.to_owned())
-            .or_insert_with(|| {
-                let raw = std::fs::read_to_string(root.join(path)).ok()?;
-                if !raw.contains('\r') {
-                    return Some(raw);
-                }
-                gob_walk::ContentSource::locate(root)
-                    .with_reader(|r| r.read_text(path))
-                    .ok()
-                    .or(Some(raw))
-            })
+            .or_insert_with(|| read_one(root, path, None))
             .as_deref()
+    }
+
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    /// Reads every not yet cached `paths` in parallel, so later [`Self::get`] and [`Self::peek`] calls hit the cache.
+    ///
+    /// Each file reads exactly as [`Self::get`] reads it; a chunk of files shares one git reader, so a CRLF
+    /// checkout opens the repository once per chunk instead of once per file.
+    pub fn preload<'a>(&mut self, paths: impl IntoIterator<Item = &'a str>) {
+        use rayon::prelude::*;
+        let mut want: Vec<&str> = paths
+            .into_iter()
+            .filter(|p| !self.cache.contains_key(*p))
+            .collect();
+        want.sort_unstable();
+        want.dedup();
+        let root = &self.root;
+        let read: Vec<(String, Option<String>)> = want
+            .par_chunks(PRELOAD_CHUNK)
+            .flat_map_iter(|chunk| {
+                let source = gob_walk::ContentSource::locate(root);
+                source.with_reader(|reader| {
+                    chunk
+                        .iter()
+                        .map(|p| ((*p).to_owned(), read_one(root, p, Some(&mut *reader))))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        self.cache.extend(read);
+    }
+
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    /// The cached text of `path` without reading: `None` when it was never loaded or cannot be read.
+    #[must_use]
+    pub fn peek(&self, path: &str) -> Option<&str> {
+        self.cache.get(path).and_then(Option::as_deref)
+    }
+}
+
+/// Files per shared git reader of [`Sources::preload`].
+const PRELOAD_CHUNK: usize = 64;
+
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+/// The git-normalized text of `path` under `root`, through `reader` when a file with a `\r` needs git's view.
+fn read_one(
+    root: &Path,
+    path: &str,
+    reader: Option<&mut gob_walk::ContentReader<'_, '_>>,
+) -> Option<String> {
+    let raw = std::fs::read_to_string(root.join(path)).ok()?;
+    if !raw.contains('\r') {
+        return Some(raw);
+    }
+    match reader {
+        Some(r) => r.read_text(path).ok().or(Some(raw)),
+        None => gob_walk::ContentSource::locate(root)
+            .with_reader(|r| r.read_text(path))
+            .ok()
+            .or(Some(raw)),
     }
 }
 

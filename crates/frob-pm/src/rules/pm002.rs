@@ -30,11 +30,7 @@ pub struct Pm002;
 
 impl<P: ?Sized + PmHost> RelayRule<P> for Pm002 {
     fn relay(&self, host: &P, _files: &mut FileInterner) -> Vec<Finding> {
-        relay_pm(host, "PM002", |ledger| {
-            crate::eval::milestone::evaluate(ledger)
-                .map(|e| e.findings)
-                .map_err(|e| e.to_string())
-        })
+        relay_pm(host, "PM002", |ledger| host.milestone_findings(ledger))
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {

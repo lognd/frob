@@ -39,6 +39,18 @@ pub trait PmHost: LedgerHost {
         None
     }
 
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    /// The `PM001` and `PM002` findings over `ledger`; a product may memoise it, since both rules read the same evaluation.
+    ///
+    /// # Errors
+    ///
+    /// The ledger read failure rendered as text.
+    fn milestone_findings(&self, ledger: &Ledger) -> Result<Vec<Finding>, String> {
+        crate::eval::milestone::evaluate(ledger)
+            .map(|e| e.findings)
+            .map_err(|e| e.to_string())
+    }
+
     /// The design facts of tickets closed `done` that `PM039` judges; `None` when the product cannot read bindings or landed diffs.
     fn landed_design(&self) -> Option<Vec<crate::eval::design::LandedDesign>> {
         None

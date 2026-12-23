@@ -1034,3 +1034,65 @@ fn member_summaries_reads_each_member_in_one_view_and_leaves_out_a_missing_one()
         assert_eq!(found[id], ledger.show(*id).expect("show").summary);
     }
 }
+
+/// A host over a real ledger, to run the PM rules against it.
+struct Live<'a>(&'a Ledger, &'a Path);
+
+impl frob_ledger::host::LedgerHost for Live<'_> {
+    fn ledger_view(&self) -> frob_ledger::host::LedgerView<'_> {
+        frob_ledger::host::LedgerView {
+            root: self.1,
+            ledger: Some(self.0),
+            error: None,
+            missing: None,
+            milestones: 1,
+            tickets: 0,
+            configured: true,
+        }
+    }
+
+    fn doctor_findings(&self) -> Result<Vec<gob_rules::Finding>, String> {
+        Ok(Vec::new())
+    }
+}
+
+impl frob_pm::PmHost for Live<'_> {
+    fn pm_config(&self) -> Result<frob_pm::config::PmConfig, String> {
+        Ok(frob_pm::config::PmConfig::default())
+    }
+
+    fn live_leases(&self) -> Option<std::collections::BTreeSet<TicketId>> {
+        Some(std::collections::BTreeSet::new())
+    }
+
+    fn lease_check(&self) -> Box<dyn frob_ledger::guards::LeaseCheck + '_> {
+        struct Free;
+        impl frob_ledger::guards::LeaseCheck for Free {
+            fn is_free(&self, _t: &frob_ledger::index::Summary, _s: &[String]) -> bool {
+                true
+            }
+        }
+        Box::new(Free)
+    }
+}
+
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+// frob:tests crates/frob-pm/src/host.rs::PmHost.milestone_findings
+#[test]
+fn milestone_findings_default_is_the_evaluator_output_in_order() {
+    let (dir, ledger) = fixture();
+    let pm = PmStore::new(&ledger);
+    pm.create(milestone("0.1", &["a", "b"])).expect("milestone");
+    let host = Live(&ledger, dir.path());
+    let want = frob_pm::eval::milestone::evaluate(&ledger)
+        .expect("evaluate")
+        .findings;
+    let got = frob_pm::PmHost::milestone_findings(&host, &ledger).expect("findings");
+    let render = |f: &[gob_rules::Finding]| format!("{f:?}");
+    assert_eq!(render(&got), render(&want));
+    assert_eq!(
+        render(&frob_pm::PmHost::milestone_findings(&host, &ledger).expect("again")),
+        render(&want),
+        "a second call is identical"
+    );
+}

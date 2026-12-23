@@ -9,6 +9,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::Path;
 
+use rayon::prelude::*;
+
 use frob_tests::catalog::is_test_fn;
 use frob_tests::reach::{Sources, called_names, dynamic_calls, engine_roots};
 use gob_directives::Binding;
@@ -148,6 +150,7 @@ fn poisoned_by_tests(graph: &SymbolGraph, tests: &BTreeSet<Symref>) -> HashSet<S
     graph.poisoned_by_reach(tests, &[EdgeKind::Calls])
 }
 
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// The callables each unresolved call in a test's reach could be, matched on (qualifier, name).
 ///
 /// A qualifier-less call keeps the broad name match; a qualified one only
@@ -161,6 +164,8 @@ fn poison_map(
 ) -> HashMap<Symref, Poison> {
     let poisoned = poisoned_by_tests(graph, tests);
     let mut out: HashMap<Symref, Poison> = HashMap::new();
+    // `file_can_reach` answers per file pair, so repeated names over the same files cost one lookup.
+    let mut reach: HashMap<(&str, &str), bool> = HashMap::new();
     for e in graph
         .edges_with_status()
         .iter()
@@ -173,7 +178,11 @@ fn poison_map(
         let linked: Vec<&SymbolRecord> = cands
             .iter()
             .copied()
-            .filter(|r| deps.file_can_reach(e.from.path(), r.symref.path()))
+            .filter(|r| {
+                *reach
+                    .entry((e.from.path(), r.symref.path()))
+                    .or_insert_with(|| deps.file_can_reach(e.from.path(), r.symref.path()))
+            })
             .collect();
         let admitted: Vec<(&SymbolRecord, Admit)> = match &e.qualifier {
             None => linked.iter().map(|r| (*r, Admit::Maybe)).collect(),
@@ -377,18 +386,24 @@ fn below_reach_fidelity(graph: &SymbolGraph, path: &str) -> bool {
 
 // frob:ticket 01M5AG2DZAMJP4MBZAZVDJC1HF
 // frob:ticket 01M9M2RP2P8YNMTH8Z4PVB66AW
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// The COV001 caveat naming the opaque text files (no adapter, so no symbols), when there are any.
 ///
 /// Binary artifacts hold no text and files frob wrote itself are not counted.
 fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> {
-    let opaque: Vec<&str> = graph
+    let candidates: Vec<&str> = graph
         .files()
         .filter(|(_, i)| i.is_opaque())
         .map(|(p, _)| p)
         .filter(|p| !crate::util::is_frob_owned(p))
+        .collect();
+    sources.preload(candidates.iter().copied());
+    let sources = &*sources;
+    let opaque: Vec<&str> = candidates
+        .into_par_iter()
         .filter(|p| {
             sources
-                .get(p)
+                .peek(p)
                 .is_some_and(|t| !gob_check::is_binary(p, t.as_bytes()))
         })
         .collect();
@@ -406,6 +421,7 @@ fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> 
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M9KP6M6PW2B5X42ZED2KJ8PR
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// COV001 over the repo: public functions and methods with no test reaching them.
 pub(crate) fn cov001(
     root: &Path,
@@ -415,10 +431,15 @@ pub(crate) fn cov001(
     out: &mut Out<'_, Cov001>,
 ) {
     let mut sources = Sources::new(root);
-    let tests: BTreeSet<Symref> = graph
-        .records()
-        .filter(|r| is_test_fn(r, sources.get(r.symref.path())))
+    sources.preload(graph.records().map(|r| r.symref.path()));
+    let records: Vec<&SymbolRecord> = graph.records().collect();
+    // One contiguous run of records per worker keeps `is_test_fn`'s last-file cache warm; the set is order-free.
+    let tests: BTreeSet<Symref> = records
+        .par_iter()
+        .filter(|r| is_test_fn(r, sources.peek(r.symref.path())))
         .map(|r| r.symref.clone())
+        .collect::<Vec<_>>()
+        .into_iter()
         .collect();
     let engine = unity_roots(unity, graph, &mut sources);
     let seeds: BTreeSet<Symref> = tests.union(&engine).cloned().collect();

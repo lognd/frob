@@ -13,6 +13,7 @@ mod rule;
 mod rust_root;
 mod selection;
 mod small_api;
+mod sources_preload;
 mod test002;
 mod typescript;
 mod warm_median;

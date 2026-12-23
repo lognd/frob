@@ -18,9 +18,7 @@ use gob_languages::{
 };
 use gob_path::Shown;
 use std::cell::RefCell;
-use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
-use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -29,10 +27,10 @@ use gob_symbols::{SymbolKind, SymbolRecord, Target};
 /// Directories whose files are crate roots of their own (no module prefix).
 const ROOT_DIRS: &[&str] = &["tests", "benches", "examples"];
 
-type StartCache = Option<(u64, Arc<HashSet<usize>>)>;
+type StartCache = Option<(String, Arc<HashSet<usize>>)>;
 
 thread_local! {
-    /// The test-item start offsets of the last file text asked about, keyed by a hash of the text.
+    /// The test-item start offsets of the last file text asked about, keyed by the text itself (a length check, then one `memcmp`, instead of hashing the file per symbol).
     static TEST_STARTS: RefCell<StartCache> = const { RefCell::new(None) };
 }
 
@@ -43,24 +41,21 @@ thread_local! {
 /// `#[test]` inside a string or a comment does not. The last file is cached: `is_test_fn` runs per symbol.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn test_item_starts(text: &str) -> Arc<HashSet<usize>> {
-    let mut hasher = DefaultHasher::new();
-    text.hash(&mut hasher);
-    let key = hasher.finish();
-    if let Some(hit) = cached_test_starts(key) {
+    if let Some(hit) = cached_test_starts(text) {
         return hit;
     }
     let starts = Arc::new(parse_test_starts(text));
-    TEST_STARTS.with(|c| *c.borrow_mut() = Some((key, Arc::clone(&starts))));
+    TEST_STARTS.with(|c| *c.borrow_mut() = Some((text.to_owned(), Arc::clone(&starts))));
     starts
 }
 
-/// The cached test starts of the last file, when its text hashed to `key`.
+/// The cached test starts of the last file, when its text equals `text`.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
-fn cached_test_starts(key: u64) -> Option<Arc<HashSet<usize>>> {
+fn cached_test_starts(text: &str) -> Option<Arc<HashSet<usize>>> {
     TEST_STARTS.with(|c| {
         c.borrow()
             .as_ref()
-            .filter(|(k, _)| *k == key)
+            .filter(|(k, _)| k == text)
             .map(|(_, v)| Arc::clone(v))
     })
 }

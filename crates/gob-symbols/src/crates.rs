@@ -315,6 +315,15 @@ impl CrateDeps {
         out
     }
 
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    /// True when `to` is in the transitive closure of `from`, without cloning the closure per query.
+    fn links(&mut self, from: &str, to: &str) -> bool {
+        if !self.closure.contains_key(from) {
+            self.transitive_deps(from);
+        }
+        self.closure[from].contains(to)
+    }
+
     /// Every crate directory that code in crate `from` links transitively (not `from` itself).
     pub fn transitive_deps(&mut self, from: &str) -> Vec<String> {
         if !self.closure.contains_key(from) {
@@ -376,7 +385,7 @@ impl CrateDeps {
         {
             return true;
         }
-        from == to || self.transitive_deps(from).iter().any(|d| d == to)
+        from == to || self.links(from, to)
     }
 
     /// Like [`Self::can_reach`] for files, never ruling out a file with no manifest above it.
