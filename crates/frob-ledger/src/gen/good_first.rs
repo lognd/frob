@@ -167,6 +167,7 @@ mod tests {
             as_of: None,
             paths: &paths,
             tour: &crate::r#gen::tour::NO_TOUR,
+            rows: crate::reindex::RowCache::default(),
         });
         let page = String::from_utf8(out[0].1.clone()).expect("utf8");
         assert!(

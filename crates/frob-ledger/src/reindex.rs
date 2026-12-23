@@ -38,6 +38,38 @@ pub struct GenInput<'a> {
     pub paths: &'a BTreeMap<TicketId, String>,
     /// The `[tour]` configuration (`TOUR.md` pins, code map and gates).
     pub tour: &'a TourSettings,
+    /// The parsed ticket rows, built once by the first generator that needs them and shared by the rest.
+    pub rows: RowCache,
+}
+
+/// A lazily filled, shared copy of the index rows of one [`GenInput`], so the generators parse the tickets once.
+#[derive(Default)]
+pub struct RowCache {
+    pub(crate) rows: std::sync::OnceLock<Vec<crate::r#gen::indexes::Row>>,
+    /// Tickets the caller already parsed, taken by the first load instead of parsing them again.
+    seed: std::sync::Mutex<BTreeMap<TicketId, crate::model::Ticket>>,
+}
+
+impl RowCache {
+    /// A cache that starts with `parsed` tickets, so the generators do not parse them a second time.
+    #[must_use]
+    pub fn seeded(parsed: BTreeMap<TicketId, crate::model::Ticket>) -> Self {
+        Self {
+            rows: std::sync::OnceLock::new(),
+            seed: std::sync::Mutex::new(parsed),
+        }
+    }
+
+    /// Remove and return the pre-parsed ticket `id`, if the cache was seeded with it.
+    pub(crate) fn take(&self, id: TicketId) -> Option<crate::model::Ticket> {
+        self.seed.lock().ok()?.remove(&id)
+    }
+}
+
+impl std::fmt::Debug for RowCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("RowCache")
+    }
 }
 
 /// A page renderer: returns `(path, bytes)` pairs. Must be a pure function of its input.
@@ -117,10 +149,12 @@ fn newest_event(tree: &Tree) -> Option<String> {
 ///
 /// [`LedgerError::Malformed`] when a ticket file does not parse, two files carry one id, or a
 /// computed path is taken by a file that is neither a ticket nor generated.
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
 pub fn reindex(tree: &Tree, opts: &ReindexOptions<'_>) -> Result<Reindexed> {
     // Split the tree into tickets, previously generated pages and everything else.
     let mut tickets: BTreeMap<TicketId, (String, PathTicket)> = BTreeMap::new();
     let mut rest = Tree::new();
+    let mut seeds = BTreeMap::new();
     for (path, bytes) in tree {
         if is_generated(bytes) {
             continue;
@@ -132,19 +166,21 @@ pub fn reindex(tree: &Tree, opts: &ReindexOptions<'_>) -> Result<Reindexed> {
             continue;
         }
         let parsed = doc::parse(path, text.unwrap_or_default())?;
-        let f = parsed.front;
+        let f = &parsed.front;
         let pt = PathTicket {
             id: f.id,
             ty: f.ty,
-            title: f.title,
+            title: f.title.clone(),
             parent: f.parent,
         };
-        if let Some((other, _)) = tickets.insert(f.id, (path.clone(), pt)) {
+        let seed_id = f.id;
+        if let Some((other, _)) = tickets.insert(seed_id, (path.clone(), pt)) {
             return Err(LedgerError::malformed(
                 path.clone(),
-                format!("ticket {} is also at {other}", f.id),
+                format!("ticket {seed_id} is also at {other}"),
             ));
         }
+        seeds.insert(seed_id, parsed);
     }
 
     let list: Vec<PathTicket> = tickets.values().map(|(_, t)| t.clone()).collect();
@@ -180,6 +216,7 @@ pub fn reindex(tree: &Tree, opts: &ReindexOptions<'_>) -> Result<Reindexed> {
             as_of: as_of.as_deref(),
             paths: &paths,
             tour: opts.tour,
+            rows: RowCache::seeded(seeds),
         };
         opts.generators.iter().flat_map(|g| g(&input)).collect()
     };

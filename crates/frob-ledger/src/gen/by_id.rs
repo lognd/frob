@@ -9,7 +9,6 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::doc;
 use crate::id::{TicketId, compute_handles, display_handle};
 use crate::reindex::{GENERATED_MARKER_PREFIX, GenInput};
 
@@ -38,23 +37,22 @@ fn cell(text: &str) -> String {
 
 /// Render one page per key that has tickets, listing ULID, handle, title and current path.
 #[must_use]
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
 pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
     let ids: Vec<TicketId> = input.paths.keys().copied().collect();
     let handles = compute_handles(&ids, input.handle_min_len);
+    let titles: BTreeMap<TicketId, &str> = super::indexes::load(input)
+        .iter()
+        .map(|r| (r.id, r.front.title.as_str()))
+        .collect();
     let mut pages: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (id, handle) in ids.iter().zip(&handles) {
         let path = &input.paths[id];
-        let title = input
-            .tree
-            .get(path)
-            .and_then(|b| std::str::from_utf8(b).ok())
-            .and_then(|t| doc::parse(path, t).ok())
-            .map(|p| p.front.title)
-            .unwrap_or_default();
+        let title = titles.get(id).copied().unwrap_or_default();
         let row = format!(
             "| {id} | {} | {} | [{}](../../{}) |\n",
             display_handle(handle),
-            cell(&title),
+            cell(title),
             cell(path),
             path.replace(' ', "%20"),
         );

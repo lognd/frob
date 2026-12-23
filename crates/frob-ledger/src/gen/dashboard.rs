@@ -83,10 +83,15 @@ pub(super) fn close_times(tree: &Tree) -> BTreeMap<String, i64> {
 }
 
 /// True when the event file is a `transition` whose `to` is `done`.
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
 fn is_done_transition(bytes: &[u8]) -> bool {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return false;
     };
+    // Cheap necessary condition first: most events of a large ledger are not a done transition.
+    if !text.contains("to = \"done\"") {
+        return false;
+    }
     text.lines().any(|l| l == "kind = \"transition\"") && text.lines().any(|l| l == "to = \"done\"")
 }
 

@@ -32,7 +32,7 @@ const MILESTONE_PREFIX: &str = "milestone:";
 const COMPONENT_PREFIX: &str = "area:";
 
 /// One ticket as the index pages see it.
-pub(super) struct Row {
+pub(crate) struct Row {
     pub(super) id: TicketId,
     pub(super) handle: String,
     pub(super) front: Frontmatter,
@@ -153,11 +153,13 @@ fn parse_tickets(
     let mut fronts: BTreeMap<TicketId, Frontmatter> = BTreeMap::new();
     let mut bodies: BTreeMap<TicketId, String> = BTreeMap::new();
     for (id, path) in input.paths {
-        let parsed = input
-            .tree
-            .get(path)
-            .and_then(|b| std::str::from_utf8(b).ok())
-            .and_then(|t| doc::parse(path, t).ok());
+        let parsed = input.rows.take(*id).or_else(|| {
+            input
+                .tree
+                .get(path)
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .and_then(|t| doc::parse(path, t).ok())
+        });
         if let Some(t) = parsed {
             bodies.insert(*id, t.body);
             fronts.insert(*id, t.front);
@@ -167,7 +169,14 @@ fn parse_tickets(
 }
 
 /// Load every ticket in the generation input as a display [`Row`].
-pub(super) fn load(input: &GenInput<'_>) -> Vec<Row> {
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+pub(super) fn load<'a>(input: &'a GenInput<'_>) -> &'a [Row] {
+    input.rows.rows.get_or_init(|| load_rows(input))
+}
+
+/// Parse every ticket of the input into rows; [`load`] memoizes it per input.
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+fn load_rows(input: &GenInput<'_>) -> Vec<Row> {
     let ids: Vec<TicketId> = input.paths.keys().copied().collect();
     let handles = compute_handles(&ids, input.handle_min_len);
     let (fronts, bodies) = parse_tickets(input);
@@ -492,7 +501,39 @@ mod tests {
             as_of: Some("EV"),
             paths,
             tour: &crate::r#gen::tour::NO_TOUR,
+            rows: crate::reindex::RowCache::default(),
         })
+    }
+
+    // frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+    #[test]
+    fn every_generator_shares_one_parse_of_the_tickets_and_titles_survive() {
+        let (mut tree, mut paths) = (Tree::new(), BTreeMap::new());
+        let id = put(
+            &mut tree,
+            &mut paths,
+            "Shared title",
+            Category::Todo,
+            Priority::High,
+            vec![],
+            vec![],
+        );
+        let input = GenInput {
+            tree: &tree,
+            version: "9.9.9",
+            handle_min_len: 26,
+            as_of: Some("EV"),
+            paths: &paths,
+            tour: &crate::r#gen::tour::NO_TOUR,
+            rows: crate::reindex::RowCache::default(),
+        };
+        let first = load(&input).as_ptr();
+        assert!(std::ptr::eq(first, load(&input).as_ptr()));
+        let by_id = crate::r#gen::by_id::render(&input);
+        let _ = render(&input);
+        assert!(std::ptr::eq(first, load(&input).as_ptr()), "rows are built once");
+        let page = page(&by_id, &crate::r#gen::by_id::page_path(id));
+        assert!(page.contains("| Shared title |"), "{page}");
     }
 
     #[test]

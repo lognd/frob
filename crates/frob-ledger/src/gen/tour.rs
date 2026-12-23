@@ -142,10 +142,20 @@ fn surely_other_kind(text: &str) -> bool {
 ///
 /// Skipping the TOML parse of events the tour never reads is the reindex speedup: a large ledger
 /// holds tens of thousands of events and only a few kinds matter.
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
 fn events_of(input: &GenInput<'_>, want: Want) -> BTreeMap<TicketId, Vec<Event>> {
     let mut out: BTreeMap<TicketId, Vec<Event>> = BTreeMap::new();
     let prefix = format!("{EVENTS_DIR}/");
-    for (path, bytes) in input.tree {
+    let start = match want {
+        // One ticket's events sit under one directory: range over just that slice of the tree.
+        Want::Ticket(only) => format!("{prefix}{only}/"),
+        Want::Outcomes => prefix.clone(),
+    };
+    let entries = input
+        .tree
+        .range::<str, _>((std::ops::Bound::Included(start.as_str()), std::ops::Bound::Unbounded))
+        .take_while(|(path, _)| path.starts_with(&start));
+    for (path, bytes) in entries {
         let Some(rest) = path.strip_prefix(&prefix) else {
             continue;
         };
@@ -155,18 +165,19 @@ fn events_of(input: &GenInput<'_>, want: Want) -> BTreeMap<TicketId, Vec<Event>>
         let Some(stem) = file.strip_suffix(".toml") else {
             continue;
         };
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            continue;
+        };
+        // Judge the cheap `kind` line before parsing two ULIDs for an event that is skipped anyway.
+        if matches!(want, Want::Outcomes) && surely_other_kind(text) {
+            continue;
+        }
         let (Ok(tid), Ok(eid)) = (tid.parse::<TicketId>(), stem.parse::<EventId>()) else {
             continue;
         };
         match want {
             Want::Ticket(only) if only != tid => continue,
             _ => {}
-        }
-        let Ok(text) = std::str::from_utf8(bytes) else {
-            continue;
-        };
-        if matches!(want, Want::Outcomes) && surely_other_kind(text) {
-            continue;
         }
         let Ok(ev) = Event::parse(eid, text) else {
             continue;

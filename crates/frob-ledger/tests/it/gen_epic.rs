@@ -145,6 +145,7 @@ fn a_ticket_missing_from_every_epic_page_is_reported_as_gen001() {
         as_of: None,
         paths: &paths,
         tour: &frob_ledger::r#gen::tour::NO_TOUR,
+        rows: Default::default(),
     };
     let mut pages = epic::render(&input);
     pages.extend(readme::render(&input));

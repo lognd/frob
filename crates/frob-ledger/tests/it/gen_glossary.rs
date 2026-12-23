@@ -91,6 +91,7 @@ fn render_for_names_the_version_and_event_in_the_header() {
         as_of: Some("01EVENT"),
         paths: &paths,
         tour: &frob_ledger::r#gen::tour::NO_TOUR,
+        rows: Default::default(),
     };
     let page = glossary::render_for(FrontmatterSchema::describe(), &input);
     assert!(page.contains("v9.9.9"), "{page}");

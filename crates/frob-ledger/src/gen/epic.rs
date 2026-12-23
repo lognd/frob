@@ -219,7 +219,7 @@ pub fn render(input: &GenInput<'_>) -> Vec<(String, Vec<u8>)> {
 pub fn check(input: &GenInput<'_>, pages: &[(String, Vec<u8>)]) -> Vec<CoverageDrift> {
     let rows = load(input);
     let mut drift = Vec::new();
-    for r in &rows {
+    for r in rows {
         let (page, dir) = match dir_of(&r.path) {
             Some(d) if d != UNFILED_DIR => (format!("{d}/{PAGE}"), Some(d)),
             // Closed unfiled tickets are counts only; open ones are on the unfiled page.
