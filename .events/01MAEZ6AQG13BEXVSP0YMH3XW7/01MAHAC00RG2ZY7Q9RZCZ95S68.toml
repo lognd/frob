@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at a9ca69c70e01355d5a3379cbc09df5f72e344687 but not closed: E-EVIDENCE-MISSING: run `frob work ~YMH3XW7` first: closing ~YMH3XW7 (task) needs a measured evidence record, and `frob test run` records it against a lease, but this ticket was never started (remedy: frob work ~YMH3XW7)"
+at = "2026-12-23T11:23:59Z"
+actor = "lognd"
+rev = 1
