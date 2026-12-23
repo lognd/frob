@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-05T00:08:55Z"
-updated = "2026-11-05T16:53:05Z"
+updated = "2026-12-23T03:48:09Z"
 scope = ["docs/design/shared/rules.md"]
 +++
 
