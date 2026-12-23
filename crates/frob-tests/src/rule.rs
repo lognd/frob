@@ -1,8 +1,11 @@
 //! `TEST001`: a `frob:tests` directive names nothing the graph can find.
 
+use std::collections::HashMap;
+
 use gob_directives::DirectiveRecord;
 use gob_rules::{Finding, RuleDecl, RuleId};
 use gob_symbols::{ResolveError, SymbolGraph};
+use rayon::prelude::*;
 
 use crate::catalog::is_test_fn;
 use crate::rules::test001::Test001;
@@ -12,6 +15,7 @@ pub fn test001(records: &[DirectiveRecord], graph: &SymbolGraph) -> Vec<Finding>
     test001_with_sources(records, graph, &|_| None)
 }
 
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// `TEST001` with `read(path)` supplying file text for the `#[test]` attribute scan.
 pub fn test001_with_sources(
     records: &[DirectiveRecord],
@@ -23,22 +27,34 @@ pub fn test001_with_sources(
         .parse()
         .unwrap_or_else(|e| unreachable!("the rule macro validates the id: {e}"));
     let mut out = Vec::new();
-    for rec in records
+    let targets: Vec<(&DirectiveRecord, &str)> = records
         .iter()
         .filter(|r| r.namespace == "frob" && r.verb == "tests")
-    {
-        let Some(target) = rec.args.positional.first().map(|t| t.value.as_str()) else {
-            continue;
-        };
+        .filter_map(|r| r.args.positional.first().map(|t| (r, t.value.as_str())))
+        .collect();
+    // Resolving a symref that is not exact scans the whole graph, so the lookups run side by side;
+    // the host-bound text reads and the findings stay sequential, in directive order.
+    let resolved: Vec<Result<&gob_symbols::SymbolRecord, ResolveError>> = targets
+        .par_iter()
+        .map(|(_, target)| graph.resolve(target))
+        .collect();
+    let mut texts: HashMap<String, Option<String>> = HashMap::new();
+    let mut is_test = |rec: &gob_symbols::SymbolRecord| {
+        let text = texts
+            .entry(rec.symref.path().to_owned())
+            .or_insert_with(|| read(rec.symref.path()));
+        is_test_fn(rec, text.as_deref())
+    };
+    for ((rec, target), resolved) in targets.into_iter().zip(resolved) {
         let covers = rec.source.is_some();
-        let ok = match graph.resolve(target) {
-            Ok(found) => covers || is_test(found, read),
+        let ok = match &resolved {
+            Ok(found) => covers || is_test(found),
             Err(ResolveError::Ambiguous(candidates)) => {
                 covers
                     || candidates
                         .iter()
                         .filter_map(|c| graph.get(c))
-                        .any(|c| is_test(c, read))
+                        .any(&mut is_test)
             }
             Err(ResolveError::NotFound(_)) => false,
         };
@@ -80,9 +96,4 @@ fn dotted_member_form(target: &str) -> Option<String> {
     qualname
         .contains("::")
         .then(|| format!("{locator}::{}", qualname.replace("::", ".")))
-}
-
-fn is_test(rec: &gob_symbols::SymbolRecord, read: &dyn Fn(&str) -> Option<String>) -> bool {
-    let text = read(rec.symref.path());
-    is_test_fn(rec, text.as_deref())
 }

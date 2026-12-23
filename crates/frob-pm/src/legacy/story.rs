@@ -326,6 +326,7 @@ pub fn pm007(t: &Ticket, handle: &str, parent_is_story: bool) -> Option<Finding>
 /// # Errors
 ///
 /// Ledger read failures.
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 pub fn evaluate(ledger: &Ledger, max_story_points: u32) -> Result<Evaluation> {
     let mut out = Evaluation::default();
     let all = ledger.list(&ListFilter::default())?;
@@ -333,12 +334,20 @@ pub fn evaluate(ledger: &Ledger, max_story_points: u32) -> Result<Evaluation> {
         .iter()
         .map(|s| (s.id, s.ty == TicketType::Story))
         .collect();
-    for s in all.iter().filter(|s| !s.category.is_terminal()) {
-        if !matches!(s.ty, TicketType::Story | TicketType::Task) {
-            continue;
-        }
+    let judged: Vec<&frob_ledger::index::Summary> = all
+        .iter()
+        .filter(|s| !s.category.is_terminal())
+        .filter(|s| matches!(s.ty, TicketType::Story | TicketType::Task))
+        .collect();
+    // One sync of the index for every judged ticket, not one per `show`.
+    let ids: Vec<TicketId> = judged.iter().map(|s| s.id).collect();
+    let mut views = ledger.show_many(&ids)?;
+    for s in judged {
         out.subjects += 1;
-        let ticket = ledger.show(s.id)?.ticket;
+        let Some(view) = views.remove(&s.id) else {
+            continue;
+        };
+        let ticket = view.ticket;
         let parent_story = s
             .parent
             .is_some_and(|p| stories.get(&p).copied().unwrap_or(false));

@@ -1352,7 +1352,7 @@ impl Ledger {
     }
 
     /// Count one git read that resolves a revision.
-    fn count_git_read(&self) {
+    pub(crate) fn count_git_read(&self) {
         self.git_reads
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }

@@ -169,6 +169,7 @@ pub fn milestones(ledger: &Ledger) -> Result<Vec<Milestone>> {
 }
 
 // frob:ticket 01M4069WSTV5ZJMRPYR2YECX6Q
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
 /// The facts of every ticket at the ledger tip, for `PM034` and the release readiness report.
 ///
 /// # Errors
@@ -178,8 +179,11 @@ pub fn claimants(ledger: &Ledger) -> Result<Vec<Claimant>> {
         return Ok(Vec::new());
     };
     let mut tickets = Vec::new();
-    for id in ledger.ticket_ids_at(&tip)? {
-        if let Some(t) = ledger.read_ticket_at(&tip, id)? {
+    let ids = ledger.ticket_ids_at(&tip)?;
+    // One walk (or the branch scan's parsed cards) instead of a path lookup per ticket; the first
+    // unreadable card in id order still fails the read, as before.
+    for (id, read) in ledger.read_tickets_many_at(&tip, &ids)? {
+        if let Some(t) = read? {
             tickets.push(Claimant {
                 id,
                 title: t.front.title,

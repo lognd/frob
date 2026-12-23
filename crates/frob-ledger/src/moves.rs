@@ -1,7 +1,8 @@
 //! `TICK008`: only a reindex commit may rename or delete a ticket file or touch an existing event file.
 // frob:ticket 01M3ZX86W1P62F80ZNR17Q0SQ9
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use gob_git::Oid;
 use gob_rules::{Finding, Severity};
@@ -34,6 +35,9 @@ fn allow_trailer(message: &str) -> bool {
         .is_some_and(|v| !v.trim().is_empty())
 }
 
+/// The blob listing of each commit tree read so far, shared by the scan and its revert check.
+type Listings = HashMap<Oid, Arc<BTreeMap<String, Oid>>>;
+
 /// Paths whose blob differs between two trees (added, removed or changed).
 fn changed_paths(before: &BTreeMap<String, Oid>, after: &BTreeMap<String, Oid>) -> Vec<String> {
     before
@@ -53,6 +57,7 @@ impl Ledger {
         before: &BTreeMap<String, Oid>,
         after: &BTreeMap<String, Oid>,
         older: &[gob_git::CommitInfo],
+        listings: &mut Listings,
     ) -> Result<bool> {
         let mine = changed_paths(before, after);
         if mine.is_empty() {
@@ -62,7 +67,10 @@ impl Ledger {
             let [rp] = r.parents.as_slice() else {
                 continue;
             };
-            let (r_before, r_after) = (self.blob_ids_at(rp)?, self.blob_ids_at(&r.id)?);
+            let (r_before, r_after) = (
+                self.blob_ids_cached(listings, rp)?,
+                self.blob_ids_cached(listings, &r.id)?,
+            );
             let theirs = changed_paths(&r_before, &r_after);
             if mine
                 .iter()
@@ -81,6 +89,75 @@ impl Ledger {
             .collect())
     }
 
+    /// [`Self::blob_ids_at`], reading each commit's tree once however many scans ask for it.
+    fn blob_ids_cached(
+        &self,
+        listings: &mut Listings,
+        commit: &Oid,
+    ) -> Result<Arc<BTreeMap<String, Oid>>> {
+        if let Some(hit) = listings.get(commit) {
+            return Ok(hit.clone());
+        }
+        let ids = Arc::new(self.blob_ids_at(commit)?);
+        listings.insert(*commit, ids.clone());
+        Ok(ids)
+    }
+
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+    /// Read the trees of `commits` side by side, each on its own clone of the repository, into `listings`.
+    ///
+    /// A listing that fails is left out, so the scan meets (and reports) the same error when it asks for it.
+    fn prefetch_listings(&self, commits: &[Oid], listings: &mut Listings) {
+        let mut want: Vec<Oid> = Vec::new();
+        for c in commits {
+            if !listings.contains_key(c) && !want.contains(c) {
+                want.push(*c);
+            }
+        }
+        let workers = std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .clamp(1, 8)
+            .min(want.len());
+        if workers <= 1 {
+            return;
+        }
+        let chunk = want.len().div_ceil(workers);
+        let parts: Vec<Vec<(Oid, Arc<BTreeMap<String, Oid>>)>> = std::thread::scope(|scope| {
+            let handles: Vec<_> = want
+                .chunks(chunk)
+                .map(|part| {
+                    let repo = self.repo().clone();
+                    scope.spawn(move || {
+                        part.iter()
+                            .filter_map(|c| {
+                                let blobs = repo.blobs_at(&format!("{c}^{{tree}}")).ok()?;
+                                Some((*c, Arc::new(blobs.into_iter().collect())))
+                            })
+                            .collect()
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
+                .collect()
+        });
+        for (c, ids) in parts.into_iter().flatten() {
+            self.count_git_read();
+            listings.insert(c, ids);
+        }
+    }
+
+    /// Whether the scan diffs `c` against its single parent (not a merge, root, reindex, allowed or exempt commit).
+    fn is_scanned(&self, c: &gob_git::CommitInfo) -> bool {
+        let subject = c.message.lines().next().unwrap_or_default();
+        c.parents.len() == 1
+            && reindex_trailer(&c.message).is_none()
+            && !allow_trailer(&c.message)
+            && !EXEMPT_SUBJECTS.iter().any(|s| subject.starts_with(s))
+    }
+
+    // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
     /// `TICK008` findings for the newest non-reindex commits of the ledger branch; none outside the branch layout.
     ///
     /// # Errors
@@ -99,6 +176,13 @@ impl Ledger {
             .repo()
             .first_parent_commits(&tip.to_string(), SCAN_LIMIT)?;
         let mut out = Vec::new();
+        let mut listings = Listings::new();
+        let scanned: Vec<Oid> = commits
+            .iter()
+            .filter(|c| self.is_scanned(c))
+            .flat_map(|c| [c.parents[0], c.id])
+            .collect();
+        self.prefetch_listings(&scanned, &mut listings);
         for (i, c) in commits.iter().enumerate() {
             let subject = c.message.lines().next().unwrap_or_default();
             // A merge or root commit has no single parent to diff against.
@@ -111,9 +195,12 @@ impl Ledger {
             {
                 continue;
             }
-            let (before, after) = (self.blob_ids_at(parent)?, self.blob_ids_at(&c.id)?);
+            let (before, after) = (
+                self.blob_ids_cached(&mut listings, parent)?,
+                self.blob_ids_cached(&mut listings, &c.id)?,
+            );
             let mut bad: Vec<String> = Vec::new();
-            for (path, oid) in &before {
+            for (path, oid) in before.iter() {
                 let kept = after.get(path);
                 if path.starts_with(".events/") {
                     if kept != Some(oid) {
@@ -134,7 +221,7 @@ impl Ledger {
             if bad.is_empty() {
                 continue;
             }
-            if self.reverts_earlier(&before, &after, &commits[i + 1..])? {
+            if self.reverts_earlier(&before, &after, &commits[i + 1..], &mut listings)? {
                 tracing::info!(commit = %c.id, "ledger revert of an earlier commit tolerated");
                 continue;
             }
