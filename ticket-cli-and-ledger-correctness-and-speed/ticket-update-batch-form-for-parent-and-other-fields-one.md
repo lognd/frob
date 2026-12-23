@@ -2,8 +2,7 @@
 id = "01MAGAY07GNYZ9FG1236FA72CA"
 title = "ticket update: batch form for --parent and other fields, one reindex per batch"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
