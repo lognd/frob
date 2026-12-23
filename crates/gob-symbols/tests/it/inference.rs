@@ -853,3 +853,146 @@ fn aliased_and_generic_elements_and_foreign_trait_impls_stay_possible() {
             .all(|(_, s)| *s == Status::May)
     );
 }
+
+/// A repository type whose methods share names with the standard calls under test: a call that stays
+/// untyped reaches it as May, a call whose receiver is proven standard reaches nothing.
+const SHADOWS: &str = "\
+pub struct Env;
+impl Env {
+    pub fn path(&self) {}
+    pub fn get(&self, _key: &str) {}
+    pub fn as_object(&self) {}
+    pub fn get_or_init(&self, _init: u8) {}
+    pub fn hit(&self) {}
+}
+";
+
+/// The graph of one crate file holding `body` after [`SHADOWS`].
+fn shadow_graph(body: &str) -> SymbolGraph {
+    let text = format!("{SHADOWS}\n{body}\n");
+    SymbolGraph::from_files(vec![extract("c/src/lib.rs", &text)])
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn read_dir_entries_through_filter_map_ok_are_std_paths() {
+    let g = shadow_graph(
+        "use std::fs;
+         use std::path::Path;
+         pub fn t1(dir: &Path) -> std::io::Result<()> {
+             for e in fs::read_dir(dir)?.filter_map(Result::ok) { e.path(); }
+             Ok(())
+         }
+         pub fn t2(dir: &Path) -> Vec<std::path::PathBuf> {
+             fs::read_dir(dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect()
+         }
+         pub fn t3(dir: &Path) { for e in fs::read_dir(dir).unwrap().flatten() { e.path(); } }
+         pub fn s1() { let e = ext::make(); e.path(); }",
+    );
+    assert!(
+        edges_to(&g, "t1", ".path").is_empty(),
+        "{:?}",
+        edges_to(&g, "t1", ".")
+    );
+    assert!(
+        edges_to(&g, "t2", ".path").is_empty(),
+        "{:?}",
+        edges_to(&g, "t2", ".")
+    );
+    assert!(
+        edges_to(&g, "t3", ".path").is_empty(),
+        "{:?}",
+        edges_to(&g, "t3", ".")
+    );
+    assert_eq!(edges_to(&g, "s1", ".path").len(), 1);
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn type_aliases_of_std_maps_are_typed_as_the_map() {
+    let g = shadow_graph(
+        "use std::collections::HashMap;
+         type Centers = HashMap<String, u32>;
+         type Mine = HashMap<String, Env>;
+         pub fn t1(c: &Centers) { c.get(\"a\"); }
+         pub fn t2(c: Centers) { c.get(\"a\").unwrap(); }
+         pub fn s1(c: &Mine) { c.get(\"a\").unwrap().hit(); }",
+    );
+    assert!(
+        edges_to(&g, "t1", ".get").is_empty(),
+        "{:?}",
+        edges_to(&g, "t1", ".")
+    );
+    assert!(edges_to(&g, "t2", ".get").is_empty());
+    assert_eq!(
+        edges_to(&g, "s1", ".hit"),
+        vec![("c/src/lib.rs::Env.hit".to_owned(), Status::Must)]
+    );
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn json_as_object_is_a_std_object_whose_lookups_stay_std() {
+    let g = shadow_graph(
+        "use serde_json::Value;
+         pub fn t1(v: &Value) { v.as_object().unwrap().get(\"k\").unwrap().hit(); }
+         pub fn t2(v: &Value) { v[\"a\"].as_object().unwrap().get(\"k\").unwrap().as_str(); }
+         pub fn s1() { let v = ext::make(); v.as_object().unwrap().get(\"k\").unwrap().hit(); }",
+    );
+    assert!(
+        edges_to(&g, "t1", ".").is_empty(),
+        "{:?}",
+        edges_to(&g, "t1", ".")
+    );
+    assert!(
+        edges_to(&g, "t2", ".").is_empty(),
+        "{:?}",
+        edges_to(&g, "t2", ".")
+    );
+    assert_eq!(edges_to(&g, "s1", ".hit").len(), 1);
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn once_cell_get_or_init_yields_the_cell_value() {
+    let g = shadow_graph(
+        "use std::cell::OnceCell;
+         use std::sync::OnceLock;
+         static CELL: OnceLock<Env> = OnceLock::new();
+         pub fn t1() { CELL.get_or_init(|| Env).hit(); }
+         pub fn t2(c: &OnceCell<Env>) { c.get_or_init(|| Env).hit(); }
+         pub fn t3(c: &OnceLock<Env>) { c.get().unwrap().hit(); }
+         pub fn s1() { let c = ext::make(); c.get_or_init(|| 1).hit(); }",
+    );
+    for f in ["t1", "t2", "t3"] {
+        assert_eq!(
+            edges_to(&g, f, ".hit"),
+            vec![("c/src/lib.rs::Env.hit".to_owned(), Status::Must)],
+            "{f}"
+        );
+    }
+    assert_eq!(edges_to(&g, "s1", ".get_or_init").len(), 1);
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
+#[test]
+fn custom_type_receivers_resolve_through_fields_and_returns() {
+    let g = shadow_graph(
+        "pub struct Holder { pub env: Env, pub maybe: Option<Env> }
+         impl Holder { pub fn env(&self) -> &Env { &self.env } }
+         pub fn t1(h: &Holder) { h.env.hit(); h.env().hit(); h.maybe.as_ref().unwrap().hit(); }
+         pub fn t2(hs: &[Holder]) { for h in hs { h.env.hit(); } hs.iter().map(|h| h.env()).for_each(|e| e.hit()); }",
+    );
+    for f in ["t1", "t2"] {
+        let e = edges_to(&g, f, ".hit");
+        assert!(
+            !e.is_empty() && e.iter().all(|(_, s)| *s == Status::Must),
+            "{f}: {e:?}"
+        );
+    }
+}

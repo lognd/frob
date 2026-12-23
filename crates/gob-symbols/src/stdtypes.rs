@@ -20,6 +20,10 @@ pub(crate) const RANGE: &str = "(range)";
 pub(crate) const JSON: &str = "(json)";
 /// The head of an array of JSON-like values (`Vec<Value>`), standing for a `Vec` whose element is [`JSON`].
 pub(crate) const JSON_ARRAY: &str = "(json[])";
+/// The head of a JSON-like object (`Value::as_object`): looked up like a [`JSON`] value.
+pub(crate) const JSON_OBJECT: &str = "(json{})";
+/// The head of a directory listing (`fs::read_dir`): an iterator of `Result<DirEntry>`.
+pub(crate) const READ_DIR: &str = "ReadDir";
 /// The prefix of a trait-object head: `dyn:A+B` stands for `dyn A + B` (also `Box`/`Arc`/`Rc` of one).
 pub(crate) const DYN: &str = "dyn:";
 
@@ -37,6 +41,8 @@ enum Class {
     Path,
     Json,
     Cell,
+    ReadDir,
+    DirEntry,
 }
 
 /// The standard class of `head`, if it is a standard type this module knows.
@@ -50,8 +56,10 @@ fn class(head: &str) -> Option<Class> {
         ITER => Class::Iter,
         "String" | "str" => Class::Str,
         "Path" | "PathBuf" | "OsStr" | "OsString" => Class::Path,
-        JSON => Class::Json,
-        "RefCell" | "Mutex" | "RwLock" => Class::Cell,
+        JSON | JSON_OBJECT => Class::Json,
+        "RefCell" | "Mutex" | "RwLock" | "OnceCell" | "OnceLock" => Class::Cell,
+        READ_DIR => Class::ReadDir,
+        "DirEntry" => Class::DirEntry,
         _ => return None,
     })
 }
@@ -114,7 +122,8 @@ pub(crate) fn item_of(s: &RetType) -> Option<RetType> {
     match class(&s.head)? {
         Class::Seq | Class::Option | Class::Result | Class::Iter => inner(s),
         Class::Map => Some(tuple_of(vec![s.arg.clone(), s.arg2.clone()])),
-        Class::Str | Class::Path | Class::Json | Class::Cell => None,
+        Class::ReadDir => Some(wrap("Result", &bare("DirEntry"))),
+        Class::Str | Class::Path | Class::Json | Class::Cell | Class::DirEntry => None,
     }
 }
 
@@ -187,6 +196,8 @@ pub(crate) fn step(s: &RetType, name: &str, args: usize) -> Option<RetType> {
         Class::Path => path_step(name),
         Class::Json => json_step(name),
         Class::Cell => cell_step(s, name),
+        Class::ReadDir => read_dir_step(name),
+        Class::DirEntry => dir_entry_step(name),
     }
 }
 
@@ -274,7 +285,29 @@ fn json_step(name: &str) -> Option<RetType> {
     Some(match name {
         "get" | "get_mut" | "pointer" => wrap("Option", &bare(JSON)),
         "as_array" | "as_array_mut" => wrap("Option", &bare(JSON_ARRAY)),
+        "as_object" | "as_object_mut" => wrap("Option", &bare(JSON_OBJECT)),
         "as_str" => wrap("Option", &bare("str")),
+        _ => return None,
+    })
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+/// Methods of a directory listing (`fs::read_dir(..)?`): `flatten` keeps the entries that were read.
+fn read_dir_step(name: &str) -> Option<RetType> {
+    match name {
+        "flatten" => Some(wrap(ITER, &bare("DirEntry"))),
+        _ => None,
+    }
+}
+
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+/// Methods of a `DirEntry` with a certain return type.
+fn dir_entry_step(name: &str) -> Option<RetType> {
+    Some(match name {
+        "path" => bare("PathBuf"),
+        "file_name" => bare("OsString"),
+        "file_type" => wrap("Result", &bare("FileType")),
+        "metadata" => wrap("Result", &bare("Metadata")),
         _ => return None,
     })
 }
@@ -296,13 +329,17 @@ pub(crate) fn is_json_path(path: &str) -> bool {
     )
 }
 
-/// Methods of `RefCell`, `Mutex` and `RwLock`: the borrowed or locked value is the first generic argument.
+/// Methods of `RefCell`, `Mutex`, `RwLock`, `OnceCell` and `OnceLock`: the borrowed, locked or initialised value is the first generic argument.
 fn cell_step(s: &RetType, name: &str) -> Option<RetType> {
     let item = inner(s)?;
     match (s.head.as_str(), name) {
-        ("RefCell", "borrow" | "borrow_mut" | "into_inner") => Some(item),
+        ("RefCell", "borrow" | "borrow_mut" | "into_inner")
+        | ("OnceCell" | "OnceLock", "get_or_init") => Some(item),
         ("Mutex" | "RwLock", "lock" | "read" | "write" | "try_lock" | "into_inner") => {
             Some(wrap("Result", &item))
+        }
+        ("OnceCell" | "OnceLock", "get" | "get_mut" | "into_inner" | "take") => {
+            Some(wrap("Option", &item))
         }
         _ => None,
     }

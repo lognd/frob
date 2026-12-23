@@ -1,0 +1,1 @@
+The Rust call resolver now types `fs::read_dir(..)` listings (`filter_map(Result::ok)` and `flatten` yield `DirEntry`, whose `path()` is a `PathBuf`), module-level `type Name = HashMap<..>` collection aliases, `serde_json::Value::as_object`, and `OnceCell`/`OnceLock` `get_or_init`/`get`, so those receivers no longer name-match repository methods and raise false CAP001 findings.

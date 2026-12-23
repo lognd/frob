@@ -870,6 +870,8 @@ struct RustFold<'a> {
     consts: HashMap<String, Option<Receiver>>,
     /// The impl types being visited, innermost last (`Self` in `Self::NAME`).
     impl_types: Vec<String>,
+    /// Module-level `type Name = Collection<..>` aliases by name: the collection shape, or `None` when the name is declared twice or does not stand for a collection.
+    aliases: HashMap<String, Option<RetType>>,
     /// The derives of each struct and enum declared in this file.
     derives: Vec<DeriveDecl>,
     /// The Rust grammar, for the macro-argument second parse.
@@ -961,6 +963,29 @@ fn leaves(n: Node<'_>) -> Vec<Node<'_>> {
     crate::fold::leaves(n, is_comment)
 }
 
+// frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+/// Records each `use` of the file as an import and a binding, its container resolved by `symref_of`.
+fn push_uses(
+    file: &mut FileSymbols,
+    uses: Vec<PendingUse>,
+    symref_of: &dyn Fn(usize) -> Option<Symref>,
+) {
+    for u in uses {
+        file.imports.push(ImportEdge {
+            from_file: file.path.clone(),
+            target: u.target.clone(),
+        });
+        file.uses.push(UseBinding {
+            from_file: file.path.clone(),
+            local: u.local,
+            target: u.target,
+            public: u.public,
+            container: u.container.and_then(symref_of),
+            kind: crate::UseKind::Plain,
+        });
+    }
+}
+
 fn fold_tree_inline(
     text: &str,
     root: Node<'_>,
@@ -989,13 +1014,14 @@ fn fold_tree_inline(
         opaque_aliases: Vec::new(),
         consts: HashMap::new(),
         impl_types: Vec::new(),
+        aliases: HashMap::new(),
         derives: Vec::new(),
         macro_lang: tree_sitter::Language::clone(&root.language()),
         macro_parser: None,
         macro_uses: Vec::new(),
         body_exact: HashSet::new(),
     };
-    f.collect_consts(root, None);
+    f.collect_decls(root);
     let kids = f.container(root, &Scope::default(), true)?;
     let root_id =
         f.cx.add(file_root_spec(&f.cx, input.size as usize), &kids)?;
@@ -1025,20 +1051,7 @@ fn fold_tree_inline(
             .flatten()
             .and_then(|n| v.by_node.get(&n).cloned())
     };
-    for u in uses {
-        file.imports.push(ImportEdge {
-            from_file: input.path.to_owned(),
-            target: u.target.clone(),
-        });
-        file.uses.push(UseBinding {
-            from_file: input.path.to_owned(),
-            local: u.local,
-            target: u.target,
-            public: u.public,
-            container: u.container.and_then(symref_of),
-            kind: crate::UseKind::Plain,
-        });
-    }
+    push_uses(&mut file, uses, &symref_of);
     let owner_of = |ord: usize| {
         if ord == FILE_ROOT {
             Some(Symref::file(input.path))
@@ -1675,6 +1688,7 @@ impl<'a> RustFold<'a> {
         Some(Receiver::Decl(Box::new(shape)))
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
     /// The receiver standing for the value of the method call `v` (`t` its parsed head, `args` its argument count).
     fn method_receiver(&self, v: Node<'_>, t: CallTarget, args: usize) -> Receiver {
         if matches!(t.receiver, None | Some(Receiver::Expr | Receiver::Bound(_))) {
@@ -1712,14 +1726,7 @@ impl<'a> RustFold<'a> {
         if let Some(kind) = kind
             && args == 1
             && let Some(recv) = &recv
-            && let Some(result) = v
-                .child_by_field_name("arguments")
-                .and_then(|a| {
-                    children(a)
-                        .into_iter()
-                        .find(|c| c.kind() == "closure_expression")
-                })
-                .and_then(|c| self.closure_result(c))
+            && let Some(result) = self.mapper_result(v, recv)
         {
             return Receiver::Mapped {
                 recv: Box::new(recv.clone()),
@@ -1734,6 +1741,29 @@ impl<'a> RustFold<'a> {
             recv,
             args,
         }))
+    }
+
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// What the single closure or `Result::ok` argument of the mapping call `v` makes of an item of `recv`.
+    fn mapper_result(&self, v: Node<'_>, recv: &Receiver) -> Option<Receiver> {
+        let arg = children(v.child_by_field_name("arguments")?)
+            .into_iter()
+            .find(|c| c.is_named() && !is_comment(*c))?;
+        match arg.kind() {
+            "closure_expression" => self.closure_result(arg),
+            "scoped_identifier"
+                if matches!(self.t(arg), "Result::ok" | "std::result::Result::ok") =>
+            {
+                Some(Receiver::Ret(Box::new(CallRef {
+                    name: "ok".to_owned(),
+                    path: Vec::new(),
+                    bound: Vec::new(),
+                    recv: Some(Receiver::Item(Box::new(recv.clone()))),
+                    args: 0,
+                })))
+            }
+            _ => None,
+        }
     }
 
     /// The receiver of a struct literal: its struct, or the enum of a struct-like variant (`Kind::A { .. }`).
@@ -1831,6 +1861,56 @@ impl<'a> RustFold<'a> {
         }
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// Records the aliases, then the constants, declared outside function bodies under `root`.
+    fn collect_decls(&mut self, root: Node<'_>) {
+        self.collect_aliases(root);
+        self.collect_consts(root, None);
+    }
+
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// Records the module-level non-generic `type` aliases under `n` (not inside function, impl or trait bodies).
+    fn collect_aliases(&mut self, n: Node<'_>) {
+        for c in children(n) {
+            match c.kind() {
+                "type_item" => self.note_alias(c),
+                "impl_item" | "trait_item" | "function_item" | "closure_expression"
+                | "macro_definition" => {}
+                _ => self.collect_aliases(c),
+            }
+        }
+    }
+
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// Records the alias `item` with its collection shape, or only that its name is taken.
+    fn note_alias(&mut self, item: Node<'_>) {
+        let Some(name) = item.child_by_field_name("name") else {
+            return;
+        };
+        let shape = item
+            .child_by_field_name("type")
+            .filter(|_| item.child_by_field_name("type_parameters").is_none())
+            .and_then(|t| self.ret_type(t))
+            .filter(|r| crate::stdtypes::is_collection(&r.head));
+        self.aliases
+            .entry(self.t(name).to_owned())
+            .and_modify(|e| *e = None)
+            .or_insert(shape);
+    }
+
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// The collection shape the alias `t` names, when it is a module-level alias of exactly one standard collection.
+    fn alias_shape(&self, t: Node<'_>) -> Option<RetType> {
+        if t.kind() != "type_identifier" {
+            return None;
+        }
+        let name = self.t(t);
+        if self.generics.iter().any(|g| g == name) {
+            return None;
+        }
+        self.aliases.get(name)?.clone()
+    }
+
     /// Records the declared types of the `const` and `static` items under `n` (not inside function bodies):
     /// module-level ones in `consts`, associated ones of an impl in the field table (`Type::NAME`).
     fn collect_consts(&mut self, n: Node<'_>, owner: Option<&str>) {
@@ -1891,11 +1971,12 @@ impl<'a> RustFold<'a> {
         self.dyn_head(only).is_none().then_some(only)
     }
 
-    /// `RefCell`, `Mutex` or `RwLock` when the generic type `t` is one: their lock/borrow methods are typed.
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
+    /// `RefCell`, `Mutex`, `RwLock`, `OnceCell` or `OnceLock` when the generic type `t` is one: their lock, borrow and init methods are typed.
     fn cell_head(&self, t: Node<'_>) -> Option<&'static str> {
         let head = t.child_by_field_name("type")?;
         let name = self.t(head).rsplit("::").next().unwrap_or("");
-        ["RefCell", "Mutex", "RwLock"]
+        ["RefCell", "Mutex", "RwLock", "OnceCell", "OnceLock"]
             .into_iter()
             .find(|c| *c == name)
             .filter(|_| !self.generics.iter().any(|g| g == name))
@@ -1954,6 +2035,7 @@ impl<'a> RustFold<'a> {
         (!traits.is_empty()).then(|| format!("{}{}", crate::stdtypes::DYN, traits.join("+")))
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
     /// A declared type reduced to its plain head, plain generic arguments and tuple elements.
     fn ret_type(&self, t: Node<'_>) -> Option<RetType> {
         let name = |n: Node<'_>| -> Option<String> {
@@ -1975,6 +2057,7 @@ impl<'a> RustFold<'a> {
         };
         match t.kind() {
             "reference_type" => self.ret_type(t.child_by_field_name("type")?),
+            "type_identifier" if self.alias_shape(t).is_some() => self.alias_shape(t),
             "abstract_type" => {
                 let item = self.iterator_item(t)?;
                 Some(crate::stdtypes::wrap(crate::stdtypes::ITER, &item))
@@ -2389,6 +2472,7 @@ impl<'a> RustFold<'a> {
         shape
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
     /// The receiver that a declared type `t` stands for: a plain type (with its generic arguments), else its trait bounds.
     fn typed_receiver(&self, t: Node<'_>) -> Option<Receiver> {
         let mut peeled = t;
@@ -2397,6 +2481,9 @@ impl<'a> RustFold<'a> {
         }
         if peeled.kind() == "type_identifier" && self.t(peeled) == "Self" {
             return self.impl_types.last().cloned().map(Receiver::Typed);
+        }
+        if let Some(shape) = self.alias_shape(peeled) {
+            return Some(Receiver::Decl(Box::new(shape)));
         }
         let shape = self.ret_type(peeled).map(|r| self.subst_self(r));
         if matches!(peeled.kind(), "array_type" | "tuple_type") {

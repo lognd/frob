@@ -1459,6 +1459,7 @@ impl SymbolGraph {
         idx.field_type(&b, &krate, &real, &format!("{variant}.{field}"))
     }
 
+    // frob:ticket 01MAHDSN31PNSH7Q8193CG90M7
     /// The type of `recv.map(|x| body)` where `recv` is a standard iterator, `Option` or `Result` and `result` types `body`.
     fn mapped_ty(
         &self,
@@ -1474,7 +1475,9 @@ impl SymbolGraph {
             return None;
         }
         let head = match (kind, t.head.as_str()) {
-            (MapKind::Map | MapKind::FilterMap, stdtypes::ITER) => stdtypes::ITER,
+            (MapKind::Map | MapKind::FilterMap, stdtypes::ITER | stdtypes::READ_DIR) => {
+                stdtypes::ITER
+            }
             (MapKind::Map | MapKind::AndThen, "Option") => "Option",
             (MapKind::Map | MapKind::AndThen, "Result") => "Result",
             _ => return None,
