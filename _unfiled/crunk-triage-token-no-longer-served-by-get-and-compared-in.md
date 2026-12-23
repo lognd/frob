@@ -2,12 +2,11 @@
 id = "01M91GFYDM931BWT3D1GDXE4V3"
 title = "crunk triage token no longer served by GET / and compared in constant time"
 type = "bug"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-04T21:48:44Z"
-updated = "2026-12-23T04:26:59Z"
+updated = "2026-12-23T04:26:57Z"
 labels = ["no-criteria"]
 +++
