@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs(tutorial): frob drift topic, the tutorial ADOPT009 names (frob:doc links, frob stale, frob ack)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["frob tutorial drift is a built topic in the menu whose examples run under the real tool"]
+body = "Standalone: ADOPT009 and adoption.md name frob tutorial drift, which was not built"
+at = "2026-12-23T10:20:43Z"
+actor = "lognd"
+rev = 1
