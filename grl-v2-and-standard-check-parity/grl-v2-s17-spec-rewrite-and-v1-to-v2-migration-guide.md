@@ -2,8 +2,7 @@
 id = "01MADZH77RHZE02XRVRXHP31H9"
 title = "GRL v2 S17: spec rewrite and v1 to v2 migration guide"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
