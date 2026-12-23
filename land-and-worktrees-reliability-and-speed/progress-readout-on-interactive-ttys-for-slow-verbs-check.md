@@ -8,10 +8,11 @@ points = 3
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-09T16:53:54Z"
-updated = "2026-12-23T03:36:19Z"
+updated = "2026-12-23T04:08:52Z"
 persona = "a developer on a terminal"
 capability = "see progress while slow verbs run"
 outcome_text = "I know the command is working and not hung"
+labels = ["no-story"]
 scope = ["crates/gob-cli/**", "crates/gob-check/**", "crates/frob-land/**", "changelog.d/**"]
 
 [[acceptance]]
