@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-11-20T06:53:38Z"
-updated = "2026-11-20T06:53:55Z"
+updated = "2026-12-23T04:09:57Z"
 labels = ["good-first"]
 scope = ["crates/frob/tests/it/agent_install.rs"]
 
