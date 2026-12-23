@@ -2,8 +2,7 @@
 id = "01MAF117JHYC828NMK561294W2"
 title = "Add c and cpp detector rows to the core-effects pack so no C/C++ capability cell is unknown"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
