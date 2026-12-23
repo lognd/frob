@@ -2,7 +2,8 @@
 id = "01MAEF11J7GGJYC9BPJJ60807A"
 title = "Resolve three TODO001 native/GRL divergences found by the S9 fuzz (block comment line, adjoins symmetry, ULID validation)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
