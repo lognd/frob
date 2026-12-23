@@ -4,11 +4,10 @@ title = "horizontal-scaling readiness (SYSDESIGN401+)"
 type = "task"
 category = "todo"
 priority = "low"
-points = 5
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-21T16:41:06Z"
+updated = "2026-12-23T04:04:19Z"
 aliases = ["T-6410"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
