@@ -1,0 +1,10 @@
+kind = "create"
+title = "Check rules: precision and coverage gaps"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["Each rule in this epic has the precision or coverage fix it asks for, with a test that fires on it."]
+at = "2026-12-23T02:12:43Z"
+actor = "lognd"
+rev = 1
