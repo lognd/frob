@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 2
+parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-17T18:53:41Z"
-updated = "2026-12-17T18:53:41Z"
+updated = "2026-12-23T09:02:01Z"
 +++
 
 frob update shows grimble version unknown / no timestamp for a sibling installed alongside frob. Source: lithos mail 20261215T154329Z. General update ticket: 01M9N1GDHZEJJE83AZY2VQ4D4F.
