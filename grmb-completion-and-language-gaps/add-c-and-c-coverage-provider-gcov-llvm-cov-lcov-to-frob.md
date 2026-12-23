@@ -2,7 +2,8 @@
 id = "01MAF11P8B6QB96FGKJQP3G580"
 title = "Add C and C++ coverage provider (gcov/llvm-cov lcov) to frob-evidence"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
