@@ -127,13 +127,17 @@ pub fn seed_missing(root: &Path) -> Result<Vec<String>, EmbeddedError> {
             source_path: seed.target.clone(),
             source,
         };
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(io)?;
-        }
-        std::fs::write(&path, &seed.text).map_err(io)?;
+        write_seed(root, &path, &seed.text).map_err(io)?;
         written.push(seed.target);
     }
     Ok(written)
+}
+
+/// Write one stand-in, creating the directory it lives in.
+// frob:ticket 01MAHEQABBWTM486XE73VNX4FP
+fn write_seed(root: &Path, path: &Path, text: &str) -> std::io::Result<()> {
+    std::fs::create_dir_all(path.parent().unwrap_or(root))?;
+    std::fs::write(path, text)
 }
 
 /// A stand-in mirror to write: the crate that includes it, its repo-relative path and its text.
