@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
+parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-12T17:24:04Z"
-updated = "2026-12-12T18:58:11Z"
+updated = "2026-12-23T08:49:51Z"
 
 [[acceptance]]
 text = "Given a legacy stylesheet, when crunk check runs, then duplicate selectors, ID selectors, !important and IE hacks are flagged and query dupes reports overlapping sheets"
