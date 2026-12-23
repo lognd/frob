@@ -2,8 +2,7 @@
 id = "01MAG8DEG4B1JG4752900JWZB5"
 title = "sorry ticket= names an open work ticket: PM040 validates it, graph exports sorries"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
