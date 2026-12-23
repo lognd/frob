@@ -5,9 +5,9 @@
 use gob_rules::{Finding, RelayRule, rule};
 use gob_text::FileInterner;
 
-use crate::mirror::gen001;
 use crate::eval::Raw;
 use crate::host::AckHost;
+use crate::mirror::gen001;
 
 /// An embedded mirror differs from the repository file it copies.
 #[derive(Debug, Clone, Copy, Default)]

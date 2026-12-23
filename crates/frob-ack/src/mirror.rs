@@ -111,7 +111,10 @@ mod tests {
         let stale = stale_mirrors(tmp.path());
         assert_eq!(
             stale,
-            vec![("crates/x/embedded/docs/a.md".to_owned(), "docs/a.md".to_owned())]
+            vec![(
+                "crates/x/embedded/docs/a.md".to_owned(),
+                "docs/a.md".to_owned()
+            )]
         );
     }
 }

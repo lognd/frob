@@ -10,8 +10,8 @@ use gob_symbols::{Status, SymbolKind, SymbolRecord, Symref, Target};
 use gob_text::{FileInterner, Span};
 
 use crate::age::drift008;
-use crate::mirror::gen001;
 use crate::inputs::{DocDirective, Inputs, section_digest};
+use crate::mirror::gen001;
 use crate::pins::{PinState, pins};
 use crate::repo_rule;
 use crate::rules::affect001::Affect001;
