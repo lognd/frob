@@ -138,6 +138,7 @@ pub fn work_findings(
 /// The code of an open ticket that sits under no epic or other parent.
 pub const UNPARENTED: &str = "E-DOCTOR-UNPARENTED";
 
+// frob:ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 // frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
 /// One `E-DOCTOR-UNPARENTED` issue per open non-epic ticket with no parent; triage intake and `standalone`-labelled tickets (created with `--standalone --reason`) are not judged.
 #[must_use]
@@ -150,7 +151,7 @@ pub fn unparented_findings(all: &[Summary], standalone: &BTreeSet<TicketId>) -> 
             code: UNPARENTED.to_owned(),
             ticket: s.id,
             message: format!(
-                "{} is open and has no parent; file it under an epic with `frob ticket link {} --parent EPIC`, or recreate with `--standalone --reason`",
+                "{} is open and has no parent; file it under an epic with `frob ticket link {} EPIC --kind parent`, or recreate with `--standalone --reason`",
                 s.handle, s.handle
             ),
         })

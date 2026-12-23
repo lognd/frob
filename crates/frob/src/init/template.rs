@@ -19,6 +19,7 @@ use crate::workspace::registered_tables;
 /// Width the generated comments wrap at.
 const WIDTH: usize = 100;
 
+// frob:ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 /// The `# keep/delete:` hint of every registered table: whether a repository typically keeps the section and why.
 const HINTS: &[(&str, &str)] = &[
     (
@@ -51,7 +52,7 @@ const HINTS: &[(&str, &str)] = &[
     ),
     (
         "compute",
-        "keep if you use `grimble compute` evidence; delete otherwise.",
+        "keep if you use `[compute]` evidence; delete otherwise.",
     ),
     (
         "coverage",
