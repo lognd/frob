@@ -4,7 +4,7 @@
 
 One purpose: replace the eight debt spellings of `.grmb` with four words, so that a reader can tell from the line alone whether a deviation ends, and what ends it. Design only; nothing here is built.
 
-Short names: LA [language-audit.md](language-audit.md), KR [keyword-renames.md](keyword-renames.md), CAP [capabilities.md](capabilities.md), SE [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md), EF [evidence-foundations.md](evidence-foundations.md), IA [independent-approval.md](independent-approval.md), LK [links.md](links.md), LS [link-staleness-opinion.md](link-staleness-opinion.md), SR `docs/design/shared/rules.md`. "Built" means read by code on `experimental`; "dev-next" means the tip of `origin/dev-next` fetched 2026-12-15 (`30e2290c5a`).
+Short names: LA [language-audit.md](../language-audit.md), KR [keyword-renames.md](../keyword-renames.md), CAP [capabilities.md](../capabilities.md), SE [grmb-selectors-exceptions.md](../grmb-selectors-exceptions.md), EF [evidence-foundations.md](../evidence-foundations.md), IA [independent-approval.md](../independent-approval.md), LK [links.md](../links.md), LS [link-staleness-opinion.md](../link-staleness-opinion.md), SR `docs/design/shared/rules.md`. "Built" means read by code on `experimental`; "dev-next" means the tip of `origin/dev-next` fetched 2026-12-15 (`30e2290c5a`).
 
 ## 1. Verdict
 

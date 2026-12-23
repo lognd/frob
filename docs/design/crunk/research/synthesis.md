@@ -1,6 +1,8 @@
-> Status: proposed (research synthesis, 2026-12-22; reconciled against run files, see section 6). Thresholds and statistics are proposals; verify each at its primary source before it ships in a rule. Raw run notes live in the same folder.
-
 # crunk synthesis: vision, rule catalogue, architecture, work breakdown, risks
+
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
+Research synthesis (2026-12-22; reconciled against run files, see section 6). Thresholds and statistics are proposals; verify each at its primary source before it ships in a rule. Raw run notes live in the same folder.
 
 Inputs: crunk-run1.md (AI tells, vetted designers), crunk-run2.md (thin territory), crunk-run3.md (structure, a11y, charm), crunk-tools.md (tooling), docs/design/crunk/crunk.md, existing crunk-rules pages, pm-and-releases.md. Source ids are written `r1:`, `r2:`, `r3:` plus the run's own proposed id. Repo untouched.
 

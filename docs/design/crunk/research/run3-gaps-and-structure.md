@@ -1,5 +1,7 @@
 # crunk research run 3 of 3
 
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
 Scope: new material only. Nothing here repeats an F1.x or F2.x finding, an existing crunk rule, a run 1 or run 2 rule id, or an already-vetted designer. "extends F#.n" marks building on earlier work.
 
 Evidence grades: A = primary spec or peer-reviewed or vendor-measured; B = reputable practitioner or documentation source; C = secondary blog or opinion; D = unverified claim. Search coverage note: most Part A material comes from search snippets, not full-page reads. Items graded C or D should be re-verified before a rule ships.
@@ -128,7 +130,7 @@ Gaps I could not fill (say so rather than pretend): optical sizing performance n
 ## F3.16 Linter and guideline structure: what to copy
 - Observation: Stylelint ships strict-by-default rules with `ignore*`/`except` secondary options, per-rule severity (warning/error, function severity in newer versions) and `reportDisables` that can make an inline disable itself an error. Lighthouse accessibility is a weighted pass/fail average with weights 3-10 tied to axe impact; manual and low-impact audits are unscored. Carbon runs automated accessibility checks per change, manual checks periodically, and marks components "Not tested" per release.
 - Sources: https://stylelint.io/user-guide/configure ; https://stylelint.io/developer-guide/rules ; https://developer.chrome.com/docs/lighthouse/accessibility/scoring ; https://carbondesignsystem.com/components/overview/accessibility-status
-- Take-aways (feed structural proposals): (1) each rule has weight/impact, not just severity; (2) waivers themselves are reportable (crunk already has WAIVE001; extend to a profile flag "report waivers" like `reportDisables`); (3) "Not tested" must be a first-class status, which crunk already has as `not_run`; keep it visible per release in the summary; (4) manual checks have their own cadence (T4 ack) and must show last-acked date.
+- Takeaways (feed structural proposals): (1) each rule has weight/impact, not just severity; (2) waivers themselves are reportable (crunk already has WAIVE001; extend to a profile flag "report waivers" like `reportDisables`); (3) "Not tested" must be a first-class status, which crunk already has as `not_run`; keep it visible per release in the summary; (4) manual checks have their own cadence (T4 ack) and must show last-acked date.
 - Evidence quality: A for tool behaviour; nothing found on which rules users disable.
 
 ## F3.17 False-positive economics: budgets and effective-FP measurement

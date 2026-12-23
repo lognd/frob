@@ -96,13 +96,18 @@ fn a_negated_equals_value_is_dropped() {
 
 // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 #[test]
-fn a_bad_negated_value_errors_like_the_plain_flag() {
+fn a_bad_plain_value_is_a_usage_error_naming_the_choices() {
     let (plain, _, plain_raw) = run(&["neg", "echo", "--must", "x", "--mode", "bogus"]);
-    let (exit, _, raw) = run(&["neg", "echo", "--must", "x", "--/mode", "bogus"]);
     assert_eq!(plain, 2);
+    assert!(plain_raw.contains("fast"));
+}
+
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+#[test]
+fn a_bad_negated_value_errors_like_the_plain_flag() {
+    let (exit, _, raw) = run(&["neg", "echo", "--must", "x", "--/mode", "bogus"]);
     assert_eq!(exit, 2, "{raw}");
     assert!(raw.contains("bogus") && raw.contains("fast"), "{raw}");
-    assert!(plain_raw.contains("fast"));
 }
 
 // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA

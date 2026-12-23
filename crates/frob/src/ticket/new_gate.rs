@@ -44,7 +44,9 @@ fn gaps(shape: &Shape<'_>) -> Vec<&'static str> {
     }
     let reasoned = shape.standalone && shape.reason.is_some_and(|r| !r.trim().is_empty());
     if shape.ty != TicketType::Epic && !shape.has_parent && !reasoned {
-        gaps.push("a parent (--parent TICKET, the epic it belongs under) or --no-parent --reason TEXT");
+        gaps.push(
+            "a parent (--parent TICKET, the epic it belongs under) or --no-parent --reason TEXT",
+        );
     }
     gaps
 }

@@ -96,7 +96,11 @@ pub fn rows_of(r: &SorriesReport) -> Vec<Vec<String>> {
         let head = t.ticket.clone().unwrap_or_else(|| {
             "(no ticket; add ticket=\"~XXXXXXX\" naming an open work ticket)".to_owned()
         });
-        out.push(vec![head, t.state.clone(), format!("{} sorries", t.sorries.len())]);
+        out.push(vec![
+            head,
+            t.state.clone(),
+            format!("{} sorries", t.sorries.len()),
+        ]);
         out.extend(t.sorries.iter().map(|s| {
             vec![
                 String::new(),

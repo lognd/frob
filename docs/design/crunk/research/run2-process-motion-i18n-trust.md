@@ -1,5 +1,7 @@
 # crunk research run 2 of 3
 
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
 Scope: thin territory only. Nothing from run 1 (F1.1-F1.54, its rule ids, its designers) is repeated. "extends F1.n" marks an overlap where only the new part is stated. Evidence grades: P = primary (spec, paper, vendor docs), S = secondary coverage of a primary, O = opinion/practitioner, U = unverified. All evidence below comes from search snippets; no page was fully fetched, so quoted numbers should be re-checked at source before they go into a rule message.
 
 New rule-id prefixes are proposed fresh (DEP, SEC, LINK, DRIFT, CONSENT, TRUST, THIRD, CARBON, VT, SDA, ANCH, CVD, LEGAL) plus continuations I18N003-006 and A11Y012-015, which do not collide with run 1 (A11Y003-011, I18N only had 001-002 existing).

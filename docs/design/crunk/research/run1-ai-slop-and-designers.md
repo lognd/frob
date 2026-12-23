@@ -1,5 +1,7 @@
 # crunk research run 1 of 3
 
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
 Scope: A) AI-site tells, B) vetted designers, C) first principles. Existing crunk rule ids are cited; none re-proposed.
 Evidence grade: S = measured/standard, M = mixed/vendor, O = opinion/blog. "crunk has" column cites rule ids from crates/crunk-rules/src/rules.
 Caveat: most AI-slop sources are blog or vendor opinion. Strong numbers: WebAIM Million 2026, Chrome CrUX study, AudioEye (vendor).

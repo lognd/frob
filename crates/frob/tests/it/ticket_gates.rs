@@ -162,7 +162,15 @@ fn ticket_doctor_reports_an_open_unparented_ticket_and_the_ratchet_holds_it() {
     let dir = repo();
     let made = common::frob_command()
         .current_dir(dir.path())
-        .args(["--json", "ticket", "new", "--title", "loose", "--acceptance", "a"])
+        .args([
+            "--json",
+            "ticket",
+            "new",
+            "--title",
+            "loose",
+            "--acceptance",
+            "a",
+        ])
         .output()
         .expect("new");
     assert!(made.status.success(), "{}", text(&made));
@@ -187,7 +195,15 @@ fn ticket_doctor_reports_an_open_unparented_ticket_and_the_ratchet_holds_it() {
     assert!(held.status.success(), "{}", text(&held));
     let more = common::frob_command()
         .current_dir(dir.path())
-        .args(["--json", "ticket", "new", "--title", "loose2", "--acceptance", "a"])
+        .args([
+            "--json",
+            "ticket",
+            "new",
+            "--title",
+            "loose2",
+            "--acceptance",
+            "a",
+        ])
         .output()
         .expect("new2");
     assert!(more.status.success(), "{}", text(&more));

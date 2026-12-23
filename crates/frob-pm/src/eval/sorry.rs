@@ -143,7 +143,11 @@ pub fn lookup_in(ledger: &Ledger, text: &str) -> TicketState {
     let Ok(id) = ledger.resolve(text) else {
         return TicketState::Unknown;
     };
-    match ledger.summaries_of(&[id]).ok().and_then(|m| m.into_values().next()) {
+    match ledger
+        .summaries_of(&[id])
+        .ok()
+        .and_then(|m| m.into_values().next())
+    {
         None => TicketState::Unknown,
         Some(s) if s.category.is_terminal() => TicketState::Closed,
         Some(_) => TicketState::Open,

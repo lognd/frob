@@ -764,9 +764,7 @@ impl Doctor {
         let leases = lease_info(&located, &cfg, false, &ctx.clock);
         let lands = lands_info(&located, &cfg, &ctx.clock);
         let languages = Some(languages_report(&located.root, &cfg));
-        let sorries = self
-            .sorries
-            .then(|| sorries_section(&located, &cfg, ctx));
+        let sorries = self.sorries.then(|| sorries_section(&located, &cfg, ctx));
         tracing::info!(
             git = git.discovered,
             cache = %cache.state,

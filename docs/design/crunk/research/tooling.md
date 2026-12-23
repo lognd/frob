@@ -1,5 +1,7 @@
 # crunk tooling research (2026-12-22)
 
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
 Method: crunk.md and crate READMEs skimmed (crunk already plans: taffy+parley T1 solve, Playwright T2/T3 via gob-exec, axe-core T3, DTCG 2025.10 canonical tokens, `crunk serve` MCP, human ack lock, Figma/Penpot as interop targets). Web evidence is from search snippets only (about 14 searches, few page fetches). Anything marked UNVERIFIED needs a primary-source check before relying on it. Dates are as reported by the sources.
 
 ## 1. Candidates

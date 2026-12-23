@@ -465,10 +465,7 @@ pub(crate) fn init_config(
     detect: Detect<'_>,
 ) -> Result<SyncData, CliError> {
     let path = root.join("frob.toml");
-    match config_action(dry_run, path.exists()) {
-        ConfigAction::Sync => sync_config(root, dry_run, Some(detect)),
-        ConfigAction::Create => create_config(root, &path, detect),
-    }
+    config_action(dry_run, path.exists()).apply(root, &path, dry_run, detect)
 }
 
 /// What `init` does to `frob.toml`.
@@ -478,6 +475,23 @@ enum ConfigAction {
     Sync,
     /// Write the full template.
     Create,
+}
+
+impl ConfigAction {
+    /// Carry the action out.
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+    fn apply(
+        self,
+        root: &Path,
+        path: &Path,
+        dry_run: bool,
+        detect: Detect<'_>,
+    ) -> Result<SyncData, CliError> {
+        match self {
+            Self::Sync => sync_config(root, dry_run, Some(detect)),
+            Self::Create => create_config(root, path, detect),
+        }
+    }
 }
 
 /// The action for a dry run or an existing file (`Sync`), else `Create`.

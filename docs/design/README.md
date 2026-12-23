@@ -63,3 +63,9 @@ in [grimble/LANGUAGE.md](grimble/LANGUAGE.md); the design pages hold the rationa
 | Page | Covers |
 |---|---|
 | [crunk.md](crunk/crunk.md) | crunk as an agent-first design tool: text sources, check tiers, solve and render, agent verbs, lint families, the review lock |
+| [research/run1-ai-slop-and-designers.md](crunk/research/run1-ai-slop-and-designers.md) | crunk research run 1: AI-site tells, vetted designers, first principles (draft) |
+| [research/run2-process-motion-i18n-trust.md](crunk/research/run2-process-motion-i18n-trust.md) | crunk research run 2: process, motion, i18n, trust (draft) |
+| [research/run3-gaps-and-structure.md](crunk/research/run3-gaps-and-structure.md) | crunk research run 3: gaps, structure, accessibility (draft) |
+| [research/tooling.md](crunk/research/tooling.md) | crunk tooling candidates and verdicts (draft) |
+| [research/synthesis.md](crunk/research/synthesis.md) | crunk synthesis: vision, rule catalogue, architecture, work breakdown, risks (draft) |
+| [research/tickets.md](crunk/research/tickets.md) | crunk ULID map of the filed crunk tickets (draft) |

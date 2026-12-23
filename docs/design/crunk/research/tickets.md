@@ -1,5 +1,7 @@
 # crunk tickets: ULID map
 
+> **Status:** draft | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
+
 Filed 2026-12-22 on the frob-tickets ledger. Handle is the last 7 characters of the ULID prefixed with ~. Source: synthesis.md section 4; reconciliation in section 6.
 
 | key | ulid | type | points | parent | title |
