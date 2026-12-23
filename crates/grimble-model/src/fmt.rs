@@ -384,6 +384,10 @@ impl Printer<'_> {
                 crate::text::canonical_level(&level.text)
             ),
             (Header::Decision, _) => format!("decision {}", e.name.written()),
+            // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+            (Header::Link { mechanism }, _) => {
+                format!("link {} : {}", e.name.written(), mechanism.written())
+            }
             (Header::Flow { verb, from, to }, _) => format!(
                 "flow {} : {} {} {}",
                 e.name.written(),

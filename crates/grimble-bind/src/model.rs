@@ -664,6 +664,44 @@ pub struct Entity {
     /// For a `double`: what it stands for and the fake's units (language-v2 L18).
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     pub double: Option<DoubleFacts>,
+    /// For a `link`: its mechanism, ends and key (links.md 4.1).
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    pub link: Option<LinkFacts>,
+}
+
+/// A `link` item as the bind layer reads it (links.md 4.1): the facts of its identity.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+#[derive(Clone, Debug, Default)]
+pub struct LinkFacts {
+    /// The mechanism (`http`, `queue`, ...).
+    pub mechanism: String,
+    /// The `from` selector text; empty when absent.
+    pub from: String,
+    /// The `to` selector text; empty when absent.
+    pub to: String,
+    /// The `key` string; empty when absent.
+    pub key: String,
+}
+
+impl LinkFacts {
+    /// The approval subject: the canonical identity `(mechanism, from unit, to unit, key)`; the
+    /// name, `because` and clause order are not part of it (links.md 4.1).
+    #[must_use]
+    pub fn subject(&self) -> String {
+        format!(
+            "link:{}:{}:{}:{}",
+            self.mechanism, self.from, self.to, self.key
+        )
+    }
+
+    /// The facets an approval pins, one `;`-joined line.
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        format!(
+            "mechanism={};from={};to={};key={}",
+            self.mechanism, self.from, self.to, self.key
+        )
+    }
 }
 
 /// A `double` item as the bind layer reads it (design-guarantees.md 10).
@@ -967,6 +1005,21 @@ fn callback_of(cb: &grimble_model::ast::Callback, file: &str, span: Span) -> Opt
         file: file.to_owned(),
         span,
     })
+}
+
+/// Fold one clause of a `link` into its facts.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+fn read_link(ent: &mut Entity, kind: &ClauseKind) {
+    if ent.kind != EntityKind::Link {
+        return;
+    }
+    let l = ent.link.get_or_insert_with(LinkFacts::default);
+    match kind {
+        ClauseKind::LinkFrom(s) => s.text.trim().trim_matches('"').clone_into(&mut l.from),
+        ClauseKind::LinkTo(s) => s.text.trim().trim_matches('"').clone_into(&mut l.to),
+        ClauseKind::LinkKey(k) => l.key.clone_from(&k.value),
+        _ => {}
+    }
 }
 
 /// Fold one clause of a `double` into its facts.
@@ -1317,10 +1370,17 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 holds: Vec::new(),
                 retention: (None, None),
                 double: None,
+                link: None,
                 declassified: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());
+        }
+        if let Header::Link { mechanism } = &e.header {
+            ent.link
+                .get_or_insert_with(LinkFacts::default)
+                .mechanism
+                .clone_from(&mechanism.text);
         }
         if let Header::Flow { verb, from, to } = &e.header {
             ent.verb = Some(*verb);
@@ -1464,6 +1524,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 });
             }
             read_double(ent, &idx, &rec.ctx, &c.kind);
+            read_link(ent, &c.kind);
             if let ClauseKind::ShipsWith(names) = &c.kind {
                 ent.ships_with.extend(
                     names

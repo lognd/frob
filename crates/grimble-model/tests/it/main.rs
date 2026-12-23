@@ -26,6 +26,7 @@ mod lang_v3;
 mod lang_v3_fmt;
 mod language_drift;
 mod language_v2_l3;
+mod link;
 mod lithos_tickets;
 mod may_reason;
 mod misplaced_words;

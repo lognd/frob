@@ -36,6 +36,7 @@ mod sec {
     pub const POLICY: u8 = 40;
     pub const DOUBLE: u8 = 39;
     pub const EXCEPTION: u8 = 41;
+    pub const LINK: u8 = 48;
     pub const CEILING: u8 = 42;
     pub const IMPL: u8 = 50;
     pub const UNIT_TEST: u8 = 51;
@@ -298,6 +299,7 @@ fn entity_place(e: &Entity, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
         (_, EntityKind::Template) => (sec::TEMPLATE, plain()),
         (_, EntityKind::Policy) => (sec::POLICY, plain()),
         (_, EntityKind::Double) => (sec::DOUBLE, plain()),
+        (_, EntityKind::Link) => (sec::LINK, plain()),
         (_, EntityKind::Vmodel) => (sec::OTHER_LEVEL, plain()),
     };
     (s, shape, e.extension)

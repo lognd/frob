@@ -176,6 +176,15 @@ pub fn subject_digest(subject: &str, fingerprint: &str) -> String {
     packet(subject, fingerprint, String::new()).subject_digest()
 }
 
+/// The subject digest of a packet of class `class`.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+#[must_use]
+pub fn subject_digest_of(class: &str, subject: &str, fingerprint: &str) -> String {
+    let mut p = packet(subject, fingerprint, String::new());
+    class.clone_into(&mut p.class);
+    p.subject_digest()
+}
+
 /// The review packet of one pending flow: class `flow`, the facets diff base to head.
 #[must_use]
 pub fn packet(subject: &str, fingerprint: &str, diff: String) -> gob_lock::Packet {
@@ -212,7 +221,20 @@ pub fn row_live(
     fingerprint: &str,
     j: &Judge,
 ) -> bool {
-    if row.class != CLASS
+    row_live_of(CLASS, row, subject, fingerprint, j)
+}
+
+/// [`row_live`] for the approval class `class`: the one review path every class shares.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+#[must_use]
+pub fn row_live_of(
+    want: &str,
+    row: &gob_lock::ApprovalEntry,
+    subject: &str,
+    fingerprint: &str,
+    j: &Judge,
+) -> bool {
+    if row.class != want
         || row.subject != subject
         || row.fingerprint != fingerprint
         || row.decision != gob_lock::ApprovalVerdict::Approved
@@ -232,7 +254,7 @@ pub fn row_live(
     match class {
         "human" => j.attesters.iter().any(|a| a == name),
         "agent" | "reviewer" => {
-            row.reviewed.as_deref() == Some(subject_digest(subject, fingerprint).as_str())
+            row.reviewed.as_deref() == Some(subject_digest_of(want, subject, fingerprint).as_str())
                 && gob_review::row_meets_review(
                     Some(&format!("{}{name}", gob_lock::AGENT_PREFIX)),
                     row.reviewed.as_deref(),

@@ -381,6 +381,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Template => key == "exempt",
         EntityKind::Policy => matches!(key, "may" | "forbid" | "use"),
         EntityKind::Double => matches!(key, "unit" | "stands_for" | "evidence" | "assumed"),
+        EntityKind::Link => matches!(key, "from" | "to" | "key" | "assumed"),
     }
 }
 
@@ -628,6 +629,7 @@ impl<'a> Checker<'a> {
         self.plan_header_claims();
         self.alias_findings();
         self.duplicates();
+        self.link_duplicates();
         let n = self.idx.entities.len();
         for i in 0..n {
             let rec = self.idx.entities[i].clone();
@@ -1672,6 +1674,58 @@ impl<'a> Checker<'a> {
         false
     }
 
+    /// MDL008: two links with one identity `(mechanism, from, to, key)` (links.md 4.1); the name,
+    /// `because` and clause order are not part of it.
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    fn link_duplicates(&mut self) {
+        let mut seen: BTreeMap<(String, String, String, String), String> = BTreeMap::new();
+        let mut dups = Vec::new();
+        for rec in &self.idx.entities {
+            let e = rec.entity;
+            let Header::Link { mechanism } = &e.header else {
+                continue;
+            };
+            if e.kind != EntityKind::Link || e.extension {
+                continue;
+            }
+            let end = |want_from: bool| {
+                e.clauses
+                    .iter()
+                    .find_map(|c| match &c.kind {
+                        ClauseKind::LinkFrom(s) if want_from => Some(selector_text(s)),
+                        ClauseKind::LinkTo(s) if !want_from => Some(selector_text(s)),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+            };
+            let key = e
+                .clauses
+                .iter()
+                .find_map(|c| match &c.kind {
+                    ClauseKind::LinkKey(k) => Some(k.value.clone()),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            let id = (mechanism.text.clone(), end(true), end(false), key);
+            if let Some(first) = seen.get(&id) {
+                dups.push((
+                    rec.file,
+                    e.name.span,
+                    format!(
+                        "link `{}` has the identity of link `{first}` (mechanism, from, to, key): one connection is declared once",
+                        e.name.text
+                    ),
+                    format!("link/{}", rec.full),
+                ));
+            } else {
+                seen.insert(id, e.name.text.clone());
+            }
+        }
+        for (file, span, msg, anchor) in dups {
+            self.raise("MDL008", None, file, span, msg, &anchor);
+        }
+    }
+
     // ----- entities -----
 
     fn entity(&mut self, rec: &EntityRec<'_>) {
@@ -1807,7 +1861,7 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            Header::Decision | Header::None => {}
+            Header::Decision | Header::Link { .. } | Header::None => {}
         }
     }
 
@@ -2169,6 +2223,11 @@ impl<'a> Checker<'a> {
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
             EntityKind::Double => &[("unit", &["unit"]), ("stands_for", &["stands_for"])],
+            EntityKind::Link => &[
+                ("from", &["from"]),
+                ("to", &["to"]),
+                ("assumed", &["assumed"]),
+            ],
             _ => &[],
         };
         if e.kind == EntityKind::Boundary && !e.extension {
@@ -2330,6 +2389,8 @@ impl<'a> Checker<'a> {
             | ClauseKind::Surface(s)
             | ClauseKind::Config(s)
             | ClauseKind::Unit(s)
+            | ClauseKind::LinkFrom(s)
+            | ClauseKind::LinkTo(s)
             | ClauseKind::StandsFor(StandsFor::Unit(s))
             | ClauseKind::Shape(s)
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
@@ -2617,7 +2678,13 @@ impl<'a> Checker<'a> {
 
     /// The keys of an `assumed` in either form: `owner`, `until` and `because` are required and dates are dates.
     fn assumed_keys(&mut self, rec: &EntityRec<'_>, span: Span, kvs: &[KeyVal], anchor: &str) {
-        for k in ["owner", "until", "because"] {
+        // a link's `until=` is optional (links.md 4.2): the approval, not an expiry, keeps it honest
+        let required: &[&str] = if rec.entity.kind == EntityKind::Link {
+            &["owner", "because"]
+        } else {
+            &["owner", "until", "because"]
+        };
+        for &k in required {
             // `review=` is the bridged major-2 spelling of `until=` (grmb-spec 7, D160)
             let alt = if k == "until" { "review" } else { k };
             if !kvs.iter().any(|kv| kv.key.text == k || kv.key.text == alt) {

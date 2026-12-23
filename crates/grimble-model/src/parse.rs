@@ -166,6 +166,8 @@ struct Parser<'a> {
     /// True while a selector is sliced that a depth-0 `at` ends (`forbid ... except via SEL at SEL`).
     stop_at_at: bool,
     stop_at_comma: bool,
+    /// True while the body of a `link` is read: `key` is its key clause, not the node one.
+    in_link: bool,
     /// Clauses a list form (`never uses A, B;`) expands into after the first.
     extra: Vec<ClauseKind>,
     /// Items lowered from one written item (a step group, a step body's impls), pushed after it.
@@ -256,6 +258,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         reserved_seen: Vec::new(),
         stop_at_at: false,
         stop_at_comma: false,
+        in_link: false,
         extra: Vec::new(),
         extra_items: Vec::new(),
     };
@@ -1178,6 +1181,7 @@ impl Parser<'_> {
     // ----- entities -----
 
     // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
     fn entity(&mut self, kind: EntityKind) -> PResult<Entity> {
         let head = self.bump();
         let start = head.span;
@@ -1208,7 +1212,9 @@ impl Parser<'_> {
         } else {
             let open = self.expect_p(Punct::LBrace)?;
             head_end = open.span.end;
+            self.in_link = kind == EntityKind::Link;
             self.clauses(&mut clauses);
+            self.in_link = false;
             let close = self.expect_p(Punct::RBrace)?;
             close_at = Some(close.span.start);
             end = close.span.end;
@@ -1232,8 +1238,24 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
     fn header_of(&mut self, kind: EntityKind) -> PResult<Header> {
         match kind {
+            EntityKind::Link => {
+                self.expect_p(Punct::Colon)?;
+                let mechanism = self.any_ident("a link mechanism")?;
+                if !crate::ast::LINK_MECHANISMS.contains(&mechanism.text.as_str()) {
+                    return fail(
+                        mechanism.span,
+                        format!(
+                            "`{}` is not a link mechanism; one of {} (links.md 3.1)",
+                            mechanism.text,
+                            crate::ast::LINK_MECHANISMS.join(", ")
+                        ),
+                    );
+                }
+                Ok(Header::Link { mechanism })
+            }
             EntityKind::Node => {
                 if self.eat_p(Punct::Colon) {
                     let trust = self.any_ident("a trust level")?;
@@ -1503,6 +1525,9 @@ impl Parser<'_> {
             "surface" => ClauseKind::Surface(self.selector()?),
             "config" => ClauseKind::Config(self.selector()?),
             "unit" => ClauseKind::Unit(self.selector()?),
+            "from" if self.in_link => ClauseKind::LinkFrom(self.selector()?),
+            "to" if self.in_link => ClauseKind::LinkTo(self.selector()?),
+            "key" if self.in_link => ClauseKind::LinkKey(self.string("a key string")?),
             "stands_for" => ClauseKind::StandsFor(self.stands_for()?),
             "may" => self.may(from)?,
             "callback" => self.callback()?,

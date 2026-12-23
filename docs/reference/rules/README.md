@@ -856,6 +856,7 @@
 | [VMOD014](VMOD014.md) | evidence-not-evidence | error | manual | P- | false | A `verified_by` clause cites a unit that is not a test, so it is not evidence. |
 | [VMOD018](VMOD018.md) | evidence-does-not-reach | error | manual | P- | false | A test cited as evidence of an impl makes no call that reaches the unit the impl binds. |
 | [VMOD021](VMOD021.md) | insufficient-evidence | error | manual | P- | false | A critical obligation is met by counting evidence of one kind only; it needs two distinct kinds. |
+| [VMOD023](VMOD023.md) | link-invalid | error | manual | P- | false | A declared `link` is unapproved, or one of its ends is not product code. |
 
 ## WAIVE
 

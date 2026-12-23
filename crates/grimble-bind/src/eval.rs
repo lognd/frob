@@ -963,7 +963,7 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
         "SYS001", "SYS002", "SYS003", "SYS004", "SYS010", "SYS011", "SYS012", "SYS013", "SYS014",
         "FLOW006", "FLOW007", "FLOW008", "FLOW009", "FLOW010", "FLOW011", "FLOW012", "FLOW013",
         "FLOW014", "FLOW015", "FLOW016", "FLOW017", "FLOW018", "FLOW019", "FLOW020", "FLOW021",
-        "GUAR005", "CAP001", "CAP002", "CAP004",
+        "GUAR005", "CAP001", "CAP002", "CAP004", "VMOD023",
     ] {
         out.subjects.entry(rule).or_default();
     }

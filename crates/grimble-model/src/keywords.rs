@@ -31,6 +31,7 @@ pub const KEYWORDS: &[&str] = &[
     "include",
     "kind",
     "latency",
+    "link",
     "may",
     "module",
     "namespace",

@@ -726,6 +726,12 @@ impl Folder<'_> {
                     .sig(),
                 );
             }
+            // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+            Header::Link { mechanism } => {
+                let sp = mechanism.span;
+                unit.children
+                    .push(attr("mechanism", sp, vec![lit("ident", &mechanism.text, sp)]).sig());
+            }
             Header::Decision => {
                 let sp = e.name.span;
                 unit.children
@@ -790,6 +796,12 @@ impl Folder<'_> {
             ClauseKind::Surface(s) => sel_attr("surface", s, Place::Body),
             ClauseKind::Config(s) => sel_attr("config", s, Place::Body),
             ClauseKind::Unit(s) => sel_attr("unit", s, Place::Body),
+            ClauseKind::LinkFrom(s) => sel_attr("link_from", s, Place::Body),
+            ClauseKind::LinkTo(s) => sel_attr("link_to", s, Place::Body),
+            ClauseKind::LinkKey(k) => (
+                attr("link_key", sp, vec![lit("string", &k.value, k.span)]),
+                Place::Body,
+            ),
             ClauseKind::StandsFor(StandsFor::Unit(s)) => sel_attr("stands_for", s, Place::Body),
             ClauseKind::StandsFor(StandsFor::Flow(r)) => (
                 attr("stands_for", sp, vec![reference(&r.written(), r.span)]),

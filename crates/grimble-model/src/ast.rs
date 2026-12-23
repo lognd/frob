@@ -434,6 +434,13 @@ pub enum Evidence {
     Outage(Sel),
 }
 
+/// The mechanisms of a `link` (links.md 3.1): one row each in the adapter table.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+pub const LINK_MECHANISMS: [&str; 12] = [
+    "http", "rpc", "queue", "event", "db", "di", "reflect", "plugin", "codegen", "spawn", "ffi",
+    "other",
+];
+
 /// What a `double` stands for (`stands_for X;`): a code unit, or a flow whose object end the double plays.
 // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -529,6 +536,15 @@ pub enum ClauseKind {
     /// `config SEL;` on a node: the infrastructure files that hold its allow rules (language-v2 L19).
     // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
     Config(Sel),
+    /// `from SEL;` of a `link`: the unit that holds the gap site (links.md 4.1).
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    LinkFrom(Sel),
+    /// `to SEL;` of a `link`: the unit the site reaches.
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    LinkTo(Sel),
+    /// `key "K";` of a `link`: the value of the mechanism's key slot, for an end that does not extract.
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    LinkKey(Spanned<String>),
     /// `unit SEL;` on a `double`: the fake's own code.
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     Unit(Sel),
@@ -647,11 +663,14 @@ pub enum EntityKind {
     /// `double` (a test fake held to what it stands for; design-guarantees.md 10).
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     Double,
+    /// `link` (an edge the call graph cannot see, declared and approved; links.md 4).
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    Link,
 }
 
 impl EntityKind {
     /// Every kind in canonical order (grmb-spec 9.3: node, flow, contract, claim, vmodel, boundary; pack first in files).
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Node,
         Self::Flow,
         Self::Contract,
@@ -662,6 +681,7 @@ impl EntityKind {
         Self::Template,
         Self::Policy,
         Self::Double,
+        Self::Link,
     ];
 
     /// The keyword and the U unit kind.
@@ -677,6 +697,7 @@ impl EntityKind {
             Self::Template => "template",
             Self::Policy => "policy",
             Self::Double => "double",
+            Self::Link => "link",
         }
     }
 
@@ -794,6 +815,12 @@ pub enum Header {
     Artifact {
         /// The level as written.
         level: Ident,
+    },
+    /// `: MECH` of a `link` (one of [`LINK_MECHANISMS`]).
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    Link {
+        /// The mechanism as written.
+        mechanism: Ident,
     },
     /// A `decision` has no header beyond its name.
     Decision,

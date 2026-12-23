@@ -55,6 +55,7 @@ pub mod grants;
 pub mod infra;
 pub mod infra_sql;
 pub(crate) mod judge; // slice-6 seam: unwired, see its module doc
+pub mod link_approval;
 pub mod live;
 pub mod model;
 pub mod noflow;
@@ -243,6 +244,7 @@ fn inapplicable_verdicts(
         ("FLOW015", skew::flow015_inapplicable(model)),
         ("FLOW016", wire::flow016_inapplicable(model)),
         ("FLOW017", flow_double::flow017_inapplicable(model)),
+        ("VMOD023", link_approval::vmod023_inapplicable(model)),
         (
             "FLOW021",
             seam_pin::flow021_inapplicable(model, lock.as_ref().ok()),
@@ -559,6 +561,13 @@ pub fn bind_with_error_facts(
         &cx,
         lock.as_ref().map_err(|_| lock_err.as_deref().unwrap_or("")),
         &seam_now,
+        &mut out,
+    );
+    // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    link_approval::evaluate(
+        &model,
+        &link_approval::rows(lock.as_ref().ok()),
+        &flow_judge(input.root),
         &mut out,
     );
     match lock {

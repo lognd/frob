@@ -675,7 +675,8 @@ fn directive_role(kind: EntityKind, role: Option<&str>) -> Result<Role, String> 
         | EntityKind::Pack
         | EntityKind::Template
         | EntityKind::Policy
-        | EntityKind::Double => Err("a boundary, pack or template has no code binding".to_owned()),
+        | EntityKind::Double
+        | EntityKind::Link => Err("a boundary, pack or template has no code binding".to_owned()),
     }
 }
 

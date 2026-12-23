@@ -38,7 +38,7 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `extend`, `namespace`, `use`, `ceiling` | structure | see the item EBNF | adopted | [grmb-grammar-scoping 4.9 to 4.11](grmb-grammar-scoping.md) |
 | top-level exception | structure | `accept RULE on REF ...;` | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
-| `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | planned (LK decisions 1 to 4) | [LK 4.1](links.md) |
+| `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | adopted: parse, format, check (LK K2); graph reasons planned | [LK 4.1](links.md) |
 | `double` | code binding | `double NAME { unit; stands_for; verified_by }` | partial (L18: item, `for outage`, FLOW017 `signature`; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
 | `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | open (DS 7 item 1; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
 | `taint` | capabilities | `taint NAME { source; sink; }` | open: designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (56 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -160,6 +160,7 @@ Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
 | `double` | test fake of a flow | partial (L18: `double NAME { unit; stands_for; verified_by ... for outage }`, FLOW017) | B pass | [EF 6.2](evidence-foundations.md), [language-v2 L18](language-v2.md) |
+| `link` | a connection the call graph cannot see | adopted: parse, format, check; VMOD023 `unapproved` and `end-not-product` built, graph reasons planned | B pass | [LK 4](links.md) |
 | `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
 | `include` | deprecated file include (MDL012); also a chain element | adopted; the file form is deleted at v1 | - | [grmb-lexical 3.2](grmb-lexical.md) |
 
@@ -210,7 +211,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `shared` | declared shared state with a discipline | planned | pass both (CP: R weak) | [CC 3.1](concurrency.md) |
 | `critical` | needs two kinds of evidence | adopted (ES slice 4b) | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
 | `artifact`, `decision` | V-model item heads | adopted | B pass (`decides`) | [ES 3](evidence-strength.md) |
-| `link`, `from`, `to`, `key` | a connection the tool cannot see | planned | weak both (owner's word) | [LK 4](links.md) |
+| `link`, `from`, `to`, `key` | a connection the tool cannot see | adopted (parse, format, check); VMOD023 unapproved built | weak both (owner's word) | [LK 4](links.md) |
 | `double`, `unit`, `stands_for` | a test fake admitted through conformance | partial (L18) | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
 | `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
@@ -403,7 +404,7 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | VMOD018 `evidence-does-not-reach` | [RR 2](reach-rules.md) | adopted (slice 6a: component reach only, behind `[grimble] reach = "component"`) |
 | VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
 | VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | adopted (slice 4b: planning owners and boundaries; claims, artifacts, flows and contracts not read yet) |
-| VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | planned |
+| VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | VMOD023 partial (unapproved, end-not-product); VMOD022 planned |
 | VMOD003, VMOD015 to VMOD017 not allocated; VMOD020 "taken" per ES 7 | [V2 2.4](vmodel-v2.md) | open: no design row found for VMOD020 |
 | RACE001 to RACE008 | [CC 4.2](concurrency.md) | planned |
 | GUAR001 to GUAR004 | [DS 3.2](distributed-stacks.md) | open (DS 7) |

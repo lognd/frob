@@ -64,6 +64,7 @@ mod identical_files_owned;
 mod infra;
 mod lang_v3_rules;
 mod ledger_guard;
+mod link_approval;
 mod noflow_item;
 mod outage;
 mod outage_facts;
