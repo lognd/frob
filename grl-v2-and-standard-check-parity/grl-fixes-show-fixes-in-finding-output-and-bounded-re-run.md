@@ -2,7 +2,8 @@
 id = "01MAEVA2CFMCDT6XF6RHG03QJ7"
 title = "GRL fixes: show fixes in finding output and bounded re-run loop"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
