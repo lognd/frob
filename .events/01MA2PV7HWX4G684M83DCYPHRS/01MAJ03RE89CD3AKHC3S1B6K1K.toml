@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23: L10 mostly built (flow_grants.rs: FLOW011 op-against-verb, FLOW019 X2, FLOW020 X3; slot-form only; commit d992140cc07). Still refused MDL000 L10: node 'key' clause (parse/unbuilt.rs:94) and 'may ... via' (parse.rs:1921). Needs SP slice 0 store atoms for the full CO 10 rows."
+at = "2026-12-23T17:45:16Z"
+actor = "lognd"
+rev = 1
