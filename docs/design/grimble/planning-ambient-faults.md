@@ -81,8 +81,7 @@ production; actors, goal variants and steps have no `sorry` body, D197). It is N
 U `hole` (9.5): `grimble fmt` prints it and the MDL rules judge the text
 around it (a match whose arm is a `sorry` is still checked for
 exhaustiveness); only taint and `grimble status --sorry` treat it as a
-hole (D180). It checks with PLAN015 (Warn; Error under a release
-profile) and TAINTS every dependent entity. `grimble status --sorry` lists
+hole (D180). It checks with PLAN015 (Error at every gate) and TAINTS every dependent entity. `grimble status --sorry` lists
 the entities that transitively rest on a sorry, like Lean `#print axioms`.
 
 A WHOLE-BODY `sorry` (`scenario s satisfies g sorry;`, `impl x for s

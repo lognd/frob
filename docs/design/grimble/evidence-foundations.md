@@ -227,7 +227,7 @@ This answers SP open decision 2 with a checked object instead of an allowlist. *
 
 ## 7. Skips are `sorry` (requirement 4)
 
-No new surface. A cited test that carries any skip or `xfail` marker is **treated as a derived sorry**: it contributes no evidence, PLAN015 reports it (Warn; Error under a release profile), it appears in `grimble status --sorry` and in the `sorry` counter, and its owner is tainted like any dependent of a sorry.
+No new surface. A cited test that carries any skip or `xfail` marker is **treated as a derived sorry**: it contributes no evidence, PLAN015 reports it (Error at every gate), it appears in `grimble status --sorry` and in the `sorry` counter, and its owner is tainted like any dependent of a sorry.
 
 **The derived sorry binds to the actual test.**
 

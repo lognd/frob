@@ -208,7 +208,7 @@ The **site fingerprint** is a digest of: mechanism; `from` identity; the normali
 
 An expired (`until` written and passed), stale (a fingerprint facet differs) or unapproved link:
 
-- **stops carrying evidence**: each item whose counting path crossed it is a derived sorry (`link-expired`, `link-stale`), reported by PLAN015 (Warn; Error under a release profile), suppressing nothing (EF 3);
+- **stops carrying evidence**: each item whose counting path crossed it is a derived sorry (`link-expired`, `link-stale`), reported by PLAN015 (Error at every gate), suppressing nothing (EF 3);
 - **keeps carrying capability uses, taint and dependency edges** (6.2). Otherwise letting a link lapse would be a way to drop the CAP001 it caused.
 
 **Skips, for the record.** The owner decided that a `verified_by` pointing at a test that is skipped or `xfail` is treated as a derived sorry bound to that test (EF 7): no evidence, tainting, PLAN015 at release; its site is the test's selector, its reason the marker's reason text, and it is gone with no model edit when the marker is removed. (`verified_by sorry` is the written form, for a test not written yet.) A skipped item crosses nothing. So a link whose only crossing items are skipped is `unused`, and the sorry is reported as `skipped`, not as a link debt: one cause, one finding.

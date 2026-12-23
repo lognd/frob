@@ -73,7 +73,7 @@ Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048);
 | VMOD005 | untested-component | a component has no test unit bound by `frob:tests`, `verified_by` or a name match |
 | VMOD006 | orphan-test | `frob:verifies` or `verified_by` names a node that does not exist, or a trace-annotated test binds to nothing |
 | VMOD007 | trace-cycle | `satisfies`, `under`-read edges or `supersedes` form a cycle |
-| VMOD008 | wrong-direction-or-skip | a cross-kind `satisfies` the wrong way round; a level skip (Advisory, or Error under profile `strict-levels`) |
+| VMOD008 | wrong-direction-or-skip | a cross-kind `satisfies` the wrong way round; a level skip (Error; a profile may turn the rule `off` per `[rules.VMOD008]`; under `strict-levels` it also covers skips the default profile allows) |
 | VMOD009 | unowned-node | an accepted need or requirement has no owner after inheriting from its parent or the project default |
 | VMOD010 | lifecycle-conflict | a `retired` or superseded node still has live children or evidence nothing else claims; a superseded node with no successor; an accepted node under a retired parent |
 | VMOD011 | decision-incomplete-or-open | a decision has no `because` or `decides`, two heads in its chain, or is `proposed`/`provisional` and decides an in-scope node (Error only at release) |
@@ -88,7 +88,7 @@ SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged
 
 ### 3.1 Status
 
-Authored statuses are `draft`, `accepted`, `retired`. `implemented` is **not** an authored status: `built` is derived (a component with a bound code unit), so it cannot go stale the way hand-kept markers do. If a project's grimble already accepts `implemented`, it is read as `accepted` with an MDL012 Warn; `verified` is a computed state (2.3). A decision also takes `proposed`, `provisional`, `rejected` and `superseded` (4.3).
+Authored statuses are `draft`, `accepted`, `retired`. `implemented` is **not** an authored status: `built` is derived (a component with a bound code unit), so it cannot go stale the way hand-kept markers do. If a project's grimble already accepts `implemented`, it is read as `accepted` with an MDL012 finding (Error, baselined; shared/rules.md 6.1.1); `verified` is a computed state (2.3). A decision also takes `proposed`, `provisional`, `rejected` and `superseded` (4.3).
 
 A node with no `status` reads as `accepted`: `[vmodel] default_status = "accepted"` is the project default, overridable per file, so v1-spelled rows with no status are checked and the checker is never silently inert. Scaffolding (5.4) writes `draft` explicitly. `draft` means well-formedness only (VMOD007, VMOD008 direction, VMOD012, VMOD013, VMOD014, SYS011); `retired` means VMOD010 only, and retired nodes stay readable (4.3).
 
@@ -125,9 +125,9 @@ Landing-ticket rule: a written `verified_by sorry` whose `ticket=` is the landin
 
 The adoption path is a **committed baseline** in its own file, `vmodel-baseline.toml` (like `frob-baseline.toml`; not `frob.lock`), holding the **set of keys** that fail today, one sorted entry per line so merges are easy. The key is `(rule, node)` for node-level rules (VMOD001) and `(rule, node, selector)` for **evidence-level** rules (VMOD004, VMOD013, VMOD014, VMOD018, and written sorries, keyed by node and obligation). A coarser key would let a newly stale sorry on an already listed node pass (117 lithos stale markers sit on 24 nodes), and the finer key is also how a new sorry is told from a baselined one (3.4).
 
-The **ratchet applies only to rules whose Land cell in 3.2 is Error** ("Error if new"); Warn and Advisory rules are never baselined. Land fails on any such key not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as a Warn, using the reverse index.
+The **ratchet applies only to rules whose Land cell in 3.2 is Error** ("Error if new"); an Unresolved finding is never baselined (shared/rules.md 6.1.1). Land fails on any such key not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as an Error finding keyed to the node, using the reverse index (baselined like any other, so a deliberate demotion is adopted once).
 
-**Land with no baseline file yet:** every key that would be "if new" is reported as a Warn, and the message carries the exact command to write it (`grimble vmodel baseline write`), so adoption is one explicit commit and never a silent pass or a surprise wall of Errors. Nothing is appended to the file by a land: appended snapshots would conflict on every land. History (counts by state, age of each written sorry, burn-down by ticket) comes from per-land records or from the file's git history.
+**Land with no baseline file yet:** every key that would be "if new" is reported as an Error, and the message carries the exact command to write it (`grimble vmodel baseline write`), so adoption is one explicit commit and never a silent pass or a surprise wall of Errors. Nothing is appended to the file by a land: appended snapshots would conflict on every land. History (counts by state, age of each written sorry, burn-down by ticket) comes from per-land records or from the file's git history.
 
 Precondition for every gate: a grimble sibling that **times out or emits unparsable output fails the gate** (ticket 01M9TY86KFYMF49J3CF0H391B2). Silent success on a dead checker is the worst case for a gate; the check "did the checker run" is an Error, not a rule id.
 
@@ -135,7 +135,7 @@ Precondition for every gate: a grimble sibling that **times out or emits unparsa
 
 - **Release scope** selects on a node clause and a config list. A node may carry `tier "v0"` (additive clause), **inherited downward along nesting**. A milestone is a named set in `[vmodel.release]` in `grimble.toml` (reviewed like code): `milestones.v0 = { tiers = ["v0"], roots = ["need_x"] }`, where a root includes its subtree. `grimble release --milestone v0` checks that scope, so an early tier is not blocked by a later one. **A node with no tier is in every scope**, so nothing drops out silently, and the release report lists what the scope excluded.
 - **Accepted debt:** `accept` replaces the former `waive`; it lists in the release report, expires, and needs a separate reviewer. `planned` is not an accept. VMOD019 is retired: an expired accept is an ordinary finding again.
-- **Planned evidence:** `verified_by sorry [for OBLIGATION] because="<reason>" ticket=ID until=DATE;`, a clause of the model, in place of the retired `// planned:` comment marker. It is the existing `sorry` (PLAN015: Warn at check, Error at release; it taints, and `grimble status --sorry` lists it), not new grammar. A new sorry must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare ones already in the baseline are allowed: Warn at check, Error at release. A cited test that is skipped or `xfail` needs nothing written: it is a derived sorry bound to that test (evidence-foundations.md 7).
+- **Planned evidence:** `verified_by sorry [for OBLIGATION] because="<reason>" ticket=ID until=DATE;`, a clause of the model, in place of the retired `// planned:` comment marker. It is the existing `sorry` (PLAN015: Error at every gate, like every rule, shared/rules.md 6.1.1; it taints, and `grimble status --sorry` lists it), not new grammar. A new sorry must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare ones already in the baseline are allowed (baselined Errors; Error at release). A cited test that is skipped or `xfail` needs nothing written: it is a derived sorry bound to that test (evidence-foundations.md 7).
 
 ## 4. Derive, do not hand-write
 
@@ -177,7 +177,7 @@ Retired and superseded nodes stay readable; nothing pressures deletion (VMOD010 
 
 ### 4.4 Staleness (PLAN052)
 
-The digest of a piece of evidence is exactly: the body of the selected test unit (or the case's `expect.toml` and inputs), the **section under the cited anchor** up to the next heading of equal or higher rank, and the **ref'd symbol's body when `ref` names a symbol** or the unit is annotated. A `ref` to a file with no symbol is **never digested whole** (many lithos `c_*` refs are `lib.rs`): it is reported as an Advisory "unpinned ref" and the node gets no digest from it. Edits elsewhere in a file never stale a node; mtime is never read. Basis is `frob.lock`; `frob ack` accepts.
+The digest of a piece of evidence is exactly: the body of the selected test unit (or the case's `expect.toml` and inputs), the **section under the cited anchor** up to the next heading of equal or higher rank, and the **ref'd symbol's body when `ref` names a symbol** or the unit is annotated. A `ref` to a file with no symbol is **never digested whole** (many lithos `c_*` refs are `lib.rs`): it is reported as an Unresolved "unpinned ref" finding (the rule cannot decide, so it is never an Error and never baselined) and the node gets no digest from it. Edits elsewhere in a file never stale a node; mtime is never read. Basis is `frob.lock`; `frob ack` accepts.
 
 ## 5. Reports, impact, next actions, scaffolding
 
@@ -281,7 +281,7 @@ No grammar change, no new gate, no migration. One PR:
 
 1. `grimble status --vmodel [--json]`: the coverage table and the per-node `{parents, children, evidence state}` triple of 5.1, over existing vmodel entities and planning artifacts, reading v1 levels through 2.1 and the nesting read of 2.2, with the six states of 2.3 (`stub`, `planned` recognized; `verified` shown only when a record exists, which is none yet).
 2. `[vmodel] default_status` (default `accepted`) and `[check] exclude` honored as a scan filter only: it never narrows resolution, so evidence selectors, case directories and refs under an excluded directory (for example `conformance/**`, `docs/spec/**`) still resolve.
-3. VMOD001 and VMOD004 as **Advisory** only, reported by `status --vmodel` (grimble has no Advisory rule severity yet). VMOD004 does not report scenario arms: an arm with no `verified_by` is owned by PLAN006, so there is no duplicate finding.
+3. VMOD001 and VMOD004 reported by `status --vmodel` only (Advisory was retired, shared/rules.md 6.1.1; slice 1 shipped them as report lines, not rule findings). VMOD004 does not report scenario arms: an arm with no `verified_by` is owned by PLAN006, so there is no duplicate finding.
 4. A corpus test over the repository's own `design/` that pins the counts.
 
 Everything else is a follow-up (section 11). Documentation consolidation of the 32 rule files is not part of the slice.
@@ -317,7 +317,7 @@ Lithos (119 rows, 1507 cases) reviewed this page; its requirements and breaks ar
 Follow-up tickets (each its own small PR, in order):
 
 1. Sibling timeout / unparsable output fails `frob land` (exists: 01M9TY86KFYMF49J3CF0H391B2).
-2. Slice 1: `status --vmodel`, `default_status`, exclude, two Advisory rules (9.2).
+2. Slice 1: `status --vmodel`, `default_status`, exclude, two report-only rules (9.2).
 3. Written `verified_by sorry` as a rule input: VMOD013, no SYS011/MDL005 for an unwritten test, ticket naming (3.4).
 4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes.
 5. `frob:satisfies`, `frob:verifies`, `frob:doc` derivation and VMOD012.
@@ -350,7 +350,7 @@ Taken by the decider (Fable) on this draft; the user may overturn any of them:
 | 10 | Pack and v1 | Built-in pack; v1 kept |
 | 11 | Claims | Deferred |
 | 12 | Performance | Under 2 s cold, 200 ms incremental; NDJSON opt-in |
-| 13 | Bare `planned` | A new `verified_by sorry` names a ticket or task id; baselined bare ones Warn, Error at release (the `planned:` marker itself is retired) |
+| 13 | Bare `planned` | A new `verified_by sorry` names a ticket or task id; baselined bare ones stay baselined Errors, Error at release (the `planned:` marker itself is retired) |
 
 Items 14 to 17 were open here and are now settled in one place, [config-consolidation.md](../shared/config-consolidation.md) section 7, which holds the reasons. Where that page and the text above disagree (3.3 and 3.4 name `vmodel-baseline.toml` and `grimble.toml`), that page wins.
 

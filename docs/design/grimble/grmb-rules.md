@@ -113,7 +113,7 @@ to ship Advisory and graduate by ratchet, C35). Advisory is retired
 | PLAN012 | PLAN-SWALLOWED-OUTCOME | Advisory | a non-ok variant whose arm ends `end ok` with no effect | - |
 | PLAN013 | PLAN-UNUSED-IMPL | Advisory | an impl `for *` whose step no scenario uses (11.7; for a named target it is MDL031) | - |
 | PLAN014 | PLAN-DEAD-OR-EMPTY | Advisory | a step used nowhere, a REFINEMENT set with one variant counting the variants inside its groups (a `goal` block whose PATH is a goal, or a `one_of` group); an actor's own set may have one variant (11.4, D187) | - |
-| PLAN015 | PLAN-SORRY-POLICY | Warn; Error under a release profile | every `sorry` (one finding per `sorry`, naming its tainted dependents; D190) | - |
+| PLAN015 | PLAN-SORRY-POLICY | Error (Warn retired, shared/rules.md 6.1.1) | every `sorry` (one finding per `sorry`, naming its tainted dependents; D190) | - |
 | PLAN016 | PLAN-RETRY-HAZARD | Warn | a `retry`, in an arm or in an `on_fault` policy, whose repeated path contains a step that is not `idempotent` (one finding per retry, naming the steps; D169) | - |
 | PLAN018 | PLAN-ONE-OF-UNREALIZED | Advisory | no alternative of a `one_of` is realized | - |
 | PLAN020 | PLAN-VARIANT-AS-ARM | Advisory | an input-chosen alternative modeled as an outcome arm | - |
