@@ -1,0 +1,12 @@
+kind = "create"
+title = "CI: CAP001 eval rewrite, TEST001/COV001 tests"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["Given frob check on experimental, when run, then CAP001 code.eval, TEST001 subject_names and COV001 open_gaps no longer fire"]
+body = "Standalone: CI repair of frob check findings, no parent epic"
+at = "2026-12-23T10:55:23Z"
+actor = "lognd"
+rev = 1
