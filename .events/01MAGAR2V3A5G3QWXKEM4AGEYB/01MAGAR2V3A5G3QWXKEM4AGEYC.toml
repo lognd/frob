@@ -1,0 +1,10 @@
+kind = "create"
+title = "Ticket CLI and ledger: correctness and speed"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["Ticket verbs, cycles, the ledger scan and doctor behave correctly and stay fast on a large ledger."]
+at = "2026-12-23T02:12:39Z"
+actor = "lognd"
+rev = 1
