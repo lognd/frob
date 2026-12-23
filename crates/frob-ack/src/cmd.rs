@@ -174,8 +174,9 @@ fn has_adopt_target(targets: &[String]) -> bool {
 impl Ack {
     /// `frob ack adopt:ADOPTnnn ...`: records the adoption dismissals and reports them.
     // frob:ticket 01MAHAT23FWEHQSAM27D8BPH8R
+    // frob:ticket 01MAHG901705520QX5MK0JM4X3
     fn dismiss_gaps(&self, root: &std::path::Path, ctx: &Context) -> Outcome<AckData> {
-        let agent = !gob_cli::Presence::detect().reasons().is_empty();
+        let agent = ctx.audience == gob_rules::Audience::Agent;
         let out = crate::adopt::dismiss(
             root,
             &self.targets,
