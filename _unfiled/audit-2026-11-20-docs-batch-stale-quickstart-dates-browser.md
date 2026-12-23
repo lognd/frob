@@ -5,9 +5,10 @@ type = "docs"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-20T18:23:22Z"
-updated = "2026-11-20T21:01:59Z"
+updated = "2026-12-23T03:40:53Z"
 scope = ["docs/**", "changelog.d/**"]
 
 [[acceptance]]
