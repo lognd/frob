@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
 reporter = "lognd"
 created = "2026-12-22T22:46:48Z"
-updated = "2026-12-22T22:46:48Z"
+updated = "2026-12-23T02:06:33Z"
 
 [[acceptance]]
 text = "ticket doctor reports open unparented tickets, baseline ratchet fails when the count rises"
