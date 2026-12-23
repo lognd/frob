@@ -107,6 +107,24 @@ impl Diff {
     }
 }
 
+/// The type with one outer `Option<..>` or `Optional[..]` removed, whitespace already gone.
+fn unwrap_optional(ty: &str) -> &str {
+    ty.strip_prefix("Option<")
+        .and_then(|t| t.strip_suffix('>'))
+        .or_else(|| {
+            ty.strip_prefix("Optional[")
+                .and_then(|t| t.strip_suffix(']'))
+        })
+        .unwrap_or(ty)
+}
+
+/// True when the only change to the member is gaining or losing an optional wrapper and the
+/// `required` flag flipped with it. Anything else about the type stays unknown.
+// frob:ticket 01MACSR191X642EF234Y9MBBMW
+fn wrapper_flip(o: &PinMember, m: &PinMember) -> bool {
+    o.required != m.required && unwrap_optional(&o.ty) == unwrap_optional(&m.ty)
+}
+
 /// Classify the member-level change from `pin` to `now`.
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
 #[must_use]
@@ -127,7 +145,13 @@ pub fn classify(pin: &[PinMember], now: &[PinMember]) -> Diff {
             ));
             continue;
         };
-        if o.ty != m.ty {
+        if o.ty != m.ty && wrapper_flip(o, m) {
+            if !o.required && m.required {
+                d.backward.push(format!("`{n}` became required"));
+            } else {
+                d.forward.push(format!("`{n}` became optional"));
+            }
+        } else if o.ty != m.ty {
             d.unknown
                 .push(format!("`{n}` changed type `{}` to `{}`", o.ty, m.ty));
         } else if !o.required && m.required {
@@ -358,5 +382,20 @@ mod tests {
         assert_eq!(classify(&base, &[]).forward.len(), 1);
         assert_eq!(classify(&base, &[m("a", "u16", true)]).unknown.len(), 1);
         assert!(classify(&base, &base).is_same());
+    }
+
+    // frob:tests crates/grimble-bind/src/skew.rs::classify
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
+    #[test]
+    fn an_optional_wrapper_flip_is_read_and_a_wrapped_retype_is_unknown() {
+        let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u8>", false)]);
+        assert_eq!(d.forward.len(), 1);
+        assert!(d.unknown.is_empty());
+        let d = classify(&[m("a", "Optional[int]", false)], &[m("a", "int", true)]);
+        assert_eq!(d.backward.len(), 1);
+        let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u16>", false)]);
+        assert_eq!(d.unknown.len(), 1);
+        let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u8>", true)]);
+        assert_eq!(d.unknown.len(), 1);
     }
 }

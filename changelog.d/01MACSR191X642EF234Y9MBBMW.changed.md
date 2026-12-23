@@ -1,0 +1,1 @@
+FLOW015 reads a member that gains or loses an outer `Option`/`Optional` as became-optional (breaks forward) or became-required (breaks backward) instead of Unresolved `diff-unknown`; every other type change still fails closed.

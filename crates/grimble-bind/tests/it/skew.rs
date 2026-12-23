@@ -202,3 +202,48 @@ fn compat_none_is_flow014s_business() {
     let r = Repo::new("a/lib.rs", BASE, "1.0.0", "none");
     assert!(skew(&r.bind()).is_empty());
 }
+
+// frob:tests crates/grimble-bind/src/skew.rs::classify
+#[test]
+fn a_field_made_optional_breaks_forward_but_not_backward() {
+    let r = Repo::new("a/lib.rs", BASE, "1.0.0", "forward");
+    r.ack();
+    r.write(
+        "a/lib.rs",
+        "pub struct Row { pub id: u64, pub name: Option<String> }\n",
+    );
+    let f = skew(&r.bind()).into_iter().cloned().collect::<Vec<_>>();
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.contains("unsafe under compat=forward"),
+        "{}",
+        f[0].message
+    );
+    assert!(f[0].message.contains("became optional"));
+    assert!(!f[0].message.contains("diff-unknown"));
+}
+
+// The honest twin: the same edit is only `unversioned` under backward, and a wrapped retype stays
+// Unresolved rather than being guessed.
+// frob:tests crates/grimble-bind/src/skew.rs::classify
+#[test]
+fn the_same_edit_is_not_unsafe_under_backward_and_a_wrapped_retype_stays_unknown() {
+    let r = Repo::new("a/lib.rs", BASE, "1.0.0", "backward");
+    r.ack();
+    r.write(
+        "a/lib.rs",
+        "pub struct Row { pub id: u64, pub name: Option<String> }\n",
+    );
+    let b = r.bind();
+    let f = skew(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.contains("unversioned"), "{}", f[0].message);
+    r.write(
+        "a/lib.rs",
+        "pub struct Row { pub id: u64, pub name: Option<u8> }\n",
+    );
+    let b = r.bind();
+    let f = skew(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.contains("diff-unknown"), "{}", f[0].message);
+}
