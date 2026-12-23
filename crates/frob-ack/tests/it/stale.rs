@@ -3,7 +3,8 @@
 // frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
 
 use frob_ack::pins::{PinState, collect_pins};
-use gob_rules::Finding;
+use frob_ack::rules::drift005::Drift005;
+use gob_rules::{Finding, RuleDecl, Severity};
 
 use super::ack::{Fixture, git, ids, run};
 
@@ -65,6 +66,18 @@ fn without_a_manifest_topics_are_not_pinned() {
     std::fs::remove_file(fx.root().join("docs/tutorial/MANIFEST.toml")).unwrap();
     assert!(drift(&fx.findings()).is_empty());
     assert!(collect_pins(fx.root()).unwrap().is_empty());
+}
+
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+// frob:tests crates/frob-ack/src/stale.rs::Stale
+#[test]
+fn stale_severity_is_the_reporting_rules_own_severity() {
+    let fx = with_tutorial();
+    let (_, v) = run(&fx, &["stale"]);
+    let item = &v["data"]["stale"][0];
+    assert_eq!(item["rule"], Drift005::DEF.id);
+    assert_eq!(item["severity"], "error", "{v}");
+    assert_eq!(Drift005::DEF.severity, Severity::Error);
 }
 
 // frob:tests crates/frob-ack/src/stale.rs::Stale

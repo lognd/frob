@@ -10,6 +10,7 @@ use gob_cli::clap::ArgMatches;
 use gob_cli::{Cli, CliError, Command, Context, Outcome, Payload};
 use gob_git::Repo;
 use gob_lock::LockFile;
+use gob_rules::{RuleDecl, RuleDef, Severity};
 use gob_symbols::Symref;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -19,6 +20,9 @@ use crate::error::AckError;
 use crate::eval::{ack_command, drifted_facets};
 use crate::inputs::{Inputs, PRODUCT};
 use crate::pins::{PinState, pins};
+use crate::rules::drift001::Drift001;
+use crate::rules::drift003::Drift003;
+use crate::rules::drift005::Drift005;
 
 /// How many first-parent commits `--diff` walks back to find the commit that recorded a row.
 const DIFF_WALK: usize = 400;
@@ -46,7 +50,7 @@ pub struct StaleItem {
     pub side: String,
     /// Days since the row was recorded (`null` for a missing row).
     pub age_days: Option<i64>,
-    /// `error`.
+    /// The reporting rule's own severity: `error` or `unresolved`.
     pub severity: String,
     /// The command that clears it once the change is read.
     pub ack_command: String,
@@ -127,7 +131,7 @@ fn symbol_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
                 .entries
                 .get(&key)
                 .and_then(|e| days_between(&e.acked_at, now));
-            item(&key, "doc-code", "drift", "DRIFT001", list, side, age)
+            item(&key, "doc-code", "drift", Drift001::DEF, list, side, age)
         })
         .collect();
     for (key, entry) in &inputs.lock.entries {
@@ -144,7 +148,7 @@ fn symbol_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
                 key,
                 "code",
                 "drift",
-                "DRIFT003",
+                Drift003::DEF,
                 vec!["sig"],
                 "code",
                 age,
@@ -154,11 +158,21 @@ fn symbol_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
     out
 }
 
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
+/// The lowercase word `frob stale --json` prints for a rule severity.
+const fn severity_word(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Error => "error",
+        Severity::Unresolved => "unresolved",
+    }
+}
+
+// frob:ticket 01MA2H8GBAKVQSYSFSZ8A4MSHB
 fn item(
     id: &str,
     class: &str,
     kind: &str,
-    rule: &str,
+    rule: &'static RuleDef,
     facets: Vec<&str>,
     side: &str,
     age_days: Option<i64>,
@@ -167,11 +181,11 @@ fn item(
         id: id.to_owned(),
         class: class.to_owned(),
         kind: kind.to_owned(),
-        rule: rule.to_owned(),
+        rule: rule.id.to_owned(),
         stale_facets: facets.into_iter().map(str::to_owned).collect(),
         side: side.to_owned(),
         age_days,
-        severity: "error".to_owned(),
+        severity: severity_word(rule.severity).to_owned(),
         ack_command: ack_command(id),
         regen_command: None,
         ticket: None,
@@ -273,7 +287,7 @@ pub fn stale_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
                 &p.path,
                 "tutorial",
                 "missing",
-                "DRIFT005",
+                Drift005::DEF,
                 vec![],
                 "doc",
                 None,
@@ -284,7 +298,7 @@ pub fn stale_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
                     &p.path,
                     "tutorial",
                     "drift",
-                    "DRIFT001",
+                    Drift001::DEF,
                     vec!["file"],
                     "doc",
                     age,
