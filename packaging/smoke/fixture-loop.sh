@@ -101,7 +101,8 @@ log "init ok"
 # 3. A ticket with one criterion, scoped to the crate sources and the changelog fragment directory.
 fj ticket new --title "Make add overflow-safe" \
     --acceptance "add does not panic on two large numbers" \
-    --scope 'src/**' --scope 'changelog.d/**'
+    --scope 'src/**' --scope 'changelog.d/**' \
+    --no-parent --reason "smoke fixture has no epic"
 env="$out"
 handle="$(printf '%s\n' "$env" | pick handle)"
 id="$(printf '%s\n' "$env" | pick id)"
