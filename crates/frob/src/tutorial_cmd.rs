@@ -3,11 +3,12 @@
 // frob:ticket 01MA2BQZZ3Z46N4PPYCMTXPMM9
 // frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
 // frob:ticket 01MADQQP1T7SVNHBX6PE5V6G7S
+// frob:ticket 01MAH6NS15MCTS7AX4S055RNCZ
 
 /// Every `frob` tutorial topic (`docs/tutorial/frob/<id>.md`), embedded at build time.
 pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
     "frob", "menu", "first", "tickets", "land", "ratchet", "ci", "agents", "release", "work",
-    "evidence", "gates", "config", "cheat"
+    "evidence", "gates", "config", "drift", "cheat"
 );
 
 gob_cli::tutorial_verb!(Tutorial, "frob", TOPICS);

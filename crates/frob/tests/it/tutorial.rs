@@ -145,3 +145,19 @@ fn the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb() {
     let (_, help, _) = run_for_test(&cli, &["--help"], &cwd);
     assert!(help.contains("tutorial"), "{help}");
 }
+
+// frob:ticket 01MAH6NS15MCTS7AX4S055RNCZ
+// frob:tests crates/frob/src/tutorial_cmd.rs::TOPICS
+#[test]
+fn the_drift_topic_is_in_the_menu_and_teaches_stale_and_both_drift_rules() {
+    let cli = frob_cli::cli();
+    let cwd = std::env::temp_dir();
+    let (code, menu, _) = run_for_test(&cli, &["tutorial", "--text"], &cwd);
+    assert_eq!(code, 0, "{menu}");
+    assert!(menu.contains("frob tutorial drift"), "{menu}");
+    let (code, page, _) = run_for_test(&cli, &["tutorial", "drift", "--for", "agent"], &cwd);
+    assert_eq!(code, 0, "{page}");
+    for word in ["frob stale", "DRIFT001", "DRIFT002"] {
+        assert!(page.contains(word), "{word} missing from {page}");
+    }
+}
