@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "landed-open cleanup: a commit on origin/experimental names this ticket (WORK011)"
+at = "2026-12-23T04:26:30Z"
+actor = "lognd"
+rev = 1
