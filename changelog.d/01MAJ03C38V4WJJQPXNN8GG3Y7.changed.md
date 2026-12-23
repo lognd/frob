@@ -1,0 +1,1 @@
+VMOD023 `link-invalid` has two more reasons: `not-an-edge` (an end names a data file, which holds state and is not a call site or handler) and `redundant` (the symbol graph already holds a Must call path from `from` to `to`). `key-mismatch`, `unused`, `unfounded`, `dead-site`, `site-ambiguous` and `loop` are not built yet.

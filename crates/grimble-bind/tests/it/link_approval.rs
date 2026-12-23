@@ -1,4 +1,5 @@
-//! VMOD023 `link-invalid` (links.md 4.2, K2): an unapproved link and a test-code end.
+//! VMOD023 `link-invalid` (links.md 4.2, K2): an unapproved link, a test-code end, a data-file end
+//! (`not-an-edge`) and a link over an existing Must call path (`redundant`).
 
 // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
 
@@ -6,11 +7,17 @@ use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
 fn bind(model_text: &str) -> Binding {
+    bind_with(model_text, &[])
+}
+
+fn bind_with(model_text: &str, code: &[(&str, &str)]) -> Binding {
     let dir = tempfile::tempdir().unwrap();
     let model = ModelFiles::new().with_file("design/m.grmb", model_text.as_bytes().to_vec());
-    let p = dir.path().join("design/m.grmb");
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(&p, model_text).unwrap();
+    for (rel, text) in [("design/m.grmb", model_text)].iter().chain(code.iter()) {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, text).unwrap();
+    }
     let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
     grimble_bind::bind(&BindInput {
         root: dir.path(),
@@ -64,4 +71,59 @@ fn a_link_ending_in_test_code_is_end_not_product() {
 fn a_model_without_links_has_no_vmod023_subject() {
     let got = vmod023(&bind(&repo("")));
     assert!(got.is_empty(), "{got:?}");
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::evaluate
+#[test]
+fn a_link_end_naming_a_data_file_is_not_an_edge() {
+    for (from, to) in [
+        ("a/state.json", "a/c.py::consume"),
+        ("a/p.py::publish", "a/cache.SQLITE"),
+    ] {
+        let link = LINK
+            .replace("a/p.py::publish", from)
+            .replace("a/c.py::consume", to);
+        let got = vmod023(&bind(&repo(&link)));
+        assert!(got.iter().any(|m| m.contains("not-an-edge")), "{got:?}");
+    }
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::evaluate
+#[test]
+fn code_ends_are_not_flagged_not_an_edge() {
+    let got = vmod023(&bind(&repo(LINK)));
+    assert!(!got.iter().any(|m| m.contains("not-an-edge")), "{got:?}");
+    let sql = LINK.replace("a/c.py::consume", "a/trigger.sql");
+    let got = vmod023(&bind(&repo(&sql)));
+    assert!(!got.iter().any(|m| m.contains("not-an-edge")), "{got:?}");
+}
+
+const DIRECT: &[(&str, &str)] = &[
+    ("a/__init__.py", ""),
+    ("a/c.py", "def consume():\n    return 1\n"),
+    (
+        "a/p.py",
+        "from a.c import consume\n\n\ndef publish():\n    return consume()\n",
+    ),
+];
+
+const INDIRECT: &[(&str, &str)] = &[
+    ("a/__init__.py", ""),
+    ("a/c.py", "def consume():\n    return 1\n"),
+    ("a/p.py", "def publish(q):\n    return q.send(1)\n"),
+];
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::must_path
+#[test]
+fn a_link_over_a_direct_call_is_redundant() {
+    let got = vmod023(&bind_with(&repo(LINK), DIRECT));
+    assert!(got.iter().any(|m| m.contains("redundant")), "{got:?}");
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::must_path
+#[test]
+fn a_link_over_a_call_the_graph_cannot_see_is_not_redundant() {
+    let got = vmod023(&bind_with(&repo(LINK), INDIRECT));
+    assert!(!got.iter().any(|m| m.contains("redundant")), "{got:?}");
+    assert!(got.iter().any(|m| m.contains("unapproved")), "{got:?}");
 }

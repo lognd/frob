@@ -7,14 +7,20 @@
 //! - `unapproved`: no live `[[approval]]` row of class `link` names the link's identity
 //!   `(mechanism, from, to, key)` at the fingerprint now. The link is inert for evidence.
 //! - `end-not-product`: an end names test code (`gob_symbols::is_test_path`).
+//! - `not-an-edge`: an end names a data file (a table, a config or a cache file), which holds
+//!   state and is not a call site or a handler (links.md 3, "shared table, file, cache key").
+//! - `redundant`: the symbol graph already holds a Must call path `from` to `to`, so the link
+//!   declares nothing the code does not already say (links.md 4.2).
 //!
-//! Not built yet: the reasons that read the code (`unfounded`, `dead-site`, `site-ambiguous`,
-//! `redundant`, `loop`, `key-mismatch`, `not-an-edge`, `unused`), the site fingerprint of `to`'s
+//! Not built yet: `unfounded`, `dead-site`, `site-ambiguous`, `loop` (they read the gap sites,
+//! which no adapter emits), `key-mismatch` (it reads the keys at both ports), `unused` (no walk
+//! consumes a link yet, so every link would be unused), the site fingerprint of `to`'s
 //! decorators and the `stale` it gives, expiry, and the derived sorries.
 
 // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
 
 use gob_rules::Severity;
+use gob_symbols::{EdgeKind, SymbolGraph, Symref};
 use grimble_model::ast::EntityKind;
 
 use crate::eval::Output;
@@ -57,6 +63,32 @@ pub fn rows(lock: Option<&gob_lock::LockFile>) -> Vec<gob_lock::ApprovalEntry> {
     .unwrap_or_default()
 }
 
+/// File extensions that hold state, not code: a link end there is not an edge.
+const DATA_EXTENSIONS: &[&str] = &[
+    "json", "yaml", "yml", "toml", "csv", "tsv", "ini", "env", "db", "sqlite", "sqlite3", "parquet",
+];
+
+/// True when `path` names a data file by its extension (case-free).
+fn is_data_file(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.rsplit_once('.')
+        .is_some_and(|(_, x)| DATA_EXTENSIONS.iter().any(|d| x.eq_ignore_ascii_case(d)))
+}
+
+/// True when `graph` holds a Must call path from the symbol `from` to the symbol `to`.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+fn must_path(graph: &SymbolGraph, from: &str, to: &str) -> bool {
+    let (Ok(from), Ok(to)) = (Symref::parse(from), Symref::parse(to)) else {
+        return false;
+    };
+    from != to
+        && graph
+            .reach_with_status(&from, &[EdgeKind::Calls])
+            .reached
+            .get(&to)
+            .is_some_and(|s| *s == gob_ir::Status::Must)
+}
+
 /// The file part of a selector text (`api/x.py::debit` is `api/x.py`).
 fn path_of(selector: &str) -> &str {
     selector.split("::").next().unwrap_or(selector)
@@ -68,6 +100,7 @@ pub(crate) fn evaluate(
     model: &Model,
     rows: &[gob_lock::ApprovalEntry],
     judge: &Judge,
+    graph: &SymbolGraph,
     out: &mut Output,
 ) {
     for e in links(model) {
@@ -87,6 +120,30 @@ pub(crate) fn evaluate(
                     site,
                 );
             }
+            if !text.is_empty() && is_data_file(path_of(text)) {
+                out.fire(
+                    "VMOD023",
+                    Severity::Error,
+                    format!(
+                        "`{}`: not-an-edge, `{end}` names the data file `{text}`; units that only share state (a table, a file, a cache key) are not linked, name the code that calls or handles",
+                        e.anchor
+                    ),
+                    &e.anchor,
+                    site,
+                );
+            }
+        }
+        if must_path(graph, &l.from, &l.to) {
+            out.fire(
+                "VMOD023",
+                Severity::Error,
+                format!(
+                    "`{}`: redundant, the code already holds a Must call path `{}` to `{}`; remove the link",
+                    e.anchor, l.from, l.to
+                ),
+                &e.anchor,
+                site,
+            );
         }
         let (subject, fingerprint) = (l.subject(), l.fingerprint());
         if !rows

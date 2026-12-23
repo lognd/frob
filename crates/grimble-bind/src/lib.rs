@@ -509,7 +509,8 @@ pub fn bind_with_error_facts(
         || outage::has_claims(&model)
         || evidence::needs_reach(&model)
         || input.model.component_reach
-        || caps::caps_inapplicable(&model).is_none();
+        || caps::caps_inapplicable(&model).is_none()
+        || link_approval::vmod023_inapplicable(&model).is_none();
     let graph = if graph_built {
         timed("graph", || edges::build_graph(input.root, &code))
     } else {
@@ -568,6 +569,7 @@ pub fn bind_with_error_facts(
         &model,
         &link_approval::rows(lock.as_ref().ok()),
         &flow_judge(input.root),
+        &graph,
         &mut out,
     );
     match lock {
