@@ -1,4 +1,4 @@
-//! `outline [--node ID]`: a sparse tree of tokens, components, screens and flows, then one node.
+//! `design show [--node ID] [--sheet]`: a sparse tree of tokens, components, screens and flows, then one node.
 //!
 //! The token-economy entry to the design system for agents (design crunk.md section 5, interop
 //! row): the bare verb returns ids and one-line summaries only, and `--node ID` drills into the
@@ -43,10 +43,10 @@ pub const KINDS: [&str; 4] = ["token", "component", "screen", "flow"];
 /// Return a sparse outline of the design system, or with `--node ID` only that node in full.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "outline",
-    next = "outline --node <id>",
+    verb = "design show",
+    next = "design show --node <id>",
     topic = "menu",
-    example = "outline",
+    example = "design show",
     product = "crunk",
     idempotent = true,
     read_only,
@@ -54,6 +54,7 @@ pub const KINDS: [&str; 4] = ["token", "component", "screen", "flow"];
 )]
 pub struct Outline {
     node: Option<String>,
+    sheet: bool,
 }
 
 /// One outline entry: what it is, its id and a one-line summary.
@@ -61,7 +62,7 @@ pub struct Outline {
 pub struct OutlineEntry {
     /// `token`, `component`, `screen` or `flow`.
     pub kind: String,
-    /// The id to pass to `outline --node` (a token's custom property name, else its name or id).
+    /// The id to pass to `design show --node` (a token's custom property name, else its name or id).
     pub id: String,
     /// One line describing the node.
     pub summary: String,
@@ -102,6 +103,23 @@ struct OutlineArgs {
         help = "Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous)"
     )]
     node: Option<String>,
+    // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+    #[arg(
+        long,
+        conflicts_with = "node",
+        help = "Print the design spec as a terminal sheet (palette, scales, stacks, layers) instead of the outline"
+    )]
+    sheet: bool,
+}
+
+/// Output of `design show`: the outline, or with `--sheet` the terminal sheet.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum ShowData {
+    /// The outline (or one drilled node).
+    Outline(OutlineData),
+    /// The sheet of `--sheet`.
+    Sheet(crate::preview::PreviewData),
 }
 
 /// A node with its outline entry and its full JSON.
@@ -258,7 +276,7 @@ fn pick(all: Vec<Node>, wanted: &str) -> Result<Node, CliError> {
     let mut hits: Vec<Node> = all.into_iter().filter(|n| matches_id(n, wanted)).collect();
     match hits.len() {
         0 => Err(CliError::Usage(format!(
-            "outline --node: no token, component, screen or flow with id '{wanted}'"
+            "design show --node: no token, component, screen or flow with id '{wanted}'"
         ))),
         1 => Ok(hits.remove(0)),
         _ => {
@@ -267,7 +285,7 @@ fn pick(all: Vec<Node>, wanted: &str) -> Result<Node, CliError> {
                 .map(|n| format!("{}:{}", n.entry.kind, n.entry.id))
                 .collect();
             Err(CliError::Usage(format!(
-                "outline --node: '{wanted}' is ambiguous; use one of {}",
+                "design show --node: '{wanted}' is ambiguous; use one of {}",
                 forms.join(", ")
             )))
         }
@@ -275,7 +293,7 @@ fn pick(all: Vec<Node>, wanted: &str) -> Result<Node, CliError> {
 }
 
 impl Command for Outline {
-    type Data = OutlineData;
+    type Data = ShowData;
 
     fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
         gob_cli::augment::<OutlineArgs>(cmd)
@@ -283,11 +301,19 @@ impl Command for Outline {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<OutlineArgs>(m)?;
-        Ok(Self { node: a.node })
+        Ok(Self {
+            node: a.node,
+            sheet: a.sheet,
+        })
     }
 
-    fn run(&self, ctx: &Context) -> Outcome<OutlineData> {
-        let loaded = load("outline", ctx)?;
+    // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+    fn run(&self, ctx: &Context) -> Outcome<ShowData> {
+        if self.sheet {
+            let (data, lines) = crate::preview::sheet(ctx)?;
+            return Ok(Payload::new(ShowData::Sheet(data)).with_rendered(lines));
+        }
+        let loaded = load("design show", ctx)?;
         let (all, problems) = nodes(&loaded.spec, &loaded.tokens);
         let data = match &self.node {
             None => {
@@ -320,6 +346,6 @@ impl Command for Outline {
                     .map(|p| format!("not loaded {}: {}", p.path, p.message)),
             )
             .collect();
-        Ok(Payload::new(data).with_rendered(lines))
+        Ok(Payload::new(ShowData::Outline(data)).with_rendered(lines))
     }
 }

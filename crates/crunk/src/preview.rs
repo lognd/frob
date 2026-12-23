@@ -1,13 +1,13 @@
-//! `preview`: a terminal sheet of the design spec (palette, scales, stacks, layers).
+//! `design show --sheet`: a terminal sheet of the design spec (palette, scales, stacks, layers).
 //!
 //! Plain text by default; with `--color always` the palette rows carry a truecolor swatch.
 //! `NO_COLOR` wins over `--color always`, so a set `NO_COLOR` never prints an escape code.
 
 // frob:ticket 01M43ATD7ZGTNCY5036AYEJR7P
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
 
 use crunk_spec::DesignSpec;
-use gob_cli::clap::ArgMatches;
-use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
+use gob_cli::{CliError, Context, Refusal, RefusalClass};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -18,19 +18,6 @@ const BAR_WIDTH: f64 = 40.0;
 /// Column width of a row label.
 const LABEL_WIDTH: usize = 24;
 
-/// Print the design spec as a terminal sheet.
-#[derive(Debug, Clone, Default, gob_cli::Command)]
-#[command(
-    verb = "preview",
-    next = "check",
-    topic = "first",
-    example = "preview",
-    product = "crunk",
-    idempotent = true,
-    exits(ok, refused, usage, internal)
-)]
-pub struct Preview;
-
 /// One titled block of the sheet.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Section {
@@ -40,44 +27,33 @@ pub struct Section {
     pub rows: Vec<String>,
 }
 
-/// Output of `preview`.
+/// The sheet of `design show --sheet`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PreviewData {
     /// The sheet's sections in print order.
     pub sections: Vec<Section>,
 }
 
-impl Command for Preview {
-    type Data = PreviewData;
-
-    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
-        cmd
-    }
-
-    fn from_matches(_m: &ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
-    }
-
-    fn run(&self, ctx: &Context) -> Outcome<PreviewData> {
-        let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
-        let spec = crunk_spec::load_spec(&root).map_err(|e| {
-            tracing::info!(error = %e, "preview: spec did not load");
-            Refusal::new(
-                "E-SPEC",
-                RefusalClass::GuardNeedsAction,
-                format!("crunk.toml is not a valid design spec: {e}"),
-            )
-            .with_remedy("fix crunk.toml as described, then rerun")
-        })?;
-        let color = ctx.color == gob_diagnostics::ColorChoice::Always
-            && std::env::var_os("NO_COLOR").is_none();
-        tracing::debug!(color, "preview: rendering");
-        let rendered = render(&spec, color);
-        let data = PreviewData {
-            sections: sections(&spec),
-        };
-        Ok(Payload::new(data).with_rendered(rendered))
-    }
+/// The terminal sheet of the design spec and its rendered lines (`design show --sheet`).
+pub(crate) fn sheet(ctx: &Context) -> Result<(PreviewData, Vec<String>), CliError> {
+    let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
+    let spec = crunk_spec::load_spec(&root).map_err(|e| {
+        tracing::info!(error = %e, "design show --sheet: spec did not load");
+        Refusal::new(
+            "E-SPEC",
+            RefusalClass::GuardNeedsAction,
+            format!("crunk.toml is not a valid design spec: {e}"),
+        )
+        .with_remedy("fix crunk.toml as described, then rerun")
+    })?;
+    let color = ctx.color == gob_diagnostics::ColorChoice::Always
+        && std::env::var_os("NO_COLOR").is_none();
+    tracing::debug!(color, "design show --sheet: rendering");
+    let rendered = render(&spec, color);
+    let data = PreviewData {
+        sections: sections(&spec),
+    };
+    Ok((data, rendered))
 }
 
 /// Format a px value without a trailing `.0`.

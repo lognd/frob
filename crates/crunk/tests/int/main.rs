@@ -230,7 +230,7 @@ fn int_08_scaffold() {
 #[test]
 fn int_10_query() {
     let dir = scaffold();
-    let (code, out) = crunk(dir.path(), &["query", "unused", "--json"]);
+    let (code, out) = crunk(dir.path(), &["design", "list", "unused", "--json"]);
     assert_eq!(code, 0, "query unused answers on a scaffold: {out}");
     envelope(&out);
 }
@@ -261,7 +261,7 @@ fn int_11_jsx() {
 #[test]
 fn int_12_report() {
     let dir = int04_project();
-    let (code, out) = crunk(dir.path(), &["query", "violations", "--json"]);
+    let (code, out) = crunk(dir.path(), &["design", "list", "violations", "--json"]);
     assert_eq!(code, 0, "query violations answers: {out}");
     envelope(&out);
 }

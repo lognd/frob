@@ -585,7 +585,7 @@ fn config_for_names_the_line_and_scopes_by_path() {
         "grimble.toml",
         "[[packs.enable]]\nname = \"react\"\npaths = [\"frontend/**\"]\n\n[[packs.enable]]\nname = \"core\"\n",
     );
-    let (code, env, err) = grimble(dir.path(), &["config", "--for", "frontend/a.tsx", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["config", "show", "--for", "frontend/a.tsx", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let packs = env["data"]["packs"].as_array().unwrap();
     assert_eq!(packs[0]["name"], "react");
@@ -593,7 +593,7 @@ fn config_for_names_the_line_and_scopes_by_path() {
     assert_eq!(packs[1]["name"], "core");
     assert_eq!(packs[1]["config_line"], 5);
 
-    let (code, env, err) = grimble(dir.path(), &["config", "--for", "backend/b.ts", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["config", "show", "--for", "backend/b.ts", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let packs = env["data"]["packs"].as_array().unwrap();
     assert_eq!(packs.len(), 1);

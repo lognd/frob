@@ -110,6 +110,7 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         "crunk",
         &[
             "base",
+            "changed",
             "contrast",
             "dry-run",
             "fail-on",

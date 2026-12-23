@@ -1,4 +1,4 @@
-//! `config --for FILE` and `config diff --base REF`: the packs and rules in effect for one file and the config line each came from.
+//! `config show --for FILE` and `config diff --base REF`: the packs and rules in effect for one file and the config line each came from.
 //!
 //! Answers "where does this rule come from" (docs/design/shared/packs-and-plugins.md section 2) from the one root
 //! `grimble.toml` alone: path-scoped `[[packs.enable]]` entries and the `[packs] enabled` list are
@@ -6,6 +6,7 @@
 //! provenance names it. Standard rules are always on and are not repeated per file.
 
 // frob:ticket 01M3ZX7K04VN51PGCXT9DCYMWB
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
 
 use std::path::Path;
 
@@ -24,21 +25,38 @@ use crate::workspace::locate_root;
 /// Show the packs and rules in effect for a file and the `grimble.toml` line that activated each pack.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "config",
+    verb = "config show",
     next = "check",
     topic = "first",
-    example = "config --for src/main.rs",
+    example = "config show --for src/main.rs",
     product = "grimble",
     idempotent = true,
+    read_only,
     exits(ok, refused, usage, internal)
 )]
 pub struct ConfigFor {
-    /// `config diff`: the base ref, when this is a diff.
-    diff_base: Option<String>,
-    /// `config diff`: the head ref; the working copy when absent.
-    diff_head: Option<String>,
-    /// `config --for`: the file to explain.
-    file: Option<String>,
+    /// `config show --for`: the file to explain.
+    file: String,
+}
+
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+/// Compare the policy in `grimble.toml` at one ref with another ref or the working copy, naming each weakening.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "config diff",
+    next = "check",
+    topic = "first",
+    example = "config diff --base origin/main",
+    product = "grimble",
+    idempotent = true,
+    read_only,
+    exits(ok, refused, usage, internal)
+)]
+pub struct ConfigDiffVerb {
+    /// The base ref.
+    base: String,
+    /// The head ref; the working copy when absent.
+    head: Option<String>,
 }
 
 /// One rule a pack contributes to a file.
@@ -69,7 +87,7 @@ pub struct PackInEffect {
     pub rules: Vec<RuleInEffect>,
 }
 
-/// Output of `config --for`.
+/// Output of `config show --for`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ConfigForData {
     /// The file asked about, relative to the workspace root.
@@ -109,7 +127,7 @@ pub fn config_for(
             required: a.required,
         })
         .collect();
-    tracing::info!(file, packs = packs.len(), "config --for resolved");
+    tracing::info!(file, packs = packs.len(), "config show resolved");
     Ok(ConfigForData {
         file: file.to_owned(),
         packs,
@@ -130,38 +148,37 @@ fn root_relative(root: &Path, cwd: &Path, arg: &str) -> Option<String> {
 #[command(about = None, long_about = None)]
 struct ConfigForArgs {
     #[arg(
-        value_name = "ACTION",
-        value_parser = ["diff"],
-        help = "`diff` compares the policy at --base with --head"
-    )]
-    action: Option<String>,
-    #[arg(
         long = "for",
         value_name = "FILE",
-        conflicts_with = "action",
-        required_unless_present = "action",
+        required = true,
         help = "File to explain, relative to the current directory"
     )]
-    file: Option<String>,
+    file: String,
+}
+
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+/// `ConfigDiffVerb` flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct ConfigDiffArgs {
     #[arg(
         long,
         value_name = "REF",
-        requires = "action",
-        required_if_eq("action", "diff"),
-        help = "diff: the ref whose policy is the baseline"
+        required = true,
+        help = "The ref whose policy is the baseline"
     )]
-    base: Option<String>,
+    base: String,
     #[arg(
         long,
         value_name = "REF",
-        requires = "action",
-        help = "diff: the ref to compare (default: the working copy)"
+        help = "The ref to compare (default: the working copy)"
     )]
     head: Option<String>,
 }
 
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
 impl ConfigFor {
-    /// `config --for FILE`.
+    /// `config show --for FILE`.
     fn run_for(file: &str, ctx: &Context) -> Outcome<ConfigData> {
         let root = locate_root(&ctx.cwd);
         let Some(rel) = root_relative(&root, &ctx.cwd, file) else {
@@ -209,7 +226,10 @@ impl ConfigFor {
         }
         Ok(Payload::new(ConfigData::For(data)).with_rendered(rows))
     }
+}
 
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+impl ConfigDiffVerb {
     /// `config diff --base REF [--head REF]`.
     fn run_diff(base: &str, head: Option<&str>, ctx: &Context) -> Outcome<ConfigData> {
         let root = locate_root(&ctx.cwd);
@@ -269,28 +289,33 @@ impl Command for ConfigFor {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<ConfigForArgs>(m)?;
-        Ok(if a.action.is_some() {
-            Self {
-                diff_base: a.base,
-                diff_head: a.head,
-                file: None,
-            }
-        } else {
-            Self {
-                file: a.file,
-                ..Self::default()
-            }
+        Ok(Self { file: a.file })
+    }
+
+    // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+    fn run(&self, ctx: &Context) -> Outcome<ConfigData> {
+        Self::run_for(&self.file, ctx)
+    }
+}
+
+impl Command for ConfigDiffVerb {
+    type Data = ConfigData;
+
+    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
+        gob_cli::augment::<ConfigDiffArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<ConfigDiffArgs>(m)?;
+        Ok(Self {
+            base: a.base,
+            head: a.head,
         })
     }
 
+    // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
     fn run(&self, ctx: &Context) -> Outcome<ConfigData> {
-        match (&self.diff_base, &self.file) {
-            (Some(base), _) => Self::run_diff(base, self.diff_head.as_deref(), ctx),
-            (None, Some(file)) => Self::run_for(file, ctx),
-            (None, None) => Err(CliError::Usage(
-                "config needs --for FILE or `diff --base REF`".to_owned(),
-            )),
-        }
+        Self::run_diff(&self.base, self.head.as_deref(), ctx)
     }
 }
 

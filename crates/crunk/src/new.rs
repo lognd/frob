@@ -30,10 +30,10 @@ const MAX_NAME: usize = 64;
 /// Scaffold a component, screen, flow or token file under `design`.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "new",
+    verb = "design new",
     next = "check",
     topic = "menu",
-    example = "new component button --dry-run",
+    example = "design new component button --dry-run",
     product = "crunk",
     idempotent = false,
     dry_run,

@@ -20,7 +20,7 @@ this list stays reasoned.
 | `uv run crunk check --json` | `crunk check --json` | The document is the `gob.sibling/1` envelope with `product = "crunk"`; read findings from `data.findings`. |
 | `uv run crunk tokens --format css` | `crunk tokens --target css` | `--format` is the global output format of every goblin binary, so the export selector is `--target`. |
 | `uv run crunk tokens --check` | `crunk tokens --check` | Unchanged: exits 1 naming each missing or drifted file, never writes. |
-| `uv run crunk query ... --no-cache` | `crunk query ...` | `--no-cache` is accepted and a no-op; queries always ingest fresh. |
+| `uv run crunk query ... --no-cache` | `crunk design list ...` | `--no-cache` is accepted and a no-op; queries always ingest fresh. |
 
 Install the binary with `cargo install crunk` (or the release archive of the `crunk` tag), pinned
 to a version, in place of `uv sync`. Before enabling the step as a required check, run it once
@@ -45,8 +45,8 @@ list lives next to the code.
 | CONTRAST001 sits at the start of `crunk.toml` (Python: line 0) and is judged per declared mode against each role's own floor; APCA is planned (not yet available). | A spec-level finding has no stylesheet line; modes are new. | `contrast001.rs` |
 | RADIUS001 on a project with no declared radii is counted and reported as inapplicable (Python returned nothing). | A skipped rule must be visible. | `radius001.rs` |
 | New rules with no Python counterpart: EXPORT001, EXPORT002, TOKEN002 to TOKEN010. They are absent from every Python golden. | Added after the Python capture; configure with `[lint]` (`off` drops them). | `crates/crunk/tests/it/query_parity.rs` |
-| `crunk query violations` omits Unresolved findings, reports line 0 for a finding anchored at the start of a file and words messages as the Rust rules do; the Python `version` field is replaced by `data.schema_version` on `crunk check --json`. | The envelope carries the version; Unresolved is not a violation. | `docs/guides/crunk.md` |
-| `crunk query dupes` scores whole sheets by shared `(property, value)` declarations over the smaller sheet. | The Rust scoring is defined on whole sheets rather than per rule. | `crates/crunk-query` |
+| `crunk design list violations` omits Unresolved findings, reports line 0 for a finding anchored at the start of a file and words messages as the Rust rules do; the Python `version` field is replaced by `data.schema_version` on `crunk check --json`. | The envelope carries the version; Unresolved is not a violation. | `docs/guides/crunk.md` |
+| `crunk design list dupes` scores whole sheets by shared `(property, value)` declarations over the smaller sheet. | The Rust scoring is defined on whole sheets rather than per rule. | `crates/crunk-query` |
 
 ### Ingest (CSS, JSX, Tailwind)
 

@@ -81,7 +81,7 @@ fn assert_query(project: &str, name: &str, argv: &[&str]) {
 #[test]
 fn unused_matches_python_for_every_project() {
     for p in projects() {
-        assert_query(&p, "query_unused_--json", &["query", "unused", "--json"]);
+        assert_query(&p, "query_unused_--json", &["design", "list", "unused", "--json"]);
     }
 }
 
@@ -104,7 +104,7 @@ fn uses_matches_python_for_every_project() {
         let dir = tmp.path().join(&p);
         copy_tree(&parity_root().join("fixtures/static").join(&p), &dir);
         disable_ramp(&dir);
-        let args = ["query", "uses", "color-ink", "--json"];
+        let args = ["design", "list", "uses", "color-ink", "--json"];
         let (code, out, _) = run_for_test(&crunk::cli(), &args, &dir);
         if empty && code == 2 {
             assert!(out.contains("token name not found"), "{p}: {out}");
@@ -121,7 +121,7 @@ fn color_matches_python_for_every_project() {
         assert_query(
             &p,
             "query_color_1a1a1a_--json",
-            &["query", "color", "1a1a1a", "--json"],
+            &["design", "list", "color", "1a1a1a", "--json"],
         );
     }
 }
@@ -133,7 +133,7 @@ fn find_matches_python_for_every_project() {
         assert_query(
             &p,
             "query_find_card_--json",
-            &["query", "find", "card", "--json"],
+            &["design", "list", "find", "card", "--json"],
         );
     }
 }
@@ -142,7 +142,7 @@ fn find_matches_python_for_every_project() {
 #[test]
 fn dupes_matches_python_for_every_project() {
     for p in projects() {
-        assert_query(&p, "query_dupes_--json", &["query", "dupes", "--json"]);
+        assert_query(&p, "query_dupes_--json", &["design", "list", "dupes", "--json"]);
     }
 }
 
@@ -159,7 +159,7 @@ fn violations_match_python_for_every_project() {
                 .join(&p)
                 .join(format!("{name}.stdout")),
         );
-        let got = data_for(&p, &["query", "violations", "--json"]);
+        let got = data_for(&p, &["design", "list", "violations", "--json"]);
         let strip = |v: &Value| -> Vec<Value> {
             v["results"]
                 .as_array()
@@ -193,8 +193,8 @@ fn map_matches_python_for_every_project() {
                 .join(&p)
                 .join("map_--json.stdout"),
         );
-        let got = data_for(&p, &["map", "--json"]);
-        assert_eq!(got["buckets"], want["buckets"], "{p} buckets");
-        assert_eq!(got["strays"], want["strays"], "{p} strays");
+        let got = data_for(&p, &["design", "list", "stylesheets", "--json"]);
+        assert_eq!(got["results"]["buckets"], want["buckets"], "{p} buckets");
+        assert_eq!(got["results"]["strays"], want["strays"], "{p} strays");
     }
 }

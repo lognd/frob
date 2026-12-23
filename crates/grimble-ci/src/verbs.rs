@@ -90,7 +90,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ),
     ("stale", &[]),
     ("remote", &["refresh", "status"]),
-    ("mirror", &["show", "recreate", "alias", "run"]),
+    ("mirror", &["show", "recreate", "alias", "list"]),
     ("profile", &["show", "set"]),
     ("refactor", &["list", "move"]),
     ("pack", &["trust"]),

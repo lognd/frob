@@ -1,4 +1,4 @@
-//! `query KIND [ARG]`: find, component, dupes, unused, uses, color and violations over the project.
+//! `design list KIND [ARG]`: find, component, dupes, unused, uses, color, violations, stylesheets and reviews over the project.
 //!
 //! Every kind but `violations` is a pure read over the ingested styles and the token set
 //! ([`crunk_query`]). `violations` runs the check pipeline and lists its findings; it never
@@ -9,8 +9,11 @@
 
 // frob:ticket 01MA2TPWZ5E56T41SRHCF7Q9A1
 
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+
 use std::path::PathBuf;
 
+use crunk_query::rows::MapData;
 use crunk_query::{
     ColorRow, ComponentRow, DEFAULT_DUPE_THRESHOLD, DupeRow, FindRow, Model, Site, UnusedRow,
 };
@@ -24,7 +27,7 @@ use serde::Serialize;
 use crate::PRODUCT;
 
 /// The query kinds.
-pub const KINDS: [&str; 7] = [
+pub const KINDS: [&str; 9] = [
     "find",
     "component",
     "dupes",
@@ -32,15 +35,17 @@ pub const KINDS: [&str; 7] = [
     "uses",
     "color",
     "violations",
+    "stylesheets",
+    "reviews",
 ];
 
-/// Ask a question of the project: find, component, dupes, unused, uses, color or violations.
+/// List what the project holds: find, component, dupes, unused, uses, color, violations, stylesheets or reviews.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "query",
+    verb = "design list",
     next = "explain <name>",
     topic = "menu",
-    example = "query dupes",
+    example = "design list dupes",
     product = "crunk",
     idempotent = true,
     read_only,
@@ -95,6 +100,10 @@ pub enum Results {
     Color(Vec<ColorRow>),
     /// `violations` findings.
     Violations(Vec<ViolationRow>),
+    /// `stylesheets`: the style inventory by org bucket, plus strays.
+    Stylesheets(MapData),
+    /// `reviews`: the human review queue.
+    Reviews(crate::review::ReviewData),
 }
 
 /// Output of `query`.
@@ -114,7 +123,7 @@ struct QueryArgs {
     #[arg(
         value_name = "KIND",
         value_parser = PossibleValuesParser::new(KINDS),
-        help = "find, component, dupes, unused, uses, color or violations"
+        help = "find, component, dupes, unused, uses, color, violations, stylesheets or reviews"
     )]
     kind: String,
     #[arg(
@@ -226,7 +235,15 @@ impl Command for Query {
         tracing::debug!(kind = %self.kind, "query");
         let threshold = self.threshold()?;
         let name = self.name_arg();
-        let loaded = load("query", ctx)?;
+        if self.kind == "reviews" {
+            let (data, lines) = crate::review::queue(ctx)?;
+            let data = QueryData {
+                kind: self.kind.clone(),
+                results: Results::Reviews(data),
+            };
+            return Ok(Payload::new(data).with_rendered(lines));
+        }
+        let loaded = load("design list", ctx)?;
         let model = loaded.model();
         let (results, lines) = match self.kind.as_str() {
             "find" => {
@@ -240,7 +257,7 @@ impl Command for Query {
             "component" => {
                 let name = name?;
                 let row = model.component(&name).ok_or_else(|| {
-                    CliError::Usage(format!("query component: no component named '{name}'"))
+                    CliError::Usage(format!("design list component: no component named '{name}'"))
                 })?;
                 let lines = vec![format!(
                     "{}: {} element(s), {} modifier(s), {} declaration(s)",
@@ -271,7 +288,7 @@ impl Command for Query {
                     && let Err(close) = model.explain(&name, None)
                 {
                     let mut message = format!(
-                        "query uses: token name not found among the project's exported tokens: '{name}'"
+                        "design list uses: token name not found among the project's exported tokens: '{name}'"
                     );
                     if !close.is_empty() {
                         message.push_str("\ndid you mean: ");
@@ -291,13 +308,24 @@ impl Command for Query {
             "color" => {
                 let value = name?;
                 let rows = model.color(&value).ok_or_else(|| {
-                    CliError::Usage(format!("query color: '{value}' is not a CSS color"))
+                    CliError::Usage(format!("design list color: '{value}' is not a CSS color"))
                 })?;
                 let lines = rows
                     .iter()
                     .map(|r| format!("{:>8.2}  {:<24} {}", r.distance, r.name, r.value))
                     .collect();
                 (Results::Color(rows), lines)
+            }
+            "stylesheets" => {
+                let data = model.map();
+                let lines: Vec<String> = data
+                    .buckets
+                    .0
+                    .iter()
+                    .map(|(bucket, entries)| format!("{bucket}: {} entr(ies)", entries.len()))
+                    .chain(std::iter::once(format!("strays: {}", data.strays.len())))
+                    .collect();
+                (Results::Stylesheets(data), lines)
             }
             _ => {
                 let rows = self.violations(&loaded)?;
@@ -341,7 +369,7 @@ impl Query {
         match (&self.arg, self.kind.as_str()) {
             (Some(arg), _) => Ok(arg.clone()),
             (None, "find" | "component" | "uses" | "color") => Err(CliError::Usage(format!(
-                "query {} needs an argument",
+                "design list {} needs an argument",
                 self.kind
             ))),
             (None, _) => Ok(String::new()),

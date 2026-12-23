@@ -1,4 +1,4 @@
-//! `crunk new` end to end: skeleton scaffolding, refusal on collision, and bad input writes nothing.
+//! `crunk design new` end to end: skeleton scaffolding, refusal on collision, and bad input writes nothing.
 
 // frob:ticket 01M5H8MMN5PXGJG2XGS76STB57
 
@@ -73,7 +73,7 @@ fn scaffolds_each_kind_and_screen_and_component_validate() {
         ("token", "tokens", "brand.toml"),
     ] {
         let name = file.split('.').next().unwrap();
-        let (exit, out, err) = crunk(dir.path(), &["new", kind, name]);
+        let (exit, out, err) = crunk(dir.path(), &["design", "new", kind, name]);
         assert_eq!(exit, 0, "{kind}: {out} {err}");
         let path = design(dir.path(), sub, file);
         let text = std::fs::read_to_string(&path).expect("file written");
@@ -105,7 +105,7 @@ fn refuses_to_overwrite_an_existing_target() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "keep me\n").unwrap();
     let before = tree(dir.path());
-    let (exit, out, err) = crunk(dir.path(), &["new", "screen", "home"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "screen", "home"]);
     assert_ne!(exit, 0);
     assert!(
         out.contains("E-NEW-EXISTS") || err.contains("E-NEW-EXISTS"),
@@ -124,7 +124,7 @@ fn invalid_name_or_missing_from_writes_nothing() {
     for name in [
         "../evil", "Upper", "a/b", "9lives", "a.b", "", "con", "nul", "aux", "prn", "com1", "lpt9",
     ] {
-        let (exit, out, err) = crunk(dir.path(), &["new", "screen", name]);
+        let (exit, out, err) = crunk(dir.path(), &["design", "new", "screen", name]);
         assert_ne!(exit, 0, "{name:?}");
         assert!(
             out.contains("E-NEW-NAME") || err.contains("E-NEW-NAME"),
@@ -133,7 +133,7 @@ fn invalid_name_or_missing_from_writes_nothing() {
     }
     let (exit, out, err) = crunk(
         dir.path(),
-        &["new", "component", "card", "--from", "nope.toml"],
+        &["design", "new", "component", "card", "--from", "nope.toml"],
     );
     assert_ne!(exit, 0);
     assert!(
@@ -155,7 +155,7 @@ fn from_copies_renames_and_drops_review_state() {
     .unwrap();
     let (exit, out, err) = crunk(
         dir.path(),
-        &["new", "screen", "fresh", "--from", "src.screen.toml"],
+        &["design", "new", "screen", "fresh", "--from", "src.screen.toml"],
     );
     assert_eq!(exit, 0, "{out} {err}");
     let text = std::fs::read_to_string(design(dir.path(), "screens", "fresh.screen.toml")).unwrap();
@@ -179,7 +179,7 @@ fn from_copies_renames_and_drops_review_state() {
 fn dry_run_writes_nothing() {
     let dir = project();
     let before = tree(dir.path());
-    let (exit, out, err) = crunk(dir.path(), &["new", "flow", "signup", "--dry-run"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "flow", "signup", "--dry-run"]);
     assert_eq!(exit, 0, "{out} {err}");
     assert_eq!(tree(dir.path()), before);
 }
@@ -189,7 +189,7 @@ fn dry_run_writes_nothing() {
 #[test]
 fn new_flow_output_passes_the_flow_validator() {
     let dir = project();
-    let (exit, out, err) = crunk(dir.path(), &["new", "flow", "signup"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "flow", "signup"]);
     assert_eq!(exit, 0, "{out} {err}");
     let text = std::fs::read_to_string(design(dir.path(), "flows", "signup.flow.toml")).unwrap();
     let flow = crunk_spec::parse_flow_file(&text).expect("skeleton validates");
@@ -210,7 +210,7 @@ fn from_a_flow_with_a_dangling_edge_is_refused_with_code_and_location() {
     let before = tree(dir.path());
     let (exit, out, err) = crunk(
         dir.path(),
-        &["new", "flow", "fresh", "--from", "bad.flow.toml"],
+        &["design", "new", "flow", "fresh", "--from", "bad.flow.toml"],
     );
     assert_ne!(exit, 0, "{out} {err}");
     let all = format!("{out}{err}");
@@ -229,7 +229,7 @@ fn alias_text() -> String {
     std::fs::write(&base, "[color.base]\nvalue = \"#112233\"\n").unwrap();
     let (exit, out, err) = crunk(
         dir.path(),
-        &["new", "token", "color.brand", "--from", "color.base"],
+        &["design", "new", "token", "color.brand", "--from", "color.base"],
     );
     assert_eq!(exit, 0, "{out} {err}");
     std::fs::read_to_string(design(dir.path(), "tokens", "color-brand.toml")).unwrap()
@@ -259,7 +259,7 @@ fn new_token_from_an_unknown_token_is_refused_and_writes_nothing() {
     let before = tree(dir.path());
     let (exit, out, err) = crunk(
         dir.path(),
-        &["new", "token", "color.brand", "--from", "color.nothing"],
+        &["design", "new", "token", "color.brand", "--from", "color.nothing"],
     );
     assert_ne!(exit, 0, "{out} {err}");
     assert!(format!("{out}{err}").contains("E-NEW-FROM"), "{out} {err}");
@@ -271,12 +271,12 @@ fn new_token_from_an_unknown_token_is_refused_and_writes_nothing() {
 #[test]
 fn dotted_token_names_are_accepted_and_bad_segments_refused() {
     let dir = project();
-    let (exit, out, err) = crunk(dir.path(), &["new", "token", "color.brand"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "token", "color.brand"]);
     assert_eq!(exit, 0, "{out} {err}");
     assert!(design(dir.path(), "tokens", "color-brand.toml").exists());
-    let (exit, out, err) = crunk(dir.path(), &["new", "token", "color..x"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "token", "color..x"]);
     assert_eq!(exit, 2, "{out} {err}");
-    let (exit, _, _) = crunk(dir.path(), &["new", "screen", "a.b"]);
+    let (exit, _, _) = crunk(dir.path(), &["design", "new", "screen", "a.b"]);
     assert_eq!(exit, 2);
 }
 
@@ -286,11 +286,11 @@ fn dotted_token_names_are_accepted_and_bad_segments_refused() {
 #[test]
 fn an_existing_name_exits_2_and_writes_nothing() {
     let dir = project();
-    assert_eq!(crunk(dir.path(), &["new", "flow", "checkout"]).0, 0);
+    assert_eq!(crunk(dir.path(), &["design", "new", "flow", "checkout"]).0, 0);
     let path = design(dir.path(), "flows", "checkout.flow.toml");
     let kept = std::fs::read_to_string(&path).unwrap();
     let before = tree(dir.path());
-    let (exit, out, err) = crunk(dir.path(), &["new", "flow", "checkout"]);
+    let (exit, out, err) = crunk(dir.path(), &["design", "new", "flow", "checkout"]);
     assert_eq!(exit, 2, "{out} {err}");
     assert!(format!("{out}{err}").contains("E-NEW-EXISTS"));
     assert_eq!(std::fs::read_to_string(&path).unwrap(), kept);

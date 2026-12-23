@@ -11,7 +11,7 @@ pub const GROUPS: &[GroupDoc] = &[
     GroupDoc::new(
         "agent",
         "Use when an agent needs the project's design rules as text: `agent brief` prints the project guidelines or the built-in default.",
-        "outline",
+        "design show",
         "menu",
         "agent brief",
     ),
@@ -31,7 +31,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "design",
-        "Use when a design file (screen, component or content) must change without opening it: `design edit` applies an id-addressed JSON Patch.",
+        "Use when you need to read, search, scaffold or change design files: `design show` outlines the system (`--sheet` prints the token sheet), `design list KIND` answers questions (find, components, dupes, unused, uses, colors, violations, stylesheets, reviews), `design new` scaffolds a file, `design edit` applies an id-addressed JSON Patch.",
         "check",
         "edit",
         "design edit design/screens/home.screen.toml --patch patch.json --dry-run",
@@ -52,7 +52,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "handoff",
-        "Use when a screen is done and goes to the builders: `handoff ready` records its hash and locks it.",
+        "Use when a screen is done and goes to the builders: `handoff ready` records its hash and locks it, `handoff stamp` refreshes the content hashes.",
         "status <id>",
         "menu",
         "handoff ready <id> --dry-run",

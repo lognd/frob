@@ -26,16 +26,16 @@ authoritative flag lists); the generated rule index is [the rules index](../refe
 | `crunk tokens --format css` | `crunk tokens --target css` | `--format` is the global output format of every goblin binary. `--target` takes css, tailwind, json, uss, csharp, dtcg or figma-variables. |
 | `crunk tokens --check` | `crunk tokens --check` | Unchanged: exits 1 naming each missing or drifted file, never writes. |
 | `crunk init` | `crunk init [--preset default\|mono] [--force]` | Scaffolds `crunk.toml`, the `[org] buckets` directories, a starter `base/reset.css` and the token files. |
-| `crunk query find\|component\|dupes\|unused\|uses\|color\|violations` | the same `crunk query KIND [ARG]` | Output is the gob envelope; the Python `version` field is dropped. |
-| `crunk query ... --no-cache` | `crunk query ...` | `--no-cache` is accepted and does nothing: queries always ingest fresh. |
-| `crunk map` | `crunk map` | Same inventory by `[org] buckets` order, plus strays. |
+| `crunk query find\|component\|dupes\|unused\|uses\|color\|violations` | `crunk design list KIND [ARG]` | Output is the gob envelope; the Python `version` field is dropped. |
+| `crunk query ... --no-cache` | `crunk design list ...` | `--no-cache` is accepted and does nothing: queries always ingest fresh. |
+| `crunk map` | `crunk design list stylesheets` | Same inventory by `[org] buckets` order, plus strays. |
 | `crunk explain NAME` | `crunk explain NAME` | An unknown name exits 2 and lists close matches. |
-| `crunk preview` | `crunk preview` | `--color always` adds truecolor swatches; `NO_COLOR` suppresses escapes. |
+| `crunk preview` | `crunk design show --sheet` | `--color always` adds truecolor swatches; `NO_COLOR` suppresses escapes. |
 | `crunk diff OTHER` | `crunk tokens diff OTHER` | Always exit 0. |
 | `crunk fix`, `crunk fix --dry-run` | `crunk check --fix`, `crunk check --fix --dry-run` | Applies the machine-applicable fixes to stylesheets only; a dry run prints the same diff and writes nothing. JSX style props are judged, never fixed. |
 | `crunk cache ls`, `crunk cache prune` | `crunk cache ls`, `crunk cache prune [--all] [--age N]` | Operate on the shared goblin cache; see "Cache" below. |
 | (none) | `crunk doctor`, `crunk schema`, `crunk serve` | Shared by every goblin binary. |
-| (none) | `crunk review`, `crunk approve` | Human review of screen states, recorded in `crunk.lock`. |
+| (none) | `crunk design list reviews`, `crunk approve` | Human review of screen states, recorded in `crunk.lock`. |
 | (none) | `crunk rule list` | The std pack rules that `[packs]` switches on. |
 | the Python gallery | `crunk gallery check` | Opt-in (`cargo install crunk --features gallery`); browser rendering is `crunk render --engine browser`, see "Browser rendering (opt-in)" in [the crunk guide](../guides/crunk.md#browser-rendering-opt-in). |
 

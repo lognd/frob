@@ -63,11 +63,11 @@ fn ack_without_a_terminal_and_without_non_interactive_refuses() {
 #[test]
 fn a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current() {
     let dir = project();
-    let (code, out, _) = crunk(dir.path(), &["review", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["design", "list", "reviews", "--json"]);
     assert_eq!(code, 0, "{out}");
     let env: Value = serde_json::from_str(&out).expect("json");
-    assert_eq!(env["data"]["pending"], 1, "{out}");
-    assert_eq!(env["data"]["subjects"][0]["status"], "missing");
+    assert_eq!(env["data"]["results"]["pending"], 1, "{out}");
+    assert_eq!(env["data"]["results"]["subjects"][0]["status"], "missing");
 
     let (code, out, err) = crunk(
         dir.path(),
@@ -83,9 +83,9 @@ fn a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current
     assert!(lock.contains("[[review]]"), "{lock}");
     assert!(lock.contains("non_interactive = true"), "{lock}");
 
-    let (_, out, _) = crunk(dir.path(), &["review", "--json"]);
+    let (_, out, _) = crunk(dir.path(), &["design", "list", "reviews", "--json"]);
     let env: Value = serde_json::from_str(&out).expect("json");
-    assert_eq!(env["data"]["pending"], 0, "{out}");
+    assert_eq!(env["data"]["results"]["pending"], 0, "{out}");
 }
 
 // frob:tests crates/crunk/src/lib.rs::CrunkProduct

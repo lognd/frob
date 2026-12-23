@@ -35,7 +35,6 @@ pub mod gallery;
 pub mod groups;
 pub mod guidelines;
 pub mod init;
-pub mod map;
 pub mod new;
 pub mod next_cmd;
 pub mod outline;
@@ -308,17 +307,14 @@ impl Product for CrunkProduct {
             tutorial_cmd::Tutorial,
             cache::CacheLs,
             cache::CachePrune,
-            review::Review,
             review::Approve,
             status::Status,
             status::HandoffReady,
             query::Query,
-            map::Map,
             outline::Outline,
             guidelines::Guidelines,
             explain::Explain,
             rule::RuleList,
-            preview::Preview,
             diff::Diff,
             render::Render,
             snapshot::Snapshot,

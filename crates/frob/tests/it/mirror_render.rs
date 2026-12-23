@@ -58,7 +58,7 @@ fn run_reports_unmirrored_tickets_as_creatable() {
     std::fs::write(p.join("frob.toml"), "[tickets]\nref_mode = \"orphan\"\n").expect("config");
     frob(p, &["ticket", "branch", "init"]);
     frob(p, &["ticket", "new", "--title", "Mirror me"]);
-    let out = frob(p, &["mirror", "run", "--json"]);
+    let out = frob(p, &["mirror", "list", "--json"]);
     assert_eq!(out["ok"], true, "{out}");
     assert_eq!(out["data"]["mirrored"], 0, "{out}");
     assert_eq!(out["data"]["creatable"], 1, "{out}");

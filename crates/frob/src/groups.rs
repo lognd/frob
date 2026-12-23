@@ -124,8 +124,8 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "mirror",
-        "Use when tickets are mirrored to an issue tracker: render, run, alias or recreate mirrored issues.",
-        "mirror run",
+        "Use when tickets are mirrored to an issue tracker: render, list, alias or recreate mirrored issues.",
+        "mirror list",
         "tickets",
         "mirror show <ticket>",
     ),

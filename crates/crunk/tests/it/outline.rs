@@ -1,4 +1,4 @@
-//! `crunk outline` and `guidelines` end to end, and their listing as read-only MCP tools.
+//! `crunk design show` and `guidelines` end to end, and their listing as read-only MCP tools.
 
 // frob:ticket 01M5XCW9WCHSZBR5F29VKYBM25
 
@@ -43,9 +43,9 @@ fn project() -> tempfile::TempDir {
     std::fs::write(dir.path().join("crunk.toml"), SPEC).expect("write spec");
     for args in [
         &["tokens"][..],
-        &["new", "component", "card"],
-        &["new", "screen", "home"],
-        &["new", "flow", "signup"],
+        &["design", "new", "component", "card"],
+        &["design", "new", "screen", "home"],
+        &["design", "new", "flow", "signup"],
     ] {
         let (code, out, err) = crunk(dir.path(), args);
         assert_eq!(code, 0, "{args:?}: {out} {err}");
@@ -83,7 +83,7 @@ fn pairs(env: &Value) -> Vec<String> {
 #[test]
 fn outline_lists_every_kind_sparsely() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["outline", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "show", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json_of(&out);
     let got = pairs(&env);
@@ -108,7 +108,7 @@ fn outline_reports_files_it_could_not_load() {
         "id = 3",
     )
     .unwrap();
-    let (code, out, err) = crunk(dir.path(), &["outline", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "show", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json_of(&out);
     let paths: Vec<&str> = env["data"]["problems"]
@@ -133,13 +133,13 @@ fn outline_reports_files_it_could_not_load() {
 #[test]
 fn outline_node_drills_into_one_node_only() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["outline", "--node", "home", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "show", "--node", "home", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json_of(&out);
     assert_eq!(pairs(&env), ["screen:home"]);
     assert!(env["data"]["detail"].is_object(), "{env}");
 
-    let (code, out, _) = crunk(dir.path(), &["outline", "--node", "color-ink", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["design", "show", "--node", "color-ink", "--json"]);
     assert_eq!(code, 0, "{out}");
     assert_eq!(pairs(&json_of(&out)), ["token:--color-ink"]);
 }
@@ -148,7 +148,7 @@ fn outline_node_drills_into_one_node_only() {
 #[test]
 fn outline_unknown_node_is_a_usage_error() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["outline", "--node", "nope", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "show", "--node", "nope", "--json"]);
     assert_ne!(code, 0, "{out} {err}");
     assert!(format!("{out}{err}").contains("nope"), "{out} {err}");
 }
@@ -166,7 +166,7 @@ fn guidelines_default_then_project_file() {
         env["data"]["text"]
             .as_str()
             .unwrap()
-            .contains("crunk outline")
+            .contains("crunk design show")
     );
 
     std::fs::write(dir.path().join("design/guidelines.md"), "# Mine\n").expect("write");
@@ -192,10 +192,9 @@ fn serve_lists_outline_guidelines_search_and_map_as_read_only_tools() {
     let reply: Value = serde_json::from_slice(&out).expect("json reply");
     let tools = reply["result"]["tools"].as_array().expect("tools");
     for name in [
-        "crunk_outline",
+        "crunk_design_show",
         "crunk_agent_brief",
-        "crunk_query",
-        "crunk_map",
+        "crunk_design_list",
     ] {
         let tool = tools
             .iter()

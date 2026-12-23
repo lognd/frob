@@ -14,6 +14,9 @@
 | `cache prune` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Delete cache rows no run of this build can hit, or every row with `--all`. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
 | `design edit` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Apply an id-addressed JSON Patch to a screen, component or content file. |
+| `design list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List what the project holds: find, component, dupes, unused, uses, color, violations, stylesheets or reviews. |
+| `design new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a component, screen, flow or token file under `design`. |
+| `design show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return a sparse outline of the design system, or with `--node ID` only that node in full. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report the crunk version, the repository root and the state of crunk.toml. |
 | `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list), an error code or verb (when, next step, topic, example) or, when the argument is none of these, a token (value, group, where defined, every use site and utilities). |
 | `export csharp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the C# constants export, or write it to `--out`. |
@@ -28,19 +31,13 @@
 | `gallery render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Render the selected cells to PNGs and record them in the manifest. |
 | `gallery triage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Serve a local contact sheet and save keyboard verdicts to the manifest. |
 | `handoff ready` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Hand a screen off: record its content hash and lock the screen file. |
+| `handoff stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `import dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Validate a DTCG file and store it as the project's token interchange document. |
 | `init` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a crunk project in the working directory. |
-| `map` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Inventory every stylesheet and JSX style module by org bucket. |
-| `new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold a component, screen, flow or token file under `design`. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
-| `outline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return a sparse outline of the design system, or with `--node ID` only that node in full. |
-| `preview` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the design spec as a terminal sheet. |
-| `query` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Ask a question of the project: find, component, dupes, unused, uses, color or violations. |
 | `render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Solve the scenes of the selected cells and write their layout-solve JSON. |
-| `review` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the screen states that need a human review and what changed since the last ack. |
 | `rule list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the std pack rules that `[packs]` in crunk.toml switches on. |
 | `snapshot` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compare solved layouts with the committed baselines, or rewrite them with `--update`. |
-| `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report where a screen stands on handoff; `handoff ready` hands it off. |
 | `tokens` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Write, preview (`--target`) or drift-check (`--check`) the generated token files. |
 | `tokens diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the tokens added, removed or changed in another spec. |
@@ -92,6 +89,13 @@ Flags a verb declares itself:
 | `check` | `--trust-node-tailwind` | Allow `[tailwind] engine = "node"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust |
 | `design edit` | `--dry-run` | Report what would change without changing it |
 | `design edit` | `--patch <PATCH.json>` | A JSON array of RFC 6902 operations; array elements are addressed by id or name |
+| `design list` | `--only <RULE>` | violations: keep one rule id or family |
+| `design list` | `--path <GLOB>` | violations: keep paths matching this glob |
+| `design list` | `--threshold <SCORE>` | dupes: minimum shared-declaration score, 0 to 1 (default 0.6) |
+| `design new` | `--dry-run` | Report what would change without changing it |
+| `design new` | `--from <FILE|TOKEN>` | Copy an existing design file of the same kind, renamed to NAME, instead of the skeleton; for a token, an existing token path (color.base) makes NAME an alias to it |
+| `design show` | `--node <ID>` | Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous) |
+| `design show` | `--sheet` | Print the design spec as a terminal sheet (palette, scales, stacks, layers) instead of the outline |
 | `export csharp` | `--dry-run` | Report what would change without changing it |
 | `export csharp` | `--out <PATH>` | Write here instead of printing |
 | `export css` | `--dry-run` | Report what would change without changing it |
@@ -126,20 +130,15 @@ Flags a verb declares itself:
 | `gallery triage` | `--screen <ID>` | Only this screen |
 | `gallery triage` | `--state <ID>` | Only this state |
 | `handoff ready` | `--dry-run` | Report what would change without changing it |
+| `handoff stamp` | `--dry-run` | Report what would change without changing it |
 | `import dtcg` | `--dry-run` | Report what would change without changing it |
 | `import dtcg` | `--out <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
 | `init` | `--css-root <DIR>` | Directory holding the stylesheets (default: an existing css/ style/ stylesheets/ dir, else styles) |
 | `init` | `--force` | Overwrite an existing crunk.toml and reset.css |
 | `init` | `--preset <PRESET>` | Starter design spec to write |
-| `new` | `--dry-run` | Report what would change without changing it |
-| `new` | `--from <FILE|TOKEN>` | Copy an existing design file of the same kind, renamed to NAME, instead of the skeleton; for a token, an existing token path (color.base) makes NAME an alias to it |
 | `next` | `--all` | List every step, not only the first three |
 | `next` | `--ci` | Print the CI workflow step that runs `frob check` |
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
-| `outline` | `--node <ID>` | Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous) |
-| `query` | `--only <RULE>` | violations: keep one rule id or family |
-| `query` | `--path <GLOB>` | violations: keep paths matching this glob |
-| `query` | `--threshold <SCORE>` | dupes: minimum shared-declaration score, 0 to 1 (default 0.6) |
 | `render` | `--engine <ENGINE>` | solve (the scene solver) or browser (needs the gallery feature) |
 | `render` | `--jobs <N>` | Worker threads (default: available cores); output order never depends on it |
 | `render` | `--out <DIR>` | Output directory, relative to the project root |
@@ -154,7 +153,6 @@ Flags a verb declares itself:
 | `snapshot` | `--screen <SCREEN>` | Only this screen |
 | `snapshot` | `--state <STATE>` | Only this state id |
 | `snapshot` | `--update` | Write baselines (only those that changed) instead of comparing |
-| `stamp` | `--dry-run` | Report what would change without changing it |
 | `status` | `--dry-run` | Report what would change without changing it |
 | `tokens extract` | `--dry-run` | Report what would change without changing it |
 | `tokens extract` | `--name <KEY>` | Palette key for the token (default c<hex>) |

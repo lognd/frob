@@ -177,7 +177,7 @@ fn no_cell_reason(spec: &DesignSpec, select: &SelectArgs) -> String {
     let base = "no (screen, state, platform) cell matches the filters";
     if spec.screens.is_empty() {
         return format!(
-            "{base}: the project declares no screens; add one with `crunk new screen NAME` (design/screens/NAME.screen.toml) or a `[[screen]]` table in crunk.toml"
+            "{base}: the project declares no screens; add one with `crunk design new screen NAME` (design/screens/NAME.screen.toml) or a `[[screen]]` table in crunk.toml"
         );
     }
     if spec.platforms.is_empty() {
@@ -198,7 +198,7 @@ fn no_cell_reason(spec: &DesignSpec, select: &SelectArgs) -> String {
         format!("{base}: no screen applies to any declared platform (check `applies_to`)")
     } else {
         format!(
-            "{base} ({}); run `crunk outline` to list the cells",
+            "{base} ({}); run `crunk design show` to list the cells",
             filters.join(", ")
         )
     }

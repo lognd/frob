@@ -1,4 +1,4 @@
-//! `review` and `ack`: the human review queue and its person-only acknowledgement (crunk.md 4.1).
+//! `design list reviews` and `approve`: the human review queue and its person-only acknowledgement (crunk.md 4.1).
 //!
 //! `review` lists every screen state that needs a human review with where it stands and which
 //! inputs changed since the last ack. `ack` records the current content digest into `crunk.lock`
@@ -107,56 +107,33 @@ fn rows(facts: &ReviewFacts) -> Vec<SubjectRow> {
         .collect()
 }
 
-/// List the screen states that need a human review and what changed since the last ack.
-#[derive(Debug, Clone, Default, gob_cli::Command)]
-#[command(
-    verb = "review",
-    next = "approve <subject>",
-    topic = "menu",
-    example = "review",
-    product = "crunk",
-    idempotent = true,
-    exits(ok, refused, usage, internal)
-)]
-pub struct Review;
-
-impl Command for Review {
-    type Data = ReviewData;
-
-    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
-        cmd
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+/// The review queue for `design list reviews`: every screen state that needs a human review, its standing and the rendered lines.
+pub(crate) fn queue(ctx: &Context) -> Result<(ReviewData, Vec<String>), CliError> {
+    let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
+    let (spec, _) = load(&root)?;
+    let facts = gather::gather(&spec, &GitSignatures::new(&root));
+    if let Some(why) = &facts.unreadable {
+        return Err(refusal("E-REVIEW-LOCK", why).into());
     }
-
-    fn from_matches(_: &ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
+    let subjects = rows(&facts);
+    let pending = subjects.iter().filter(|s| s.status != "current").count();
+    tracing::info!(subjects = subjects.len(), pending, "review queue built");
+    let mut lines: Vec<String> = subjects
+        .iter()
+        .map(|s| format!("{:<9} {}  {}", s.status, s.subject, s.changed.join(", ")))
+        .collect();
+    if lines.is_empty() {
+        lines.push("no screen needs a human review".to_owned());
     }
-
-    fn run(&self, ctx: &Context) -> Outcome<ReviewData> {
-        let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
-        let (spec, _) = load(&root)?;
-        let facts = gather::gather(&spec, &GitSignatures::new(&root));
-        if let Some(why) = &facts.unreadable {
-            return Err(refusal("E-REVIEW-LOCK", why).into());
-        }
-        let subjects = rows(&facts);
-        let pending = subjects.iter().filter(|s| s.status != "current").count();
-        tracing::info!(subjects = subjects.len(), pending, "review queue built");
-        let mut lines: Vec<String> = subjects
-            .iter()
-            .map(|s| format!("{:<9} {}  {}", s.status, s.subject, s.changed.join(", ")))
-            .collect();
-        if lines.is_empty() {
-            lines.push("no screen needs a human review".to_owned());
-        }
-        Ok(Payload::new(ReviewData { subjects, pending }).with_rendered(lines))
-    }
+    Ok((ReviewData { subjects, pending }, lines))
 }
 
 /// Approve (or `--reject`) screen states: record a human review into crunk.lock; needs a terminal unless --non-interactive.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "approve",
-    next = "review",
+    next = "design list reviews",
     topic = "menu",
     example = "approve <subject> --reason \"<why>\"",
     product = "crunk",

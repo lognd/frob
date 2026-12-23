@@ -558,8 +558,8 @@ exit = [0, 3]
 budget_ms = 500
 
 # frob:ticket 01M4CXSM408E7A05DWKENDB7V4
-[scenario."crunk review"]
-args = ["review"]
+[scenario."crunk design list"]
+args = ["design", "list", "reviews"]
 readonly = true
 exit = [0, 1, 3]
 budget_ms = 500
@@ -580,14 +580,8 @@ readonly = true
 exit = [0, 1, 2, 3]
 budget_ms = 500
 
-[scenario."crunk map"]
-args = ["map"]
-readonly = true
-exit = [0, 1, 3]
-budget_ms = 500
-
-[scenario."crunk outline"]
-args = ["outline"]
+[scenario."crunk design show"]
+args = ["design", "show"]
 readonly = true
 exit = [0, 1, 2, 3]
 budget_ms = 500
@@ -596,18 +590,6 @@ budget_ms = 500
 args = ["agent", "brief"]
 readonly = true
 exit = [0, 1, 3]
-budget_ms = 500
-
-[scenario."crunk query"]
-args = ["query", "dupes"]
-readonly = true
-exit = [0, 1, 3]
-budget_ms = 500
-
-[scenario."crunk preview"]
-args = ["preview"]
-readonly = true
-exit = [0, 3]
 budget_ms = 500
 
 [scenario."crunk tokens diff"]
@@ -661,10 +643,10 @@ skip = "reads a DTCG token file the repo fixture does not provide and rewrites c
 [scenario."crunk tokens extract"]
 skip = "rewrites a literal into a token across sources and needs a literal argument, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/extract.rs"
 
-[scenario."crunk new"]
+[scenario."crunk design new"]
 skip = "scaffolds a new component into the working directory and needs a name argument, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/new.rs"
 
-[scenario."crunk stamp"]
+[scenario."crunk handoff stamp"]
 skip = "rewrites locked screen files in place to record their content hash, so it is not safe to time against the repo fixture; covered by crates/crunk/tests/it/stamp.rs"
 
 # frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
@@ -806,7 +788,7 @@ skip = "needs a rule id argument and its cost is a single table lookup; covered 
 [scenario."frob mirror recreate"]
 skip = "recreates a remote mirror repository and needs credentials and network, which the repo fixture does not provide"
 
-[scenario."frob mirror run"]
+[scenario."frob mirror list"]
 skip = "needs a configured [mirror] section, which the repo fixture does not provide"
 
 [scenario."frob mirror show"]
@@ -824,8 +806,11 @@ skip = "reads the proposal queue, which is empty on the repo fixture, so the tim
 [scenario."frob pack trust"]
 skip = "writes trust records under the home directory, so it is unsafe to profile against the repo fixture"
 
-[scenario."grimble config"]
+[scenario."grimble config show"]
 skip = "grimble: needs a project config the repo fixture does not provide"
+
+[scenario."grimble config diff"]
+skip = "grimble: needs two git refs of a project config, which the repo fixture does not provide"
 
 [scenario."grimble explain"]
 skip = "grimble: the verb is a single table lookup needing a rule id argument"

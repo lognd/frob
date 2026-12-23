@@ -1,4 +1,4 @@
-//! `crunk stamp` end to end: the recorded hash satisfies STATE007 until the screen or a token changes.
+//! `crunk handoff stamp` end to end: the recorded hash satisfies STATE007 until the screen or a token changes.
 
 // frob:ticket 01M5EF4AEM3BG06QWEX6081JS9
 // frob:ticket 01M7TCKMBT95HKXRACWVH5VVDY
@@ -63,7 +63,7 @@ fn state007(dir: &Path) -> bool {
 fn a_stamped_screen_is_clean_until_its_content_changes() {
     let dir = project(SCREEN);
     assert!(state007(dir.path()), "an unstamped locked screen fires");
-    let (code, out, err) = crunk(dir.path(), &["stamp"]);
+    let (code, out, err) = crunk(dir.path(), &["handoff", "stamp"]);
     assert_eq!(code, 0, "{out}{err}");
     let text = std::fs::read_to_string(dir.path().join(SCREEN_PATH)).unwrap();
     assert!(text.starts_with("# keep me\n"), "{text}");
@@ -72,7 +72,7 @@ fn a_stamped_screen_is_clean_until_its_content_changes() {
     let edited = text.replace("[[states]]", "headings = [\"Hi\"]\n\n[[states]]");
     std::fs::write(dir.path().join(SCREEN_PATH), edited).unwrap();
     assert!(state007(dir.path()), "an edited screen goes stale");
-    assert_eq!(crunk(dir.path(), &["stamp"]).0, 0);
+    assert_eq!(crunk(dir.path(), &["handoff", "stamp"]).0, 0);
     assert!(!state007(dir.path()), "restamped screen is clean");
 }
 
@@ -80,7 +80,7 @@ fn a_stamped_screen_is_clean_until_its_content_changes() {
 #[test]
 fn a_token_change_stales_the_stamp() {
     let dir = project(SCREEN);
-    assert_eq!(crunk(dir.path(), &["stamp"]).0, 0);
+    assert_eq!(crunk(dir.path(), &["handoff", "stamp"]).0, 0);
     assert!(!state007(dir.path()));
     std::fs::write(
         dir.path().join("crunk.toml"),
@@ -95,7 +95,7 @@ fn a_token_change_stales_the_stamp() {
 fn dry_run_and_draft_screens_write_nothing() {
     let draft = SCREEN.replace("ready", "draft");
     let dir = project(&draft);
-    let (code, out, _) = crunk(dir.path(), &["stamp"]);
+    let (code, out, _) = crunk(dir.path(), &["handoff", "stamp"]);
     assert_eq!(code, 0, "{out}");
     assert_eq!(
         std::fs::read_to_string(dir.path().join(SCREEN_PATH)).unwrap(),
@@ -107,7 +107,7 @@ fn dry_run_and_draft_screens_write_nothing() {
 #[test]
 fn dry_run_writes_nothing() {
     let dir = project(SCREEN);
-    let (code, _, _) = crunk(dir.path(), &["stamp", "--dry-run"]);
+    let (code, _, _) = crunk(dir.path(), &["handoff", "stamp", "--dry-run"]);
     assert_eq!(code, 0);
     assert_eq!(
         std::fs::read_to_string(dir.path().join(SCREEN_PATH)).unwrap(),
@@ -119,7 +119,7 @@ fn dry_run_writes_nothing() {
 #[test]
 fn an_unknown_id_is_refused_and_nothing_is_written() {
     let dir = project(SCREEN);
-    let (code, out, err) = crunk(dir.path(), &["stamp", "nope"]);
+    let (code, out, err) = crunk(dir.path(), &["handoff", "stamp", "nope"]);
     assert_eq!(code, 2, "{out}{err}");
     assert_eq!(
         std::fs::read_to_string(dir.path().join(SCREEN_PATH)).unwrap(),

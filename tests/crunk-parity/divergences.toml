@@ -67,3 +67,9 @@ id = "query-uses-unknown-token"
 cases = ["screens_v1_1/query_uses_color-ink_--json"]
 fields = ["exit", "stdout"]
 reason = "Python `query uses` printed an empty list (exit 0) for a token the project does not export; Rust refuses an unknown token as a usage error (exit 2) with close-match suggestions, like `explain`. A defined but unused token still answers with an empty list."
+
+[[divergence]]
+id = "map-is-design-list-stylesheets"
+cases = ["int04_default/map_--json", "init_default/map_--json", "gallery005_routes/map_--json", "screens_v1_1/map_--json"]
+fields = ["stdout"]
+reason = "The Python `map` is `design list stylesheets` in Rust, which reports through the shared `design list` document: the `buckets` and `strays` sit under `kind` and `results` instead of at the top level of the data."

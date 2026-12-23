@@ -24,15 +24,15 @@ pub const DEFAULT_GUIDELINES: &str = "\
 
 Use the design system before writing new styles.
 
-1. Run `crunk outline` first: a sparse list of tokens, components, screens and flows.
-2. Drill into one node with `crunk outline --node ID`; do not read whole files.
-3. Search before you create: `crunk query find NAME` for tokens and components, `crunk map` for
+1. Run `crunk design show` first: a sparse list of tokens, components, screens and flows.
+2. Drill into one node with `crunk design show --node ID`; do not read whole files.
+3. Search before you create: `crunk design list find NAME` for tokens and components, `crunk design list stylesheets` for
    where styles live.
 4. Use a token for every colour, space, size, radius and layer; never a raw value.
 5. Reuse a component before adding one; add a state for every state the spec requires.
 6. Run `crunk check` after every change and fix findings before moving on.
 7. A screen is declared in one of two places, never both: a `design/screens/ID.screen.toml` file
-   (`crunk new screen ID`) or a `[[screen]]` table in crunk.toml. `crunk render` also needs a
+   (`crunk design new screen ID`) or a `[[screen]]` table in crunk.toml. `crunk render` also needs a
    `[[platform]]` in crunk.toml and a scene at `design/scenes/ID.scene.html`.
 ";
 
@@ -50,7 +50,7 @@ pub enum Source {
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "agent brief",
-    next = "outline",
+    next = "design show",
     topic = "menu",
     example = "agent brief",
     product = "crunk",

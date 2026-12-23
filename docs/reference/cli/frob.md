@@ -60,8 +60,8 @@
 | `milestone new` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create a milestone; an identical repeat returns `already`, a different one is refused. |
 | `milestone show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show one milestone with its member epics and exit criteria. |
 | `mirror alias` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a tracker key (such as PROJ-123) as an alias of a ticket, so `ticket show` finds it by that key. |
+| `mirror list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call). |
 | `mirror recreate` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Replace the issue the tracker deleted (a 410) with a new one; a person runs this at a terminal. |
-| `mirror run` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call). |
 | `mirror show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the tracker-independent projection of a ticket: identity, sections, classification, state, relations, people and provenance. |
 | `next` | yes | no | 0 ok, 2 usage, 4 internal | Say what to do next: the adoption gaps of this repository as at most three copyable steps; never fails. |
 | `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
@@ -314,9 +314,9 @@ Flags a verb declares itself:
 | `ticket comment` | `--body <TEXT>` | Comment text (markdown) |
 | `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
+| `ticket doctor` | `--only <CODE>` | List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue |
 | `ticket doctor` | `--ratchet` | CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows |
 | `ticket doctor` | `--update-baseline` | Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count |
-| `ticket doctor` | `--only <CODE>` | List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue |
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |

@@ -62,7 +62,7 @@ fn json(out: &str) -> Value {
 #[test]
 fn unused_lists_tokens_nothing_references() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["query", "unused", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "unused", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json(&out);
     assert_eq!(env["data"]["kind"], "unused");
@@ -81,7 +81,7 @@ fn unused_lists_tokens_nothing_references() {
 #[test]
 fn uses_takes_the_token_name_with_its_leading_dashes() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-ink", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-ink", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let rows = json(&out)["data"]["results"].clone();
     assert_eq!(rows[0]["path"], "styles/components/card.css");
@@ -91,13 +91,13 @@ fn uses_takes_the_token_name_with_its_leading_dashes() {
 #[test]
 fn uses_and_find_see_the_var_reference() {
     let dir = project();
-    let (code, out, _) = crunk(dir.path(), &["query", "uses", "color-ink", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["design", "list", "uses", "color-ink", "--json"]);
     assert_eq!(code, 0, "{out}");
     let rows = json(&out)["data"]["results"].clone();
     assert_eq!(rows[0]["path"], "styles/components/card.css");
     assert_eq!(rows[0]["line"], 1);
 
-    let (code, out, _) = crunk(dir.path(), &["query", "find", "ink", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["design", "list", "find", "ink", "--json"]);
     assert_eq!(code, 0, "{out}");
     assert!(!json(&out)["data"]["results"].as_array().unwrap().is_empty());
 }
@@ -106,7 +106,7 @@ fn uses_and_find_see_the_var_reference() {
 #[test]
 fn color_ranks_the_whole_palette_by_distance() {
     let dir = project();
-    let (code, out, _) = crunk(dir.path(), &["query", "color", "ff0000", "--json"]);
+    let (code, out, _) = crunk(dir.path(), &["design", "list", "color", "ff0000", "--json"]);
     assert_eq!(code, 0, "{out}");
     let rows = json(&out)["data"]["results"].clone();
     assert_eq!(rows[0]["name"], "accent");
@@ -117,11 +117,11 @@ fn color_ranks_the_whole_palette_by_distance() {
 #[test]
 fn component_unknown_and_bad_color_are_usage_errors() {
     let dir = project();
-    let (code, _, _) = crunk(dir.path(), &["query", "component", "nope"]);
+    let (code, _, _) = crunk(dir.path(), &["design", "list", "component", "nope"]);
     assert_eq!(code, 2);
-    let (code, _, _) = crunk(dir.path(), &["query", "color", "not-a-color"]);
+    let (code, _, _) = crunk(dir.path(), &["design", "list", "color", "not-a-color"]);
     assert_eq!(code, 2);
-    let (code, _, _) = crunk(dir.path(), &["query", "dupes", "--threshold", "9"]);
+    let (code, _, _) = crunk(dir.path(), &["design", "list", "dupes", "--threshold", "9"]);
     assert_eq!(code, 2);
 }
 
@@ -129,7 +129,7 @@ fn component_unknown_and_bad_color_are_usage_errors() {
 #[test]
 fn component_reports_bem_structure() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["query", "component", "card", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "component", "card", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let row = json(&out)["data"]["results"][0].clone();
     assert_eq!(row["name"], "card");
@@ -145,7 +145,7 @@ fn violations_exit_zero_even_with_findings() {
         ".bad { color: #123456; }\n",
     )
     .unwrap();
-    let (code, out, err) = crunk(dir.path(), &["query", "violations", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "violations", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let rows = json(&out)["data"]["results"].clone();
     assert!(rows.is_array());
@@ -155,11 +155,11 @@ fn violations_exit_zero_even_with_findings() {
 #[test]
 fn map_lists_buckets_in_org_order_and_strays() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["map", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "stylesheets", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let data = json(&out)["data"].clone();
-    assert!(data["buckets"].is_object());
-    assert!(data["strays"].is_array());
+    assert!(data["results"]["buckets"].is_object());
+    assert!(data["results"]["strays"].is_array());
 }
 
 // frob:tests crates/crunk/src/explain.rs::Explain
@@ -271,7 +271,7 @@ fn a_waived_violation_keeps_the_waivers_reason() {
         ".bad {\n  /* crunk:waive COLOR001 reason=\"brand partner colour\" */\n  color: #123456;\n}\n",
     )
     .unwrap();
-    let (code, out, err) = crunk(dir.path(), &["query", "violations", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "violations", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let rows = json(&out)["data"]["results"].clone();
     let waived: Vec<&Value> = rows
@@ -289,12 +289,12 @@ fn a_waived_violation_keeps_the_waivers_reason() {
 #[test]
 fn uses_of_an_unknown_token_is_a_usage_error_with_suggestions() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["query", "uses", "color-inc", "--json"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "color-inc", "--json"]);
     assert_eq!(code, 2, "{out} {err}");
     let text = format!("{out}{err}");
     assert!(text.contains("did you mean"), "{text}");
     assert!(text.contains("color-ink"), "{text}");
-    let (code, out, err) = crunk(dir.path(), &["query", "uses", "nonexistent", "--text"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "nonexistent", "--text"]);
     assert_eq!(code, 2, "{out} {err}");
 }
 
@@ -303,10 +303,10 @@ fn uses_of_an_unknown_token_is_a_usage_error_with_suggestions() {
 #[test]
 fn uses_of_a_defined_but_unused_token_prints_zero_uses() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-accent", "--text"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-accent", "--text"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(out.contains("0 uses"), "{out}");
-    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-ink", "--text"]);
+    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-ink", "--text"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(!out.contains("0 uses"), "{out}");
 }

@@ -38,11 +38,11 @@ pub struct ConfigDiffData {
     pub weakenings: Vec<PolicyRow>,
 }
 
-/// Output of the `config` verb: a file explanation or a policy diff.
+/// Output of the `config show` and `config diff` verbs: a file explanation or a policy diff.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ConfigData {
-    /// `config --for FILE`.
+    /// `config show --for FILE`.
     For(crate::config_for::ConfigForData),
     /// `config diff --base REF`.
     Diff(ConfigDiffData),

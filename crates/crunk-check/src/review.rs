@@ -531,7 +531,7 @@ impl std::fmt::Display for AckRefusal {
         match self {
             Self::UnknownSubject(s) => write!(
                 f,
-                "`{s}` is not a subject that needs review (see `crunk review`)"
+                "`{s}` is not a subject that needs review (see `crunk design list reviews`)"
             ),
             Self::NotAReviewer(r) => write!(f, "{r} is not listed in [review] reviewers"),
             Self::NoteRequired => write!(f, "a rejection needs --reason"),

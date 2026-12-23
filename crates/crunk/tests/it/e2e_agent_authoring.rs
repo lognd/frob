@@ -1,4 +1,4 @@
-//! Agent authoring end to end: `crunk new` then `crunk design edit --patch` report findings for touched nodes only.
+//! Agent authoring end to end: `crunk design new` then `crunk design edit --patch` report findings for touched nodes only.
 
 // frob:ticket 01M5XCWA3KQZFNDX9F46YNRVA6
 
@@ -72,7 +72,7 @@ fn check_rules_in(dir: &Path, file: &str) -> Vec<String> {
 #[test]
 fn new_component_then_edit_variants_reports_comp_findings_for_touched_nodes_only() {
     let dir = project();
-    let (code, _) = crunk(dir.path(), &["new", "component", "card"]);
+    let (code, _) = crunk(dir.path(), &["design", "new", "component", "card"]);
     assert_eq!(code, 0);
 
     let data = edit_ok(dir.path(), COMP_FILE, "component.add_variants.patch.json");
@@ -94,7 +94,7 @@ fn new_component_then_edit_variants_reports_comp_findings_for_touched_nodes_only
 #[test]
 fn new_screen_then_edit_states_reports_state_findings_for_touched_nodes_only() {
     let dir = project();
-    let (code, _) = crunk(dir.path(), &["new", "screen", "home"]);
+    let (code, _) = crunk(dir.path(), &["design", "new", "screen", "home"]);
     assert_eq!(code, 0);
 
     let data = edit_ok(dir.path(), SCREEN_FILE, "screen.kinds.patch.json");
@@ -138,7 +138,7 @@ fn edit_content_reports_content_findings_for_the_touched_key_only() {
 #[test]
 fn edit_patch_to_a_missing_id_is_refused_naming_the_id_and_writes_nothing() {
     let dir = project();
-    let (code, _) = crunk(dir.path(), &["new", "screen", "home"]);
+    let (code, _) = crunk(dir.path(), &["design", "new", "screen", "home"]);
     assert_eq!(code, 0);
     let path = dir.path().join(SCREEN_FILE);
     let before = std::fs::read_to_string(&path).unwrap();

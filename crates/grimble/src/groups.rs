@@ -15,6 +15,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "loop",
         "baseline prune",
     ),
+    // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+    GroupDoc::new(
+        "config",
+        "Use when you need to know which packs and rules a file gets, or how policy changed: `config show --for FILE` names the packs in effect, `config diff --base REF` lists policy changes and weakenings.",
+        "check",
+        "first",
+        "config show --for src/main.rs",
+    ),
     GroupDoc::new(
         "exceptions",
         "Use when you need to see what the model accepts or defers: `exceptions list` counts what each exception suppresses.",

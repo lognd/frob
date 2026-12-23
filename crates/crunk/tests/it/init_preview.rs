@@ -1,4 +1,4 @@
-//! `crunk preview`: the terminal sheet and its `NO_COLOR` handling.
+//! `crunk design show --sheet`: the terminal sheet and its `NO_COLOR` handling.
 
 // frob:ticket 01M43ATD7ZGTNCY5036AYEJR7P
 
@@ -17,7 +17,7 @@ fn project() -> tempfile::TempDir {
 
 fn preview(dir: &std::path::Path, no_color: bool, args: &[&str]) -> String {
     let mut cmd = Command::cargo_bin("crunk").expect("bin");
-    cmd.current_dir(dir).arg("preview").args(args);
+    cmd.current_dir(dir).args(["design", "show", "--sheet"]).args(args);
     cmd.env_remove("NO_COLOR");
     if no_color {
         cmd.env("NO_COLOR", "1");

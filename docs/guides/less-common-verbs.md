@@ -54,7 +54,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 
 | Verb | Use it when |
 |---|---|
-| `frob mirror run\|render\|alias\|recreate` | Mirroring tickets to an issue tracker. `run` lists what would be mirrored without calling the tracker, `render` prints one ticket's tracker-independent projection, `alias` records a tracker key (PROJ-123) so `ticket show` finds it, `recreate` replaces an issue the tracker deleted. Design: [../design/mirror/model.md](../design/mirror/model.md). |
+| `frob mirror list\|render\|alias\|recreate` | Mirroring tickets to an issue tracker. `list` lists what would be mirrored without calling the tracker, `render` prints one ticket's tracker-independent projection, `alias` records a tracker key (PROJ-123) so `ticket show` finds it, `recreate` replaces an issue the tracker deleted. Design: [../design/mirror/model.md](../design/mirror/model.md). |
 | `frob rule new ID --from FILE:LINE` | Start a rule: scaffolds `rules/ID.grl` from the code at that spot (`--dry-run` shows it only). Then `frob rule test`, `check`, `fmt` and `why` build and debug it. |
 | `frob ticket plan` | Propose (or create) tickets for design entities that no live ticket implements. |
 | `frob tutorial tour`, `frob teach`, `frob profile show` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
@@ -72,7 +72,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `grimble scenario trace` | Show a scenario's derived path from goals to steps with its verification status. |
 | `grimble why TARGET` | A finding or a pass is a surprise: explains why the call site `file:line` or the symbol `file::symbol` is allowed or denied. |
 | `grimble graph show`, `grimble scenario show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `scenario show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
-| `grimble config [--for FILE]`, `grimble config diff` | Which packs and rules apply to a file and the `grimble.toml` line that switched each pack on; `diff` compares the policy at `--base` with `--head`. |
+| `grimble config show --for FILE`, `grimble config diff` | Which packs and rules apply to a file and the `grimble.toml` line that switched each pack on; `diff` compares the policy at `--base` with `--head`. |
 | `grimble rule test\|check\|fmt\|new\|why\|words` | Build and debug your own `.grl` rules; `rule check` compiles them (default: every one under the workspace) and exits 1 on an error. |
 | `grimble schema` | Print the JSON schema of the output envelope and of every config table; `--schema` on any verb prints that verb's data schema. |
 | `grimble status`, `grimble status --view matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |

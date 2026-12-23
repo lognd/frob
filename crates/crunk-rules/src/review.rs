@@ -122,7 +122,7 @@ pub fn judge(
         None => (
             ReviewStatus::Missing,
             format!(
-                "screen `{screen}` ({}) has no recorded human review; run `crunk review`",
+                "screen `{screen}` ({}) has no recorded human review; run `crunk design list reviews`",
                 subject.id
             ),
         ),

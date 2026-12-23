@@ -166,6 +166,8 @@ impl Product for GrimbleProduct {
             fmt_cmd::Fmt,
             // frob:ticket 01M3ZX7K04VN51PGCXT9DCYMWB
             config_for::ConfigFor,
+            // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+            config_for::ConfigDiffVerb,
             exceptions::ExceptionsList,
             // frob:ticket 01M406M2HX6Z6SEGM6HRPQKHAV
             vet_cmd::Vet,

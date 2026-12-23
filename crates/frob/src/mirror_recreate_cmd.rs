@@ -182,7 +182,7 @@ pub struct RecreateReport {
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "mirror recreate",
-    next = "mirror run",
+    next = "mirror list",
     topic = "tickets",
     example = "mirror recreate <ticket>",
     product = "frob",

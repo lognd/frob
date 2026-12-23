@@ -28,7 +28,7 @@ use crate::workspace::Located;
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "mirror show",
-    next = "mirror run",
+    next = "mirror list",
     topic = "tickets",
     example = "mirror show <ticket>",
     read_only,
@@ -90,7 +90,7 @@ pub(crate) fn ledger_tickets<'a>(
     LedgerTickets::new(ledger, facts, exclude, env!("CARGO_PKG_VERSION"))
 }
 
-/// What `mirror run` found on the ledger side: tickets with and without an issue, and how many render.
+/// What `mirror list` found on the ledger side: tickets with and without an issue, and how many render.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct RunReport {
     /// Tickets that already map to a tracker issue.
@@ -106,10 +106,10 @@ pub struct RunReport {
 /// Run the ledger side of a mirror pass: list the tickets to mirror and check each renders (no tracker call).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "mirror run",
+    verb = "mirror list",
     next = "status",
     topic = "tickets",
-    example = "mirror run",
+    example = "mirror list",
     read_only,
     product = "frob",
     idempotent = true,
@@ -138,7 +138,7 @@ impl Command for MirrorRun {
             mirrored = report.mirrored,
             creatable = report.creatable,
             unrenderable = report.unrenderable.len(),
-            "mirror run"
+            "mirror list"
         );
         Ok(Payload::new(report))
     }

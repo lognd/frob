@@ -117,9 +117,15 @@ pub fn translate(argv: &[String]) -> Vec<String> {
     }
     // The Python spellings of verbs that moved under a noun (verb-cohesion.md section 4).
     for (old, new) in [
-        ("diff", ["tokens", "diff"]),
-        ("rename", ["tokens", "rename"]),
-        ("edit", ["design", "edit"]),
+        ("diff", &["tokens", "diff"][..]),
+        ("rename", &["tokens", "rename"][..]),
+        ("edit", &["design", "edit"][..]),
+        ("new", &["design", "new"][..]),
+        ("outline", &["design", "show"][..]),
+        ("map", &["design", "list", "stylesheets"][..]),
+        ("preview", &["design", "show", "--sheet"][..]),
+        ("stamp", &["handoff", "stamp"][..]),
+        ("review", &["design", "list", "reviews"][..]),
     ] {
         if argv.first().is_some_and(|a| a == old) {
             let mut full: Vec<String> = new.iter().map(|w| (*w).to_owned()).collect();
@@ -129,17 +135,24 @@ pub fn translate(argv: &[String]) -> Vec<String> {
     }
     let tokens = argv.first().is_some_and(|a| a == "tokens");
     let query = argv.first().is_some_and(|a| a == "query");
-    argv.iter()
-        .map(|a| {
-            if tokens && a == "--format" {
-                "--target".to_owned()
-            } else if query && a == "--rule" {
-                "--only".to_owned()
-            } else {
-                a.clone()
-            }
-        })
-        .collect()
+    let mapped = argv.iter().map(|a| {
+        if tokens && a == "--format" {
+            "--target".to_owned()
+        } else if query && a == "--rule" {
+            "--only".to_owned()
+        } else {
+            a.clone()
+        }
+    });
+    if query {
+        // `query KIND` is `design list KIND` (verb-cohesion.md section 8.1).
+        return ["design", "list"]
+            .iter()
+            .map(|w| (*w).to_owned())
+            .chain(mapped.skip(1))
+            .collect();
+    }
+    mapped.collect()
 }
 
 /// Run the Rust crunk for `case` in `work`, projected to the shape of `want`.

@@ -22,10 +22,10 @@ use crate::edit::match_line_endings;
 /// Record the content hash of every locked screen (or the named ones).
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "stamp",
+    verb = "handoff stamp",
     next = "status <id>",
     topic = "menu",
-    example = "stamp --dry-run",
+    example = "handoff stamp --dry-run",
     product = "crunk",
     idempotent = true,
     dry_run,
