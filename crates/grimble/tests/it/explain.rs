@@ -118,3 +118,17 @@ fn explain_of_a_two_word_verb_prints_its_breadcrumbs() {
     assert!(out.starts_with("grimble vet refresh: "), "{out}");
     assert!(out.contains("\nLearn: grimble tutorial "), "{out}");
 }
+
+// frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
+// frob:tests crates/grimble/src/explain_cmd.rs::Explain.rule_or_entry
+#[test]
+fn explain_of_a_word_in_json_carries_its_id_and_page() {
+    let cwd = std::env::temp_dir();
+    let (code, json, err) = run_for_test(&grimble::cli(), &["explain", "ambient", "--json"], &cwd);
+    assert_eq!(code, 0, "{json}{err}");
+    let doc: serde_json::Value = serde_json::from_str(&json).expect("json");
+    assert_eq!(doc["data"]["id"], "ambient");
+    let page = doc["data"]["page"].as_str().expect("page");
+    assert!(page.contains("Group:"), "{page}");
+    assert!(page.contains("Documented in:"), "{page}");
+}
