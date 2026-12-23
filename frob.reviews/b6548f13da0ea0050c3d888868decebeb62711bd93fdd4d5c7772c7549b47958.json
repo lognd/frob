@@ -1,0 +1,6 @@
+{"packet":"d2478a939b0a7f28a982208b14ba8511e6da0ee5b5328ffc85a8bbcabfdc4660","restated":"KINDS gains stylesheets and reviews so design list accepts them; additive, matches docs and tests.","decision":"approved","answers":[
+{"question":"q1_addressed","reply":"no","cite":{"file":"crates/crunk/src/query.rs","line":39,"text":"\"reviews\","}},
+{"question":"q2_cheaper_fix","reply":"no","cite":{"file":"crates/crunk/src/query.rs","line":30,"text":"pub const KINDS"}},
+{"question":"symbol.reason_describes_diff","reply":"yes","cite":{"file":"docs/reference/cli/crunk.md","line":17,"text":"stylesheets or reviews"}},
+{"question":"symbol.dependents_covered","reply":"yes","cite":{"file":"crates/crunk/tests/it/review.rs","line":66,"text":"\"design\", \"list\", \"reviews\""}}],
+"probes":{},"reasons":"Reviewed git log -p of query.rs (ae50223b1e0, 52911b68c41), docs/reference/cli/crunk.md and tests."}
