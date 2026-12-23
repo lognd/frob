@@ -32,7 +32,7 @@ pub struct DoctorData {
     pub ok: bool,
     /// Problems that are not TICK rules.
     pub issues: Vec<Issue>,
-    /// Work-truth findings (`WORK010`, `WORK011`, `WORK013`, `E-DOCTOR-UNPARENTED`): ledger against the base's history; reported, they never make `ok` false and `--ratchet` counts them.
+    /// Work-truth findings (`WORK010`, `WORK011`, `WORK012` under `--plan`, `WORK013`, `E-DOCTOR-UNPARENTED`): ledger against the base's history; reported, they never make `ok` false and `--ratchet` counts them.
     pub work: Vec<Issue>,
     /// Tickets whose frontmatter `--fix` rewrote.
     pub fixed: Vec<TicketId>,
@@ -103,6 +103,7 @@ pub struct TicketDoctor {
     ratchet: bool,
     update_baseline: bool,
     only: Vec<String>,
+    plan: Option<std::path::PathBuf>,
 }
 
 /// The flags of `ticket doctor`, declared once.
@@ -131,6 +132,12 @@ struct DoctorArgs {
         help = "List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue"
     )]
     only: Vec<String>,
+    #[arg(
+        long,
+        value_name = "FILE",
+        help = "Also report WORK012, an open ticket whose plan item reads built, from FILE = the output of `grimble status --view plan --json > FILE`; without it WORK012 is not computed"
+    )]
+    plan: Option<std::path::PathBuf>,
 }
 
 impl Command for TicketDoctor {
@@ -147,6 +154,7 @@ impl Command for TicketDoctor {
             ratchet: a.ratchet,
             update_baseline: a.update_baseline,
             only: a.only,
+            plan: a.plan,
         })
     }
 
@@ -166,6 +174,10 @@ impl Command for TicketDoctor {
         let mut work = gate::work_truth_issues(&ledger)?;
         // frob:ticket 01MAFYZ5XWEB8NX5R6QM80FFM1
         work.extend(gate::unparented_issues(&ledger)?);
+        // frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
+        if let Some(plan) = &self.plan {
+            work.extend(gate::plan_issues(&ledger, plan)?);
+        }
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {

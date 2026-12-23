@@ -320,6 +320,7 @@ Flags a verb declares itself:
 | `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
 | `ticket doctor` | `--only <CODE>` | List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue |
+| `ticket doctor` | `--plan <FILE>` | Also report WORK012, an open ticket whose plan item reads built, from FILE = the output of `grimble status --view plan --json > FILE`; without it WORK012 is not computed |
 | `ticket doctor` | `--ratchet` | CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows |
 | `ticket doctor` | `--update-baseline` | Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count |
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |

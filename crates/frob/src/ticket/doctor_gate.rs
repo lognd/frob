@@ -28,7 +28,7 @@ const TABLE: &str = "ticket-doctor";
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
 /// The work-truth report (work-truth.md section 3.3, slice W1): ledger against the base's history, no model.
 ///
-/// `WORK010` a done or fixed ticket no commit on the base names and with no `land-exempt` event; `WORK011` an open ticket a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment); `WORK013` an open non-epic ticket with no acceptance criteria (no model exists yet, so none implements an item). `WORK012` (an open ticket whose plan item reads built) waits until a plan item names a ticket: no item in `design/plan` does yet. Nothing here fails a run on its own: the ratchet baseline holds the counts.
+/// `WORK010` a done or fixed ticket no commit on the base names and with no `land-exempt` event; `WORK011` an open ticket a commit on the base names (trailer, `ticket <ULID>`, `~ULID` or an added fragment); `WORK013` an open non-epic ticket with no acceptance criteria (no model exists yet, so none implements an item). `WORK012` (an open ticket whose plan item reads built) needs the plan report, so it runs only under `--plan FILE` ([`plan_issues`]). Nothing here fails a run on its own: the ratchet baseline holds the counts.
 ///
 /// # Errors
 /// [`CliError`] when the ledger or the base history cannot be read.
@@ -256,6 +256,76 @@ pub fn write_baseline(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), 
     std::fs::write(root.join(BASELINE_FILE), text).map_err(CliError::internal)
 }
 
+// frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
+/// The plan rows of `grimble status --view plan --json` (the `data.plan.items` array, or `plan.items` or `items` of a bare report).
+fn plan_rows(report: &serde_json::Value) -> Option<&Vec<serde_json::Value>> {
+    ["/data/plan/items", "/plan/items", "/items"]
+        .iter()
+        .find_map(|p| report.pointer(p))
+        .and_then(serde_json::Value::as_array)
+}
+
+// frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
+/// `WORK012` (work-truth.md section 3.3): an open ticket named by a plan item whose `delivers` probes all read built.
+///
+/// `report` is the JSON of `grimble status --view plan --json`; a row counts when its `state` is `built` and its `ticket` is a ULID or handle of a ticket that is not done.
+///
+/// # Errors
+/// [`CliError`] when `report` has no plan rows.
+pub fn plan_findings(all: &[Summary], report: &serde_json::Value) -> Result<Vec<Issue>, CliError> {
+    let rows = plan_rows(report).ok_or_else(|| {
+        CliError::Usage(
+            "the --plan file has no plan rows (data.plan.items); write it with `grimble status --view plan --json > plan.json`".to_owned(),
+        )
+    })?;
+    let mut issues = Vec::new();
+    for row in rows {
+        let field = |k: &str| row.get(k).and_then(serde_json::Value::as_str);
+        let (Some(item), Some(ticket)) = (field("item"), field("ticket")) else {
+            continue;
+        };
+        if field("state") != Some("built") {
+            continue;
+        }
+        let Some(s) = all
+            .iter()
+            .find(|s| s.id.to_string() == ticket || s.handle.to_string() == ticket)
+        else {
+            continue;
+        };
+        if s.category == Category::Done {
+            continue;
+        }
+        issues.push(Issue {
+            code: "WORK012".to_owned(),
+            ticket: s.id,
+            message: format!(
+                "{} is {} but plan item `{item}` reads built (every delivers probe is found); record evidence for its criteria (`frob ticket evidence add {0} --help`) then `frob ticket closeout {0} --reason \"built: {item}\"`, or fix the item's `delivers` if the probe is too weak",
+                s.handle, s.category
+            ),
+        });
+    }
+    Ok(issues)
+}
+
+// frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
+/// Read the `--plan` report at `path` and return its `WORK012` findings against the ledger.
+///
+/// # Errors
+/// [`CliError`] when the file or the ledger cannot be read, or the file is not a plan report.
+pub fn plan_issues(ledger: &frob_ledger::Ledger, path: &Path) -> Result<Vec<Issue>, CliError> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| CliError::Usage(format!("cannot read --plan {}: {e}", path.display())))?;
+    let report: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
+        CliError::Usage(format!(
+            "--plan {} is not JSON ({e}); write it with `grimble status --view plan --json > plan.json`",
+            path.display()
+        ))
+    })?;
+    let all = ledger.list(&ListFilter::default()).map_err(cli_err)?;
+    plan_findings(&all, &report)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -335,5 +405,46 @@ mod tests {
             counts(["A", "B", "A"].into_iter()),
             m(&[("A", 2), ("B", 1)])
         );
+    }
+
+    // frob:tests plan_findings
+    // frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
+    #[test]
+    fn an_open_ticket_of_a_built_plan_item_is_flagged() {
+        let stamp: frob_ledger::model::Stamp = "2026-10-02T14:03:11Z".parse().expect("stamp");
+        let mk = |category| Summary {
+            id: TicketId::mint(),
+            handle: "~T".to_owned(),
+            title: "t".to_owned(),
+            ty: TicketType::Task,
+            category,
+            outcome: None,
+            priority: frob_ledger::model::Priority::Medium,
+            class: frob_ledger::model::Class::default(),
+            due: None,
+            points: None,
+            parent: None,
+            created: stamp,
+            updated: stamp,
+            blocked: false,
+            crates: Vec::new(),
+            products: Vec::new(),
+        };
+        let (open, planned, done) = (mk(Category::Todo), mk(Category::Todo), mk(Category::Done));
+        let row = |item: &str, state: &str, t: &TicketId| {
+            serde_json::json!({"item": item, "state": state, "ticket": t.to_string()})
+        };
+        let report = serde_json::json!({"data": {"plan": {"items": [
+            row("a", "built", &open.id),
+            row("b", "planned", &planned.id),
+            row("c", "built", &done.id),
+            {"item": "d", "state": "built", "ticket": null},
+        ]}}});
+        let all = vec![open.clone(), planned, done];
+        let got = plan_findings(&all, &report).expect("rows");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!((got[0].code.as_str(), got[0].ticket), ("WORK012", open.id));
+        assert!(got[0].message.contains("plan item `a`"));
+        assert!(plan_findings(&all, &serde_json::json!({})).is_err());
     }
 }
