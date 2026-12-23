@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-19T00:33:04Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"
