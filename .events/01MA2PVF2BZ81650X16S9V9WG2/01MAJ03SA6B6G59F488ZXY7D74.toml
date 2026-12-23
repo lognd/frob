@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23: L18 partial: double item, FLOW017 reasons, VMOD021 built; open per section 11: EF slice 6 recording pin, Go/other-language fakes."
+at = "2026-12-23T17:45:17Z"
+actor = "lognd"
+rev = 1
