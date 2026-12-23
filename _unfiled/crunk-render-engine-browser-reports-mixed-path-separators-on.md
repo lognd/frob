@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "medium"
 points = 1
+parent = "01MAGAQZFNWGHSB59THDR503PW"
 reporter = "lognd"
 created = "2026-11-20T14:46:39Z"
-updated = "2026-11-20T14:46:52Z"
+updated = "2026-12-23T04:01:07Z"
 
 [[acceptance]]
 text = "Given a Windows run of crunk render --engine browser, when the JSON data lists each cell's png, boxes and path, then every reported path uses only forward slashes"
