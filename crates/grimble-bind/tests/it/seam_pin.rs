@@ -126,6 +126,32 @@ fn a_changed_return_type_fires_and_reack_clears() {
     assert!(seam(&r.bind()).is_empty());
 }
 
+// frob:tests crates/grimble-bind/src/seam_pin.rs::canonical
+#[test]
+fn a_unit_turning_async_fires_and_reack_clears() {
+    let r = Repo::new(RUN, PUT);
+    r.ack("flow/f").unwrap();
+    r.write("b/svc.py", "async def put(x: int) -> int:\n    return x\n");
+    let b = r.bind();
+    assert_eq!(fired(&b).len(), 1, "{:?}", b.findings);
+    r.ack("flow/f").unwrap();
+    assert!(seam(&r.bind()).is_empty());
+    r.write("b/svc.py", PUT);
+    assert_eq!(fired(&r.bind()).len(), 1, "async back to sync is drift too");
+}
+
+// frob:tests crates/grimble-bind/src/seam_pin.rs::canonical
+#[test]
+fn an_unchanged_async_unit_is_clean() {
+    let r = Repo::new(RUN, "async def put(x: int) -> int:\n    return x\n");
+    r.ack("flow/f").unwrap();
+    r.write(
+        "b/svc.py",
+        "async def put(x: int) -> int:\n    return x + 1\n",
+    );
+    assert!(seam(&r.bind()).is_empty());
+}
+
 // frob:tests crates/grimble-bind/src/seam_pin.rs::judge
 #[test]
 fn a_changed_parameter_fires() {

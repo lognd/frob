@@ -67,7 +67,8 @@ pub fn flow021_inapplicable(model: &Model, lock: Option<&LockFile>) -> Option<&'
         .then_some("no flow has two distinct ends and no seam pin is recorded")
 }
 
-/// The canonical text of a signature and whether it names a type that cannot be read.
+/// The canonical text of a signature (parameter types, return type, return shape and whether the
+/// unit is `async`) and whether it names a type that cannot be read.
 // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
 fn canonical(f: &FnSignature) -> (String, bool) {
     let mut opaque = false;
@@ -85,7 +86,12 @@ fn canonical(f: &FnSignature) -> (String, bool) {
     };
     let params = part(&f.params);
     let ret = part(&f.ret);
-    (format!("({params})->({ret}) {:?}", f.ret_shape), opaque)
+    // A sync unit keeps its old text, so existing pins stay valid; an async one is a new text.
+    let suffix = if f.is_async { " async" } else { "" };
+    (
+        format!("({params})->({ret}) {:?}{suffix}", f.ret_shape),
+        opaque,
+    )
 }
 
 /// The live seam of every flow with two distinct ends, by flow anchor.
