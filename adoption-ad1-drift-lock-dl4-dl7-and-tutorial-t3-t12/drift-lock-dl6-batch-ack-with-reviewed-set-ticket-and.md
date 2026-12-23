@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T21:39:00Z"
-updated = "2026-12-17T21:39:00Z"
+updated = "2026-12-23T11:23:59Z"
 
 [[acceptance]]
 text = "DRIFT007 fires for a missing or closed ticket on a review-class row and --revoke appends a revoked row"
