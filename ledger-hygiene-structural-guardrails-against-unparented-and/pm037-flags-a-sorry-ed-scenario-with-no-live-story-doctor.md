@@ -2,8 +2,7 @@
 id = "01MAG8DHT9ZE1EHPTPTM0SRKEH"
 title = "PM037 flags a sorry-ed scenario with no live story; doctor lists sorries by ticket"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 2
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
