@@ -8,8 +8,8 @@ points = 5
 parent = "01MAG7PT6HR1KSFBDX9PP5A0CS"
 reporter = "lognd"
 created = "2026-12-23T01:21:15Z"
-updated = "2026-12-23T01:21:15Z"
-persona = "release owner"
+updated = "2026-12-23T04:08:30Z"
+persona = "release owner of a crunk site"
 capability = "offline checks for CSP, secrets, SRI, consent order, trust claims and legal links"
 outcome_text = "the design cannot ship with unsafe or legally risky facts"
 
