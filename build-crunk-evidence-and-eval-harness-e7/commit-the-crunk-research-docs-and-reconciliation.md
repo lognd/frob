@@ -2,7 +2,8 @@
 id = "01MAG7PY3WA8GQ114WQ77481EF"
 title = "Commit the crunk research docs and reconciliation"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 parent = "01MAG7PWHJ7D7FMRXZRA0VA48Z"
