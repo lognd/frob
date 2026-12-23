@@ -111,3 +111,13 @@ fn stale_lists_every_stale_row_with_the_command_and_diff_shows_the_edit() {
         1
     );
 }
+
+// frob:ticket 01MAH8C68DQV874P7SWN517A6N
+// frob:tests crates/frob-ack/src/stale.rs::Stale
+#[test]
+fn stale_help_learn_breadcrumb_names_the_drift_topic() {
+    let fx = Fixture::new();
+    let (_, out, err) = gob_cli::run_for_test(&super::ack::cli(), &["stale", "--help"], fx.root());
+    let page = format!("{out}{err}");
+    assert!(page.contains("Learn: frob tutorial drift"), "{page}");
+}

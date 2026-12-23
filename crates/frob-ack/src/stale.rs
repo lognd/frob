@@ -369,11 +369,12 @@ fn diff_of(root: &Path, id: &str, lock: &LockFile) -> Result<String, AckError> {
 }
 
 /// List every stale link and unacked tutorial topic, with the `frob ack` command to copy.
+// frob:ticket 01MAH8C68DQV874P7SWN517A6N
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "stale",
     next = "ack <path> --reason \"<why>\"",
-    topic = "menu",
+    topic = "drift",
     example = "stale",
     product = "frob",
     read_only,

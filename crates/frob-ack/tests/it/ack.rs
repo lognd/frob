@@ -375,7 +375,7 @@ fn evaluate_matches_check_and_is_served_from_cache_on_repeat() {
     assert_eq!(first, second);
 }
 
-fn cli() -> gob_cli::Cli {
+pub(crate) fn cli() -> gob_cli::Cli {
     register(gob_cli::Cli::new("frob", "0.0.0"))
 }
 
