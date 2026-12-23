@@ -9,9 +9,9 @@ points = 5
 parent = "01M1T07NZSWG65V1BFPEJK6SE6"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-22T22:45:09Z"
+updated = "2026-12-23T04:08:51Z"
 aliases = ["T-4092"]
-labels = ["v1-cluster:B4", "triage:accepted"]
+labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/gates/_inv.py"]
 
 [[acceptance]]
