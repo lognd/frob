@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-23T08:50:08Z"
-updated = "2026-12-23T08:50:08Z"
+updated = "2026-12-23T11:23:59Z"
 
 [[acceptance]]
 text = "frob ack adopt:<id> dismisses an adoption finding with reason, frob approve adopt:skip:<capability> waives a capability only with reason, ticket and independent review approval, and .frob/seen.json suppresses repeat noise; all fail closed"
