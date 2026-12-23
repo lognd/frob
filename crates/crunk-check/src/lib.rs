@@ -30,6 +30,7 @@ pub mod research_pack;
 pub mod review;
 pub mod route_a11y;
 mod rule_decl;
+mod scope;
 mod select;
 pub mod sibling;
 mod tailwind;
@@ -65,10 +66,15 @@ pub struct CheckOptions {
     pub only: Vec<String>,
     /// Overrides `[check] fail_on` of `crunk.toml` when deciding the exit code.
     pub fail_on: Option<FailOn>,
-    /// `--base`: echoed in the document; no rule diffs against it yet.
+    /// `--base`: the ref `--changed` diffs against; without `--changed` it is only echoed.
     pub base: Option<String>,
-    /// `--ticket-scope`: echoed in the document; no per-file rule exists yet to narrow.
+    /// `--ticket-scope`: repo-relative files or directories `--changed` narrows to; without it only echoed.
     pub ticket_scope: Option<Vec<String>>,
+    // frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
+    /// `--changed`: changed-only mode. Findings in files outside `--base` (changed since its
+    /// merge-base) and `--ticket-scope` are hidden. Off by default: `frob check` always passes
+    /// `--base`, and that must never turn the sibling run into a partial one.
+    pub changed_only: bool,
     // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
     /// The gate the run is for; a rule runs only at the gates it declares (rules.md 6.1.5).
     pub gate: gob_rules::Gate,
@@ -145,28 +151,13 @@ fn not_in_gate<'a>(
 }
 
 // frob:ticket 01M9GPE1GWNAP3S1A683ZH1993
-/// `warnings` plus, when `--ticket-scope` was given, the note that crunk did not narrow by it.
-///
-/// `--base` stays a silent echo: the sibling contract has a product with no diff-scoped rule echo
-/// and ignore it, and crunk has none. `--ticket-scope` is supposed to narrow per-file rules, which
-/// crunk does not yet do, so the run is reported as the whole-project run it was.
-fn with_scope_note(mut warnings: Vec<String>, opts: &CheckOptions) -> Vec<String> {
-    if opts.ticket_scope.is_some() {
-        warnings.push(
-            "--ticket-scope was given but crunk does not narrow its rules to those files yet; the whole project was checked"
-                .to_owned(),
-        );
-    }
-    warnings
-}
-
-// frob:ticket 01M9GPE1GWNAP3S1A683ZH1993
 /// Run `crunk check` up to `tier`; rules declared above it are listed in [`CrunkRun::not_run`].
 ///
 /// # Errors
 ///
 /// As [`run`].
 // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+// frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
 pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<CrunkRun, CheckError> {
     let started = Instant::now();
     // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
@@ -187,7 +178,14 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
         fail_on: opts.fail_on,
         ..gob_check::RunOptions::default()
     };
+    // frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
+    let scope = if opts.changed_only {
+        scope::Scope::resolve(root, opts.base.as_deref(), opts.ticket_scope.as_deref())?
+    } else {
+        scope::Scope::default()
+    };
     let mut report = gob_check::run(&crunk, root, &run_opts)?;
+    let hidden = scope.apply(&mut report);
     // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
     let not_in_gate = not_in_gate(
         gob_check::Product::rule_set(&crunk).defs(),
@@ -206,7 +204,21 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
     );
     Ok(CrunkRun {
         root: root.to_path_buf(),
-        warnings: with_scope_note(report.warnings.clone(), opts),
+        warnings: {
+            let mut warnings = report.warnings.clone();
+            if !opts.changed_only && opts.ticket_scope.is_some() {
+                warnings.push(
+                    "--ticket-scope was given but crunk does not narrow by it without --changed; the whole project was checked"
+                        .to_owned(),
+                );
+            }
+            if let Some(label) = report.scope.as_ref().filter(|_| hidden > 0) {
+                warnings.push(format!(
+                    "{label}: {hidden} finding(s) in files outside the scope are hidden; run without --base/--ticket-scope for the whole project"
+                ));
+            }
+            warnings
+        },
         report,
         compute,
         tier,

@@ -128,6 +128,12 @@ struct GateArgs {
         help = "Allow `[tailwind] engine = \"node\"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust"
     )]
     trust_node_tailwind: bool,
+    // frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
+    #[arg(
+        long,
+        help = "Changed-only: report only findings in files changed since the merge-base with --base REF and/or under --ticket-scope PATH (an unknown ref is an error; project-level findings stay)"
+    )]
+    changed: bool,
     // frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
     #[arg(
         long,
@@ -214,6 +220,8 @@ impl Product for CrunkProduct {
                 fail_on: opts.fail_on,
                 base: opts.base.clone(),
                 ticket_scope: opts.ticket_scope.clone(),
+                // frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
+                changed_only: gate_args.as_ref().is_some_and(|a| a.changed),
                 // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
                 static_tailwind: gate_args.as_ref().is_some_and(|a| a.static_tailwind),
                 // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS

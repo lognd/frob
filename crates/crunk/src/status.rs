@@ -158,6 +158,7 @@ fn red_lints(root: &Path, file: &str) -> Result<Vec<String>, StatusError> {
         fail_on: None,
         base: None,
         ticket_scope: None,
+        changed_only: false,
         static_tailwind: true,
         // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
         trust_node_tailwind: false,

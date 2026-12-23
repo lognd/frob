@@ -24,6 +24,10 @@ pub enum CheckError {
     /// `--only` selected nothing usable (empty, unknown, or a rule of a pack that is off); the text says why.
     #[error("E-CHECK-ONLY: {0}")]
     Only(String),
+    // frob:ticket 01M9NMGR5R6MNS1ERN94A2NCW7
+    /// `--base` named no resolvable ref, or the project is not in a git repository.
+    #[error("E-CHECK-BASE: {0}")]
+    Base(String),
     /// `--ticket` needs a git repository with a ticket ledger.
     #[error("E-CHECK-NO-LEDGER: {0}")]
     NoLedger(String),

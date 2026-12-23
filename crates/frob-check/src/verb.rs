@@ -222,6 +222,7 @@ fn cli_error(err: CheckError) -> CliError {
         CheckError::UnknownFamily(_)
         | CheckError::Only(_)
         | CheckError::FixNeedsScope
+        | CheckError::Base(_)
         | CheckError::Ticket(_) => CliError::Usage(err.to_string()),
         CheckError::Config(_) => refusal(
             "E-CONFIG",

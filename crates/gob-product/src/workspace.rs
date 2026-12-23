@@ -129,7 +129,7 @@ fn unknown_only_message(product: &str, name: &str) -> String {
 pub fn check_error(product: &str, err: CheckError) -> CliError {
     match err {
         CheckError::UnknownFamily(name) => CliError::Usage(unknown_only_message(product, &name)),
-        CheckError::Only(_) => CliError::Usage(err.to_string()),
+        CheckError::Only(_) | CheckError::Base(_) => CliError::Usage(err.to_string()),
         CheckError::Config(e) => config_refusal(product, &e),
         other => CliError::internal(other),
     }
