@@ -1,0 +1,1 @@
+gen all now writes stand-ins for embedded mirrors an include names but that do not exist yet (a new rule's page), so adding a rule id to rule_pages! and running `cargo dev gen all` creates the rule page and its embedded copy in one run.

@@ -198,7 +198,11 @@ crates/<crate>/
 - Binary crates keep only argument parsing and rendering in `cmd/`; logic
   belongs in the engine crate for that verb.
 - Run `cargo dev gen all` after adding or changing a rule so the
-  generated indexes and pages stay fresh.
+  generated indexes and pages stay fresh. A new rule needs only its id in
+  the product's `rule_pages!` list and its authored `src/rules/<id>.md`: one
+  `gen all` writes `docs/reference/rules/<ID>.md` and the embedded copy
+  (it seeds a stand-in first so the generator itself compiles); do not
+  remove the id, regenerate and copy the page by hand.
 
 ### File naming
 

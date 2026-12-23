@@ -376,3 +376,52 @@ fn a_topic_edit_moves_the_mirror_but_the_manifest_carries_no_digest() {
         manifest.content
     );
 }
+
+// frob:ticket 01MAHBMP1N5CZP04YEMVRXKEBH
+// frob:tests crates/gob-dev/src/embedded.rs::seed_missing
+#[test]
+fn seed_missing_stands_in_for_a_new_rule_page_and_leaves_existing_mirrors() {
+    let tmp = tempfile::tempdir().expect("tmp");
+    let root = tmp.path();
+    krate(
+        root,
+        "c",
+        "",
+        "static P: &[Page] = gob_cli::rule_pages![\"NEW001\", \"OLD001\"];\nconst T: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/embedded/data/x.txt\"));\n",
+    );
+    write(
+        root,
+        "crates/c/embedded/docs/reference/rules/OLD001.md",
+        "old\n",
+    );
+    write(root, "data/x.txt", "source text\n");
+    write(root, "docs/reference/rules/OLD001.md", "old\n");
+    let seeded = gob_dev::embedded::seed_missing(root).expect("seed");
+    assert_eq!(seeded.len(), 2, "{seeded:?}");
+    let page =
+        std::fs::read_to_string(root.join("crates/c/embedded/docs/reference/rules/NEW001.md"))
+            .expect("new page seeded");
+    assert_eq!(page, gob_dev::embedded::PLACEHOLDER);
+    let old =
+        std::fs::read_to_string(root.join("crates/c/embedded/docs/reference/rules/OLD001.md"))
+            .expect("old page");
+    assert_eq!(old, "old\n");
+    let copied = std::fs::read_to_string(root.join("crates/c/embedded/data/x.txt")).expect("copy");
+    assert_eq!(copied, "source text\n");
+    // The generator then replaces the stand-in with the generated page.
+    let generated = [GenFile {
+        path: "docs/reference/rules/NEW001.md".to_owned(),
+        content: "real page\n".to_owned(),
+    }];
+    let files = generate(root, &generated).expect("generate");
+    let mirror = files
+        .iter()
+        .find(|f| f.path == "crates/c/embedded/docs/reference/rules/NEW001.md")
+        .expect("mirror generated");
+    assert_eq!(mirror.content, "real page\n");
+    assert!(
+        gob_dev::embedded::seed_missing(root)
+            .expect("again")
+            .is_empty()
+    );
+}

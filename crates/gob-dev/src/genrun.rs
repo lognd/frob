@@ -79,12 +79,27 @@ pub fn docgen_args(kind: Kind, check: bool, root: Option<&str>) -> Vec<String> {
     args
 }
 
+/// Write stand-ins for embedded mirrors that do not exist yet, so frob-docgen can compile.
+// frob:ticket 01MAHBMP1N5CZP04YEMVRXKEBH
+fn seed_embedded(workspace: &Path) -> Result<(), String> {
+    let seeded = crate::embedded::seed_missing(workspace).map_err(|e| format!("error: {e}"))?;
+    for path in &seeded {
+        tracing::info!(%path, "seeded a missing embedded mirror; this run replaces it");
+    }
+    Ok(())
+}
+
 /// Run the generation through the frob-side binary, inheriting its output.
+///
+/// A write run first seeds the mirrors a new rule page needs (see [`seed_embedded`]).
 ///
 /// # Errors
 /// A one-line message when the binary cannot run or exits non-zero.
 pub fn delegate_to_docgen(kind: Kind, check: bool, root: Option<&Path>) -> Result<(), String> {
     let workspace = workspace_root().map_err(|e| format!("error: {e}"))?;
+    if !check {
+        seed_embedded(&workspace)?;
+    }
     let root = root
         .map(|r| {
             gob_path::exact_text(r).ok_or_else(|| "error: --root is not valid unicode".to_owned())
