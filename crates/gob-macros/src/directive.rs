@@ -98,6 +98,11 @@ struct Planned {
     summary: String,
 }
 
+/// Record `msg` against the field `ident` on `errors`.
+fn field_error(errors: &mut darling::error::Accumulator, ident: &syn::Ident, msg: &str) {
+    errors.push(darling::Error::custom(format!("field `{ident}`: {msg}")).with_span(ident));
+}
+
 /// Validate one field, pushing every problem onto `errors`.
 fn plan_field(f: &ArgField, errors: &mut darling::error::Accumulator) -> Option<Planned> {
     let ident = f.ident.clone()?;
@@ -132,21 +137,22 @@ fn plan_field(f: &ArgField, errors: &mut darling::error::Accumulator) -> Option<
                 .with_span(&ident),
         );
     }
-    let mut bad = |msg: &str| {
-        errors.push(darling::Error::custom(format!("field `{ident}`: {msg}")).with_span(&ident));
-    };
     match (mode, sh) {
         (Mode::List, Shape::Vec) | (Mode::Rest, Shape::Plain) => {}
-        (Mode::List, _) => bad("`list` needs a `Vec<T>` field"),
-        (Mode::Rest, _) => bad("`rest` needs a plain field type implementing `FromArgs`"),
-        (_, Shape::Vec) => bad("a `Vec<T>` field needs `#[arg(list)]`"),
+        (Mode::List, _) => field_error(errors, &ident, "`list` needs a `Vec<T>` field"),
+        (Mode::Rest, _) => field_error(
+            errors,
+            &ident,
+            "`rest` needs a plain field type implementing `FromArgs`",
+        ),
+        (_, Shape::Vec) => field_error(errors, &ident, "a `Vec<T>` field needs `#[arg(list)]`"),
         _ => {}
     }
     if f.optional && sh != Shape::Option {
-        bad("`optional` needs an `Option<T>` field");
+        field_error(errors, &ident, "`optional` needs an `Option<T>` field");
     }
     if sh == Shape::Option && mode == Mode::List {
-        bad("a list cannot be optional");
+        field_error(errors, &ident, "a list cannot be optional");
     }
     let summary = doc_lines(&f.attrs)
         .into_iter()

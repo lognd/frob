@@ -81,7 +81,11 @@ fn assert_query(project: &str, name: &str, argv: &[&str]) {
 #[test]
 fn unused_matches_python_for_every_project() {
     for p in projects() {
-        assert_query(&p, "query_unused_--json", &["design", "list", "unused", "--json"]);
+        assert_query(
+            &p,
+            "query_unused_--json",
+            &["design", "list", "unused", "--json"],
+        );
     }
 }
 
@@ -142,7 +146,11 @@ fn find_matches_python_for_every_project() {
 #[test]
 fn dupes_matches_python_for_every_project() {
     for p in projects() {
-        assert_query(&p, "query_dupes_--json", &["design", "list", "dupes", "--json"]);
+        assert_query(
+            &p,
+            "query_dupes_--json",
+            &["design", "list", "dupes", "--json"],
+        );
     }
 }
 
@@ -183,7 +191,7 @@ fn violations_match_python_for_every_project() {
     }
 }
 
-// frob:tests crates/crunk/src/map.rs::Map
+// frob:tests crates/crunk/src/query.rs::Query
 #[test]
 fn map_matches_python_for_every_project() {
     for p in projects() {

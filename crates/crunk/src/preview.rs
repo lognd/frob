@@ -46,8 +46,8 @@ pub(crate) fn sheet(ctx: &Context) -> Result<(PreviewData, Vec<String>), CliErro
         )
         .with_remedy("fix crunk.toml as described, then rerun")
     })?;
-    let color = ctx.color == gob_diagnostics::ColorChoice::Always
-        && std::env::var_os("NO_COLOR").is_none();
+    let color =
+        ctx.color == gob_diagnostics::ColorChoice::Always && std::env::var_os("NO_COLOR").is_none();
     tracing::debug!(color, "design show --sheet: rendering");
     let rendered = render(&spec, color);
     let data = PreviewData {

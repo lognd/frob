@@ -228,8 +228,9 @@ impl BaselineHost for FrobInputs {
 // frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
 /// The test names of every measured, passing, clean-tree evidence record taken at the checked-out commit.
 fn passing_runs_at_head(root: &std::path::Path) -> Result<frob_pm::PassingRuns, String> {
-    let ws = frob_evidence::Workspace::open(root, std::sync::Arc::new(gob_time::SystemClock::pin()))
-        .map_err(|e| e.to_string())?;
+    let ws =
+        frob_evidence::Workspace::open(root, std::sync::Arc::new(gob_time::SystemClock::pin()))
+            .map_err(|e| e.to_string())?;
     let head = ws
         .ledger
         .repo()

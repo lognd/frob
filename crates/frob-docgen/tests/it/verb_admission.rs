@@ -332,8 +332,7 @@ const READ_WORDS: [&str; 6] = ["show", "list", "status", "explain", "why", "diff
 
 /// Verbs not yet renamed (ticket 01MADZCXGPZT31WX5RKMDVE2B2). Shrink only: an entry here
 /// that the registry no longer violates fails the test, so rows are deleted as renames land.
-const NOT_YET_RENAMED: &[(&str, &str)] = &[
-];
+const NOT_YET_RENAMED: &[(&str, &str)] = &[];
 
 /// Every naming violation of `verbs`, each message naming the verb and the rule.
 fn naming_problems(verbs: &[Registered], exceptions: &[(&str, &str)]) -> Vec<String> {

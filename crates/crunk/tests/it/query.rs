@@ -81,7 +81,10 @@ fn unused_lists_tokens_nothing_references() {
 #[test]
 fn uses_takes_the_token_name_with_its_leading_dashes() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-ink", "--json"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "--color-ink", "--json"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     let rows = json(&out)["data"]["results"].clone();
     assert_eq!(rows[0]["path"], "styles/components/card.css");
@@ -91,7 +94,10 @@ fn uses_takes_the_token_name_with_its_leading_dashes() {
 #[test]
 fn uses_and_find_see_the_var_reference() {
     let dir = project();
-    let (code, out, _) = crunk(dir.path(), &["design", "list", "uses", "color-ink", "--json"]);
+    let (code, out, _) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "color-ink", "--json"],
+    );
     assert_eq!(code, 0, "{out}");
     let rows = json(&out)["data"]["results"].clone();
     assert_eq!(rows[0]["path"], "styles/components/card.css");
@@ -129,7 +135,10 @@ fn component_unknown_and_bad_color_are_usage_errors() {
 #[test]
 fn component_reports_bem_structure() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "component", "card", "--json"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "component", "card", "--json"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     let row = json(&out)["data"]["results"][0].clone();
     assert_eq!(row["name"], "card");
@@ -151,7 +160,7 @@ fn violations_exit_zero_even_with_findings() {
     assert!(rows.is_array());
 }
 
-// frob:tests crates/crunk/src/map.rs::Map
+// frob:tests crates/crunk/src/query.rs::Query
 #[test]
 fn map_lists_buckets_in_org_order_and_strays() {
     let dir = project();
@@ -289,12 +298,18 @@ fn a_waived_violation_keeps_the_waivers_reason() {
 #[test]
 fn uses_of_an_unknown_token_is_a_usage_error_with_suggestions() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "color-inc", "--json"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "color-inc", "--json"],
+    );
     assert_eq!(code, 2, "{out} {err}");
     let text = format!("{out}{err}");
     assert!(text.contains("did you mean"), "{text}");
     assert!(text.contains("color-ink"), "{text}");
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "nonexistent", "--text"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "nonexistent", "--text"],
+    );
     assert_eq!(code, 2, "{out} {err}");
 }
 
@@ -303,10 +318,16 @@ fn uses_of_an_unknown_token_is_a_usage_error_with_suggestions() {
 #[test]
 fn uses_of_a_defined_but_unused_token_prints_zero_uses() {
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-accent", "--text"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "--color-accent", "--text"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     assert!(out.contains("0 uses"), "{out}");
-    let (code, out, err) = crunk(dir.path(), &["design", "list", "uses", "--color-ink", "--text"]);
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["design", "list", "uses", "--color-ink", "--text"],
+    );
     assert_eq!(code, 0, "{out} {err}");
     assert!(!out.contains("0 uses"), "{out}");
 }

@@ -131,11 +131,7 @@ fn prefix_of(root: &Path, work_dir: Option<&Path>) -> Option<String> {
     let work = gob_fs::canonical(work_dir?).ok()?;
     let root = gob_fs::canonical(root).ok()?;
     let rel = root.strip_prefix(&work).ok()?;
-    let text = rel
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy())
-        .collect::<Vec<_>>()
-        .join("/");
+    let text = gob_path::forward_slashes(rel);
     (!text.is_empty()).then(|| format!("{text}/"))
 }
 

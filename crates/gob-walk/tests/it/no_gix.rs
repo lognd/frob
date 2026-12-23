@@ -7,9 +7,8 @@ use std::process::Command;
 // frob:tests crates/gob-walk/src/content.rs::ContentBackend
 #[test]
 fn analysis_crates_have_no_gix_or_gob_git_in_their_normal_tree() {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     for pkg in ["gob-walk", "gob-ir", "gob-symbols", "grimble-model"] {
-        let out = Command::new(&cargo)
+        let out = Command::new("cargo")
             .args(["tree", "-p", pkg, "-e", "normal", "--prefix", "none"])
             .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output()

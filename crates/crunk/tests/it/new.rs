@@ -155,7 +155,14 @@ fn from_copies_renames_and_drops_review_state() {
     .unwrap();
     let (exit, out, err) = crunk(
         dir.path(),
-        &["design", "new", "screen", "fresh", "--from", "src.screen.toml"],
+        &[
+            "design",
+            "new",
+            "screen",
+            "fresh",
+            "--from",
+            "src.screen.toml",
+        ],
     );
     assert_eq!(exit, 0, "{out} {err}");
     let text = std::fs::read_to_string(design(dir.path(), "screens", "fresh.screen.toml")).unwrap();
@@ -179,7 +186,10 @@ fn from_copies_renames_and_drops_review_state() {
 fn dry_run_writes_nothing() {
     let dir = project();
     let before = tree(dir.path());
-    let (exit, out, err) = crunk(dir.path(), &["design", "new", "flow", "signup", "--dry-run"]);
+    let (exit, out, err) = crunk(
+        dir.path(),
+        &["design", "new", "flow", "signup", "--dry-run"],
+    );
     assert_eq!(exit, 0, "{out} {err}");
     assert_eq!(tree(dir.path()), before);
 }
@@ -229,7 +239,14 @@ fn alias_text() -> String {
     std::fs::write(&base, "[color.base]\nvalue = \"#112233\"\n").unwrap();
     let (exit, out, err) = crunk(
         dir.path(),
-        &["design", "new", "token", "color.brand", "--from", "color.base"],
+        &[
+            "design",
+            "new",
+            "token",
+            "color.brand",
+            "--from",
+            "color.base",
+        ],
     );
     assert_eq!(exit, 0, "{out} {err}");
     std::fs::read_to_string(design(dir.path(), "tokens", "color-brand.toml")).unwrap()
@@ -259,7 +276,14 @@ fn new_token_from_an_unknown_token_is_refused_and_writes_nothing() {
     let before = tree(dir.path());
     let (exit, out, err) = crunk(
         dir.path(),
-        &["design", "new", "token", "color.brand", "--from", "color.nothing"],
+        &[
+            "design",
+            "new",
+            "token",
+            "color.brand",
+            "--from",
+            "color.nothing",
+        ],
     );
     assert_ne!(exit, 0, "{out} {err}");
     assert!(format!("{out}{err}").contains("E-NEW-FROM"), "{out} {err}");
@@ -286,7 +310,10 @@ fn dotted_token_names_are_accepted_and_bad_segments_refused() {
 #[test]
 fn an_existing_name_exits_2_and_writes_nothing() {
     let dir = project();
-    assert_eq!(crunk(dir.path(), &["design", "new", "flow", "checkout"]).0, 0);
+    assert_eq!(
+        crunk(dir.path(), &["design", "new", "flow", "checkout"]).0,
+        0
+    );
     let path = design(dir.path(), "flows", "checkout.flow.toml");
     let kept = std::fs::read_to_string(&path).unwrap();
     let before = tree(dir.path());

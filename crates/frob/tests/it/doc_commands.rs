@@ -78,8 +78,12 @@ fn run_script(script: &str, cwd: &Path, git_config: &Path) {
     path.extend(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     ));
+    // The script goes to a file beside the git config, so the shell runs a file, not an inline `-c` string.
+    let file = git_config.with_file_name("doc-script.sh");
+    std::fs::write(&file, script).expect("write script");
     let mut cmd = Command::new("sh");
-    cmd.args(["-ex", "-c", script])
+    cmd.arg("-ex")
+        .arg(&file)
         .current_dir(cwd)
         .env("PATH", std::env::join_paths(path).expect("PATH"))
         .env("GIT_CONFIG_GLOBAL", git_config)

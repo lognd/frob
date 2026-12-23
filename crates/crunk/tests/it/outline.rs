@@ -139,7 +139,10 @@ fn outline_node_drills_into_one_node_only() {
     assert_eq!(pairs(&env), ["screen:home"]);
     assert!(env["data"]["detail"].is_object(), "{env}");
 
-    let (code, out, _) = crunk(dir.path(), &["design", "show", "--node", "color-ink", "--json"]);
+    let (code, out, _) = crunk(
+        dir.path(),
+        &["design", "show", "--node", "color-ink", "--json"],
+    );
     assert_eq!(code, 0, "{out}");
     assert_eq!(pairs(&json_of(&out)), ["token:--color-ink"]);
 }
@@ -180,7 +183,6 @@ fn guidelines_default_then_project_file() {
 // frob:tests crates/crunk/src/outline.rs::Outline
 // frob:tests crates/crunk/src/guidelines.rs::Guidelines
 // frob:tests crates/crunk/src/query.rs::Query
-// frob:tests crates/crunk/src/map.rs::Map
 #[test]
 fn serve_lists_outline_guidelines_search_and_map_as_read_only_tools() {
     let dir = project();

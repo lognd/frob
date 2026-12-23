@@ -66,6 +66,11 @@ fn joined_doc(attrs: &[syn::Attribute]) -> String {
         .join(" ")
 }
 
+/// Record `msg` against the field `ident` on `errors`.
+fn field_error(errors: &mut darling::error::Accumulator, ident: &syn::Ident, msg: &str) {
+    errors.push(darling::Error::custom(format!("field `{ident}`: {msg}")).with_span(ident));
+}
+
 /// One validated field's `TicketFieldDescription` literal.
 fn field_tokens(
     f: &SchemaField,
@@ -73,26 +78,28 @@ fn field_tokens(
     errors: &mut darling::error::Accumulator,
 ) -> Option<TokenStream2> {
     let ident = f.ident.as_ref()?;
-    let mut bad = |msg: &str| {
-        errors.push(darling::Error::custom(format!("field `{ident}`: {msg}")).with_span(ident));
-    };
     let doc = joined_doc(&f.attrs);
     let mut ok = true;
     if doc.is_empty() {
-        bad("needs a `///` doc comment");
+        field_error(errors, ident, "needs a `///` doc comment");
         ok = false;
     }
     if f.required && f.default.is_some() {
-        bad("`required` cannot be combined with `default`");
+        field_error(
+            errors,
+            ident,
+            "`required` cannot be combined with `default`",
+        );
         ok = false;
     }
     let kind = match f.kind.as_deref() {
         Some(k) if KINDS.contains(&k) => k,
         Some(k) => {
-            bad(&format!(
-                "invalid kind `{k}`; expected one of: {}",
-                KINDS.join(", ")
-            ));
+            field_error(
+                errors,
+                ident,
+                &format!("invalid kind `{k}`; expected one of: {}", KINDS.join(", ")),
+            );
             return None;
         }
         None if outer_is(&f.ty, "Vec") => "list",

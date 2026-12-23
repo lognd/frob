@@ -257,7 +257,9 @@ impl Command for Query {
             "component" => {
                 let name = name?;
                 let row = model.component(&name).ok_or_else(|| {
-                    CliError::Usage(format!("design list component: no component named '{name}'"))
+                    CliError::Usage(format!(
+                        "design list component: no component named '{name}'"
+                    ))
                 })?;
                 let lines = vec![format!(
                     "{}: {} element(s), {} modifier(s), {} declaration(s)",
@@ -281,41 +283,8 @@ impl Command for Query {
                 let lines = rows.iter().map(|r| r.name.clone()).collect();
                 (Results::Unused(rows), lines)
             }
-            "uses" => {
-                let name = name?;
-                let rows = model.uses(&name);
-                if rows.is_empty()
-                    && let Err(close) = model.explain(&name, None)
-                {
-                    let mut message = format!(
-                        "design list uses: token name not found among the project's exported tokens: '{name}'"
-                    );
-                    if !close.is_empty() {
-                        message.push_str("\ndid you mean: ");
-                        message.push_str(&close.join(", "));
-                    }
-                    return Err(CliError::Usage(message));
-                }
-                let lines = if rows.is_empty() {
-                    vec!["0 uses".to_owned()]
-                } else {
-                    rows.iter()
-                        .map(|s| format!("{}:{}", s.path, s.line))
-                        .collect()
-                };
-                (Results::Uses(rows), lines)
-            }
-            "color" => {
-                let value = name?;
-                let rows = model.color(&value).ok_or_else(|| {
-                    CliError::Usage(format!("design list color: '{value}' is not a CSS color"))
-                })?;
-                let lines = rows
-                    .iter()
-                    .map(|r| format!("{:>8.2}  {:<24} {}", r.distance, r.name, r.value))
-                    .collect();
-                (Results::Color(rows), lines)
-            }
+            "uses" => uses_rows(&model, &name?)?,
+            "color" => color_rows(&model, &name?)?,
             "stylesheets" => {
                 let data = model.map();
                 let lines: Vec<String> = data
@@ -348,6 +317,43 @@ impl Command for Query {
         };
         Ok(Payload::new(data).with_rendered(lines))
     }
+}
+
+/// The `design list uses NAME` rows and lines; a usage error naming close tokens when `name` is not a token.
+fn uses_rows(model: &Model<'_>, name: &str) -> Result<(Results, Vec<String>), CliError> {
+    let rows = model.uses(name);
+    if rows.is_empty()
+        && let Err(close) = model.explain(name, None)
+    {
+        let mut message = format!(
+            "design list uses: token name not found among the project's exported tokens: '{name}'"
+        );
+        if !close.is_empty() {
+            message.push_str("\ndid you mean: ");
+            message.push_str(&close.join(", "));
+        }
+        return Err(CliError::Usage(message));
+    }
+    let lines = if rows.is_empty() {
+        vec!["0 uses".to_owned()]
+    } else {
+        rows.iter()
+            .map(|s| format!("{}:{}", s.path, s.line))
+            .collect()
+    };
+    Ok((Results::Uses(rows), lines))
+}
+
+/// The `design list color VALUE` rows and lines; a usage error when `value` is not a CSS color.
+fn color_rows(model: &Model<'_>, value: &str) -> Result<(Results, Vec<String>), CliError> {
+    let rows = model.color(value).ok_or_else(|| {
+        CliError::Usage(format!("design list color: '{value}' is not a CSS color"))
+    })?;
+    let lines = rows
+        .iter()
+        .map(|r| format!("{:>8.2}  {:<24} {}", r.distance, r.name, r.value))
+        .collect();
+    Ok((Results::Color(rows), lines))
 }
 
 impl Query {

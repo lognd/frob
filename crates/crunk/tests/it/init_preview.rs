@@ -17,7 +17,9 @@ fn project() -> tempfile::TempDir {
 
 fn preview(dir: &std::path::Path, no_color: bool, args: &[&str]) -> String {
     let mut cmd = Command::cargo_bin("crunk").expect("bin");
-    cmd.current_dir(dir).args(["design", "show", "--sheet"]).args(args);
+    cmd.current_dir(dir)
+        .args(["design", "show", "--sheet"])
+        .args(args);
     cmd.env_remove("NO_COLOR");
     if no_color {
         cmd.env("NO_COLOR", "1");
@@ -25,7 +27,7 @@ fn preview(dir: &std::path::Path, no_color: bool, args: &[&str]) -> String {
     String::from_utf8(cmd.assert().success().get_output().stdout.clone()).expect("utf8")
 }
 
-// frob:tests crates/crunk/src/preview.rs::Preview
+// frob:tests crates/crunk/src/preview.rs::PreviewData
 #[test]
 fn no_color_env_prints_no_escape_codes_even_when_forced() {
     let dir = project();
