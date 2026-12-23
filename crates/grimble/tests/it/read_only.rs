@@ -24,8 +24,9 @@ fn files(dir: &Path) -> BTreeSet<PathBuf> {
     out
 }
 
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 // frob:tests crates/grimble/src/exceptions.rs::ExceptionsList
-// frob:tests crates/grimble/src/matrix_cmd.rs::MatrixVerb
+// frob:tests crates/grimble/src/matrix_cmd.rs::print
 // frob:tests crates/grimble/src/graph_cmd.rs::Graph
 #[test]
 fn read_only_views_leave_no_new_files_in_the_repository() {

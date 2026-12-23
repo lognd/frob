@@ -740,7 +740,8 @@ mod tests {
     use super::*;
 
     // frob:ticket 01MAG0S0H30MC18TT4WKSC7SVQ
-    // frob:tests crate::index::SET_USER_VERSION
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+    // frob:tests crates/frob-ledger/src/index.rs::SET_USER_VERSION
     #[test]
     fn the_literal_user_version_statement_names_the_index_format() {
         assert_eq!(

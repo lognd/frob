@@ -40,7 +40,11 @@ pub struct MatrixData {
 }
 
 /// The matrix of the repository at `root` as a payload.
+///
+/// # Errors
+/// The check could not run over `root` (unreadable tree or invalid configuration).
 // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 pub fn print(root: &std::path::Path) -> Outcome<MatrixData> {
     // Read-only view: leave no telemetry or precision history behind.
     let options = CheckOptions {

@@ -65,11 +65,17 @@ fn run(args: &[&str]) -> (i32, serde_json::Value, String) {
     )
 }
 
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 #[test]
 fn a_negated_bool_is_as_if_absent() {
     let (exit, v, raw) = run(&["neg", "echo", "--must", "x", "--/flag"]);
     assert_eq!(exit, 0, "{raw}");
     assert_eq!(v["data"]["flag"], false);
+}
+
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+#[test]
+fn only_the_negated_bool_token_is_dropped() {
     let (_, v, _) = run(&["neg", "echo", "--must", "x", "--flag", "--/flag"]);
     assert_eq!(v["data"]["flag"], true, "only the negated token is dropped");
 }
@@ -88,6 +94,7 @@ fn a_negated_equals_value_is_dropped() {
     assert_eq!(v["data"]["mode"], serde_json::Value::Null);
 }
 
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 #[test]
 fn a_bad_negated_value_errors_like_the_plain_flag() {
     let (plain, _, plain_raw) = run(&["neg", "echo", "--must", "x", "--mode", "bogus"]);
@@ -96,6 +103,11 @@ fn a_bad_negated_value_errors_like_the_plain_flag() {
     assert_eq!(exit, 2, "{raw}");
     assert!(raw.contains("bogus") && raw.contains("fast"), "{raw}");
     assert!(plain_raw.contains("fast"));
+}
+
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+#[test]
+fn a_bad_negated_number_errors_like_the_plain_flag() {
     let (_, _, plain) = run(&["neg", "echo", "--must", "x", "--n", "abc"]);
     let (exit, _, raw) = run(&["neg", "echo", "--must", "x", "--/n", "abc"]);
     assert_eq!(exit, 2);
@@ -146,10 +158,16 @@ fn a_bare_run_with_negated_help_still_shows_the_front_door() {
     assert_eq!(raw, bare_raw);
 }
 
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 #[test]
-fn global_flags_negate_before_and_after_the_verb_and_args_after_dashes_stay() {
+fn global_flags_negate_before_and_after_the_verb() {
     let (exit, _, raw) = run(&["--/text", "neg", "echo", "--must", "x", "--/json"]);
     assert_eq!(exit, 0, "{raw}");
+}
+
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+#[test]
+fn an_argument_after_dashes_is_not_a_negation() {
     let (exit, _, _) = run(&["neg", "echo", "--must", "x", "--", "--/flag"]);
     assert_eq!(exit, 2, "an argument after -- is not a negation");
 }

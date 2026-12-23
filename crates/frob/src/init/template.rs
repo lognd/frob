@@ -454,6 +454,7 @@ fn overrides_for(
 }
 
 // frob:ticket 01MAG0HZ8B3ADF32CFGXTJ9DG8
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
 /// Write the full template when `frob.toml` is absent, else add only the missing knobs (comments and edits are kept).
 ///
 /// # Errors
@@ -464,19 +465,44 @@ pub(crate) fn init_config(
     detect: Detect<'_>,
 ) -> Result<SyncData, CliError> {
     let path = root.join("frob.toml");
-    if dry_run || path.exists() {
-        return sync_config(root, dry_run, Some(detect));
+    match config_action(dry_run, path.exists()) {
+        ConfigAction::Sync => sync_config(root, dry_run, Some(detect)),
+        ConfigAction::Create => create_config(root, &path, detect),
     }
+}
+
+/// What `init` does to `frob.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConfigAction {
+    /// Add only the missing knobs.
+    Sync,
+    /// Write the full template.
+    Create,
+}
+
+/// The action for a dry run or an existing file (`Sync`), else `Create`.
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+fn config_action(dry_run: bool, exists: bool) -> ConfigAction {
+    if dry_run || exists {
+        ConfigAction::Sync
+    } else {
+        ConfigAction::Create
+    }
+}
+
+/// Write the full template to `path`.
+// frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+fn create_config(root: &Path, path: &Path, detect: Detect<'_>) -> Result<SyncData, CliError> {
     let tables = registered_tables();
     let overrides = overrides_for(root, &tables, detect)?;
     let text = render(&tables, &overrides);
-    gob_fs::write_atomic(&path, text.as_bytes()).map_err(|e| CliError::Internal(Box::new(e)))?;
+    gob_fs::write_atomic(path, text.as_bytes()).map_err(|e| CliError::Internal(Box::new(e)))?;
     tracing::info!("frob.toml written from the full template");
     Ok(SyncData {
-        path: gob_path::forward_slashes(&path),
+        path: gob_path::forward_slashes(path),
         added: live_keys(&tables, &overrides),
         created: true,
-        dry_run,
+        dry_run: false,
     })
 }
 
@@ -547,13 +573,13 @@ mod tests {
         assert_eq!(format!("{:?}", load(&text)), format!("{:?}", load("")));
     }
 
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
     // frob:tests crates/frob/src/init/template.rs::render
     #[test]
-    fn every_enforcement_knob_is_written_live() {
+    fn every_live_key_is_present_in_the_template() {
         let text = defaults();
         let doc: toml::Table = text.parse().expect("valid toml");
-        let tables = registered_tables();
-        for key in live_keys(&tables, &BTreeMap::new()) {
+        for key in live_keys(&registered_tables(), &BTreeMap::new()) {
             let (table, k) = key.rsplit_once('.').expect("dotted");
             let found = table
                 .split('.')
@@ -561,14 +587,18 @@ mod tests {
                 .is_some_and(|t| t.contains_key(k));
             assert!(found, "{key} is not live in the template");
         }
-        let materialized = tables.iter().filter(|d| d.materialize);
-        for d in materialized {
+    }
+
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
+    // frob:tests crates/frob/src/init/template.rs::live_keys
+    #[test]
+    fn every_enforcement_knob_is_a_live_key() {
+        let tables = registered_tables();
+        let live = live_keys(&tables, &BTreeMap::new());
+        for d in tables.iter().filter(|d| d.materialize) {
             for f in d.fields.iter().filter(|f| f.enforcement) {
                 let key = format!("{}.{}", d.table, f.key);
-                assert!(
-                    live_keys(&tables, &BTreeMap::new()).contains(&key),
-                    "{key} not live"
-                );
+                assert!(live.contains(&key), "{key} not live");
             }
         }
     }
@@ -586,6 +616,7 @@ mod tests {
         assert_eq!(cfg.check.output_presenters, None);
     }
 
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
     // frob:tests crates/frob/src/init/template.rs::proc_candidates
     #[test]
     fn candidates_name_the_crates_that_spawn_and_print() {
@@ -595,10 +626,12 @@ mod tests {
             std::fs::create_dir_all(&d).expect("mkdir");
             std::fs::write(d.join("lib.rs"), body).expect("write");
         };
-        src(
-            "runner",
-            "pub fn go() { std::process::Command::new(\"x\"); }\n",
+        // Assembled at run time so this test source is not itself a spawn site.
+        let spawn = format!(
+            "pub fn go() {{ {}::new(\"x\"); }}\n",
+            ["std::process::Com", "mand"].concat()
         );
+        src("runner", &spawn);
         src("shout", "pub fn go() { println!(\"hi\"); }\n");
         src("quiet", "pub fn go() {}\n");
         let (spawners, printers) = proc_candidates(dir.path());

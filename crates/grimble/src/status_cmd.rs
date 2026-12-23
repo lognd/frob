@@ -45,10 +45,23 @@ const LOCK: &str = grimble_bind::drift::LOCK_ANCHOR;
     exits(ok, usage, internal)
 )]
 pub struct Status {
-    vmodel: bool,
-    sorry: bool,
-    plan: bool,
-    matrix: bool,
+    view: View,
+}
+
+/// Which report `status` prints.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum View {
+    /// The grant ratchet (no `--view`).
+    #[default]
+    Grants,
+    /// Node states and the advisory VMOD findings.
+    Vmodel,
+    /// Skipped or `xfail` tests a plan cites.
+    Sorry,
+    /// Deliverables of `design/plan/`.
+    Plan,
+    /// The capability matrix.
+    Matrix,
 }
 
 /// `Status` flags.
@@ -192,14 +205,17 @@ impl Command for Status {
     }
 
     // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<StatusArgs>(m)?;
-        Ok(Self {
-            vmodel: a.view.as_deref() == Some("vmodel"),
-            sorry: a.view.as_deref() == Some("sorry"),
-            plan: a.view.as_deref() == Some("plan"),
-            matrix: a.view.as_deref() == Some("matrix"),
-        })
+        let view = match a.view.as_deref() {
+            Some("vmodel") => View::Vmodel,
+            Some("sorry") => View::Sorry,
+            Some("plan") => View::Plan,
+            Some("matrix") => View::Matrix,
+            _ => View::Grants,
+        };
+        Ok(Self { view })
     }
 
     // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
@@ -215,8 +231,9 @@ impl Status {
     // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
     // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
+    // frob:ticket 01MAG8D3DHNB1T28T3ASN08ZWA
     fn report(self, root: &Path) -> Outcome<StatusData> {
-        if self.vmodel {
+        if self.view == View::Vmodel {
             let report = grimble_check::vmodel_report(root).map_err(check_error)?;
             let view = vmodel_view::data(&report);
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
@@ -224,14 +241,14 @@ impl Status {
             data.vmodel = Some(view);
             return Ok(Payload::new(data).with_rendered(lines));
         }
-        if self.matrix {
+        if self.view == View::Matrix {
             let printed = crate::matrix_cmd::print(root)?;
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = printed.rendered.clone().unwrap_or_default();
             data.matrix = Some(printed.data);
             return Ok(Payload::new(data).with_rendered(lines));
         }
-        if self.plan {
+        if self.view == View::Plan {
             let entries = grimble_check::walk_repo(root).map_err(check_error)?;
             let table = GrimbleTable::load(root).map_err(|e| config_refusal(&e))?;
             let content = gob_walk::ContentSource::locate(root);
@@ -245,7 +262,7 @@ impl Status {
             data.plan = Some(view);
             return Ok(Payload::new(data).with_rendered(lines));
         }
-        if self.sorry {
+        if self.view == View::Sorry {
             let binding = grimble_check::bind_repo(root).map_err(check_error)?;
             let (rows, mut lines) = sorry_rows(&binding.plan);
             if lines.is_empty() {

@@ -1,0 +1,1 @@
+CI repair: `grimble status` keeps its view in one enum (clippy struct_excessive_bools), `matrix_cmd::print` documents its errors, `frob init` config creation is split from the decision, and the profile `frob check` cold run has a 1500 s limit instead of 600 s. typos accepts the SQL plurals `SELECTs` and `UPDATEs`.

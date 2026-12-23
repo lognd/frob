@@ -21,7 +21,8 @@ extend-exclude = [
 
 # ULID fragment names under changelog.d/ are random; a ULID can spell a word (TEH).
 [default]
-extend-ignore-identifiers-re = ["[0-9A-HJKMNP-TV-Z]{26}"]
+# `SELECTs` and `UPDATEs` (SQL keywords with a plural s) are split as SELEC+Ts and UPDAT+Es.
+extend-ignore-identifiers-re = ["[0-9A-HJKMNP-TV-Z]{26}", "SELECTs", "UPDATEs"]
 
 # Deliberate tokens; each group says why it is not a typo.
 [default.extend-words]
