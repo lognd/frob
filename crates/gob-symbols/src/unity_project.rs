@@ -215,11 +215,12 @@ pub struct UnityProjects {
     ancestors: HashMap<String, bool>,
 }
 
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 fn scan(dir: &Path, rel: &str, out: &mut Vec<String>) {
-    let Ok(read) = std::fs::read_dir(dir) else {
+    let Ok(read) = gob_fs::dir_entries(dir) else {
         return;
     };
-    for entry in read.flatten() {
+    for entry in read {
         let Some(name) = gob_path::exact_text(&entry.file_name()).map(str::to_owned) else {
             continue;
         };
@@ -454,14 +455,14 @@ impl UnityProjects {
             .get_or_insert_with(|| Index::build(&self.root, self.unity_project))
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     /// True when directory `dir` or an ancestor directly holds an `.asmdef` or `.asmref`.
     fn has_marker_above(&mut self, dir: &str) -> bool {
         if let Some(hit) = self.ancestors.get(dir) {
             return *hit;
         }
-        let here = std::fs::read_dir(self.root.join(dir))
+        let here = gob_fs::dir_entries(&self.root.join(dir))
             .into_iter()
-            .flatten()
             .flatten()
             .filter_map(|e| gob_path::exact_text(&e.file_name()).map(str::to_owned))
             .any(|n| n.ends_with(".asmdef") || n.ends_with(".asmref"));

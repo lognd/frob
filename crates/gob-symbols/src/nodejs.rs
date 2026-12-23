@@ -614,15 +614,15 @@ impl NodeProjects {
         found
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     fn expand(&self, base: &str, segs: &[&str], depth: usize, out: &mut Vec<String>) {
         let Some((seg, rest)) = segs.split_first() else {
             out.push(base.to_owned());
             return;
         };
         let subdirs = || -> Vec<String> {
-            let mut v: Vec<String> = std::fs::read_dir(self.root.join(base))
+            let mut v: Vec<String> = gob_fs::dir_entries(&self.root.join(base))
                 .into_iter()
-                .flatten()
                 .flatten()
                 .filter(|e| e.path().is_dir())
                 .filter_map(|e| gob_path::exact_text(&e.file_name()).map(str::to_owned))

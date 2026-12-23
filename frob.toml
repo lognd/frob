@@ -247,8 +247,8 @@ models = ["design/model.grmb"]
 # 1e9-step work limit (dup.rs MAX_WINDOW_WORK) the pass reports itself unresolved and examines nothing.
 # Raising the size does not help; folding the clones does. The size steps down toward the default as
 # duplicates are folded, and a test in dup.rs fails when this value would exceed 80% of the work limit
-# over the crates (about 7.5e8 at 260).
-dup_min_tokens = 260
+# over the crates (about 7.7e8 at 250; 260 reached 8.0e8 and tripped it).
+dup_min_tokens = 250
 
 [packs]
 # Enabled pack ids in load order.

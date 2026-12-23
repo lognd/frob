@@ -16,12 +16,13 @@ use crate::rules::gen001::Gen001;
 const EMBEDDED_DIR: &str = "embedded";
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 /// Every file below `dir`, depth first, in name order.
 fn files_below(dir: &Path) -> Vec<PathBuf> {
-    let Ok(read) = std::fs::read_dir(dir) else {
+    let Ok(read) = gob_fs::dir_entries(dir) else {
         return Vec::new();
     };
-    let mut entries: Vec<PathBuf> = read.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut entries: Vec<PathBuf> = read.iter().map(std::fs::DirEntry::path).collect();
     entries.sort();
     entries
         .into_iter()
@@ -38,15 +39,16 @@ fn rel(root: &Path, path: &Path) -> Option<String> {
 }
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+// frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 // frob:ticket 01MAHG901705520QX5MK0JM4X3
 /// The `(mirror, source)` repo-relative paths of every mirror whose bytes differ from its source.
 ///
 /// A mirror whose source file does not exist is not judged here (the generator reports it).
 pub(crate) fn stale_mirrors(root: &Path) -> Vec<(String, String)> {
-    let Ok(crates) = std::fs::read_dir(root.join("crates")) else {
+    let Ok(crates) = gob_fs::dir_entries(&root.join("crates")) else {
         return Vec::new();
     };
-    let mut dirs: Vec<PathBuf> = crates.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut dirs: Vec<PathBuf> = crates.iter().map(std::fs::DirEntry::path).collect();
     dirs.sort();
     let mut out = Vec::new();
     for dir in dirs {

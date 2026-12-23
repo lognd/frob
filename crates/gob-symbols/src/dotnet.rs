@@ -724,14 +724,14 @@ impl DotnetProjects {
         &self.loaded[path]
     }
 
+    // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
     /// The `.csproj` files directly in repo-relative `dir`, sorted.
     fn projects_in(&mut self, dir: &str) -> Vec<String> {
         if let Some(hit) = self.dirs.get(dir) {
             return hit.clone();
         }
-        let mut found: Vec<String> = std::fs::read_dir(self.root.join(dir))
+        let mut found: Vec<String> = gob_fs::dir_entries(&self.root.join(dir))
             .into_iter()
-            .flatten()
             .flatten()
             .filter_map(|e| gob_path::exact_text(&e.file_name()).map(str::to_owned))
             .filter(|n| n.ends_with(".csproj"))

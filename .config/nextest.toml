@@ -27,17 +27,27 @@ path = "junit.xml"
 # ~39. ~2E4H9EG, goway quasar (12 cores) with 24 busy spinners (load ~35): ui 38 s and
 # ui_rule_attr 57 s run one after the other (test group below); unloaded cold 21 s and 55 s while
 # racing each other. The 300 s allowance (10 periods) keeps the hang guard meaningful for a cold build.
+# frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+# CI run 51348932106 (windows-latest) terminated gob-macros ui_rule_attr at the 300 s allowance (a
+# cold trybuild build, behind the other trybuild binaries in the one-slot group), so it gets 600 s
+# (20 periods); `ui` stays at 300 s. The profile budgets are unchanged.
 [[profile.ci.overrides]]
-filter = "package(gob-macros) & (binary(ui) | binary(ui_rule_attr))"
+filter = "package(gob-macros) & binary(ui_rule_attr)"
+slow-timeout = { period = "30s", terminate-after = 20 }
+
+[[profile.ci.overrides]]
+filter = "package(gob-macros) & binary(ui)"
 slow-timeout = { period = "30s", terminate-after = 10 }
 
 # frob:ticket 01M4M2PCXZDTQRDNG0Z5SP0J59
 # gob-check ui_product (~5SP0J59) is the same kind of trybuild compile-fail test: it cold-builds
 # its own project dir under target/tests/trybuild and hit the 120 s guard on Windows CI
 # (TIMEOUT 120.076 s) while gob-macros ui was SLOW at 90 s. It gets the same reviewed 300 s allowance.
+# frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+# CI run 51348932106 terminated it at 300 s on windows-latest, so it now gets 600 s (20 periods).
 [[profile.ci.overrides]]
 filter = "package(gob-check) & binary(ui_product)"
-slow-timeout = { period = "30s", terminate-after = 10 }
+slow-timeout = { period = "30s", terminate-after = 20 }
 
 # ~2E4H9EG: the two trybuild binaries share one project dir, target/tests/trybuild/gob-macros,
 # and each run rewrites its Cargo.toml and workspace; run concurrently (nextest runs binaries in
