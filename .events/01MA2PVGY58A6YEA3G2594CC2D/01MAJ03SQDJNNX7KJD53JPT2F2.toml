@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Audit 2026-12-23: L20 partial: seam pins and FLOW021 built (Rust, Python, TS). Missing: Contract-facet digests, per-end ack ownership, body-level type changes, ack approval pricing, 5 percent bind budget unmeasured."
+at = "2026-12-23T17:45:17Z"
+actor = "lognd"
+rev = 1
