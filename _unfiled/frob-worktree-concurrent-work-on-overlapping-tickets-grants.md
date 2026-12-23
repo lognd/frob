@@ -5,9 +5,10 @@ type = "bug"
 category = "todo"
 priority = "low"
 points = 2
+parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-08T12:50:47Z"
-updated = "2026-10-27T02:58:15Z"
+updated = "2026-12-23T03:20:48Z"
 labels = ["area:frob"]
 scope = ["crates/frob-worktree/tests/work.rs"]
 +++
