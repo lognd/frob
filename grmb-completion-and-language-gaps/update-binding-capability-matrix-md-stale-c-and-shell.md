@@ -2,8 +2,7 @@
 id = "01MAF11V8CG3QH501TK5FGD4A4"
 title = "Update binding-capability-matrix.md stale C and shell grammar claim"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
