@@ -8,7 +8,7 @@ points = 3
 parent = "01MA66NZCT8VCCSF32VA6JDXAX"
 reporter = "lognd"
 created = "2026-12-19T09:54:19Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-23T18:35:06Z"
 
 [[acceptance]]
 text = "Builders get a fixed pool of persistent CARGO_TARGET_DIR slots; a second builder run on the same slot reuses artifacts (no full recompile), with cleanup of stale slots"
