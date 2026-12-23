@@ -2,8 +2,7 @@
 id = "01MADZH3TCG0QAF5F5XWQ19VRM"
 title = "GRL v2 S11: port wave 1 (snippet and YAML-key families) with parity"
 type = "task"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
