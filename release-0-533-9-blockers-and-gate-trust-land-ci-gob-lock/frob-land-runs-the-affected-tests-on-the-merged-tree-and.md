@@ -8,11 +8,12 @@ points = 8
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:41:39Z"
-updated = "2026-12-22T22:45:30Z"
+updated = "2026-12-23T04:08:53Z"
 persona = "coordinator landing agent tickets"
 capability = "land only a change whose affected tests pass on the merged tree"
 outcome_text = "no ticket lands with a failing test and a semantic merge break stops before the push"
 idempotency_key = "rules-gate-w1-t1"
+labels = ["no-story"]
 scope = ["crates/frob-land/**", "frob.toml"]
 
 [[acceptance]]
