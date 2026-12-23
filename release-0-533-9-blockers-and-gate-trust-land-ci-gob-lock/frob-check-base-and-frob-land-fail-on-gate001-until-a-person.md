@@ -8,11 +8,12 @@ points = 5
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:25Z"
-updated = "2026-12-22T22:45:32Z"
+updated = "2026-12-23T04:08:48Z"
 persona = "the repository owner"
 capability = "be the only one who can let a ticket loosen the gate"
 outcome_text = "an implementing agent cannot pass by editing the configuration it is judged with"
 idempotency_key = "rules-gate-w1-t5"
+labels = ["no-story"]
 scope = ["crates/frob-check/src/gate/**", "crates/frob/src/gate_cmd.rs", "crates/frob/src/lib.rs"]
 
 [[acceptance]]
