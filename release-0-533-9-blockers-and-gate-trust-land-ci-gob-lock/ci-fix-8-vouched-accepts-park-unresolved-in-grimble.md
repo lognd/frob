@@ -2,8 +2,7 @@
 id = "01MAF85RD0BKYCTESZPGVJKC8G"
 title = "CI fix 8: vouched accepts park Unresolved in grimble, confinement and reuse fixes, notice fragments"
 type = "chore"
-category = "done"
-outcome = "fixed"
+category = "todo"
 priority = "medium"
 points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
