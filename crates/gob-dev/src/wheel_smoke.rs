@@ -498,7 +498,8 @@ impl ToolRepo {
         {
             return fail("c: frob doctor could not run the grimble it found".to_owned());
         }
-        self.frob(&["--json", "init"])?;
+        // A fresh repo has no CI workflow yet, so declare level 0 (observe): level 1 would make LADDER001 fail the check.
+        self.frob(&["--json", "init", "--adoption-level", "0"])?;
         let checked = self.frob(&["--json", "check"])?;
         if !checked.contains(r#""ok":true"#) {
             return fail(format!("c: frob check failed: {checked}"));
