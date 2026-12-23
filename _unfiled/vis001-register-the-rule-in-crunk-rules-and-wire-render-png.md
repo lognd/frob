@@ -5,9 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 3
+parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-10-22T08:27:26Z"
-updated = "2026-11-14T19:11:13Z"
+updated = "2026-12-23T02:23:50Z"
 labels = ["no-story"]
 scope = ["crates/crunk-rules/**", "crates/crunk-gallery/**", "docs/reference/rules/**", "docs/crunk/rules/**", "Cargo.lock"]
 
