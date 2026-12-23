@@ -174,3 +174,147 @@ fn flow013_is_not_applicable_when_nothing_carries_pii() {
     let b = bind(&model(DB, "flow f : a writes db { sends Internal; }"));
     assert!(b.not_applicable.contains_key("FLOW013"));
 }
+
+const HOLD: &str = "exempt FLOW013 owner=legal because=\"litigation hold 2026-114\";";
+
+fn store_with(clauses: &str) -> String {
+    format!("node db : trusted {{ kind store; clearance Pii; {clauses} }}")
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::closure
+#[test]
+fn a_legal_hold_on_the_node_answers_held() {
+    let extra = format!("flow f : a writes db {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(&store_with(HOLD), &extra));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+    assert_eq!(b.rest[0].reason(), "held");
+    assert!(
+        b.rest[0].line().contains("owner legal"),
+        "{}",
+        b.rest[0].line()
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::closure
+#[test]
+fn a_top_level_legal_hold_on_the_node_answers_held() {
+    let extra = format!(
+        "flow f : a writes db {{ sends Pii; }}\nexempt FLOW013 on db owner=legal because=\"hold\";\n{SCENARIO}"
+    );
+    let b = bind(&model(DB, &extra));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+    assert_eq!(b.rest[0].reason(), "held");
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::evaluate
+#[test]
+fn a_hold_on_the_only_resting_node_leaves_no_no_erasure() {
+    let b = bind(&model(
+        &store_with(HOLD),
+        "flow f : a writes db { sends Pii; }",
+    ));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::closure
+#[test]
+fn a_hold_on_one_node_does_not_answer_another() {
+    let nodes = format!(
+        "{}\nnode q : trusted {{ kind queue; clearance Pii; }}",
+        store_with(HOLD)
+    );
+    let extra = format!(
+        "flow f : a writes db {{ sends Pii; }}\nflow g : a writes q {{ sends Pii; }}\n{SCENARIO}"
+    );
+    let f = bind(&model(&nodes, &extra));
+    let f = flow013(&f);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.contains("rests in `q`"), "{}", f[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::expiry
+#[test]
+fn a_retention_within_the_window_is_an_unverified_expiry_not_a_pass() {
+    let extra = format!("flow f : a writes db {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(&store_with("offers retention = 7 d;"), &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].required, "{f:?}");
+    assert!(f[0].message.contains("GUAR003"), "{}", f[0].message);
+    assert!(b.rest[0].line().contains("open ("), "{}", b.rest[0].line());
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::expiry
+#[test]
+fn a_backup_that_outlives_the_window_is_backup_outlives() {
+    let extra = format!("flow f : a writes db {{ sends Pii; }}\n{SCENARIO}");
+    let nodes = store_with("offers retention = 7 d; offers retention(backup) = 90 d;");
+    let b = bind(&model(&nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.starts_with("backup-outlives"),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::expiry
+#[test]
+fn a_queue_that_keeps_past_the_window_is_queue_replays() {
+    let nodes = "node q : trusted { kind queue; clearance Pii; offers retention = 90 d; }";
+    let extra = format!("flow f : a writes q {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.starts_with("queue-replays"),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::expiry
+#[test]
+fn a_store_that_keeps_past_the_window_stays_no_delete() {
+    let extra = format!("flow f : a writes db {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(&store_with("offers retention = 90 d;"), &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].message.starts_with("no-delete"), "{}", f[0].message);
+    assert!(f[0].message.contains("longer than"), "{}", f[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::expiry
+#[test]
+fn a_retention_in_another_dimension_is_a_required_unresolved() {
+    let extra = format!("flow f : a writes db {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(&store_with("offers retention = 7 MB;"), &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].required, "{f:?}");
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::sinks
+#[test]
+fn a_node_with_a_write_grant_and_no_modelled_sink_is_unmodelled_sink() {
+    let nodes = "node w : trusted { kind component; owns \"a/**\"; may fs.write; }";
+    let extra = format!("flow f : a calls w {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(nodes, &extra));
+    let f = flow013(&b);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message.starts_with("unmodelled-sink"),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:tests crates/grimble-bind/src/rest.rs::sinks
+#[test]
+fn a_node_with_only_a_read_grant_keeps_nothing() {
+    let nodes = "node w : trusted { kind component; owns \"a/**\"; may fs.read; }";
+    let extra = format!("flow f : a calls w {{ sends Pii; }}\n{SCENARIO}");
+    let b = bind(&model(nodes, &extra));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}

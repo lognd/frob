@@ -323,6 +323,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -341,6 +342,8 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "surface"
                 | "config"
                 | "ships"
+                | "retention"
+                | "retention(backup)"
         ),
         EntityKind::Flow => matches!(
             key,
@@ -2319,6 +2322,7 @@ impl<'a> Checker<'a> {
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
         match &c.kind {
@@ -2505,6 +2509,11 @@ impl<'a> Checker<'a> {
             ClauseKind::Quantity(k, q) => {
                 if let Some(m) = crate::units::builtin().metric(k.keyword()) {
                     self.quantity(rec, q, m, k.keyword(), anchor);
+                }
+            }
+            ClauseKind::Retention { quantity, .. } => {
+                if let Some(m) = crate::units::builtin().metric("age") {
+                    self.quantity(rec, quantity, m, "`offers retention`", anchor);
                 }
             }
             ClauseKind::Transport(atoms) => {

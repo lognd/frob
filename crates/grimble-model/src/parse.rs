@@ -1798,11 +1798,21 @@ impl Parser<'_> {
     /// `offers ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3); `offers DIM = V` is the
     /// distributed-stacks offer, parsed and refused as not built.
     // frob:ticket 01MA2CWSTF9S54ACTJQ2NV3EYB
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     fn offers(&mut self, from: usize) -> PResult<ClauseKind> {
         let eq = |n: usize| self.peek_n(n).tok == Tok::P(Punct::Eq);
         let named_dim = self.peek_n(1).tok == Tok::P(Punct::LParen)
             && self.peek_n(3).tok == Tok::P(Punct::RParen)
             && eq(4);
+        let retention = matches!(&self.peek().tok, Tok::Ident(w) if w == "retention");
+        let backup = named_dim && matches!(&self.peek_n(2).tok, Tok::Ident(w) if w == "backup");
+        if retention && (eq(1) || backup) {
+            for _ in 0..if backup { 5 } else { 2 } {
+                self.bump();
+            }
+            let quantity = self.quantity()?;
+            return Ok(ClauseKind::Retention { backup, quantity });
+        }
         if eq(1) || named_dim {
             return self.node_unbuilt("offers", from);
         }

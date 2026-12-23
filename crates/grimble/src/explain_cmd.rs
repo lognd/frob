@@ -330,7 +330,7 @@ impl Explain {
             .collect();
         if rows.is_empty() {
             return Ok(vec![
-                "no owed label rests at a store, queue, cache or external node (`Pii` is always owed; others once a scenario writes `erases LABEL everywhere within Q;`); see `grimble explain FLOW013`".to_owned(),
+                "no owed label rests at a store, queue, cache or external node (`Pii` is always owed; others once a scenario writes `erases LABEL everywhere within Q;`; a node answers by a Must delete, by `exempt FLOW013 owner= because=` as a legal hold, or by an `offers retention = Q;` within the window once config backs it); see `grimble explain FLOW013`".to_owned(),
             ]);
         }
         Ok(rows)

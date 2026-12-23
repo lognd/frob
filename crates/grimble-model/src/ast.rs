@@ -561,6 +561,15 @@ pub enum ClauseKind {
     Returns(FlowLabel),
     /// `rate|age|size Q;`
     Quantity(QuantKey, Quantity),
+    /// `offers retention = Q;` (`backup` false) or `offers retention(backup) = Q;` on a node: how long the
+    /// node keeps what it is given, the `expires` answer of FLOW013 (language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    Retention {
+        /// True for the `(backup)` form: how long the node's backups keep it.
+        backup: bool,
+        /// The offered retention.
+        quantity: Quantity,
+    },
     /// `transport ATOM, ATOM;`
     Transport(Vec<Atom>),
     /// `shape SEL;`

@@ -279,3 +279,26 @@ fn ships_with_an_unknown_node_or_itself_or_outside_a_node_is_refused() {
         all_findings(&outside)
     );
 }
+
+// frob:tests crates/grimble-model/src/parse.rs::offers
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+#[test]
+fn offers_retention_parses_prints_and_checks_while_other_dimensions_stay_refused() {
+    let src = node("offers retention = 7 d;\n  offers retention(backup) = 30 d;");
+    let parsed = parse_file("design/model.grmb", src.as_bytes());
+    assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
+    let once = format_file(&parsed).expect("formats");
+    assert!(
+        once.contains("offers retention = 7 d;")
+            && once.contains("offers retention(backup) = 30 d;"),
+        "{once}"
+    );
+    let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
+    assert_eq!(once, twice);
+    assert_eq!(refusals(&src), "", "{src}");
+    let bad = refusals(&node("offers rpo = 5 min;"));
+    assert!(
+        bad.contains("not built"),
+        "other dimensions stay refused: {bad}"
+    );
+}

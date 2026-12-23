@@ -24,7 +24,7 @@ A test cited as evidence of an impl makes no call that reaches the unit the impl
 
 ## What it does
 
-Only with `[grimble] reach = "component"` (default `off`). Fires once per test unit a `verified_by` clause of an `impl` cites when that test does not reach a unit the impl binds. The walk starts at the cited test and follows resolved, symbolic call edges through test code (at most 8 test-code hops) and product code; the test reaches the impl when a bound unit, a member of it or, for a file binding, any unit of the file is called on the way. Nothing runs. Decided no is an Error: no path exists and no call on the walk could hide one. Unresolved when a dynamic call, a call through a local function value, an unproven (May or name-only) call, or an unresolved call spelled like the bound unit could hide a path, when the test unit cannot be read, or when the walk spends its 20,000 edge expansions; the message names the first such gap. An unresolved call to a logger or a library is ignored. A clause `for idempotent` is judged by PLAN006, an impl that binds nothing by PLAN004. A skipped test, a mocked path and a literal-driven (route, command) reach are not judged yet, so a test that only drives the unit through a process, an HTTP client or a command line is decided no.
+Only with `[grimble] reach = "component"` (default `off`). Fires once per test unit a `verified_by` clause of an `impl` cites when that test does not reach a unit the impl binds. The walk starts at the cited test and follows resolved, symbolic call edges through test code (at most 8 test-code hops) and product code; the test reaches the impl when a bound unit, a member of it or, for a file binding, any unit of the file is called on the way. Nothing runs. Decided no is an Error: no path exists and no call on the walk could hide one. Unresolved when a dynamic call, a call through a local function value, an unproven (May or name-only) call, or an unresolved call spelled like the bound unit could hide a path, when the test unit cannot be read, or when the walk spends its 20,000 edge expansions; the message names the first such gap. An unresolved call to a logger or a library is ignored. A clause `for idempotent` is judged by PLAN006, an impl that binds nothing by PLAN004. A Python test that patches the bound unit by a string literal (`@patch("pkg.mod.fn")`, `mocker.patch`, `monkeypatch.setattr`) is decided no with the reason `mocked`; `with patch` blocks, `patch.object`, TypeScript and Rust mocks and a mock below the unit are not read. A skipped test and a literal-driven (route, command) reach are not judged yet, so a test that only drives the unit through a process, an HTTP client or a command line is decided no.
 
 ## Why it matters
 
@@ -32,7 +32,7 @@ A test that never calls the unit it is cited for says nothing about it, whatever
 
 ## Remedy
 
-Cite a test that calls the unit, directly or through a helper or fixture in test code. Where the call is real but invisible to the walk, restructure the test so the call is a plain call.
+Cite a test that calls the real unit (remove the patch of it, or test the unit it patches around), directly or through a helper or fixture in test code. Where the call is real but invisible to the walk, restructure the test so the call is a plain call.
 
 ## Examples
 

@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 
 use gob_walk::Selector;
-use grimble_model::ast::{ClauseKind, EntityKind, Evidence, FlowVerb, Header, Value};
+use grimble_model::ast::{ClauseKind, EntityKind, Evidence, FlowVerb, Header, Quantity, Value};
 use grimble_model::binding::{ExplicitBind, explicit_binds};
 use grimble_model::model::{Index, LoadedRoot, load_roots};
 use grimble_model::plan_index::{PlanEdge, PlanModel, PlanNode};
@@ -241,6 +241,39 @@ impl TemplateExcuse {
             because,
             file: file.to_owned(),
             span,
+        })
+    }
+}
+
+/// An `exempt FLOW013` on a node: a permanent legal hold that answers every label resting there.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hold {
+    /// The written `owner=`.
+    pub owner: String,
+    /// The written `because=`.
+    pub because: String,
+}
+
+impl Hold {
+    /// The hold written by `x`, or `None` for any other exception.
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub fn read(x: &grimble_model::ast::Exception) -> Option<Self> {
+        if x.kind != grimble_model::ast::ExcKind::Exempt || x.rule.text != "FLOW013" {
+            return None;
+        }
+        let text = |key: &str| {
+            x.attrs
+                .iter()
+                .find_map(|a| match &a.value.value {
+                    Value::Str(s) | Value::Ident(s) if a.key.text == key => Some(s.clone()),
+                    _ => None,
+                })
+                .unwrap_or_default()
+        };
+        Some(Self {
+            owner: text("owner"),
+            because: text("because"),
         })
     }
 }
@@ -619,6 +652,12 @@ pub struct Entity {
     /// For a node: each `ships with` name as written and the node anchor it resolves to (language-v2 L13).
     // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
     pub ships_with: Vec<(String, Option<String>)>,
+    /// For a node: each `exempt FLOW013` written on it or `on` it, a legal hold (the `held` answer, language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub holds: Vec<Hold>,
+    /// For a node: `offers retention = Q` and `offers retention(backup) = Q` (language-v2 L15).
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub retention: (Option<Quantity>, Option<Quantity>),
     /// For a flow: each `declassify` boundary on it as `(from label, to label)`: the label arrives as the second (language-v2 L15).
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     pub declassified: Vec<(String, String)>,
@@ -964,6 +1003,7 @@ fn read_double(ent: &mut Entity, idx: &Index<'_>, ctx: &[String], kind: &ClauseK
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -1004,6 +1044,14 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
                 tracing::debug!(entity = %ent.anchor, param = %cb.param.text, "callback selector is not PATH::FUNCTION; bound skipped");
             }
         },
+        ClauseKind::Retention { backup, quantity } => {
+            let slot = if *backup {
+                &mut ent.retention.1
+            } else {
+                &mut ent.retention.0
+            };
+            *slot = Some(quantity.clone());
+        }
         ClauseKind::Provides(pv) => match &pv.via.parsed {
             Ok(sel) => {
                 tracing::debug!(entity = %ent.anchor, atom = %pv.atom.name, via = %pv.via.text.trim(), "provider boundary declared");
@@ -1023,6 +1071,7 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             if let Some(exc) = CapException::read(x, file, c.span) {
                 ent.cap_exceptions.push(exc);
             }
+            ent.holds.extend(Hold::read(x));
         }
         ClauseKind::Excuse(x) => match TemplateExcuse::read(x, file, c.span) {
             Some(ex) => {
@@ -1213,6 +1262,7 @@ fn apply_declassify(idx: &Index<'_>, out: &mut Model) {
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 #[allow(clippy::too_many_lines)] // one entity constructor with every field
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
     let node_anchor = |ctx: &[String], p: &grimble_model::ast::RefPath| -> Option<String> {
@@ -1264,6 +1314,8 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 labels: Vec::new(),
                 directions: Vec::new(),
                 ships_with: Vec::new(),
+                holds: Vec::new(),
+                retention: (None, None),
                 double: None,
                 declassified: Vec::new(),
             });
@@ -1437,10 +1489,11 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
         let Some(anchor) = node_anchor(&top.ctx, on) else {
             continue;
         };
-        if let Some(exc) = CapException::read(x, idx.path(top.file), top.exc.span)
-            && let Some(ent) = out.entities.get_mut(&anchor)
-        {
-            ent.cap_exceptions.push(exc);
+        if let Some(ent) = out.entities.get_mut(&anchor) {
+            ent.holds.extend(Hold::read(x));
+            if let Some(exc) = CapException::read(x, idx.path(top.file), top.exc.span) {
+                ent.cap_exceptions.push(exc);
+            }
         }
     }
     out.explicit.extend(explicit_binds(root));

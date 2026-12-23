@@ -185,6 +185,7 @@ fn is_bare_atom(a: &str) -> bool {
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
@@ -209,6 +210,8 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Sends(_) => "sends",
         ClauseKind::Returns(_) => "returns",
         ClauseKind::Quantity(k, _) => k.keyword(),
+        ClauseKind::Retention { backup: false, .. } => "retention",
+        ClauseKind::Retention { backup: true, .. } => "retention(backup)",
         ClauseKind::Transport(_) => "transport",
         ClauseKind::Shape(_) => "shape",
         ClauseKind::Versioning(_) => "versioning",
@@ -232,11 +235,14 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
 }
 
 /// The clause keyword as the author wrote it (`verified_by` rather than the internal `evidence`).
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 pub fn clause_written_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Evidence(Evidence::VerifiedBy(_) | Evidence::Outage(_)) => "verified_by",
         ClauseKind::Forbid(_) => "never uses",
         ClauseKind::Provides(_) => "offers",
+        ClauseKind::Retention { backup: false, .. } => "offers retention",
+        ClauseKind::Retention { backup: true, .. } => "offers retention(backup)",
         ClauseKind::ShipsWith(_) => "ships with",
         other => clause_key(other),
     }
@@ -247,6 +253,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
@@ -265,7 +272,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::StandsFor(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
-        ClauseKind::Quantity(..) => 10,
+        ClauseKind::Quantity(..) | ClauseKind::Retention { .. } => 10,
         ClauseKind::Transport(_) => 13,
         ClauseKind::Shape(_) => 15,
         ClauseKind::Versioning(_) => 16,
@@ -382,6 +389,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
         ClauseKind::Alias(i) => format!("alias {}", i.written()),
@@ -464,6 +472,11 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Sends(l) => flow_label_text("sends", l),
         ClauseKind::Returns(l) => flow_label_text("returns", l),
         ClauseKind::Quantity(key, q) => format!("{} {}", key.keyword(), quantity_text(q)),
+        ClauseKind::Retention { backup, quantity } => format!(
+            "offers retention{} = {}",
+            if *backup { "(backup)" } else { "" },
+            quantity_text(quantity)
+        ),
         ClauseKind::Transport(atoms) => {
             let parts: Vec<String> = atoms.iter().map(atom_text).collect();
             format!("transport {}", parts.join(", "))

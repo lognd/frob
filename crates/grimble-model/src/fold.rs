@@ -743,6 +743,7 @@ impl Folder<'_> {
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     fn clause(entity: EntityKind, c: &Clause) -> (T, Place) {
         let sp = c.span;
         let sel_attr =
@@ -913,6 +914,18 @@ impl Folder<'_> {
                     k.keyword(),
                     sp,
                     vec![lit("quantity", &quantity_text(q), q.span)],
+                ),
+                Place::Body,
+            ),
+            ClauseKind::Retention { backup, quantity } => (
+                attr(
+                    if *backup {
+                        "retention(backup)"
+                    } else {
+                        "retention"
+                    },
+                    sp,
+                    vec![lit("quantity", &quantity_text(quantity), quantity.span)],
                 ),
                 Place::Body,
             ),

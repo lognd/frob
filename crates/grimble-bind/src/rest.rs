@@ -13,23 +13,41 @@
 //!   deleting the `erases` clause is never an escape.
 //! - `no-delete`: a scenario erases the label and a node it rests in has no answer.
 //! - `external-unacknowledged`: the same, for a node of `kind external`.
+//! - `backup-outlives`: the node offers `retention(backup)` longer than the erasing scenario's window.
+//! - `queue-replays`: a `queue` node offers a `retention` longer than that window.
+//! - `unmodelled-sink`: the label arrives at a node that is no `store`, `queue`, `cache` or
+//!   `external` but holds an `fs.write` or `log` grant, so it keeps in a place the model does not
+//!   name (design-guarantees.md 7.2: an unmodelled sink keeps, fail closed).
+//!
+//! Two more answers besides `erased`:
+//!
+//! - `held`: an `exempt FLOW013` written in the node or `on` it, with `owner=` and `because=`. A
+//!   legal hold is permanent, so an `accept` is not the same thing (DF 4.2). It answers every label
+//!   at the node and is named in `explain rest`.
+//! - `expires`: the node offers `retention = Q` no longer than the window of the erasing scenario
+//!   (and `retention(backup)` no longer either). Nothing reads the infrastructure config that
+//!   enforces the offer yet (GUAR003 waits for distributed-stacks D5), so an offer within the
+//!   window is a required Unresolved, never a pass; unknown fails closed.
 //!
 //! The `erased` answer (slice L16) is a Must SQL `DELETE` or `TRUNCATE` of the table named like the
 //! node, in a unit that a Must-bound impl of a step the erasing scenario uses reaches over Must calls
-//! (`plan::erase_facts`). An open summary is a required Unresolved. Not yet read: `expires` needs `offers retention` and its config rows (distributed-stacks D1, D5), `held` needs
-//! the rule form of `exempt` (debt-forms 8 item 1) and an external acknowledgement needs `assumed`
-//! on a node. Until those exist the exit for such a node is an approved `accept FLOW013`. A flow that carries an owed label to a node that does
-//! not resolve is a required Unresolved.
+//! (`plan::erase_facts`). An open summary is a required Unresolved. An external acknowledgement
+//! needs `assumed` on a node, which is not built; the exit for such a node is `held` or an approved
+//! `accept FLOW013`. A flow that carries an owed label to a node that does not resolve is a
+//! required Unresolved.
 //!
-//! Not built: the reasons `backup-outlives`, `queue-replays` and `unmodelled-sink`, and PLAN065 and
-//! PLAN016 for `erases`.
+//! Not built: PLAN065 and PLAN016 for `erases`, and the config read behind `expires`.
 
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::cmp::Ordering;
+
 use gob_rules::Severity;
-use grimble_model::ast::{EntityKind, FlowVerb};
+use grimble_model::ast::{EntityKind, FlowVerb, Quantity};
+use grimble_model::span::Span;
+use grimble_model::text::quantity_text;
 
 use crate::eval::Output;
 use crate::model::{Entity, Model};
@@ -69,6 +87,32 @@ pub struct RestRow {
     pub answered_by: Vec<String>,
     /// Why the erasing scenarios that do not answer are open (unknown fails closed).
     pub open: Vec<String>,
+    /// The legal hold that answers the node: `owner` and `because` of its `exempt FLOW013`.
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    pub held: Option<String>,
+    /// The node holds no modelled sink but an `fs.write` or `log` grant: the label keeps there unseen.
+    pub sink: bool,
+    /// What the node's offered retention says against the strictest erasing window.
+    pub expiry: Expiry,
+}
+
+/// What a node's offered `retention` says about an erasing window (language-v2 L15).
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Expiry {
+    /// No offer applies: no retention is offered or no scenario erases the label.
+    #[default]
+    None,
+    /// The offer is within the window but nothing reads the config that enforces it.
+    Unbacked(String),
+    /// The primary offer is within the window and the backup offer is not.
+    BackupOutlives(String),
+    /// A queue offers a retention longer than the window.
+    Replays(String),
+    /// A non-queue node offers a retention longer than the window.
+    Exceeds(String),
+    /// An offer or a window that does not compare (another dimension, an overflow, an unknown unit).
+    Unknown(String),
 }
 
 impl RestRow {
@@ -77,8 +121,16 @@ impl RestRow {
     pub fn reason(&self) -> &'static str {
         if !self.answered_by.is_empty() {
             "erased"
+        } else if self.held.is_some() {
+            "held"
         } else if self.erased_by.is_empty() {
             "no-erasure"
+        } else if matches!(self.expiry, Expiry::BackupOutlives(_)) {
+            "backup-outlives"
+        } else if matches!(self.expiry, Expiry::Replays(_)) {
+            "queue-replays"
+        } else if self.sink {
+            "unmodelled-sink"
         } else if self.kind == "external" {
             "external-unacknowledged"
         } else {
@@ -101,6 +153,7 @@ impl RestRow {
 
     /// The answer as `explain rest` words it.
     // frob:ticket 01MACRJ7C10GMSW16V2DVHQGQF
+    // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     fn answer(&self) -> String {
         if !self.answered_by.is_empty() {
             format!(
@@ -108,10 +161,19 @@ impl RestRow {
                 self.node,
                 self.answered_by.join(", ")
             )
+        } else if let Some(h) = &self.held {
+            format!("held ({h})")
         } else if !self.open.is_empty() {
             format!("open ({})", self.open.join("; "))
+        } else if let Expiry::Unbacked(w) | Expiry::Unknown(w) = &self.expiry {
+            format!("open ({w})")
         } else {
-            format!("none ({})", self.reason())
+            match &self.expiry {
+                Expiry::BackupOutlives(w) | Expiry::Replays(w) | Expiry::Exceeds(w) => {
+                    format!("none ({}: {w})", self.reason())
+                }
+                _ => format!("none ({})", self.reason()),
+            }
         }
     }
 }
@@ -202,7 +264,17 @@ pub fn closure(model: &Model, facts: &Facts) -> Vec<RestRow> {
         let Some(node) = end.and_then(|e| model.entities.get(e)) else {
             continue;
         };
-        let Some(kind) = node.node_kind.as_deref().filter(|k| KEEPS.contains(k)) else {
+        let sink = !node
+            .node_kind
+            .as_deref()
+            .is_some_and(|k| KEEPS.contains(&k))
+            && sinks(node);
+        let Some(kind) = node
+            .node_kind
+            .as_deref()
+            .filter(|k| sink || KEEPS.contains(k))
+            .or_else(|| sink.then_some("node"))
+        else {
             continue;
         };
         let row = rows
@@ -215,14 +287,129 @@ pub fn closure(model: &Model, facts: &Facts) -> Vec<RestRow> {
                 arrives: Vec::new(),
                 answered_by: Vec::new(),
                 open: Vec::new(),
+                held: node.holds.first().map(|h| {
+                    format!(
+                        "legal hold, exempt FLOW013, owner {}: {}",
+                        h.owner, h.because
+                    )
+                }),
+                sink,
+                expiry: Expiry::None,
             });
         row.arrives.push(head(f, a, b));
     }
     let mut rows: Vec<RestRow> = rows.into_values().collect();
     for row in &mut rows {
         apply_facts(row, facts);
+        row.expiry = expiry(model, row);
     }
     rows
+}
+
+/// True when the node holds a grant that writes somewhere the model does not name.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn sinks(node: &Entity) -> bool {
+    node.grants
+        .iter()
+        .any(|g| matches!(g.atom.as_str(), "fs" | "fs.write" | "log" | "log.write"))
+}
+
+/// The quantity written as `30 d`, `30d` or `30`.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn parse_quantity(text: &str) -> Quantity {
+    let split = text
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(text.len());
+    Quantity {
+        number: text[..split].to_owned(),
+        unit: text[split..].trim().to_owned(),
+        span: Span::default(),
+    }
+}
+
+/// Compare two retention-like quantities: `Some(Ordering)` or `None` when they do not compare.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn compare(a: &Quantity, b: &Quantity) -> Option<Ordering> {
+    let table = grimble_model::units::builtin();
+    a.to_base(table).ok()?.compare(&b.to_base(table).ok()?)
+}
+
+/// The node's offered `retention` and `retention(backup)`.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn offers(node: &Entity) -> (Option<&Quantity>, Option<&Quantity>) {
+    (node.retention.0.as_ref(), node.retention.1.as_ref())
+}
+
+/// What the node's offered retention says about the strictest window of the scenarios that erase the row's label.
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn expiry(model: &Model, row: &RestRow) -> Expiry {
+    let Some(node) = model.entities.get(&format!("node/{}", row.node)) else {
+        return Expiry::None;
+    };
+    let (primary, backup) = offers(node);
+    if row.erased_by.is_empty() || (primary.is_none() && backup.is_none()) {
+        return Expiry::None;
+    }
+    let mut window: Option<Quantity> = None;
+    for p in model.plan.iter().filter(|p| p.node.kind == "scenario") {
+        for (label, w) in &p.node.erases {
+            if *label != row.label {
+                continue;
+            }
+            let q = parse_quantity(w);
+            window = match window {
+                Some(cur) if compare(&q, &cur) != Some(Ordering::Less) => Some(cur),
+                _ => Some(q),
+            };
+        }
+    }
+    let Some(window) = window else {
+        return Expiry::None;
+    };
+    let w = quantity_text(&window);
+    let judge = |offer: &Quantity| compare(offer, &window);
+    if let Some(b) = backup {
+        match judge(b) {
+            Some(Ordering::Greater) => {
+                return Expiry::BackupOutlives(format!(
+                    "`{}` offers retention(backup) = {}, longer than the erasing window {w}",
+                    row.node,
+                    quantity_text(b)
+                ));
+            }
+            None => return Expiry::Unknown(not_comparable(&row.node, b, &w)),
+            Some(_) => {}
+        }
+    }
+    let Some(p) = primary else {
+        return Expiry::None;
+    };
+    match judge(p) {
+        Some(Ordering::Greater) if row.kind == "queue" => Expiry::Replays(format!(
+            "`{}` offers retention = {}, longer than the erasing window {w}, so it replays",
+            row.node,
+            quantity_text(p)
+        )),
+        Some(Ordering::Greater) => Expiry::Exceeds(format!(
+            "`{}` offers retention = {}, longer than the erasing window {w}",
+            row.node,
+            quantity_text(p)
+        )),
+        Some(_) => Expiry::Unbacked(format!(
+            "`{}` offers retention = {} within the erasing window {w}, but nothing reads the infrastructure config that enforces it (GUAR003, distributed-stacks D5, is not built), so the offer is not a pass",
+            row.node,
+            quantity_text(p)
+        )),
+        None => Expiry::Unknown(not_comparable(&row.node, p, &w)),
+    }
+}
+
+// frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+fn not_comparable(node: &str, offer: &Quantity, window: &str) -> String {
+    format!(
+        "`{node}` offers retention {} that does not compare with the erasing window {window}",
+        quantity_text(offer)
+    )
 }
 
 /// Scenario name to what its bound units delete.
@@ -282,11 +469,29 @@ fn unanswered(model: &Model, row: &RestRow, out: &mut Output) {
         );
         return;
     }
+    if let Expiry::Unbacked(why) | Expiry::Unknown(why) = &row.expiry {
+        out.unresolved_required(
+            "FLOW013",
+            Reason::ConfigOpaque,
+            &format!(
+                "`{}` rests in `{}` ({}) and the node offers an expiry that is not verified: {why}. Delete the label in a bound step, or hold it with `exempt FLOW013 owner=ID because=\"...\"` on the node, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}`.",
+                row.label, row.node, row.kind, row.label
+            ),
+            &format!("{node}|rest|{}", row.label),
+            at.map(site),
+        );
+        return;
+    }
+    let detail = match &row.expiry {
+        Expiry::BackupOutlives(w) | Expiry::Replays(w) | Expiry::Exceeds(w) => format!(" ({w})"),
+        _ if row.sink => " (it holds an `fs.write` or `log` grant and no sink node is modelled for it; model the sink as a `store` or `external` node)".to_owned(),
+        _ => String::new(),
+    };
     out.fire(
         "FLOW013",
         Severity::Error,
         format!(
-            "{}: `{}` rests in `{}` ({}) and nothing answers for it. It arrives by {}; scenario {} erases it. Delete it there in a step of that scenario that a bound unit performs with a Must SQL `DELETE` of the table named for the node, or stop the label with a `declassify` boundary on the flow, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}` and `grimble explain FLOW013`.",
+            "{}: `{}` rests in `{}` ({}) and nothing answers for it{detail}. It arrives by {}; scenario {} erases it. Delete it there in a step of that scenario that a bound unit performs with a Must SQL `DELETE` of the table named for the node, or hold it with `exempt FLOW013 owner=ID because=\"...\"` on the node, or stop the label with a `declassify` boundary on the flow, or approve an `accept FLOW013` with a reason. Run `grimble explain rest {}` and `grimble explain FLOW013`.",
             row.reason(),
             row.label,
             row.node,
@@ -351,11 +556,14 @@ pub(crate) fn evaluate(model: &Model, facts: &Facts, out: &mut Output) {
     open_end(model, out);
     for row in rows
         .iter()
-        .filter(|r| !r.erased_by.is_empty() && r.answered_by.is_empty())
+        .filter(|r| !r.erased_by.is_empty() && r.answered_by.is_empty() && r.held.is_none())
     {
         unanswered(model, row, out);
     }
-    let unerased: Vec<&RestRow> = rows.iter().filter(|r| r.label == OWED).collect();
+    let unerased: Vec<&RestRow> = rows
+        .iter()
+        .filter(|r| r.label == OWED && r.held.is_none())
+        .collect();
     if !unerased.is_empty() && unerased.iter().all(|r| r.erased_by.is_empty()) {
         no_erasure(model, OWED, &unerased, out);
     }

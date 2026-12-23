@@ -184,6 +184,8 @@ A label L **rests** at node N when a flow direction labelled L ends at N (FLOW00
 | PLAN065 (subject widened) | A | Unresolved, not gating | `erases L` where L rests nowhere | - |
 | PLAN016 (subject widened) | A | Error | a step of an `erases` scenario is in the repeated set and is not `idempotent` (an erase is retried) | - |
 
+Built readings (L15, ticket 01MA7EE2T7SXFP40FYB4CKTWQG): `held` is read from `exempt FLOW013` in the node or `on` it; `expires` compares `offers retention` and `retention(backup)` with the strictest `erases` window and, with no config reader yet, an offer within the window is a required Unresolved rather than a pass (unknown fails closed); an offer past the window is `queue-replays` on a `queue`, `backup-outlives` for the backup and otherwise stays `no-delete`; a node holding an `fs`, `fs.write` or `log` grant keeps and is `unmodelled-sink`.
+
 Deleting the word is not an escape (`no-erasure` fires), and writing it obliges every present and future resting node. An `erases` scenario is **derived critical** (ES 5): two kinds of evidence at system level. Whether a test asserts absence at each node is not decided statically; it is a required reviewer question, as for `declassify` (BD 11).
 
 ```
