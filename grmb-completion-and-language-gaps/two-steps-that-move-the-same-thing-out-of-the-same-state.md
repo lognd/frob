@@ -8,10 +8,14 @@ points = 3
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:05Z"
-updated = "2026-12-24T23:47:05Z"
+updated = "2026-12-24T23:47:40Z"
 idempotency_key = "review-2026-12-N13"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/grimble-check/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "Fires for two steps without a lock and for two steps with different ones; is silent when both are serialized per the thing, or both per one entity whose key the thing's contract carries"
