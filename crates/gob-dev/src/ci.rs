@@ -362,12 +362,12 @@ fn partition_value(raw: &str) -> Option<String> {
 /// unreferenced-snapshot check needs every test to have run).
 // frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
 fn with_partition(mut step: Step, raw: &str) -> Step {
-    if step.args.first().map(String::as_str) == Some("nextest") {
-        if let Some(value) = partition_value(raw) {
-            tracing::info!("nextest runs partition {value}");
-            step.args.push("--partition".to_owned());
-            step.args.push(value);
-        }
+    if step.args.first().map(String::as_str) == Some("nextest")
+        && let Some(value) = partition_value(raw)
+    {
+        tracing::info!("nextest runs partition {value}");
+        step.args.push("--partition".to_owned());
+        step.args.push(value);
     }
     step
 }

@@ -250,7 +250,7 @@ jobs:
         run: |
           df -h /d 2>/dev/null || df -h . || true
           rm -rf target/debug/incremental
-          find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete
+          if [ -d target/debug/deps ]; then find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete; fi
           df -h /d 2>/dev/null || df -h . || true
       # Windows test IO speed. Measured on run 51299513939 (nextest step): windows 1661 s against
       # ubuntu 698 s on the same 12.4k tests, and every class of test is slower, not a few outliers
