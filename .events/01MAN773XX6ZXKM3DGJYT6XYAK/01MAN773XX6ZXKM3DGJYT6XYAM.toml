@@ -1,0 +1,15 @@
+kind = "create"
+title = 'GRL: shared definitions with `use "lib.grl"`'
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
+idempotency_key = "review-2026-12-N19"
+labels = ["no-story"]
+scope = ["crates/gob-plan/**", "crates/gob-pattern/**", "crates/gob-product/**", "packs/**", "docs/design/shared/**"]
+acceptance = ["`frob explain RULE` prints the rule with every library definition filled in", "A cycle of files or definitions is a compile error", "Editing a library counts as editing every rule that uses it (N20): the approval names them all", "A rule with a snippet needs one example in which every `$hole` is filled"]
+body = 'Rules repeat their helpers. A library holds `let` definitions. A `let` may not call itself. One way to write a code pattern: ``matches rust`...` ``; `is SNIPPET` and `matches "..."` go. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D15). No story: a slice of the language design.'
+at = "2026-12-24T23:47:09Z"
+actor = "lognd"
+rev = 1
