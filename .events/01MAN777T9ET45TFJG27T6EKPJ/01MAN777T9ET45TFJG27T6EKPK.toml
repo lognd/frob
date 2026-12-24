@@ -1,0 +1,15 @@
+kind = "create"
+title = "`frob release status` says what blocks a rollback"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M4065Y4N6DQG30TRSP2QNP8T"
+idempotency_key = "review-2026-12-N25"
+labels = ["no-story"]
+scope = ["crates/frob-release/**", "crates/frob/**", "crates/grimble-bind/**"]
+acceptance = ["Prints everything that blocks going back, each with its file, or `nothing found`; and in both cases the migrations that no model item describes", "Never prints `safe`", "Messages about `compat` say it in words: old code must be able to read new rows"]
+body = "One more part of the readiness report (crates/frob/src/release_cmd.rs:275), which never fails. Derived from the model: moves made by migration files since the last release, contracts whose `compat` does not let old code read new rows, and steps that reached a `foreign` node. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D26). No story: a slice of the language design."
+at = "2026-12-24T23:47:13Z"
+actor = "lognd"
+rev = 1
