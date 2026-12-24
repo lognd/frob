@@ -1,8 +1,10 @@
 //! Invariants of the release pipeline. The plan, build, wheel and smoke jobs live in the
-//! reusable `.github/workflows/build-smoke.yml` (five targets, pinned images, dist and maturin,
-//! timeouts, minimal permissions, the explicit smoke exemption, no secrets); `release.yml`
-//! calls it as `artifacts` and its publishing jobs (tag-only trigger, SHA pins, crates token or
-//! OIDC order, notes source) each need that call.
+//! reusable `.github/workflows/build-smoke.yml` (linux and windows, pinned images, dist and
+//! maturin, timeouts, minimal permissions, no secrets) and, for the two macOS targets, in
+//! `build-smoke-macos.yml` (same shape, the explicit smoke exemption of the cross-built x86_64
+//! target); `release.yml` calls them as `artifacts` and `artifacts-macos`. Its publishing jobs
+//! (tag-only trigger, SHA pins, crates token or OIDC order, notes source) each need `artifacts`;
+//! only the two best-effort macOS append jobs need `artifacts-macos`, and nothing else does.
 // frob:ticket 01M4069XRXTR0P7BE595Y75MX7
 // frob:ticket 01M4069XXM8A47Y1F88NWXQPMM
 
@@ -21,6 +23,13 @@ const WHEEL_TARGETS: [&str; 5] = [
     "x86_64-apple-darwin",
     "x86_64-pc-windows-msvc",
 ];
+/// The targets of `build-smoke.yml`; the macOS two are built by `build-smoke-macos.yml`.
+const MAIN_TARGETS: [&str; 3] = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+];
+const MACOS_TARGETS: [&str; 2] = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
 
 fn workflow_text() -> String {
     fs::read_to_string(
@@ -45,6 +54,23 @@ fn shared() -> Value {
     serde_saphyr::from_str(&shared_text()).unwrap()
 }
 
+/// Text of the reusable workflow that builds the macOS targets on their own best-effort path.
+fn macos_text() -> String {
+    fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/build-smoke-macos.yml"),
+    )
+    .unwrap()
+}
+
+fn macos() -> Value {
+    serde_saphyr::from_str(&macos_text()).unwrap()
+}
+
+/// Both reusable build workflows with their name, for the rules that hold for each.
+fn both_shared() -> [(&'static str, Value); 2] {
+    [("build-smoke.yml", shared()), ("build-smoke-macos.yml", macos())]
+}
+
 /// The text without comment-only lines, for "never appears" checks that prose may mention.
 fn code_only(text: &str) -> String {
     text.lines()
@@ -58,6 +84,7 @@ const LINKER_ACTION: &str = "./.github/actions/install-linker";
 
 /// The `uses:` path both callers must use: local, so caller and callee are the same ref.
 const SHARED_USES: &str = "./.github/workflows/build-smoke.yml";
+const MACOS_USES: &str = "./.github/workflows/build-smoke-macos.yml";
 
 fn matrix(wf: &Value) -> Vec<&Value> {
     wf["jobs"]["wheel"]["strategy"]["matrix"]["include"]
@@ -75,17 +102,49 @@ fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
 
 #[test]
 fn the_matrix_is_exactly_the_five_wheel_targets() {
-    let wf = shared();
-    let got: BTreeSet<&str> = matrix(&wf)
-        .into_iter()
-        .map(|e| str_of(e, "target"))
-        .collect();
-    assert_eq!(got, BTreeSet::from(WHEEL_TARGETS));
+    // Linux and Windows in build-smoke.yml, the two macOS targets apart in build-smoke-macos.yml;
+    // every job's matrix of a file names the same targets.
+    let mut all = BTreeSet::new();
+    for (file, expected, wf) in [
+        ("build-smoke.yml", MAIN_TARGETS.as_slice(), shared()),
+        ("build-smoke-macos.yml", MACOS_TARGETS.as_slice(), macos()),
+    ] {
+        for job in ["build", "wheel", "smoke"] {
+            let got: BTreeSet<&str> = wf["jobs"][job]["strategy"]["matrix"]["include"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| str_of(e, "target"))
+                .collect();
+            assert_eq!(got, expected.iter().copied().collect(), "{file} {job}");
+            all.extend(got.iter().map(|t| (*t).to_owned()));
+        }
+    }
+    let want: BTreeSet<String> = WHEEL_TARGETS.iter().map(|t| (*t).to_owned()).collect();
+    assert_eq!(all, want);
 }
 
 #[test]
 fn only_the_exempt_targets_skip_the_smoke_and_the_exemption_is_explicit() {
-    let wf = shared();
+    // build-smoke.yml has no exemption at all: no `smoke` or `cross` key, its smoke is unconditional.
+    let main = shared();
+    for e in matrix(&main) {
+        assert!(e["smoke"].is_null() && e["cross"].is_null(), "{e:?}");
+    }
+    let main_smoke: Vec<&str> = main["jobs"]["wheel"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|s| {
+            s["run"]
+                .as_str()
+                .is_some_and(|r| r.contains("cargo dev wheel-smoke"))
+        })
+        .map(|s| s["if"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(main_smoke, [""], "linux and windows wheels are always smoked");
+    // The macOS file holds the one exemption.
+    let wf = macos();
     let exempt: BTreeSet<&str> = matrix(&wf)
         .into_iter()
         .filter(|e| e["smoke"].as_bool() == Some(false))
@@ -150,15 +209,18 @@ fn linux_wheels_build_in_digest_pinned_manylinux_2_28_images_and_others_natively
 
 #[test]
 fn macos_x86_64_is_cross_built_on_macos_latest_and_nothing_else_is_cross() {
-    let wf = shared();
+    let wf = macos();
     for e in matrix(&wf) {
         let target = str_of(e, "target");
         let cross = e["cross"].as_bool().unwrap();
         assert_eq!(cross, target == "x86_64-apple-darwin", "{target}");
-        if cross {
-            assert_eq!(str_of(e, "os"), "macos-latest");
-        }
     }
+    // Both the build and the wheel job run on the arm64 macos-latest runner, never an Intel image.
+    for job in ["build", "wheel"] {
+        assert_eq!(wf["jobs"][job]["runs-on"].as_str(), Some("macos-latest"));
+    }
+    // And no job of the main file runs on an Apple runner.
+    assert!(!code_only(&shared_text()).contains("macos"));
 }
 
 /// Text of the hash-pinned maturin requirements file `cargo dev wheel` installs from.
@@ -255,7 +317,7 @@ fn maturin_is_installed_only_from_a_hash_pinned_requirements_file() {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/gob-dev/src/wheel.rs"),
         )
         .unwrap(),
-        &code_only(&shared_text()),
+        &code_only(&format!("{}\n{}", shared_text(), macos_text())),
     );
     assert!(bad.is_empty(), "{bad:#?}");
 }
@@ -298,35 +360,42 @@ fn the_unhashed_install_checks_reject_a_stripped_pin() {
 
 #[test]
 fn maturin_and_uv_are_pinned_exactly_and_every_job_has_a_timeout_and_permissions() {
-    let wf = shared();
-    assert!(
-        wf["env"]["UV_VERSION"]
-            .as_str()
-            .unwrap()
-            .split('.')
-            .all(|p| p.parse::<u32>().is_ok())
-    );
-    for (name, job) in wf["jobs"].as_object().unwrap() {
+    for (file, wf) in both_shared() {
         assert!(
-            job["timeout-minutes"].as_u64().is_some(),
-            "job {name:?} lacks timeout-minutes"
+            wf["env"]["UV_VERSION"]
+                .as_str()
+                .unwrap()
+                .split('.')
+                .all(|p| p.parse::<u32>().is_ok()),
+            "{file}"
         );
-        assert!(
-            job["permissions"].is_object(),
-            "job {name:?} lacks its own permissions"
+        for (name, job) in wf["jobs"].as_object().unwrap() {
+            assert!(
+                job["timeout-minutes"].as_u64().is_some(),
+                "{file}: job {name:?} lacks timeout-minutes"
+            );
+            assert!(
+                job["permissions"].is_object(),
+                "{file}: job {name:?} lacks its own permissions"
+            );
+        }
+        assert_eq!(
+            wf["jobs"]["wheel"]["permissions"]["contents"].as_str(),
+            Some("read")
+        );
+        assert_eq!(
+            wf["jobs"]["wheel"]["permissions"]
+                .as_object()
+                .unwrap()
+                .len(),
+            1
         );
     }
-    assert_eq!(
-        wf["jobs"]["wheel"]["permissions"]["contents"].as_str(),
-        Some("read")
-    );
-    assert_eq!(
-        wf["jobs"]["wheel"]["permissions"]
-            .as_object()
-            .unwrap()
-            .len(),
-        1
-    );
+    // One pin of each tool across the two files.
+    let (main, mac) = (shared(), macos());
+    for key in ["DIST_VERSION", "UV_VERSION"] {
+        assert_eq!(main["env"][key], mac["env"][key], "{key} differs");
+    }
 }
 
 #[test]
@@ -344,7 +413,8 @@ fn maturin_and_uv_are_pinned_exactly_and_every_job_has_a_timeout_and_permissions
     for (name, job) in jobs(&release) {
         assert!(job["permissions"].is_object(), "release job {name:?}");
         assert!(
-            job["timeout-minutes"].as_u64().is_some() || job["uses"].as_str() == Some(SHARED_USES),
+            job["timeout-minutes"].as_u64().is_some()
+                || [SHARED_USES, MACOS_USES].contains(&job["uses"].as_str().unwrap_or_default()),
             "release job {name:?} lacks timeout-minutes"
         );
     }
@@ -363,9 +433,10 @@ fn wheels_are_uploaded_as_artifacts_and_the_wheel_job_never_publishes() {
         })
         .expect("wheel job uploads an artifact");
     assert_eq!(upload["with"]["if-no-files-found"].as_str(), Some("error"));
-    let text = format!("{}{}", shared_text(), workflow_text());
-    // The wheel job itself never publishes; only the `pypi` job does.
-    let wheel_text = serde_saphyr::to_string(&wf["jobs"]["wheel"]).unwrap();
+    let text = format!("{}{}{}", shared_text(), macos_text(), workflow_text());
+    // The wheel job itself never publishes; only the `pypi` jobs do.
+    let wheel_text = serde_saphyr::to_string(&wf["jobs"]["wheel"]).unwrap()
+        + &serde_saphyr::to_string(&macos()["jobs"]["wheel"]).unwrap();
     for banned in [
         "uv publish",
         "twine",
@@ -385,7 +456,7 @@ fn wheels_are_uploaded_as_artifacts_and_the_wheel_job_never_publishes() {
 
 #[test]
 fn retired_runner_and_manylinux_auto_never_appear() {
-    let text = format!("{}{}", shared_text(), workflow_text());
+    let text = format!("{}{}{}", shared_text(), macos_text(), workflow_text());
     assert!(!text.contains("macos-13"));
     assert!(
         !text.contains("manylinux auto")
@@ -445,13 +516,33 @@ fn every_non_exempt_target_runs_the_fixture_repository_loop_for_wheel_and_archiv
     assert_eq!(wheel.len(), 1);
     let archive = smoke_steps(&wf, "build", "packaging/smoke/archive-smoke.sh");
     assert_eq!(archive.len(), 1, "exactly one archive smoke step");
-    assert_eq!(archive[0]["if"].as_str(), Some("matrix.smoke"));
+    assert_eq!(
+        archive[0]["if"].as_str(),
+        None,
+        "linux and windows archives are always smoked"
+    );
+    assert!(
+        !wf["jobs"]["build"]["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["run"]
+                .as_str()
+                .is_some_and(|r| r.contains("smoke exempt for"))),
+        "build-smoke.yml has no exemption"
+    );
 
+    // The macOS file: the exempt target reports an explicit skip, the other is smoked.
+    let mac = macos();
+    let archive = smoke_steps(&mac, "build", "packaging/smoke/archive-smoke.sh");
+    assert_eq!(archive.len(), 1, "exactly one archive smoke step");
+    assert_eq!(archive[0]["if"].as_str(), Some("matrix.smoke"));
+    let wf = mac;
     let build_matrix = wf["jobs"]["build"]["strategy"]["matrix"]["include"]
         .as_array()
         .unwrap();
     let targets: BTreeSet<&str> = build_matrix.iter().map(|e| str_of(e, "target")).collect();
-    assert_eq!(targets, BTreeSet::from(WHEEL_TARGETS));
+    assert_eq!(targets, BTreeSet::from(MACOS_TARGETS));
     let exempt: BTreeSet<&str> = build_matrix
         .iter()
         .filter(|e| {
@@ -496,6 +587,9 @@ fn needs_of(job: &Value) -> BTreeSet<&str> {
     }
 }
 
+/// The two best-effort jobs that append the macOS archives and wheels after the fact.
+const MACOS_PUBLISHERS: [&str; 2] = ["release-macos", "pypi-macos"];
+
 /// A job publishes when it can write the repository or mint an OIDC token, or runs a publish command.
 fn publishes(job: &Value) -> bool {
     let perms = job["permissions"].as_object().unwrap();
@@ -518,15 +612,17 @@ fn publishes(job: &Value) -> bool {
 #[test]
 fn every_job_has_a_timeout_and_the_failure_names_the_job() {
     let wf = shared();
-    let missing: Vec<&str> = jobs(&wf)
-        .into_iter()
-        .filter(|(_, j)| j["timeout-minutes"].as_u64().is_none())
-        .map(|(n, _)| n)
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "jobs lacking timeout-minutes: {missing:?}"
-    );
+    for (file, w) in both_shared() {
+        let missing: Vec<&str> = jobs(&w)
+            .into_iter()
+            .filter(|(_, j)| j["timeout-minutes"].as_u64().is_none())
+            .map(|(n, _)| n)
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{file}: jobs lacking timeout-minutes: {missing:?}"
+        );
+    }
     // The same check against a mutated workflow must name the offender.
     let mut broken = wf.clone();
     broken["jobs"]["smoke"]
@@ -558,9 +654,15 @@ fn every_publishing_job_needs_smoke() {
     for (name, job) in jobs(&wf) {
         if publishes(job) {
             publishers += 1;
+            // The macOS append jobs follow the macOS call (and the job they append to) instead.
+            let call = if MACOS_PUBLISHERS.contains(&name) {
+                "artifacts-macos"
+            } else {
+                "artifacts"
+            };
             assert!(
-                needs_of(job).contains("artifacts"),
-                "publishing job {name:?} must list the `artifacts` call (plan, build, smoke) in needs"
+                needs_of(job).contains(call),
+                "publishing job {name:?} must list the `{call}` call (plan, build, smoke) in needs"
             );
         }
     }
@@ -568,6 +670,9 @@ fn every_publishing_job_needs_smoke() {
         publishers >= 1,
         "the GitHub release job must be detected as publishing"
     );
+    let mac_call = &wf["jobs"]["artifacts-macos"];
+    assert_eq!(mac_call["uses"].as_str(), Some(MACOS_USES));
+    assert!(mac_call["if"].is_null() && mac_call["needs"].is_null());
     // A publishing job without the need is detected.
     let mut broken = wf.clone();
     broken["jobs"]["release"]["needs"] = Value::Array(vec![]);
@@ -578,16 +683,103 @@ fn every_publishing_job_needs_smoke() {
 // frob:ticket 01M4069Y1YR0XCN4BKDDH63PV1
 #[test]
 fn every_publishing_job_needs_smoke_part_2() {
-    let sh = shared();
+    for (file, sh) in both_shared() {
+        assert_eq!(
+            needs_of(&sh["jobs"]["smoke"]),
+            BTreeSet::from(["plan", "build", "wheel"]),
+            "{file}"
+        );
+    }
+}
+
+/// The point of the split: an Apple runner that never schedules, or a failed macOS build, cannot hold
+/// back or fail anything for Linux and Windows. No job but the two append jobs may depend on the
+/// macOS call, directly or through another job, and the append jobs are `continue-on-error`.
+#[test]
+fn macos_is_best_effort_and_nothing_but_the_append_jobs_waits_for_it() {
+    let wf = workflow();
+    let closure = |start: &str| -> BTreeSet<String> {
+        let mut seen = BTreeSet::new();
+        let mut todo = vec![start.to_owned()];
+        while let Some(n) = todo.pop() {
+            for d in needs_of(&wf["jobs"][n.as_str()]) {
+                if seen.insert(d.to_owned()) {
+                    todo.push(d.to_owned());
+                }
+            }
+        }
+        seen
+    };
+    for (name, _) in jobs(&wf) {
+        if MACOS_PUBLISHERS.contains(&name) || name == "artifacts-macos" {
+            continue;
+        }
+        assert!(
+            !closure(name).contains("artifacts-macos"),
+            "{name:?} must not wait for the macOS call, directly or transitively"
+        );
+    }
+    for name in MACOS_PUBLISHERS {
+        let job = &wf["jobs"][name];
+        assert_eq!(job["continue-on-error"].as_bool(), Some(true), "{name}");
+        let cond = job["if"].as_str().unwrap();
+        assert!(cond.contains("always()"), "{name}: {cond}");
+        assert!(cond.contains("github.event_name == 'push'"), "{name}");
+        assert!(
+            cond.contains("needs.artifacts-macos.result == 'success'"),
+            "{name}: only smoked macOS artifacts are appended"
+        );
+    }
+    // The other targets' publishing jobs never take a macOS artifact: the macOS call names its
+    // run artifacts macos-archives-* and macos-wheel-*, so `archives-*` and `wheel-*` never match.
+    let text = macos_text();
+    assert!(text.contains("name: macos-archives-${{ matrix.target }}"));
+    assert!(text.contains("name: macos-wheel-${{ matrix.target }}"));
+    assert!(!text.contains("name: archives-") && !text.contains("name: wheel-"));
+    let main_text = serde_saphyr::to_string(&wf["jobs"]["release"]["steps"]).unwrap()
+        + &serde_saphyr::to_string(&wf["jobs"]["pypi"]["steps"]).unwrap();
+    assert!(main_text.contains("pattern: archives-*") && main_text.contains("pattern: wheel-*"));
+    assert!(!main_text.contains("macos"));
+    // release-macos only adds files: it never overwrites or deletes, and checks the count first.
+    let steps = serde_saphyr::to_string(&wf["jobs"]["release-macos"]["steps"]).unwrap();
+    assert!(steps.contains("gh release upload \"$TAG\""));
+    for banned in ["--clobber", "delete", "gh release create"] {
+        assert!(!steps.contains(banned), "release-macos must not {banned}");
+    }
+    assert_eq!(needs_of(&wf["jobs"]["release-macos"]).len(), 3);
+    assert!(needs_of(&wf["jobs"]["release-macos"]).contains("release"));
+    assert!(needs_of(&wf["jobs"]["pypi-macos"]).contains("pypi"));
     assert_eq!(
-        needs_of(&sh["jobs"]["smoke"]),
-        BTreeSet::from(["plan", "build", "wheel"])
+        wf["jobs"]["pypi-macos"]["environment"].as_str(),
+        Some("pypi")
     );
+}
+
+/// The two copies of the plan job (tag on main or experimental, version) are one text.
+#[test]
+fn the_macos_plan_job_is_the_same_as_the_main_plan_job() {
+    assert_eq!(shared()["jobs"]["plan"], macos()["jobs"]["plan"]);
 }
 
 #[test]
 fn smoke_job_runs_on_fresh_runners_from_downloaded_artifacts_with_the_same_exemption() {
-    let wf = shared();
+    // build-smoke.yml: every entry is smoked, every step runs unconditionally except the wheel steps.
+    let main = shared();
+    for s in main["jobs"]["smoke"]["steps"].as_array().unwrap() {
+        let cond = s["if"].as_str().unwrap_or_default();
+        let about_wheels = serde_saphyr::to_string(s).unwrap().contains("wheel");
+        assert_eq!(cond.contains("inputs.wheels"), about_wheels, "{s:?}");
+        assert!(cond.is_empty() || cond == "inputs.wheels", "{s:?}");
+    }
+    assert_eq!(
+        main["jobs"]["smoke"]["strategy"]["matrix"]["include"]
+            .as_array()
+            .unwrap()
+            .len(),
+        MAIN_TARGETS.len()
+    );
+    // build-smoke-macos.yml holds the exemption.
+    let wf = macos();
     let job = &wf["jobs"]["smoke"];
     assert_eq!(
         needs_of(job),
@@ -609,7 +801,7 @@ fn smoke_job_runs_on_fresh_runners_from_downloaded_artifacts_with_the_same_exemp
     assert_eq!(job["permissions"]["contents"].as_str(), Some("read"));
     let entries = job["strategy"]["matrix"]["include"].as_array().unwrap();
     let targets: BTreeSet<&str> = entries.iter().map(|e| str_of(e, "target")).collect();
-    assert_eq!(targets, BTreeSet::from(WHEEL_TARGETS));
+    assert_eq!(targets, BTreeSet::from(MACOS_TARGETS));
     let exempt: BTreeSet<&str> = entries
         .iter()
         .filter(|e| {
@@ -643,8 +835,8 @@ fn smoke_job_runs_on_fresh_runners_from_downloaded_artifacts_with_the_same_exemp
     assert_eq!(
         downloads,
         [
-            "wheel-${{ matrix.target }}",
-            "archives-${{ matrix.target }}"
+            "macos-wheel-${{ matrix.target }}",
+            "macos-archives-${{ matrix.target }}"
         ]
     );
     // Every runnable step is gated on matrix.smoke; the only other step is the exemption notice.
@@ -664,11 +856,13 @@ fn smoke_job_runs_on_fresh_runners_from_downloaded_artifacts_with_the_same_exemp
             "exactly the wheel steps are gated on the wheels input: {s:?}"
         );
     }
-    assert_eq!(smoke_steps(&wf, "smoke", "cargo dev wheel-smoke").len(), 1);
-    assert_eq!(
-        smoke_steps(&wf, "smoke", "packaging/smoke/archive-smoke.sh").len(),
-        1
-    );
+    for w in [&wf, &main] {
+        assert_eq!(smoke_steps(w, "smoke", "cargo dev wheel-smoke").len(), 1);
+        assert_eq!(
+            smoke_steps(w, "smoke", "packaging/smoke/archive-smoke.sh").len(),
+            1
+        );
+    }
 }
 
 #[test]
@@ -694,11 +888,11 @@ fn triggers_are_tag_only() {
 fn every_action_is_sha_pinned() {
     let wf = workflow();
     // Jobs of both files; a job-level `uses` is the local shared workflow (same ref, no pin).
-    let sh = shared();
-    for (name, job) in jobs(&wf).into_iter().chain(jobs(&sh)) {
+    let (sh, mac) = (shared(), macos());
+    for (name, job) in jobs(&wf).into_iter().chain(jobs(&sh)).chain(jobs(&mac)) {
         if let Some(u) = job["uses"].as_str() {
-            assert_eq!(
-                u, SHARED_USES,
+            assert!(
+                u == SHARED_USES || u == MACOS_USES,
                 "job {name:?}: reusable workflow must be local"
             );
             continue;
@@ -721,10 +915,11 @@ fn every_action_is_sha_pinned() {
 #[test]
 fn the_shared_workflow_is_only_ever_called() {
     // The shared workflow is only ever called; it has no trigger of its own.
-    let sh = shared();
-    let sh_on = sh["on"].as_object().unwrap();
-    assert_eq!(sh_on.len(), 1);
-    assert!(sh_on.contains_key("workflow_call"));
+    for (file, sh) in both_shared() {
+        let sh_on = sh["on"].as_object().unwrap();
+        assert_eq!(sh_on.len(), 1, "{file}");
+        assert!(sh_on.contains_key("workflow_call"), "{file}");
+    }
 }
 
 /// Binds the `crates` job design of ~6N2KET1 and ~AZS0RRT: the `crates-io` environment after smoke, a registry token when the environment has one, OIDC otherwise.
@@ -857,13 +1052,13 @@ fn pypi_job_publishes_smoked_wheels_through_trusted_publishing_and_holds_the_onl
     let perms = job["permissions"].as_object().unwrap();
     assert_eq!(perms.len(), 1, "id-token only: {perms:?}");
     assert_eq!(job["permissions"]["id-token"].as_str(), Some("write"));
-    // id-token: write is granted to no job other than crates and pypi.
+    // id-token: write is granted to no job other than crates, pypi and the best-effort pypi-macos.
     let minters: BTreeSet<&str> = jobs(&wf)
         .into_iter()
         .filter(|(_, j)| j["permissions"]["id-token"].as_str() == Some("write"))
         .map(|(n, _)| n)
         .collect();
-    assert_eq!(minters, BTreeSet::from(["crates", "pypi"]));
+    assert_eq!(minters, BTreeSet::from(["crates", "pypi", "pypi-macos"]));
     // No build, no checkout: it downloads the wheel artifacts and publishes them.
     let steps = job["steps"].as_array().unwrap();
     let text = serde_saphyr::to_string(steps).unwrap();
@@ -917,7 +1112,19 @@ fn the_pypi_job_checks_each_products_wheel_count_before_uploading_both() {
         guard.contains("for product in frob grimble crunk; do"),
         "{guard}"
     );
-    assert!(guard.contains("-ne 5"), "five targets per product: {guard}");
+    assert!(
+        guard.contains("-ne 3"),
+        "three non-macOS wheels per product: {guard}"
+    );
+    // The macOS wheels have their own guard, two per product, in the best-effort job.
+    let mac_guard = wf["jobs"]["pypi-macos"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|s| s["run"].as_str())
+        .find(|r| r.contains("-name \"$product-*.whl\""))
+        .expect("pypi-macos counts wheels");
+    assert!(mac_guard.contains("-ne 2") && mac_guard.contains("exit 1"));
     assert!(guard.contains("exit 1"));
     // The guard precedes the publish; the single download holds both products' artifacts.
     let guard_at = step_at(steps, &|s| {
@@ -1005,7 +1212,12 @@ fn release_notes_come_from_the_verb_output_not_generated_or_inline_text() {
 // frob:ticket 01M418CX3WCN4WPW7XTZ2QPBZ2
 #[test]
 fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_pin() {
-    let sh = shared();
+    for (_, sh) in both_shared() {
+        no_secrets_read_only_no_expression_in_run(&sh);
+    }
+}
+
+fn no_secrets_read_only_no_expression_in_run(sh: &Value) {
     // The build needs no secrets: none declared on workflow_call, none read, none inherited.
     let call = sh["on"]["workflow_call"].as_object().unwrap();
     assert!(
@@ -1013,7 +1225,7 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
         "workflow_call declares secrets"
     );
     assert!(sh["permissions"].as_object().unwrap().is_empty());
-    for (name, job) in jobs(&sh) {
+    for (name, job) in jobs(sh) {
         let perms = job["permissions"].as_object().unwrap();
         assert_eq!(perms.len(), 1, "job {name:?}: contents only");
         assert_eq!(
@@ -1041,7 +1253,7 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
     // The dist version is pinned in the shared workflow alone.
     assert!(sh["env"]["DIST_VERSION"].as_str().is_some());
     // Inputs reach shell only through env, never interpolated into a `run`.
-    for (name, job) in jobs(&sh) {
+    for (name, job) in jobs(sh) {
         for s in job["steps"].as_array().unwrap() {
             if let Some(run) = s["run"].as_str() {
                 assert!(
@@ -1056,11 +1268,12 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
 // frob:ticket 01M418CX3WCN4WPW7XTZ2QPBZ2
 #[test]
 fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_pin_part_2() {
-    let text = shared_text();
-    assert!(
-        !code_only(&text).contains("secrets"),
-        "the shared workflow must not mention secrets"
-    );
+    for text in [shared_text(), macos_text()] {
+        assert!(
+            !code_only(&text).contains("secrets"),
+            "the shared workflows must not mention secrets"
+        );
+    }
 }
 
 // frob:ticket 01M418CX3WCN4WPW7XTZ2QPBZ2
@@ -1077,13 +1290,16 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
         !code_only(&workflow_text()).contains("inherit"),
         "secrets: inherit is forbidden"
     );
-    assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
-    assert_eq!(call["permissions"]["contents"].as_str(), Some("read"));
-    assert_eq!(call["with"]["wheels"].as_bool(), Some(true));
-    assert_eq!(
-        call["with"]["tag"].as_str(),
-        Some("${{ github.event_name == 'push' && github.ref_name || '' }}")
-    );
+    for call in [call, &release["jobs"]["artifacts-macos"]] {
+        assert!(call["secrets"].is_null());
+        assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
+        assert_eq!(call["permissions"]["contents"].as_str(), Some("read"));
+        assert_eq!(call["with"]["wheels"].as_bool(), Some(true));
+        assert_eq!(
+            call["with"]["tag"].as_str(),
+            Some("${{ github.event_name == 'push' && github.ref_name || '' }}")
+        );
+    }
     assert!(!code_only(&workflow_text()).contains("DIST_VERSION"));
     assert!(!code_only(&repo_file(".github/workflows/ci.yml")).contains("DIST_VERSION"));
 }
@@ -1097,14 +1313,25 @@ fn every_publishing_job_runs_only_on_a_tag_push_so_a_dispatch_publishes_nowhere(
     for (name, job) in jobs(&wf) {
         if publishes(job) {
             publishers += 1;
-            assert_eq!(
-                job["if"].as_str(),
-                Some("github.event_name == 'push'"),
-                "publishing job {name:?} must be guarded to the tag push"
-            );
+            let cond = job["if"].as_str().unwrap_or_default();
+            if MACOS_PUBLISHERS.contains(&name) {
+                assert!(
+                    cond.contains("github.event_name == 'push'"),
+                    "publishing job {name:?} must be guarded to the tag push: {cond}"
+                );
+            } else {
+                assert_eq!(
+                    cond,
+                    "github.event_name == 'push'",
+                    "publishing job {name:?} must be guarded to the tag push"
+                );
+            }
         }
     }
-    assert_eq!(publishers, 3, "release, crates and pypi");
+    assert_eq!(
+        publishers, 5,
+        "release, crates, pypi and the two macOS append jobs"
+    );
     // The dispatch builds the ref as is: the tag input of the shared call is empty off a push.
     let tag = wf["jobs"]["artifacts"]["with"]["tag"].as_str().unwrap();
     assert!(tag.contains("github.event_name == 'push'") && tag.ends_with("|| '' }}"));
@@ -1173,7 +1400,12 @@ fn unlinked_rust_jobs(wf: &Value) -> Vec<String> {
 #[test]
 fn every_job_that_compiles_rust_on_linux_installs_the_linker_first() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github");
-    for file in ["ci.yml", "release.yml", "build-smoke.yml"] {
+    for file in [
+        "ci.yml",
+        "release.yml",
+        "build-smoke.yml",
+        "build-smoke-macos.yml",
+    ] {
         let text = fs::read_to_string(root.join("workflows").join(file)).unwrap();
         let wf: Value = serde_saphyr::from_str(&text).unwrap();
         let bad = unlinked_rust_jobs(&wf);
@@ -1182,7 +1414,12 @@ fn every_job_that_compiles_rust_on_linux_installs_the_linker_first() {
     // One definition: the install command lives only in the action.
     let action = fs::read_to_string(root.join("actions/install-linker/action.yml")).unwrap();
     assert!(action.contains("install -y mold clang"));
-    for file in ["ci.yml", "release.yml", "build-smoke.yml"] {
+    for file in [
+        "ci.yml",
+        "release.yml",
+        "build-smoke.yml",
+        "build-smoke-macos.yml",
+    ] {
         let text = fs::read_to_string(root.join("workflows").join(file)).unwrap();
         assert!(
             !text.contains("install -y mold"),
@@ -1215,6 +1452,7 @@ fn the_linker_check_rejects_a_linux_job_that_compiles_without_it() {
 // frob:ticket 01M9637D6F61PY3AKXC7ZBZYV3
 #[test]
 fn the_plan_job_requires_the_tagged_commit_to_be_on_main_or_experimental() {
+    // The macOS file carries an identical copy (pinned in the test of the two copies).
     let wf = shared();
     let steps = wf["jobs"]["plan"]["steps"].as_array().unwrap();
     assert_eq!(

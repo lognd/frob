@@ -188,10 +188,19 @@ pip install frob
 ```
 
 Prebuilt archives of `frob`, `grimble` and `crunk` for Linux, macOS and Windows
-are attached to each release on [GitHub](https://github.com/lognd/frob/releases).
+are attached to each release on [GitHub](https://github.com/lognd/frob/releases). The
+Linux and Windows files are published with the release; the macOS ones are best effort and
+may arrive late or not at all. On a Mac, build from source (below, or
+[install-from-source](docs/contributing/install-from-source.md)).
 `crunk` is on PyPI too from 0.533.0 (`pip install crunk`). To build from a checkout,
 use the toolchain pinned in `rust-toolchain.toml` and run
 `cargo build --release -p frob-cli`; the binary is `target/release/frob`.
+
+From source on macOS (or any platform), with a Rust toolchain installed:
+
+```sh no-run
+cargo install --locked frob-cli grimble crunk
+```
 
 Upgrading from v1? `pip install -U frob` moves you to v2, which has different
 commands and a different ticket layout. Read

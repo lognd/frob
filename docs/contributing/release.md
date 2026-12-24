@@ -21,9 +21,12 @@ in the last section, "Not verified".
 2. Pushing the tags starts `.github/workflows/release.yml`. Only the tag
    `frob-v*` triggers it.
 3. The workflow runs these jobs: `artifacts` (the shared build-smoke workflow: the tag
-   version must equal the `frob-cli` crate version, five archives per product, five wheels
-   per product, and a fresh-runner smoke of every artifact), then `release` (GitHub
-   release with the archives), `crates` (crates.io) and `pypi` (PyPI).
+   version must equal the `frob-cli` crate version, three archives per product, three wheels
+   per product (Linux x86_64 and aarch64, Windows x86_64), and a fresh-runner smoke of every
+   artifact), then `release` (GitHub release with the archives), `crates` (crates.io) and
+   `pypi` (PyPI). The macOS archives and wheels are a separate best-effort path, see
+   the macOS lesson at the end of this page: `artifacts-macos` builds them on its own, and
+   nothing above waits for it.
 4. `crates` waits for your approval in the `crates-io` environment and `pypi`
    waits for your approval in the `pypi` environment. Both start after `artifacts`
    and are independent: PyPI does not wait for the (possibly hours-long, rate
@@ -238,7 +241,9 @@ Open the run in the repository's Actions tab (workflow `release`).
    from `cargo metadata` (crates/gob-dev/src/publish.rs), so both always
    publish ahead of their dependents; path-only dev-dependencies add no edge.
 3. `pypi` also shows "Waiting for review" once `artifacts` has passed, without
-   waiting for `crates`. Approve the `pypi` environment. It uploads the fifteen smoked wheels (five per product).
+   waiting for `crates`. Approve the `pypi` environment. It uploads the nine smoked wheels (three per product). Later, if the macOS build passed,
+   `pypi-macos` asks for a second approval of the same environment and adds the six macOS wheels;
+   skipping or rejecting that approval costs nothing.
 
 Timeouts are in the workflows: in `build-smoke.yml` `plan` 10 minutes, `build` and `wheel` 60,
 `smoke` 30; in `release.yml` `release` 15, `crates` 60, `pypi` 30. A job whose runner never schedules fails at its timeout
@@ -261,7 +266,7 @@ release body at 125,000 characters and rejects a longer one, so the `release` jo
 the notes to 120,000 bytes at a line boundary and ends them with a link to the full
 section in `CHANGELOG.md` at the tag. A first release with a very large section
 (0.533.0 is about 347 KB) therefore shows a truncated body by design. Check also
-that PyPI shows 0.533.0 of `frob`, `grimble` and `crunk`, each with five files, and that crates.io shows the
+that PyPI shows 0.533.0 of `frob`, `grimble` and `crunk`, each with three files (five once the macOS wheels are attached), and that crates.io shows the
 version for every published crate. (`cargo search frob-cli` is an example name;
 use any shipped crate.)
 
@@ -270,10 +275,10 @@ use any shipped crate.)
 Before the first real release, or after changing the build, run the workflow by
 hand: `gh workflow run release.yml --ref <branch>` (or Actions, release, Run
 workflow). The `workflow_dispatch` trigger builds the five archive sets and the
-five wheel sets from that ref and smokes every artifact on fresh runners. No
+five wheel sets (three from `build-smoke.yml`, two macOS from `build-smoke-macos.yml`) from that ref and smokes every artifact on fresh runners. No
 tag is needed (the tag check is skipped) and the `release`, `crates` and `pypi`
-jobs are skipped by `if: github.event_name == 'push'`, so no environment is
-requested and nothing is uploaded anywhere. The only exempt target is macOS
+jobs (and the macOS append jobs) are skipped by `if: github.event_name == 'push'`, so no
+environment is requested and nothing is uploaded anywhere. The only exempt target is macOS
 x86_64, which is cross-built on an arm64 runner that cannot execute it.
 
 The wheel build and the wheel smoke are the same on every OS: `cargo dev wheel
@@ -370,7 +375,7 @@ a message that the version did not appear on the index; re-run the job.
 
 Choose "Re-run failed jobs" and approve `pypi` again. The upload uses
 skip-existing, so files already on PyPI are skipped. The job refuses to run
-unless exactly five wheels of each product are present.
+unless exactly three wheels of each product are present (`pypi-macos` demands exactly two).
 
 ### Trusted publishing is rejected
 
@@ -391,6 +396,16 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
 
 - Linux wheels are built in the pinned `manylinux_2_28` image, not `auto`.
   Older images lack a glibc function the vendored tree-sitter sources need.
+- macOS is best effort. Apple runners can sit unscheduled for a long time and once stalled
+  releases and CI, so both macOS targets build in their own reusable workflow
+  (`build-smoke-macos.yml`), called as `artifacts-macos` from `release.yml` and
+  `dev-artifacts-macos` from `ci.yml`. No gate, `ci required`, `release`, `crates` or
+  `pypi` job needs them. `release-macos` and `pypi-macos` (both `continue-on-error`) append
+  the archives and wheels afterwards, only when the macOS build and smoke passed, and only
+  add files. A run can therefore show a red macOS job next to a published release. Its
+  artifacts are named `macos-archives-*` and `macos-wheel-*` so the main jobs never fetch
+  them. Users on a Mac without a binary compile from source, see
+  [install-from-source.md](install-from-source.md).
 - The macOS x86_64 archive and wheel are cross-built on the arm64
   `macos-latest` runner. The Intel runner image was retired and a job waiting
   for it blocked every later release.

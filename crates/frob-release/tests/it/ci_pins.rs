@@ -201,6 +201,13 @@ fn dist_pin_matches_dist_workspace() {
         .map(|v| v.trim().trim_matches('"').to_owned())
         .expect("build-smoke.yml pins DIST_VERSION");
     assert_eq!(got, want);
+    let mac = read(".github/workflows/build-smoke-macos.yml");
+    let got_mac = mac
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("DIST_VERSION:"))
+        .map(|v| v.trim().trim_matches('"').to_owned())
+        .expect("build-smoke-macos.yml pins DIST_VERSION");
+    assert_eq!(got_mac, want, "the macOS build uses the same dist pin");
     assert!(
         !ci_code().contains("cargo-dist"),
         "ci.yml must not carry its own dist pin"
