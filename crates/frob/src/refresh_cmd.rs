@@ -87,6 +87,9 @@ pub struct RefreshReport {
     pub conflicts: Vec<String>,
     /// Tickets recorded as landed by a hosting-side merge during this sync, as `<handle> at <commit>`.
     pub host_lands: Vec<String>,
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    /// Tickets a host merge landed whose criteria need stronger evidence before they close, as `<handle> at <commit>: <which criteria need what>`.
+    pub host_lands_open: Vec<String>,
     /// Done tickets whose land commit origin's base lacks, as `<handle> at <commit>`; repair each with `frob land --relaunch`.
     pub local_lands: Vec<String>,
     /// `N local lands not on origin; M claims evicted; K conflicts` when any is non-zero.
@@ -460,16 +463,23 @@ fn finish_sync(ledger: &Ledger, plan: &SyncPlan<'_>, conflicts: usize, rep: &mut
 /// Record host-side squash or rebase merges (which leave only a trailer) as lands in `rep`.
 // frob:ticket 01M5CW0609NX9MJ45G2R4CQE0R
 fn record_host_lands(ledger: &Ledger, plan: &SyncPlan<'_>, rep: &mut RefreshReport) {
-    match frob_land::hostland::record_host_lands(
-        ledger,
-        plan.base,
-        &tracking(plan.remote, plan.base),
-    ) {
-        Ok(lands) => {
-            tracing::info!(count = lands.len(), "host lands recorded");
-            rep.host_lands = lands
+    match frob_land::hostland::scan_host_lands(ledger, plan.base, &tracking(plan.remote, plan.base))
+    {
+        Ok(found) => {
+            tracing::info!(
+                closed = found.closed.len(),
+                open = found.left_open.len(),
+                "host lands recorded"
+            );
+            rep.host_lands = found
+                .closed
                 .iter()
                 .map(|l| format!("{} at {}", l.handle, l.commit))
+                .collect();
+            rep.host_lands_open = found
+                .left_open
+                .iter()
+                .map(|l| format!("{} at {}: {}", l.handle, l.commit, l.why))
                 .collect();
         }
         Err(e) => tracing::warn!(error = %e, "host land detection failed"),
@@ -698,6 +708,7 @@ fn report(state: &RefreshState, status: String, outcome: &str, changed: bool) ->
         base_sync: "none".to_owned(),
         conflicts: Vec::new(),
         host_lands: Vec::new(),
+        host_lands_open: Vec::new(),
         local_lands: Vec::new(),
         divergence: None,
         age_secs: None,
@@ -714,6 +725,9 @@ fn sync_warnings(data: &RefreshReport) -> Vec<String> {
         .iter()
         .map(|l| format!("I-SYNC-HOST-LAND: {l} was merged on the host and is now done."))
         .collect();
+    lines.extend(data.host_lands_open.iter().map(|l| {
+        format!("W-SYNC-HOST-LAND-OPEN: {l}; the ticket stays open until the evidence is recorded (frob ticket evidence add ...), then close it with frob ticket close.")
+    }));
     lines.extend(data.claim_returns.iter().cloned());
     if let Some(line) = &data.divergence {
         lines.push(format!(

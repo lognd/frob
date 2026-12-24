@@ -33,6 +33,7 @@ pub mod error;
 pub mod events;
 pub mod floor;
 pub mod guard;
+pub mod host_commit;
 pub mod import_crunk;
 pub mod import_v1;
 pub mod naming;

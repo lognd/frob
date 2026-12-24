@@ -1,0 +1,44 @@
+//! The `commit` record host land writes for a ticket it just recorded as landed (evidence-classes.md section 11, EC6).
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+
+use frob_ledger::{EventId, TicketId};
+use frob_pm::PmConfig;
+
+use crate::class_low::ClassFloors;
+use crate::error::{EvidenceError, Result};
+use crate::record::Provider;
+use crate::workspace::Workspace;
+
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// Whether ticket `id` already has a `commit` record.
+fn has_commit_record(ws: &Workspace, id: TicketId) -> Result<bool> {
+    Ok(crate::events::list(&ws.ledger, id)?
+        .iter()
+        .any(|s| s.record.provider == Provider::Commit))
+}
+
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// Write the `commit` record of ticket `id` at its `land` commit (checks L1 to L5), bound to every criterion `landed` may meet; `None` when it already has one or no criterion can be met that way.
+///
+/// The record is never a waiver: a ticket whose other criteria need more stays open and the close guard names them.
+///
+/// # Errors
+///
+/// The L1 to L5 refusals of [`crate::commit::record`], ledger and config failures.
+pub fn write_for_land(ws: &Workspace, id: TicketId, handle: &str) -> Result<Option<EventId>> {
+    if has_commit_record(ws, id)? {
+        return Ok(None);
+    }
+    let pm = PmConfig::load(&ws.root).map_err(|e| EvidenceError::Config(e.to_string()))?;
+    let max = crate::done::landed_max_points(&ws.root, &ws.ledger.config().ref_name, &pm);
+    let front = ws.ledger.show(id)?.ticket.front;
+    let accepts = ClassFloors::read(&ws.ledger, id, max)?.landed_criteria(&front);
+    if accepts.is_empty() {
+        tracing::info!(handle, "no criterion a commit can meet; no commit record");
+        return Ok(None);
+    }
+    let record = crate::commit::record(ws, id, handle, "", &accepts)?;
+    let appended = crate::events::append(&ws.ledger, id, &record)?;
+    tracing::info!(handle, ?accepts, "host land wrote the commit record");
+    Ok(Some(appended.event))
+}

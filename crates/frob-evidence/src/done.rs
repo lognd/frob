@@ -96,7 +96,7 @@ pub fn is_gwt(text: &str) -> bool {
 
 // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
 /// `[pm.evidence] landed_max_points` from the base ref's `frob.toml` (a branch cannot lower its own floor), else the working copy's.
-fn landed_max_points(root: &Path, base: &str, local: &PmConfig) -> u32 {
+pub(crate) fn landed_max_points(root: &Path, base: &str, local: &PmConfig) -> u32 {
     match PmConfig::load_repo_wide(root, base) {
         Ok(wide) => wide.evidence.landed_max_points,
         Err(e) => {

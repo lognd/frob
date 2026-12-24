@@ -42,6 +42,28 @@ pub struct HostLand {
     pub commit: String,
 }
 
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// A ticket host land recorded as landed but left open: its criteria need stronger evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LeftOpen {
+    /// Its handle.
+    pub handle: String,
+    /// The commit on the base that carries it.
+    pub commit: String,
+    /// Which criteria need what, with the command that gets it (the close guard's refusal).
+    pub why: String,
+}
+
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// What one host-land scan did: tickets closed and tickets left open.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostLandReport {
+    /// Landed and closed.
+    pub closed: Vec<HostLand>,
+    /// Landed, `commit` record written, still open.
+    pub left_open: Vec<LeftOpen>,
+}
+
 /// Record separator between commits in the `git log -p` output used for patch-id matching.
 const RECORD_SEP: char = '\u{1e}';
 
@@ -191,10 +213,26 @@ pub fn record_host_lands(
     base: &str,
     base_ref: &str,
 ) -> Result<Vec<HostLand>, LandError> {
+    Ok(scan_host_lands(ledger, base, base_ref)?.closed)
+}
+
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// [`record_host_lands`], also reporting each landed ticket the evidence floors left open.
+///
+/// For every ticket it recognises it first writes the `commit` record (checks L1 to L5, bound to each criterion `landed` can meet), then closes it only when every criterion's floor is met; it never waives anything.
+///
+/// # Errors
+///
+/// Ledger and git failures.
+pub fn scan_host_lands(
+    ledger: &Ledger,
+    base: &str,
+    base_ref: &str,
+) -> Result<HostLandReport, LandError> {
     let repo = ledger.repo();
     if repo.rev_parse(base_ref).is_err() {
         tracing::info!(base_ref, "no base ref to scan for host lands");
-        return Ok(Vec::new());
+        return Ok(HostLandReport::default());
     }
     let mut pending = Vec::new();
     for category in [Category::InProgress, Category::Todo, Category::Triage] {
@@ -204,17 +242,19 @@ pub fn record_host_lands(
         })?);
     }
     if pending.is_empty() {
-        return Ok(Vec::new());
+        return Ok(HostLandReport::default());
     }
     let mut by_ulid = crate::named::scan(repo, base_ref)?;
     by_ulid.extend(trailer_commits(repo, base_ref)?);
-    let mut recorded = Vec::new();
+    let mut report = HostLandReport::default();
     for s in pending {
-        if let Some(land) = record_one(ledger, base, base_ref, &by_ulid, &s)? {
-            recorded.push(land);
+        match record_one(ledger, base, base_ref, &by_ulid, &s)? {
+            One::Closed(land) => report.closed.push(land),
+            One::Open(open) => report.left_open.push(open),
+            One::Unseen => {}
         }
     }
-    Ok(recorded)
+    Ok(report)
 }
 
 /// The close guards `ticket close` applies, with the evidence and done guards built for ticket `id`.
@@ -254,14 +294,51 @@ fn explain_refusal(
     Ok(())
 }
 
-/// Record one open ticket as landed when a host merge commit names it, then close it through the guards.
+/// What [`record_one`] did with a ticket.
+enum One {
+    Closed(HostLand),
+    Open(LeftOpen),
+    Unseen,
+}
+
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+/// Write the ticket's `commit` record, then close it through the guards; a refusal (of the record or the close) leaves it open with one comment.
+fn write_and_close(
+    ledger: &Ledger,
+    id: TicketId,
+    handle: &str,
+    commit: &str,
+) -> Result<Result<(), String>, LandError> {
+    let reason = format!("landed on the base (named by a commit, trailer or fragment) at {commit}");
+    let clock: std::sync::Arc<dyn gob_time::Clock> = std::sync::Arc::new(gob_time::SystemClock);
+    let ws = frob_evidence::Workspace::open_repo(ledger.repo().clone(), clock)?;
+    if let Err(e) = frob_evidence::host_commit::write_for_land(&ws, id, handle) {
+        tracing::info!(ticket = %id, error = %e, "host land could not write the commit record");
+        return Ok(Err(format!(
+            "no commit record: {e}; record one by hand with `frob ticket evidence add {handle} --provider commit --commit <sha on the base>`"
+        )));
+    }
+    match guarded_close(ledger, id, reason) {
+        Ok(_) => Ok(Ok(())),
+        Err(LandError::Ledger(e @ LedgerError::GuardRefused { .. })) => {
+            tracing::info!(ticket = %id, error = %e, "landed ticket left open by a close guard");
+            Ok(Err(format!(
+                "{e}; the change is landed, so record the stronger evidence with `frob ticket evidence add {handle} ...` (a `--no-evidence` waiver is not applied for you), then `frob ticket close {handle} --outcome done`"
+            )))
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Record one open ticket as landed when a host merge commit names it, write its `commit` record, then close it through the guards.
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
 fn record_one(
     ledger: &Ledger,
     base: &str,
     base_ref: &str,
     by_ulid: &BTreeMap<String, String>,
     s: &frob_ledger::index::Summary,
-) -> Result<Option<HostLand>, LandError> {
+) -> Result<One, LandError> {
     let handle = s.handle.clone();
     let commit = match by_ulid.get(&s.id.to_string()) {
         Some(c) => c.clone(),
@@ -270,7 +347,7 @@ fn record_one(
                 tracing::info!(handle = %handle, commit = %c, "matched a host merge by patch id");
                 c
             }
-            None => return Ok(None),
+            None => return Ok(One::Unseen),
         },
     };
     let commit = &commit;
@@ -290,18 +367,16 @@ fn record_one(
             },
         )?;
     }
-    let reason = format!("landed on the base (named by a commit, trailer or fragment) at {commit}");
-    match guarded_close(ledger, s.id, reason) {
-        Ok(_) => {}
-        Err(LandError::Ledger(e @ LedgerError::GuardRefused { .. })) => {
-            tracing::info!(ticket = %s.id, error = %e, "landed ticket left open by a close guard");
-            explain_refusal(ledger, s.id, commit, &e.to_string())?;
-            return Ok(None);
-        }
-        Err(e) => return Err(e),
+    if let Err(why) = write_and_close(ledger, s.id, &handle, commit)? {
+        explain_refusal(ledger, s.id, commit, &why)?;
+        return Ok(One::Open(LeftOpen {
+            handle,
+            commit: commit.clone(),
+            why,
+        }));
     }
     tracing::info!(ticket = %s.id, handle = %handle, commit = %commit, "recorded a hosting-side land");
-    Ok(Some(HostLand {
+    Ok(One::Closed(HostLand {
         id: s.id,
         handle,
         commit: commit.clone(),

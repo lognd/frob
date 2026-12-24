@@ -74,19 +74,44 @@ impl ClassFloors {
         })
     }
 
-    // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    /// The strictest type and points of the ticket, from its history or else its front matter.
+    fn strict_of(&self, front: &frob_ledger::model::Frontmatter) -> Strictest {
+        self.strictest.unwrap_or(Strictest {
+            ty: front.ty,
+            points: front.points.map(|p| p.get()),
+        })
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    /// The criteria (1-based) whose floor a `commit` record (class `landed`) can meet: what host land binds its record to.
+    pub fn landed_criteria(&self, front: &frob_ledger::model::Frontmatter) -> Vec<usize> {
+        let strict = self.strict_of(front);
+        let reachable = |text: &str| {
+            let form = form_of(text, front.flavour.as_deref());
+            floor(strict, form, self.landed_max_points) <= EvidenceClass::Landed
+        };
+        (1..=front.acceptance.len())
+            .filter(|n| reachable(&front.acceptance[n - 1].text))
+            .collect()
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
     /// The class criterion `n` (1-based) counts as, or `None` when nothing is bound to it.
     ///
-    /// A reviewer agent's attestation on a numeric criterion counts as `landed` (A5), so it can never meet the `measured` floor even if the table is reconfigured.
+    /// Rule A5: an attestation never meets a numeric criterion's `measured` floor; a reviewer agent's never stands in for `measured` at all; a human's (`by` not `agent:`) does on a non-numeric criterion (tickets.md section 6).
     fn effective(&self, n: usize, form: Form) -> Option<EvidenceClass> {
         let newest = self.newest.get(&n)?;
-        let demote =
-            newest.reviewer && form == Form::Numeric && newest.class > EvidenceClass::Landed;
-        Some(if demote {
-            EvidenceClass::Landed
-        } else {
-            newest.class
-        })
+        let human_attested = newest.class == EvidenceClass::Attested && !newest.reviewer;
+        Some(
+            if newest.reviewer && form == Form::Numeric && newest.class > EvidenceClass::Landed {
+                EvidenceClass::Landed
+            } else if human_attested && form != Form::Numeric {
+                EvidenceClass::Measured
+            } else {
+                newest.class
+            },
+        )
     }
 
     // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
@@ -97,10 +122,7 @@ impl ClassFloors {
     /// The [`GuardFailure`] `E-DONE-CLASS-LOW`.
     pub fn check(&self, cx: &CloseContext<'_>) -> Result<(), GuardFailure> {
         let front = &cx.ticket.front;
-        let strict = self.strictest.unwrap_or(Strictest {
-            ty: front.ty,
-            points: front.points.map(|p| p.get()),
-        });
+        let strict = self.strict_of(front);
         let mut low = Vec::new();
         for (i, a) in front.acceptance.iter().enumerate() {
             let form = form_of(&a.text, front.flavour.as_deref());
@@ -179,5 +201,55 @@ fn refusal(handle: &str, strict: Strictest, low: &[Low]) -> GuardFailure {
              the floors are `[pm.evidence]` in frob.toml (see docs/design/frob/evidence-classes.md section 3.3)",
             steps.join("; ")
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn floors(class: EvidenceClass, reviewer: bool) -> ClassFloors {
+        ClassFloors {
+            newest: BTreeMap::from([(1, Newest { class, reviewer })]),
+            strictest: None,
+            landed_max_points: 2,
+        }
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    // frob:tests effective
+    #[test]
+    fn a_human_attestation_meets_measured_on_a_non_numeric_criterion_only() {
+        use EvidenceClass::{Attested, Measured};
+        let human = floors(Attested, false);
+        assert_eq!(human.effective(1, Form::Free), Some(Measured));
+        assert_eq!(human.effective(1, Form::Gwt), Some(Measured));
+        assert_eq!(human.effective(1, Form::Numeric), Some(Attested));
+        assert!(human.effective(1, Form::Numeric) < Some(Measured));
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    // frob:tests effective
+    #[test]
+    fn a_reviewer_agent_attestation_never_meets_measured() {
+        use EvidenceClass::{Attested, Landed};
+        let agent = floors(Attested, true);
+        assert_eq!(agent.effective(1, Form::Free), Some(Attested));
+        assert_eq!(agent.effective(1, Form::Gwt), Some(Attested));
+        assert_eq!(agent.effective(1, Form::Numeric), Some(Landed));
+        assert_eq!(agent.effective(2, Form::Free), None);
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    // frob:tests effective
+    #[test]
+    fn other_classes_are_unchanged() {
+        let landed = floors(EvidenceClass::Landed, false);
+        assert_eq!(landed.effective(1, Form::Gwt), Some(EvidenceClass::Landed));
+        let measured = floors(EvidenceClass::Measured, false);
+        assert_eq!(
+            measured.effective(1, Form::Numeric),
+            Some(EvidenceClass::Measured)
+        );
     }
 }
