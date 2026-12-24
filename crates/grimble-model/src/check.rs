@@ -341,6 +341,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "provides"
                 | "surface"
                 | "config"
+                | "key"
                 | "ships"
                 | "retention"
                 | "retention(backup)"

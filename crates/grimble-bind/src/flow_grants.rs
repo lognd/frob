@@ -198,8 +198,9 @@ fn glob_matches(text: &str, name: &str) -> bool {
     go(text.as_bytes(), name.as_bytes())
 }
 
-/// Every declared node name: the full path and its last segment.
+/// Every declared node name: the full path, its last segment and its `key` (A8).
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
 fn node_names(model: &Model) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for n in model
@@ -210,6 +211,9 @@ fn node_names(model: &Model) -> BTreeSet<String> {
         let full = node_name(&n.anchor);
         names.insert(full.to_owned());
         names.insert(full.rsplit('.').next().unwrap_or(full).to_owned());
+        if let Some(k) = &n.key {
+            names.insert(k.clone());
+        }
     }
     names
 }

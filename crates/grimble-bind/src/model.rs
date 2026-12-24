@@ -667,6 +667,9 @@ pub struct Entity {
     /// For a `link`: its mechanism, ends and key (links.md 4.1).
     // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
     pub link: Option<LinkFacts>,
+    /// For a node: its `key "K"`, the name a slot value may use to name it (language-v2 L10, A8).
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+    pub key: Option<String>,
 }
 
 /// A `link` item as the bind layer reads it (links.md 4.1): the facts of its identity.
@@ -1377,6 +1380,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 retention: (None, None),
                 double: None,
                 link: None,
+                key: None,
                 declassified: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
@@ -1531,6 +1535,9 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
             }
             read_double(ent, &idx, &rec.ctx, &c.kind);
             read_link(ent, &c.kind);
+            if let ClauseKind::NodeKey(k) = &c.kind {
+                ent.key = Some(k.value.clone());
+            }
             if let ClauseKind::ShipsWith(names) = &c.kind {
                 ent.ships_with.extend(
                     names

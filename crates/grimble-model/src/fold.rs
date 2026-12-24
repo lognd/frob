@@ -807,6 +807,10 @@ impl Folder<'_> {
                 attr("link_key", sp, vec![lit("string", &k.value, k.span)]),
                 Place::Body,
             ),
+            ClauseKind::NodeKey(k) => (
+                attr("key", sp, vec![lit("string", &k.value, k.span)]),
+                Place::Body,
+            ),
             ClauseKind::StandsFor(StandsFor::Unit(s)) => sel_attr("stands_for", s, Place::Body),
             ClauseKind::StandsFor(StandsFor::Flow(r)) => (
                 attr("stands_for", sp, vec![reference(&r.written(), r.span)]),

@@ -1,0 +1,1 @@
+The node clause `key "NAME";` is built (language-v2 L10, A8): it parses, formats and folds, and FLOW019 grant-off-flow now also fires when a `may` slot value is the key of a declared node. `may ... via` stays refused as not built.

@@ -200,7 +200,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Unit(_) => "unit",
         ClauseKind::LinkFrom(_) => "from",
         ClauseKind::LinkTo(_) => "to",
-        ClauseKind::LinkKey(_) => "key",
+        ClauseKind::LinkKey(_) | ClauseKind::NodeKey(_) => "key",
         ClauseKind::StandsFor(_) => "stands_for",
         ClauseKind::ShipsWith(_) => "ships",
         ClauseKind::Only(..) => "only",
@@ -276,7 +276,8 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         | ClauseKind::Only(..)
         | ClauseKind::ShipsWith(_)
         | ClauseKind::StandsFor(_)
-        | ClauseKind::LinkKey(_) => 5,
+        | ClauseKind::LinkKey(_)
+        | ClauseKind::NodeKey(_) => 5,
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) | ClauseKind::Retention { .. } => 10,
@@ -414,7 +415,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Unit(s) => format!("unit {}", selector_text(s)),
         ClauseKind::LinkFrom(s) => format!("from {}", selector_text(s)),
         ClauseKind::LinkTo(s) => format!("to {}", selector_text(s)),
-        ClauseKind::LinkKey(k) => format!("key {}", quote(&k.value)),
+        ClauseKind::LinkKey(k) | ClauseKind::NodeKey(k) => format!("key {}", quote(&k.value)),
         ClauseKind::StandsFor(StandsFor::Unit(s)) => format!("stands_for {}", selector_text(s)),
         ClauseKind::StandsFor(StandsFor::Flow(r)) => format!("stands_for {}", r.written()),
         ClauseKind::Only(v, groups) => format!(

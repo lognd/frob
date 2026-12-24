@@ -545,6 +545,9 @@ pub enum ClauseKind {
     /// `key "K";` of a `link`: the value of the mechanism's key slot, for an end that does not extract.
     // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
     LinkKey(Spanned<String>),
+    /// `key "K";` on a node: the name a slot value may use to name the node (language-v2 L10, A8).
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+    NodeKey(Spanned<String>),
     /// `unit SEL;` on a `double`: the fake's own code.
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     Unit(Sel),

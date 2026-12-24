@@ -34,7 +34,6 @@ fn refusals(src: &str) -> String {
 #[test]
 fn every_unbuilt_production_round_trips_and_is_refused_naming_its_slice() {
     let cases = [
-        ("key \"k1\";", "L10"),
         ("offers latency = 5;", "DS"),
         ("needs latency <= 5;", "DS"),
         ("needs latency >= 5;", "DS"),

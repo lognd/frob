@@ -1537,7 +1537,8 @@ impl Parser<'_> {
                 self.expect_kw("with")?;
                 ClauseKind::ShipsWith(self.ref_list("a node name")?)
             }
-            "key" | "needs" => self.node_unbuilt(word, from)?,
+            "key" => ClauseKind::NodeKey(self.string("a key string")?),
+            "needs" => self.node_unbuilt(word, from)?,
             "only" => self.only_clause()?,
             "exempt" => {
                 let atom = self.atom()?;

@@ -143,11 +143,22 @@ fn a_link_clause_outside_a_link_is_refused() {
 
 // frob:tests crates/grimble-model/src/parse.rs::Parser.clause_kind
 #[test]
-fn a_node_key_clause_is_still_unbuilt() {
-    let p = parse(&format!("{HEAD}node b : trusted {{ key \"x\"; }}\n"));
+fn a_node_key_clause_is_built_and_round_trips() {
+    let src = format!("{HEAD}node b : trusted {{ key \"x\"; }}\n");
+    let p = parse(&src);
+    assert!(!p.is_damaged(), "{:?}", p.diags);
+    assert!(format!("{:?}", p.items).contains("NodeKey("), "{:?}", p.items);
+    assert!(!format!("{:?}", p.items).contains("Unbuilt"));
+    let once = format_file(&p).expect("formats");
+    assert!(once.contains("key \"x\";"), "{once}");
+    let twice = format_file(&parse(&once)).expect("formats");
+    assert_eq!(once, twice);
+    let got = findings("node b : trusted { key \"x\"; }\n");
     assert!(
-        format!("{:?}", p.items).contains("Unbuilt"),
-        "{:?}",
-        p.items
+        got.iter().all(|(r, m)| !(r == "MDL000" && m.contains("not-built"))),
+        "{got:?}"
     );
+    // a flow takes no key
+    let got = findings("flow f : a calls a { key \"x\"; }\n");
+    assert!(!got.is_empty(), "a key on a flow must be refused");
 }

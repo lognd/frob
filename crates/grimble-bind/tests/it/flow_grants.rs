@@ -153,6 +153,26 @@ fn a_node_grant_naming_a_declared_node_fires_and_a_foreign_object_is_clean() {
 }
 
 // frob:tests crates/grimble-bind/src/flow_grants.rs::grant_off_flow
+// frob:tests crates/grimble-bind/src/model.rs::collect
+#[test]
+fn a_slot_value_naming_a_node_by_its_key_fires_and_an_unrelated_value_is_clean() {
+    let m = |extra: &str, prog: &str| {
+        let text = model(
+            &format!("may process.spawn(program=\"{prog}\") because=\"x\"; "),
+            "flow f : a calls b { sends Public; }",
+        )
+        .replace("node b : trusted { ", &format!("node b : trusted {{ {extra}"));
+        bind(&repo(&text))
+    };
+    let f = m("key \"b-bin\"; ", "b-bin");
+    assert_eq!(of(&f, "FLOW019").len(), 1, "{:?}", f.findings);
+    let f = m("", "b-bin");
+    assert!(of(&f, "FLOW019").is_empty(), "{:?}", f.findings);
+    let f = m("key \"other\"; ", "b-bin");
+    assert!(of(&f, "FLOW019").is_empty(), "{:?}", f.findings);
+}
+
+// frob:tests crates/grimble-bind/src/flow_grants.rs::grant_off_flow
 #[test]
 fn a_wildcard_object_that_could_name_a_node_is_unresolved_never_no_node_named() {
     let f = run(
