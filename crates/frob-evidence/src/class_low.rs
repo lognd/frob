@@ -96,6 +96,24 @@ impl ClassFloors {
             .collect()
     }
 
+    // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+    /// The criteria (1-based, with their text) whose floor is above `landed`: what a `commit` record cannot meet, with the class each needs.
+    pub fn above_landed(
+        &self,
+        front: &frob_ledger::model::Frontmatter,
+    ) -> Vec<(usize, String, EvidenceClass)> {
+        let strict = self.strict_of(front);
+        let mut out = Vec::new();
+        for (i, a) in front.acceptance.iter().enumerate() {
+            let form = form_of(&a.text, front.flavour.as_deref());
+            let need = floor(strict, form, self.landed_max_points);
+            if need > EvidenceClass::Landed {
+                out.push((i + 1, a.text.clone(), need));
+            }
+        }
+        out
+    }
+
     // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
     /// The class criterion `n` (1-based) counts as, or `None` when nothing is bound to it.
     ///

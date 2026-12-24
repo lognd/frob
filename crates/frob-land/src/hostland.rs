@@ -149,7 +149,7 @@ fn patch_match(
 }
 
 /// Ticket ulid to merge commit for every `base_ref` commit carrying the ticket trailer, among the newest [`TRAILER_SCAN_LIMIT`].
-fn trailer_commits(
+pub(crate) fn trailer_commits(
     repo: &gob_git::Repo,
     base_ref: &str,
 ) -> Result<BTreeMap<String, String>, LandError> {
@@ -295,7 +295,7 @@ fn explain_refusal(
 }
 
 /// What [`record_one`] did with a ticket.
-enum One {
+pub(crate) enum One {
     Closed(HostLand),
     Open(LeftOpen),
     Unseen,
@@ -332,7 +332,7 @@ fn write_and_close(
 
 /// Record one open ticket as landed when a host merge commit names it, write its `commit` record, then close it through the guards.
 // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
-fn record_one(
+pub(crate) fn record_one(
     ledger: &Ledger,
     base: &str,
     base_ref: &str,

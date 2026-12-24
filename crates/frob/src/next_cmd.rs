@@ -10,6 +10,7 @@ use crate::pretty::PrettyExt;
 
 /// Attach the rows with the TTY decoration frob gives every text view.
 // frob:ticket 01MADRJ4P8JT1P0Y4TCX9PQVK6
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
 fn with_pretty_rows(
     payload: gob_cli::Payload<gob_product::next_cmd::NextData>,
     mut rows: Vec<String>,
@@ -18,6 +19,8 @@ fn with_pretty_rows(
     if let Some(hint) = frob_check::ladder::next_level_hint(root) {
         rows.push(hint);
     }
+    // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+    rows.extend(crate::ticket::backfill_cmd::backlog_line(root));
     payload.with_pretty(rows)
 }
 

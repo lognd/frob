@@ -7,6 +7,7 @@
 //! removes the worktree. Everything runs in the foreground; `--wait` bounds
 //! the lock acquisition and the retries of a stale base (`E-LAND-STALE`). [`register`] adds the verb to a product root.
 
+pub mod backfill;
 pub mod base_ci;
 pub mod baseline_prune;
 pub mod batch_size;

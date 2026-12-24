@@ -4247,3 +4247,89 @@ fn land_prunes_dead_baseline_keys_on_the_merge_tree_and_commits_the_result() {
     let (_, log) = git_out(&fx.root, &["log", "--format=%s", "main"]);
     assert!(log.contains("chore(baseline): prune 1 dead keys"), "{log}");
 }
+
+/// The backfill plan of every open ticket the base names.
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+fn backfill_plan(fx: &Fixture) -> Vec<frob_land::backfill::Planned> {
+    let ledger = fx.ledger();
+    let clock: std::sync::Arc<dyn gob_time::Clock> = std::sync::Arc::new(gob_time::SystemClock);
+    let ws = frob_evidence::Workspace::open_repo(ledger.repo().clone(), clock).expect("ws");
+    let found = frob_land::backfill::candidates(&ledger, MAIN, &[]).expect("candidates");
+    frob_land::backfill::plan(&ledger, &ws, found, false).expect("plan")
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::plan
+#[test]
+fn backfill_plans_without_writing_and_lists_what_a_ticket_still_needs() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let docs = host_squashed(&fx, TicketType::Docs, &["the page exists"]);
+    let plan = backfill_plan(&fx);
+    assert_eq!(plan.len(), 1);
+    assert_eq!(plan[0].candidate.id, docs);
+    assert_eq!(plan[0].verdict, frob_land::backfill::Verdict::Closable);
+    assert!(frob_land::backfill::actionable(&plan[0]));
+    let ledger = fx.ledger();
+    assert!(
+        frob_evidence::events::list(&ledger, docs)
+            .expect("ev")
+            .is_empty()
+    );
+    assert_ne!(
+        ledger.show(docs).expect("show").summary.category,
+        Category::Done
+    );
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::actionable
+#[test]
+fn backfill_lists_a_ticket_needing_measured_and_writes_nothing_for_it() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let bug = host_squashed(&fx, TicketType::Bug, &["the crash is gone"]);
+    let plan = backfill_plan(&fx);
+    assert!(matches!(
+        plan[0].verdict,
+        frob_land::backfill::Verdict::Needs(_)
+    ));
+    assert!(!frob_land::backfill::actionable(&plan[0]));
+    let ledger = fx.ledger();
+    assert!(
+        frob_evidence::events::list(&ledger, bug)
+            .expect("ev")
+            .is_empty()
+    );
+    assert_ne!(
+        ledger.show(bug).expect("show").summary.category,
+        Category::Done
+    );
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::apply
+#[test]
+fn backfill_apply_closes_a_docs_ticket_through_the_commit_record() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let docs = host_squashed(&fx, TicketType::Docs, &["the page exists"]);
+    let plan = backfill_plan(&fx);
+    let ledger = fx.ledger();
+    let done = frob_land::backfill::apply(&ledger, "main", MAIN, &plan).expect("apply");
+    assert_eq!(done.closed.len(), 1, "{done:?}");
+    assert_eq!(
+        ledger.show(docs).expect("show").summary.category,
+        Category::Done
+    );
+    assert!(
+        backfill_plan(&fx).is_empty(),
+        "closed tickets are no longer candidates"
+    );
+}

@@ -42,3 +42,19 @@ pub fn write_for_land(ws: &Workspace, id: TicketId, handle: &str) -> Result<Opti
     tracing::info!(handle, ?accepts, "host land wrote the commit record");
     Ok(Some(appended.event))
 }
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The criteria of ticket `id` (1-based, with text) a `commit` record cannot meet, and the class each needs; empty when `landed` is enough for all.
+///
+/// # Errors
+///
+/// Ledger and config failures.
+pub fn needs_more(
+    ws: &Workspace,
+    id: TicketId,
+) -> Result<Vec<(usize, String, crate::record::EvidenceClass)>> {
+    let pm = PmConfig::load(&ws.root).map_err(|e| EvidenceError::Config(e.to_string()))?;
+    let max = crate::done::landed_max_points(&ws.root, &ws.ledger.config().ref_name, &pm);
+    let front = ws.ledger.show(id)?.ticket.front;
+    Ok(ClassFloors::read(&ws.ledger, id, max)?.above_landed(&front))
+}

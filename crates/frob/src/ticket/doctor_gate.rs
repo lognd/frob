@@ -25,6 +25,17 @@ pub const BASELINE_FILE: &str = "ticket-doctor-baseline.toml";
 /// The table of [`BASELINE_FILE`] that holds the per-code counts.
 const TABLE: &str = "ticket-doctor";
 
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The base branch name and the ref that resolves it (`origin/<base>` first), or `None` with no base history.
+pub(crate) fn base_and_ref(ledger: &frob_ledger::Ledger) -> Option<(String, String)> {
+    let base = frob_worktree::work::base_branch(ledger);
+    let remote = format!("origin/{base}");
+    let found = [remote, base.clone()]
+        .into_iter()
+        .find(|r| ledger.repo().rev_parse(r).is_ok())?;
+    Some((base, found))
+}
+
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
 /// The work-truth report (work-truth.md section 3.3, slice W1): ledger against the base's history, no model.
 ///
@@ -33,13 +44,8 @@ const TABLE: &str = "ticket-doctor";
 /// # Errors
 /// [`CliError`] when the ledger or the base history cannot be read.
 pub fn work_truth_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
-    let base = frob_worktree::work::base_branch(ledger);
     let repo = ledger.repo();
-    let remote = format!("origin/{base}");
-    let Some(base_ref) = [remote, base]
-        .into_iter()
-        .find(|r| repo.rev_parse(r).is_ok())
-    else {
+    let Some((_, base_ref)) = base_and_ref(ledger) else {
         tracing::info!("no base ref; work-truth report skipped");
         return Ok(Vec::new());
     };

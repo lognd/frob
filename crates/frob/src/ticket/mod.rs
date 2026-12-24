@@ -6,6 +6,7 @@
 //! link, unlink, comment, close, drop, reopen), [`mod@read`] (show, list, doable,
 //! brief), [`triage_cmd`] (the inbox verbs), [`doctor_cmd`] and the hidden [`merge_cmd`].
 
+pub mod backfill_cmd;
 pub mod branch_cmd;
 pub mod doctor_cmd;
 pub mod doctor_gate;
@@ -271,6 +272,8 @@ pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
         branch_cmd::BranchInit,
         migrate_cmd::Migrate,
         reindex_cmd::Reindex,
+        // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+        backfill_cmd::Backfill,
         // frob:ticket 01M3ZX88FHDWF9C082QZR1PXXA
         url_cmd::Url,
         // frob:ticket 01M59VC5Y4HWJYV4KWSM02ESM8

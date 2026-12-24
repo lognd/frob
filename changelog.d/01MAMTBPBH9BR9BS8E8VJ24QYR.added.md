@@ -1,0 +1,1 @@
+frob ticket backfill records the commit evidence of open tickets a base commit already names and closes those whose every criterion floor it meets (dry run by default, --apply to write, bounded by --limit); frob next shows how many are waiting.
