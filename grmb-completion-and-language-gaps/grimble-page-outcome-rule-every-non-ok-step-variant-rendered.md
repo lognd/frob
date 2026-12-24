@@ -8,8 +8,12 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-12-23T08:28:05Z"
+updated = "2026-12-24T23:38:20Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "duplicates"
+target = "01M7EXXPQ3W64WFA1GGK3DCHRZ"
 +++
 
 Lifecycle research rec 4. See ~/projects/frob-research-lifecycle.md section 5 for sketch and evidence. Verify the spec/impl state first; decompose before implementing.
