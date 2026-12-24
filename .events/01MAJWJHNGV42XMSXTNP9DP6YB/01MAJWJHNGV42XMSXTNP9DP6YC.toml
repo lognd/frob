@@ -1,0 +1,12 @@
+kind = "create"
+title = "Build frob refactor undo: replay the reverse of the last applied refactor"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob refactor undo reverts the last --apply of move or rename from its recorded reverse plan; refuses when files changed since; tests and docs"]
+body = "Standalone: refactoring.md slice gap found by the refactor capability audit 2026-12-23"
+at = "2026-12-24T02:02:41Z"
+actor = "lognd"
+rev = 1
