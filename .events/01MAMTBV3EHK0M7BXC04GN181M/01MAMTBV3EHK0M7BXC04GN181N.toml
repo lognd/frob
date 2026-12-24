@@ -1,0 +1,20 @@
+kind = "create"
+title = "EC17: Scheduled audit: `frob test prove --audit`, the workflow, `E-DOCTOR-REGRESSION-UNPROVEN`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "ec-17"
+acceptance = ["The behavior in the EC17 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+body = """
+Scheduled audit: `frob test prove --audit`, the workflow, `E-DOCTOR-REGRESSION-UNPROVEN`
+
+Slice EC17 of the plan in docs/design/frob/evidence-classes.md (section 11, slice plan; section numbers there give the detail). Needs: EC12."""
+at = "2026-12-24T20:02:32Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBQPNCVPV8VXC7TCQMY59"
