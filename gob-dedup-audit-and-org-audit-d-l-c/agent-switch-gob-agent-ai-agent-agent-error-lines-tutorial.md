@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-12-19T01:31:59Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:20Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "GOB_AGENT and AI_AGENT select agent mode; agent-mode text errors render as code, next command, topic; tutorial --for agent prints only the command blocks; --help documents the switch"
-bound = false
+bound = true
 +++
 
 Standalone: discoverability audit slice DS4 (docs/design/shared/discoverability.md section 6)
