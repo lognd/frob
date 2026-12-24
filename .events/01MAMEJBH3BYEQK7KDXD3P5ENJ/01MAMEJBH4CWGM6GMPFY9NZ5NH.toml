@@ -1,0 +1,12 @@
+kind = "create"
+title = "Cut frob check (frob-self, 25 min) and profile (32 min) wall time"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob-self and profile each finish well under 15 min or are split, since dev-publish now waits on the slowest of them"]
+body = "Standalone: follow-up of the ci/cd speed work"
+at = "2026-12-24T16:36:23Z"
+actor = "lognd"
+rev = 1
