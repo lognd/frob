@@ -125,6 +125,17 @@ pub enum EvidenceError {
         /// Why it does not qualify.
         reason: String,
     },
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    /// The review path refused (`E-REVIEW-*`): the same refusal `frob ack --review` gives.
+    #[error("{code}: {message}")]
+    Review {
+        /// The stable refusal code.
+        code: &'static str,
+        /// What is wrong.
+        message: String,
+        /// What to do about it.
+        remedy: String,
+    },
     /// An attestation was attempted without a person at a terminal.
     #[error("{}", not_human_message(.reasons))]
     NotHuman {
@@ -308,10 +319,13 @@ impl EvidenceError {
                 Refusal::new("E-EVIDENCE-TOOL-MISSING", GuardNeedsAction, self.to_string())
                     .with_remedy(format!("install `{tool}` or put it on PATH, then re-run")),
             ),
+            Self::Review { code, remedy, .. } => Some(
+                Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.as_str()),
+            ),
             Self::NotHuman { .. } => Some(
                 Refusal::new("E-ATTEST-NOT-HUMAN", GuardNeedsAction, self.to_string())
                     .with_remedy(
-                        "stop and tell the user which criterion needs an attestation; only a person at an interactive terminal can make it, and an agent never attests",
+                        "stop and tell the user which criterion needs an attestation; only a person at an interactive terminal can make it, or a listed reviewer agent through `ticket evidence add <ticket> --provider attestation --review --statement TEXT --accepts N` (the base branch must set [review] reviewer and runner and list the reviewer in [evidence] reviewer_agents); an agent never attests its own work",
                     )
                     .requiring_human(),
             ),

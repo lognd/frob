@@ -19,5 +19,6 @@ mod import_v1;
 mod js_path;
 mod providers;
 mod reuse;
+mod review_attest;
 mod small_api;
 mod unity;

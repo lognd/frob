@@ -45,6 +45,18 @@ struct EvidenceAdd {
     args: CaptureArgs,
     /// `--accepts-all`: offer the evidence for every criterion the ticket has.
     accepts_all: bool,
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    /// `--review`, `--reviewer`, `--verdict`: a reviewer agent attests.
+    review: ReviewFlags,
+}
+
+// frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+/// The reviewer-agent flags of `ticket evidence add`.
+#[derive(Debug, Clone, Default)]
+struct ReviewFlags {
+    on: bool,
+    reviewer: Option<String>,
+    verdict: Option<std::path::PathBuf>,
 }
 
 impl EvidenceAdd {
@@ -71,7 +83,9 @@ impl EvidenceAdd {
                 view.summary.handle
             ))));
         }
-        let (mut record, reused) = if args.provider == Provider::Commit {
+        let (mut record, reused) = if self.review.on {
+            (self.reviewed(&ws, id, &view, &args).map_err(cli)?, false)
+        } else if args.provider == Provider::Commit {
             // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
             let handle = &view.summary.handle;
             let record = crate::commit::record(&ws, id, handle, &args.reference, &args.accepts);
@@ -93,6 +107,49 @@ impl EvidenceAdd {
             with_record_warnings(payload, &record),
             reused,
         ))
+    }
+}
+
+impl EvidenceAdd {
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    /// The attestation of the reviewer agent: `--review` is for `--provider attestation` alone.
+    fn reviewed(
+        &self,
+        ws: &Workspace,
+        id: TicketId,
+        view: &frob_ledger::ops::TicketView,
+        args: &CaptureArgs,
+    ) -> crate::error::Result<EvidenceRecord> {
+        if args.provider != Provider::Attestation {
+            return Err(EvidenceError::BadProvider(
+                "--review belongs to --provider attestation".to_owned(),
+            ));
+        }
+        let request = Request {
+            statement: args.statement.clone().unwrap_or_default(),
+            facts: args.facts.clone(),
+            accepts: args.accepts.clone(),
+        };
+        let criteria: Vec<String> = view
+            .ticket
+            .front
+            .acceptance
+            .iter()
+            .map(|a| a.text.clone())
+            .collect();
+        let mut record = crate::review::attest_by_review(
+            ws,
+            id,
+            &crate::review::Ask {
+                handle: &view.summary.handle,
+                criteria: &criteria,
+                request: &request,
+                reviewer: self.review.reviewer.as_deref(),
+                verdict_file: self.review.verdict.as_deref(),
+            },
+        )?;
+        record.head = crate::guard::head_of(ws.ledger.repo());
+        Ok(record)
     }
 }
 
@@ -484,7 +541,11 @@ impl CaptureArgs {
         } = flags;
         let reference = commit_reference(provider, reference, commit)?;
         // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
-        if coverage && matches!(provider, Provider::File | Provider::Attestation | Provider::Commit)
+        if coverage
+            && matches!(
+                provider,
+                Provider::File | Provider::Attestation | Provider::Commit
+            )
         {
             return Err(CliError::Usage(
                 "--coverage belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity) or `command` for C and C++ (gcov, llvm-cov or lcov; see docs/guides/coverage.md)".to_owned(),
@@ -589,6 +650,28 @@ struct AddFlags {
         help = "Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N)"
     )]
     accepts_all: bool,
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    #[arg(
+        long,
+        help = "Attestation only: have the reviewer agent listed in [evidence] reviewer_agents judge the criteria (frob launches the [review] runner; the reviewer must not be an author of the ticket's files, and every answer must cite file, line and text). The record is by agent:NAME. --statement is the reason and --accepts names the criteria"
+    )]
+    review: bool,
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    #[arg(
+        long,
+        value_name = "NAME",
+        requires = "review",
+        help = "With --review: the reviewer name (default: [review] reviewer at the base ref); it must be listed in [evidence] reviewer_agents"
+    )]
+    reviewer: Option<String>,
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    #[arg(
+        long,
+        value_name = "FILE",
+        requires = "review",
+        help = "With --review: read one verdict document from FILE instead of launching the runner (one criterion only)"
+    )]
+    verdict: Option<std::path::PathBuf>,
 }
 
 /// The flags of `ticket evidence fetch`.
@@ -634,6 +717,11 @@ impl Command for AddVerb {
             ticket: a.ticket.ticket,
             args: CaptureArgs::from_flags(a.capture)?,
             accepts_all: a.accepts_all,
+            review: ReviewFlags {
+                on: a.review,
+                reviewer: a.reviewer,
+                verdict: a.verdict,
+            },
         }))
     }
 

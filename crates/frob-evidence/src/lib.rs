@@ -38,6 +38,7 @@ pub(crate) mod pathtext;
 pub mod provider;
 pub mod record;
 pub mod reuse;
+pub mod review;
 pub mod scrub;
 pub mod store;
 pub mod verbs;

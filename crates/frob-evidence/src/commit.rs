@@ -22,7 +22,10 @@ use crate::naming::{fragment_id, ids_in_message};
 use crate::record::{CommitBlock, EvidenceRecord, NonPassingCounts, Provider, Status};
 use crate::workspace::Workspace;
 
+mod changes;
 mod checks;
+
+pub(crate) use changes::{Changes, of_ticket};
 
 /// Most base commits read when looking for the commits that name a ticket.
 const HISTORY_LIMIT: &str = "--max-count=20000";

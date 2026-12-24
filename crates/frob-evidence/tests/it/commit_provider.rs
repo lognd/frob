@@ -11,7 +11,7 @@ use frob_ledger::ops::NewTicket;
 use frob_ledger::{Ledger, LedgerConfig};
 use gob_exec::{Limits, Outcome, Program, Runner, Spec};
 
-fn git(dir: &Path, args: &[&str]) -> String {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
     let spec = Spec {
         program: Program::Git,
         args: args.iter().map(|a| (*a).to_owned()).collect(),
@@ -31,7 +31,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// A trunk-mode repository with one ticket; returns the directory, the ticket handle and its ULID.
-fn fixture() -> (tempfile::TempDir, String, String) {
+pub(crate) fn fixture() -> (tempfile::TempDir, String, String) {
     fixture_scoped(&[])
 }
 
@@ -63,7 +63,7 @@ fn fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String, String) {
     (dir, made.handle, made.ticket.front.id.to_string())
 }
 
-fn commit_file(dir: &Path, name: &str, body: &str, message: &[&str]) -> String {
+pub(crate) fn commit_file(dir: &Path, name: &str, body: &str, message: &[&str]) -> String {
     std::fs::write(dir.join(name), body).expect("write");
     git(dir, &["add", "-A"]);
     let mut args = vec!["commit", "-q"];

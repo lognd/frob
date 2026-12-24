@@ -68,7 +68,7 @@ pub fn escape_non_ascii(text: &str) -> String {
 /// # Errors
 ///
 /// [`EvidenceError::NonAscii`] for the first non-ASCII character of `text`.
-fn require_ascii(what: &'static str, text: &str) -> Result<()> {
+pub(crate) fn require_ascii(what: &'static str, text: &str) -> Result<()> {
     match text.chars().enumerate().find(|(_, c)| !c.is_ascii()) {
         None => Ok(()),
         Some((i, c)) => {
@@ -241,6 +241,17 @@ pub fn attest(ws: &Workspace, presence: &Presence, req: &Request) -> Result<Evid
     require_ascii("statement", &req.statement)?;
     let by = attester_of(ws)?;
     let facts = validate_facts(ws, &req.facts)?;
+    Ok(record_of(ws, by, req, facts))
+}
+
+// frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+/// The passing attestation record of `by` for `req` with already validated `facts`; shared by the human and the reviewer-agent paths.
+pub(crate) fn record_of(
+    ws: &Workspace,
+    by: String,
+    req: &Request,
+    facts: Vec<String>,
+) -> EvidenceRecord {
     let digest = digest_hex(req.statement.as_bytes());
     tracing::info!(by, facts = facts.len(), "attestation accepted");
     let mut record = EvidenceRecord {
@@ -272,7 +283,7 @@ pub fn attest(ws: &Workspace, presence: &Presence, req: &Request) -> Result<Evid
         commit: None,
     };
     stamp_fact_designs(ws, &mut record);
-    Ok(record)
+    record
 }
 
 // frob:ticket 01M6C5CMTKAAN38SR012V265H6
@@ -317,6 +328,7 @@ pub fn attestation_issues(
     ticket: frob_ledger::TicketId,
     events: &[frob_ledger::event::Event],
     attesters: &[String],
+    reviewer_agents: &[String],
 ) -> Vec<frob_ledger::doctor::Issue> {
     let text = |t: &toml::Table, k: &str| {
         t.get(k)
@@ -342,8 +354,8 @@ pub fn attestation_issues(
             Some(b) if text(record, "digest") != digest_hex(text(b, "statement").as_bytes()) => {
                 Some("a statement that does not match its digest".to_owned())
             }
-            Some(b) if !is_listed_attester(&text(b, "by"), attesters) => Some(format!(
-                "`{}`, who is not listed in [evidence] attesters",
+            Some(b) if !listed(&text(b, "by"), attesters, reviewer_agents) => Some(format!(
+                "`{}`, who is not listed in [evidence] attesters or reviewer_agents",
                 text(b, "by")
             )),
             Some(_) => None,
@@ -361,6 +373,15 @@ pub fn attestation_issues(
         }
     }
     issues
+}
+
+// frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+/// Whether `by` may stand on an attestation: a listed human, or `agent:NAME` with NAME in `reviewer_agents`.
+fn listed(by: &str, attesters: &[String], reviewer_agents: &[String]) -> bool {
+    match by.strip_prefix("agent:") {
+        Some(name) => reviewer_agents.iter().any(|r| r.eq_ignore_ascii_case(name)),
+        None => is_listed_attester(by, attesters),
+    }
 }
 
 #[cfg(test)]
@@ -391,14 +412,26 @@ mod tests {
         let id = frob_ledger::TicketId::mint();
         let listed = vec!["a@b.c".to_owned()];
         let good = evidence_event(&attestation_text("a@b.c", &digest_hex(b"s")));
-        assert!(attestation_issues(id, &[good], &listed).is_empty());
+        assert!(attestation_issues(id, &[good], &listed, &[]).is_empty());
         let stranger = evidence_event(&attestation_text("z@b.c", &digest_hex(b"s")));
         let bad_digest = evidence_event(&attestation_text("a@b.c", "00"));
         let no_block =
             evidence_event("provider = \"attestation\"\nstatus = \"measured\"\npassed = true\n");
-        let issues = attestation_issues(id, &[stranger, bad_digest, no_block], &listed);
+        let issues = attestation_issues(id, &[stranger, bad_digest, no_block], &listed, &[]);
         assert_eq!(issues.len(), 3);
         assert!(issues.iter().all(|i| i.code == "E-DOCTOR-ATTESTATION"));
+    }
+
+    // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
+    // frob:tests crates/frob-evidence/src/attestation.rs::listed
+    #[test]
+    fn a_reviewer_agent_is_listed_by_reviewer_agents_not_attesters() {
+        let id = frob_ledger::TicketId::mint();
+        let by_agent = evidence_event(&attestation_text("agent:rev", &digest_hex(b"s")));
+        let human = ["a@b.c".to_owned()];
+        let agents = ["Rev".to_owned()];
+        assert!(attestation_issues(id, &[by_agent.clone()], &human, &agents).is_empty());
+        assert_eq!(attestation_issues(id, &[by_agent], &human, &[]).len(), 1);
     }
 
     // frob:tests escape_non_ascii

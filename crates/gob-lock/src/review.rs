@@ -276,6 +276,10 @@ pub fn required_questions(class: &str) -> Vec<&'static str> {
             "accept.until_first_fix_date",
         ]),
         "symbol" => q.extend(["symbol.reason_describes_diff", "symbol.dependents_covered"]),
+        "attestation" => q.extend([
+            "attestation.criterion_holds",
+            "attestation.statement_matches_change",
+        ]),
         "flow" => q.extend(["flow.dependency_intended", "flow.narrowest_seam"]),
         "double" => q.extend([
             "double.unit",

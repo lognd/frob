@@ -193,11 +193,11 @@ impl Command for TicketDoctor {
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
         let ticket_branch_created = Self::ensure_branch(ctx, self.fix)?;
         let ledger = open(ctx)?;
-        let attesters = attesters(ctx)?;
+        let (attesters, reviewers) = attesters(ctx)?;
         // The doctor's own event read feeds the attestation re-verification: no second read of every event.
         let mut report = ledger
             .doctor_visiting(self.fix, &mut |id, events| {
-                frob_evidence::attestation::attestation_issues(id, events, &attesters)
+                frob_evidence::attestation::attestation_issues(id, events, &attesters, &reviewers)
             })
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
@@ -378,11 +378,11 @@ impl TicketDoctor {
 
 // frob:ticket 01M9KJCV0VE5JP3JQZBY2JJYMA
 // frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
-/// The `[evidence] attesters` that every ticket's attestation events are re-verified against (`E-DOCTOR-ATTESTATION`).
-fn attesters(ctx: &Context) -> Result<Vec<String>, CliError> {
+/// The `[evidence] attesters` and `reviewer_agents` that every ticket's attestation events are re-verified against (`E-DOCTOR-ATTESTATION`).
+fn attesters(ctx: &Context) -> Result<(Vec<String>, Vec<String>), CliError> {
     let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
     let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
-    Ok(cfg.evidence.attesters)
+    Ok((cfg.evidence.attesters, cfg.evidence.reviewer_agents))
 }
 
 // frob:ticket 01M41RHBJ03PGD6JY0J6JTAH9Q
