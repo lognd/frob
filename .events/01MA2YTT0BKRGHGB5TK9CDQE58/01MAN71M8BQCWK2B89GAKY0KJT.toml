@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Narrowed. No claim about logs, metrics or traces in the language. What helps: the alert named in `monitored_by` reads a metric, and the code emits it.
+
+Decision: D25 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N23 (linked as blockers in this ledger).
+Rules: MON004.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R25."""
+at = "2026-12-24T23:44:09Z"
+actor = "lognd"
+rev = 1
