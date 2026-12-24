@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Adopted, and never alone. On a step: `only support else forbidden enforced_by "guard";`, the outcome owes a test. On a page: `only support enforced_by "guard" verified_by "a refusal test";`. Whose thing it is comes with N15. This ticket brings `enforced_by "place"` for `only`; R07 brings it for rows and invariants, and lets it name a rule.
+
+Decision: D08 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N06 (linked as blockers in this ledger).
+Rules: WHO001, WHO002, WHO003.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R05."""
+at = "2026-12-24T23:41:20Z"
+actor = "lognd"
+rev = 1
