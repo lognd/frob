@@ -8,7 +8,11 @@ points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T13:31:30Z"
-updated = "2026-12-22T22:34:03Z"
+updated = "2026-12-24T23:38:14Z"
+
+[[links]]
+kind = "duplicates"
+target = "01MAJ03C38V4WJJQPXNN8GG3Y7"
 
 [[acceptance]]
 text = "link A satisfies B parses, binds and checks; trace reports derive from it"
