@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:40Z"
+digest = "1cd2ef15a26c6911cb09e1bdea32b793d4810546b2af32e5924bbd0a51536581"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "c83d35201a286631fffef9aeabb02a78307db70a"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:40Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAD3R8P8QHY4HX0E905JE856.fixed.md", "crates/frob-worktree/src/shared_target.rs", "design/model.grmb"]
+scope_lines = 41
+surviving = 41
+unscoped = true
