@@ -1,0 +1,83 @@
+# 04-worked-example.grl: the project's own rules beside 04-worked-example.grmb.
+# DESIGN ONLY: rule language v2, surface A, with decisions D13 to D17. Nothing here has been run.
+
+use "lib/money.grl";                       # D15: shared `let`s; `frob explain BANK003` prints them written out
+
+# lib/money.grl holds two lines:
+#   let moves_money(s: Step) = exists w: Write inside s where w.entity.name = "account"
+#   let is_amount(t: Text)   = t ~ /(^|_)(amount|balance|fee)$/
+
+# ---- 1. A rule over code. The model points at it: `artifact r_one_door_to_the_bank { enforced_by BANK001; }`
+
+rule BANK001 "one-door-to-the-bank" {
+  lang python
+  for i: Import where i.target ~ "paynet_sdk*"          # D14: quoted text after `~` is a glob, /.../ is a regex
+  require i.file.path = "bank/payout/paynet.py"         #      a path with no wildcard is compared with `=`
+  report i "only bank/payout/paynet.py may import the bank's client library"
+  example fire  { file "bank/api/routes.py"    """from paynet_sdk import Client   #~ error""" }
+  example clean { file "bank/payout/paynet.py" """from paynet_sdk import Client""" }
+}
+
+# ---- 2. A rule over the model. Every word of the model is a kind here (D13), so this walks the entity's own table.
+
+rule BANK002 "no-refund-while-in-doubt" {
+  scope repo
+  for d: State where d.entity.name = "payout" and d.name = "in_doubt"
+  forbid exists r: State where r.entity = d.entity and r.name = "refunded"
+     and d REACHES r VIA move+ AVOIDING f: State where f.name = "failed"      # D15: reach over the model's own edges
+  report d "a payout in doubt can be refunded although the bank never said no"
+  example fire { model """
+    entity payout { in node db;  holds contract row;  key id;  only api writes;
+      states "p.py::State" {
+        initial in_doubt by system.sends.timeout;                             //~ error
+        in_doubt -> refunded by system.refunds.ok;
+        final refunded;
+      } }""" }
+  example clean { model """
+    entity payout { in node db;  holds contract row;  key id;  only api writes;
+      states "p.py::State" {
+        initial in_doubt by system.sends.timeout;
+        in_doubt -> failed   by system.asks.not_paid;
+        failed   -> refunded by system.refunds.ok;
+        final refunded;
+      } }""" }
+}
+
+# ---- 3. A rule that joins both: the SQL in the code, the entity's `code_name`, and the step's `per KEY`.
+
+rule BANK003 "money-moves-one-at-a-time" {
+  scope repo
+  for s: Step where moves_money(s)
+  require s.serialized_per = "account"                  #      a name in quotes that no item has is reported (GRL106)
+  report s "{s.name} changes a balance: two at once can lose one, so say `serialized per account`"
+  example fire {
+    file "a.py" """def pay(db): db.execute("UPDATE accounts SET balance = balance - 1")"""
+    model """
+      entity account { in node db;  holds contract row;  code_name "accounts";  key id;  only api writes; }
+      step system { pays within 1 s { api "a.py::pay"; } }                    //~ error"""
+  }
+  example clean {
+    file "a.py" """def pay(db): db.execute("UPDATE accounts SET balance = balance - 1")"""
+    model """
+      entity account { in node db;  holds contract row;  code_name "accounts";  key id;  only api writes; }
+      step system { pays serialized per account within 1 s { api "a.py::pay"; } }"""
+  }
+}
+
+# ---- 4. A rule over the shape of code, with a repair the tool may apply by itself.
+
+rule BANK004 "money-is-not-a-float" {
+  lang python
+  find c: Call where c matches python`float($x)` and is_amount(x.text)
+  report c "money must not become a float: 0.1 + 0.2 is not 0.3"
+  fix "use Decimal" { replace c with python`Decimal(str($x))` }
+      guard exists i: Import where i.file = c.file and i.target = "decimal.Decimal"
+  example fire python """
+    from decimal import Decimal
+    def total(row_amount): return float(row_amount)            #~ error"""
+  example fixed python """
+    from decimal import Decimal
+    def total(row_amount): return Decimal(str(row_amount))"""
+  example clean python """
+    def ratio(row_share): return float(row_share)"""
+}
