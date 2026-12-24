@@ -654,7 +654,9 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
             };
             let until = g.until.clone().unwrap_or_default();
             let written = canonical_atom(&g.written);
-            let class = gob_lock::grant_class(&written, &g.args, e.trust.as_deref());
+            // The class follows the atom the grant covers, not its spelling (`own::code.eval`).
+            let covered_atom = canonical_atom(&g.atom);
+            let class = gob_lock::grant_class(&covered_atom, &g.args, e.trust.as_deref());
             let candidates = approvals.of_node(&e.anchor, |a| {
                 a.rule.is_empty()
                     && canonical_atom(&a.atom) == written
