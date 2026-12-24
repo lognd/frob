@@ -8,9 +8,9 @@ points = 3
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T17:11:54Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:33Z"
 
 [[acceptance]]
 text = "grimble check over the repo reports zero required-unresolved findings, fixed in the model or resolver, not by accept/vouch/baseline"
-bound = false
+bound = true
 +++
