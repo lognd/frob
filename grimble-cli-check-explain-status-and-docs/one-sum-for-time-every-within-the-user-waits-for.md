@@ -8,7 +8,11 @@ points = 5
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-15T14:06:43Z"
-updated = "2026-12-24T23:42:48Z"
+updated = "2026-12-24T23:47:48Z"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "The example of distributed-stacks.md:162-175 fails its 2 s limit with 2.1 s"
