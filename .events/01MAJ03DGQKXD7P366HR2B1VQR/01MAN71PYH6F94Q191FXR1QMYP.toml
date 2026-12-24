@@ -1,0 +1,8 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Do it together with N02: both edit the same rows of LANGUAGE.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R28."""
+at = "2026-12-24T23:44:12Z"
+actor = "lognd"
+rev = 1

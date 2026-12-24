@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-23T17:45:05Z"
-updated = "2026-12-23T17:45:05Z"
+updated = "2026-12-24T23:44:12Z"
 
 [[acceptance]]
 text = "language-v2.md section 11 L9 and L10 rows state what flow_approval.rs, flow_grants.rs and MDL013 build and what remains (key, may via still refused L10)"
