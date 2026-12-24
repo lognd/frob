@@ -2,7 +2,8 @@
 id = "01MA2YTC3V5AE4CYCWGZWHXP02"
 title = "platform stress addition pack for load evidence and scale claims, F-10"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
