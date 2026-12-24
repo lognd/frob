@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble packs: deployment node kinds and attrs as a pack"
+new = "Pack: compare deployment files with the model"
+at = "2026-12-24T23:43:12Z"
+actor = "lognd"
+rev = 1

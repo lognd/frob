@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A pack declares host/deployment kinds that pass MDL009", "Docs describe enabling the pack"]
+new = ["A pack declares host/deployment kinds that pass MDL009", "Docs describe enabling the pack", "GUAR006: the stop time is shorter than the longest `within`, retries included", "GUAR007: more than one copy, but a `shared` lock inside one process", "GUAR008: a deployment file no node names", "GUAR009: a setting the code reads and no deployment file sets", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+moved = [1, 2]
+at = "2026-12-24T23:43:12Z"
+actor = "lognd"
+rev = 1

@@ -1,14 +1,14 @@
 +++
 id = "01M7EXWGM03FKWDJ0C297XDMHW"
-title = "grimble packs: deployment node kinds and attrs as a pack"
+title = "Pack: compare deployment files with the model"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:33Z"
-updated = "2026-11-15T06:21:45Z"
+updated = "2026-12-24T23:43:12Z"
 labels = ["no-story"]
 
 [[acceptance]]
@@ -17,6 +17,26 @@ bound = false
 
 [[acceptance]]
 text = "Docs describe enabling the pack"
+bound = false
+
+[[acceptance]]
+text = "GUAR006: the stop time is shorter than the longest `within`, retries included"
+bound = false
+
+[[acceptance]]
+text = "GUAR007: more than one copy, but a `shared` lock inside one process"
+bound = false
+
+[[acceptance]]
+text = "GUAR008: a deployment file no node names"
+bound = false
+
+[[acceptance]]
+text = "GUAR009: a setting the code reads and no deployment file sets"
+bound = false
+
+[[acceptance]]
+text = "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
 bound = false
 +++
 
