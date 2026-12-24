@@ -1,0 +1,11 @@
+kind = "create"
+title = "refactor move/rename: re-evaluate and carry owns globs and capability grants (may ... at) for a moved symbol"
+type = "task"
+category = "todo"
+priority = "medium"
+labels = ["standalone"]
+acceptance = ["frob refactor move SYMBOL FILE plans a carried or rewritten grant/owns step instead of a manual one when the grant names the symbol; test covers it"]
+body = "Standalone: follow-up of 01MAKF7T90GM2NM0EHC2NCBBZ7: owns and grant carry deferred"
+at = "2026-12-24T16:46:40Z"
+actor = "lognd"
+rev = 1
