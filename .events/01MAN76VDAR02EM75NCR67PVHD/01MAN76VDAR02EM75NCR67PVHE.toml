@@ -1,0 +1,15 @@
+kind = "create"
+title = "Remove the forms nobody uses"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
+idempotency_key = "review-2026-12-N07"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
+acceptance = ["Each removed word is MDL000 with the form to write instead", "The removed keywords are free as names", "The page examples that used them (table in D24) are rewritten"]
+body = 'Out: `namespace`, `dimension` (its rows become pack data), the five test-side V-model levels, `boundary ... when "text"`, `verified_by X for PART` and its braces (`for outage` on a double stays), `template` (write `exempt ATOM at SEL because=`), `decision`, `decides`, `supersedes` (write a `system_design` row and a claim). None has a use under design/. `ceiling` and the bare `never` go with N08. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D10, D11, D18, D24). No story: a slice of the language design.'
+at = "2026-12-24T23:47:00Z"
+actor = "lognd"
+rev = 1
