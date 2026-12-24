@@ -1,0 +1,10 @@
+kind = "create"
+title = "Evidence classes and regression-test rule"
+type = "epic"
+category = "todo"
+priority = "medium"
+idempotency_key = "ec-epic"
+body = "Implements docs/design/frob/evidence-classes.md section 11 (slices EC1..EC18, 55 points)."
+at = "2026-12-24T20:02:12Z"
+actor = "lognd"
+rev = 1
