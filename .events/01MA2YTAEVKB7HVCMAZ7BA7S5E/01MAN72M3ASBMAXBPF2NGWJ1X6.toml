@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+An item that waits for hours is an entity with a state, and `nothing waits longer than 4 h` is an invariant with `monitored_by`. Only the priority is left for a pack.
+
+Decision: D01, D25 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R34."""
+at = "2026-12-24T23:44:41Z"
+actor = "lognd"
+rev = 1
