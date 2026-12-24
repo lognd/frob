@@ -4,9 +4,10 @@ title = "refactor move symbol: carry lock rows across crates and grimble.lock ro
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-24T16:48:33Z"
-updated = "2026-12-24T16:48:33Z"
+updated = "2026-12-24T20:21:55Z"
 labels = ["standalone"]
 
 [[acceptance]]
