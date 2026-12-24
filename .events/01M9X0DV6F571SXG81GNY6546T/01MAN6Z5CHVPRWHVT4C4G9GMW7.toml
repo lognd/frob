@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Longest path of the goal's scenario: `within` of each of our steps, plus `taken within` of a queue flow on the path, once more for every allowed retry and restart. An actor's own step counts nothing. The `within` of a restart is the counting window, not time spent. The limit stands on the goal, so `bound ... from X to Y` is not needed.
+
+Decision: D20, D30 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N05 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R18."""
+at = "2026-12-24T23:42:48Z"
+actor = "lognd"
+rev = 1
