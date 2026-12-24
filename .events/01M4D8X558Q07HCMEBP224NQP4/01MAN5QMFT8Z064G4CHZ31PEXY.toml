@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:21:13Z"
+digest = "fd9ed61243ce4c7b0b02382521ff1664cbbbbd6e820fedd072670c67ccaf1c00"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "574afd9475bc9cc36e95628c5fee91237f3fcb94"
+size = 0
+status = "measured"
+at = "2026-12-24T23:21:13Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01M4D8X558Q07HCMEBP224NQP4.added.md"]
+scope_lines = 0
+surviving = 0
+unscoped = true
