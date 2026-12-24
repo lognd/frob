@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Node, Unit, Artifact, Flow, Requirement, Trace, Evidence relations are typed side relations shared with the Rust checkers via common structs, usable inside quantifiers and counts; SYS001 and VMOD001 expressed as GRL and passing their mdtest cases; coordinates with audit tickets 01MADYTK8PXCMRECGB0WGDSH79"]
+new = ["Node, Unit, Artifact, Flow, Requirement, Trace, Evidence relations are typed side relations shared with the Rust checkers via common structs, usable inside quantifiers and counts; SYS001 and VMOD001 expressed as GRL and passing their mdtest cases; coordinates with audit tickets 01MADYTK8PXCMRECGB0WGDSH79", "A rule file states `catalog N`; a removed word names its replacement", "A test fails when a model word is neither mapped nor listed as `not for rules, because ...`", "`Confidential` is gone from the rule language"]
+moved = [1]
+at = "2026-12-24T23:41:55Z"
+actor = "lognd"
+rev = 1
