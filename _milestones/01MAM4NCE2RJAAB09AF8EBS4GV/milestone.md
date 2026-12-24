@@ -5,7 +5,7 @@ goal = "macOS split so macOS cannot block a release; carries all of the unpublis
 state = "open"
 epics = ["01MAM4PNMP3PDMX4EB4VEJXCGK"]
 created = "2026-12-24T13:43:16Z"
-updated = "2026-12-24T13:44:03Z"
+updated = "2026-12-24T13:44:06Z"
 
 [[criteria]]
 text = "unbound 0.533.12 published to crates.io, PyPI and GitHub releases"
