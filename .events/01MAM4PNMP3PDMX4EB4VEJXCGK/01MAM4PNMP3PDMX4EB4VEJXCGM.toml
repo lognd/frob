@@ -1,0 +1,10 @@
+kind = "create"
+title = "Release 0.533.12"
+type = "epic"
+category = "todo"
+priority = "medium"
+points = 1
+acceptance = ["0.533.12 published to crates.io, PyPI and GitHub releases"]
+at = "2026-12-24T13:43:59Z"
+actor = "lognd"
+rev = 1
