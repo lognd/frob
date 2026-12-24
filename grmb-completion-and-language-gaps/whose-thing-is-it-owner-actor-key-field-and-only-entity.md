@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:06Z"
-updated = "2026-12-24T23:47:06Z"
+updated = "2026-12-24T23:47:40Z"
 idempotency_key = "review-2026-12-N15"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "`GET /balance?account_id=...` without `only account.owner` is WHO004"
