@@ -6614,6 +6614,21 @@ reviewed = "923f963c52422dffc3373e1c9eb869af5f82fa3618af13d27cc4b1ee6ca45fbb"
 verdict = "f9ea01174b888a6a85493452191dbcd5e0b5c55d044d29f9cd5d69b532f41365"
 
 [[symbol]]
+identity = "docs/tutorial/frob/refactor.md"
+symref = "docs/tutorial/frob/refactor.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "da1080074c3b71831af1b0927b7a2b6061a655a88bd768fa662d8ffe271d3bf9"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T06:46:24.1945577Z"
+reason = "Reviewed the refactor tutorial page against refactor_*.rs and refactor_lease.rs: commands flags and error codes exist and behave as described"
+reviewer = "agent:independent-reviewer"
+reviewed = "432e033685680011dfd1c8d50db613f39a2d69b63e7a98fdf42d7cb5becca2ce"
+verdict = "dc587e902a750c0518e15c9483fc27cc2149ed07b1dcdf520088ddc156cdfcd5"
+
+[[symbol]]
 identity = "docs/tutorial/frob/release.md"
 symref = "docs/tutorial/frob/release.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
