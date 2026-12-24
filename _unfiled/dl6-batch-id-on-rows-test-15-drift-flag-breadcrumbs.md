@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-23T12:07:59Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:53Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A --reviewed-set ack stamps one batch id on every row; a test proves an omitted or cleared stale row is refused; drift and cheat topics name the flags"
-bound = false
+bound = true
 +++
 
 Standalone: DL6 gaps: batch id on lock rows, design test 15 coverage (omitted or cleared row refused), tutorial and cheat breadcrumbs for ack --ticket/--revoke/--reviewed-set
