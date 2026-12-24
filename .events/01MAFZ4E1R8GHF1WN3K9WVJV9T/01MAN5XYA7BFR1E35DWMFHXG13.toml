@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:40Z"
+digest = "632eb6bbe96fb11cb1e9110e51f2f2e80262b3dfc09bfb4e1dfcb846b8e9dfaf"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "4d25075a4751a09bf8cba9d0068b092e6e64a23b"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:40Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAFZ4E1R8GHF1WN3K9WVJV9T.fixed.md", "crates/crunk-rules/src/rules/state007.md", "crates/frob-check/tests/it/opens_once.rs", "crates/grimble/src/vocab_page.rs", "docs/reference/rules/STATE007.md", "docs/why/crunk.md"]
+scope_lines = 22
+surviving = 22
+unscoped = true
