@@ -2,7 +2,7 @@
 //! (docs/design/shared/refactoring.md, slice R5). The symbols keep their names and change their file, so their symrefs change.
 //! A symbol is a free item (`path::name`) or a method of an inherent impl (`path::Type.method`); several may move in one plan.
 //! Like `rename`, frob moves what frob pinned and the editor moves the code: `frob:tests` and accept-at text is
-//! rewritten all-or-nothing, lock rows are `reapprove` steps (never rewritten), owner, capability and Cargo changes are
+//! rewritten all-or-nothing, lock rows are re-keyed with `--source-done` when every digest still matches (else `reapprove`), owner, capability and Cargo changes are
 //! `manual`, and with `--source-done` baseline keys follow the symbols.
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
@@ -24,7 +24,8 @@ use crate::refactor_pins::Pin;
 use crate::refactor_rename::{
     compressed, exists, plan_edits_over, plan_steps, rekey_baseline, settle_pins,
 };
-use crate::refactor_rekey::LockPlan;
+use crate::refactor_rekey::{LockPlan, Rekey};
+use crate::refactor_symbol_lock as symlock;
 use crate::refactor_target::Target;
 
 /// The command that previews a symbol move of every source in `froms`.
@@ -310,16 +311,17 @@ fn manual_steps(root: &Path, from_file: &str, to_file: &str, new: &str) -> Vec<S
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+// frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
 /// Write the text edits, then (with `--source-done`) the approval rekey and the baseline rekeys; a failure after the text puts every earlier write back, the baseline file included.
 fn apply(
     ctx: &Context,
     root: &Path,
-    edits: &[Planned],
-    ap: &Approvals,
+    carry: (&[Planned], &Approvals, &[Rekey]),
     mut data: PlanData,
     again: &RemedyCommand,
     source_done: bool,
 ) -> Result<PlanData, CliError> {
+    let (edits, ap, lock_rows) = carry;
     write_edits(root, edits).map_err(|e| {
         refusal(
             "E-REFACTOR-PLAN-STALE",
@@ -330,9 +332,14 @@ fn apply(
         )
     })?;
     let baseline = baseline_snapshot(root);
-    let fail = |why: String, lock: Option<gob_fs::Edit>| {
+    let fail = |why: String, locks: Vec<gob_fs::Edit>| {
         restore_baseline(&baseline);
-        let lock_back = lock.map(|e| gob_fs::commit_atomic(&[accept::undone(&e)]).is_ok());
+        let lock_back = (!locks.is_empty()).then(|| {
+            locks
+                .iter()
+                .rev()
+                .all(|e| gob_fs::commit_atomic(&[accept::undone(e)]).is_ok())
+        });
         let back = write_edits(root, &reverted(edits));
         refusal(
             "E-REKEY-FAILED",
@@ -351,10 +358,16 @@ fn apply(
         )
     };
     if source_done {
-        let lock = accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, None))?;
+        let mut locks: Vec<gob_fs::Edit> = Vec::new();
+        locks.extend(accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?);
+        let reason = format!("frob refactor move {} {}", data.from, data.to);
+        match symlock::commit(root, lock_rows, &reason, &mut data.steps) {
+            Ok(edit) => locks.extend(edit),
+            Err(why) => return Err(fail(why, locks)),
+        }
         for m in data.moves.clone() {
             if let Err(why) = rekey_baseline(ctx, root, &m.from, &m.to, &mut data.steps) {
-                return Err(fail(why, lock));
+                return Err(fail(why, locks));
             }
         }
     }
@@ -393,6 +406,7 @@ struct Part {
     new: String,
     pins: Vec<Pin>,
     ap: Approvals,
+    lock_rows: Vec<Rekey>,
     edits: Vec<Planned>,
 }
 
@@ -428,6 +442,7 @@ fn clashes(pairs: &[(&Target, String)], target_help: &dyn Fn(String) -> CliError
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
 // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+// frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
 /// Plan (and with `apply` write) the move of every symbol of `froms` to `dest`; one plan, one digest, one all-or-nothing write.
 pub(crate) fn run(
     ctx: &Context,
@@ -505,12 +520,15 @@ pub(crate) fn run(
             slot.lines.dedup();
         }
         let ap = accept::collect(&inputs, &lock, (&from.text, new), false);
+        let same_crate = crate_dir(root, &from.path) == crate_dir(root, to_file);
+        let lock_rows = symlock::plan_rows(&lock, &from.text, new, same_crate);
         parts.push(Part {
             file: from.path.clone(),
             from: from.text.clone(),
             new: new.clone(),
             pins,
             ap,
+            lock_rows,
             edits,
         });
     }
@@ -537,10 +555,13 @@ pub(crate) fn run(
     let apply_cmd = full.clone().switch("apply").switch("source-done").render();
     let mut rows = Vec::new();
     let mut approvals = Approvals::default();
+    let mut lock_rows: Vec<Rekey> = Vec::new();
     let (mut planned, mut accepted, mut manual) = (Vec::new(), Vec::new(), Vec::new());
     for p in &mut parts {
         p.pins
             .retain(|x| !(x.kind == "approval" && p.ap.old_subjects().any(|o| o == x.key)));
+        p.pins
+            .retain(|x| !(x.kind == "lock" && p.lock_rows.iter().any(|r| r.old == x.key)));
         planned.extend(plan_steps(
             &p.edits,
             &p.pins,
@@ -551,6 +572,8 @@ pub(crate) fn run(
         ));
         accepted.extend(accept::steps(&p.ap, source_done, &apply_cmd));
         manual.extend(manual_steps(root, &p.file, to_file, &p.new));
+        accepted.extend(symlock::steps(&p.lock_rows, source_done, &apply_cmd));
+        lock_rows.extend(p.lock_rows.iter().cloned());
         rows.extend(p.ap.plan.rows.iter().cloned());
         approvals.pre.extend(p.ap.pre.clone());
     }
@@ -588,7 +611,7 @@ pub(crate) fn run(
     let mut paths: Vec<&str> = froms.iter().map(|f| f.path.as_str()).collect();
     paths.push(to_file);
     paths.extend(edits.iter().map(|e| e.file.as_str()));
-    if source_done && !approvals.is_empty() {
+    if source_done && !(approvals.is_empty() && lock_rows.is_empty()) {
         paths.push(&lock_name);
     }
     paths.sort_unstable();
@@ -604,7 +627,7 @@ pub(crate) fn run(
             })
             .collect::<Vec<_>>(),
     )?;
-    apply(ctx, root, &edits, &approvals, data, &again, source_done)
+    apply(ctx, root, (&edits, &approvals, &lock_rows), data, &again, source_done)
 }
 
 #[cfg(test)]

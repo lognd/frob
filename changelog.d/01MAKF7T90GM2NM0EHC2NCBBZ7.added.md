@@ -1,0 +1,1 @@
+`frob refactor move SYMBOL FILE --apply --source-done` now re-keys the `frob.lock` rows of the moved symbol and its members (self-acked rows, same crate) to the new symref when every recorded digest still matches, logging a rename; a row whose digest differs, a reviewed row and a cross-crate move stay `reapprove` steps with `frob ack NEW`.

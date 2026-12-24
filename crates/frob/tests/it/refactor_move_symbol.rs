@@ -157,7 +157,7 @@ fn source_done_judges_pins_by_the_new_file() {
     write(
         r,
         "src/dest.rs",
-        "pub fn helper(x: u32) -> u32 {\n    x + 1\n}\n",
+        "pub fn helper(x: u32) -> u32 {\n    x + 3\n}\n",
     );
     write(
         r,
@@ -278,6 +278,63 @@ fn a_moved_symbol_whose_digest_changed_keeps_its_old_approval_row_and_says_reapp
             && s["command"] == "frob approve accept:src/dest.rs::helper:DOC001"),
         "{data:#}"
     );
+}
+
+// frob:tests crates/frob/src/refactor_symbol_lock.rs::commit
+// frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
+#[test]
+fn source_done_rekeys_the_lock_row_of_a_moved_symbol_and_logs_the_rename() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    assert!(before.contains("symref = \"src/util.rs::helper\""), "{before}");
+    let util = read(r, "src/util.rs");
+    let at = util.find("pub fn helper").expect("helper");
+    let body = &util[at..];
+    let end = body.find("\n}\n").map_or(body.len(), |i| i + 3);
+    write(r, "src/dest.rs", &format!("{}\n", &body[..end]));
+    write(r, "src/util.rs", &format!("{}{}", &util[..at], &body[end..]));
+    let plan = plan_json(r, &["--source-done"], "src/util.rs::helper", "src/dest.rs");
+    assert!(
+        steps(&plan, "rekey")
+            .iter()
+            .any(|s| s["kind"] == "lock" && s["status"] == "planned"),
+        "{plan:#}"
+    );
+    assert_eq!(read(r, "frob.lock"), before, "the plan writes nothing");
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "src/dest.rs");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("src/dest.rs::helper"), "{after}");
+    assert!(!after.contains("symref = \"src/util.rs::helper\""), "{after}");
+    assert!(after.contains("rename"), "the ack log records it: {after}");
+    assert!(
+        steps(&data, "rekey")
+            .iter()
+            .any(|s| s["kind"] == "lock" && s["status"] == "done"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_symbol_lock.rs::verify
+// frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
+#[test]
+fn a_lock_row_whose_digest_changed_is_left_and_says_reack() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    write(r, "src/dest.rs", "pub fn helper(x: u32) -> u32 {\n    x + 2\n}\n");
+    write(r, "src/util.rs", "pub fn other() {}\n");
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "src/dest.rs");
+    assert!(
+        steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"
+            && s["command"]
+                .as_str()
+                .is_some_and(|c| c.starts_with("frob ack src/dest.rs::helper"))),
+        "{data:#}"
+    );
+    assert!(read(r, "frob.lock").contains("symref = \"src/util.rs::helper\""));
+    assert!(before.contains("symref = \"src/util.rs::helper\""));
 }
 
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
