@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Answered by `A only after B.o` (N16): the check has to come first on every path, outage or not. Decision D06 of the December 2026 language review (docs/design/grimble/review-2026-12/)."
+at = "2026-12-24T23:37:52Z"
+actor = "lognd"
+rev = 1

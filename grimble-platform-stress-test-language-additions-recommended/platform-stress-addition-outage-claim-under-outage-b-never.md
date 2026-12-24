@@ -2,13 +2,14 @@
 id = "01MA2YT2N4KRWRN72ZRY0EYEF0"
 title = "platform stress addition outage claim: under outage B: never uses (fail closed under outage), F-01"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
 reporter = "lognd"
 created = "2026-12-17T21:33:53Z"
-updated = "2026-12-17T21:33:53Z"
+updated = "2026-12-24T23:37:52Z"
 labels = ["blocked-on-owner"]
 
 [[links]]
