@@ -672,6 +672,7 @@ impl Folder<'_> {
         unit
     }
 
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
     fn header_nodes(e: &Entity, unit: &mut T) {
         match &e.header {
             Header::Node { trust: Some(t) } => {
@@ -694,16 +695,20 @@ impl Folder<'_> {
             Header::Boundary {
                 direction,
                 flow,
+                part,
                 from,
                 to,
                 via,
-                ..
             } => {
                 let mut kids = vec![
                     reference(&flow.written(), flow.span),
                     reference(&from.text, from.span),
                     reference(&to.text, to.span),
                 ];
+                // `for sends` / `for returns` changes what the boundary covers, so it is part of the shape.
+                if let Some(p) = part {
+                    kids.push(lit("ident", &p.text, p.span));
+                }
                 for s in via {
                     kids.push(lit("string", &s.text, s.span));
                 }

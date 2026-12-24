@@ -1,0 +1,1 @@
+A boundary written `for sends` or `for returns` is now read: it acts on that one data direction of its flow (FLOW001 and FLOW002 judge each direction on its own, and the rest closure of FLOW013 lowers a label only in the direction named); a part the flow does not carry is MDL009 `part-not-on-flow`, and the L5 `not-built` refusal is gone.

@@ -184,13 +184,15 @@ fn bare(anchor: &str) -> &str {
     anchor.split_once('/').map_or(anchor, |(_, n)| n)
 }
 
-/// The label that arrives for a direction of `f` after any `declassify` boundary on it.
+/// The label that arrives for the `word` direction of `f` after any `declassify` boundary on it
+/// (one written `for` the other direction does not apply).
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
-fn arriving<'e>(f: &'e Entity, label: &'e str) -> &'e str {
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+fn arriving<'e>(f: &'e Entity, word: &str, label: &'e str) -> &'e str {
     f.declassified
         .iter()
-        .find(|(from, _)| from == label)
-        .map_or(label, |(_, to)| to.as_str())
+        .find(|(from, _, part)| from == label && part.as_deref().is_none_or(|p| p == word))
+        .map_or(label, |(_, to, _)| to.as_str())
 }
 
 /// The labels some scenario erases, each with the scenarios that write it.
@@ -231,7 +233,7 @@ fn arrivals<'m>(model: &'m Model, owed: &BTreeSet<String>) -> Vec<Arrival<'m>> {
     {
         let Some((a, b)) = &f.ends else { continue };
         for d in &f.directions {
-            let label = arriving(f, &d.label);
+            let label = arriving(f, d.word, &d.label);
             if !owed.contains(label) {
                 continue;
             }

@@ -106,6 +106,20 @@ fn a_declassify_boundary_removes_the_node_from_the_closure() {
     assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
 }
 
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+// frob:tests crates/grimble-bind/src/rest.rs::arriving
+#[test]
+fn a_declassify_for_one_direction_lowers_only_that_direction() {
+    let flow = "flow f : a writes db { sends Pii; }\n";
+    let sends = format!("{flow}boundary b declassify f for sends : Pii -> Public;\n{SCENARIO}");
+    let b = bind(&model(DB, &sends));
+    assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+    // The same boundary written for the direction the flow does not send does not lower it.
+    let returns = format!("{flow}boundary b declassify f for returns : Pii -> Public;\n{SCENARIO}");
+    let b = bind(&model(DB, &returns));
+    assert!(!flow013(&b).is_empty(), "the `returns` boundary must not lower a sent label");
+}
+
 // frob:tests crates/grimble-bind/src/rest.rs::closure
 #[test]
 fn a_node_that_keeps_nothing_is_not_a_resting_place() {

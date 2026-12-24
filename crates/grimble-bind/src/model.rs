@@ -658,9 +658,9 @@ pub struct Entity {
     /// For a node: `offers retention = Q` and `offers retention(backup) = Q` (language-v2 L15).
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     pub retention: (Option<Quantity>, Option<Quantity>),
-    /// For a flow: each `declassify` boundary on it as `(from label, to label)`: the label arrives as the second (language-v2 L15).
+    /// For a flow: each `declassify` boundary on it as `(from label, to label, part)`: the label arrives as the second; `part` is `sends` or `returns` when the boundary is written `for` one direction (language-v2 L15, L5).
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
-    pub declassified: Vec<(String, String)>,
+    pub declassified: Vec<(String, String, Option<String>)>,
     /// For a `double`: what it stands for and the fake's units (language-v2 L18).
     // frob:ticket 01MACVB571YM1F9SA4MYJS39PD
     pub double: Option<DoubleFacts>,
@@ -1289,11 +1289,13 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
 
 /// Record each `declassify` boundary on the flow it acts on.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
 fn apply_declassify(idx: &Index<'_>, out: &mut Model) {
     for rec in &idx.entities {
         let Header::Boundary {
             direction: grimble_model::ast::Direction::Declassify,
             flow,
+            part,
             from,
             to,
             ..
@@ -1306,7 +1308,11 @@ fn apply_declassify(idx: &Index<'_>, out: &mut Model) {
         };
         let anchor = format!("flow/{}", idx.entities[r.rec].full);
         if let Some(f) = out.entities.get_mut(&anchor) {
-            f.declassified.push((from.text.clone(), to.text.clone()));
+            f.declassified.push((
+                from.text.clone(),
+                to.text.clone(),
+                part.as_ref().map(|p| p.text.clone()),
+            ));
         }
     }
 }

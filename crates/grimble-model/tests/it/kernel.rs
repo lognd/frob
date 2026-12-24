@@ -158,3 +158,65 @@ fn a_system_spec_satisfying_a_requirement_is_not_flagged() {
     let got = vmod_findings(&body);
     assert!(got.is_empty(), "{got:?}");
 }
+
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+// frob:tests crates/grimble-model/src/kernel.rs::direction_findings
+#[test]
+fn a_boundary_for_one_direction_leaves_the_other_direction_open() {
+    let nodes = "node a : trusted {\n  clearance Public;\n}\nnode b : trusted {\n  clearance Public;\n}\n";
+    let flow = "flow f : a calls b {\n  sends Secret;\n  returns Secret;\n}\n";
+    let count = |g: &[(String, String)], word: &str| {
+        g.iter().filter(|(r, m)| r == "FLOW001" && m.contains(word)).count()
+    };
+    let bare = flow_findings(&format!("{nodes}{flow}"));
+    assert_eq!((count(&bare, " sends "), count(&bare, " returns ")), (1, 1), "{bare:?}");
+    // A declassify for `sends` clears the sent label and leaves the returned one open.
+    let one = flow_findings(&format!(
+        "{nodes}{flow}/// redacted\nboundary b1 declassify f for sends : Secret -> Public;\n"
+    ));
+    assert_eq!((count(&one, " sends "), count(&one, " returns ")), (0, 1), "{one:?}");
+    // Written for both directions, both are clear; written with no part it covers both too.
+    let both = flow_findings(&format!(
+        "{nodes}{flow}/// r\nboundary b1 declassify f for sends : Secret -> Public;\n\
+         /// r\nboundary b2 declassify f for returns : Secret -> Public;\n"
+    ));
+    assert!(both.is_empty(), "{both:?}");
+    let any = flow_findings(&format!(
+        "{nodes}{flow}/// r\nboundary b1 declassify f : Secret -> Public;\n"
+    ));
+    assert!(any.is_empty(), "{any:?}");
+}
+
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+// frob:tests crates/grimble-model/src/check.rs::boundary_pair
+#[test]
+fn a_boundary_part_must_name_a_direction_the_flow_carries() {
+    let nodes = "node a : foreign {\n}\nnode b : trusted {\n}\n";
+    let flow = "flow f : a writes b {\n  sends Public;\n}\n";
+    let got = rule_messages(
+        "MDL009",
+        &format!("{nodes}{flow}/// x\nboundary b1 endorse f for returns : foreign -> trusted;\n"),
+    );
+    assert!(got.iter().any(|m| m.contains("part-not-on-flow") && m.contains("returns")), "{got:?}");
+    let ok = rule_messages(
+        "MDL009",
+        &format!("{nodes}{flow}/// x\nboundary b1 endorse f for sends : foreign -> trusted;\n"),
+    );
+    assert!(ok.is_empty(), "{ok:?}");
+    let nb = rule_messages("MDL000", &format!("{nodes}{flow}/// x\nboundary b1 endorse f for sends : foreign -> trusted;\n"));
+    assert!(nb.iter().all(|m| !m.contains("for sends")), "{nb:?}");
+}
+
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+// frob:tests crates/grimble-model/src/check.rs::boundary_pair
+#[test]
+fn two_boundaries_with_one_pair_but_different_parts_do_not_repeat() {
+    let body = "node a : trusted {\n}\nnode b : trusted {\n}\n\
+        flow f : a calls b {\n  sends Public;\n  returns Public;\n}\n\
+        /// x\nboundary b1 endorse f for sends : foreign -> trusted;\n\
+        /// y\nboundary b2 endorse f for returns : foreign -> trusted;\n";
+    assert!(rule_messages("MDL001", body).is_empty());
+    let dup = format!("{body}/// z\nboundary b3 endorse f for sends : foreign -> trusted;\n");
+    let got = rule_messages("MDL001", &dup);
+    assert!(got.iter().any(|m| m.contains("for sends")), "{got:?}");
+}

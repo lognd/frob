@@ -33,6 +33,7 @@ boundary b_session endorse f_web_api : authenticated -> trusted {
 |---|---|---|
 | `///` sentence | always | it is what a person and a reviewer read; `explain`, FLOW004 and the review packet print it. A boundary with no sentence is MDL008 |
 | name | always | the identity that `accept`, `explain`, evidence and the approval row cite |
+| `for sends` / `for returns` | only on a flow with two data directions, when the pair fits one of them | built (language-v2 L5): the boundary acts on that direction only; a direction the flow does not carry is MDL009 `part-not-on-flow`; a boundary with no part acts on every direction |
 | `endorse` / `declassify`, flow, `A -> B` | always | what FLOW001 and FLOW002 check; inferring them is where two boundaries on one flow become ambiguous (LA 10 A) |
 | `via` | only when FLOW005 asks (section 4) | R1: one candidate is inferred and printed |
 | `when "..."` | never | removed: MDL000 "`when` is gone: write the sentence as a `///` line above the boundary". No rule read it (LA 1) |

@@ -1808,6 +1808,7 @@ impl<'a> Checker<'a> {
         self.claim_verdict(rec, span, &v, anchor);
     }
 
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
     fn header(&mut self, rec: &EntityRec<'_>, anchor: &str, missing_sev: Option<Severity>) {
         let e = rec.entity;
         match &e.header {
@@ -1833,9 +1834,6 @@ impl<'a> Checker<'a> {
                 to,
                 via,
             } => {
-                if let Some(p) = part {
-                    self.not_built(rec.file, p.span, &format!("`for {}`", p.text), "L5", anchor);
-                }
                 self.resolve_kind((rec.file, &rec.ctx), flow, &[EntityKind::Flow], "MDL006", anchor);
                 let (set, what): (&[&str], &str) = match direction {
                     Direction::Endorse => (&TRUST_LEVELS, "an element of the trust lattice"),
@@ -1844,7 +1842,7 @@ impl<'a> Checker<'a> {
                 for id in [from, to] {
                     self.lattice(rec, id, set, what, anchor);
                 }
-                self.boundary_pair(rec, *direction, flow, from, to, set, anchor);
+                self.boundary_pair(rec, *direction, (flow, part.as_ref()), (from, to), set, anchor);
                 self.boundary_enforcer(rec, *direction, flow, to, via, anchor);
             }
             Header::Artifact { level } => {
@@ -1868,14 +1866,13 @@ impl<'a> Checker<'a> {
     /// The pair checks of a boundary (boundaries.md 2, S10): the direction of the lattice, the
     /// flow's label for a `declassify`, and one boundary per `(direction, flow, A, B)`.
     // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
-    #[allow(clippy::too_many_arguments)]
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
     fn boundary_pair(
         &mut self,
         rec: &EntityRec<'_>,
         direction: Direction,
-        flow: &RefPath,
-        from: &Ident,
-        to: &Ident,
+        (flow, part): (&RefPath, Option<&Ident>),
+        (from, to): (&Ident, &Ident),
         set: &[&str],
         anchor: &str,
     ) {
@@ -1906,15 +1903,37 @@ impl<'a> Checker<'a> {
         else {
             return;
         };
+        // `for sends` / `for returns` names one data direction; the flow must carry it.
+        let dirs: Vec<(&str, String)> = self.idx.entities[target.rec]
+            .entity
+            .clauses
+            .iter()
+            .filter_map(|c| match &c.kind {
+                ClauseKind::Sends(l) => Some(("sends", l.label.text.clone())),
+                ClauseKind::Returns(l) => Some(("returns", l.label.text.clone())),
+                _ => None,
+            })
+            .collect();
+        if let Some(p) = part
+            && !dirs.iter().any(|(w, _)| *w == p.text)
+        {
+            self.raise(
+                "MDL009",
+                None,
+                rec.file,
+                p.span,
+                format!(
+                    "flow `{}` has no `{}` direction: `for {}` names a data direction the flow carries (part-not-on-flow)",
+                    self.idx.entities[target.rec].full, p.text, p.text
+                ),
+                anchor,
+            );
+        }
         if direction == Direction::Declassify {
-            let labels: Vec<String> = self.idx.entities[target.rec]
-                .entity
-                .clauses
+            let labels: Vec<String> = dirs
                 .iter()
-                .filter_map(|c| match &c.kind {
-                    ClauseKind::Sends(l) | ClauseKind::Returns(l) => Some(l.label.text.clone()),
-                    _ => None,
-                })
+                .filter(|(w, _)| part.is_none_or(|p| p.text == *w))
+                .map(|(_, l)| l.clone())
                 .collect();
             if !labels.is_empty() && !labels.contains(&from.text) {
                 let label = labels.join("`, `");
@@ -1942,11 +1961,13 @@ impl<'a> Checker<'a> {
             if let Header::Boundary {
                 direction: d,
                 flow: f,
+                part: other_part,
                 from: a,
                 to: b,
                 ..
             } = &other.entity.header
                 && *d == direction
+                && other_part.as_ref().map(|p| &p.text) == part.map(|p| &p.text)
                 && a.text == from.text
                 && b.text == to.text
                 && self
@@ -1965,10 +1986,11 @@ impl<'a> Checker<'a> {
                 rec.file,
                 rec.entity.name.span,
                 format!(
-                    "boundary `{}` repeats `{} {} : {} -> {}` already declared on this flow",
+                    "boundary `{}` repeats `{} {}{} : {} -> {}` already declared on this flow",
                     rec.entity.name.text,
                     direction.keyword(),
                     flow.written(),
+                    part.map_or_else(String::new, |p| format!(" for {}", p.text)),
                     from.text,
                     to.text
                 ),

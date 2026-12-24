@@ -71,20 +71,28 @@ pub(crate) fn node_levels(idx: &Index<'_>, rec: usize) -> (Option<String>, Strin
     (trust, clearance)
 }
 
-/// The boundaries acting on flow record `flow`, as (direction, from, to).
-fn boundaries_on(idx: &Index<'_>, flow: usize) -> Vec<(Direction, String, String)> {
+/// A boundary acting on a flow: direction, the data direction it is limited to, from, to.
+type Bound = (Direction, Option<String>, String, String);
+
+/// The boundaries acting on flow record `flow`.
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+fn boundaries_on(idx: &Index<'_>, flow: usize) -> Vec<Bound> {
     idx.entities
         .iter()
         .filter_map(|b| match &b.entity.header {
             Header::Boundary {
                 direction,
                 flow: f,
+                part,
                 from,
                 to,
                 ..
-            } if idx.resolve(&b.ctx, f).is_some_and(|r| r.rec == flow) => {
-                Some((*direction, from.text.clone(), to.text.clone()))
-            }
+            } if idx.resolve(&b.ctx, f).is_some_and(|r| r.rec == flow) => Some((
+                *direction,
+                part.as_ref().map(|p| p.text.clone()),
+                from.text.clone(),
+                to.text.clone(),
+            )),
             _ => None,
         })
         .collect()
@@ -131,9 +139,10 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
 }
 
 /// The findings of one data direction of a flow: the label closure, the trust crossing and the rate.
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
 fn direction_findings(
     rec: &EntityRec<'_>,
-    bounds: &[(Direction, String, String)],
+    all_bounds: &[Bound],
     (label, word): (&str, &str),
     (src_trust, (dst_trust, clearance)): (Option<String>, (Option<String>, String)),
     has_rate: bool,
@@ -141,10 +150,16 @@ fn direction_findings(
 ) {
     let span = rec.entity.name.span;
     let name = &rec.full;
+    // A boundary written `for sends` / `for returns` acts on that data direction only.
+    let bounds: Vec<(Direction, &str, &str)> = all_bounds
+        .iter()
+        .filter(|(_, part, _, _)| part.as_deref().is_none_or(|p| p == word))
+        .map(|(d, _, f, t)| (*d, f.as_str(), t.as_str()))
+        .collect();
     // Label closure: the label on arrival (after any declassify) must not exceed the clearance.
     let arriving = bounds
         .iter()
-        .filter(|(d, f, _)| *d == Direction::Declassify && f == label)
+        .filter(|(d, f, _)| *d == Direction::Declassify && *f == label)
         .filter_map(|(_, _, t)| rank(&LABELS, t))
         .min()
         .or_else(|| rank(&LABELS, label));
