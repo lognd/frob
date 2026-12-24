@@ -8,12 +8,12 @@ points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-12-18T21:56:41Z"
-updated = "2026-12-23T02:52:35Z"
+updated = "2026-12-24T23:23:14Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "independent-approval.md section 12 rewritten: audit, one approval path model, migration table, Later list, three-slice plan"
-bound = false
+bound = true
 +++
 
 Standalone: Owner wants one approval path: audit ack/approve mechanisms and consolidate A3 onto it
