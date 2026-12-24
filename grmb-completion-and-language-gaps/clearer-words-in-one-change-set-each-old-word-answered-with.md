@@ -17,6 +17,10 @@ scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-ch
 kind = "blocks"
 target = "01MAN76TSE447GV9K2G3DA91F7"
 
+[[links]]
+kind = "blocks"
+target = "01MAN76VDAR02EM75NCR67PVHD"
+
 [[acceptance]]
 text = "Each old spelling is MDL000 and its message prints the finished new line (extend `renamed_word`, crates/grimble-model/src/keywords.rs:138)"
 bound = false
