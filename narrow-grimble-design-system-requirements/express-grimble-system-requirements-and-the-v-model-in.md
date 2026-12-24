@@ -8,7 +8,7 @@ points = 3
 parent = "01M962VQAVY4WZSH4E1H2MZY5P"
 reporter = "lognd"
 created = "2026-12-06T18:58:05Z"
-updated = "2026-12-24T23:41:32Z"
+updated = "2026-12-24T23:41:33Z"
 
 [[acceptance]]
 text = "r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`"
