@@ -134,6 +134,21 @@ reviewed = "63084f9f07bfa8c3f6830211d252fac21b819acb6d9d2d02b765eebbf553dc4c"
 verdict = "78fadc72f18b8c2f61cc6ec4b222fc1d732ccb5a463f564934cba342d2787413"
 
 [[symbol]]
+identity = ".github/workflows/build-smoke.yml::jobs.build.steps.1"
+symref = ".github/workflows/build-smoke.yml::jobs.build.steps.1"
+sig = "0772e90eb6a2b554af3ad327751dc636f68e64e77350d2cb4b2171b860b7c69d"
+body = "abd0b8d5f4aa718d2747b515725530c28c969ec2f97296984612914ffe12834b"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "742f6e9b5d1ab25b4a2257a8bc7224404403563c980ccf3944f1ea11f1dfc112"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T19:43:16.8828989Z"
+reason = "sccache-action pinned by full commit sha v0.0.11, same accept as ci.yml; job has contents read only, no secrets"
+reviewer = "agent:independent-reviewer"
+reviewed = "f69ff6c3401a9c2e8cf33670f3578489b4dfe11058562c8a6e4729acd666b6f8"
+verdict = "e1add692649fb38f0d1cab5a7a97d45284f59c67b1c2e8035c24e2cfb17d0724"
+
+[[symbol]]
 identity = ".github/workflows/build-smoke.yml::jobs.smoke.steps"
 symref = ".github/workflows/build-smoke.yml::jobs.smoke.steps"
 sig = "f63c0a3294fb97e385bac5723be2574fe7093bca0f2b54424881ff41bc708e24"
