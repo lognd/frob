@@ -8,7 +8,11 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T17:39:58Z"
-updated = "2026-12-24T23:42:35Z"
+updated = "2026-12-24T23:47:48Z"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "A door declares every permission used behind it; a missing one is a finding"
