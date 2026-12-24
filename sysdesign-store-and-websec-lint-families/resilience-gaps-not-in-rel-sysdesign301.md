@@ -4,10 +4,11 @@ title = "resilience gaps not in REL (SYSDESIGN301+)"
 type = "task"
 category = "todo"
 priority = "low"
+points = 8
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-23T04:04:25Z"
+updated = "2026-12-24T05:04:18Z"
 aliases = ["T-6489"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++
