@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+`forbid` in a model is gone for good (07-repairs.md, rows 1 and 2) and CLAIM006 is free again (row 10). The ids this review adds are in section 7 of 02-tickets.md; none of them is used in code, packs or rule pages at d115f8a6a39.
+
+Decision: D05, D24 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R39."""
+at = "2026-12-24T23:44:47Z"
+actor = "lognd"
+rev = 1
