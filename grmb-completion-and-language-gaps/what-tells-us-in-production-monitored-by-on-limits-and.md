@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:12Z"
-updated = "2026-12-24T23:47:37Z"
+updated = "2026-12-24T23:47:44Z"
 idempotency_key = "review-2026-12-N23"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "packs/grimble-sysdesign/**", "docs/design/grimble/**"]
@@ -16,6 +16,10 @@ scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "packs/grimble-sys
 [[links]]
 kind = "blocks"
 target = "01MAN779T59KBM0NCVZ1YX7CBQ"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "Stands on `bound` and `invariant` and nowhere else"
