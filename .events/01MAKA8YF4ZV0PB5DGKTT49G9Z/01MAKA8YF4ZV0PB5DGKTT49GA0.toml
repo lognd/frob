@@ -1,0 +1,15 @@
+kind = "create"
+title = "refactor rename: rekey approvals for a renamed accept site"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["approvals recorded against a renamed accept site are rekeyed to the new symref, with tests"]
+body = """
+Follow-up to the frob refactor rename first slice on dev-next (df3ee396d60); see docs/design/shared/refactoring.md.
+
+Standalone: refactor rename first slice follow-up (refactoring.md status, commit df3ee396d60); no refactoring epic exists"""
+at = "2026-12-24T06:02:06Z"
+actor = "lognd"
+rev = 1
