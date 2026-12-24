@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+The model half is N22 (a step that calls a `foreign` node needs a `timeout` outcome). What stays here is the code half: an outbound call without a timeout, and passing the deadline on.
+
+Decision: D21 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R19."""
+at = "2026-12-24T23:42:49Z"
+actor = "lognd"
+rev = 1
