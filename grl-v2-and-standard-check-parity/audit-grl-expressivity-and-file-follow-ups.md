@@ -8,12 +8,12 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:05:37Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:53Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "docs/audits/grl-expressivity-2026-12.md lands with constructs, gaps, parity, decisions and docs gaps"
-bound = false
+bound = true
 +++
 
 Standalone: Owner asked to audit the GRL rule language for expressivity

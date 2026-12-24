@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:53Z"
+digest = "57460ab62117c0b76bbb5387cb29b1f1d9c59d056f3554632ddfb3d54ec4a43b"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "8848656095198c7934f7fd81df511c2817b4bc79"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:53Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MADYT7SWNW836KT6EVTF6C0Q.docs.md", "docs/audits/grl-expressivity-2026-12.md"]
+scope_lines = 109
+surviving = 109
+unscoped = true
