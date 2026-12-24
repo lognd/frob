@@ -1,0 +1,12 @@
+kind = "create"
+title = "REFAC001: detect hand-made symbol renames and symbol moves, not only files"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["REFAC001 also fires for a dangling symref with a same-digest symbol elsewhere and names the exact frob refactor rename or move SYMREF command; grimble.lock renamed_from detection is read; fixtures for symbol rename, symbol move and a non-pure change that must not suggest a pure carry"]
+body = "Standalone: refactoring.md slice gap found by the refactor capability audit 2026-12-23"
+at = "2026-12-24T02:02:41Z"
+actor = "lognd"
+rev = 1
