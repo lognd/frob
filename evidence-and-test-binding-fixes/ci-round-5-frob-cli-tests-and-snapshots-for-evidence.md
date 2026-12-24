@@ -8,12 +8,12 @@ points = 2
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-12-18T04:24:55Z"
-updated = "2026-12-23T23:40:09Z"
+updated = "2026-12-24T23:23:00Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "The four stale frob-cli tests and their snapshots match the current config schema and doctor output, and the frob-cli it suite passes"
-bound = false
+bound = true
 +++
 
 Standalone: CI run 50218104975 failed four frob-cli tests after evidence.reviewer_agents and LayoutPath landed
