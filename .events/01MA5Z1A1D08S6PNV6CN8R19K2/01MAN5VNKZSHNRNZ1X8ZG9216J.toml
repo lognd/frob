@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:26Z"
+digest = "512b77e6bbd62abd3fafffbe6f581057749743f918b2742b3a6a877620feb0a2"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "fcc1f61574827ab6e2ca04459ac94afe4c95fe51"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:26Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA5Z1A1D08S6PNV6CN8R19K2.added.md", "changelog.d/01MA5Z1BXFPVAFCVBA1BM34T31.changed.md", "crates/crunk/src/render.rs", "crates/frob-check/src/hints.rs", "crates/frob-check/src/lib.rs", "crates/frob-check/src/verb.rs", "crates/frob/tests/it/check_failure_crumbs.rs", "crates/frob/tests/it/main.rs", "crates/gob-cli/src/cli.rs", "crates/gob-cli/src/command.rs", "crates/gob-cli/src/error.rs", "crates/gob-cli/src/render.rs", "crates/gob-product/src/check.rs", "crates/grimble/src/exceptions.rs", "crates/grimble/src/graph_cmd.rs", "crates/grimble/src/lib.rs", "crates/grimble/src/matrix_cmd.rs", "crates/grimble/src/no_model.rs", "crates/grimble/src/status_cmd.rs", "crates/grimble/tests/it/main.rs", "crates/grimble/tests/it/no_model.rs", "docs/design/shared/discoverability.md"]
+scope_lines = 390
+surviving = 381
+unscoped = true

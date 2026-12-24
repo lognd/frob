@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-19T01:35:33Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:26Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "No-model verbs name grimble init"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md
