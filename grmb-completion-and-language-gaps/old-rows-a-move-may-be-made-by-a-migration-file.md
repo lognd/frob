@@ -8,10 +8,14 @@ points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:04Z"
-updated = "2026-12-24T23:47:04Z"
+updated = "2026-12-24T23:47:36Z"
 idempotency_key = "review-2026-12-N12"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/grimble-model/**", "crates/frob-release/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN777T9ET45TFJG27T6EKPJ"
 
 [[acceptance]]
 text = "A released state that left the enum without a line is ENT008; the last released states come from the release lock"
