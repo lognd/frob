@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A literal net.connect host that no granted host extends is a CAP001 error even with a dynamic tail (test: cargo test -p grimble-bind --test it caps)"]
+moved = []
+at = "2026-12-24T19:39:39Z"
+actor = "lognd"
+rev = 1

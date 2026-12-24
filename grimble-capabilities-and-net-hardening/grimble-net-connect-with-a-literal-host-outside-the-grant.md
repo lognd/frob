@@ -8,5 +8,10 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T17:06:03Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T19:39:39Z"
+scope = ["crates/grimble-bind"]
+
+[[acceptance]]
+text = "A literal net.connect host that no granted host extends is a CAP001 error even with a dynamic tail (test: cargo test -p grimble-bind --test it caps)"
+bound = false
 +++
