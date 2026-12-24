@@ -69,7 +69,7 @@
 | `profile show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing. |
 | `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`. |
-| `refactor rename` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys), then run `frob check`. |
+| `refactor rename` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys, or add `--source` to rename a Rust function and its resolved call sites too), then run `frob check`. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
 | `release changelog` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Compile changelog.d fragments into a new CHANGELOG.md section for a version. |
@@ -285,6 +285,7 @@ Flags a verb declares itself:
 | `refactor rename` | `--apply` | Write the plan (default: only print it) |
 | `refactor rename` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `refactor rename` | `--source-done` | The source is already renamed (the new symbol resolves, the old does not): also rekey baseline keys |
+| `refactor rename` | `--source` | Also rename the Rust definition and every call site the symbol index resolves with certainty; ambiguous sites, value references and imports are listed as manual steps |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
 | `release bump` | `--allow-downgrade` | Permit a version lower than the current workspace version |
 | `release bump` | `--dry-run` | Report what would change without changing it |

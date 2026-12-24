@@ -41,6 +41,8 @@ pub struct RenameData {
     pub new_symbol: String,
     /// True when the caller said the source is already renamed (`--source-done`).
     pub source_done: bool,
+    /// True when `--source` also renames the definition and the resolved call sites in Rust source.
+    pub source: bool,
     /// True once the plan was written.
     pub applied: bool,
     /// Digest over every input text the plan was built from; pass it back as `--plan-digest` to refuse a changed tree.
@@ -80,6 +82,12 @@ struct Args {
         help = "The source is already renamed (the new symbol resolves, the old does not): also rekey baseline keys"
     )]
     source_done: bool,
+    #[arg(
+        long,
+        conflicts_with = "source_done",
+        help = "Also rename the Rust definition and every call site the symbol index resolves with certainty; ambiguous sites, value references and imports are listed as manual steps"
+    )]
+    source: bool,
 }
 
 /// Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys), then run `frob check`.
@@ -99,6 +107,7 @@ pub struct RefactorRename {
     apply: bool,
     plan_digest: Option<String>,
     source_done: bool,
+    source: bool,
 }
 
 /// The command that previews a rename.
@@ -237,6 +246,18 @@ pub(crate) fn plan_edits(
     old: &str,
     new: &str,
 ) -> Vec<Planned> {
+    plan_edits_over(root, pins, old, new, &BTreeMap::new())
+}
+
+// frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
+/// [`plan_edits`] on top of `source`, the texts of files whose source `--source` already edited (line numbers are unchanged by those edits); a file with only source edits is planned too.
+pub(crate) fn plan_edits_over(
+    root: &std::path::Path,
+    pins: &[Pin],
+    old: &str,
+    new: &str,
+    source: &BTreeMap<String, String>,
+) -> Vec<Planned> {
     let mut by_file: BTreeMap<&str, BTreeSet<(u32, bool)>> = BTreeMap::new();
     for p in pins
         .iter()
@@ -249,13 +270,17 @@ pub(crate) fn plan_edits(
                 .insert((line, p.kind == "accept"));
         }
     }
+    for file in source.keys() {
+        by_file.entry(file).or_default();
+    }
     let mut out = Vec::new();
     for (file, lines) in by_file {
         let Ok(before) = std::fs::read_to_string(root.join(file)) else {
             continue;
         };
-        let (after, changed) = rewrite_lines(&before, &lines, &|l| replace_symref(l, old, new));
-        if !changed.is_empty() {
+        let base = source.get(file).unwrap_or(&before);
+        let (after, changed) = rewrite_lines(base, &lines, &|l| replace_symref(l, old, new));
+        if after != before {
             out.push(Planned {
                 file: file.to_owned(),
                 before,
@@ -292,7 +317,8 @@ pub(crate) fn settle_pins(
     }
 }
 
-/// The digest over what the plan was built from: both names and every before text.
+// frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
+/// The digest over what the plan was built from: both names and every before and after text.
 pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
     let mut h = blake3::Hasher::new();
     for part in [old, new] {
@@ -303,6 +329,8 @@ pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> S
         h.update(e.file.as_bytes());
         h.update(&[0]);
         h.update(e.before.as_bytes());
+        h.update(&[0]);
+        h.update(e.after.as_bytes());
         h.update(&[0]);
     }
     for p in pins
@@ -409,6 +437,7 @@ pub(crate) fn plan_steps(
     steps
 }
 
+// frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
 /// The rendered plan: one line per step, then what to run next.
 fn render(data: &RenameData) -> Vec<String> {
     let verb = if data.applied { "applied" } else { "plan" };
@@ -431,8 +460,16 @@ fn render(data: &RenameData) -> Vec<String> {
             data.symbol,
             data.new_symbol.rsplit(['.', ':']).next().unwrap_or(""),
             data.plan_digest,
-            if data.source_done { " --source-done" } else { "" }
+            if data.source_done {
+                " --source-done"
+            } else if data.source {
+                " --source"
+            } else {
+                ""
+            }
         )
+    } else if data.source {
+        "next: cargo check and fix the manual steps above, then `frob refactor rename ... --apply --source-done` to rekey baseline keys, then frob check".to_owned()
     } else if data.source_done {
         "next: cargo check, then frob check; run the deferred commands above".to_owned()
     } else {
@@ -555,11 +592,13 @@ impl Command for RefactorRename {
             apply: a.apply,
             plan_digest: a.plan_digest,
             source_done: a.source_done,
+            source: a.source,
         })
     }
 
     // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
     // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+    // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
     fn run(&self, ctx: &Context) -> Outcome<RenameData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let example = || RemedyCommand::new("frob", "refactor list").arg("crates/a/src/lib.rs");
@@ -604,7 +643,22 @@ impl Command for RefactorRename {
             &new_symref,
             self.source_done,
         );
-        let edits = plan_edits(&root, &pins, &target.text, &new_symref);
+        let pin_edits = plan_edits(&root, &pins, &target.text, &new_symref);
+        let source = if self.source {
+            Some(crate::refactor_source::plan(
+                &root,
+                &inputs,
+                &target.text,
+                &self.new,
+                &preview(&target.text, &self.new).switch("source"),
+            )?)
+        } else {
+            None
+        };
+        let edits = source.as_ref().map_or_else(
+            || pin_edits.clone(),
+            |s| plan_edits_over(&root, &pins, &target.text, &new_symref, &s.texts),
+        );
         let plan_digest = digest(&target.text, &new_symref, &edits, &pins);
         if self
             .plan_digest
@@ -624,27 +678,35 @@ impl Command for RefactorRename {
             symbol: target.text.clone(),
             new_symbol: new_symref.clone(),
             source_done: self.source_done,
+            source: self.source,
             applied: false,
             plan_digest,
-            steps: plan_steps(
-                &edits,
+            steps: [
+                plan_steps(
+                &pin_edits,
                 &pins,
                 (&target.text, &new_symref),
                 self.source_done,
                 &preview(&target.text, &self.new),
                 "the symbol's name is in its `sig` digest, so the renamed row is a fresh attestation",
-            ),
+                ),
+                source.map(|s| s.steps).unwrap_or_default(),
+            ]
+            .concat(),
             files: edits.iter().map(|e| e.file.clone()).collect(),
         };
         let data = if self.apply {
-            crate::refactor_lease::require_lease(
-                ctx,
-                &root,
-                &[crate::refactor_lease::Written {
-                    path: &target.path,
+            let mut written = vec![crate::refactor_lease::Written {
+                path: &target.path,
+                is_dir: false,
+            }];
+            if self.source {
+                written.extend(edits.iter().map(|e| crate::refactor_lease::Written {
+                    path: &e.file,
                     is_dir: false,
-                }],
-            )?;
+                }));
+            }
+            crate::refactor_lease::require_lease(ctx, &root, &written)?;
             apply(ctx, &root, &edits, data)?
         } else {
             data
@@ -659,6 +721,8 @@ impl Command for RefactorRename {
                 .flag("plan-digest", data.plan_digest.clone());
             if data.source_done {
                 p.switch("source-done")
+            } else if data.source {
+                p.switch("source")
             } else {
                 p
             }

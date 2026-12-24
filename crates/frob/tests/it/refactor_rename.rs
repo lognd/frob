@@ -268,3 +268,121 @@ fn explain_knows_every_rename_error_and_points_at_the_verb() {
         assert!(text.contains("refactor rename"), "{code}: {text}");
     }
 }
+
+const SOURCE_UTIL: &str = "// frob:accept DOC001 fixture\n// frob:doc docs/guide.md#greeting\npub fn helper(x: u32) -> u32 {\n    x + 1\n}\n\npub fn twice(x: u32) -> u32 {\n    helper(helper(x))\n}\n\npub fn noted(x: u32) -> u32 {\n    helper(x) // helper(x) again\n}\n\npub fn words() -> &'static str {\n    \"helper(1)\"\n}\n";
+
+// frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
+/// The fixture with call sites of `helper` in the same file.
+fn source_fixture() -> tempfile::TempDir {
+    let dir = fixture();
+    write(dir.path(), "src/util.rs", SOURCE_UTIL);
+    dir
+}
+
+// frob:tests crates/frob/src/refactor_source.rs::plan
+#[test]
+fn source_plan_lists_resolved_rewrites_and_manual_sites_and_writes_nothing() {
+    let dir = source_fixture();
+    let before = tree(dir.path());
+    let data = plan_json(dir.path(), &["--source"], "src/util.rs::helper", "assist");
+    assert_eq!(data["source"], true, "{data:#}");
+    let src: Vec<(&str, u64)> = steps(&data, "rewrite")
+        .iter()
+        .filter(|s| s["kind"] == "source")
+        .map(|s| {
+            (
+                s["file"].as_str().expect("file"),
+                s["line"].as_u64().expect("line"),
+            )
+        })
+        .collect();
+    assert_eq!(src, vec![("src/util.rs", 3), ("src/util.rs", 8)], "{data:#}");
+    let manual: Vec<u64> = steps(&data, "manual")
+        .iter()
+        .filter(|s| s["kind"] == "call")
+        .map(|s| s["line"].as_u64().expect("line"))
+        .collect();
+    assert_eq!(manual, vec![12], "the commented line is never guessed: {data:#}");
+    assert_eq!(tree(dir.path()), before, "a plan must not write");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::RefactorRename
+#[test]
+fn source_apply_renames_the_definition_and_resolved_calls_only_and_keeps_the_pins_rule() {
+    let dir = source_fixture();
+    let r = dir.path();
+    let plan = plan_json(r, &["--source"], "src/util.rs::helper", "assist");
+    let digest = plan["plan_digest"].as_str().expect("digest").to_owned();
+    let data = plan_json(
+        r,
+        &["--source", "--apply", "--plan-digest", &digest],
+        "src/util.rs::helper",
+        "assist",
+    );
+    assert_eq!(data["applied"], true, "{data:#}");
+    let util = read(r, "src/util.rs");
+    assert!(util.contains("pub fn assist(x: u32)"), "{util}");
+    assert!(util.contains("    assist(assist(x))\n"), "{util}");
+    assert!(
+        util.contains("    helper(x) // helper(x) again\n"),
+        "an uncertain line is left: {util}"
+    );
+    assert!(util.contains("\"helper(1)\""), "strings are left: {util}");
+    assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
+    let next = ok(r, &["refactor", "rename", "src/util.rs::helper", "assist", "--source-done"]);
+    assert!(next.contains("rename"), "{next}");
+}
+
+// frob:tests crates/frob/src/refactor_source.rs::plan
+#[test]
+fn source_stale_plans_and_unsupported_symbols_are_refused_with_breadcrumbs() {
+    let dir = source_fixture();
+    let r = dir.path();
+    let digest = plan_json(r, &["--source"], "src/util.rs::helper", "assist")["plan_digest"]
+        .as_str()
+        .expect("digest")
+        .to_owned();
+    write(r, "src/util.rs", &format!("{SOURCE_UTIL}// edited\n"));
+    super::refactor_list::lease_everything(r);
+    let before = tree(r);
+    refused(
+        r,
+        &[
+            "src/util.rs::helper",
+            "assist",
+            "--source",
+            "--apply",
+            "--plan-digest",
+            &digest,
+        ],
+        3,
+        "E-REFACTOR-PLAN-STALE",
+    );
+    assert_eq!(tree(r), before, "a stale plan writes nothing");
+    write(r, "src/types.rs", "pub struct Thing;\n");
+    refused(
+        r,
+        &["src/types.rs::Thing", "Other", "--source"],
+        2,
+        "E-RENAME-SOURCE-UNSUPPORTED",
+    );
+    refused(
+        r,
+        &["src/util.rs::helper", "assist", "--source", "--source-done"],
+        2,
+        "--source",
+    );
+}
+
+// frob:tests crates/frob/src/refactor_lease.rs::require_lease
+#[test]
+fn source_apply_needs_a_lease_covering_every_edited_file() {
+    let dir = source_fixture();
+    let (code, text) = super::refactor_list::frob_raw(
+        dir.path(),
+        &["refactor", "rename", "src/util.rs::helper", "assist", "--source", "--apply"],
+    );
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"), "{text}");
+    assert!(read(dir.path(), "src/util.rs").contains("pub fn helper"));
+}

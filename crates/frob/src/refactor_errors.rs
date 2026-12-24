@@ -4,6 +4,7 @@
 // frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
 // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+// frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
 
 use gob_cli::ErrorDoc;
 
@@ -89,6 +90,11 @@ const RENAME_AMBIGUOUS: ErrorDoc = rename_doc(
     "The symbol spelling matches several symbols and frob will not guess; spell the full symref of the one to rename and run `frob refactor rename path::name NEW`.",
 );
 
+const RENAME_SOURCE_UNSUPPORTED: ErrorDoc = rename_doc(
+    "E-RENAME-SOURCE-UNSUPPORTED",
+    "--source renames only a Rust function or method that is not part of a trait or trait impl, and only when its definition is found exactly once; anything else is renamed in your editor. Then run `frob refactor rename path::name NEW --apply --source-done` to carry the pins.",
+);
+
 const MOVE_SYMBOL_TARGET: ErrorDoc = doc(
     "E-MOVE-SYMBOL-TARGET",
     "A symbol move needs a plain top-level `path::name` and a different destination file (not a directory, a symbol or the source file); methods, generic and impl-qualified symbols are not supported yet. Run `frob refactor move path::name TO_FILE`.",
@@ -124,6 +130,7 @@ gob_cli::error_docs!(
     RENAME_NAME,
     RENAME_SOURCE,
     RENAME_AMBIGUOUS,
+    RENAME_SOURCE_UNSUPPORTED,
     MOVE_SYMBOL_TARGET,
     MOVE_SYMBOL_MISSING,
     MOVE_SYMBOL_EXISTS,
