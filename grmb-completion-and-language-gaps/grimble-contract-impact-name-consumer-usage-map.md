@@ -2,13 +2,14 @@
 id = "01M7ETJN1DD3A4KTEYXAZN18GK"
 title = "grimble: contract impact NAME consumer usage map"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-12-24T23:38:24Z"
+updated = "2026-12-24T23:38:25Z"
 labels = ["no-story"]
 
 [[links]]
