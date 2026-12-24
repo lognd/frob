@@ -1,0 +1,1 @@
+frob stale and frob stale --json now print the severity the DRIFT008 age ladder gives a stale row (error or unresolved) instead of always error where a [drift.<class>] ladder is configured; one function (age::standing) serves both.

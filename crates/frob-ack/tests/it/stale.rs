@@ -134,3 +134,56 @@ fn stale_help_learn_breadcrumb_names_the_drift_topic() {
     let page = format!("{out}{err}");
     assert!(page.contains("Learn: frob tutorial drift"), "{page}");
 }
+
+/// Rewrites every `acked_at` of `frob.lock` to `days` days ago and the config to `config`.
+fn age_row(fx: &Fixture, days: i64, config: &str) {
+    let lock = fx.root().join("frob.lock");
+    let then = jiff::Timestamp::now().as_second() - days * 86_400;
+    let at = jiff::Timestamp::from_second(then).unwrap().to_string();
+    let text = std::fs::read_to_string(&lock).unwrap();
+    let text: Vec<String> = text
+        .lines()
+        .map(|l| {
+            if l.starts_with("acked_at") {
+                format!("acked_at = \"{at}\"")
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    std::fs::write(&lock, text.join("\n") + "\n").unwrap();
+    std::fs::write(fx.root().join("frob.toml"), config).unwrap();
+}
+
+// frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
+// frob:tests crates/frob-ack/src/age.rs::standing
+#[test]
+fn stale_severity_follows_the_drift008_age_ladder() {
+    let fx = with_tutorial();
+    fx.ack(&[TOPIC]);
+    fx.edit(TOPIC, "run frob check", "run frob check --json");
+    let ladder = "[drift.tutorial]\ntier = \"self\"\nwarn_after = \"3d\"\nerror_after = \"14d\"\n";
+    let sev = |fx: &Fixture| {
+        let (code, v) = run(fx, &["stale"]);
+        assert_eq!(code, 1, "{v}");
+        v["data"]["stale"][0]["severity"].as_str().unwrap().to_owned()
+    };
+    // Past error_after: error. Past only warn_after: unresolved, the rung DRIFT008 reports.
+    age_row(&fx, 30, ladder);
+    assert_eq!(sev(&fx), "error");
+    age_row(&fx, 5, ladder);
+    assert_eq!(sev(&fx), "unresolved");
+    let rules = ids(&fx.findings());
+    assert!(rules.contains(&"DRIFT008".to_owned()), "{rules:?}");
+    // A branch cannot soften the base ref's `error` severity to `warn` (the stricter reading wins).
+    age_row(&fx, 30, &format!("{ladder}severity = \"warn\"\n"));
+    assert_eq!(sev(&fx), "error");
+    // Younger than the first rung, or no ladder at all: the rule's own severity (age never passes a row).
+    age_row(&fx, 1, ladder);
+    assert_eq!(sev(&fx), "error");
+    age_row(&fx, 5, "[drift.tutorial]\ntier = \"self\"\n");
+    assert_eq!(sev(&fx), "error");
+    // A class other than the configured one is not judged.
+    age_row(&fx, 5, "[drift.doc-code]\ntier = \"self\"\nwarn_after = \"3d\"\n");
+    assert_eq!(sev(&fx), "error");
+}

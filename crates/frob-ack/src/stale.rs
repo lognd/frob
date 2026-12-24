@@ -50,7 +50,7 @@ pub struct StaleItem {
     pub side: String,
     /// Days since the row was recorded (`null` for a missing row).
     pub age_days: Option<i64>,
-    /// The reporting rule's own severity: `error` or `unresolved`.
+    /// The severity the row has now: the reporting rule's own, or the DRIFT008 age-ladder rung when the class has one and the row has reached it (`error` or `unresolved`).
     pub severity: String,
     /// The command that clears it once the change is read.
     pub ack_command: String,
@@ -274,6 +274,7 @@ pub(crate) fn batch_targets(
     Ok(set.iter().map(|i| i.id.clone()).collect())
 }
 
+// frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
 /// Every stale item of `inputs` at time `now` (RFC 3339), oldest first and missing rows last.
 pub fn stale_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
     if inputs.lock.is_stale() {
@@ -304,6 +305,11 @@ pub fn stale_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
                     age,
                 ));
             }
+        }
+    }
+    for i in &mut out {
+        if let Some(st) = crate::age::standing(inputs, i, now) {
+            i.severity = severity_word(st.severity).to_owned();
         }
     }
     out.sort_by(|a, b| (b.age_days, &a.id).cmp(&(a.age_days, &b.id)));
