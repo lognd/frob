@@ -214,9 +214,16 @@ impl Command for Show {
         let view = ledger.show(id).map_err(cli_err)?;
         let all = ledger.events(id).map_err(cli_err)?;
         let changelog_exempt = frob_ledger::event::changelog_exemption(&all);
-        let events = self
-            .events
-            .then(|| all.iter().map(EventView::from).collect());
+        // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+        let events = if self.events {
+            // Archived v1 done-reports are cold history: read only when the timeline is asked for.
+            let mut timeline = all.clone();
+            timeline.extend(ledger.archived_events(id).map_err(cli_err)?);
+            frob_ledger::event::sort_events(&mut timeline);
+            Some(timeline.iter().map(EventView::from).collect())
+        } else {
+            None
+        };
         let fields = frob_ledger::schema::field_map(&view.ticket);
         let evidence = evidence_views(&ledger, id)?;
         let rendered = if ctx.markdown() {

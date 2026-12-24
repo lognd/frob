@@ -274,3 +274,80 @@ fn placeholders_follow_the_repair_rules() {
     assert!(all.contains("<repo>/crates/x"), "{all}");
     assert!(all.contains(&format!("sibling {name}-wt/T1/y")), "{all}");
 }
+
+/// `ticket doctor --archive` reports what would move; with `--fix` one commit moves the v1 done-reports
+/// and `ticket show --events` still reads them from the archive.
+// frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+// frob:tests crates/frob/src/ticket/doctor_cmd.rs::ArchiveView
+#[test]
+fn doctor_archive_moves_done_reports_and_show_still_reads_them() {
+    let repo = Repo::new();
+    let (_, v) = repo.json(&[
+        "ticket",
+        "new",
+        "--title",
+        "Old",
+        "--acceptance",
+        "it works",
+    ]);
+    let id = v["data"]["id"].as_str().expect("id").to_owned();
+    let ledger = repo.ledger();
+    let tid: frob_ledger::TicketId = id.parse().expect("ticket id");
+    // Two events in 2100, one second apart: the done-report, then a note, so the fold is unchanged without it.
+    let mk = |step: u64, actor: &str, body: &str| {
+        // ULIDs for 2100-01-01T00:00:01Z and :02Z.
+        let eid: frob_ledger::EventId =
+            ["03QCPC7PZ80000000000000003", "03QCPC7QYG0000000000000003"]
+                [usize::try_from(step).expect("step") - 1]
+                .parse()
+                .expect("event id");
+        let text = format!(
+            "kind = \"comment\"\nsubtype = \"decision\"\nbody = {body:?}\nat = \"2100-01-01T00:00:0{step}Z\"\nactor = \"{actor}\"\nrev = 1\n"
+        );
+        Event::parse(eid, &text).expect("event")
+    };
+    let done = mk(1, "import", "# v1 done-report\n\nshipped it all");
+    let note = mk(2, "ann", "a later note");
+    for e in [&done, &note] {
+        std::fs::write(
+            repo.path()
+                .join(format!("tickets/{id}/events/{}", e.file_name())),
+            e.to_toml().expect("toml"),
+        )
+        .expect("write event");
+    }
+    git(repo.path(), &["add", "-A"]);
+    git(repo.path(), &["commit", "-q", "-m", "imported ledger"]);
+    ledger.reconcile(tid).expect("reconcile");
+
+    let base = tip(&repo);
+    let (c, dry) = repo.json(&["ticket", "doctor", "--archive"]);
+    assert_eq!(c, 0, "{dry}");
+    assert_eq!(dry["data"]["archive"]["dry_run"], true, "{dry}");
+    assert_eq!(dry["data"]["archive"]["events"], 1, "{dry}");
+    assert_eq!(tip(&repo), base, "a dry run writes nothing");
+
+    let (c, fixed) = repo.json(&["ticket", "doctor", "--fix", "--archive"]);
+    assert_eq!(c, 0, "{fixed}");
+    assert_eq!(fixed["data"]["ok"], true, "{fixed}");
+    assert_eq!(fixed["data"]["archive"]["dry_run"], false, "{fixed}");
+    let commit = fixed["data"]["archive"]["commit"].as_str().expect("commit");
+    assert_eq!(git(repo.path(), &["rev-parse", "HEAD"]), commit);
+    let ls = git(repo.path(), &["ls-tree", "-r", "--name-only", "HEAD"]);
+    assert!(!ls.contains(&done.file_name()), "{ls}");
+    assert!(
+        ls.contains(&format!("tickets/.archive/{id}.events.gz")),
+        "{ls}"
+    );
+
+    let (_, shown) = repo.json(&["ticket", "show", &id, "--events"]);
+    let ids: Vec<&str> = shown["data"]["events"]
+        .as_array()
+        .expect("events")
+        .iter()
+        .filter_map(|e| e["id"].as_str())
+        .collect();
+    assert!(ids.contains(&done.id.to_string().as_str()), "{ids:?}");
+    let (_, again) = repo.json(&["ticket", "doctor", "--fix", "--archive"]);
+    assert!(again["data"]["archive"]["commit"].is_null(), "{again}");
+}

@@ -1,0 +1,1 @@
+ticket doctor --archive reports the v1-imported done-report comments that can move out of the live ledger tree into a compressed per-ticket archive under .archive/, and with --fix moves them in one commit; ticket show --events still reads them, and the move is skipped for any ticket whose fold it would change.

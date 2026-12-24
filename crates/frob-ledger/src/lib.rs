@@ -56,6 +56,7 @@
 //! `frob-check` supplies the ticket ids [`tick::tick002`] checks.
 
 pub mod activity;
+pub mod archive; // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
 pub mod backlog;
 pub mod branch;
 mod brief;

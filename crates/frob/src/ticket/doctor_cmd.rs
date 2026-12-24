@@ -60,6 +60,30 @@ pub struct DoctorData {
     pub reaped_leases: Vec<TicketId>,
     /// The local ticket branch `--fix` created from origin or fresh (orphan mode, branch was missing).
     pub ticket_branch_created: Option<String>,
+    /// With `--archive`: the v1 done-reports moved (with `--fix`) or that would move (without it) into `.archive/`.
+    // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub archive: Option<ArchiveView>,
+}
+
+/// What `ticket doctor --archive` moved, or would move, out of the live ledger tree.
+// frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ArchiveView {
+    /// True when nothing was written (no `--fix`).
+    pub dry_run: bool,
+    /// Tickets whose v1 done-reports moved.
+    pub tickets: Vec<TicketId>,
+    /// Event files moved out of the live tree.
+    pub events: usize,
+    /// Raw bytes those event files held: what the live tree sheds.
+    pub raw_bytes: usize,
+    /// Compressed bytes of the archive files written.
+    pub archive_bytes: usize,
+    /// Tickets left alone, each with the reason.
+    pub skipped: Vec<String>,
+    /// The commit made, when there was anything to archive and `--fix` was given.
+    pub commit: Option<String>,
 }
 
 /// A milestone or cycle problem as reported by `ticket doctor`.
@@ -104,6 +128,7 @@ pub struct TicketDoctor {
     update_baseline: bool,
     only: Vec<String>,
     plan: Option<std::path::PathBuf>,
+    archive: bool,
 }
 
 /// The flags of `ticket doctor`, declared once.
@@ -138,6 +163,11 @@ struct DoctorArgs {
         help = "Also report WORK012, an open ticket whose plan item reads built, from FILE = the output of `grimble status --view plan --json > FILE`; without it WORK012 is not computed"
     )]
     plan: Option<std::path::PathBuf>,
+    #[arg(
+        long,
+        help = "Report the v1-imported done-report comments that can move into the compressed `.archive/` of the ledger; with --fix, move them in one commit (`ticket show --events` still reads them)"
+    )]
+    archive: bool,
 }
 
 impl Command for TicketDoctor {
@@ -155,6 +185,7 @@ impl Command for TicketDoctor {
             update_baseline: a.update_baseline,
             only: a.only,
             plan: a.plan,
+            archive: a.archive,
         })
     }
 
@@ -198,6 +229,25 @@ impl Command for TicketDoctor {
             scrub_ledger(&ledger)?
         } else {
             ScrubReport::default()
+        };
+        // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+        let archive = if self.archive {
+            let r = ledger.archive_import_reports(!self.fix).map_err(cli_err)?;
+            Some(ArchiveView {
+                dry_run: r.dry_run,
+                tickets: r.tickets,
+                events: r.events,
+                raw_bytes: r.raw_bytes,
+                archive_bytes: r.archive_bytes,
+                skipped: r
+                    .skipped
+                    .iter()
+                    .map(|(t, why)| format!("{t}: {why}"))
+                    .collect(),
+                commit: r.commit,
+            })
+        } else {
+            None
         };
         let pm = PmStore::new(&ledger).doctor(self.fix).map_err(pm_err)?;
         let count_of = |kind: ObjectKind| {
@@ -249,6 +299,7 @@ impl Command for TicketDoctor {
             pm_fixed: pm.fixed.iter().map(ToString::to_string).collect(),
             reaped_leases,
             ticket_branch_created,
+            archive,
         };
         Ok(Payload::new(data).with_findings(findings))
     }

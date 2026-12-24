@@ -1540,6 +1540,7 @@ dependencies = [
  "blake3",
  "criterion",
  "error_set",
+ "flate2",
  "gob-config",
  "gob-diagnostics",
  "gob-exec",

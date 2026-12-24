@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 error_set = "0.9"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 blake3 = "1"
 gob-config = { version = "0.533.8", path = "../gob-config" }
 gob-exec = { version = "0.533.8", path = "../gob-exec" }

@@ -24,6 +24,8 @@ const EXEMPT_SUBJECTS: &[&str] = &[
     "tickets(migrate)",
     "tickets(init)",
     "tickets(reconcile)",
+    // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
+    crate::archive::ARCHIVE_SUBJECT,
 ];
 
 /// Whether a commit message carries a non-empty `Frob-Allow-Move:` trailer.

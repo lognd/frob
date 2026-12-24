@@ -1220,7 +1220,7 @@ impl Ledger {
     }
 
     /// Split a path listed under the ticket root into (ticket, event file name), if it is an event file.
-    fn event_path_parts<'a>(&self, path: &'a str) -> Option<(TicketId, &'a str)> {
+    pub(crate) fn event_path_parts<'a>(&self, path: &'a str) -> Option<(TicketId, &'a str)> {
         let mut parts = path.split('/');
         match self.layout {
             Layout::Dir => {
