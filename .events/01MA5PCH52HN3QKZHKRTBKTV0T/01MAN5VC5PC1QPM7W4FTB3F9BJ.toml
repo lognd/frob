@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:16Z"
+digest = "33fa876d7027453adff05cb55498d950dce474071dc6f159007188683fcdff94"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "1770db2428f2d114a0aeb6fccc8e2b2914fd8bdc"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:16Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["docs/design/grimble/l9-l12.md"]
+scope_lines = 15
+surviving = 13
+unscoped = true

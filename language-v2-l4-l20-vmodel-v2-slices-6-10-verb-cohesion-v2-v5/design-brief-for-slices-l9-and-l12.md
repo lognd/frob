@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-18T23:04:24Z"
-updated = "2026-12-23T08:59:16Z"
+updated = "2026-12-24T23:23:16Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "docs/design/grimble/l9-l12.md settles decisions, rules, fixtures, files, build order"
-bound = false
+bound = true
 +++
 
 Standalone: L9 and L12 had open design points blocking one-builder slices
