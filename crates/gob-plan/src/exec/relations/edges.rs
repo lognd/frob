@@ -362,4 +362,85 @@ mod tests {
         );
         assert_eq!(verb(&r, n[0], n[2], Certainty::Certainly).truth, Truth::No);
     }
+
+    // frob:ticket 01M5CCZCTVBEHSFE93RRR0WAK8
+    // frob:tests crates/gob-plan/src/exec/relations/edges.rs::ClosureUnion
+    #[test]
+    fn a_closure_union_keeps_sure_may_frontier_and_budget_verdicts() {
+        let n = ids();
+        let r = chain(&n, 2, Truth::Yes);
+        let mut u = ClosureUnion::new();
+        assert_eq!(u.decides(n[5]), Some(Truth::No));
+        Closure::of(&r, n[0], 4).join_into(&mut u);
+        assert_eq!(u.decides(n[2]), Some(Truth::Yes));
+        assert_eq!(u.decides(n[5]), Some(Truth::No));
+        // A may edge is possible but not sure: the union cannot decide it.
+        let mut m = chain(&n, 1, Truth::Yes);
+        m.insert(n[1], n[2], Truth::Unknown);
+        let mut mu = ClosureUnion::new();
+        Closure::of(&m, n[0], 4).join_into(&mut mu);
+        assert_eq!(mu.decides(n[1]), Some(Truth::Yes));
+        assert_eq!(mu.decides(n[2]), None);
+        // A frontier member blocks No.
+        let mut f = chain(&n, 1, Truth::Yes);
+        f.mark_unknown_out(n[1]);
+        let mut fu = ClosureUnion::new();
+        Closure::of(&f, n[0], 4).join_into(&mut fu);
+        assert_eq!(fu.decides(n[7]), None);
+        // An unexhausted search blocks No (budget).
+        let long = chain(&n, 6, Truth::Yes);
+        let mut bu = ClosureUnion::new();
+        Closure::of(&long, n[0], 2).join_into(&mut bu);
+        assert_eq!(bu.decides(n[2]), Some(Truth::Yes));
+        assert_eq!(bu.decides(n[5]), None);
+    }
+
+    // frob:ticket 01M5CCZCTVBEHSFE93RRR0WAK8
+    // frob:tests crates/gob-plan/src/exec/relations/edges.rs::EdgeUnion
+    #[test]
+    fn an_edge_union_decides_yes_no_and_unknown() {
+        let n = ids();
+        let mut r = Relation::new();
+        r.insert(n[0], n[1], Truth::Yes);
+        r.insert(n[2], n[3], Truth::Unknown);
+        r.mark_unknown_out(n[8]);
+        let mut u = EdgeUnion::new();
+        assert_eq!(u.decides(n[1]), Some(Truth::No));
+        u.add(&r, n[0]);
+        u.add(&r, n[2]);
+        assert_eq!(u.decides(n[1]), Some(Truth::Yes));
+        assert_eq!(u.decides(n[3]), None);
+        assert_eq!(u.decides(n[4]), Some(Truth::No));
+        u.add(&r, n[8]);
+        assert_eq!(u.decides(n[4]), None);
+    }
+
+    // frob:ticket 01M5CCZCTVBEHSFE93RRR0WAK8
+    // frob:tests crates/gob-plan/src/exec/relations/edges.rs::reaches_in
+    #[test]
+    fn one_closure_answers_many_targets_like_fresh_searches() {
+        let n = ids();
+        let mut r = chain(&n, 3, Truth::Yes);
+        r.insert(n[3], n[4], Truth::Unknown);
+        let c = Closure::of(&r, n[0], 4);
+        for to in &n {
+            for cert in [
+                Certainty::Default,
+                Certainty::Certainly,
+                Certainty::Possibly,
+            ] {
+                assert_eq!(
+                    reaches_in(&c, n[0], *to, 4, cert),
+                    reaches(&r, n[0], *to, 4, cert)
+                );
+            }
+        }
+        assert_eq!(
+            reaches_in(&c, n[0], n[4], 4, Certainty::Default).doubts,
+            vec![Doubt::MayEdge {
+                from: n[0],
+                to: n[4]
+            }]
+        );
+    }
 }
