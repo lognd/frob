@@ -8,10 +8,14 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:01Z"
-updated = "2026-12-24T23:47:01Z"
+updated = "2026-12-24T23:47:38Z"
 idempotency_key = "review-2026-12-N08"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-capabilities/**", "crates/grimble/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "`never foreign, authenticated node uses process.spawn, code.eval;` parses, and every level counts only if it is named"
