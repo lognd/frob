@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-23T12:41:21Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:55Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "rooted_repo, unseen and seed_missing each do one job; behavior unchanged; coherence findings gone"
-bound = false
+bound = true
 +++
 
 Standalone: COH001 and COH002 findings in experimental CI run 51329864688
