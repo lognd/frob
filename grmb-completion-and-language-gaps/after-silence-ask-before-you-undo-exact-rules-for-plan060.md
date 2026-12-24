@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:11Z"
-updated = "2026-12-24T23:47:11Z"
+updated = "2026-12-24T23:47:43Z"
 idempotency_key = "review-2026-12-N22"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/grimble-model/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "The refund after a timeout in step-properties.md:245 is one finding, not two, and the page's example asks first"
