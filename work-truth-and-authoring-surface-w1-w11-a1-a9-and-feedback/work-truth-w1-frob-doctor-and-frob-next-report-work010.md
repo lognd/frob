@@ -8,11 +8,11 @@ points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:25Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:22:58Z"
 
 [[acceptance]]
 text = "WORK010-WORK013 are reported with a fixture for a landed-but-open ticket and a closed-with-no-commit ticket; ratchet baseline recorded"
-bound = false
+bound = true
 +++
 
 docs/design/grimble/work-truth.md section 9, slice W1. Needs nothing.
