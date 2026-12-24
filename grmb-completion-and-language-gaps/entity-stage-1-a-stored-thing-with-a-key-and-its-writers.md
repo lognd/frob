@@ -8,10 +8,14 @@ points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:02Z"
-updated = "2026-12-24T23:47:02Z"
+updated = "2026-12-24T23:47:25Z"
 idempotency_key = "review-2026-12-N09"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN76XR360BQ81BXAWCNZEQ6"
 
 [[acceptance]]
 text = "The item parses, formats and appears in `explain` and in the graph export"
