@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:17Z"
+digest = "1ddecaac04ce6408a6e95616f63f7605d2b6dfcfefac56323f3adfddd177ad17"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "774d14b79461f5be50073ded7212ccbec49a4827"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:17Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAEQAZQM728RG255JGA7QFXW.fixed.md", "crates/frob-tests/tests/it/dotnet.rs", "crates/frob-tests/tests/it/selection.rs", "crates/frob-tests/tests/it/small_api.rs", "crates/frob-tests/tests/it/typescript.rs"]
+scope_lines = 29
+surviving = 29
+unscoped = true
