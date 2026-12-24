@@ -210,11 +210,12 @@ pub fn default_classes() -> BTreeMap<String, Tier> {
     .collect()
 }
 
-/// The atoms whose grant or accept is grant-high whatever node holds it (l9-l12.md D6).
-pub const GRANT_HIGH_ATOMS: [&str; 2] = ["process.spawn", "eval"];
+/// The atoms whose grant or accept is grant-high whatever node holds it (l9-l12.md D6), by their
+/// canonical registry names: a name the registry does not know guards nothing.
+pub const GRANT_HIGH_ATOMS: [&str; 2] = ["process.spawn", "code.eval"];
 
 /// The approval class of a grant or CAP accept of the canonical `atom` with `args` on a node of
-/// `trust`: `grant-high` (tier `dual`) for `process.spawn`, `eval`, an open-host `net.connect`
+/// `trust`: `grant-high` (tier `dual`) for `process.spawn`, `code.eval`, an open-host `net.connect`
 /// (no host or `"*"`) and any atom on a `trusted` node; otherwise `grant`. Keyed on the atom and
 /// the node trust, never on `at=` or breadth (D7).
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
@@ -890,7 +891,9 @@ mod tests {
     fn grant_high_is_spawn_eval_or_a_trusted_node() {
         let none: [String; 0] = [];
         assert_eq!(grant_class("process.spawn", &none, None), "grant-high");
-        assert_eq!(grant_class("eval", &none, Some("foreign")), "grant-high");
+        for trust in [None, Some("foreign"), Some("authenticated")] {
+            assert_eq!(grant_class("code.eval", &none, trust), "grant-high");
+        }
         assert_eq!(grant_class("fs.read", &none, Some("trusted")), "grant-high");
         assert_eq!(
             grant_class("fs.read", &none, Some("authenticated")),
