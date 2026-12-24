@@ -8,10 +8,14 @@ points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:57Z"
-updated = "2026-12-24T23:46:57Z"
+updated = "2026-12-24T23:47:23Z"
 idempotency_key = "review-2026-12-N05"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "crates/grimble/**", "crates/gob-lock/**", "crates/frob-docgen/**", "design/**", "docs/design/grimble/**", "docs/reference/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN76TSE447GV9K2G3DA91F7"
 
 [[acceptance]]
 text = "Each old spelling is MDL000 and its message prints the finished new line (extend `renamed_word`, crates/grimble-model/src/keywords.rs:138)"
