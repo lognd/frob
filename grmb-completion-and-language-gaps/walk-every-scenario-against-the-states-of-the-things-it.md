@@ -8,7 +8,7 @@ points = 8
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:04Z"
-updated = "2026-12-24T23:47:27Z"
+updated = "2026-12-24T23:47:28Z"
 idempotency_key = "review-2026-12-N11"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/grimble-model/**"]
@@ -16,6 +16,10 @@ scope = ["crates/grimble-bind/**", "crates/grimble-model/**"]
 [[links]]
 kind = "blocks"
 target = "01MAN76Z2REH60KNRG0WXXXZNA"
+
+[[links]]
+kind = "blocks"
+target = "01MAN770EY6TJPY3QDC9ZA9G93"
 
 [[acceptance]]
 text = "A fixture holds the states of `payout` and the scenarios `pay`, `settle` and `refund_by_hand` of 04-worked-example.grmb, without the clauses that other tickets bring (`invariant`, `only`), and the walk is clean on it"
