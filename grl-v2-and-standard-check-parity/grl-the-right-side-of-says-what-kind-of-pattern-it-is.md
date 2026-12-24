@@ -8,10 +8,14 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-24T23:47:10Z"
-updated = "2026-12-24T23:47:10Z"
+updated = "2026-12-24T23:47:43Z"
 idempotency_key = "review-2026-12-N21"
 labels = ["no-story"]
 scope = ["crates/gob-plan/**", "packs/**", "docs/design/shared/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = '`c.text ~ "TODO"` does not load and offers `= "TODO"` and `/TODO/`'
