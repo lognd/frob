@@ -157,7 +157,8 @@ Milestone 2 or later (D36).
   with no entered points is accepted by `frob cycle assign` with its derived
   points, shown as derived. Capacity counts leaves only: a member whose
   ancestor is also in the cycle is covered by that ancestor and counted as
-  zero, so the same work is never counted twice. Entered points that differ
+  zero, so the same work is never counted twice. PM009 follows the same rule: a ticket with
+  children is never flagged for missing points, only its unsized leaves are. Entered points that differ
   from the children's sum are reported by `frob ticket doctor`
   (`E-DOCTOR-POINTS-ROLLUP`). `[pm] point_scale` picks the allowed entered
   values: `fibonacci` (default: 1, 2, 3, 5, 8, 13) or `integer` (any whole
@@ -413,7 +414,7 @@ page yet.
 | PM003-PM006 | story structure, value statement, criteria shape, INVEST |
 | PM007 | task without parent story |
 | PM008 | ticket aging past `[pm.max_age_days]` per category (`in_progress` default 3, `ready` default 30, 0 is off); a ticket ages from its latest move into its category, epics do not age; there is no review category yet, so no review limit |
-| PM009 | unsized ticket in `ready` (a non-epic in `todo` with no points) |
+| PM009 | unsized ticket in `ready` (a non-epic in `todo` with no points); a parent is exempt because its points are derived from its children (see Derived points), so only unsized leaves fire |
 | PM010-PM012 | cycle over capacity, no goal, not-ready members |
 | PM013 | WIP limit exceeded |
 | PM014 | milestone without forecast (no sized work) or past target date |

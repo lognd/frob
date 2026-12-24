@@ -48,6 +48,9 @@ pub struct Pm008;
 
 /// A ready ticket (`todo`, not an epic) has no story points.
 ///
+/// A parent (a ticket with children) is exempt: its points are derived from its children, so the
+/// finding lands on its unsized leaves.
+///
 /// ## Remedy
 ///
 /// Size the ticket (`frob ticket edit --points N`) or move it out of the ready queue.
@@ -138,6 +141,7 @@ fn entered(events: &[Event], summary: &Summary) -> Stamp {
 
 // frob:ticket 01M963JVN870TV2M6QB85QJX1K
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+// frob:ticket 01MAK75QVECCG4B26KM94MXFF0
 /// Run `PM008` and `PM009` over every in-progress and ready (`todo`, non-epic) ticket of `ledger` at `now`.
 ///
 /// # Errors
