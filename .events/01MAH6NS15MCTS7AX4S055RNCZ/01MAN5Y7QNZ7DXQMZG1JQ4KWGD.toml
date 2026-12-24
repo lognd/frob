@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:50Z"
+digest = "d18e099da5171798ad859ae0871b130dd6fa4f490043c6e78ff2739c6ca48f43"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "62bec35304a4539c1102b0113cd8954aabc618a6"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:50Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["docs/README.md", "docs/tutorial/MANIFEST.toml"]
+scope_lines = 6
+surviving = 5
+unscoped = true
