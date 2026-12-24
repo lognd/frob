@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob explain WORD prints group, status, doc anchor and neighbours; unknown word suggests nearest; MDL000 rename errors point at it"]
+new = ["frob explain WORD prints group, status, doc anchor and neighbours; unknown word suggests nearest; MDL000 rename errors point at it", "`frob explain grimble` prints the one-page sheet, `frob explain grl` the same for the rule language"]
+moved = [1]
+at = "2026-12-24T23:44:45Z"
+actor = "lognd"
+rev = 1
