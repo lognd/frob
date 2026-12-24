@@ -8,7 +8,7 @@ points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:57Z"
-updated = "2026-12-24T23:47:55Z"
+updated = "2026-12-24T23:47:56Z"
 idempotency_key = "review-2026-12-N05"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "crates/grimble/**", "crates/gob-lock/**", "crates/frob-docgen/**", "design/**", "docs/design/grimble/**", "docs/reference/**"]
@@ -20,6 +20,10 @@ target = "01M9X0DP5W0RCTVJ91YFV38CSJ"
 [[links]]
 kind = "blocks"
 target = "01MA2YT8G8MKXAAYQCQ7T0248H"
+
+[[links]]
+kind = "blocks"
+target = "01MAEZ68SR66R01EFW0MKPGQP2"
 
 [[links]]
 kind = "blocks"
