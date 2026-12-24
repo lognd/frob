@@ -4,10 +4,11 @@ title = "Build: rust-lld linker on Windows (throughput a5)"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 parent = "01MAGAQZFNWGHSB59THDR503PW"
 reporter = "lognd"
 created = "2026-12-19T03:49:11Z"
-updated = "2026-12-23T04:06:14Z"
+updated = "2026-12-24T05:04:17Z"
 labels = ["standalone"]
 
 [[acceptance]]
