@@ -8,8 +8,12 @@ points = 5
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-11-15T06:22:12Z"
-updated = "2026-12-24T23:41:55Z"
+updated = "2026-12-24T23:47:54Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocks"
+target = "01M96BGW2BG0YA7XXF26YW8PKD"
 
 [[acceptance]]
 text = "A recorded measurement yields PROVED or REFUTED"
