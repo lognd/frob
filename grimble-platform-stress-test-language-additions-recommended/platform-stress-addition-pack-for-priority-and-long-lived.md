@@ -1,14 +1,14 @@
 +++
 id = "01MA2YTAEVKB7HVCMAZ7BA7S5E"
-title = "platform stress addition pack for priority and long-lived queue items with SLAs, F-06"
+title = "Pack: `priority` on queues"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
 reporter = "lognd"
 created = "2026-12-17T21:34:01Z"
-updated = "2026-12-17T21:34:01Z"
+updated = "2026-12-24T23:44:29Z"
 labels = ["blocked-on-owner"]
 
 [[links]]
