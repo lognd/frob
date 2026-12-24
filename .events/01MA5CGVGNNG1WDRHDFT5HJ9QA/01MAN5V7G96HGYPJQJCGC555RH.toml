@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:11Z"
+digest = "c63b7a7757694f3b420aabdae0e3adfbc74a7b73c30b971caa5eecca3795db81"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "248f1dfdc070c5db2781a595ca5f9bd7f34113bf"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:11Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA5CGVGNNG1WDRHDFT5HJ9QA.changed.md", "crates/frob/src/doctor.rs", "crates/frob/src/text_view.rs", "crates/frob/tests/it/cli.rs", "crates/frob/tests/it/snapshots/it__cli__doctor_fresh_repo.snap", "crates/gob-cache/src/lib.rs"]
+scope_lines = 111
+surviving = 108
+unscoped = true

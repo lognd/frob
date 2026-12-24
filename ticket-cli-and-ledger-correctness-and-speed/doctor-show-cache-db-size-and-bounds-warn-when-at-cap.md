@@ -8,12 +8,12 @@ points = 2
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-18T20:12:00Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:11Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "doctor's cache section shows the database size, artifact bytes and the three bounds (text and --json); a warning names a cache at its artifact-byte or row cap."
-bound = false
+bound = true
 +++
 
 Standalone: The shared cache now has size, row and age bounds, but doctor shows only row counts, so an operator cannot see how large the cache is or that it is at its cap.
