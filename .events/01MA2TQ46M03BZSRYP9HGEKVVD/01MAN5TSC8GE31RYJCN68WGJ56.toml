@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-24T23:22:57Z"
+digest = "13cb4d37a0678f07f2a5ff4e0098bbaa3563f079fb4d5862feb4c13944fff485"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "092025b673be9ac7c7b9e8811912252259e292b9"
+size = 0
+status = "measured"
+at = "2026-12-24T23:22:57Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["crates/gob-cli/src/tutorial.rs", "crates/grimble-model/tests/it/critical.rs", "crates/grimble-model/tests/proptest-regressions/roundtrip.txt", "docs/design/grimble/fmt-canonical.md"]
+scope_lines = 45
+surviving = 42
+unscoped = true
