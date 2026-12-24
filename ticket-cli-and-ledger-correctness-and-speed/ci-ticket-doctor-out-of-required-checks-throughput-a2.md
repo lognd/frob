@@ -8,12 +8,12 @@ points = 1
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-19T03:49:09Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:30Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "ticket doctor is not a required CI check on code pushes (kept as a non-blocking step or scheduled workflow, still reported)"
-bound = false
+bound = true
 +++
 
 Standalone: throughput plan docs/design/shared/throughput.md a2

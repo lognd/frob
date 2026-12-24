@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:30Z"
+digest = "3dc27c2ab0ce20cfde7918cd1317ce442a6d15dec0eff737e4b4112f3da4cb25"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "06d3c3dfcc47e8ef4d8e14d95546c15a94f484da"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:30Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = [".github/workflows/ci.yml", "changelog.d/01MA66NXN7WRFH5J4CWYP1JAN0.changed.md"]
+scope_lines = 1
+surviving = 1
+unscoped = true
