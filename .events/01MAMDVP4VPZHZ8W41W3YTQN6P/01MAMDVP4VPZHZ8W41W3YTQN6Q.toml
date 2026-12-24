@@ -1,0 +1,12 @@
+kind = "create"
+title = "Shard the Windows nextest run into partitions"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["rust job on windows runs nextest in 3 partitions via a matrix; ci required still aggregates; ci_parity holds"]
+body = "Standalone: CI/CD speed structural work, owner directive"
+at = "2026-12-24T16:24:00Z"
+actor = "lognd"
+rev = 1
