@@ -2,13 +2,14 @@
 id = "01M7EXXPG8CQXC6D8NV8VSNPKZ"
 title = "grimble-model: attr deploy = atomic|independent on a contract (G05)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:11Z"
-updated = "2026-12-23T08:16:51Z"
+updated = "2026-12-24T23:38:06Z"
 labels = ["no-story"]
 
 [[links]]
