@@ -916,8 +916,8 @@ them (`continue-on-error` is ignored on a job that calls a reusable workflow).
 | Reuse the commit's dev artifacts in `release.yml`, wheels from prebuilt binaries | ~WGX2RK8 (design only: docs/design/shared/release-reuse-dev-artifacts.md) | removes the 39 + 37 min release rebuilds when it lands |
 
 `macos.yml` fires from the default branch copy only (GitHub reads a `workflow_run` workflow from `main`), and its
-checks attach to the default branch tip, not the tested commit; `pypi-macos` uploads from it, so the PyPI trusted
-publishers of `frob`, `grimble` and `crunk` must list `macos.yml` (environment `pypi`). The remaining critical
+checks attach to the default branch tip, not the tested commit; it publishes nothing to PyPI (the macOS wheels are built and
+smoked only). The remaining critical
 path after these changes is the slowest of the test jobs (Linux `rust` about 11 min plus `frob-self` 25 min),
 `profile` (32 min, now only gating `dev-publish`), then the release builds and the manual gates until the
 reuse design lands.

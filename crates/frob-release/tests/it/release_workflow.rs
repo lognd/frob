@@ -743,11 +743,11 @@ fn release_yml_carries_no_macos_job() {
 
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn macos_append_and_pypi_jobs_are_best_effort_and_only_take_smoked_artifacts() {
+fn macos_append_jobs_are_best_effort_and_only_take_smoked_artifacts() {
     let mac = load_macos_trigger();
     let followed = serde_saphyr::to_string(&mac["on"]["workflow_run"]["workflows"]).unwrap();
     assert!(followed.contains("release") && followed.contains("ci"));
-    for name in ["append-dev", "append-release", "pypi-macos"] {
+    for name in ["append-dev", "append-release"] {
         let job = &mac["jobs"][name];
         assert_eq!(job["continue-on-error"].as_bool(), Some(true), "{name}");
         let cond = job["if"].as_str().unwrap();
@@ -776,7 +776,7 @@ fn macos_artifacts_never_match_the_other_targets_publishing_patterns() {
 
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn the_macos_release_append_only_adds_files_and_pypi_uses_the_pypi_environment() {
+fn the_macos_release_append_only_adds_files() {
     let mac = load_macos_trigger();
     // The release append only adds files: it never overwrites or deletes, and checks the count first.
     let steps = serde_saphyr::to_string(&mac["jobs"]["append-release"]["steps"]).unwrap();
@@ -784,10 +784,6 @@ fn the_macos_release_append_only_adds_files_and_pypi_uses_the_pypi_environment()
     for banned in ["--clobber", "delete", "gh release create"] {
         assert!(!steps.contains(banned), "append-release must not {banned}");
     }
-    assert_eq!(
-        mac["jobs"]["pypi-macos"]["environment"].as_str(),
-        Some("pypi")
-    );
 }
 
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
@@ -1096,8 +1092,7 @@ fn pypi_job_publishes_smoked_wheels_through_trusted_publishing_and_holds_the_onl
     let perms = job["permissions"].as_object().unwrap();
     assert_eq!(perms.len(), 1, "id-token only: {perms:?}");
     assert_eq!(job["permissions"]["id-token"].as_str(), Some("write"));
-    // id-token: write is granted to no job of release.yml other than crates and pypi (the
-    // best-effort pypi-macos lives in macos.yml).
+    // id-token: write is granted to no job of release.yml other than crates and pypi.
     let minters: BTreeSet<&str> = jobs(&wf)
         .into_iter()
         .filter(|(_, j)| j["permissions"]["id-token"].as_str() == Some("write"))
@@ -1179,17 +1174,13 @@ fn the_pypi_job_checks_each_products_wheel_count_before_uploading_both() {
 // frob:ticket 01M421FB3B2P9EMNKPDTPHS84G
 // frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
 #[test]
-fn the_macos_pypi_job_checks_two_wheels_per_product() {
-    // The macOS wheels have their own guard, two per product, in the best-effort job.
+fn macos_yml_publishes_to_no_registry() {
+    // The macOS wheels are built and smoked, not published to PyPI for now.
     let mac = load_macos_trigger();
-    let mac_guard = mac["jobs"]["pypi-macos"]["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|s| s["run"].as_str())
-        .find(|r| r.contains("-name \"$product-*.whl\""))
-        .expect("pypi-macos counts wheels");
-    assert!(mac_guard.contains("-ne 2") && mac_guard.contains("exit 1"));
+    assert!(mac["jobs"]["pypi-macos"].is_null());
+    let text = macos_text();
+    assert!(!code_only(&text).contains("gh-action-pypi-publish"));
+    assert!(!code_only(&text).contains("id-token"));
 }
 
 /// Index of the first step satisfying `pred`.
