@@ -1,0 +1,12 @@
+kind = "create"
+title = "refactor move SYMREF: methods, generic and impl-qualified symbols, several symbols per plan"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob refactor move accepts a method or impl-qualified symref and a list of symbols, with tests and docs"]
+body = "Standalone: follow-up of the symbol move slice 01MAJWJH9NY23V3F13HVAKG1VN"
+at = "2026-12-24T07:28:51Z"
+actor = "lognd"
+rev = 1
