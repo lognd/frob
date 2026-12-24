@@ -11,6 +11,7 @@ use crate::common;
 const USER: &str = r#"{"model": "x", "hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "mine.sh"}]}]}}"#;
 
 /// A git repo that `frob init` has set up (every verb needs one).
+// frob:ticket 01M7VVPVJKC85MRTP9BR9Z949A
 fn repo() -> tempfile::TempDir {
     let dir = common::git_repo();
     let init = common::frob_command()
@@ -19,7 +20,13 @@ fn repo() -> tempfile::TempDir {
         .arg("init")
         .output()
         .expect("init");
-    assert_eq!(init.status.code(), Some(0));
+    assert_eq!(
+        init.status.code(),
+        Some(0),
+        "frob init: {}{}",
+        String::from_utf8_lossy(&init.stdout),
+        String::from_utf8_lossy(&init.stderr)
+    );
     dir
 }
 
