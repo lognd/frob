@@ -1,0 +1,15 @@
+kind = "create"
+title = "Two steps that move the same thing out of the same state need the same lock"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M7ET180AEP11G148VAGD0PHX"
+idempotency_key = "review-2026-12-N13"
+labels = ["no-story"]
+scope = ["crates/grimble-bind/**", "crates/grimble-check/**"]
+acceptance = ["Fires for two steps without a lock and for two steps with different ones; is silent when both are serialized per the thing, or both per one entity whose key the thing's contract carries", "A line that moves nothing does not count", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+body = "`idempotent` protects a step from itself, not from another step. Two different steps that leave the same state in two scenarios need one lock between them: both `serialized per` the thing, or both per one entity whose key stands in the thing's contract (a payout row names its account). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D02). No story: a slice of the language design."
+at = "2026-12-24T23:47:05Z"
+actor = "lognd"
+rev = 1
