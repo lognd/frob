@@ -1404,6 +1404,7 @@ impl Ledger {
     /// # Errors
     ///
     /// [`LedgerError::Invalid`] outside the ticket-branch layout, plus read and parse failures.
+    // frob:ticket 01MAGHJP0293X049D36TJ8ACCK
     pub fn reindex_plan(&self) -> Result<ReindexPlan> {
         // frob:ticket 01M3ZX85X37W6QSQSJD1WYVKZG
         if self.layout() != Layout::Branch {
@@ -1415,6 +1416,12 @@ impl Ledger {
         let Some(tip) = self.tip_of(&ref_name)? else {
             return Ok(ReindexPlan::default());
         };
+        // The plan is a pure function of the tip tree, the version and the settings: a tip that was
+        // already found current under the same inputs skips listing and reading ~47k blobs.
+        let memo = self.reindex_memo(&tip);
+        if memo.as_ref().is_some_and(|m| m.is_current()) {
+            return Ok(ReindexPlan::default());
+        }
         let blobs = self.list_blobs(&format!("{tip}^{{tree}}"))?;
         let oids: Vec<Oid> = blobs.iter().map(|(_, oid)| *oid).collect();
         let before: Tree = blobs
@@ -1443,10 +1450,34 @@ impl Ledger {
             }
         }
         changes.sort_by(|a, b| a.0.cmp(&b.0));
+        if changes.is_empty()
+            && let Some(m) = &memo
+        {
+            m.record_current();
+        }
         Ok(ReindexPlan {
             moves: out.moves,
             changes,
             as_of: out.as_of,
+        })
+    }
+
+    /// The local memo of "this tip is already reindexed", keyed on everything the plan depends on.
+    // frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+    fn reindex_memo(&self, tip: &Oid) -> Option<ReindexMemo> {
+        let mut h = blake3::Hasher::new();
+        h.update(tip.to_string().as_bytes());
+        h.update(env!("CARGO_PKG_VERSION").as_bytes());
+        h.update(&self.config().handle_min_len.to_le_bytes());
+        h.update(format!("{:?}", self.config().tour).as_bytes());
+        h.update(&crate::r#gen::GENERATORS.len().to_le_bytes());
+        Some(ReindexMemo {
+            path: self
+                .repo()
+                .common_dir()
+                .join("frob")
+                .join("reindex-current"),
+            key: h.finalize().to_hex().to_string(),
         })
     }
 
@@ -1487,6 +1518,26 @@ impl Ledger {
     /// Event ids written by a mutation, as strings (convenience for envelopes).
     pub fn event_strings(events: &[EventId]) -> Vec<String> {
         events.iter().map(ToString::to_string).collect()
+    }
+}
+
+/// The on-disk record that one tip under one set of inputs needs no reindex.
+struct ReindexMemo {
+    path: std::path::PathBuf,
+    key: String,
+}
+
+impl ReindexMemo {
+    fn is_current(&self) -> bool {
+        std::fs::read_to_string(&self.path).is_ok_and(|t| t.trim() == self.key)
+    }
+
+    /// Best effort: a read-only git dir only loses the speed-up.
+    fn record_current(&self) {
+        if let Some(dir) = self.path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&self.path, &self.key);
     }
 }
 

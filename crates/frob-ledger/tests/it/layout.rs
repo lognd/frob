@@ -2,7 +2,7 @@
 
 use frob_ledger::branch::init_branch;
 use frob_ledger::model::TicketType;
-use frob_ledger::ops::{NewTicket, Patch};
+use frob_ledger::ops::{NewTicket, Patch, ReindexPlan};
 use frob_ledger::{Layout, Ledger, LedgerConfig, TicketId};
 use gob_git::{Repo, TreeRef};
 
@@ -442,6 +442,34 @@ fn reindex_plans_commits_and_settles_a_misfiled_ticket() {
     assert!(ledger.misfiled_ticket_findings().expect("scan").is_empty());
     assert!(ledger.reindex_commit(None).expect("settled").is_none());
     assert_eq!(ledger.show(id).expect("show").ticket.front.title, "Wander");
+}
+
+// frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.reindex_plan
+#[test]
+fn a_current_tip_is_remembered_and_a_moved_tip_is_replanned() {
+    let (_dir, ledger) = fixture();
+    ledger
+        .new_ticket(NewTicket::new("Wander", TicketType::Task))
+        .expect("new");
+    ledger.reindex_commit(None).expect("settle");
+    let memo = ledger
+        .repo()
+        .common_dir()
+        .join("frob")
+        .join("reindex-current");
+    let _ = std::fs::remove_file(&memo);
+    let first = ledger.reindex_plan().expect("plan");
+    assert!(first.changes.is_empty(), "{:?}", first.changes);
+    assert!(memo.exists(), "a current plan leaves the memo");
+    let second = ledger.reindex_plan().expect("memoised plan");
+    assert_eq!(second, ReindexPlan::default());
+    // A memo from another tip or version never hides drift: moving a card changes the tip.
+    move_card(&ledger, "_unfiled/wander.md", "elsewhere/misfiled.md");
+    assert_eq!(ledger.reindex_plan().expect("plan").moves.len(), 1);
+    // A stale or garbled memo is ignored.
+    std::fs::write(&memo, "garbage").expect("write memo");
+    assert_eq!(ledger.reindex_plan().expect("plan").moves.len(), 1);
 }
 
 // frob:ticket 01M4P8M16T2T3Y311ER1Z77KSE
