@@ -8,11 +8,19 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:17:46Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:42:08Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob parses 'for x: Kind forbid|require ... report' and v1 find/where as sugar to one AST; frob rule fmt migrates every shipped .grl pack with no behavior change; golden tests for GRL020; no change in findings on the std mdtest corpus"
+bound = false
+
+[[acceptance]]
+text = "No shipped rule and no example uses the first surface"
+bound = false
+
+[[acceptance]]
+text = "The old forms are errors that print the new form"
 bound = false
 +++
 
