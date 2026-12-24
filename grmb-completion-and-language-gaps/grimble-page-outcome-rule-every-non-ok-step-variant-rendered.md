@@ -2,13 +2,14 @@
 id = "01M7ETJN5NJV2TNRNZP3EFQH87"
 title = "grimble: page outcome rule, every non-ok step variant rendered by a ui waypoint"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-12-24T23:38:20Z"
+updated = "2026-12-24T23:38:21Z"
 labels = ["no-story"]
 
 [[links]]
