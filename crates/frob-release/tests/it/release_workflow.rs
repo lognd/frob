@@ -2,9 +2,9 @@
 //! reusable `.github/workflows/build-smoke.yml` (linux and windows, pinned images, dist and
 //! maturin, timeouts, minimal permissions, no secrets) and, for the two macOS targets, in
 //! `build-smoke-macos.yml` (same shape, the explicit smoke exemption of the cross-built `x86_64`
-//! target); `release.yml` calls them as `artifacts` and `artifacts-macos`. Its publishing jobs
+//! target); `macos.yml` (a `workflow_run`) calls it as `build`. Its publishing jobs
 //! (tag-only trigger, SHA pins, crates token or OIDC order, notes source) each need `artifacts`;
-//! only the two best-effort macOS append jobs need `artifacts-macos`, and nothing else does.
+//! release.yml carries no macOS job.
 // frob:ticket 01M4069XRXTR0P7BE595Y75MX7
 // frob:ticket 01M4069XXM8A47Y1F88NWXQPMM
 
@@ -602,9 +602,6 @@ fn needs_of(job: &Value) -> BTreeSet<&str> {
     }
 }
 
-/// The two best-effort jobs that append the macOS archives and wheels after the fact.
-const MACOS_PUBLISHERS: [&str; 2] = ["release-macos", "pypi-macos"];
-
 /// A job publishes when it can write the repository or mint an OIDC token, or runs a publish command.
 fn publishes(job: &Value) -> bool {
     let perms = job["permissions"].as_object().unwrap();
@@ -669,12 +666,7 @@ fn every_publishing_job_needs_smoke() {
     for (name, job) in jobs(&wf) {
         if publishes(job) {
             publishers += 1;
-            // The macOS append jobs follow the macOS call (and the job they append to) instead.
-            let call = if MACOS_PUBLISHERS.contains(&name) {
-                "artifacts-macos"
-            } else {
-                "artifacts"
-            };
+            let call = "artifacts";
             assert!(
                 needs_of(job).contains(call),
                 "publishing job {name:?} must list the `{call}` call (plan, build, smoke) in needs"
@@ -685,9 +677,9 @@ fn every_publishing_job_needs_smoke() {
         publishers >= 1,
         "the GitHub release job must be detected as publishing"
     );
-    let mac_call = &wf["jobs"]["artifacts-macos"];
+    // macos.yml calls the macOS workflow, unconditionally on its plan job's decision.
+    let mac_call = &load_macos_trigger()["jobs"]["build"];
     assert_eq!(mac_call["uses"].as_str(), Some(MACOS_USES));
-    assert!(mac_call["if"].is_null() && mac_call["needs"].is_null());
     // A publishing job without the need is detected.
     let mut broken = wf.clone();
     broken["jobs"]["release"]["needs"] = Value::Array(vec![]);
@@ -707,41 +699,42 @@ fn every_publishing_job_needs_smoke_part_2() {
     }
 }
 
-/// The point of the split: an Apple runner that never schedules, or a failed macOS build, cannot hold
-/// back or fail anything for Linux and Windows. No job but the two append jobs may depend on the
-/// macOS call, directly or through another job, and the append jobs are `continue-on-error`.
+/// The macOS trigger workflow (`macos.yml`), a `workflow_run` of ci.yml and release.yml.
+fn load_macos_trigger() -> Value {
+    serde_saphyr::from_str(
+        &fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/macos.yml"),
+        )
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+/// The point of the split: an Apple runner that never schedules, or a failed macOS build, cannot
+/// hold back or fail the release run. release.yml carries no macOS job at all; macos.yml (a
+/// `workflow_run` of release, so its check suite is not the release run's) builds, then appends
+/// additively (`continue-on-error`) and publishes the wheels from the `pypi` environment.
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn macos_is_best_effort_and_nothing_but_the_append_jobs_waits_for_it() {
+fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
     let wf = workflow();
-    let closure = |start: &str| -> BTreeSet<String> {
-        let mut seen = BTreeSet::new();
-        let mut todo = vec![start.to_owned()];
-        while let Some(n) = todo.pop() {
-            for d in needs_of(&wf["jobs"][n.as_str()]) {
-                if seen.insert(d.to_owned()) {
-                    todo.push(d.to_owned());
-                }
-            }
-        }
-        seen
-    };
-    for (name, _) in jobs(&wf) {
-        if MACOS_PUBLISHERS.contains(&name) || name == "artifacts-macos" {
-            continue;
-        }
+    for (name, job) in jobs(&wf) {
+        assert!(!name.contains("macos"), "release.yml job {name:?}");
         assert!(
-            !closure(name).contains("artifacts-macos"),
-            "{name:?} must not wait for the macOS call, directly or transitively"
+            job["uses"].as_str() != Some(MACOS_USES),
+            "release.yml must not call the macOS workflow ({name})"
         );
     }
-    for name in MACOS_PUBLISHERS {
-        let job = &wf["jobs"][name];
+    assert!(!code_only(&workflow_text()).contains("macos-archives"));
+    let mac = load_macos_trigger();
+    let followed = serde_saphyr::to_string(&mac["on"]["workflow_run"]["workflows"]).unwrap();
+    assert!(followed.contains("release") && followed.contains("ci"));
+    for name in ["append-dev", "append-release", "pypi-macos"] {
+        let job = &mac["jobs"][name];
         assert_eq!(job["continue-on-error"].as_bool(), Some(true), "{name}");
         let cond = job["if"].as_str().unwrap();
-        assert!(cond.contains("always()"), "{name}: {cond}");
-        assert!(cond.contains("github.event_name == 'push'"), "{name}");
         assert!(
-            cond.contains("needs.artifacts-macos.result == 'success'"),
+            cond.contains("needs.build.result == 'success'"),
             "{name}: only smoked macOS artifacts are appended"
         );
     }
@@ -755,19 +748,19 @@ fn macos_is_best_effort_and_nothing_but_the_append_jobs_waits_for_it() {
         + &serde_saphyr::to_string(&wf["jobs"]["pypi"]["steps"]).unwrap();
     assert!(main_text.contains("pattern: archives-*") && main_text.contains("pattern: wheel-*"));
     assert!(!main_text.contains("macos"));
-    // release-macos only adds files: it never overwrites or deletes, and checks the count first.
-    let steps = serde_saphyr::to_string(&wf["jobs"]["release-macos"]["steps"]).unwrap();
+    // The release append only adds files: it never overwrites or deletes, and checks the count first.
+    let steps = serde_saphyr::to_string(&mac["jobs"]["append-release"]["steps"]).unwrap();
     assert!(steps.contains("gh release upload \"$TAG\""));
     for banned in ["--clobber", "delete", "gh release create"] {
-        assert!(!steps.contains(banned), "release-macos must not {banned}");
+        assert!(!steps.contains(banned), "append-release must not {banned}");
     }
-    assert_eq!(needs_of(&wf["jobs"]["release-macos"]).len(), 3);
-    assert!(needs_of(&wf["jobs"]["release-macos"]).contains("release"));
-    assert!(needs_of(&wf["jobs"]["pypi-macos"]).contains("pypi"));
     assert_eq!(
-        wf["jobs"]["pypi-macos"]["environment"].as_str(),
+        mac["jobs"]["pypi-macos"]["environment"].as_str(),
         Some("pypi")
     );
+    // A release run starts a build (`requested`); no dev build runs for a tag.
+    let plan = serde_saphyr::to_string(&mac["jobs"]["plan"]["steps"]).unwrap();
+    assert!(plan.contains("frob-v*") && plan.contains("requested"));
 }
 
 /// The two copies of the plan job (tag on main or experimental, version) are one text.
@@ -1067,13 +1060,14 @@ fn pypi_job_publishes_smoked_wheels_through_trusted_publishing_and_holds_the_onl
     let perms = job["permissions"].as_object().unwrap();
     assert_eq!(perms.len(), 1, "id-token only: {perms:?}");
     assert_eq!(job["permissions"]["id-token"].as_str(), Some("write"));
-    // id-token: write is granted to no job other than crates, pypi and the best-effort pypi-macos.
+    // id-token: write is granted to no job of release.yml other than crates and pypi (the
+    // best-effort pypi-macos lives in macos.yml).
     let minters: BTreeSet<&str> = jobs(&wf)
         .into_iter()
         .filter(|(_, j)| j["permissions"]["id-token"].as_str() == Some("write"))
         .map(|(n, _)| n)
         .collect();
-    assert_eq!(minters, BTreeSet::from(["crates", "pypi", "pypi-macos"]));
+    assert_eq!(minters, BTreeSet::from(["crates", "pypi"]));
     // No build, no checkout: it downloads the wheel artifacts and publishes them.
     let steps = job["steps"].as_array().unwrap();
     let text = serde_saphyr::to_string(steps).unwrap();
@@ -1132,7 +1126,8 @@ fn the_pypi_job_checks_each_products_wheel_count_before_uploading_both() {
         "three non-macOS wheels per product: {guard}"
     );
     // The macOS wheels have their own guard, two per product, in the best-effort job.
-    let mac_guard = wf["jobs"]["pypi-macos"]["steps"]
+    let mac = load_macos_trigger();
+    let mac_guard = mac["jobs"]["pypi-macos"]["steps"]
         .as_array()
         .unwrap()
         .iter()
@@ -1305,16 +1300,19 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
         !code_only(&workflow_text()).contains("inherit"),
         "secrets: inherit is forbidden"
     );
-    for call in [call, &release["jobs"]["artifacts-macos"]] {
-        assert!(call["secrets"].is_null());
-        assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
-        assert_eq!(call["permissions"]["contents"].as_str(), Some("read"));
-        assert_eq!(call["with"]["wheels"].as_bool(), Some(true));
-        assert_eq!(
-            call["with"]["tag"].as_str(),
-            Some("${{ github.event_name == 'push' && github.ref_name || '' }}")
-        );
-    }
+    assert!(call["secrets"].is_null());
+    assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
+    assert_eq!(call["permissions"]["contents"].as_str(), Some("read"));
+    assert_eq!(call["with"]["wheels"].as_bool(), Some(true));
+    assert_eq!(
+        call["with"]["tag"].as_str(),
+        Some("${{ github.event_name == 'push' && github.ref_name || '' }}")
+    );
+    // macos.yml's call: same least privilege, no secrets.
+    let mac_call = &load_macos_trigger()["jobs"]["build"];
+    assert!(mac_call["secrets"].is_null());
+    assert_eq!(mac_call["permissions"].as_object().unwrap().len(), 1);
+    assert_eq!(mac_call["permissions"]["contents"].as_str(), Some("read"));
     assert!(!code_only(&workflow_text()).contains("DIST_VERSION"));
     assert!(!code_only(&repo_file(".github/workflows/ci.yml")).contains("DIST_VERSION"));
 }
@@ -1329,22 +1327,15 @@ fn every_publishing_job_runs_only_on_a_tag_push_so_a_dispatch_publishes_nowhere(
         if publishes(job) {
             publishers += 1;
             let cond = job["if"].as_str().unwrap_or_default();
-            if MACOS_PUBLISHERS.contains(&name) {
-                assert!(
-                    cond.contains("github.event_name == 'push'"),
-                    "publishing job {name:?} must be guarded to the tag push: {cond}"
-                );
-            } else {
-                assert_eq!(
-                    cond, "github.event_name == 'push'",
-                    "publishing job {name:?} must be guarded to the tag push"
-                );
-            }
+            assert_eq!(
+                cond, "github.event_name == 'push'",
+                "publishing job {name:?} must be guarded to the tag push"
+            );
         }
     }
     assert_eq!(
-        publishers, 5,
-        "release, crates, pypi and the two macOS append jobs"
+        publishers, 3,
+        "release, crates and pypi (the macOS publishers are in macos.yml and run for a tag only)"
     );
     // The dispatch builds the ref as is: the tag input of the shared call is empty off a push.
     let tag = wf["jobs"]["artifacts"]["with"]["tag"].as_str().unwrap();

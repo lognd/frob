@@ -25,8 +25,8 @@ in the last section, "Not verified".
    per product (Linux x86_64 and aarch64, Windows x86_64), and a fresh-runner smoke of every
    artifact), then `release` (GitHub release with the archives), `crates` (crates.io) and
    `pypi` (PyPI). The macOS archives and wheels are a separate best-effort path, see
-   the macOS lesson at the end of this page: `artifacts-macos` builds them on its own, and
-   nothing above waits for it.
+   the macOS lesson at the end of this page: `macos.yml` (a `workflow_run` of this
+   workflow) builds them on its own, and nothing above waits for it.
 4. `crates` waits for your approval in the `crates-io` environment and `pypi`
    waits for your approval in the `pypi` environment. Both start after `artifacts`
    and are independent: PyPI does not wait for the (possibly hours-long, rate
@@ -242,7 +242,8 @@ Open the run in the repository's Actions tab (workflow `release`).
    publish ahead of their dependents; path-only dev-dependencies add no edge.
 3. `pypi` also shows "Waiting for review" once `artifacts` has passed, without
    waiting for `crates`. Approve the `pypi` environment. It uploads the nine smoked wheels (three per product). Later, if the macOS build passed,
-   `pypi-macos` asks for a second approval of the same environment and adds the six macOS wheels;
+   `pypi-macos` (a job of `macos.yml`, which the three PyPI projects must also list as a trusted
+   publisher) asks for a second approval of the same environment and adds the six macOS wheels;
    skipping or rejecting that approval costs nothing.
 
 Timeouts are in the workflows: in `build-smoke.yml` `plan` 10 minutes, `build` and `wheel` 60,
@@ -274,10 +275,9 @@ use any shipped crate.)
 
 Before the first real release, or after changing the build, run the workflow by
 hand: `gh workflow run release.yml --ref <branch>` (or Actions, release, Run
-workflow). The `workflow_dispatch` trigger builds the five archive sets and the
-five wheel sets (three from `build-smoke.yml`, two macOS from `build-smoke-macos.yml`) from that ref and smokes every artifact on fresh runners. No
+workflow). The `workflow_dispatch` trigger builds the three Linux and Windows archive sets and wheel sets from that ref and smokes every artifact on fresh runners (`macos.yml` builds and smokes the two macOS sets of the same dispatch in its own run). No
 tag is needed (the tag check is skipped) and the `release`, `crates` and `pypi`
-jobs (and the macOS append jobs) are skipped by `if: github.event_name == 'push'`, so no
+jobs are skipped (and `macos.yml` appends and publishes nothing for a dispatch) by `if: github.event_name == 'push'`, so no
 environment is requested and nothing is uploaded anywhere. The only exempt target is macOS
 x86_64, which is cross-built on an arm64 runner that cannot execute it.
 
@@ -397,13 +397,19 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
 - Linux wheels are built in the pinned `manylinux_2_28` image, not `auto`.
   Older images lack a glibc function the vendored tree-sitter sources need.
 - macOS is best effort. Apple runners can sit unscheduled for a long time and once stalled
-  releases and CI, so both macOS targets build in their own reusable workflow
-  (`build-smoke-macos.yml`), called as `artifacts-macos` from `release.yml` and
-  `dev-artifacts-macos` from `ci.yml`. No gate, `ci required`, `release`, `crates` or
-  `pypi` job needs them. `release-macos` and `pypi-macos` (both `continue-on-error`) append
-  the archives and wheels afterwards, only when the macOS build and smoke passed, and only
-  add files. A run can therefore show a red macOS job next to a published release. Its
-  artifacts are named `macos-archives-*` and `macos-wheel-*` so the main jobs never fetch
+  releases and CI, and a macOS job inside `ci.yml` or `release.yml` put a red or cancelled
+  mark on the tested commit even though nothing waited for it (`continue-on-error` is not
+  honoured on a job that calls a reusable workflow). So `ci.yml` and `release.yml` carry no
+  macOS job: `macos.yml` is a `workflow_run` workflow that follows `ci` (completed on
+  experimental, after `dev-publish` moved the `dev` tag) and `release` (requested by a
+  `frob-v*` tag or a dispatch), builds both targets with `build-smoke-macos.yml`, then
+  appends the archives (`append-dev`, `append-release`) and uploads the wheels (`pypi-macos`),
+  only when the macOS build and smoke passed, and only adding files. Its checks belong to the
+  `macos` workflow and the default branch tip, never to the tested or tagged commit. GitHub
+  fires `workflow_run` from the copy on the default branch (`main`), so it works once this
+  file has reached `main`. The PyPI trusted publisher of each project names a workflow, so
+  `macos.yml` (environment `pypi`) must be added next to `release.yml` for `pypi-macos`
+  to succeed. Its artifacts are named `macos-archives-*` and `macos-wheel-*` so the main jobs never fetch
   them. Users on a Mac without a binary compile from source, see
   [install-from-source.md](install-from-source.md).
 - The macOS x86_64 archive and wheel are cross-built on the arm64

@@ -1,8 +1,8 @@
 //! Invariants of the dev channel, the `dev-artifacts` and `dev-publish` jobs of
 //! `.github/workflows/ci.yml`: gated on a push to a dev branch of this repository after every
-//! test job passed (no `workflow_run` anywhere), build and smoke through the reusable
+//! test job passed (no `workflow_run` except in `macos.yml`), build and smoke through the reusable
 //! `build-smoke.yml` shared with `release.yml`, sha-pinned actions, timeouts and minimal
-//! permissions, a best-effort macOS pair nothing waits for, add-then-prune asset replacement, and no registry publishing.
+//! permissions, no macOS job at all (`macos.yml` owns them), add-then-prune asset replacement, and no registry publishing.
 // frob:ticket 01M4069YQHN3EMTKR3RNE8Z036
 // frob:ticket 01M41ZJGQ1GKF6NJ1JV25QHMNX
 
@@ -34,9 +34,6 @@ const CI: &str = ".github/workflows/ci.yml";
 
 /// The dev jobs of ci.yml: the shared-workflow call and the publisher.
 const DEV_JOBS: [&str; 2] = ["dev-artifacts", "dev-publish"];
-/// The best-effort macOS pair: the call of `build-smoke-macos.yml` and the job that appends its
-/// archives to the dev prerelease. Nothing else may wait for either (see the test below).
-const MACOS_DEV_JOBS: [&str; 2] = ["dev-artifacts-macos", "dev-publish-macos"];
 /// Path-scoped jobs: skipped on most diffs (and a skipped need skips its dependants), so the
 /// dev channel waits for `rust` alone. A crunk-only push does not refresh the channel, and a
 /// docs-only push (which skips `rust` too) leaves the channel alone as well. `ci-required` is the
@@ -94,11 +91,15 @@ fn step_text(job: &Value) -> String {
 #[test]
 fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
     let wf = dev();
-    // No workflow_run trigger in any workflow file (GitHub fires it from the default branch only).
+    // No workflow_run trigger in any workflow file but macos.yml (GitHub fires it from the default
+    // branch only; macos.yml is the one best-effort consumer, kept off the commit's check suite).
     for entry in
         fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows")).unwrap()
     {
         let path = entry.unwrap().path();
+        if path.file_name().is_some_and(|n| n == "macos.yml") {
+            continue;
+        }
         let text = code_only(&fs::read_to_string(&path).unwrap());
         assert!(
             !text.contains("workflow_run"),
@@ -115,7 +116,7 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
             .contains(&Value::from("experimental"))
     );
     // Both dev jobs carry the gate; a skipped dev-artifacts also skips dev-publish.
-    for name in DEV_JOBS.into_iter().chain(MACOS_DEV_JOBS) {
+    for name in DEV_JOBS {
         assert_dev_gate(&wf["jobs"][name], name);
     }
     // Every test job (all jobs but the dev ones) is awaited by the publisher, directly or
@@ -123,9 +124,7 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
     let tests: Vec<&str> = jobs(&wf)
         .into_iter()
         .map(|(n, _)| n)
-        .filter(|n| {
-            !DEV_JOBS.contains(n) && !MACOS_DEV_JOBS.contains(n) && !SCOPED_JOBS.contains(n)
-        })
+        .filter(|n| !DEV_JOBS.contains(n) && !SCOPED_JOBS.contains(n))
         .collect();
     assert!(tests.contains(&"rust"));
     let needs = |name: &str| -> Vec<String> {
@@ -154,49 +153,51 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
     );
 }
 
-/// The macOS half is best effort: no job but `dev-publish-macos` waits for `dev-artifacts-macos`,
-/// nothing waits for `dev-publish-macos`, so neither `ci required`, the gate, nor the Linux and
-/// Windows build and publish can be stalled or failed by an Apple runner.
+/// The macOS half lives in `macos.yml`, a `workflow_run` of this workflow: ci.yml carries no macOS
+/// job (a stalled Apple runner or a failed macOS build would otherwise put a red or cancelled
+/// check on the tested commit, and `continue-on-error` is not honoured on a reusable-workflow
+/// call), and macos.yml appends additively, only while the dev tag names the built commit.
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn the_macos_dev_jobs_are_best_effort_and_nothing_waits_for_them() {
+fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
     let wf = dev();
-    let needs = |name: &str| -> BTreeSet<String> {
-        match &wf["jobs"][name]["needs"] {
-            Value::String(s) => BTreeSet::from([s.clone()]),
-            Value::Array(q) => q.iter().map(|v| v.as_str().unwrap().to_owned()).collect(),
-            _ => BTreeSet::new(),
-        }
-    };
+    let text = read(CI);
+    assert!(!code_only(&text).contains("build-smoke-macos"));
     for (name, _) in jobs(&wf) {
-        if MACOS_DEV_JOBS.contains(&name) {
-            continue;
-        }
-        for m in MACOS_DEV_JOBS {
-            assert!(!needs(name).contains(m), "{name:?} must not need {m}");
-        }
+        assert!(!name.contains("macos"), "ci.yml must carry no macOS job: {name}");
     }
-    assert_eq!(
-        needs("dev-publish-macos"),
-        BTreeSet::from(["dev-artifacts-macos".to_owned(), "dev-publish".to_owned()])
-    );
     // The publisher of the other targets does not take the macOS archives, by name.
     let publish = serde_saphyr::to_string(&wf["jobs"]["dev-publish"]).unwrap();
     assert!(publish.contains("pattern: archives-*") && !publish.contains("macos"));
-    let call = &wf["jobs"]["dev-artifacts-macos"];
+    let mac = load(".github/workflows/macos.yml");
+    let run = &mac["on"]["workflow_run"];
+    let followed: BTreeSet<&str> = run["workflows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(followed, BTreeSet::from(["ci", "release"]));
+    let call = &mac["jobs"]["build"];
     assert_eq!(
         call["uses"].as_str(),
         Some("./.github/workflows/build-smoke-macos.yml")
     );
     assert!(call["secrets"].is_null());
-    assert_eq!(call["with"]["ref"].as_str(), Some("${{ github.sha }}"));
-    assert_eq!(call["with"]["wheels"].as_bool(), Some(false));
     assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
+    // Only experimental pushes whose ci succeeded and whose dev build was published are built.
+    let plan = step_text(&mac["jobs"]["plan"]);
+    for needle in [
+        "\"$CONCLUSION\" = \"success\"",
+        "\"$HEAD_BRANCH\" = \"experimental\"",
+        "git/ref/tags/dev",
+        "\"$HEAD_REPO\" != \"$REPO\"",
+    ] {
+        assert!(plan.contains(needle), "macos.yml plan lacks {needle}");
+    }
     // The append job is non-blocking, additive and bound to the tested sha.
-    let job = &wf["jobs"]["dev-publish-macos"];
+    let job = &mac["jobs"]["append-dev"];
     assert_eq!(job["continue-on-error"].as_bool(), Some(true));
-    let cond = job["if"].as_str().unwrap();
-    assert!(cond.contains("needs.dev-artifacts-macos.result == 'success'"));
-    assert!(cond.contains("needs.dev-publish.result == 'success'"));
     let text = step_text(job);
     assert!(text.contains("gh release upload dev") && text.contains("git/ref/tags/dev"));
     for banned in [
@@ -301,7 +302,7 @@ fn every_action_is_sha_pinned_and_every_job_has_a_timeout_and_minimal_permission
     let wf = dev();
     let mut writers = BTreeSet::new();
     for (name, job) in jobs(&wf) {
-        let dev_job = DEV_JOBS.contains(&name) || MACOS_DEV_JOBS.contains(&name);
+        let dev_job = DEV_JOBS.contains(&name);
         // A job-level `uses` is the shared workflow; its jobs carry their own timeouts, pins and
         // permissions (pinned in release_workflow.rs) and a called job takes no timeout key.
         let is_call = job["uses"].is_string();
@@ -343,8 +344,8 @@ fn every_action_is_sha_pinned_and_every_job_has_a_timeout_and_minimal_permission
     }
     assert_eq!(
         writers,
-        BTreeSet::from(["dev-publish", "dev-publish-macos"]),
-        "only the two dev publishers write"
+        BTreeSet::from(["dev-publish"]),
+        "only the dev publisher writes"
     );
 }
 
@@ -455,7 +456,6 @@ fn nothing_is_published_to_pypi_or_crates_io() {
     let wf = dev();
     let text: String = DEV_JOBS
         .iter()
-        .chain(MACOS_DEV_JOBS.iter())
         .map(|j| serde_saphyr::to_string(&wf["jobs"][*j]).unwrap())
         .collect();
     for banned in [

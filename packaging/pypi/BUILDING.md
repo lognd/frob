@@ -59,7 +59,7 @@ grimble); the grimble wheel is built the same way after it.
 with `wheels: true`), one matrix entry per target, each building every product's wheels; the set is one
 run artifact (`wheel-<target>`), nothing is published there. The two macOS entries live in
 `build-smoke-macos.yml` (same shape, artifacts `macos-wheel-<target>`, appended to PyPI by the
-best-effort `pypi-macos` job).
+best-effort `pypi-macos` job of `macos.yml`).
 
 - Linux x86_64 / aarch64: native runners (`ubuntu-latest`, `ubuntu-24.04-arm`), the
   digest-pinned `quay.io/pypa/manylinux_2_28_<arch>` image via `docker run` as above.
