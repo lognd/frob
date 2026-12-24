@@ -23,6 +23,8 @@ use crate::error::LandError;
 use crate::events::{LandEvent, append_land};
 use crate::git::git;
 
+use frob_evidence::commit::patch_fingerprint;
+
 /// The commit trailer naming the ticket a commit belongs to.
 const TRAILER_KEY: &str = "Frob-Ticket";
 
@@ -48,23 +50,6 @@ const PATCH_SCAN_LIMIT: &str = "--max-count=500";
 
 /// Most base commits scanned for `Frob-Ticket` trailers; an older host land is not recognised.
 const TRAILER_SCAN_LIMIT: usize = 20_000;
-
-/// A whitespace- and position-insensitive fingerprint of a unified diff (`git patch-id` in spirit); `None` for an empty change.
-// frob:ticket 01M5DT8FKY9HJW3R9Q4CZB283M
-fn patch_fingerprint(diff: &str) -> Option<blake3::Hash> {
-    let mut hasher = blake3::Hasher::new();
-    let mut any = false;
-    for line in diff.lines() {
-        if !(line.starts_with('+') || line.starts_with('-')) {
-            continue;
-        }
-        let squeezed: String = line.chars().filter(|c| !c.is_whitespace()).collect();
-        hasher.update(squeezed.as_bytes());
-        hasher.update(b"\n");
-        any = true;
-    }
-    any.then(|| hasher.finalize())
-}
 
 /// The newest commit in `git log -p` output (records led by [`RECORD_SEP`] and the sha) whose diff fingerprints to `target`.
 // frob:ticket 01M5DT8FKY9HJW3R9Q4CZB283M

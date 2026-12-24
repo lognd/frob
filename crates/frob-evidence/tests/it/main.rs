@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod attestation;
 mod capture_home;
+mod commit_provider;
 mod coverage;
 mod coverage_cpp;
 mod coverage_csharp;

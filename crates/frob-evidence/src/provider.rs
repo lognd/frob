@@ -1303,7 +1303,7 @@ pub fn run_command(
 
 // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
 /// `accepts` with repeats removed, first occurrence kept, so `--accepts 1 --accepts 1` binds criterion 1 once.
-fn dedup_accepts(accepts: &[usize]) -> Vec<usize> {
+pub(crate) fn dedup_accepts(accepts: &[usize]) -> Vec<usize> {
     let mut out = Vec::with_capacity(accepts.len());
     for &a in accepts {
         if !out.contains(&a) {
@@ -1778,6 +1778,7 @@ pub fn build_record(
         dirty: false,
         coverage: None,
         design: Vec::new(),
+        commit: None,
     })
 }
 
@@ -1888,6 +1889,7 @@ fn file_record(path: &str, bytes: &[u8], accepts: &[usize], at: Stamp) -> Eviden
         dirty: false,
         coverage: None,
         design: Vec::new(),
+        commit: None,
     }
 }
 
@@ -2833,7 +2835,7 @@ fn capture_unstamped(
         }
         Provider::Commit => {
             return Err(EvidenceError::BadReference(
-                "a `commit` record is read but not yet written: `--provider commit` arrives with the commit checks; for now use nextest, command, file or attestation".to_owned(),
+                "a `commit` record belongs to one ticket: use `frob ticket evidence add TICKET --provider commit [--commit SHA]`".to_owned(),
             ));
         }
         Provider::Nextest => {

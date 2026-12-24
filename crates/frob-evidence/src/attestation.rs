@@ -269,6 +269,7 @@ pub fn attest(ws: &Workspace, presence: &Presence, req: &Request) -> Result<Evid
         dirty: false,
         coverage: None,
         design: Vec::new(),
+        commit: None,
     };
     stamp_fact_designs(ws, &mut record);
     Ok(record)

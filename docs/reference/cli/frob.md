@@ -262,10 +262,11 @@ Flags a verb declares itself:
 | `migrate` | `--reason <REASON>` | Why the locked debt is accepted |
 | `migrate` | `--ticket <TICKET>` | Ticket that owns paying it down |
 | `milestone evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
+| `milestone evidence add` | `--commit <SHA>` | Commit provider only: the commit to cite (default: the ticket's land commit, else the newest base commit that names it). It must be on the base branch or have a patch-equal base commit (cherry-pick, rebase), and name the ticket by a `Frob-Ticket:` trailer, `ticket <ULID>`, a changelog.d fragment or its land event |
 | `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md) |
 | `milestone evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `milestone evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
-| `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
+| `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file, attestation or commit (attestation is a person's statement and needs a terminal and a listed attester; commit says a commit that names the ticket is on the base, class landed, and takes --commit SHA) |
 | `milestone evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `milestone evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
 | `milestone new` | `--criterion <TEXT>` | Exit criterion, taken whole (repeatable); starts unbound |
@@ -336,10 +337,11 @@ Flags a verb declares itself:
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
+| `ticket evidence add` | `--commit <SHA>` | Commit provider only: the commit to cite (default: the ticket's land commit, else the newest base commit that names it). It must be on the base branch or have a patch-equal base commit (cherry-pick, rebase), and name the ticket by a `Frob-Ticket:` trailer, `ticket <ULID>`, a changelog.d fragment or its land event |
 | `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md) |
 | `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `ticket evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
-| `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
+| `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file, attestation or commit (attestation is a person's statement and needs a terminal and a listed attester; commit says a commit that names the ticket is on the base, class landed, and takes --commit SHA) |
 | `ticket evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `ticket evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
 | `ticket fragment` | `--force` | Replace an existing fragment of the ticket |

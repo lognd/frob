@@ -23,6 +23,7 @@
 //! [`EvidenceGuard::record_bypass`]).
 
 pub mod attestation;
+pub mod commit;
 pub mod config;
 pub mod coverage;
 pub mod design;
@@ -32,6 +33,7 @@ pub mod events;
 pub mod guard;
 pub mod import_crunk;
 pub mod import_v1;
+pub mod naming;
 pub(crate) mod pathtext;
 pub mod provider;
 pub mod record;
@@ -50,7 +52,7 @@ pub use error::{EvidenceError, Result};
 pub use guard::EvidenceGuard;
 pub use provider::NonPassing;
 pub use record::{
-    CoverageStatus, CoverageSummary, DesignDigest, EvidenceRecord, NonPassingCounts, Provider,
+    CommitBlock, CoverageStatus, CoverageSummary, DesignDigest, EvidenceRecord, NonPassingCounts, Provider,
     Status,
 };
 pub use store::{BlobStore, Fetched, Stored};

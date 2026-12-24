@@ -31,7 +31,7 @@ pub enum Provider {
     Attestation,
     /// A file hashed by path.
     File,
-    /// The commit that names the ticket is on the base (evidence class `landed`); the reader accepts it, no writer exists yet.
+    /// The commit that names the ticket is on the base (evidence class `landed`); written by `evidence add --provider commit`.
     Commit,
 }
 
@@ -52,8 +52,8 @@ impl Provider {
         }
     }
 
-    /// Every provider a writer may use (`commit` is read-only until its writer ships): the one registry the `--provider` flag, its help and the unknown-provider message are generated from.
-    pub const ALL: [Self; 9] = [
+    /// Every provider: the one registry the `--provider` flag, its help and the unknown-provider message are generated from.
+    pub const ALL: [Self; 10] = [
         Self::Nextest,
         Self::Pytest,
         Self::Vitest,
@@ -63,6 +63,7 @@ impl Provider {
         Self::Command,
         Self::File,
         Self::Attestation,
+        Self::Commit,
     ];
 
     /// The accepted spellings, for flag validation (generated from [`Provider::ALL`]).
@@ -245,6 +246,24 @@ pub struct EvidenceRecord {
     /// The `body_digest` of every design entity bound to the ticket when the record was made (`grimble graph show --json`); empty when no entity is bound or grimble was unavailable, which puts the record outside every WINDOW (grmb-spec 12.8, D207).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub design: Vec<DesignDigest>,
+    // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+    /// What the `commit` provider checked: how the commit names the ticket, and the commit cited when the base commit stands in for it; absent for every other provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<CommitBlock>,
+}
+
+// frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+/// The `[commit]` block of a `commit` record (`evidence-classes.md` 3.4); `scope_lines` and `surviving` arrive with the scope and survival checks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CommitBlock {
+    /// How the commit names the ticket: `trailer`, `message`, `fragment` or `land-event`.
+    pub named_by: String,
+    /// The commit the author gave, only when check L1 stood the record's base commit in for it (a cherry-pick or rebase).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cited: Option<String>,
+    /// The paths the commit touches (against its first parent).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paths: Vec<String>,
 }
 
 // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R

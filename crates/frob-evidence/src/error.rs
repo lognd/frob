@@ -172,6 +172,28 @@ pub enum EvidenceError {
         /// The fact as given.
         fact: String,
     },
+    // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+    /// L1: the commit is not on the base and no base commit that names the ticket carries the same change.
+    #[error(
+        "E-EVIDENCE-COMMIT-NOT-ON-BASE: commit {commit} is not an ancestor of {base} and no commit on {base} that names the ticket has the same patch; nothing was recorded"
+    )]
+    CommitNotOnBase {
+        /// The commit as resolved.
+        commit: String,
+        /// The base ref checked against.
+        base: String,
+    },
+    // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+    /// L2: the commit does not name the ticket and is not the commit of its `land` event.
+    #[error(
+        "E-EVIDENCE-COMMIT-UNNAMED: commit {commit} does not name ticket {ticket} (no `Frob-Ticket:` trailer, no `ticket <ULID>` or `~<ULID>` in the message, no changelog.d fragment, not its land commit); nothing was recorded"
+    )]
+    CommitUnnamed {
+        /// The commit as resolved.
+        commit: String,
+        /// The ticket ULID the commit should name.
+        ticket: String,
+    },
     /// A provider name is not in the provider registry ([`crate::record::Provider::ALL`]).
     #[error(
         "E-EVIDENCE-PROVIDER: `{0}` is not a provider; expected {expected}",
@@ -331,6 +353,20 @@ impl EvidenceError {
                     ),
             ),
             Self::FileNotCommitted { path, .. } => Some(file_uncommitted_refusal(path, self.to_string())),
+            // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+            Self::CommitNotOnBase { base, .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-NOT-ON-BASE", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "land the work first (frob land <ticket>), or cite the commit on {base} that carries the change: git log --oneline --grep <ticket ULID> {base}, then rerun with --commit SHA"
+                    )),
+            ),
+            // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+            Self::CommitUnnamed { ticket, .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-UNNAMED", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "cite a commit whose message has the trailer `Frob-Ticket: {ticket}` (find them with: git log --oneline --grep {ticket}), or omit --commit to use the ticket's land commit"
+                    )),
+            ),
             Self::BadReference(_) | Self::BadProvider(_) | Self::BadAccepts(_) => {
                 Some(Refusal::new(code_of(&self), UsageError, self.to_string()))
             }

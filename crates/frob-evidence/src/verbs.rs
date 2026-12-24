@@ -71,7 +71,14 @@ impl EvidenceAdd {
                 view.summary.handle
             ))));
         }
-        let (mut record, reused) = args.capture_noting(&ws, &Presence::detect()).map_err(cli)?;
+        let (mut record, reused) = if args.provider == Provider::Commit {
+            // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+            let handle = &view.summary.handle;
+            let record = crate::commit::record(&ws, id, handle, &args.reference, &args.accepts);
+            (record.map_err(cli)?, false)
+        } else {
+            args.capture_noting(&ws, &Presence::detect()).map_err(cli)?
+        };
         // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
         crate::design::stamp(&ws, id, &mut record);
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
@@ -329,7 +336,7 @@ struct TicketArg {
 /// Help text of `--provider`, listing the measurers.
 fn provider_help() -> String {
     format!(
-        "Measurer: {} (a person's statement; needs a terminal and a listed attester)",
+        "Measurer: {} (attestation is a person's statement and needs a terminal and a listed attester; commit says a commit that names the ticket is on the base, class landed, and takes --commit SHA)",
         Provider::expected()
     )
 }
@@ -353,6 +360,13 @@ pub struct CaptureFlags {
         help = "Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation)"
     )]
     reference: Option<String>,
+    // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+    #[arg(
+        long,
+        value_name = "SHA",
+        help = "Commit provider only: the commit to cite (default: the ticket's land commit, else the newest base commit that names it). It must be on the base branch or have a patch-equal base commit (cherry-pick, rebase), and name the ticket by a `Frob-Ticket:` trailer, `ticket <ULID>`, a changelog.d fragment or its land event"
+    )]
+    commit: Option<String>,
     #[arg(
         long,
         value_name = "TEXT",
@@ -386,6 +400,30 @@ pub struct CaptureFlags {
         help = "Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass)"
     )]
     fresh: bool,
+}
+
+// frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+/// The reference of a capture: `--commit` for the commit provider (`--ref` is taken as the same commit), the `--ref` value otherwise.
+fn commit_reference(
+    provider: Provider,
+    reference: Option<String>,
+    commit: Option<String>,
+) -> Result<Option<String>, CliError> {
+    if provider != Provider::Commit {
+        return match commit {
+            Some(_) => Err(CliError::Usage(
+                "--commit belongs to --provider commit".to_owned(),
+            )),
+            None => Ok(reference),
+        };
+    }
+    match (commit, reference) {
+        (Some(c), Some(r)) if c != r => Err(CliError::Usage(
+            "give the commit once: --commit SHA (--ref is the same flag for this provider)"
+                .to_owned(),
+        )),
+        (c, r) => Ok(c.or(r)),
+    }
 }
 
 /// The `--provider`, `--ref` and `--accepts` flags every evidence-capturing verb shares.
@@ -436,6 +474,7 @@ impl CaptureArgs {
             .map_err(|e| CliError::Usage(e.to_string()))?;
         let CaptureFlags {
             reference,
+            commit,
             statement,
             facts,
             accepts,
@@ -443,8 +482,10 @@ impl CaptureArgs {
             fresh,
             ..
         } = flags;
+        let reference = commit_reference(provider, reference, commit)?;
         // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
-        if coverage && matches!(provider, Provider::File | Provider::Attestation) {
+        if coverage && matches!(provider, Provider::File | Provider::Attestation | Provider::Commit)
+        {
             return Err(CliError::Usage(
                 "--coverage belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity) or `command` for C and C++ (gcov, llvm-cov or lcov; see docs/guides/coverage.md)".to_owned(),
             ));
@@ -460,7 +501,7 @@ impl CaptureArgs {
                 "--statement and --fact belong to --provider attestation".to_owned(),
             ));
         }
-        if !attesting && reference.is_none() {
+        if !attesting && provider != Provider::Commit && reference.is_none() {
             return Err(CliError::Usage("add needs --ref".to_owned()));
         }
         Ok(Self {
@@ -565,6 +606,10 @@ struct FetchFlags {
 }
 
 /// Capture evidence with a provider and append it to a ticket: `ticket evidence add <ticket>`.
+///
+/// For work that is already landed and has no test to run, `--provider commit [--commit SHA]` records
+/// that a commit naming the ticket is on the base branch (evidence class `landed`: presence, not behaviour).
+/// A commit off the base counts when a base commit that names the ticket has the same patch.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence add",

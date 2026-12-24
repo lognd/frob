@@ -92,7 +92,7 @@ fn the_reader_accepts_provider_commit_and_round_trips_it() {
         "commit".parse::<Provider>().expect("parse"),
         Provider::Commit
     );
-    assert!(!Provider::NAMES.contains(&"commit"), "no writer yet");
+    assert!(Provider::NAMES.contains(&"commit"), "the writer is registered");
     let rec = record(Provider::Commit, &[]);
     let text = toml::to_string(&rec).expect("serialise");
     assert!(text.contains("provider = \"commit\""), "{text}");
