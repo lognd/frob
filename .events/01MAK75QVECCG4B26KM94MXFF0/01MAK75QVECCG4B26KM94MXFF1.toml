@@ -1,0 +1,12 @@
+kind = "create"
+title = "PM009: pin the umbrella exemption with tests and docs (parents derive points from children)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["PM009 mdtest cases cover a pointed-child parent, an unpointed-child parent (leaf flagged, parent not), and a leaf; rule docs and pm doc state the exemption"]
+body = "Standalone: follow-up to 01MA3WD0MYGQ7GS70DPXHY6MP9, which landed the code"
+at = "2026-12-24T05:07:55Z"
+actor = "lognd"
+rev = 1
