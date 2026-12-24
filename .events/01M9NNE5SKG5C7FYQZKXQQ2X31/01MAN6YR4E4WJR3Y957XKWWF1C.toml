@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: no nesting and no grouping block. The owner of the code says once what a function does; callers opt in by naming the function.
+
+Decision: D19 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N08 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R17."""
+at = "2026-12-24T23:42:35Z"
+actor = "lognd"
+rev = 1
