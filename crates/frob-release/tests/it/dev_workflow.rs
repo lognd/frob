@@ -165,9 +165,14 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
 /// job (a stalled Apple runner or a failed macOS build would otherwise put a red or cancelled
 /// check on the tested commit, and `continue-on-error` is not honoured on a reusable-workflow
 /// call), and macos.yml appends additively, only while the dev tag names the built commit.
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+fn macos() -> Value {
+    load(".github/workflows/macos.yml")
+}
+
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
+fn ci_yml_carries_no_macos_job_and_the_publisher_ignores_macos_archives() {
     let wf = dev();
     let text = read(CI);
     assert!(!code_only(&text).contains("build-smoke-macos"));
@@ -180,7 +185,12 @@ fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
     // The publisher of the other targets does not take the macOS archives, by name.
     let publish = serde_saphyr::to_string(&wf["jobs"]["dev-publish"]).unwrap();
     assert!(publish.contains("pattern: archives-*") && !publish.contains("macos"));
-    let mac = load(".github/workflows/macos.yml");
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn macos_yml_follows_ci_and_release_and_calls_the_shared_build_without_secrets() {
+    let mac = macos();
     let run = &mac["on"]["workflow_run"];
     let followed: BTreeSet<&str> = run["workflows"]
         .as_array()
@@ -196,8 +206,13 @@ fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
     );
     assert!(call["secrets"].is_null());
     assert_eq!(call["permissions"].as_object().unwrap().len(), 1);
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn macos_yml_builds_only_successful_published_experimental_pushes() {
     // Only experimental pushes whose ci succeeded and whose dev build was published are built.
-    let plan = step_text(&mac["jobs"]["plan"]);
+    let plan = step_text(&macos()["jobs"]["plan"]);
     for needle in [
         "\"$CONCLUSION\" = \"success\"",
         "\"$HEAD_BRANCH\" = \"experimental\"",
@@ -206,7 +221,12 @@ fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
     ] {
         assert!(plan.contains(needle), "macos.yml plan lacks {needle}");
     }
-    // The append job is non-blocking, additive and bound to the tested sha.
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn the_macos_append_job_is_non_blocking_additive_and_bound_to_the_tested_sha() {
+    let mac = macos();
     let job = &mac["jobs"]["append-dev"];
     assert_eq!(job["continue-on-error"].as_bool(), Some(true));
     let text = step_text(job);

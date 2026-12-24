@@ -677,9 +677,22 @@ fn every_publishing_job_needs_smoke() {
         publishers >= 1,
         "the GitHub release job must be detected as publishing"
     );
+}
+
+// frob:ticket 01M4069Y1YR0XCN4BKDDH63PV1
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+#[test]
+fn macos_yml_calls_the_macos_workflow() {
     // macos.yml calls the macOS workflow, unconditionally on its plan job's decision.
     let mac_call = &load_macos_trigger()["jobs"]["build"];
     assert_eq!(mac_call["uses"].as_str(), Some(MACOS_USES));
+}
+
+// frob:ticket 01M4069Y1YR0XCN4BKDDH63PV1
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+#[test]
+fn a_publishing_job_without_the_smoke_need_is_detected() {
+    let wf = workflow();
     // A publishing job without the need is detected.
     let mut broken = wf.clone();
     broken["jobs"]["release"]["needs"] = Value::Array(vec![]);
@@ -716,7 +729,7 @@ fn load_macos_trigger() -> Value {
 /// additively (`continue-on-error`) and publishes the wheels from the `pypi` environment.
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
+fn release_yml_carries_no_macos_job() {
     let wf = workflow();
     for (name, job) in jobs(&wf) {
         assert!(!name.contains("macos"), "release.yml job {name:?}");
@@ -726,6 +739,11 @@ fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
         );
     }
     assert!(!code_only(&workflow_text()).contains("macos-archives"));
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn macos_append_and_pypi_jobs_are_best_effort_and_only_take_smoked_artifacts() {
     let mac = load_macos_trigger();
     let followed = serde_saphyr::to_string(&mac["on"]["workflow_run"]["workflows"]).unwrap();
     assert!(followed.contains("release") && followed.contains("ci"));
@@ -738,6 +756,12 @@ fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
             "{name}: only smoked macOS artifacts are appended"
         );
     }
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn macos_artifacts_never_match_the_other_targets_publishing_patterns() {
+    let wf = workflow();
     // The other targets' publishing jobs never take a macOS artifact: the macOS call names its
     // run artifacts macos-archives-* and macos-wheel-*, so `archives-*` and `wheel-*` never match.
     let text = macos_text();
@@ -748,6 +772,12 @@ fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
         + &serde_saphyr::to_string(&wf["jobs"]["pypi"]["steps"]).unwrap();
     assert!(main_text.contains("pattern: archives-*") && main_text.contains("pattern: wheel-*"));
     assert!(!main_text.contains("macos"));
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn the_macos_release_append_only_adds_files_and_pypi_uses_the_pypi_environment() {
+    let mac = load_macos_trigger();
     // The release append only adds files: it never overwrites or deletes, and checks the count first.
     let steps = serde_saphyr::to_string(&mac["jobs"]["append-release"]["steps"]).unwrap();
     assert!(steps.contains("gh release upload \"$TAG\""));
@@ -758,6 +788,12 @@ fn macos_is_best_effort_and_release_yml_carries_no_macos_job() {
         mac["jobs"]["pypi-macos"]["environment"].as_str(),
         Some("pypi")
     );
+}
+
+// frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
+#[test]
+fn a_release_run_starts_a_macos_build_and_no_dev_build_runs_for_a_tag() {
+    let mac = load_macos_trigger();
     // A release run starts a build (`requested`); no dev build runs for a tag.
     let plan = serde_saphyr::to_string(&mac["jobs"]["plan"]["steps"]).unwrap();
     assert!(plan.contains("frob-v*") && plan.contains("requested"));
@@ -1125,16 +1161,6 @@ fn the_pypi_job_checks_each_products_wheel_count_before_uploading_both() {
         guard.contains("-ne 3"),
         "three non-macOS wheels per product: {guard}"
     );
-    // The macOS wheels have their own guard, two per product, in the best-effort job.
-    let mac = load_macos_trigger();
-    let mac_guard = mac["jobs"]["pypi-macos"]["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|s| s["run"].as_str())
-        .find(|r| r.contains("-name \"$product-*.whl\""))
-        .expect("pypi-macos counts wheels");
-    assert!(mac_guard.contains("-ne 2") && mac_guard.contains("exit 1"));
     assert!(guard.contains("exit 1"));
     // The guard precedes the publish; the single download holds both products' artifacts.
     let guard_at = step_at(steps, &|s| {
@@ -1148,6 +1174,22 @@ fn the_pypi_job_checks_each_products_wheel_count_before_uploading_both() {
             .is_some_and(|u| u.starts_with("pypa/gh-action-pypi-publish@"))
     });
     assert!(guard_at < publish_at);
+}
+
+// frob:ticket 01M421FB3B2P9EMNKPDTPHS84G
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+#[test]
+fn the_macos_pypi_job_checks_two_wheels_per_product() {
+    // The macOS wheels have their own guard, two per product, in the best-effort job.
+    let mac = load_macos_trigger();
+    let mac_guard = mac["jobs"]["pypi-macos"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|s| s["run"].as_str())
+        .find(|r| r.contains("-name \"$product-*.whl\""))
+        .expect("pypi-macos counts wheels");
+    assert!(mac_guard.contains("-ne 2") && mac_guard.contains("exit 1"));
 }
 
 /// Index of the first step satisfying `pred`.
@@ -1308,6 +1350,12 @@ fn the_shared_workflow_takes_no_secrets_asks_for_read_only_and_is_the_only_dist_
         call["with"]["tag"].as_str(),
         Some("${{ github.event_name == 'push' && github.ref_name || '' }}")
     );
+}
+
+// frob:ticket 01M418CX3WCN4WPW7XTZ2QPBZ2
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+#[test]
+fn the_macos_call_has_least_privilege_no_secrets_and_the_dist_pin_stays_in_the_shared_workflow() {
     // macos.yml's call: same least privilege, no secrets.
     let mac_call = &load_macos_trigger()["jobs"]["build"];
     assert!(mac_call["secrets"].is_null());

@@ -1,6 +1,8 @@
 # Release without a rebuild: reuse the commit's dev artifacts
 
-Status: design note, not implemented (ticket `01MAMDVPHFA4WHM8ZT7WGX2RK8`, ~WGX2RK8). The CI and
+> **Status:** draft | **Owner:** frob | **Audience:** contributor
+
+Design note, not implemented (ticket `01MAMDVPHFA4WHM8ZT7WGX2RK8`, ~WGX2RK8). The CI and
 CD speed work that precedes it is in docs/design/shared/build-test-ci.md ("CI and CD speed
 (~ci-cd-speed)").
 

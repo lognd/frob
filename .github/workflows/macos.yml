@@ -193,7 +193,7 @@ jobs:
     if: ${{ needs.plan.outputs.mode == 'release' && needs.build.result == 'success' }}
     continue-on-error: true
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -216,8 +216,8 @@ jobs:
             for f in archives/"$product"-*-apple-darwin.tar.xz*; do assets+=("$f"); done
           done
           [ "${#assets[@]}" -eq 12 ] || { echo "unexpected files in archives/" >&2; ls archives >&2; exit 1; }
-          # Up to 3 hours in 60-second waits (the release job needs the full Linux and Windows build).
-          for attempt in $(seq 1 180); do
+          # Up to 55 minutes in 60-second waits (release.yml measured 39 min for the slowest, Windows, build).
+          for attempt in $(seq 1 55); do
             if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
               gh release upload "$TAG" --repo "$REPO" "${assets[@]}"
               exit 0

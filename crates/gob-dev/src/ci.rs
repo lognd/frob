@@ -1509,13 +1509,21 @@ mod tests {
     // frob:tests crates/gob-dev/src/ci.rs::with_partition
     // frob:tests crates/gob-dev/src/ci.rs::partition_value
     #[test]
-    fn a_partition_shards_direct_nextest_and_nothing_else() {
+    fn a_valid_partition_is_appended_to_direct_nextest() {
         let plain = nextest_step_for(false, false);
         let shard = with_partition(plain.clone(), "count:2/3");
         assert_eq!(
             shard.args[shard.args.len() - 2..],
             ["--partition", "count:2/3"]
         );
+    }
+
+    // frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+    // frob:tests crates/gob-dev/src/ci.rs::with_partition
+    // frob:tests crates/gob-dev/src/ci.rs::partition_value
+    #[test]
+    fn an_invalid_partition_leaves_the_step_unchanged() {
+        let plain = nextest_step_for(false, false);
         for bad in [
             "",
             "2/3",
@@ -1531,6 +1539,13 @@ mod tests {
                 "{bad:?}"
             );
         }
+    }
+
+    // frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+    // frob:tests crates/gob-dev/src/ci.rs::with_partition
+    // frob:tests crates/gob-dev/src/ci.rs::partition_value
+    #[test]
+    fn a_partition_never_shards_the_cargo_insta_step() {
         let insta = nextest_step_for(false, true);
         assert_eq!(with_partition(insta.clone(), "count:1/2").args, insta.args);
     }
