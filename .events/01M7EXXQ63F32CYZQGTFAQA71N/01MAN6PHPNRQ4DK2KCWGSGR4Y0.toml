@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Stages were not asked for by any model. `deprecated` covers the one stage with consequences. Reopen with a real case. Decision D22. (language review of December 2026, docs/design/grimble/review-2026-12/)"
+at = "2026-12-24T23:38:06Z"
+actor = "lognd"
+rev = 1
