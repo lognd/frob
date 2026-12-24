@@ -361,7 +361,7 @@ fn apply(
         let mut locks: Vec<gob_fs::Edit> = Vec::new();
         locks.extend(accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?);
         let reason = format!("frob refactor move {} {}", data.from, data.to);
-        match symlock::commit(root, lock_rows, &reason, &mut data.steps) {
+        match symlock::commit(root, lock_rows, false, &reason, &mut data.steps) {
             Ok(edit) => locks.extend(edit),
             Err(why) => return Err(fail(why, locks)),
         }

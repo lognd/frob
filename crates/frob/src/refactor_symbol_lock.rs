@@ -5,7 +5,11 @@
 //! entry); digests, `acked_by` and `acked_at` are never rewritten. A row is carried only when the tree the text edits left
 //! holds the new symref with every recorded digest equal, the move stays inside one crate, and the row is a self-ack (a
 //! reviewer verdict covers a packet that names the old path, so it is never carried). Every other row stays where it is and
-//! its step is `reapprove` with `frob ack NEW`. A rename changes `sig` by construction, so it never uses this module.
+//! its step is `reapprove` with `frob ack NEW`.
+//!
+//! `frob refactor rename` uses the same rules with `renamed`: the symbol's own name is inside `sig`, so that one facet is
+//! not compared and the carried row takes the `sig` recomputed from the renamed tree; the other four digests must still
+//! equal the recorded ones (a `doc` or `body` that spells the old name differs, so that row stays a `reapprove` step).
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
 
@@ -48,8 +52,14 @@ fn carriable(e: &LockEntry) -> bool {
 }
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
-/// Split `rows` by the tree after the edits: rows whose new symref holds every digest the old row recorded, and the rest.
-pub(crate) fn verify(post: &Inputs, lock: &LockFile, rows: &[Rekey]) -> (Vec<Rekey>, Vec<Rekey>) {
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+/// Split `rows` by the tree after the edits: rows whose new symref holds every digest the old row recorded (all but `sig` when `renamed`), and the rest.
+pub(crate) fn verify(
+    post: &Inputs,
+    lock: &LockFile,
+    rows: &[Rekey],
+    renamed: bool,
+) -> (Vec<Rekey>, Vec<Rekey>) {
     let (mut carried, mut refused) = (Vec::new(), Vec::new());
     for r in rows {
         let same = lock.entries.get(&r.old).zip(Symref::parse(&r.new).ok()).is_some_and(|(e, s)| {
@@ -64,6 +74,7 @@ pub(crate) fn verify(post: &Inputs, lock: &LockFile, rows: &[Rekey]) -> (Vec<Rek
                 ];
                 facets
                     .iter()
+                    .skip(usize::from(renamed))
                     .all(|(was, now)| was.is_empty() || **was == now.to_string())
             })
         });
@@ -77,8 +88,14 @@ pub(crate) fn verify(post: &Inputs, lock: &LockFile, rows: &[Rekey]) -> (Vec<Rek
 }
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
-/// The `frob.lock` edit that re-keys `rows` and logs each move; `None` when no row is carried.
-pub(crate) fn lock_edit(root: &Path, rows: &[Rekey], reason: &str) -> Result<Option<gob_fs::Edit>, String> {
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+/// The `frob.lock` edit that re-keys `rows` and logs each move, then sets each `(key, sig)` of `sigs` on its new row; `None` when no row is carried.
+pub(crate) fn lock_edit(
+    root: &Path,
+    rows: &[Rekey],
+    sigs: &[(String, String)],
+    reason: &str,
+) -> Result<Option<gob_fs::Edit>, String> {
     if rows.is_empty() {
         return Ok(None);
     }
@@ -98,7 +115,13 @@ pub(crate) fn lock_edit(root: &Path, rows: &[Rekey], reason: &str) -> Result<Opt
         at: &at,
         reason,
     };
-    let after = rekeyed_lock(&lock, &plan, &who)?.to_toml().map_err(|e| e.to_string())?;
+    let mut moved = rekeyed_lock(&lock, &plan, &who)?;
+    for (key, sig) in sigs {
+        if let Some(e) = moved.entries.get_mut(key) {
+            sig.clone_into(&mut e.sig);
+        }
+    }
+    let after = moved.to_toml().map_err(|e| e.to_string())?;
     let before = gob_fs::read_optional(&path).map_err(|e| e.to_string())?;
     Ok(Some(gob_fs::Edit {
         path,
@@ -108,10 +131,13 @@ pub(crate) fn lock_edit(root: &Path, rows: &[Rekey], reason: &str) -> Result<Opt
 }
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
 /// Read the tree the text edits left, re-key the rows whose digests still match and turn the others' steps into `reapprove`; returns the edit written, for the caller's undo.
+/// With `renamed` the carried rows also take the new symbol's recomputed `sig`.
 pub(crate) fn commit(
     root: &Path,
     rows: &[Rekey],
+    renamed: bool,
     reason: &str,
     steps: &mut [Step],
 ) -> Result<Option<gob_fs::Edit>, String> {
@@ -120,9 +146,17 @@ pub(crate) fn commit(
     }
     let post = Inputs::collect(root).map_err(|e| e.to_string())?;
     let lock = LockFile::load(&lock_path(root)).map_err(|e| e.to_string())?;
-    let (carried, refused) = verify(&post, &lock, rows);
+    let (carried, refused) = verify(&post, &lock, rows, renamed);
     mark_refused(steps, &refused);
-    let edit = lock_edit(root, &carried, reason)?;
+    let sigs: Vec<(String, String)> = carried
+        .iter()
+        .filter(|_| renamed)
+        .filter_map(|r| {
+            let rec = post.graph.get(&Symref::parse(&r.new).ok()?)?;
+            Some((r.new.clone(), rec.digests.sig.to_string()))
+        })
+        .collect();
+    let edit = lock_edit(root, &carried, &sigs, reason)?;
     if let Some(e) = &edit {
         gob_fs::commit_atomic(std::slice::from_ref(e)).map_err(|e| e.to_string())?;
     }
@@ -140,7 +174,7 @@ pub(crate) fn steps(rows: &[Rekey], verifiable: bool, again: &str) -> Vec<Step> 
             line: None,
             status: if verifiable { "planned" } else { "deferred" }.to_owned(),
             note: format!(
-                "{} -> {}: only the key changes; carried when every digest at the new name equals the recorded one, else it becomes a reapprove step",
+                "{} -> {}: the key changes (a rename also recomputes `sig`); carried when every digest at the new name equals the recorded one, else it becomes a reapprove step",
                 r.old, r.new
             ),
             command: (!verifiable).then(|| again.to_owned()),

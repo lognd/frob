@@ -1,8 +1,9 @@
 //! `frob refactor rename SYMREF NEW [--apply] [--source-done]`: rename a symbol in place and rewrite the text pins that
 //! name it (docs/design/shared/refactoring.md, slice R5). The editor renames the code; frob renames what frob pinned.
-//! A symbol's own name is inside its `sig` digest, so its lock rows are `reapprove` steps (never carried, never
-//! written); `frob:tests` and accept-at text is rewritten all-or-nothing, and with `--source-done` baseline keys are
-//! replaced by the fingerprint of the same finding found by a full check of the renamed tree.
+//! A symbol's own name is inside its `sig` digest, so with `--source-done` (or `--source`) a self-ack `[[symbol]]` lock row
+//! is carried to the new symref with `sig` recomputed when its other four digests still match (`refactor_symbol_lock`);
+//! any other row is a `reapprove` step. `frob:tests` and accept-at text is rewritten all-or-nothing, and with
+//! `--source-done` baseline keys are replaced by the fingerprint of the same finding found by a full check of the renamed tree.
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 
@@ -24,7 +25,8 @@ use crate::refactor_move::{
     Planned, Step, TEXT_KINDS, deferred, prose_rewritten, refusal, reverted, rewrite_lines, write_edits,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
-use crate::refactor_rekey::{baseline_moves, live_subjects, rekeyed_baseline};
+use crate::refactor_rekey::{Rekey, baseline_moves, live_subjects, rekeyed_baseline};
+use crate::refactor_symbol_lock as symlock;
 use crate::refactor_target::Target;
 use crate::workspace::Located;
 
@@ -651,14 +653,16 @@ pub(crate) fn rekey_baseline(
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
-/// Write every text edit all-or-nothing, then the approval rekey and the baseline rekey; a failure after the text puts every earlier write back.
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+/// Write every text edit all-or-nothing, then the approval and symbol-row rekeys and the baseline rekey; a failure after the text puts every earlier write back.
 fn apply(
     ctx: &Context,
     root: &std::path::Path,
     edits: &[Planned],
-    ap: &Approvals,
+    carry: (&Approvals, &[Rekey]),
     mut data: RenameData,
 ) -> Result<RenameData, CliError> {
+    let (ap, lock_rows) = carry;
     let again = || {
         preview(
             &data.symbol,
@@ -674,8 +678,13 @@ fn apply(
             again(),
         )
     })?;
-    let fail = |why: String, lock: Option<gob_fs::Edit>| {
-        let lock_back = lock.map(|e| gob_fs::commit_atomic(&[accept::undone(&e)]).is_ok());
+    let fail = |why: String, locks: Vec<gob_fs::Edit>| {
+        let lock_back = (!locks.is_empty()).then(|| {
+            locks
+                .iter()
+                .rev()
+                .all(|e| gob_fs::commit_atomic(&[accept::undone(e)]).is_ok())
+        });
         let back = write_edits(root, &reverted(edits));
         refusal(
             "E-REKEY-FAILED",
@@ -693,15 +702,19 @@ fn apply(
             again(),
         )
     };
-    let lock = if data.source || data.source_done {
-        accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, None))?
-    } else {
-        None
-    };
+    let mut locks: Vec<gob_fs::Edit> = Vec::new();
+    if data.source || data.source_done {
+        locks.extend(accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?);
+        let reason = format!("frob refactor rename {} {}", data.symbol, data.new_symbol);
+        match symlock::commit(root, lock_rows, true, &reason, &mut data.steps) {
+            Ok(edit) => locks.extend(edit),
+            Err(why) => return Err(fail(why, locks)),
+        }
+    }
     if data.source_done {
         let (old, new) = (data.symbol.clone(), data.new_symbol.clone());
         if let Err(why) = rekey_baseline(ctx, root, &old, &new, &mut data.steps) {
-            return Err(fail(why, lock));
+            return Err(fail(why, locks));
         }
     }
     data.applied = true;
@@ -732,6 +745,7 @@ impl Command for RefactorRename {
 
     // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
     // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+    // frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
     // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
     // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
     // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
@@ -803,6 +817,8 @@ impl Command for RefactorRename {
         let pin_edits = plan_edits(&root, &pins, &target.text, &new_symref);
         let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(&root)).unwrap_or_default();
         let ap = accept::collect(&inputs, &lock, (&target.text, &new_symref), true);
+        let lock_rows = symlock::plan_rows(&lock, &target.text, &new_symref, true);
+        let verifiable = self.source || self.source_done;
         let source = if self.source {
             Some(crate::refactor_source::plan(
                 &root,
@@ -837,6 +853,7 @@ impl Command for RefactorRename {
             .switch("source-done")
             .render();
         pins.retain(|p| !(p.kind == "approval" && ap.old_subjects().any(|o| o == p.key)));
+        pins.retain(|p| !(p.kind == "lock" && lock_rows.iter().any(|r| r.old == p.key)));
         let data = RenameData {
             schema: SCHEMA_ID.to_owned(),
             symbol: target.text.clone(),
@@ -854,7 +871,8 @@ impl Command for RefactorRename {
                 &preview(&target.text, &self.new),
                 "the symbol's name is in its `sig` digest, so the renamed row is a fresh attestation",
                 ),
-                accept::steps(&ap, self.source || self.source_done, &again),
+                accept::steps(&ap, verifiable, &again),
+                symlock::steps(&lock_rows, verifiable, &again),
                 accept::stale_file_steps(&lock, &edits),
                 source.map(|s| s.steps).unwrap_or_default(),
                 trait_step(qualified, &target),
@@ -868,7 +886,7 @@ impl Command for RefactorRename {
                 path: &target.path,
                 is_dir: false,
             }];
-            if !ap.is_empty() && (self.source || self.source_done) {
+            if !(ap.is_empty() && lock_rows.is_empty()) && verifiable {
                 written.push(crate::refactor_lease::Written {
                     path: &lock_name,
                     is_dir: false,
@@ -881,7 +899,7 @@ impl Command for RefactorRename {
                 }));
             }
             crate::refactor_lease::require_lease(ctx, &root, &written)?;
-            apply(ctx, &root, &edits, &ap, data)?
+            apply(ctx, &root, &edits, (&ap, &lock_rows), data)?
         } else {
             data
         };

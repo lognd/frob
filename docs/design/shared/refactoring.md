@@ -137,7 +137,7 @@ Rule: **a record carries to a new key only if every digest it attests is recompu
 | Record | Mechanical carry when | How |
 |---|---|---|
 | `[[symbol]]` row, pure file move | the five facets of every symbol, recomputed from the new text, equal the row (git sees a 100 percent rename, but the digest test is the real gate) | rewrite `identity`/`symref`; keep digests, `acked_by`, `acked_at`, `reason`; add `moved_from` and `moved_in = commit` |
-| `[[symbol]]` row, symbol rename | only if the facet hashes exclude the symbol's own name (Q1: not read to the bottom); otherwise `sig` changes by construction and it is `reapprove` | recompute; carry the facets that equal |
+| `[[symbol]]` row, symbol rename | `sig` holds the symbol's own name, so it changes by construction; the other four facets, recomputed from the renamed tree, must equal the row (self-ack rows, one crate); otherwise `reapprove` | rewrite `identity`/`symref` and set `sig` to the recomputed value; keep the other digests, `acked_by`, `acked_at`; log a rename (`frob refactor rename --apply --source-done`) |
 | baseline fingerprints | rule re-run on the new tree fires at the new anchor with the same normalized message | replace the entry; if it does not fire, drop the entry |
 | `[approvals]` rows (accept, link) | fingerprint and claim digest recomputed at the new subject equal the stored ones | new row copying approver, reviewed, verdict, plus `moved_from`; the old row is left to expire; IA checks (approver is not an author; live iff fingerprint equals current) re-run on the new subject |
 | `grimble.lock` | as symbol rows; follow `renamed_from` | rekeyed by R4 (digests probed like `frob.lock`) |

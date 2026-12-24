@@ -76,13 +76,11 @@ fn the_plan_lists_rewrites_and_reapprove_rows_and_leaves_the_tree_alone() {
         .collect();
     assert!(files.contains(&"src/util_test.rs"), "{files:?}");
     assert!(files.contains(&"design/model.grmb"), "{files:?}");
-    let lock = steps(&data, "reapprove");
+    let lock = steps(&data, "rekey");
     assert!(
-        lock.iter().any(|s| s["kind"] == "lock"
-            && s["command"]
-                .as_str()
-                .is_some_and(|c| c.starts_with("frob ack src/util.rs::assist"))),
-        "{data:#}"
+        lock.iter()
+            .any(|s| s["kind"] == "lock" && s["status"] == "deferred"),
+        "the row is carried once the source is renamed: {data:#}"
     );
     assert!(
         steps(&data, "rekey")
@@ -191,10 +189,10 @@ fn source_done_judges_pins_by_their_new_spelling_and_names_a_fake_baseline_key_m
     assert_eq!(data["applied"], true, "{data:#}");
     assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
     assert!(
-        steps(&data, "reapprove")
+        steps(&data, "rekey")
             .iter()
-            .any(|s| s["kind"] == "lock"),
-        "the old lock row is judged by the renamed symbol: {data:#}"
+            .any(|s| s["kind"] == "lock" && s["status"] == "done"),
+        "the old lock row is carried to the renamed symbol: {data:#}"
     );
     assert!(
         steps(&data, "manual")
@@ -579,4 +577,72 @@ fn impl_blocks_copies_collisions_and_source_of_trait_members_are_refused_with_a_
         "E-RENAME-SOURCE-UNSUPPORTED",
     );
     assert_eq!(tree(r), before);
+}
+
+// frob:tests crates/frob/src/refactor_symbol_lock.rs::commit
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+#[test]
+fn source_done_carries_the_lock_row_of_a_renamed_symbol_with_a_recomputed_sig() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    assert!(before.contains("symref = \"src/util.rs::helper\""), "{before}");
+    let util = read(r, "src/util.rs");
+    write(r, "src/util.rs", &util.replace("pub fn helper", "pub fn assist"));
+    let plan = plan_json(r, &["--source-done"], "src/util.rs::helper", "assist");
+    assert!(
+        steps(&plan, "rekey")
+            .iter()
+            .any(|s| s["kind"] == "lock" && s["status"] == "planned"),
+        "{plan:#}"
+    );
+    assert_eq!(read(r, "frob.lock"), before, "the plan writes nothing");
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("symref = \"src/util.rs::assist\""), "{after}");
+    assert!(!after.contains("symref = \"src/util.rs::helper\""), "{after}");
+    assert!(after.contains("rename"), "the ack log records it: {after}");
+    let sig = |t: &str, k: &str| {
+        let at = t.find(&format!("symref = \"{k}\"")).expect("row");
+        let row = &t[at..];
+        let line = row.lines().find(|l| l.starts_with("sig =")).expect("sig");
+        line.to_owned()
+    };
+    assert_ne!(
+        sig(&before, "src/util.rs::helper"),
+        sig(&after, "src/util.rs::assist"),
+        "sig is recomputed under the new name"
+    );
+    assert!(
+        steps(&data, "rekey")
+            .iter()
+            .any(|s| s["kind"] == "lock" && s["status"] == "done"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_symbol_lock.rs::verify
+// frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+#[test]
+fn a_renamed_symbol_whose_body_changed_keeps_its_old_row_and_says_reack() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = read(r, "frob.lock");
+    write(
+        r,
+        "src/util.rs",
+        &read(r, "src/util.rs")
+            .replace("pub fn helper", "pub fn assist")
+            .replace("x + 1", "x + 5"),
+    );
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    assert!(
+        steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"
+            && s["command"]
+                .as_str()
+                .is_some_and(|c| c.starts_with("frob ack src/util.rs::assist"))),
+        "{data:#}"
+    );
+    assert_eq!(read(r, "frob.lock"), before, "the lock is left as it was");
 }

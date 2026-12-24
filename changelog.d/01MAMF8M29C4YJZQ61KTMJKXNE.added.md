@@ -1,0 +1,1 @@
+`frob refactor rename SYMREF NEW --apply --source-done` (or `--source`) now carries the `frob.lock` rows of the renamed symbol and its members to the new symref with `sig` recomputed, logging a rename, when the other four digests still match; a reviewed row, a row whose digests differ and a missing source rename stay `reapprove` steps with `frob ack NEW`.
