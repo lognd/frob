@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Adopted on requirement rows and invariants (on `only` it exists since R05), not on `policy`; a boundary keeps `via`. The object is a rule id or a place in code or a file. A rule counts as one piece of evidence of the kind `static`, a place never counts.
+
+Decision: D09 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N10, R05 (linked as blockers in this ledger).
+Rules: VMOD024.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R07."""
+at = "2026-12-24T23:41:31Z"
+actor = "lognd"
+rev = 1
