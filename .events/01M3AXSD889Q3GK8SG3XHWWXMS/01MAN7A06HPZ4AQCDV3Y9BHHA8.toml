@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Unlinked the blocker 01M3AXSDAQKCZWGY6XWJFZHKS8 (GRAMMAR node operational axis), which the December 2026 language review dropped (decisions D25, D28: drain, health and scale live in deployment files). This ticket keeps its other blocker."
+at = "2026-12-24T23:48:43Z"
+actor = "lognd"
+rev = 1
