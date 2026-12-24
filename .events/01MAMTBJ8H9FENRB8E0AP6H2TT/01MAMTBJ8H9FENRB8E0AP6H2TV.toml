@@ -1,0 +1,20 @@
+kind = "create"
+title = "EC4: Reviewer attestation: `evidence add --provider attestation --review` through `gob_review` (A1 to A4), `by = agent:NAME`, doctor accepts it"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "ec-4"
+acceptance = ["The behavior in the EC4 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+body = """
+Reviewer attestation: `evidence add --provider attestation --review` through `gob_review` (A1 to A4), `by = agent:NAME`, doctor accepts it
+
+Slice EC4 of the plan in docs/design/frob/evidence-classes.md (section 11, slice plan; section numbers there give the detail). Needs: EC1."""
+at = "2026-12-24T20:02:23Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBFS5A87D0J5YXF6ZD24X"
