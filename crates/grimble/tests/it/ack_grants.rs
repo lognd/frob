@@ -704,6 +704,28 @@ fn two_reviewers_with_different_models_meet_dual_and_the_first_reads_under_tier(
     assert!(cap005(d).is_empty(), "dual is met");
 }
 
+// frob:tests crates/grimble/src/ack.rs::ack_grants
+#[test]
+fn a_grant_of_code_eval_needs_two_reviewers_on_a_node_that_is_not_trusted() {
+    let dir = dual_repo(&[("rev-a", "m1"), ("rev-b", "m2")], true);
+    let d = dir.path();
+    write(
+        d,
+        "design/m.grmb",
+        &MODEL_NARROW.replace("may fs.read", "may code.eval"),
+    );
+    git(
+        d,
+        &["commit", "-q", "-am", "code.eval on an authenticated node"],
+    );
+    cast(d, "rev-a", "approved").unwrap();
+    let found = cap005(d);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("under-tier"), "{found:?}");
+    cast(d, "rev-b", "approved").unwrap();
+    assert!(cap005(d).is_empty(), "the second reviewer meets dual");
+}
+
 // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
 // frob:tests crates/grimble/src/ack.rs::reviewable
 // frob:tests crates/grimble/src/ack.rs::DualGate

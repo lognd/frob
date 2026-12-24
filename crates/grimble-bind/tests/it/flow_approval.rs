@@ -435,6 +435,28 @@ fn an_accept_of_a_grant_high_atom_is_dual_and_one_reviewer_does_not_meet_it() {
 
 // frob:tests crates/grimble-bind/src/grant_ack.rs::pending
 #[test]
+fn one_reviewer_does_not_meet_a_grant_or_an_accept_of_code_eval() {
+    for body in [
+        "may code.eval at \"src/lib.rs\" because=\"runs a formula\";",
+        "accept CAP001 for code.eval at \"src/lib.rs\" owner=lognd until=2999-01-01 because=\"runs a formula\";",
+    ] {
+        let p = grant_pending(body, "authenticated", true);
+        assert_eq!(p.len(), 1, "{body}: {p:?}");
+        assert!(p[0].high(), "{body}: {p:?}");
+    }
+}
+
+/// The list compares names, so a name the registry does not know would silently guard nothing.
+// frob:tests crates/gob-lock/src/approval.rs::grant_class
+#[test]
+fn every_grant_high_atom_is_a_canonical_name_of_the_registry() {
+    for atom in gob_lock::GRANT_HIGH_ATOMS {
+        assert_eq!(gob_ir::registry::canonical(atom), Some(atom), "{atom}");
+    }
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
 fn a_person_meets_dual_for_a_grant_high_accept() {
     assert!(
         grant_pending(ACCEPT_SPAWN, "authenticated", false).is_empty(),
