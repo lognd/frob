@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: remove. There are only two results, Error and Unresolved. The sentence `capped at Advisory` (grl-spec.md:578) goes too.
+
+Decision: D17 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R16."""
+at = "2026-12-24T23:42:22Z"
+actor = "lognd"
+rev = 1
