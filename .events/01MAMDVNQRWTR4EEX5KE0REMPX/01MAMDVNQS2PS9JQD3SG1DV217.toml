@@ -1,0 +1,12 @@
+kind = "create"
+title = "dev-artifacts builds start in parallel with the test jobs; publishing still waits for every required job"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["dev-artifacts needs only changes and dev-gate; dev-publish still needs the full green set; tests updated; docs updated"]
+body = "Standalone: CI/CD speed structural work, owner directive"
+at = "2026-12-24T16:24:00Z"
+actor = "lognd"
+rev = 1
