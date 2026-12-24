@@ -449,4 +449,97 @@ mod tests {
         assert!(got[0].message.contains("plan item `a`"));
         assert!(plan_findings(&all, &serde_json::json!({})).is_err());
     }
+
+    fn summary(handle: &str, ty: TicketType, category: Category) -> Summary {
+        let stamp: frob_ledger::model::Stamp = "2026-10-02T14:03:11Z".parse().expect("stamp");
+        Summary {
+            id: TicketId::mint(),
+            handle: handle.to_owned(),
+            title: "t".to_owned(),
+            ty,
+            category,
+            outcome: None,
+            priority: frob_ledger::model::Priority::Medium,
+            class: frob_ledger::model::Class::default(),
+            due: None,
+            points: None,
+            parent: None,
+            created: stamp,
+            updated: stamp,
+            blocked: false,
+            crates: Vec::new(),
+            products: Vec::new(),
+        }
+    }
+
+    // frob:tests work_findings
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn work_findings_flag_unnamed_done_named_open_and_criteria_less_tickets() {
+        let done_unnamed = summary("~D1", TicketType::Task, Category::Done);
+        let done_named = summary("~D2", TicketType::Task, Category::Done);
+        let done_exempt = summary("~D3", TicketType::Task, Category::Done);
+        let open_named = summary("~O1", TicketType::Task, Category::Todo);
+        let open_bare = summary("~O2", TicketType::Task, Category::Todo);
+        let epic_bare = summary("~E1", TicketType::Epic, Category::Todo);
+        let all = vec![
+            done_unnamed.clone(),
+            done_named.clone(),
+            done_exempt.clone(),
+            open_named.clone(),
+            open_bare.clone(),
+            epic_bare.clone(),
+        ];
+        let named = BTreeMap::from([
+            (done_named.id.to_string(), "c1".to_owned()),
+            (open_named.id.to_string(), "c2".to_owned()),
+        ]);
+        let exempt = BTreeSet::from([done_exempt.id]);
+        let none = BTreeSet::from([open_bare.id, epic_bare.id]);
+        let got = work_findings(&all, &named, &exempt, &none, "origin/main");
+        let codes: Vec<(&str, TicketId)> =
+            got.iter().map(|i| (i.code.as_str(), i.ticket)).collect();
+        assert_eq!(
+            codes,
+            [
+                ("WORK010", done_unnamed.id),
+                ("WORK011", open_named.id),
+                ("WORK013", open_bare.id),
+            ]
+        );
+        assert!(got[0].message.contains("origin/main"));
+        assert!(got[1].message.contains("c2"));
+    }
+
+    // frob:tests plan_rows
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn plan_rows_are_found_under_any_of_the_three_report_shapes() {
+        let items = serde_json::json!([{"item": "a"}]);
+        for report in [
+            serde_json::json!({"data": {"plan": {"items": items}}}),
+            serde_json::json!({"plan": {"items": items}}),
+            serde_json::json!({"items": items}),
+        ] {
+            assert_eq!(plan_rows(&report).map(Vec::len), Some(1), "{report}");
+        }
+        assert!(plan_rows(&serde_json::json!({"items": "no"})).is_none());
+        assert!(plan_rows(&serde_json::json!({})).is_none());
+    }
+
+    // frob:tests ratchet_refusal
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn the_ratchet_refusal_names_every_grown_code() {
+        let err = ratchet_refusal(&[
+            "A: now 3, baseline 2".to_owned(),
+            "B: now 1, baseline 0".to_owned(),
+        ]);
+        let text = format!("{err:?} {err}");
+        assert!(text.contains("E-DOCTOR-RATCHET"), "{text}");
+        assert!(
+            text.contains("A: now 3, baseline 2; B: now 1, baseline 0"),
+            "{text}"
+        );
+    }
 }

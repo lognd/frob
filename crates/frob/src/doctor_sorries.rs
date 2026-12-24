@@ -130,4 +130,83 @@ mod tests {
         assert_eq!(r.tickets[1].state, "unnamed");
         assert!(rows_of(&r)[2][0].is_empty());
     }
+
+    // frob:tests crates/frob/src/doctor_sorries.rs::word
+    #[test]
+    fn every_ticket_state_has_its_own_word() {
+        assert_eq!(word(TicketState::Unnamed), "unnamed");
+        assert_eq!(word(TicketState::Unknown), "unknown");
+        assert_eq!(word(TicketState::Open), "open");
+        assert_eq!(word(TicketState::Closed), "closed");
+    }
+
+    // frob:tests crates/frob/src/doctor_sorries.rs::row_of
+    #[test]
+    fn a_group_becomes_a_row_keeping_ticket_state_and_sorries() {
+        let g = TicketGroup {
+            ticket: Some("~T".to_owned()),
+            state: TicketState::Open,
+            sorries: vec![
+                ("a.s".to_owned(), Some("why".to_owned())),
+                ("b.s".to_owned(), None),
+            ],
+        };
+        let r = row_of(g);
+        assert_eq!(
+            (r.ticket.as_deref(), r.state.as_str()),
+            (Some("~T"), "open")
+        );
+        assert_eq!(r.sorries.len(), 2);
+        assert_eq!(r.sorries[0].anchor, "a.s");
+        assert_eq!(r.sorries[0].because.as_deref(), Some("why"));
+        assert_eq!(r.sorries[1].because, None);
+    }
+
+    // frob:tests crates/frob/src/doctor_sorries.rs::unavailable
+    #[test]
+    fn an_unreadable_graph_lists_nothing_and_says_how_to_retry() {
+        let r = unavailable("no grimble");
+        assert_eq!(r.total, 0);
+        assert!(r.tickets.is_empty());
+        let e = r.error.expect("error");
+        assert!(e.starts_with("no grimble;"), "{e}");
+        assert!(e.contains("frob doctor --sorries"), "{e}");
+    }
+
+    // frob:tests crates/frob/src/doctor_sorries.rs::rows_of
+    #[test]
+    fn the_text_rows_show_the_error_alone_or_a_head_row_then_each_sorry() {
+        let err = rows_of(&unavailable("boom"));
+        assert_eq!(err.len(), 1);
+        assert_eq!(err[0][0], "error");
+        assert!(err[0][1].starts_with("boom"));
+
+        let r = SorriesReport {
+            total: 2,
+            tickets: vec![SorryTicketRow {
+                ticket: None,
+                state: "unnamed".to_owned(),
+                sorries: vec![
+                    SorryItem {
+                        anchor: "x.s".to_owned(),
+                        because: Some("b".to_owned()),
+                    },
+                    SorryItem {
+                        anchor: "y.s".to_owned(),
+                        because: None,
+                    },
+                ],
+            }],
+            error: None,
+        };
+        let rows = rows_of(&r);
+        assert_eq!(rows.len(), 3);
+        assert!(rows[0][0].contains("add ticket="), "{:?}", rows[0]);
+        assert_eq!(
+            (rows[0][1].as_str(), rows[0][2].as_str()),
+            ("unnamed", "2 sorries")
+        );
+        assert_eq!(rows[1], ["", "x.s", "b"]);
+        assert_eq!(rows[2], ["", "y.s", ""]);
+    }
 }

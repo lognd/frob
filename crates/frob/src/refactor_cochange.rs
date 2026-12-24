@@ -53,7 +53,9 @@ pub fn pairs(log: &str, threshold: u32) -> Vec<CoChange> {
             *singles.entry(c).or_insert(0) += 1;
         }
         for a in &crates {
-            for b in crates.range::<str, _>((std::ops::Bound::Excluded(*a), std::ops::Bound::Unbounded)) {
+            for b in
+                crates.range::<str, _>((std::ops::Bound::Excluded(*a), std::ops::Bound::Unbounded))
+            {
                 *both.entry((a, b)).or_insert(0) += 1;
             }
         }
@@ -78,12 +80,18 @@ pub fn pairs(log: &str, threshold: u32) -> Vec<CoChange> {
         })
         .collect();
     out.sort_by(|x, y| {
-        (std::cmp::Reverse(x.percent), std::cmp::Reverse(x.together), &x.a, &x.b).cmp(&(
-            std::cmp::Reverse(y.percent),
-            std::cmp::Reverse(y.together),
-            &y.a,
-            &y.b,
-        ))
+        (
+            std::cmp::Reverse(x.percent),
+            std::cmp::Reverse(x.together),
+            &x.a,
+            &x.b,
+        )
+            .cmp(&(
+                std::cmp::Reverse(y.percent),
+                std::cmp::Reverse(y.together),
+                &y.a,
+                &y.b,
+            ))
     });
     out
 }
@@ -97,7 +105,13 @@ pub fn pairs(log: &str, threshold: u32) -> Vec<CoChange> {
 pub fn history(root: &Path, commits: usize) -> Result<String, String> {
     let repo = gob_git::Repo::discover(root).map_err(|e| e.to_string())?;
     let n = format!("-n{commits}");
-    let args = ["log", "--no-merges", "--name-only", "--format=%x00", n.as_str()];
+    let args = [
+        "log",
+        "--no-merges",
+        "--name-only",
+        "--format=%x00",
+        n.as_str(),
+    ];
     let out = repo
         .git(root, &args, &gob_git::GitOpts::default())
         .map_err(|e| e.to_string())?;
@@ -156,5 +170,49 @@ mod tests {
         assert_eq!(crate_of("crates/a/src/x.rs"), Some("a"));
         assert_eq!(crate_of("crates/a"), None);
         assert_eq!(crate_of("docs/a/b.md"), None);
+    }
+
+    fn git(dir: &Path, args: &[&str]) {
+        let out = std::process::Command::new("git")
+            .current_dir(dir)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    // frob:tests crates/frob/src/refactor_cochange.rs::history
+    #[test]
+    fn history_lists_the_files_of_the_last_n_commits_only() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        git(dir.path(), &["init", "-q"]);
+        for (n, file) in ["crates/a/old.rs", "crates/b/mid.rs", "crates/c/new.rs"]
+            .iter()
+            .enumerate()
+        {
+            let path = dir.path().join(file);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+            std::fs::write(&path, format!("{n}")).expect("write");
+            git(dir.path(), &["add", "-A"]);
+            git(dir.path(), &["commit", "-q", "-m", &format!("c{n}")]);
+        }
+        let two = history(dir.path(), 2).expect("history");
+        assert!(two.contains("crates/c/new.rs"), "{two:?}");
+        assert!(two.contains("crates/b/mid.rs"), "{two:?}");
+        assert!(!two.contains("crates/a/old.rs"), "{two:?}");
+        assert_eq!(two.matches('\0').count(), 2, "one NUL per commit");
+    }
+
+    // frob:tests crates/frob/src/refactor_cochange.rs::history
+    #[test]
+    fn history_outside_a_git_repository_is_an_error() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        assert!(history(dir.path(), 5).is_err());
     }
 }
