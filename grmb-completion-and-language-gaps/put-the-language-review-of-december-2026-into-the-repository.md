@@ -17,6 +17,10 @@ scope = ["docs/design/grimble/README.md", "docs/design/pages.toml", "docs/design
 kind = "blocks"
 target = "01MAN76N6JSYMW380WY29SBPRD"
 
+[[links]]
+kind = "blocks"
+target = "01MAN76NVAGEGWPVNDPKB68QEB"
+
 [[acceptance]]
 text = "docs/design/grimble/review-2026-12/ holds the pages 00 to 07, the two example files and tickets.json"
 bound = false
