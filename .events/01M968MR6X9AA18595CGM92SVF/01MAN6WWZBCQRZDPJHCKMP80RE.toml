@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Decide: should grimble check evaluate project .grl rules and packs/ rules"
+new = "A project rule that does not compile is Unresolved, not a warning"
+at = "2026-12-24T23:41:34Z"
+actor = "lognd"
+rev = 1
