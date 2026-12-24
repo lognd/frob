@@ -2,13 +2,14 @@
 id = "01M7EXXQCYKFDT9N8JZN3VS486"
 title = "grimble: gate NAME owner= until= [kill_switch] expiring inventory and readiness pack (G10,G11,G12)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:12Z"
-updated = "2026-12-23T08:25:39Z"
+updated = "2026-12-24T23:38:04Z"
 labels = ["no-story"]
 
 [[acceptance]]
