@@ -111,13 +111,13 @@ jobs:
         run: uvx typos==1.50.3
 
   rust:
-    name: rust (${{ matrix.os }})
+    name: rust (${{ matrix.os }}${{ matrix.shard && format(', shard {0}/{1}', matrix.shard, matrix.shards) || '' }})
     needs: changes
     if: ${{ needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-rust-${{ matrix.os }}
+      group: ${{ github.workflow }}-${{ github.ref }}-rust-${{ matrix.os }}-${{ matrix.shard }}
       cancel-in-progress: true
     strategy:
       fail-fast: false
@@ -128,14 +128,32 @@ jobs:
           - os: ubuntu-latest
             dev: dev
             debuginfo: "0"
+          # ~WTQN6P: Windows ran the whole 12.4k-test suite in one 31 min job (ubuntu 11 min on the same
+          # tests; process spawn and file create are slower there). Three nextest partitions run in
+          # parallel; every leg builds the tests (sccache and rust-cache make that cheap), and shard 1
+          # alone also runs clippy, docs and gen, which do not depend on the partition.
           - os: windows-latest
             dev: dev-isolated
             debuginfo: "0"
+            shard: "1"
+            shards: "3"
+          - os: windows-latest
+            dev: dev-isolated
+            debuginfo: "0"
+            shard: "2"
+            shards: "3"
+          - os: windows-latest
+            dev: dev-isolated
+            debuginfo: "0"
+            shard: "3"
+            shards: "3"
     defaults:
       run:
         shell: bash
     env:
       DEV: ${{ matrix.dev }}
+      # One nextest partition per sharded leg (empty on Linux: the whole suite); read by `cargo dev ci`.
+      GOB_NEXTEST_PARTITION: ${{ matrix.shard && format('count:{0}/{1}', matrix.shard, matrix.shards) || '' }}
       RUSTC_WRAPPER: sccache
       SCCACHE_GHA_ENABLED: "true"
       CARGO_INCREMENTAL: "0"
@@ -210,11 +228,13 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo dev ci --step fmt
       - name: clippy
+        if: ${{ !matrix.shard || matrix.shard == '1' }}
         run: cargo $DEV ci --step clippy
       - name: clippy for the Windows target
         if: runner.os == 'Linux'
         run: cargo dev ci --step clippy-windows
       - name: Docs
+        if: ${{ !matrix.shard || matrix.shard == '1' }}
         run: cargo $DEV ci --step docs
       - name: Install pinned pytest with uv (pytest-backed tests must not skip)
         run: cargo $DEV ci --step pytest
@@ -263,7 +283,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nextest-junit-${{ matrix.os }}
+          name: nextest-junit-${{ matrix.os }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
           path: target/nextest/ci/junit.xml
           if-no-files-found: warn
           retention-days: 7
@@ -271,11 +291,12 @@ jobs:
       # fails building archives (os error 112). Drop test executables and debug symbols, which gen
       # does not need (gob-dev itself lives in target/dev-tool, untouched).
       - name: Free disk before gen (Windows)
-        if: runner.os == 'Windows'
+        if: ${{ runner.os == 'Windows' && matrix.shard == '1' }}
         run: |
           rm -rf target/debug/incremental
           find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete
       - name: Generated files are current (GEN001)
+        if: ${{ !matrix.shard || matrix.shard == '1' }}
         run: cargo $DEV ci --step gen
       - name: Make the ledger ref resolvable
         if: runner.os == 'Linux'

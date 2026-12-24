@@ -33,6 +33,9 @@ pub const PYTEST_REQUIREMENT: &str = "pytest==8.4.2";
 pub const REQUIRE_PYTHON_TESTS_ENV: &str = "FROB_REQUIRE_PYTHON_TESTS";
 /// Environment variable that turns a missing node (the TypeScript runner tests) from a named skip into a failure.
 pub const REQUIRE_NODE_TESTS_ENV: &str = "FROB_REQUIRE_NODE_TESTS";
+/// Environment variable naming one nextest partition (`count:1/3`) for a sharded CI leg; unset or
+/// empty runs the whole suite.
+pub const NEXTEST_PARTITION_ENV: &str = "GOB_NEXTEST_PARTITION";
 
 /// Wall-clock limit for one step (a cold nextest run is the longest).
 const STEP_TIMEOUT: Duration = Duration::from_mins(60);
@@ -327,9 +330,46 @@ fn snapshots() -> Step {
     }
 }
 
-/// The `nextest` step: the single suite run, driven through cargo-insta.
+/// The `nextest` step: the single suite run, driven through cargo-insta, or one shard of it
+/// when [`NEXTEST_PARTITION_ENV`] names a partition.
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
 fn nextest_step(require_python: bool) -> Step {
-    nextest_step_for(require_python, host_is_linux())
+    let step = nextest_step_for(require_python, host_is_linux());
+    match std::env::var(NEXTEST_PARTITION_ENV) {
+        Ok(raw) => with_partition(step, &raw),
+        Err(_) => step,
+    }
+}
+
+/// The nextest `--partition` value for `raw` (`count:2/3` or `hash:2/3`), or `None` when `raw` is
+/// empty (no sharding) or not of that shape (never passed to a command line).
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+fn partition_value(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    let (kind, shard) = raw.split_once(':')?;
+    let (index, total) = shard.split_once('/')?;
+    let number = |t: &str| !t.is_empty() && t.len() < 4 && t.bytes().all(|b| b.is_ascii_digit());
+    let ok = matches!(kind, "count" | "hash")
+        && number(index)
+        && number(total)
+        && index.parse::<u32>().ok()? >= 1
+        && index.parse::<u32>().ok()? <= total.parse::<u32>().ok()?;
+    ok.then(|| raw.to_owned())
+}
+
+/// `step` restricted to one nextest partition. Only the direct `cargo nextest run` form takes the
+/// flag (the Windows runner shards; the Linux run through cargo-insta stays whole, since insta's
+/// unreferenced-snapshot check needs every test to have run).
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+fn with_partition(mut step: Step, raw: &str) -> Step {
+    if step.args.first().map(String::as_str) == Some("nextest") {
+        if let Some(value) = partition_value(raw) {
+            tracing::info!("nextest runs partition {value}");
+            step.args.push("--partition".to_owned());
+            step.args.push(value);
+        }
+    }
+    step
 }
 
 /// The `nextest` step for a Linux or non-Linux host. Only Linux has `cargo-insta` (the Windows
@@ -1463,6 +1503,21 @@ mod tests {
             .collect();
         assert!(skipped.iter().any(|r| r.name == "clippy-windows"));
         assert!(!f.seen.borrow().contains(&"check"));
+    }
+
+    // frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+    // frob:tests crates/gob-dev/src/ci.rs::with_partition
+    // frob:tests crates/gob-dev/src/ci.rs::partition_value
+    #[test]
+    fn a_partition_shards_direct_nextest_and_nothing_else() {
+        let plain = nextest_step_for(false, false);
+        let shard = with_partition(plain.clone(), "count:2/3");
+        assert_eq!(shard.args[shard.args.len() - 2..], ["--partition", "count:2/3"]);
+        for bad in ["", "2/3", "count:0/3", "count:4/3", "count:1/x", "rand:1/2", "count:1/2 --x"] {
+            assert_eq!(with_partition(plain.clone(), bad).args, plain.args, "{bad:?}");
+        }
+        let insta = nextest_step_for(false, true);
+        assert_eq!(with_partition(insta.clone(), "count:1/2").args, insta.args);
     }
 
     // frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32

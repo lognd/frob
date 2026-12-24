@@ -1,0 +1,1 @@
+frob: CI runs the Windows test suite as three parallel nextest partitions (GOB_NEXTEST_PARTITION=count:i/n read by cargo dev ci), cutting the longest job from about 31 minutes (ticket ~WTQN6P, 01MAMDVP4VPZHZ8W41W3YTQN6P).
