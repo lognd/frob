@@ -150,7 +150,10 @@ fn only_the_exempt_targets_skip_the_smoke_and_the_exemption_is_explicit() {
         [""],
         "linux and windows wheels are always smoked"
     );
-    // The macOS file holds the one exemption.
+}
+
+#[test]
+fn the_macos_file_holds_the_one_smoke_exemption_and_it_is_explicit() {
     let wf = macos();
     let exempt: BTreeSet<&str> = matrix(&wf)
         .into_iter()
@@ -538,8 +541,13 @@ fn every_non_exempt_target_runs_the_fixture_repository_loop_for_wheel_and_archiv
                 .is_some_and(|r| r.contains("smoke exempt for"))),
         "build-smoke.yml has no exemption"
     );
+}
 
-    // The macOS file: the exempt target reports an explicit skip, the other is smoked.
+/// Binds acceptance criterion 2 of ~NWXQPMM for the macOS file.
+// frob:ticket 01M4069XXM8A47Y1F88NWXQPMM
+#[test]
+fn the_macos_exempt_target_reports_an_explicit_skip_and_the_other_is_smoked() {
+    // The exempt target reports an explicit skip, the other is smoked.
     let mac = macos();
     let archive = smoke_steps(&mac, "build", "packaging/smoke/archive-smoke.sh");
     assert_eq!(archive.len(), 1, "exactly one archive smoke step");
