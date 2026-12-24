@@ -2,13 +2,14 @@
 id = "01MAE9CRW6KEKGQ8QHZKWPMZQ6"
 title = "Fix CI failures: GRL v2 diagnostic ids listed, rule explain remedy, refactor_move read_dir confinement"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T07:10:30Z"
-updated = "2026-12-24T23:24:04Z"
+updated = "2026-12-24T23:21:07Z"
 labels = ["standalone"]
 
 [[acceptance]]
