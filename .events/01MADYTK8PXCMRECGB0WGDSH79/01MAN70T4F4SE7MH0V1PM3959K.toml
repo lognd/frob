@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Extend GRL side relations to quantifiers and add model tables"
+new = "GRL: side relations inside no, some and count"
+at = "2026-12-24T23:43:42Z"
+actor = "lognd"
+rev = 1

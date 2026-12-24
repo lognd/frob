@@ -1,14 +1,14 @@
 +++
 id = "01MADYTK8PXCMRECGB0WGDSH79"
-title = "Extend GRL side relations to quantifiers and add model tables"
+title = "GRL: side relations inside no, some and count"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
+points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:05:49Z"
-updated = "2026-12-22T22:18:56Z"
+updated = "2026-12-24T23:43:42Z"
 labels = ["standalone"]
 
 [[acceptance]]
