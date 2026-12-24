@@ -103,7 +103,7 @@ flow f_walk : gob -> frob {
 | from, to | `: A -> B` | refs to nodes | yes | directed data movement; `A -> B` where both resolve to `node` entities (MDL006 otherwise) |
 | label | `label LABEL;` | label | yes | data label carried (no default: v1's default `Public` was a security default) |
 | rate, age, size | `rate Q;` `age Q;` `size Q;` | quantity of the matching dimension | no | demand, staleness bound, payload size |
-| transport | `transport ATOM, ATOM;` | list of atoms | no | the atoms `in_process`, `http`, `ipc`, `ffi`, `file` (`in-process` is not lexable as an atom, 2.2); pack-extensible |
+| transport | deleted pre-v1 (no rule read it; MDL000 refuses it; ticket 01MAJ03CS6HNK6JBC1NFRGBDSB) | - | - | the atoms `in_process`, `http`, `ipc`, `ffi`, `file` (`in-process` is not lexable as an atom, 2.2); pack-extensible |
 | producer | `producer SELECTOR;` | selector | no (SYS004 or SYS009 report absence of symbols, binding.md 6.4 and 6.9) | the code unit(s) that emit; may be any language |
 | consumer | `consumer SELECTOR;` | selector | no | the code unit(s) that read |
 | contract | `contract NAME;` | ref to a `contract` entity | no | the agreed data shape (4.3) |

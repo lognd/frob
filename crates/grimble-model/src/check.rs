@@ -38,8 +38,6 @@ const NODE_KINDS: [&str; 7] = [
     "external",
     "test",
 ];
-/// Builtin transports (grmb-spec 4.2; `in-process` is spelled `in_process` to lex as an atom).
-const TRANSPORTS: [&str; 5] = ["in_process", "http", "ipc", "ffi", "file"];
 /// Vmodel levels, requirement side first (grmb-spec 4.5).
 const LEVEL_PAIRS: [(&str, &str); 5] = [
     ("requirements", "customer_test"),
@@ -355,7 +353,6 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "rate"
                 | "age"
                 | "size"
-                | "transport"
                 | "critical"
                 | "satisfies"
         ),
@@ -1398,15 +1395,14 @@ impl<'a> Checker<'a> {
         }
     }
 
+    // frob:ticket 01MAJ03CS6HNK6JBC1NFRGBDSB
     fn atom(
         &mut self,
         rec: &EntityRec<'_>,
         atom: &crate::ast::Atom,
-        transport: bool,
         anchor: &str,
     ) {
         let known = match &atom.pack {
-            None if transport => TRANSPORTS.contains(&atom.name.as_str()),
             None => {
                 gob_ir::registry::atom(&atom.name).is_some()
                     || self
@@ -2440,7 +2436,7 @@ impl<'a> Checker<'a> {
                 self.selector_planned(rec, s, anchor);
             }
             ClauseKind::May(m) => {
-                self.atom(rec, &m.atom, false, anchor);
+                self.atom(rec, &m.atom, anchor);
                 if let Some(at) = &m.at {
                     self.selector(rec, at, anchor);
                 }
@@ -2466,11 +2462,11 @@ impl<'a> Checker<'a> {
             }
             // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
             ClauseKind::Forbid(f) => {
-                self.atom(rec, &f.atom, false, anchor);
+                self.atom(rec, &f.atom, anchor);
                 match &f.except {
                     Some(crate::ast::ForbidExcept::Via(s)) => self.selector(rec, s, anchor),
                     Some(crate::ast::ForbidExcept::Atom { atom, .. }) => {
-                        self.atom(rec, atom, false, anchor);
+                        self.atom(rec, atom, anchor);
                     }
                     None => {}
                 }
@@ -2481,7 +2477,7 @@ impl<'a> Checker<'a> {
             // frob:ticket 01MA47BVQD5JWEAD49N429W1R8
             ClauseKind::Callback(cb) => {
                 for atom in &cb.atoms {
-                    self.atom(rec, atom, false, anchor);
+                    self.atom(rec, atom, anchor);
                 }
                 self.selector(rec, &cb.at, anchor);
                 if !cb.has_reason() {
@@ -2501,12 +2497,12 @@ impl<'a> Checker<'a> {
             ClauseKind::Use(name) => self.use_policy(rec, name, anchor),
             ClauseKind::ShipsWith(nodes) => self.ships_with(rec, nodes, anchor),
             ClauseKind::Provides(p) => {
-                self.atom(rec, &p.atom, false, anchor);
+                self.atom(rec, &p.atom, anchor);
                 self.selector(rec, &p.via, anchor);
                 self.provider_owned(rec, p, c.span, anchor);
             }
             ClauseKind::Excuse(x) => {
-                self.atom(rec, &x.atom, false, anchor);
+                self.atom(rec, &x.atom, anchor);
                 match &x.selector {
                     Some(sel) => self.selector(rec, sel, anchor),
                     None => self.raise(
@@ -2598,11 +2594,6 @@ impl<'a> Checker<'a> {
             ClauseKind::Retention { quantity, .. } => {
                 if let Some(m) = crate::units::builtin().metric("age") {
                     self.quantity(rec, quantity, m, "`offers retention`", anchor);
-                }
-            }
-            ClauseKind::Transport(atoms) => {
-                for a in atoms {
-                    self.atom(rec, a, true, anchor);
                 }
             }
             ClauseKind::Versioning(v) => self.versioning(rec, v, anchor),

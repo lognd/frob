@@ -127,7 +127,6 @@ node_cl   = "kind" ident ";" | "clearance" ident ";" | "owns" selector ";"
 policy    = "policy" name "{" { "may" grant ";" | "use" name ";" | common } "}" ;
 flow      = "flow" name ":" ref "->" ref ( ";" | "{" { flow_cl } "}" ) ;
 flow_cl   = "label" ident ";" | ( "rate" | "age" | "size" ) quantity ";"
-          | "transport" ident { "," ident } ";"
           | ( "producer" | "consumer" ) selector ";"
           | "contract" ref ";" | common ;
 contract  = "contract" name "{" { "shape" selector ";" | "versioning" { keyval } ";" | common } "}" ;

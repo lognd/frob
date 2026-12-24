@@ -950,20 +950,6 @@ impl Folder<'_> {
                 ),
                 Place::Body,
             ),
-            ClauseKind::Transport(atoms) => (
-                attr(
-                    "transport",
-                    sp,
-                    vec![unordered(
-                        sp,
-                        atoms
-                            .iter()
-                            .map(|a| reference(&a.written(), a.span))
-                            .collect(),
-                    )],
-                ),
-                Place::Body,
-            ),
             ClauseKind::Shape(s) => sel_attr("shape", s, Place::Sig),
             ClauseKind::Versioning(v) => (
                 attr(

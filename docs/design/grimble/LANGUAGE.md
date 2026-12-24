@@ -40,8 +40,8 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | adopted: parse, format, check (LK K2); VMOD023 `unapproved` and `end-not-product`; the other reasons are planned | [LK 4.1](links.md) |
 | `double` | code binding | `double NAME { unit; stands_for; verified_by }` | built (L18: item, `for outage`, FLOW017 `signature`, `shape`, `type-unresolved`, `error-invented`, `error-missing`, VMOD021; `for sends\|returns` and the store-double rules wait; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
-| `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | open (DS 7 item 1; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
-| `taint` | capabilities | `taint NAME { source; sink; }` | open: designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
+| `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | planned (deferred: until a rule reads a guarantee dimension, GUAR001; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
+| `taint` | capabilities | `taint NAME { source; sink; }` | planned (deferred: until a CAP rule reads a taint item); designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
 
 The full item EBNF is in [grmb-grammar-scoping 4.10](grmb-grammar-scoping.md) and [grmb-planning-grammar 11.1](grmb-planning-grammar.md). It is not repeated here.
 
@@ -59,16 +59,16 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; required with no default (MDL008; a flow into a node with none is read against `Public`) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
 | `node` | `owns`, `may`, `use NAME`, `surface`, `config` | owned code; grant; include a policy; intended public API; the files holding the node's own allow rows (L19) | adopted (`surface` is read by SYS014, reserved-words.md RW4) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
-| `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
-| `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
+| `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | planned (deferred: until GUAR001 exists; the node `config` that GUAR005 reads is unaffected; `offers ATOM via` in section 3 is adopted) | [DS 3.1](distributed-stacks.md) |
+| `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | planned (deferred: until GUAR001 exists) | [DS 3.1](distributed-stacks.md) |
 | `flow` | `label` (required), `rate`, `age`, `size`, `producer`, `consumer`, `contract` | data label, quantities, code ends | adopted | [grmb-entities 4.2](grmb-entities.md) |
-| `flow` | `transport` | parsed, folded, value-checked; no rule consumes it yet | adopted (parsed); kept for the link rule (reserved-words.md RW5); `growth`, `fanout`, `condition` deleted (RW1) | [LA 5.1](language-audit.md) |
+| `flow` | `transport` | flow annotation no rule read | `transport`, `growth`, `fanout`, `condition` deleted pre-v1 (no rule read them; MDL000 names the replacement) | [LA 5.1](language-audit.md) |
 | `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | `noflow`, `reach`, `never ... uses`, `bound` | the proposition | adopted; `attests` was removed pre-v1 (write `assumed`) | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
 | `claim` | `proof Ln` | required rung | removed (ES 8 slice 4a): MDL000 says to delete it | [ES 8](evidence-strength.md) |
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
-| `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
-| `artifact`, `decision` | `ref`, `satisfies`, `decides`, `supersedes` | row level (artifact head), identity, edges | adopted; `vmodel`, `kind`, `level`, `runnable`, `manual`, `verifies` removed (MDL000, ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
+| `claim` | `always S uses A` | positive counterpart of `never` | deleted pre-v1 (failed the blind poll; no rule reads it; write `never`) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
+| `artifact`, `decision` | `ref`, `satisfies`, `decides`, `supersedes` | row level (artifact head), identity, edges | adopted; `vmodel`, `kind`, `level`, `runnable`, `manual`, `verifies` removed (MDL000, ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3; refused with MDL000) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
 | owner of evidence | `critical;` | the obligation needs two kinds of evidence | adopted (ES slice 4b; scope by need, CP 9, planned) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
 | `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (`excuse` is refused) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (56 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -114,7 +114,7 @@ Reserved words (56 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `flow` | a data path between nodes; the data it carries is named by `sends`/`returns` | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
 | `label` | the old flow confidentiality word | not a keyword: removed pre-v1; refused with MDL000 naming `sends`/`returns` (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
-| `transport` | flow annotation no rule reads yet | adopted (`transport` kept only if LK reads it; `growth`, `fanout`, `condition`, `utilization` deleted, reserved-words.md RW1 and RW2) | B unverifiable | [LA 5.1](language-audit.md) |
+| `transport` | flow annotation no rule read | not a keyword: deleted pre-v1 with `growth`, `fanout`, `condition`, `utilization` (reserved-words.md RW1, RW2; ticket 01MAJ03CS6HNK6JBC1NFRGBDSB); refused with MDL000 | B unverifiable | [LA 5.1](language-audit.md) |
 | `producer` | the old code end of a flow | not a keyword: removed pre-v1; the ends of a flow are derived from the code (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `consumer` | the old code end of a flow | not a keyword: removed pre-v1; the ends of a flow are derived from the code (`renamed_message`) | - | [language-v2 3.7](language-v2.md) |
 | `contract`, `shape`, `versioning` | a data shape | adopted | - | [grmb-entities 4.3](grmb-entities.md) |
@@ -140,6 +140,13 @@ Reserved words (56 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `excuses` | node-level form removed by D75 | not a keyword: removed by D75; refused with MDL000 naming `exempt` | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `forbid` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `never uses` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `forbids` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `never uses` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
+| `growth` | flow clause: a rate-of-change claim nothing could measure | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `fanout` | flow clause: a receiver count, derived from links | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `condition` | flow clause: when the flow runs; outcome edges say it | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `utilization` | a `bound` metric that stayed Unresolved by design | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `refines` | vmodel verb; same-kind `satisfies` reads as nesting | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `allocates` | vmodel verb; `owns` and `satisfies` carry allocation | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
+| `blocked_by` | vmodel verb; the ticket `blocked-by` link owns blocking | not a keyword: deleted pre-v1 (a word survives only if a rule reads it); refused with MDL000 | - | [reserved-words.md](reserved-words.md) |
 | `exports` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word: reachability is derived)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `exposes` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `public` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(no word)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
@@ -194,11 +201,11 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 
 | Word | Where | Status | Source |
 |---|---|---|---|
-| `forbid` | `forbid ATOM [except ...] [at ...];` | adopted as a clause (parsed, formatted and decided by CAP001, an authority word of the lexer); still absent from the reserved-word table of `keywords.rs` | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
+| `forbid` | `forbid ATOM [except ...] [at ...];` | planned (deferred: no parser; respelled `never uses ATOM`; precondition: a CAP rule that reads it) | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
 | `ceiling`, `forbids` | `ceiling L forbids ATOM, ...;` | adopted (contextual); adding them to the table is open (LA 9 task 8) | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `uses` | `never N uses A` | adopted (contextual); as above | [grmb-entities 4.4](grmb-entities.md) |
 | `outside`, `lang` | contextual markers, not reserved and not in `KEYWORDS`: `outside` is eaten after a `use` path (and `as` mount), `lang` heads the selector predicate `lang(ident)`; both stay valid identifiers elsewhere | adopted (contextual) | [grmb-lexical 2.6](grmb-lexical.md), [grmb-selectors-exceptions](grmb-selectors-exceptions.md) |
-| `except` | `forbid ... except` | open, with `forbid` | [CAP 2](capabilities.md) |
+| `except` | `forbid ... except` | planned (deferred with `forbid`; the live `never N uses A except via S` is unaffected) | [CAP 2](capabilities.md) |
 
 ### 3.4 Words the draft pages add
 
@@ -215,7 +222,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `double`, `unit`, `stands_for` | a test fake admitted through conformance | built (L18) | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
 | `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
-| `always` | `always S uses A` | open | B wrong | [DS 3.1](distributed-stacks.md) |
+| `always` | `always S uses A` | not a keyword: deleted pre-v1; refused with MDL000 naming `never` | B wrong | [DS 3.1](distributed-stacks.md) |
 
 ## 4. Debt forms
 
@@ -225,13 +232,13 @@ The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [
 |---|---|---|---|---|
 | `sorry` | this is owed and not there | temporary: a release ends it | none (`because`, `until`, `ticket`, `owner` optional) | adopted. The fourth position `verified_by sorry` is planned (EF decision 3) |
 | `accept` | this finding is true and stands for now | temporary: a date, a ticket, or both (earlier wins) | `owner`, `because` and one of `until`, `ticket`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` is an exit: live only while the ticket is open, else CAP007 (DF 4.2) |
-| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (`excuse` refused). Rule form open (DF 8 item 1) |
+| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (`excuse` refused). Rule form planned (deferred: until EXC019, EXC020 and the dual gate exist) |
 | `assumed` | a fact outside the tool's view is taken as true | until its pin changes, or its date | `owner`, `because`; `until` unless something is pinned | adopted on a claim (`because`, `until`, `owner` required today). Statement form and pin rule planned (DF 4.2; DF 8 item 5 open) |
 
 | Other form | Status | Source |
 |---|---|---|
 | `defer RULE ticket=` | removed pre-v1 (refused, MDL000): write `accept RULE ticket= owner= until= because=` | [DF 5](debt-forms.md) |
-| `hotfix RULE ticket=` | removed pre-v1 (refused, MDL000); `frob land --hotfix` writes a dated accept (DF 8 item 2 open) | [DF 4.2](debt-forms.md) |
+| `hotfix RULE ticket=` | removed pre-v1 (refused, MDL000); `frob land --hotfix` does not use the keyword and still writes a dated accept | [DF 4.2](debt-forms.md) |
 | `attests "S" on N` + `assumed` | `attests` removed pre-v1 (refused, MDL000): `assumed "S" on N ...` | [DF 4.2](debt-forms.md) |
 | `excuses ATOM` (node) | removed by D75 (refused, MDL000 naming `exempt`) | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `baseline` | never written in `.grmb` (a hand-written one is MDL000); pools live in the ratchet lock | SR 10.2, [SE 7.1](grmb-selectors-exceptions.md) |
@@ -247,7 +254,7 @@ What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecid
 | `verified_by SEL;` | cites a test for the owner | adopted | [SE 8.3](grmb-selectors-exceptions.md) |
 | `verified_by SEL for STEP.VARIANT;` | covers one arm | adopted | [planning-binding-and-chains](planning-binding-and-chains.md) |
 | `verified_by SEL for idempotent;` | a repeated-call test for an idempotent step's impl (PLAN006) | adopted | [ES 3](evidence-strength.md) |
-| `... for atomic`, `for compensate`, `for within` | obligation targets | open: ES 3 lists them; EF decision 7 dropped the bespoke evidence shapes; SP keeps them as the fault cases a `double` cites | [ES 3](evidence-strength.md), [EF decisions](evidence-foundations.md) |
+| `... for atomic`, `for compensate`, `for within` | obligation targets | planned (deferred: added per target when a rule reads it): ES 3 lists them; EF decision 7 dropped the bespoke evidence shapes; SP keeps them as the fault cases a `double` cites | [ES 3](evidence-strength.md), [EF decisions](evidence-foundations.md) |
 | `... for exclusive` | the concurrency obligation | planned | [CC 3.1](concurrency.md) |
 | `verified_by manual because=` | manual evidence | removed (ES 8 slice 4a): MDL000, nothing replaces it | [grmb-entities 4.5.2](grmb-entities.md) |
 | `verified_by sorry [for O] ...;` | the test is not written yet | planned (EF decision 3; replaces V2's `planned:` marker) | [EF 3](evidence-foundations.md) |
@@ -275,7 +282,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
 | Obligations `sealed` (renamed from `routed`, then interim `guarded`, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
 | `clearance` is required, no default | built (MDL008, ruling E) | [BD 2](boundaries.md) |
-| One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
+| One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; the node-local form is deleted (nothing reads it; ticket 01MAJ03CS6HNK6JBC1NFRGBDSB) | [BD 8](boundaries.md) |
 | Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
 | Approval class `boundary` | open (BD 14 item 1) | [BD 10.3](boundaries.md) |
 
@@ -429,7 +436,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `excuse ATOM for SEL` | `exempt ATOM at SEL` | adopted | [KR 2](keyword-renames.md) |
 | `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
 | `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | done (removed pre-v1, MDL000 names `accept`) | [DF 5](debt-forms.md) |
-| `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | open (DF 8 item 2) | [DF 5](debt-forms.md) |
+| `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | deleted (the keyword; the flag stays) | [DF 5](debt-forms.md) |
 | `attests "S" on N;` + `assumed ...;` | `assumed "S" on N because= owner= until=;` | planned | [DF 5](debt-forms.md) |
 | `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
 | `provides secret.declassify via SEL` | a `declassify` boundary with `via SEL` | planned | [BD 8](boundaries.md) |
@@ -486,5 +493,5 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 | Acceptance setup calls, `explain reach` form, `unit` as a named level | RR 8 items 3, 5, 6 | [RR 8](reach-rules.md) |
 | Run record, release scope, authored `implemented`, baseline file | V2 12 items 14 to 17 | [V2 12](vmodel-v2.md) |
 | SP's own open decisions (other than doubles) | SP 10 | [SP 10](step-properties.md) |
-| Unread words (`surface`, `transport`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
+| Unread words (`surface` is read by SYS014; `transport` deleted 01MAJ03CS6HNK6JBC1NFRGBDSB); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
 | PLAN063 slug; owning page for FLOW001 to FLOW003, CAP009, MDL035; VMOD020 | section 8 | [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) |

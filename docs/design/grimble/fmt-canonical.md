@@ -48,7 +48,7 @@ Within a kind the order is derived from the model, in this priority; it is total
 | 0-2 | `kind`, `clearance`, `owns` |
 | 3 | `may`, `forbid`, `provides`, `use` |
 | 4-7 | `excuse`, `surface`, `sends`, `returns` |
-| 10-17 | quantities, `transport`, `shape`, `versioning`, `what` |
+| 10-17 | quantities, `shape`, `versioning`, `what` |
 | 19-25 | `assumed`, `tests` / `ref`, `critical`, `ref`, `verified_by`, `version`, `digest` |
 | 26-31 | links (`satisfies`, `decides`, `supersedes`), attrs by key, exceptions (`accept`, `waive`), aliases, `renamed_from`, holes |
 

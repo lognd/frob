@@ -215,7 +215,6 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Quantity(k, _) => k.keyword(),
         ClauseKind::Retention { backup: false, .. } => "retention",
         ClauseKind::Retention { backup: true, .. } => "retention(backup)",
-        ClauseKind::Transport(_) => "transport",
         ClauseKind::Shape(_) => "shape",
         ClauseKind::Versioning(_) => "versioning",
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
@@ -281,7 +280,6 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Sends(_) => 6,
         ClauseKind::Returns(_) => 7,
         ClauseKind::Quantity(..) | ClauseKind::Retention { .. } => 10,
-        ClauseKind::Transport(_) => 13,
         ClauseKind::Shape(_) => 15,
         ClauseKind::Versioning(_) => 16,
         ClauseKind::What(_) => 17,
@@ -488,10 +486,6 @@ pub fn clause_text(k: &ClauseKind) -> String {
             if *backup { "(backup)" } else { "" },
             quantity_text(quantity)
         ),
-        ClauseKind::Transport(atoms) => {
-            let parts: Vec<String> = atoms.iter().map(atom_text).collect();
-            format!("transport {}", parts.join(", "))
-        }
         ClauseKind::Shape(s) => format!("shape {}", selector_text(s)),
         ClauseKind::Versioning(v) => {
             let kvs: Vec<String> = v

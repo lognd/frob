@@ -114,7 +114,6 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
                 Just("sends Public;".to_owned()),
                 Just("rate 100 req/s;".to_owned()),
                 Just("age 5 min;".to_owned()),
-                Just("transport http, ipc;".to_owned()),
             ]
             .boxed(),
         )

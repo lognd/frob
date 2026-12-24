@@ -2,6 +2,8 @@
 
 > **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
 
+> **2026-12 language rulings (ticket 01MAJ03CS6HNK6JBC1NFRGBDSB):** deleted: `growth`, `utilization`, `fanout`, `condition`, `refines`, `allocates`, `blocked_by`, `transport`, `always`, the `hotfix` keyword and the node-local sanitizer spelling; deferred: `dimension`, `taint`, guarantee `offers`/`needs`, rule-form `exempt`, `for atomic/compensate/within`, multi-`via`, `forbid`. A word survives only if a rule reads it; `surface` is kept (SYS014). LANGUAGE.md carries the per-word status.
+
 One purpose: audit the grimble language (surface grammar, keywords, semantics) against the owner's rules, and design `boundary` + `via`. A review; it changes no other page. Abbreviations: ES [evidence-strength.md](evidence-strength.md), EF [evidence-foundations.md](evidence-foundations.md), SP [step-properties.md](step-properties.md), CP [code-proofs.md](code-proofs.md), CC [concurrency.md](concurrency.md), DS [distributed-stacks.md](distributed-stacks.md), LK [links.md](links.md), RR [reach-rules.md](reach-rules.md), IA [independent-approval.md](independent-approval.md), KR [keyword-renames.md](keyword-renames.md), CAP [capabilities.md](capabilities.md).
 
 The owner's rules, used as the tests below: (R1) implicit is fine except where ambiguous; (R2) no ceremony: no word without a consequence; (R3) a keyword has teeth in both directions, like `mut` (something is rejected without it, something is rejected with it); (R4) unknown fails closed; (R5) one debt vocabulary: `sorry`, `accept`, `assumed`; (R6) the Haiku litmus.

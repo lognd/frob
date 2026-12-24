@@ -9,5 +9,4 @@ flow f : a writes b {
   rate 100 req/s;
   age 5 min;
   size 4 KiB;
-  transport http, ipc;
 }

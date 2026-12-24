@@ -1565,13 +1565,6 @@ impl Parser<'_> {
             "rate" => ClauseKind::Quantity(QuantKey::Rate, self.quantity()?),
             "age" => ClauseKind::Quantity(QuantKey::Age, self.quantity()?),
             "size" => ClauseKind::Quantity(QuantKey::Size, self.quantity()?),
-            "transport" => {
-                let mut atoms = vec![self.atom()?];
-                while self.eat_p(Punct::Comma) {
-                    atoms.push(self.atom()?);
-                }
-                ClauseKind::Transport(atoms)
-            }
             "shape" => ClauseKind::Shape(self.selector()?),
             "versioning" => ClauseKind::Versioning(Versioning {
                 attrs: self.versioning_keys()?,

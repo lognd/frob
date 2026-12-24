@@ -54,7 +54,6 @@ pub const KEYWORDS: &[&str] = &[
     "surface",
     "template",
     "tests",
-    "transport",
     "use",
     "version",
     "versioning",
@@ -191,6 +190,7 @@ pub fn renamed_message(word: &str) -> Option<String> {
 
 // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:ticket 01MAJ03CS6HNK6JBC1NFRGBDSB
 /// The text of [`renamed_message`] without its `explain` pointer.
 pub fn renamed_text(word: &str) -> Option<String> {
     match word {
@@ -240,6 +240,26 @@ pub fn renamed_text(word: &str) -> Option<String> {
         ),
         "must" => Some(
             "`must not use` is not a clause; write `never uses ATOM;` (language-v2.md 3.7)".to_owned(),
+        ),
+        // reserved-words.md RW1 to RW3 and the 2026-12 language rulings (ticket 01MAJ03CS6HNK6JBC1NFRGBDSB):
+        // a word is kept only if a rule reads it.
+        "growth" | "fanout" | "condition" => Some(format!(
+            "`{word}` was removed; no rule read it. State the outcome paths with `=>`, `-!>` or `on_fault`, and let the receiver count come from `link`s (reserved-words.md RW1)"
+        )),
+        "utilization" => Some(
+            "`bound utilization` was removed; it stayed Unresolved by design. Use `bound units_used N;` or `bound fan_out` (reserved-words.md RW2)"
+                .to_owned(),
+        ),
+        "refines" | "allocates" | "blocked_by" => Some(format!(
+            "`{word}` was removed; nest the item with `satisfies`, allocate with `owns`, and record blocking with the ticket `blocked-by` link (reserved-words.md RW3)"
+        )),
+        "transport" => Some(
+            "`transport` was removed; no rule read it. Delete it; the mechanism belongs on the `link` (ticket 01MAJ03CS6HNK6JBC1NFRGBDSB)"
+                .to_owned(),
+        ),
+        "always" => Some(
+            "`always S uses A` was removed; write the negative form `never S uses A;` (distributed-stacks.md 3.1)"
+                .to_owned(),
         ),
         // debt-forms.md 5: the two ticket words are an `accept` with the owner and date they lacked.
         "defer" | "hotfix" => Some(format!(

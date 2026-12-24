@@ -11,7 +11,7 @@ The test applied to every word: what does it state that code or another entity c
 | Word | Verdict | Rule or slice that reads it | Why |
 |---|---|---|---|
 | `surface` | **keep** | SYS014 (reserved in binding 11.3), slice RW4 | the v1 rule SYS009 existed; a node's public API is a real, checkable fact |
-| `transport` | **keep** | link rule (id owed), slice RW5 | LK 6.2 already says a flow's `transport` must agree with the link's mechanism |
+| `transport` | deleted (2026-12 ruling, ticket 01MAJ03CS6HNK6JBC1NFRGBDSB) | none; re-add with the link rule (RW5) if one is built | LK 6.2 already says a flow's `transport` must agree with the link's mechanism |
 | `fanout` | deleted (RW1) | none | a receiver count is derived from links (LK 3.1), never hand-written |
 | `condition` | deleted (RW1) | none | outcome edges (`=>`, `-!>`, `on_fault`) already state success and failure paths |
 | `growth` | deleted (RW1) | none | a rate-of-change claim nothing can measure; code growth is CC's RACE008 |
@@ -32,7 +32,7 @@ Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the res
 - **Reads today:** `parse.rs`, `fold.rs` (attr), `check.rs` placement lists; no rule.
 - **Status:** implemented as RW4 (`crates/grimble-bind/src/edges.rs` `sys014`, page `SYS014.md`). Visibility is the symbol graph's (`pub` and crate-visible count as visible outside the node; private symbols are not subjects); an edge that is not Must is Unresolved.
 
-## 2. `transport` (keep)
+## 2. `transport` (deleted 2026-12: no rule read it; the text below is the design to revive if RW5 is built)
 
 - **States:** how a flow's data moves: `transport http;` (atoms `in_process http ipc ffi file`, pack-extensible; `check.rs` `TRANSPORTS`). It is the one place the model says co-located versus over a wire, the deployment fact the architecture layer otherwise lacks.
 - **Rule:** a link rule (id allocated with the LK slices; interim name `link-transport`). Condition: a flow with `transport` written, whose ends are joined by a derived or declared link whose mechanism maps (table below) to a different atom. Error when the link is Must; Unresolved when May or Unknown. Absent `transport` is never a finding.
@@ -96,4 +96,4 @@ Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the res
 | RW5 (open, not scheduled: see the note below) | `transport`: link rule and the trust-crossing FLOW rule; mechanism-to-atom table as pack rows | corpus: `http` flow over an `ffi` link (Error), absent `transport` (clean), `in_process` across trust levels | LK slice K0 (ports) |
 | RW6 (done) | Doc edits: LANGUAGE.md flow, vmodel and reserved rows; LA 5.1 rows; LA 9 task 3 closed | `docstatus` check and the source-of-truth check | RW1 to RW3 |
 
-RW5 note: the link rule needs the LK mechanism table and the ports slice K0, neither of which exists in code, so `transport` stays reserved and value-checked only. Per the keep condition above it is deleted at v1 if RW5 is not scheduled by then; nothing is deleted now by owner direction (ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y). If RW4 or RW5 is not scheduled by v1, delete the word at that point: a reserved word with a design page and no rule is the state this page ends.
+RW5 note (superseded: `transport` was deleted by the 2026-12 ruling, ticket 01MAJ03CS6HNK6JBC1NFRGBDSB): the link rule needs the LK mechanism table and the ports slice K0, neither of which exists in code, so `transport` stays reserved and value-checked only. Per the keep condition above it is deleted at v1 if RW5 is not scheduled by then; nothing is deleted now by owner direction (ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y). If RW4 or RW5 is not scheduled by v1, delete the word at that point: a reserved word with a design page and no rule is the state this page ends.

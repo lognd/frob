@@ -589,8 +589,6 @@ pub enum ClauseKind {
         /// The offered retention.
         quantity: Quantity,
     },
-    /// `transport ATOM, ATOM;`
-    Transport(Vec<Atom>),
     /// `shape SEL;`
     Shape(Sel),
     /// `versioning k=v ...;`
