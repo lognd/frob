@@ -1,7 +1,7 @@
 //! Invariants of the release pipeline. The plan, build, wheel and smoke jobs live in the
 //! reusable `.github/workflows/build-smoke.yml` (linux and windows, pinned images, dist and
 //! maturin, timeouts, minimal permissions, no secrets) and, for the two macOS targets, in
-//! `build-smoke-macos.yml` (same shape, the explicit smoke exemption of the cross-built x86_64
+//! `build-smoke-macos.yml` (same shape, the explicit smoke exemption of the cross-built `x86_64`
 //! target); `release.yml` calls them as `artifacts` and `artifacts-macos`. Its publishing jobs
 //! (tag-only trigger, SHA pins, crates token or OIDC order, notes source) each need `artifacts`;
 //! only the two best-effort macOS append jobs need `artifacts-macos`, and nothing else does.
@@ -68,7 +68,10 @@ fn macos() -> Value {
 
 /// Both reusable build workflows with their name, for the rules that hold for each.
 fn both_shared() -> [(&'static str, Value); 2] {
-    [("build-smoke.yml", shared()), ("build-smoke-macos.yml", macos())]
+    [
+        ("build-smoke.yml", shared()),
+        ("build-smoke-macos.yml", macos()),
+    ]
 }
 
 /// The text without comment-only lines, for "never appears" checks that prose may mention.
@@ -142,7 +145,11 @@ fn only_the_exempt_targets_skip_the_smoke_and_the_exemption_is_explicit() {
         })
         .map(|s| s["if"].as_str().unwrap_or_default())
         .collect();
-    assert_eq!(main_smoke, [""], "linux and windows wheels are always smoked");
+    assert_eq!(
+        main_smoke,
+        [""],
+        "linux and windows wheels are always smoked"
+    );
     // The macOS file holds the one exemption.
     let wf = macos();
     let exempt: BTreeSet<&str> = matrix(&wf)
@@ -1321,8 +1328,7 @@ fn every_publishing_job_runs_only_on_a_tag_push_so_a_dispatch_publishes_nowhere(
                 );
             } else {
                 assert_eq!(
-                    cond,
-                    "github.event_name == 'push'",
+                    cond, "github.event_name == 'push'",
                     "publishing job {name:?} must be guarded to the tag push"
                 );
             }

@@ -199,7 +199,12 @@ fn the_macos_dev_jobs_are_best_effort_and_nothing_waits_for_them() {
     assert!(cond.contains("needs.dev-publish.result == 'success'"));
     let text = step_text(job);
     assert!(text.contains("gh release upload dev") && text.contains("git/ref/tags/dev"));
-    for banned in ["--clobber", "delete-asset", "release delete", "--prerelease"] {
+    for banned in [
+        "--clobber",
+        "delete-asset",
+        "release delete",
+        "--prerelease",
+    ] {
         assert!(!text.contains(banned), "the macOS append must not {banned}");
     }
     assert!(text.contains("pattern: macos-archives-*"));
