@@ -1,0 +1,8 @@
+kind = "comment"
+subtype = "decision"
+body = """
+The table of development steps in 05-cohesion.md section 4 is the content: covered, in a pack, or left out on purpose with the reason.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R32."""
+at = "2026-12-24T23:44:28Z"
+actor = "lognd"
+rev = 1
