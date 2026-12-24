@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:00Z"
-updated = "2026-12-24T23:47:00Z"
+updated = "2026-12-24T23:47:24Z"
 idempotency_key = "review-2026-12-N07"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN76W5T6TGW981DV4VT5W4B"
 
 [[acceptance]]
 text = "Each removed word is MDL000 with the form to write instead"
