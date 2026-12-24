@@ -8,8 +8,12 @@ points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:18:02Z"
-updated = "2026-12-24T23:47:47Z"
+updated = "2026-12-24T23:47:58Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocks"
+target = "01MADZH0DDF0C730P6CCEQCNSF"
 
 [[links]]
 kind = "blocks"
