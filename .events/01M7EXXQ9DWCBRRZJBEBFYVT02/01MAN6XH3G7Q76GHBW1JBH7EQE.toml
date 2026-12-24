@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+This is the evidence kind `measured`. A load test against a stated limit counts here too; that answers the stress finding F-10, so its pack ticket folds in.
+
+Decision: D12, D20 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R11."""
+at = "2026-12-24T23:41:55Z"
+actor = "lognd"
+rev = 1
