@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["state set parses; a step may reference a transition", "An unreachable state raises a finding", "SPEC 19 item 15 closed"]
+new = ["state set parses; a step may reference a transition", "An unreachable state raises a finding", "SPEC 19 item 15 closed", '`states "file::Enum" { }` parses and formats', "The enum and the table differ: ENT003; two entities may share one enum and must cover it together", "A state nobody reaches, a state with no way to a final one, a final state with a way out: ENT004", "A step that moves the thing with one outcome and leaves another of its outcomes out: ENT005 (not asked of the step that creates it)", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [1, 2, 3]
+at = "2026-12-24T23:40:26Z"
+actor = "lognd"
+rev = 1

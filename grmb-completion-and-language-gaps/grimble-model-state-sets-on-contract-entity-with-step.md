@@ -1,6 +1,6 @@
 +++
 id = "01M7EXWG7K34V5QK0JCWWEHDM8"
-title = "grimble-model: state sets on contract/entity with step-referenced transitions (SPEC 19 item 15)"
+title = "`entity`, stage 2: the legal states, tied to the enum in the code"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:32Z"
-updated = "2026-11-15T06:21:53Z"
+updated = "2026-12-24T23:40:26Z"
 labels = ["no-story"]
 
 [[links]]
@@ -29,6 +29,30 @@ bound = false
 
 [[acceptance]]
 text = "SPEC 19 item 15 closed"
+bound = false
+
+[[acceptance]]
+text = '`states "file::Enum" { }` parses and formats'
+bound = false
+
+[[acceptance]]
+text = "The enum and the table differ: ENT003; two entities may share one enum and must cover it together"
+bound = false
+
+[[acceptance]]
+text = "A state nobody reaches, a state with no way to a final one, a final state with a way out: ENT004"
+bound = false
+
+[[acceptance]]
+text = "A step that moves the thing with one outcome and leaves another of its outcomes out: ENT005 (not asked of the step that creates it)"
+bound = false
+
+[[acceptance]]
+text = "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+bound = false
+
+[[acceptance]]
+text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 

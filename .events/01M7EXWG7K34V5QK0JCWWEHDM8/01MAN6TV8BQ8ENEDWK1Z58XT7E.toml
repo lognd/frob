@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble-model: state sets on contract/entity with step-referenced transitions (SPEC 19 item 15)"
+new = "`entity`, stage 2: the legal states, tied to the enum in the code"
+at = "2026-12-24T23:40:26Z"
+actor = "lognd"
+rev = 1
