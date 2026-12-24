@@ -2,7 +2,8 @@
 id = "01M7ETJNRDT9QGSMDDFJMWJ651"
 title = "grimble: decide bound claims from frob measurers"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
