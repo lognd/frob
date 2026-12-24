@@ -8,9 +8,9 @@ points = 5
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-22T10:16:23Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:14Z"
 
 [[acceptance]]
 text = "frob stats, frob tour and frob ticket doable are gone: status --view stats, tutorial tour and ticket list --doable replace them; every doc, help, breadcrumb, error text and test names the new spellings; the three rows leave NOT_YET_RENAMED; the verb_admission and cli tests pass"
-bound = false
+bound = true
 +++

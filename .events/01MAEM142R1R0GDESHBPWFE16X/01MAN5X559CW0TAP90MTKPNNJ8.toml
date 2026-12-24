@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:14Z"
+digest = "c75b9bcc2e6fd2c43092762ab2b90b0ecdd1651bcbdadf87118f39a2dd332045"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "787d95768842f68995d290b8d502f8d6c29b77ac"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:14Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["CONTRIBUTING.md", "Cargo.toml", "changelog.d/01MAEM142R1R0GDESHBPWFE16Y.changed.md", "crates/frob-docgen/tests/it/verb_admission.rs", "crates/frob-lease/src/lib.rs", "crates/frob-lease/src/verbs.rs", "crates/frob-lease/tests/it/lease.rs", "crates/frob-ledger/src/event.rs", "crates/frob-ledger/src/gen/code_readme.rs", "crates/frob-ledger/src/gen/good_first.rs", "crates/frob-ledger/templates/guide/new/first-ticket.md", "crates/frob-ledger/tests/it/gen_code_readme.rs", "crates/frob-metrics/src/lib.rs", "crates/frob-pm/src/eval/replenish.rs", "crates/frob-pm/src/legacy/pm032.rs", "crates/frob-worktree/src/next.rs", "crates/frob-worktree/src/verbs.rs", "crates/frob/embedded/docs/tutorial/frob/cheat.md", "crates/frob/embedded/docs/tutorial/frob/tickets.md", "crates/frob/embedded/docs/tutorial/frob/work.md", "crates/frob/src/agent/block.rs", "crates/frob/src/agent/project.rs", "crates/frob/src/board_cmd.rs", "crates/frob/src/cycle_cmd.rs", "crates/frob/src/groups.rs", "crates/frob/src/next_steps.rs", "crates/frob/src/plan_cmd.rs", "crates/frob/src/product.rs", "crates/frob/src/profile.rs", "crates/frob/src/stats_cmd.rs", "crates/frob/src/status_cmd.rs", "crates/frob/src/sync_hook.rs", "crates/frob/src/text_view.rs", "crates/frob/src/ticket/mod.rs", "crates/frob/src/ticket/read.rs", "crates/frob/src/ticket/triage_cmd.rs", "crates/frob/src/ticket/usage_cmd.rs", "crates/frob/src/ticket/write.rs", "crates/frob/src/tour_cmd.rs", "crates/frob/tests/it/board.rs", "crates/frob/tests/it/cli.rs", "crates/frob/tests/it/cycle.rs", "crates/frob/tests/it/doable_remote_claims.rs", "crates/frob/tests/it/serve_read_verbs.rs", "crates/frob/tests/it/shared_verbs.rs", "crates/frob/tests/it/success_crumbs.rs", "crates/frob/tests/it/sync_policy.rs", "crates/frob/tests/it/text_views.rs", "crates/frob/tests/it/ticket.rs", "crates/frob/tests/it/tour.rs", "crates/frob/tests/it/wiring.rs", "crates/gob-dev/profile.toml", "crates/grimble-ci/src/verbs.rs", "docs/design/frob/distributed-tickets.md", "docs/design/frob/pm-and-releases.md", "docs/design/frob/tickets.md", "docs/design/shared/adoption.md", "docs/design/shared/architecture.md", "docs/design/shared/build-test-ci.md", "docs/design/shared/cli-contract.md", "docs/design/shared/discoverability.md", "docs/design/shared/documentation.md", "docs/design/shared/verb-cohesion.md", "docs/guides/less-common-verbs.md", "docs/guides/quickstart.md", "docs/tutorial/frob/cheat.md", "docs/tutorial/frob/tickets.md", "docs/tutorial/frob/work.md", "frob.toml"]
+scope_lines = 319
+surviving = 318
+unscoped = true
