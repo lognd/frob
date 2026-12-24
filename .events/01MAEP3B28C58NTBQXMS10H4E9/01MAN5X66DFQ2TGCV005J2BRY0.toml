@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:15Z"
+digest = "7e270702d519f858f864c658e2205e3670f70bf98765a01a4cd45150ba19545c"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "880480063b9345e5df127acb39c0bf22088b92e0"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:15Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAEP3B28C58NTBQXMS10H4E9.fixed.md", "crates/frob-check/src/parity.rs", "crates/frob-check/tests/it/parity_ci.rs", "crates/frob/src/profile_cmd.rs", "crates/frob/src/refactor_carry.rs", "crates/gob-plan/src/exec/relations/side.rs"]
+scope_lines = 97
+surviving = 91
+unscoped = true
