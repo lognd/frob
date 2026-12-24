@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each row marked open in docs/design/grimble/LANGUAGE.md has a recorded ruling or a decision ticket", "LANGUAGE.md rows are updated to adopted, planned or removed for every ruling"]
+new = ["Each row marked open in docs/design/grimble/LANGUAGE.md has a recorded ruling or a decision ticket", "LANGUAGE.md rows are updated to adopted, planned or removed for every ruling", "LANGUAGE.md has no row marked open"]
+moved = [1, 2]
+at = "2026-12-24T23:44:10Z"
+actor = "lognd"
+rev = 1

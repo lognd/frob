@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-23T17:45:04Z"
-updated = "2026-12-23T17:45:04Z"
+updated = "2026-12-24T23:44:10Z"
 
 [[acceptance]]
 text = "Each row marked open in docs/design/grimble/LANGUAGE.md has a recorded ruling or a decision ticket"
@@ -16,6 +16,10 @@ bound = false
 
 [[acceptance]]
 text = "LANGUAGE.md rows are updated to adopted, planned or removed for every ruling"
+bound = false
+
+[[acceptance]]
+text = "LANGUAGE.md has no row marked open"
 bound = false
 +++
 
