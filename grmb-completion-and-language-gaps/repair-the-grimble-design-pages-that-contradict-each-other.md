@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:54Z"
-updated = "2026-12-24T23:46:54Z"
+updated = "2026-12-24T23:47:22Z"
 idempotency_key = "review-2026-12-N02"
 labels = ["no-story"]
 scope = ["docs/design/grimble/**", "design/usecases/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN76Q831WS83T6ERGAEYPR2"
 
 [[acceptance]]
 text = "Every row marked N02 that names no decision and no other ticket is done, and its old text is gone from the page"
