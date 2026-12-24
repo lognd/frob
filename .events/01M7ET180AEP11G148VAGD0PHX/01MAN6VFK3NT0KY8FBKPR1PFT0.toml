@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: checked constructs for data model, state machine, deployment, risk, glossary; resolve bound NFR claims"
+new = "grimble: stored data and life cycles (`entity`), measured limits"
+at = "2026-12-24T23:40:48Z"
+actor = "lognd"
+rev = 1
