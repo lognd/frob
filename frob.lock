@@ -145,6 +145,21 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-30T01:08:15.1314678Z"
 
 [[symbol]]
+identity = ".github/workflows/build-smoke.yml::jobs.smoke.steps.4"
+symref = ".github/workflows/build-smoke.yml::jobs.smoke.steps.4"
+sig = "06fb6a3b6f4ee9bba24a9787641c677ee99b90194d7548055dd1b7425e76612f"
+body = "174a08c304b7743a9323c82469e8e821032e190d1a4ca5c9c7b146a6c88da083"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "ce4a04384095e4e0f6c96246b84633001c697f3abcb962e48cc613a8c7bb6e57"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T03:33:26.6573029Z"
+reason = "Same accepted install-linker ./ call, moved from step 5 to step 4 when the macOS exemption step was removed; no other change"
+reviewer = "agent:independent-reviewer"
+reviewed = "c2105cf5963e8e522ce741508b88be39cfefdd403bc359135664d238cf66dd2d"
+verdict = "1739da7a1164b2ed50d68c069b168cd87a9a54bc09674f3a191063f105097f5b"
+
+[[symbol]]
 identity = ".github/workflows/build-smoke.yml::jobs.smoke.steps.5"
 symref = ".github/workflows/build-smoke.yml::jobs.smoke.steps.5"
 sig = "391ea2c65b9be76099e584445cbd1ade1953f56ff1123ff24a7a4bdc7aa2ccf1"
