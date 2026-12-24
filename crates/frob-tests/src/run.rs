@@ -246,9 +246,18 @@ pub fn nextest_groups(root: &Path, selected: &[TestTarget]) -> Vec<(String, Vec<
     groups
 }
 
+// frob:ticket 01MAMS77V33C5XM8MA4V0554N1
+/// Filter budget under Windows' 32,767-character whole-command-line cap: 24 KiB leaves about 8 KiB for the program path, fixed nextest arguments and the environment-derived extras of the command.
+pub const WINDOWS_FILTER_BYTES: usize = 24 * 1024;
+
 // frob:ticket 01M4X64ATCQ55PKCTX0HEVH0W5
-/// Byte budget of one nextest invocation's filter arguments (under Linux's 128 KiB single-argument limit, so the `-E` expression never trips E2BIG).
-pub const MAX_FILTER_BYTES: usize = 64 * 1024;
+// frob:ticket 01MAMS77V33C5XM8MA4V0554N1
+/// Byte budget of one nextest invocation's filter arguments: under Linux's 128 KiB single-argument limit (so the `-E` expression never trips E2BIG), and under [`WINDOWS_FILTER_BYTES`] on Windows (so CreateProcess never fails with os error 206). A single target larger than the budget still gets its own chunk.
+pub const MAX_FILTER_BYTES: usize = if cfg!(windows) {
+    WINDOWS_FILTER_BYTES
+} else {
+    64 * 1024
+};
 
 // frob:ticket 01M4X64ATCQ55PKCTX0HEVH0W5
 /// Split `targets` into consecutive chunks whose [`nextest_args`] each stay within `budget` bytes (a single oversized target gets its own chunk).
@@ -800,6 +809,34 @@ mod tests {
         }
         assert_eq!(chunk_targets(&sel[..3], MAX_FILTER_BYTES).len(), 1);
         assert!(chunk_targets(&[], MAX_FILTER_BYTES).is_empty());
+    }
+
+    // frob:ticket 01MAMS77V33C5XM8MA4V0554N1
+    #[test]
+    fn selection_of_1500_tests_splits_under_the_windows_budget() {
+        // frob:tests crates/frob-tests/src/run.rs::chunk_targets
+        let sel: Vec<TestTarget> = (0..1500)
+            .map(|i| {
+                t(
+                    "grimble-bind",
+                    &format!(
+                        "checks::module_with_a_long_name::tests::a_fairly_descriptive_test_name_{i}"
+                    ),
+                )
+            })
+            .collect();
+        let chunks = chunk_targets(&sel, WINDOWS_FILTER_BYTES);
+        assert!(chunks.len() > 1, "1500 long tests must split");
+        assert_eq!(chunks.iter().map(Vec::len).sum::<usize>(), sel.len());
+        for c in &chunks {
+            let bytes: usize = nextest_args(c).iter().map(|a| a.len() + 1).sum();
+            assert!(bytes <= WINDOWS_FILTER_BYTES, "chunk of {bytes} bytes");
+        }
+        // One filter bigger than the whole budget still runs, alone.
+        let big = t("p", &"x".repeat(WINDOWS_FILTER_BYTES + 10));
+        let chunks = chunk_targets(&[sel[0].clone(), big, sel[1].clone()], WINDOWS_FILTER_BYTES);
+        assert_eq!(chunks.len(), 3);
+        assert!(chunks.iter().all(|c| !c.is_empty()));
     }
 
     // frob:ticket 01M43A5MA7GRAACT7E0M525Y1M
