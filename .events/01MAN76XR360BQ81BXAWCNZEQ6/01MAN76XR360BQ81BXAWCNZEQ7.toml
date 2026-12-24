@@ -1,0 +1,15 @@
+kind = "create"
+title = "Truths about a stored thing: `invariant` inside `entity`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M7ET180AEP11G148VAGD0PHX"
+idempotency_key = "review-2026-12-N10"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
+acceptance = ["Parses, formats, can satisfy a requirement row", "Without evidence it is the same finding as a claim without evidence", "Removing one needs an approval of the class `flow`, like a deleted `survives` claim today (l9-l12.md:26)", "The word list, the one-page sheet and the formatter know the new words"]
+body = '`invariant N "sentence" [satisfies ...] [enforced_by ...] verified_by ... [monitored_by ...];`. `enforced_by` arrives with R07 and `monitored_by` with N23. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design.'
+at = "2026-12-24T23:47:03Z"
+actor = "lognd"
+rev = 1
