@@ -411,3 +411,45 @@ fn the_checked_in_allowlist_entries_carry_kind_and_ticket() {
     let list = Allowlist::load(&root.join("../..").join(ALLOWLIST_PATH)).unwrap();
     assert!(list.gap.iter().all(|g| g.ticket.starts_with('~')));
 }
+
+// frob:ticket 01M5G4YPZX0N4W0ZZSFG6YQBDT
+// frob:tests crates/gob-mdtest/src/coverage.rs::analyze
+#[test]
+fn never_unresolved_rule_needs_no_unresolved_case_and_rejects_one() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "crates/x/tests/mdtest/cfg001.md",
+        &PAIR.replace("ZZZ001", "CFG001"),
+    );
+    let rules = [rule("CFG001")];
+    let ok = analyze(
+        "frob",
+        &rules,
+        &scan_corpus(dir.path()),
+        &Allowlist::default(),
+    );
+    assert!(ok.passed(), "{}", ok.render());
+    // An allowlist entry for the exempt kind is unknown (delete it).
+    let listed = analyze(
+        "frob",
+        &rules,
+        &scan_corpus(dir.path()),
+        &gap_kind("CFG001", CaseKind::Unresolved, "~G6YQBDT"),
+    );
+    assert_eq!(listed.unknown, ["CFG001 [unresolved]"]);
+    // A rule that gains an unresolved block is contradicted.
+    write(
+        dir.path(),
+        "crates/x/tests/mdtest/cfg001.md",
+        &full().replace("ZZZ001", "CFG001"),
+    );
+    let bad = analyze(
+        "frob",
+        &rules,
+        &scan_corpus(dir.path()),
+        &Allowlist::default(),
+    );
+    assert_eq!(bad.contradicted, ["CFG001"]);
+    assert!(!bad.passed());
+}

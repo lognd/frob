@@ -41,6 +41,20 @@ use crate::parse::{Block, Expect, parse_suite};
 /// `frob_obligations::COV003_ALIAS_OF`.
 pub const RULE_ALIASES: &[(&str, &str)] = &[("COV003", "TEST001")];
 
+/// Rules declared never to emit an Unresolved finding, so no `unresolved` case is required.
+///
+/// Each emits only Error/Warn findings or has its failures attributed to another
+/// rule (a config check returns `Result`, tool failures are TOOL001, directive
+/// scans and declared-severity rules have no May path). An allowlist `unresolved`
+/// entry for one of these is reported as unknown, and a rule listed here that gains
+/// an `expect=unresolved` block is reported as contradicted; give it a real
+/// Unresolved path or delete it from this list when that happens.
+// frob:ticket 01M5G4YPZX0N4W0ZZSFG6YQBDT
+pub const NEVER_UNRESOLVED: &[&str] = &[
+    "CFG001", "DSL001", "DSL002", "DSL003", "EXC014", "EXC016", "EXC017", "GRL016", "PARSE001",
+    "PARSE002", "PERF001", "PROC001", "PROC002", "TICK008", "TICK009", "TOOL002",
+];
+
 /// The matrix cell whose fire block proves a lexical rule fires inside an opaque region.
 pub const OPAQUE_CELL: &str = "island";
 
@@ -99,7 +113,10 @@ impl CoverageRule {
     /// The case kinds this rule requires, in report order.
     #[must_use]
     pub fn required_kinds(&self) -> Vec<CaseKind> {
-        let mut kinds = vec![CaseKind::Fire, CaseKind::Clean, CaseKind::Unresolved];
+        let mut kinds = vec![CaseKind::Fire, CaseKind::Clean];
+        if !NEVER_UNRESOLVED.contains(&self.id.as_str()) {
+            kinds.push(CaseKind::Unresolved);
+        }
         if self.must_measure {
             kinds.push(CaseKind::Vacuous);
         }
@@ -405,6 +422,8 @@ pub struct CoverageReport {
     pub unknown: Vec<String>,
     /// Allowlist entries without a valid ticket handle.
     pub bad_ticket: Vec<String>,
+    /// Rules in [`NEVER_UNRESOLVED`] that nonetheless have an `expect=unresolved` block.
+    pub contradicted: Vec<String>,
 }
 
 impl CoverageReport {
@@ -415,6 +434,7 @@ impl CoverageReport {
             && self.stale.is_empty()
             && self.unknown.is_empty()
             && self.bad_ticket.is_empty()
+            && self.contradicted.is_empty()
     }
 
     /// A multi-line failure text naming every offending rule and case kind.
@@ -446,6 +466,13 @@ impl CoverageReport {
             writeln!(
                 out,
                 "  {entry}: allowlist entry needs a ticket handle like ~ABCDEFG"
+            )
+            .ok();
+        }
+        for rule in &self.contradicted {
+            writeln!(
+                out,
+                "  {rule}: declared never-unresolved but has an expect=unresolved block; remove it from NEVER_UNRESOLVED"
             )
             .ok();
         }
@@ -531,9 +558,13 @@ pub fn analyze(
         stale: Vec::new(),
         unknown: Vec::new(),
         bad_ticket: Vec::new(),
+        contradicted: Vec::new(),
     };
     let mut seen: BTreeSet<(&str, CaseKind)> = BTreeSet::new();
     for rule in rules {
+        if NEVER_UNRESOLVED.contains(&rule.id.as_str()) && corpus.unresolved.contains(&rule.id) {
+            report.contradicted.push(rule.id.clone());
+        }
         let missing = missing_kinds(rule, corpus);
         for kind in rule.required_kinds() {
             let is_missing = missing.iter().find(|(k, _)| *k == kind);
