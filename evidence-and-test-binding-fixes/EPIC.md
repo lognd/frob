@@ -4,10 +4,9 @@ title = "Evidence and test binding fixes"
 type = "epic"
 category = "todo"
 priority = "medium"
-points = 1
 reporter = "lognd"
 created = "2026-12-23T02:12:40Z"
-updated = "2026-12-23T02:12:40Z"
+updated = "2026-12-24T20:23:12Z"
 
 [[acceptance]]
 text = "Evidence attach, test markers, coverage and directives bind and report correctly, with each listed gap fixed or closed."
