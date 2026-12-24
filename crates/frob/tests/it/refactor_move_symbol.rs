@@ -190,6 +190,7 @@ fn explain_knows_every_symbol_move_error_and_points_at_the_verb() {
         "E-MOVE-SYMBOL-EXISTS",
         "E-MOVE-SYMBOL-SOURCE",
         "E-MOVE-SYMBOL-AMBIGUOUS",
+        "E-MOVE-SYMBOL-QUALIFIED",
         "E-MOVE-SYMBOL-MEMBER",
     ] {
         let (status, text) = frob(dir.path(), &["explain", code]);
@@ -398,7 +399,7 @@ fn members_the_index_cannot_prove_inherent_and_overlapping_sources_are_refused()
     refused(
         r,
         &["src/util.rs::impl[Default for Widget].default", "src/dest.rs"],
-        "E-MOVE-SYMBOL-TARGET",
+        "E-MOVE-SYMBOL-QUALIFIED",
     );
     refused(
         r,
@@ -434,4 +435,142 @@ fn apply_needs_a_lease_that_covers_every_written_file() {
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("E-REFACTOR-NOT-LEASED"), "{text}");
     assert!(read(r, "src/util_test.rs").contains("src/util.rs::other"));
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+const BLOCKS: &str = "pub struct W;\n\npub trait Tr {\n    fn go(&self);\n}\n\npub trait Ur {\n    fn go(&self);\n}\n\nimpl Tr for W {\n    fn go(&self) {}\n}\n\nimpl Ur for W {\n    fn go(&self) {}\n}\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n\nimpl W {\n    pub fn new() -> Self {\n        W\n    }\n}\n\nimpl W {\n    pub fn size(&self) -> u32 {\n        1\n    }\n}\n";
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The fixture with trait impls (two sharing a method name, so those members are spelled `W[Tr].go`), a plain trait impl and two inherent impls of one type.
+fn blocks_fixture() -> tempfile::TempDir {
+    let dir = fixture();
+    let r = dir.path();
+    write(r, "src/util.rs", BLOCKS);
+    write(
+        r,
+        "src/util_test.rs",
+        "// frob:tests src/util.rs::W[Tr].go\n#[test]\nfn a() {}\n// frob:tests src/util.rs::W.default\n#[test]\nfn b() {}\n// frob:tests src/util.rs::W[Default]\n#[test]\nfn c() {}\n",
+    );
+    dir
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::impl_block_moves
+#[test]
+fn a_trait_impl_block_moves_with_its_members_and_every_pin_follows_in_one_plan() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    let util = read(r, "src/util.rs");
+    let data = plan_json(r, &[], "src/util.rs::W[Default]", "src/dest.rs");
+    assert_eq!(
+        data["to"], "src/dest.rs::W[Default], src/dest.rs::W.default",
+        "{data:#}"
+    );
+    assert_eq!(data["moves"].as_array().map(Vec::len), Some(2), "{data:#}");
+    let digest = data["plan_digest"].as_str().expect("digest").to_owned();
+    let data = plan_json(
+        r,
+        &["--apply", "--plan-digest", &digest],
+        "src/util.rs::W[Default]",
+        "src/dest.rs",
+    );
+    assert_eq!(data["applied"], true, "{data:#}");
+    let t = read(r, "src/util_test.rs");
+    assert!(t.contains("frob:tests src/dest.rs::W.default\n"), "{t}");
+    assert!(t.contains("frob:tests src/dest.rs::W[Default]\n"), "{t}");
+    assert!(t.contains("frob:tests src/util.rs::W[Tr].go\n"), "{t}");
+    assert_eq!(read(r, "src/util.rs"), util, "the editor moves code");
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::impl_block_moves
+#[test]
+fn an_inherent_impl_block_without_a_twin_moves_with_its_methods() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    write(r, "src/util.rs", &BLOCKS.replace("impl W {\n    pub fn size(&self) -> u32 {\n        1\n    }\n}\n", ""));
+    let data = plan_json(r, &[], "src/util.rs::W[impl]", "src/dest.rs");
+    assert_eq!(
+        data["to"], "src/dest.rs::W[impl], src/dest.rs::W.new",
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::impl_block_moves
+#[test]
+fn qualified_members_copies_twins_and_lone_trait_members_are_refused_with_a_breadcrumb() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    let before = read(r, "src/util_test.rs");
+    // the members of these two blocks are spelled `W[Tr].go` and `W[Ur].go`, so moving one respells the other
+    refused(r, &["src/util.rs::W[Tr]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    refused(r, &["src/util.rs::W[Ur]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    // a member of a trait impl cannot leave its block
+    refused(r, &["src/util.rs::W[Tr].go", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    // two inherent impls of one type: the first has a twin, the second is a numbered copy
+    refused(r, &["src/util.rs::W[impl]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    refused(r, &["src/util.rs::W[impl][dup2]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    // a block that does not exist and a bracketed name that is not an impl
+    refused(r, &["src/util.rs::W[Nope]", "src/dest.rs"], "E-MOVE-SYMBOL-MISSING");
+    assert_eq!(read(r, "src/util_test.rs"), before);
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::impl_block_moves
+#[test]
+fn a_block_already_in_the_destination_and_a_destination_sibling_member_are_refused() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    write(r, "src/dest.rs", "pub struct W;\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n");
+    refused(r, &["src/util.rs::W[Default]", "src/dest.rs"], "E-MOVE-SYMBOL-EXISTS");
+    // another impl of the type in the destination already has a member of that name: it would be respelled
+    write(
+        r,
+        "src/dest.rs",
+        "pub struct W;\n\npub trait Tr {\n    fn default(&self);\n}\n\nimpl Tr for W {\n    fn default(&self) {}\n}\n\nimpl W {\n    fn other() {}\n}\n",
+    );
+    let (code, text) = frob(r, &["refactor", "move", "src/util.rs::W[Default]", "src/dest.rs"]);
+    assert_eq!(code, 2, "{text}");
+    assert!(
+        text.contains("E-MOVE-SYMBOL-EXISTS") || text.contains("E-MOVE-SYMBOL-QUALIFIED"),
+        "{text}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::impl_block_moves
+#[test]
+fn source_done_finds_the_members_in_the_destination_block_and_judges_pins_by_the_new_spelling() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    write(
+        r,
+        "src/dest.rs",
+        "pub struct W;\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n",
+    );
+    write(
+        r,
+        "src/util.rs",
+        &BLOCKS.replace("impl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n\n", ""),
+    );
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::W[Default]", "src/dest.rs");
+    assert_eq!(data["applied"], true, "{data:#}");
+    assert_eq!(
+        data["to"], "src/dest.rs::W[Default], src/dest.rs::W.default",
+        "{data:#}"
+    );
+    let t = read(r, "src/util_test.rs");
+    assert!(t.contains("frob:tests src/dest.rs::W.default\n"), "{t}");
+    assert!(t.contains("frob:tests src/dest.rs::W[Default]\n"), "{t}");
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::run
+#[test]
+fn a_block_move_apply_needs_a_lease_and_writes_nothing_without_one() {
+    let dir = blocks_fixture();
+    let r = dir.path();
+    let before = read(r, "src/util_test.rs");
+    let (code, text) = super::refactor_list::frob_raw(
+        r,
+        &["refactor", "move", "src/util.rs::W[Default]", "src/dest.rs", "--apply"],
+    );
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"), "{text}");
+    assert_eq!(read(r, "src/util_test.rs"), before);
 }

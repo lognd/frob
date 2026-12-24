@@ -13,7 +13,7 @@ use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, Outcome, Payload, RefusalClass};
 use gob_diagnostics::RemedyCommand;
 use gob_rules::{Baseline, baseline_file_name};
-use gob_symbols::Symref;
+use gob_symbols::{SymbolKind, Symref};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -132,6 +132,112 @@ fn renamed_symref(symref: &str, new: &str) -> Option<String> {
     }
     let head = qual.rfind('.').map_or(0, |i| i + 1);
     Some(format!("{path}::{}{new}", &qual[..head]))
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The refusal for a bracketed symref whose renamed spelling is not certain.
+fn qualified_refusal(why: String, symref: &str, new: &str) -> CliError {
+    usage(
+        "E-RENAME-QUALIFIED",
+        why,
+        "rename it in your editor, then run `frob refactor rename ... --apply --source-done`; only a function or method of a trait impl (`path::Type[Trait].method`) is renamed by pins",
+        preview(symref, new),
+    )
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// `segs` with every segment cut at its first `[` (the spelling the index gives a member that needs no qualifier).
+pub(crate) fn compressed(segs: &[String]) -> Vec<String> {
+    segs.iter()
+        .map(|s| s.split_once('[').map_or(s.as_str(), |(b, _)| b).to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The symref after renaming `symref`, a member the index qualified by its trait impl (`path::Type[Trait].method`, spelled so only when two impls of the type share the name).
+/// The qualifier disappears when the new name is free (`path::Type.new`), so the new spelling is the plain one unless a sibling of that name exists (then the refusal says so, since both would be respelled);
+/// with `source_done` the one of the two spellings that resolves is taken. An impl block, a `[dupN]` copy and anything that is not a function or method are refused.
+fn qualified_renamed(
+    inputs: &Inputs,
+    symref: &str,
+    new: &str,
+    source_done: bool,
+) -> Result<String, CliError> {
+    let refuse = |why: String| qualified_refusal(why, symref, new);
+    let sym = Symref::parse(symref)
+        .map_err(|e| refuse(format!("`{symref}` is not a symref: {e}")))?;
+    let segs = sym.segments();
+    let n = segs.len();
+    let owner_bracketed = n >= 2 && segs[n - 2].contains('[');
+    if n < 2 || segs[n - 1].contains('[') || !owner_bracketed {
+        return Err(refuse(format!(
+            "`{symref}` is not a member of a trait impl spelled `path::Type[Trait].method` (an impl block or a `[dupN]` copy has no name to rename, and a copy's number follows the order of the file)"
+        )));
+    }
+    if !source_done {
+        let Some(rec) = inputs.graph.get(&sym) else {
+            return Err(usage(
+                "E-RENAME-MISSING",
+                format!("`{symref}` does not resolve to a symbol"),
+                "name an existing symbol as path::name; `frob refactor list PATH` shows the pins of a file",
+                RemedyCommand::new("frob", "refactor list").arg(symref),
+            ));
+        };
+        if !matches!(rec.kind, SymbolKind::Function | SymbolKind::Method) {
+            return Err(refuse(format!(
+                "`{symref}` is not a function or method (it is a {:?})",
+                rec.kind
+            )));
+        }
+    }
+    let spell = |segs: Vec<String>| Symref::symbol(sym.path(), segs).to_string();
+    let mut qualified = segs[..n - 1].to_vec();
+    qualified.push(new.to_owned());
+    let mut plain = compressed(&segs[..n - 1]);
+    plain.push(new.to_owned());
+    let (qualified, plain_text) = (spell(qualified), spell(plain.clone()));
+    if source_done {
+        return match (exists(inputs, &plain_text), exists(inputs, &qualified)) {
+            (true, false) => Ok(plain_text),
+            (false, true) => Ok(qualified),
+            (false, false) => Ok(plain_text),
+            (true, true) => Err(refuse(format!(
+                "both `{plain_text}` and `{qualified}` resolve, so which one is the renamed `{symref}` is a guess"
+            ))),
+        };
+    }
+    let sibling = inputs.graph.records().find(|r| {
+        r.symref.path() == sym.path()
+            && r.symref.segments().len() == plain.len()
+            && compressed(r.symref.segments()) == plain
+    });
+    if let Some(other) = sibling {
+        return Err(refuse(format!(
+            "`{}` already has the name `{new}` in a sibling impl of the type, so renaming `{symref}` would respell both symbols",
+            other.symref
+        )));
+    }
+    Ok(plain_text)
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The `manual` step of a trait-impl member: its name is the trait's, so the trait and every other impl are the editor's to rename.
+fn trait_step(qualified: bool, target: &Target) -> Vec<Step> {
+    if !qualified {
+        return Vec::new();
+    }
+    vec![Step {
+        class: "manual".to_owned(),
+        kind: "trait".to_owned(),
+        file: target.path.clone(),
+        line: None,
+        status: "manual".to_owned(),
+        note: format!(
+            "`{}` is a member of a trait impl: frob rewrites its pins only; rename the method in the trait and in every impl in your editor",
+            target.text
+        ),
+        command: Some("cargo check".to_owned()),
+    }]
 }
 
 /// True when `new` is a plain identifier.
@@ -628,6 +734,7 @@ impl Command for RefactorRename {
     // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
     // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
     // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+    // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
     fn run(&self, ctx: &Context) -> Outcome<RenameData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let example = || RemedyCommand::new("frob", "refactor list").arg("crates/a/src/lib.rs");
@@ -639,15 +746,37 @@ impl Command for RefactorRename {
                 example(),
             )
         })?;
-        let Some(new_symref) = renamed_symref(&target.text, &self.new).filter(|_| target.is_symref)
-        else {
+        let inputs = Inputs::collect(&root)?;
+        let qualified = target.is_symref && target.text.contains('[');
+        let spelled = if qualified {
+            if !is_ident(&self.new) {
+                return Err(usage(
+                    "E-RENAME-NAME",
+                    format!(
+                        "`{}` is not a new bare identifier for `{}`",
+                        self.new, target.text
+                    ),
+                    "pass a different name made of letters, digits and underscores, with no path and no dot",
+                    preview(&target.text, "new_name"),
+                ));
+            }
+            Some(qualified_renamed(
+                &inputs,
+                &target.text,
+                &self.new,
+                self.source_done,
+            )?)
+        } else {
+            renamed_symref(&target.text, &self.new).filter(|_| target.is_symref)
+        };
+        let Some(new_symref) = spelled else {
             return Err(usage(
                 "E-REFACTOR-TARGET",
                 format!(
                     "`{}` is not a plain `path::name` or `path::Type.name` symbol",
                     self.symref
                 ),
-                "pass path::name; to move a file or directory use `frob refactor move`; generic and impl-qualified symbols are not supported yet",
+                "pass path::name; to move a file or directory use `frob refactor move`",
                 example(),
             ));
         };
@@ -662,7 +791,6 @@ impl Command for RefactorRename {
                 preview(&target.text, "new_name"),
             ));
         }
-        let inputs = Inputs::collect(&root)?;
         check_symbols(&inputs, &target.text, &new_symref, self.source_done)?;
         let (mut pins, _) = gather(ctx, &root, &target)?;
         settle_pins(
@@ -729,6 +857,7 @@ impl Command for RefactorRename {
                 accept::steps(&ap, self.source || self.source_done, &again),
                 accept::stale_file_steps(&lock, &edits),
                 source.map(|s| s.steps).unwrap_or_default(),
+                trait_step(qualified, &target),
             ]
             .concat(),
             files: edits.iter().map(|e| e.file.clone()).collect(),

@@ -7,7 +7,7 @@
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use frob_ack::Inputs;
@@ -21,7 +21,9 @@ use crate::refactor_move::{
     PlanData, Planned, SCHEMA_ID, Step, SymbolMove, refusal, reverted, write_edits,
 };
 use crate::refactor_pins::Pin;
-use crate::refactor_rename::{exists, plan_edits_over, plan_steps, rekey_baseline, settle_pins};
+use crate::refactor_rename::{
+    compressed, exists, plan_edits_over, plan_steps, rekey_baseline, settle_pins,
+};
 use crate::refactor_rekey::LockPlan;
 use crate::refactor_target::Target;
 
@@ -59,6 +61,7 @@ fn overlaps(a: &str, b: &str) -> bool {
 }
 
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
 /// The refusal for a member (`path::Type.name`) the index cannot show to be a method of an inherent impl.
 fn check_member(inputs: &Inputs, symref: &str, again: &RemedyCommand) -> Result<(), CliError> {
     if !symref.split_once("::").is_some_and(|(_, q)| q.contains('.')) {
@@ -88,6 +91,112 @@ fn check_member(inputs: &Inputs, symref: &str, again: &RemedyCommand) -> Result<
     ))
 }
 
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The refusal for a bracketed symref whose move is not certain; `next` is the symref the breadcrumb previews.
+fn qualified_refusal(why: String, next: &str, to_file: &str) -> CliError {
+    usage(
+        "E-MOVE-SYMBOL-QUALIFIED",
+        why,
+        "a bracketed symref moves only as a whole impl block (`path::Type[Trait]` or `path::Type[impl]`); move the code in your editor, then run the move with `--apply --source-done`",
+        preview_all([next], to_file),
+    )
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// What moving the impl block `from` (`path::Type[Trait]`, `path::Type[impl]`) moves: the block and each member as `(old, new, is_member)`.
+/// The members of a block are spelled `Type.method` (they change file with it), so each one is a symbol of the plan.
+/// Anything that would respell a symbol the plan does not name is refused: a member of a trait impl moved alone, a `[dupN]` copy, a block with a twin
+/// in its file, a member that is itself qualified or a copy, and a member whose name another impl of the type already has in the destination.
+/// With `source_done` the members are those of the block now in the destination.
+fn impl_block_moves(
+    inputs: &Inputs,
+    from: &Target,
+    to_file: &str,
+    source_done: bool,
+) -> Result<Vec<(String, String, bool)>, CliError> {
+    let refuse = |why: String| qualified_refusal(why, &from.text, to_file);
+    let sym = Symref::parse(&from.text)
+        .map_err(|e| refuse(format!("`{}` is not a symref: {e}", from.text)))?;
+    let segs = sym.segments().to_vec();
+    if segs.len() == 2 && segs[0].contains('[') && !segs[1].contains('[') {
+        let owner = Symref::symbol(sym.path(), vec![segs[0].clone()]).to_string();
+        return Err(qualified_refusal(
+            format!(
+                "`{}` is a member of a trait impl, which cannot be moved without its impl block; move `{owner}`",
+                from.text
+            ),
+            &owner,
+            to_file,
+        ));
+    }
+    if segs.len() != 1 || !segs[0].ends_with(']') || segs[0].contains("[dup") {
+        return Err(refuse(format!(
+            "`{}` is not an impl block spelled `path::Type[Trait]` or `path::Type[impl]` (a `[dupN]` copy is numbered by the order of the file, so moving it would respell its neighbours)",
+            from.text
+        )));
+    }
+    let new_sym = Symref::symbol(to_file, segs.clone());
+    let block = (from.text.clone(), new_sym.to_string(), false);
+    let (here, there) = if source_done {
+        (new_sym.clone(), sym.clone())
+    } else {
+        (sym.clone(), new_sym.clone())
+    };
+    if (!source_done && inputs.graph.get(&there).is_some()) || inputs.graph.get(&here).is_none() {
+        return Ok(vec![block]); // the plain checks name the missing or existing symbol
+    }
+    if inputs.graph.get(&here).is_some_and(|r| r.kind != SymbolKind::Impl) {
+        return Err(refuse(format!("`{here}` is not an impl block")));
+    }
+    if !source_done {
+        let twin = Symref::symbol(sym.path(), vec![format!("{}[dup2]", segs[0])]);
+        if inputs.graph.get(&twin).is_some() {
+            return Err(refuse(format!(
+                "`{twin}` is another impl block with the same spelling, so moving this one would respell it"
+            )));
+        }
+    }
+    let mut out = vec![block];
+    for r in inputs
+        .graph
+        .records()
+        .filter(|r| r.parent.as_ref() == Some(&here))
+    {
+        let ms = r.symref.segments();
+        if !source_done && ms.iter().any(|m| m.contains('[')) {
+            return Err(refuse(format!(
+                "`{}` is qualified or a copy (another impl of the type has a member of that name), so moving this block would respell its sibling",
+                r.symref
+            )));
+        }
+        let (old, new) = if source_done {
+            (
+                Symref::symbol(sym.path(), compressed(ms)).to_string(),
+                r.symref.to_string(),
+            )
+        } else {
+            (
+                r.symref.to_string(),
+                Symref::symbol(to_file, ms.to_vec()).to_string(),
+            )
+        };
+        if !source_done && !exists(inputs, &new) {
+            let plain = compressed(ms);
+            let sibling = inputs.graph.records().find(|d| {
+                d.symref.path() == to_file && compressed(d.symref.segments()) == plain
+            });
+            if let Some(d) = sibling {
+                return Err(refuse(format!(
+                    "`{}` is in the destination and has the name of `{old}`, so the moved member would respell it",
+                    d.symref
+                )));
+            }
+        }
+        out.push((old, new, true));
+    }
+    Ok(out)
+}
+
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 /// The directory of the nearest `Cargo.toml` at or above `file`'s directory, relative to `root`; empty when there is none.
 fn crate_dir(root: &Path, file: &str) -> String {
@@ -109,6 +218,7 @@ fn check_symbols(
     names: (&str, &str),
     again: &RemedyCommand,
     source_done: bool,
+    whole_impl: bool,
 ) -> Result<(), CliError> {
     let (old, new) = names;
     let again = again.clone();
@@ -130,7 +240,11 @@ fn check_symbols(
         } else if !new_there {
             format!("`{new}` does not resolve; --source-done needs the moved source in place")
         } else {
-            return check_member(inputs, new, &again);
+            return if whole_impl {
+                Ok(())
+            } else {
+                check_member(inputs, new, &again)
+            };
         };
         return Err(usage(
             "E-MOVE-SYMBOL-SOURCE",
@@ -147,7 +261,9 @@ fn check_symbols(
             RemedyCommand::new("frob", "refactor list").arg(old),
         ));
     }
-    check_member(inputs, old, &again)?;
+    if !whole_impl {
+        check_member(inputs, old, &again)?;
+    }
     if new_there {
         return Err(usage(
             "E-MOVE-SYMBOL-EXISTS",
@@ -272,6 +388,7 @@ fn restore_baseline(snap: &(PathBuf, Option<String>)) {
 
 /// What one symbol of the plan contributes.
 struct Part {
+    file: String,
     from: String,
     new: String,
     pins: Vec<Pin>,
@@ -310,6 +427,7 @@ fn clashes(pairs: &[(&Target, String)], target_help: &dyn Fn(String) -> CliError
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
 /// Plan (and with `apply` write) the move of every symbol of `froms` to `dest`; one plan, one digest, one all-or-nothing write.
 pub(crate) fn run(
     ctx: &Context,
@@ -325,29 +443,47 @@ pub(crate) fn run(
         usage(
             "E-MOVE-SYMBOL-TARGET",
             why,
-            "pass plain `path::name` or `path::Type.method` symbols and a destination file; generic and impl-qualified symbols are not supported yet (move the type, or rename in place with `frob refactor rename`)",
+            "pass plain `path::name` or `path::Type.method` symbols, or an impl block `path::Type[Trait]`, and a destination file",
             preview_all(["crates/a/src/old.rs::name"], "crates/a/src/new.rs"),
         )
     };
-    let mut pairs: Vec<(&Target, String)> = Vec::new();
+    if dest.is_dir || dest.is_symref || froms.iter().any(|f| f.path == to_file) {
+        return Err(target_help(format!(
+            "`{to_file}` is not a different destination file (a file path, not a directory, a symbol or a source file)"
+        )));
+    }
+    let inputs = Inputs::collect(root)?;
+    let mut sources: Vec<(Target, String)> = Vec::new();
+    let mut whole: BTreeSet<String> = BTreeSet::new();
     for from in froms {
+        if from.text.contains('[') {
+            for (old, new, member) in impl_block_moves(&inputs, from, to_file, source_done)? {
+                if member {
+                    whole.insert(old.clone());
+                }
+                let target = Target {
+                    text: old,
+                    path: from.path.clone(),
+                    is_symref: true,
+                    is_dir: false,
+                };
+                sources.push((target, new));
+            }
+            continue;
+        }
         let Some(new) = moved_symref(&from.text, to_file) else {
             return Err(target_help(format!(
                 "`{}` is not a plain `path::name` or `path::Type.method` symbol",
                 from.text
             )));
         };
-        pairs.push((from, new));
+        sources.push((from.clone(), new));
     }
-    if dest.is_dir || dest.is_symref || froms.iter().any(|f| f.path == to_file) {
-        return Err(target_help(format!(
-            "`{to_file}` is not a different destination file (a file path, not a directory, a symbol or a source file)"
-        )));
-    }
+    let pairs: Vec<(&Target, String)> = sources.iter().map(|(t, n)| (t, n.clone())).collect();
     clashes(&pairs, &target_help)?;
-    let inputs = Inputs::collect(root)?;
     for (from, new) in &pairs {
-        check_symbols(&inputs, (&from.text, new), &full, source_done)?;
+        let whole_impl = whole.contains(&from.text);
+        check_symbols(&inputs, (&from.text, new), &full, source_done, whole_impl)?;
     }
     let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(root)).unwrap_or_default();
     let mut source: BTreeMap<String, String> = BTreeMap::new();
@@ -370,6 +506,7 @@ pub(crate) fn run(
         }
         let ap = accept::collect(&inputs, &lock, (&from.text, new), false);
         parts.push(Part {
+            file: from.path.clone(),
             from: from.text.clone(),
             new: new.clone(),
             pins,
@@ -413,11 +550,7 @@ pub(crate) fn run(
             "the moved symbol's key names its new file and has no row there, so it is a fresh attestation",
         ));
         accepted.extend(accept::steps(&p.ap, source_done, &apply_cmd));
-        let from_file = froms
-            .iter()
-            .find(|f| f.text == p.from)
-            .map_or("", |f| f.path.as_str());
-        manual.extend(manual_steps(root, from_file, to_file, &p.new));
+        manual.extend(manual_steps(root, &p.file, to_file, &p.new));
         rows.extend(p.ap.plan.rows.iter().cloned());
         approvals.pre.extend(p.ap.pre.clone());
     }

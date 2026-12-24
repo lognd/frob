@@ -262,6 +262,7 @@ fn explain_knows_every_rename_error_and_points_at_the_verb() {
         "E-RENAME-NAME",
         "E-RENAME-SOURCE",
         "E-RENAME-AMBIGUOUS",
+        "E-RENAME-QUALIFIED",
     ] {
         let (status, text) = frob(dir.path(), &["explain", code]);
         assert_eq!(status, 0, "{code}: {text}");
@@ -492,4 +493,90 @@ fn without_source_the_approval_rekey_is_deferred_and_apply_leaves_the_lock_alone
         "{data:#}"
     );
     assert_eq!(read(r, "frob.lock"), before);
+}
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+const TRAIT_IMPLS: &str = "pub struct W;\n\npub trait Tr {\n    fn go(&self);\n}\n\npub trait Ur {\n    fn go(&self);\n}\n\nimpl Tr for W {\n    fn go(&self) {}\n}\n\nimpl Ur for W {\n    fn go(&self) {}\n}\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n";
+
+// frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+/// The fixture whose `W` has two trait impls sharing a method name (spelled `W[Tr].go` and `W[Ur].go`) and pins naming both spellings.
+fn trait_fixture() -> tempfile::TempDir {
+    let dir = fixture();
+    let r = dir.path();
+    write(r, "src/util.rs", TRAIT_IMPLS);
+    write(
+        r,
+        "src/util_test.rs",
+        "// frob:tests src/util.rs::W[Tr].go\n#[test]\nfn a() {}\n// frob:tests src/util.rs::W[Ur].go\n#[test]\nfn b() {}\n",
+    );
+    dir
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::qualified_renamed
+#[test]
+fn a_trait_impl_member_is_renamed_by_its_pins_to_the_plain_spelling_and_the_trait_stays_manual() {
+    let dir = trait_fixture();
+    let r = dir.path();
+    let before = tree(r);
+    let data = plan_json(r, &[], "src/util.rs::W[Tr].go", "run");
+    assert_eq!(data["new_symbol"], "src/util.rs::W.run", "{data:#}");
+    assert!(
+        steps(&data, "manual").iter().any(|s| s["kind"] == "trait"),
+        "{data:#}"
+    );
+    assert_eq!(tree(r), before, "a plan must not write");
+    let digest = data["plan_digest"].as_str().expect("digest").to_owned();
+    let data = plan_json(
+        r,
+        &["--apply", "--plan-digest", &digest],
+        "src/util.rs::W[Tr].go",
+        "run",
+    );
+    assert_eq!(data["applied"], true, "{data:#}");
+    let t = read(r, "src/util_test.rs");
+    assert!(t.contains("frob:tests src/util.rs::W.run\n"), "{t}");
+    assert!(t.contains("frob:tests src/util.rs::W[Ur].go\n"), "{t}");
+    assert_eq!(read(r, "src/util.rs"), TRAIT_IMPLS, "the editor renames code");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::qualified_renamed
+#[test]
+fn source_done_takes_the_spelling_that_resolves_after_the_editor_renamed_the_method() {
+    let dir = trait_fixture();
+    let r = dir.path();
+    // `Tr::go` renamed: the trait and its impl say `run`, so `W.run` is plain and `W[Ur].go` becomes `W.go`
+    write(
+        r,
+        "src/util.rs",
+        &TRAIT_IMPLS.replacen("fn go(&self);", "fn run(&self);", 1).replacen("impl Tr for W {\n    fn go", "impl Tr for W {\n    fn run", 1),
+    );
+    let data = plan_json(r, &["--source-done"], "src/util.rs::W[Tr].go", "run");
+    assert_eq!(data["new_symbol"], "src/util.rs::W.run", "{data:#}");
+    assert!(
+        steps(&data, "rewrite")
+            .iter()
+            .any(|s| s["file"] == "src/util_test.rs"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::qualified_renamed
+#[test]
+fn impl_blocks_copies_collisions_and_source_of_trait_members_are_refused_with_a_breadcrumb() {
+    let dir = trait_fixture();
+    let r = dir.path();
+    let before = tree(r);
+    refused(r, &["src/util.rs::W[Tr]", "x"], 2, "E-RENAME-QUALIFIED");
+    refused(r, &["src/util.rs::W[Tr].go[dup2]", "x"], 2, "E-RENAME-QUALIFIED");
+    refused(r, &["src/util.rs::W[Zed].go", "x"], 2, "E-RENAME-MISSING");
+    refused(r, &["src/util.rs::W[Tr].go", "a.b"], 2, "E-RENAME-NAME");
+    // `W.default` is a sibling member of the type: renaming into it would respell both
+    refused(r, &["src/util.rs::W[Tr].go", "default"], 2, "E-RENAME-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[Tr].go", "run", "--source"],
+        2,
+        "E-RENAME-SOURCE-UNSUPPORTED",
+    );
+    assert_eq!(tree(r), before);
 }
