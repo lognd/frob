@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:56Z"
-updated = "2026-12-24T23:47:22Z"
+updated = "2026-12-24T23:47:24Z"
 idempotency_key = "review-2026-12-N04"
 labels = ["no-story"]
 scope = ["crates/grimble*/**", "crates/frob*/**", "crates/gob-check/**", "crates/gob-symbols/**", "crates/gob-directives/**", "crates/gob-testsupport/**", "docs/schemas/**", "docs/design/pages.toml", "docs/README.md", "changelog.d/**", "docs/design/grimble/**", "docs/reference/**"]
@@ -16,6 +16,10 @@ scope = ["crates/grimble*/**", "crates/frob*/**", "crates/gob-check/**", "crates
 [[links]]
 kind = "blocks"
 target = "01MAN76QYX9ZTB80E24TTZWGSZ"
+
+[[links]]
+kind = "blocks"
+target = "01MAN76WZVZRMN20HZW0AWK372"
 
 [[acceptance]]
 text = "No message and no JSON field says entity for a declared item (today 46 strings in 12 crates, tests not counted)"
