@@ -1,0 +1,2213 @@
+{
+ "about": "Tickets of the grimble review, December 2026. Same content as 02-tickets.md. Order: comment the gate ticket (R31), close, change, create by wave.",
+ "repository": "lognd/frob",
+ "read_at_commit": "d115f8a6a39",
+ "create": [
+  {
+   "key": "N01",
+   "op": "create",
+   "wave": 0,
+   "type": "docs",
+   "points": 1,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Put the language review of December 2026 into the repository",
+   "decisions": [],
+   "body": "**Ready to land:** the branch `design/grimble-review` holds the review as docs/design/grimble/review-2026-12/, its line in the README of docs/design/grimble and its entries in docs/design/pages.toml. It is the input for the tickets below. It is a proposal, not the current language, and its first line says so. It cites four files under `platform/` that exist only on the owner's local branch design/platform-stress. No story: a slice of the language design.",
+   "acceptance": [
+    "docs/design/grimble/review-2026-12/ holds the pages 00 to 07, the two example files and tickets.json",
+    "The README of docs/design/grimble links to it in one line that calls it a proposal, and docs/design/pages.toml lists its pages",
+    "The first lines also say where the four stress-test files are"
+   ],
+   "scope": [
+    "docs/design/grimble/review-2026-12/**",
+    "docs/design/grimble/README.md",
+    "docs/design/pages.toml"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N01",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "new_scope": [
+    "docs/design/grimble/review-2026-12/**"
+   ]
+  },
+  {
+   "key": "N02",
+   "op": "create",
+   "wave": 0,
+   "type": "docs",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Repair the grimble design pages that contradict each other",
+   "decisions": [],
+   "body": "07-repairs.md lists each place where two pages say different things or a page still shows a ruled-out form. Most rows need no decision and are done here. A row that names a decision (D...) or another ticket is done there: leave it. No story: a slice of the language design.",
+   "acceptance": [
+    "Every row marked N02 that names no decision and no other ticket is done, and its old text is gone from the page",
+    "Each row that was left is named in a comment on the ticket that will do it",
+    "The docs rules report nothing new"
+   ],
+   "scope": [
+    "docs/design/grimble/**",
+    "design/usecases/**"
+   ],
+   "blocked_by": [
+    "N01"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N02",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N03",
+   "op": "create",
+   "wave": 0,
+   "type": "docs",
+   "points": 2,
+   "parent": "01MAFWTG0Z0TQGK3SN8VW9HXGT",
+   "title": "Repair the GRL design pages that contradict each other",
+   "decisions": [
+    "D16"
+   ],
+   "body": "The rows marked N03 in 07-repairs.md. Add one sentence to the surface-syntax page: a rule says what to report (`forbid`, `require`), a model says what must be true (`never`). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D16). No story: a slice of the language design.",
+   "acceptance": [
+    "Every row marked N03 that names no decision is done, and each one that was left is named in a comment on R26",
+    "The year, the doi and the date in the three literature rows are the ones in the table"
+   ],
+   "scope": [
+    "docs/design/shared/**"
+   ],
+   "blocked_by": [
+    "N01"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N03",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N30",
+   "op": "create",
+   "wave": 0,
+   "type": "bug",
+   "points": 1,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Permission to run text as code gets by with one reviewer: the rule looks for `eval`, the name is `code.eval`",
+   "decisions": [],
+   "body": "**The fix is written and tested, but not landed.** It is on the branch `fix/code-eval-two-reviewers` (commits `bf1dab07d19` and `7b44bd04e48`, cut from dev-next `7ac5a213066`). Left to do: create this ticket, add its changelog entry with `frob ticket fragment`, land the branch. The first commit puts the registry's name into `GRANT_HIGH_ATOMS` (crates/gob-lock/src/approval.rs:214); the ruling is l9-l12.md:27. The second takes the class from what a grant covers: with a pack in the repository that declares core names, `own::code.eval`, `code` and `own::process` got by with one reviewer too. No model in the repository grants `code.eval`; elsewhere, one that a single reviewer approved reads under-tier until a second one signs. Found on the way and not fixed: the check's own pack loader (crates/grimble-check/src/packs.rs) takes a pack that declares a core name, and a pack prefix skips MDL008, so `may own::process` passes where `may process` is refused. That needs a ticket of its own. No story: a bug in an existing rule.",
+   "acceptance": [
+    "A grant of `code.eval` is class grant-high on every node, and one approval does not cover it (tested on the branch)",
+    "A test in grimble-bind looks up every name of GRANT_HIGH_ATOMS in the registry, so that a rename breaks the test and not the rule (on the branch)",
+    "A grant that covers `code.eval` under another name has the same class (tested on the branch)"
+   ],
+   "scope": [
+    "crates/gob-lock/src/approval.rs",
+    "crates/grimble-bind/**",
+    "crates/grimble/tests/it/ack_grants.rs",
+    "crates/grimble/embedded/docs/reference/rules/CAP005.md",
+    "docs/reference/rules/CAP005.md"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N30",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N04",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Say `item` wherever messages, JSON and pages mean any declared thing",
+   "decisions": [
+    "D01"
+   ],
+   "body": "Messages, JSON fields and about 510 places in the design pages call every declared thing an entity. N09 needs that word for a stored thing. Rename before anything new uses it. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design.",
+   "acceptance": [
+    "No message and no JSON field says entity for a declared item (today 46 strings in 12 crates, tests not counted)",
+    "What reads the JSON (crates/gob-check/src/sibling_doc.rs, crates/frob-evidence/src/design.rs) changes in the same commit, and the changelog names the field",
+    "grmb-entities.md becomes grmb-items.md through `frob refactor move`, so every link follows"
+   ],
+   "scope": [
+    "crates/grimble*/**",
+    "crates/frob*/**",
+    "crates/gob-check/**",
+    "crates/gob-symbols/**",
+    "crates/gob-directives/**",
+    "crates/gob-testsupport/**",
+    "docs/schemas/**",
+    "docs/design/pages.toml",
+    "docs/README.md",
+    "changelog.d/**",
+    "docs/design/grimble/**",
+    "docs/reference/**"
+   ],
+   "blocked_by": [
+    "N02"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N04",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N05",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 8,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Clearer words in one change set, each old word answered with the new one",
+   "decisions": [
+    "D10",
+    "D12",
+    "D30",
+    "D31"
+   ],
+   "body": "old -> new: `critical;` -> `evidence 2 kinds;` | `fails with {}` -> `fails only with {}` | `only \"f\"` on a flow -> `calls only`, `reads only`, `writes only` | `key \"x\"` on a node or a `link` -> `code_name \"x\"` | `attr delay = Q` -> `taken within Q;` on a flow into a queue | `requirements` -> `need` | `requirement_spec` -> `requirement` | `offers retention = Q` -> `offers retention <= Q` (ruled before, the parser still wants `=`). No aliases: this is before version 1. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D10, D12, D30, D31). No story: a slice of the language design.",
+   "acceptance": [
+    "Each old spelling is MDL000 and its message prints the finished new line (extend `renamed_word`, crates/grimble-model/src/keywords.rs:138)",
+    "A test puts each printed line in place of the old one, exactly as printed, and the file parses",
+    "The 15 files under design/ and every example in the pages use the new words",
+    "`taken within` on a flow whose target is not of kind `queue` is refused and points to the step; `age` on a flow that reads a queue is refused and offers the two meanings of D30",
+    "The approval class `accept-critical` (crates/gob-lock/src/approval.rs:198, read by nothing) goes with the word `critical`",
+    "The grammar page is generated from the parser tables; the hand-written EBNF blocks are gone",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble-check/**",
+    "crates/grimble/**",
+    "crates/gob-lock/**",
+    "crates/frob-docgen/**",
+    "design/**",
+    "docs/design/grimble/**",
+    "docs/reference/**"
+   ],
+   "blocked_by": [
+    "N04"
+   ],
+   "rules": "",
+   "words": "evidence N kinds, taken within, fails only with, calls/reads/writes only, code_name, need, requirement",
+   "idempotency_key": "review-2026-12-N05",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N06",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "A list may stand wherever one name can stand",
+   "decisions": [
+    "D23",
+    "D31"
+   ],
+   "body": "One rule to teach: a list reads as if the line were written once for each name. `A only after B.o, C.o` needs both. Only a list of what is allowed is different (`only support, admin`, `calls only \"f\", \"g\"`, `via a, b`): there the list is the whole set. Places in this ticket, all of them forms that exist today: satisfies, labels and contracts of a flow, verified_by, outcomes in an arm, boundary flows and via. Order claims, `only`, moves and `never` bring their own lists with their own tickets. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D23, D31). No story: a slice of the language design.",
+   "acceptance": [
+    "Each place above accepts a list; one fixture per place",
+    "A name twice in one list is an error",
+    "`fmt` keeps the order of a list",
+    "`sends Pii, Secret contract c` needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N06",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N07",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Remove the forms nobody uses",
+   "decisions": [
+    "D10",
+    "D11",
+    "D18",
+    "D24"
+   ],
+   "body": "Out: `namespace`, `dimension` (its rows become pack data), the five test-side V-model levels, `boundary ... when \"text\"`, `verified_by X for PART` and its braces (`for outage` on a double stays), `template` (write `exempt ATOM at SEL because=`), `decision`, `decides`, `supersedes` (write a `system_design` row and a claim). None has a use under design/. `ceiling` and the bare `never` go with N08. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D10, D11, D18, D24). No story: a slice of the language design.",
+   "acceptance": [
+    "Each removed word is MDL000 with the form to write instead",
+    "The removed keywords are free as names",
+    "The page examples that used them (table in D24) are rewritten"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble-check/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N07",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N08",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "One sentence for prohibitions: `never SUBJECT uses ATOM`",
+   "decisions": [
+    "D05",
+    "D18"
+   ],
+   "body": "In a claim the subject is written: a node, or trust levels followed by `node`. In the body of a node, an actor or a policy the item itself is the subject. `ceiling` and a top-level `never` become MDL000. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D05, D18). No story: a slice of the language design.",
+   "acceptance": [
+    "`never foreign, authenticated node uses process.spawn, code.eval;` parses, and every level counts only if it is named",
+    "A grant that contradicts a `never` does not load; one message shows the grant, the sentence and the use in the code",
+    "Policy bodies accept `may`, `never uses`, `offers`, `use` and nothing else; an approval of a policy edit lists every node it widens",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble-capabilities/**",
+    "crates/grimble/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N07"
+   ],
+   "rules": "CLAIM007",
+   "words": "",
+   "idempotency_key": "review-2026-12-N08",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N09",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 5,
+   "parent": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "`entity`, stage 1: a stored thing with a key and its writers",
+   "decisions": [
+    "D01",
+    "D03"
+   ],
+   "body": "`entity N { in node X; holds contract C; [code_name \"table\";] key FIELD; only X, Y writes; }`. The node it lives in is not a writer: its own files are the schema and the migrations. `shared` stays for a variable inside one process; the page says which question decides (does it survive a restart?). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D03). No story: a slice of the language design.",
+   "acceptance": [
+    "The item parses, formats and appears in `explain` and in the graph export",
+    "`key` must be a field of the contract",
+    "`reads only payout, account;` on a flow resolves each entity to its table",
+    "`bound writers` is MDL000 and points to `only X writes`",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble-check/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N04",
+    "N06"
+   ],
+   "rules": "ENT001, ENT002, ENT009",
+   "words": "entity, holds, writes",
+   "idempotency_key": "review-2026-12-N09",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N10",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 3,
+   "parent": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "Truths about a stored thing: `invariant` inside `entity`",
+   "decisions": [
+    "D01"
+   ],
+   "body": "`invariant N \"sentence\" [satisfies ...] [enforced_by ...] verified_by ... [monitored_by ...];`. `enforced_by` arrives with R07 and `monitored_by` with N23. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design.",
+   "acceptance": [
+    "Parses, formats, can satisfy a requirement row",
+    "Without evidence it is the same finding as a claim without evidence",
+    "Removing one needs an approval of the class `flow`, like a deleted `survives` claim today (l9-l12.md:26)",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N09"
+   ],
+   "rules": "",
+   "words": "invariant",
+   "idempotency_key": "review-2026-12-N10",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N11",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 8,
+   "parent": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "Walk every scenario against the states of the things it touches",
+   "decisions": [
+    "D01",
+    "D04"
+   ],
+   "body": "Along each path keep the set of states a thing can be in. It starts as any; `initial` and every matching line narrow it. The exact rules (what `retry`, `repeat`, inserted steps and harms do) stand in D01. ENT006: no possible state has a line for the step. ENT007: the thing may be in a state for which the step has no answer (a step with an outcome outside the table, such as wrong_state, has one). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D04). No story: a slice of the language design.",
+   "acceptance": [
+    "A fixture holds the states of `payout` and the scenarios `pay`, `settle` and `refund_by_hand` of 04-worked-example.grmb, without the clauses that other tickets bring (`invariant`, `only`), and the walk is clean on it",
+    "With `timeout => system.refunds` in scenario `pay` it reports ENT006 and names the state `in_doubt`; sending again after `already` reports ENT007",
+    "The message shows the path, the states and the lines that led there",
+    "The rule page says what the walk cannot see: another run in between, and two things of one kind on one path",
+    "The scenario `grimble check` in crates/gob-dev/profile.toml (line 471) stays inside its `budget_ms`",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/grimble-bind/**",
+    "crates/grimble-model/**"
+   ],
+   "blocked_by": [
+    "R01",
+    "R04"
+   ],
+   "rules": "ENT006, ENT007",
+   "words": "",
+   "idempotency_key": "review-2026-12-N11",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N12",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 5,
+   "parent": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "Old rows: a move may be made by a migration file",
+   "decisions": [
+    "D26"
+   ],
+   "body": "`queued -> requested by \"migrations/0043.sql\";` may name a state that only the last release had. Such a past state is left out of ENT003 to ENT007. The file must be seen to write the table of the entity, otherwise Unresolved. After the next release the line is reported as left over. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D26). No story: a slice of the language design.",
+   "acceptance": [
+    "A released state that left the enum without a line is ENT008; the last released states come from the release lock",
+    "A file that does not write the table is Unresolved, not a pass",
+    "The leftover line is ENT009",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/grimble-bind/**",
+    "crates/grimble-model/**",
+    "crates/frob-release/**"
+   ],
+   "blocked_by": [
+    "N11"
+   ],
+   "rules": "ENT008",
+   "words": "",
+   "idempotency_key": "review-2026-12-N12",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N13",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 3,
+   "parent": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "Two steps that move the same thing out of the same state need the same lock",
+   "decisions": [
+    "D02"
+   ],
+   "body": "`idempotent` protects a step from itself, not from another step. Two different steps that leave the same state in two scenarios need one lock between them: both `serialized per` the thing, or both per one entity whose key stands in the thing's contract (a payout row names its account). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D02). No story: a slice of the language design.",
+   "acceptance": [
+    "Fires for two steps without a lock and for two steps with different ones; is silent when both are serialized per the thing, or both per one entity whose key the thing's contract carries",
+    "A line that moves nothing does not count",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/grimble-bind/**",
+    "crates/grimble-check/**"
+   ],
+   "blocked_by": [
+    "R01",
+    "R02"
+   ],
+   "rules": "RACE009",
+   "words": "",
+   "idempotency_key": "review-2026-12-N13",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N14",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Use it on ourselves: the life of a frob ticket as an `entity`",
+   "decisions": [
+    "D01"
+   ],
+   "body": "Four steps in design/usecases/frob.grmb:307-337 move a ticket, bound to `State` in crates/frob-pm/src/model.rs:97 (that enum holds two life cycles, so two entities cover it). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design.",
+   "acceptance": [
+    "ENT003 to ENT007 are clean without an accept",
+    "`moves_proposal` has one outcome for accepted and one for declined (today one `ok`)",
+    "Closing a ticket twice has an outcome (the code has it: crates/frob/src/ticket/write.rs:1219)"
+   ],
+   "scope": [
+    "design/**",
+    "crates/frob/**"
+   ],
+   "blocked_by": [
+    "N11"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N14",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N15",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Whose thing is it: `owner ACTOR key FIELD` and `only ENTITY.owner`",
+   "decisions": [
+    "D08"
+   ],
+   "body": "An entity says who owns one and which field says so. A step says `only account.owner, support else forbidden enforced_by \"...\";`. WHO004: an actor who can be the owner sends a request that carries the key of the thing, and the step does not say `ENTITY.owner`. Broken access control is number one on the OWASP list. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D08). No story: a slice of the language design.",
+   "acceptance": [
+    "`GET /balance?account_id=...` without `only account.owner` is WHO004",
+    "`exempt WHO004 on STEP owner= because=` is the way out for public things",
+    "The named guard must be called with the thing or its key; if the tool cannot see that, Unresolved",
+    "The walk (N11) never takes the outcome after `else` for an answer about the state of the thing (D01)",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N11",
+    "R05"
+   ],
+   "rules": "WHO004",
+   "words": "owner",
+   "idempotency_key": "review-2026-12-N15",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N16",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Order claims: `A only after B.o` and `A.x leads to B.o`",
+   "decisions": [
+    "D06"
+   ],
+   "body": "Judged on every path of every scenario; the exact rules (loops, inserted steps, left-out outcomes) stand in D06. An outcome may be left out only when the step has a single one. Replaces the open request for `under outage B: never uses STEP`. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D06). No story: a slice of the language design.",
+   "acceptance": [
+    "A fallback arm `timeout => guest_code.runs_exercise` breaks `runs_exercise only after scanner.scans.allowed` and is ORD001",
+    "A claim whose first step stands on no path is ORD002",
+    "In a `repeat`, a check made in one round does not count for the next",
+    "Removing or loosening such a claim needs an approval of the class `flow` (l9-l12.md:26)",
+    "`never A without B` is refused and the message offers both sentences",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N06",
+    "R04"
+   ],
+   "rules": "ORD001, ORD002",
+   "words": "only after, leads to",
+   "idempotency_key": "review-2026-12-N16",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N17",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Hostile use: `adversary;` on an actor and `scenario S blocks HARM`",
+   "decisions": [
+    "D07"
+   ],
+   "body": "The goals of an adversary are harms. In a `blocks` scenario the adversary performs the actor steps, whoever owns them. `end ok` means the defence held and owes a test; `end err(x)` names the harm and owes none. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D07). No story: a slice of the language design.",
+   "acceptance": [
+    "A harm without a `blocks` scenario is THR001",
+    "A path to `end err` on which no step had another outcome is THR002",
+    "The walk (N11) and order claims (N16) do not judge a path that ends in `end err` of a `blocks` scenario, and WHO001 (R05) does not ask there who performs a step",
+    "`satisfies` on a harm and `blocks` on a normal goal are refused",
+    "`grimble explain plan` prints `3 harms listed, all blocked`, and no message says `safe`",
+    "design/usecases/frob.grmb models the agent that wants a green tick; `agent_attests` uses the two existing tests",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "design/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N11",
+    "N16",
+    "R05"
+   ],
+   "rules": "THR001, THR002",
+   "words": "adversary, blocks",
+   "idempotency_key": "review-2026-12-N17",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N18",
+   "op": "create",
+   "wave": 4,
+   "type": "task",
+   "points": 5,
+   "parent": "01MA2PT6WWD7NS2KGW2ARP70E1",
+   "title": "Join requirement rows to the goals of users",
+   "decisions": [
+    "D10"
+   ],
+   "body": "`artifact ... satisfies GOAL` is designed (vmodel-v2.md:47) and unused. A row may point to the level above or to a goal. For what counts as a test of a row, evidence-strength.md:45 holds; delete the second definition at reach-rules.md:33. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D10). No story: a slice of the language design.",
+   "acceptance": [
+    "`satisfies need_trust, developer.format_model;` parses, and `explain developer.format_model` lists the row with its evidence",
+    "A unit test counts for the row and does not count for the goal",
+    "Each of the 15 requirement rows either names a goal or a need; r_det_1 names both",
+    "VMOD001 and VMOD002 know the new edges: a requirement is also met by a claim, an invariant or evidence of its own, and a design row that serves a goal is justified",
+    "A design row that points straight at a need is VMOD008; the 28 rows that point at a requirement stay clean"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "design/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N06",
+    "N10"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N18",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N19",
+   "op": "create",
+   "wave": 5,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTG0Z0TQGK3SN8VW9HXGT",
+   "title": "GRL: shared definitions with `use \"lib.grl\"`",
+   "decisions": [
+    "D15"
+   ],
+   "body": "Rules repeat their helpers. A library holds `let` definitions. A `let` may not call itself. One way to write a code pattern: ``matches rust`...` ``; `is SNIPPET` and `matches \"...\"` go. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D15). No story: a slice of the language design.",
+   "acceptance": [
+    "`frob explain RULE` prints the rule with every library definition filled in",
+    "A cycle of files or definitions is a compile error",
+    "Editing a library counts as editing every rule that uses it (N20): the approval names them all",
+    "A rule with a snippet needs one example in which every `$hole` is filled"
+   ],
+   "scope": [
+    "crates/gob-plan/**",
+    "crates/gob-pattern/**",
+    "crates/gob-product/**",
+    "packs/**",
+    "docs/design/shared/**"
+   ],
+   "blocked_by": [
+    "N20"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N19",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N20",
+   "op": "create",
+   "wave": 5,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTG0Z0TQGK3SN8VW9HXGT",
+   "title": "Editing a rule needs a review when findings would stop",
+   "decisions": [
+    "D15",
+    "D17"
+   ],
+   "body": "The approval table (independent-approval.md:93-105) has no class for rule text. One changed line can silence a rule. New class `rule`, tier `review`: the text of a rule, a knob or a table. Libraries come with N19. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D15, D17). No story: a slice of the language design.",
+   "acceptance": [
+    "The approval shows the rule before and after the edit, and each finding that would stop",
+    "An edit that only adds findings needs no approval"
+   ],
+   "scope": [
+    "crates/frob-check/**",
+    "crates/gob-plan/**",
+    "crates/gob-review/**",
+    "crates/gob-lock/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N20",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N21",
+   "op": "create",
+   "wave": 5,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTG0Z0TQGK3SN8VW9HXGT",
+   "title": "GRL: the right side of `~` says what kind of pattern it is",
+   "decisions": [
+    "D14"
+   ],
+   "body": "`\"quoted\"` is a glob as in a model, `/slashed/` a regular expression. GRL107: a quoted text without wildcard, or one that looks like a regular expression. GRL106: a project rule compares `.name`, or another field that holds the name of an item (`serialized_per`), with a name no item has. Knobs and table columns carry a type (`glob`, `regex`, `text`). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D14). No story: a slice of the language design.",
+   "acceptance": [
+    "`c.text ~ \"TODO\"` does not load and offers `= \"TODO\"` and `/TODO/`",
+    "Every shipped rule is migrated without a change in findings",
+    "GRL106 runs for project rules only",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/gob-plan/**",
+    "packs/**",
+    "docs/design/shared/**"
+   ],
+   "blocked_by": [
+    "R14"
+   ],
+   "rules": "GRL106, GRL107",
+   "words": "",
+   "idempotency_key": "review-2026-12-N21",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N22",
+   "op": "create",
+   "wave": 6,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "After silence, ask before you undo: exact rules for PLAN060, PLAN061, PLAN062",
+   "decisions": [
+    "D21"
+   ],
+   "body": "Answers open decisions 1 to 3 of code-proofs.md section 13. PLAN062: a step that calls a `foreign` node needs a `timeout` outcome; for every other step with `within` a covering `on_fault` is enough. PLAN061: an undo, written or inserted by the tool, may follow a `timeout` only after a later call to the same node has given an answer. A retry can give it; another `timeout` is none. Where the thing has a state table, the table decides: ENT006 reports the mistake, and PLAN060 and PLAN061 stay silent. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D21). No story: a slice of the language design.",
+   "acceptance": [
+    "The refund after a timeout in step-properties.md:245 is one finding, not two, and the page's example asks first",
+    "The tool inserts `compensate S` on failing paths, but never while the last word from that node is a `timeout`, also when all retries are used up; `explain plan` says why it did not",
+    "Every `timeout` arm in the scenarios `pay` and `settle` of the worked example is clean",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "crates/grimble-bind/**",
+    "crates/grimble-model/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N11"
+   ],
+   "rules": "PLAN060, PLAN061, PLAN062",
+   "words": "",
+   "idempotency_key": "review-2026-12-N22",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N23",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "What tells us in production: `monitored_by` on limits and invariants",
+   "decisions": [
+    "D25"
+   ],
+   "body": "`bound latency <= 1 s monitored_by \"ops/alerts.yml::asking_is_slow\";`. Never demanded, never evidence. MON001: the alert is not in the file. MON002: it fires later than the limit allows; Unresolved while no pack can read that file. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D25). No story: a slice of the language design.",
+   "acceptance": [
+    "Stands on `bound` and `invariant` and nowhere else",
+    "A row with only `monitored_by` still owes its evidence",
+    "A Prometheus rule file that alerts at `> 3` seconds, against a limit of `<= 1 s`, is MON002",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "packs/grimble-sysdesign/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N10"
+   ],
+   "rules": "MON001, MON002",
+   "words": "monitored_by",
+   "idempotency_key": "review-2026-12-N23",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N24",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "The jobs of the release pipeline as steps: step kind `job`",
+   "decisions": [
+    "D27"
+   ],
+   "body": "One row in crates/grimble-model/data/channels.toml. The workflow file is the scenario; nobody writes the pipeline down a second time. Order claims on `job` steps are read from the workflow file: `needs:` together with `if:`, through other jobs and called workflows. An `if:` it cannot read is Unresolved. JOB001: a job that can publish (write or id-token permission, or a protected environment) is no step. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D27). No story: a slice of the language design.",
+   "acceptance": [
+    "Fixture: a copy of release.yml, with the steps and the claim of D27. Dropping `needs: crates-verify` from the job `crates` is ORD001",
+    "There `release-macos` (needs the check, but runs `always()`) passes because it demands that `release` succeeded; without that condition it is ORD001",
+    "There `pypi-macos`, missing from the model, is JOB001",
+    "A `job` step in no scenario gives no finding as long as a claim names it or JOB001 asks for it",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "scope": [
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble-ci/**",
+    "docs/design/grimble/**"
+   ],
+   "blocked_by": [
+    "N16"
+   ],
+   "rules": "JOB001",
+   "words": "job",
+   "idempotency_key": "review-2026-12-N24",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N25",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4065Y4N6DQG30TRSP2QNP8T",
+   "title": "`frob release status` says what blocks a rollback",
+   "decisions": [
+    "D26"
+   ],
+   "body": "One more part of the readiness report (crates/frob/src/release_cmd.rs:275), which never fails. Derived from the model: moves made by migration files since the last release, contracts whose `compat` does not let old code read new rows, and steps that reached a `foreign` node. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D26). No story: a slice of the language design.",
+   "acceptance": [
+    "Prints everything that blocks going back, each with its file, or `nothing found`; and in both cases the migrations that no model item describes",
+    "Never prints `safe`",
+    "Messages about `compat` say it in words: old code must be able to read new rows"
+   ],
+   "scope": [
+    "crates/frob-release/**",
+    "crates/frob/**",
+    "crates/grimble-bind/**"
+   ],
+   "blocked_by": [
+    "N12"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N25",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N26",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 2,
+   "parent": "01MA2YSA6PYY0V0R1XPFAEP0MK",
+   "title": "An incident's regression test shows which model statement it proves",
+   "decisions": [
+    "D29"
+   ],
+   "body": "An incident ticket already names one regression test (docs/design/frob/evidence-classes.md:198-203). If that test stands behind a `verified_by`, print the statement. If not, print one hint. Ask for nothing. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D29). No story: a slice of the language design.",
+   "acceptance": [
+    "`frob ticket show` prints `proves NAME (from the model)` or the hint",
+    "Closing an incident gets no new required field"
+   ],
+   "scope": [
+    "crates/frob/**",
+    "crates/frob-evidence/**"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N26",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N27",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 3,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "Use it on ourselves: release.yml as steps, and exact hosts for the workflow grants",
+   "decisions": [
+    "D19",
+    "D27"
+   ],
+   "body": "Model the jobs of .github/workflows/release.yml that check or publish, and the claim its comment makes (`:19-20`). Replace the 88 rows of design/model.grmb that say `net.connect(\"*\")` for workflow files with the hosts they use. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D19, D27). No story: a slice of the language design.",
+   "acceptance": [
+    "`nothing_unchecked_is_published` covers every publishing job",
+    "No workflow row in design/model.grmb says `net.connect(\"*\")`, except where the step reads the host at run time, and then the reason says from where"
+   ],
+   "scope": [
+    "design/**",
+    ".github/workflows/**"
+   ],
+   "blocked_by": [
+    "N24"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N27",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N28",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 3,
+   "parent": "01MA2PTCHWCT8EHXTRFS62YRSH",
+   "title": "Pack rows for operations files: runbook link, signature on what is published",
+   "decisions": [
+    "D25",
+    "D27"
+   ],
+   "body": "MON003: an alert named in the model has no runbook link, or the link is dead. JOB002: a publishing job makes no signature or build record (SBOM, attestation) a user could check. Rows in a pack, not words of the language. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D25, D27). No story: a slice of the language design.",
+   "acceptance": [
+    "Both rows fire on a fixture and are silent on a good file",
+    "release.yml passes JOB002 or has an accept with a date",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "scope": [
+    "packs/grimble-sysdesign/**",
+    "crates/grimble-ci/**",
+    "design/**"
+   ],
+   "blocked_by": [
+    "N23",
+    "N24"
+   ],
+   "rules": "MON003, JOB002",
+   "words": "",
+   "idempotency_key": "review-2026-12-N28",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  },
+  {
+   "key": "N29",
+   "op": "create",
+   "wave": 7,
+   "type": "task",
+   "points": 5,
+   "parent": "01MAFWTH0FNE3NX3XFQWAMZ1SC",
+   "title": "The bank example as a fixture: the whole plan checked end to end",
+   "decisions": [
+    "D01",
+    "D06",
+    "D07",
+    "D08",
+    "D21",
+    "D25",
+    "D26",
+    "D27"
+   ],
+   "body": "04-worked-example.grmb uses almost every decision at once. Put it into the repository with the small project it talks about: a few stub files, and `lib/money.grl`, whose two lines stand as a comment in the .grl file. The grants and versions that its header says it leaves out have to be added. It is the acceptance test of this plan: the example is clean, and each way of breaking it that 05-cohesion.md section 2 lists gives the finding named there. Start it early and let it grow with each wave. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D06, D07, D08, D21, D25, D26, D27). No story: a slice of the language design.",
+   "acceptance": [
+    "The example and its .grl file parse and give no finding except the owed test that stands in it",
+    "For each row of the table in 05-cohesion.md section 2 that names a rule, a test makes that one change and gets that rule. If the change rightly breaks something else as well, the test names the second finding too",
+    "The example on the generated one-page sheet (R13) is by now the one in 06-cheat-sheet.md, and it parses too",
+    "`fmt` leaves both files as they are"
+   ],
+   "scope": [
+    "crates/grimble-check/**",
+    "crates/grimble-model/**"
+   ],
+   "blocked_by": [
+    "N08",
+    "N12",
+    "N13",
+    "N15",
+    "N16",
+    "N17",
+    "N18",
+    "N19",
+    "N21",
+    "N22",
+    "N23",
+    "N24",
+    "R02",
+    "R05",
+    "R07",
+    "R10",
+    "R12",
+    "R17",
+    "R18",
+    "R20",
+    "R21",
+    "R23",
+    "R29"
+   ],
+   "rules": "",
+   "words": "",
+   "idempotency_key": "review-2026-12-N29",
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium"
+  }
+ ],
+ "change": [
+  {
+   "key": "R01",
+   "op": "revise",
+   "ulid": "01M7EXWG7K34V5QK0JCWWEHDM8",
+   "title": "`entity`, stage 2: the legal states, tied to the enum in the code",
+   "points": 5,
+   "decisions": [
+    "D01"
+   ],
+   "comment": "States stand on `entity`, not on `contract` (a contract also travels in requests). Lines: `initial S by STEP.OUTCOME;`, `A -> B by STEP.OUTCOME;`, `final S, T;`. The walk along the paths is N11.",
+   "add_acceptance": [
+    "`states \"file::Enum\" { }` parses and formats",
+    "The enum and the table differ: ENT003; two entities may share one enum and must cover it together",
+    "A state nobody reaches, a state with no way to a final one, a final state with a way out: ENT004",
+    "A step that moves the thing with one outcome and leaves another of its outcomes out: ENT005 (not asked of the step that creates it)",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N09"
+   ],
+   "rules": "ENT003, ENT004, ENT005",
+   "old_title": "grimble-model: state sets on contract/entity with step-referenced transitions (SPEC 19 item 15)"
+  },
+  {
+   "key": "R02",
+   "op": "revise",
+   "ulid": "01MA2YT3JP777WNZQ9W1ACG99Y",
+   "title": "`per KEY` on idempotent, serialized, rate and ordering",
+   "points": 5,
+   "decisions": [
+    "D02"
+   ],
+   "comment": "Adopted, without `keyed by`: an entity has its `key`. KEY is an entity, an actor (each person), a `contract.field`, or a pair of these. `exclusive` becomes `serialized per KEY`. Without `per`: the whole request is the key, one at a time for everybody, the total rate.",
+   "add_acceptance": [
+    "`idempotent per (booking.patient_id, slot)` parses; an unknown KEY is MDL006",
+    "`exclusive` is MDL000 and points to `serialized per`",
+    "The request does not carry the key field: ENT010",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N09"
+   ],
+   "rules": "ENT010",
+   "old_title": "platform stress addition keyed instances: keyed by / per for room and match style templates, F-03"
+  },
+  {
+   "key": "R03",
+   "op": "revise",
+   "ulid": "01M7ET180AEP11G148VAGD0PHX",
+   "title": "grimble: stored data and life cycles (`entity`), measured limits",
+   "points": null,
+   "decisions": [
+    "D01"
+   ],
+   "comment": "This review is the decomposition the ticket asks for. Data model and state machine: N09 to N15, R01, R02. Deployment: R21, as a pack. Measured limits: R11. Risk and glossary were refused earlier (language-v3-exploration.md:243). Close it when those are closed.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble: checked constructs for data model, state machine, deployment, risk, glossary; resolve bound NFR claims"
+  },
+  {
+   "key": "R04",
+   "op": "revise",
+   "ulid": "01MA2YT8G8MKXAAYQCQ7T0248H",
+   "title": "`repeat`: more of the same, beside `retry`",
+   "points": 3,
+   "decisions": [
+    "D04"
+   ],
+   "comment": "Adopted as one word, no life-cycle construct (that is `entity`). `repeat [STEP] max N [within Q] else ...`: go on with the next one. `retry` means it failed, the same one again. The two sites in the stress model that abuse `retry` change when its branch is pushed.",
+   "add_acceptance": [
+    "Both need `max`, `else` and an arm that leaves the loop (MDL027)",
+    "`repeat` does not demand an idempotent step",
+    "A fixture goes through several things of one kind with `repeat`, and `explain plan` prints it as a loop, not as a failure",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "old_title": "platform stress addition repeat until: loop and lifecycle construct, F-07 and F-14"
+  },
+  {
+   "key": "R05",
+   "op": "revise",
+   "ulid": "01MA2YT4F28SV3BR6Z3224BNT8",
+   "title": "Who may: `only ACTOR` on steps and pages",
+   "points": 5,
+   "decisions": [
+    "D08"
+   ],
+   "comment": "Adopted, and never alone. On a step: `only support else forbidden enforced_by \"guard\";`, the outcome owes a test. On a page: `only support enforced_by \"guard\" verified_by \"a refusal test\";`. Whose thing it is comes with N15. This ticket brings `enforced_by \"place\"` for `only`; R07 brings it for rows and invariants, and lets it name a rule.",
+   "add_acceptance": [
+    "On some path the last actor before it is somebody else: WHO001",
+    "No guard named, or the step's code never calls it: WHO002",
+    "A listed actor never gets there: WHO003",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N06"
+   ],
+   "rules": "WHO001, WHO002, WHO003",
+   "old_title": "platform stress addition page permission: page only ACTOR so route and page access is visible to the model, F-04"
+  },
+  {
+   "key": "R06",
+   "op": "revise",
+   "ulid": "01M2Y1SS0R72ZC7F5PSP0BC04T",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D08"
+   ],
+   "comment": "Once R05 and N15 are in, read `only` and `owner` where a model has them: the guard named there is the one to look for in the handler, and `owner ... key FIELD` is the comparison to look for. The old WEBSEC401 to 407 ticket was closed with version 1; no rule with those ids exists on dev-next.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "WEBSEC authorization, business logic and LLM surface: admin routes without auth, front-end-only guards, IDOR/BOLA, mass assignment, RLS off, webhook signature and replay, payment idempotency, TOCTOU, resource limits, OWASP LLM Top 10 2025 (ASVS V4 V8, API Top 10, LLM Top 10)"
+  },
+  {
+   "key": "R07",
+   "op": "revise",
+   "ulid": "01MA2YT6CJ2CZZBMR5PS33HS5R",
+   "title": "`enforced_by`: what stops the mistake",
+   "points": 5,
+   "decisions": [
+    "D09"
+   ],
+   "comment": "Adopted on requirement rows and invariants (on `only` it exists since R05), not on `policy`; a boundary keeps `via`. The object is a rule id or a place in code or a file. A rule counts as one piece of evidence of the kind `static`, a place never counts.",
+   "add_acceptance": [
+    "The rule is off, has no examples, reads an empty table, reports Unresolved, or a live accept hides one of its findings: VMOD024",
+    "Where the place is a guard, the step's code must go through it",
+    "A row with only a place reads `enforced, not proved`",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N10",
+    "R05"
+   ],
+   "rules": "VMOD024",
+   "old_title": "platform stress addition policy enforced_by: tie a data-duty policy to the code that enforces it, F-15"
+  },
+  {
+   "key": "R08",
+   "op": "revise",
+   "ulid": "01M96BGW2BG0YA7XXF26YW8PKD",
+   "title": null,
+   "points": 3,
+   "decisions": [
+    "D09",
+    "D10"
+   ],
+   "comment": "Use the new clauses on the eight rows without evidence in design/requirements.grmb: r_compat_1, r_herm_1, r_perf_1, r_plat_1, r_res_1, r_res_2, r_tool_1, r_tool_2. Six of them name their mechanism in a comment today.",
+   "add_acceptance": [
+    "r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`",
+    "r_perf_1 is met by a measured bound",
+    "r_res_1 and r_res_2 carry a dated `sorry` with a ticket",
+    "No `///` line in the file says enforced by"
+   ],
+   "blocked_by": [
+    "R07",
+    "N18",
+    "R11"
+   ],
+   "rules": "",
+   "old_title": "Express grimble system requirements and the V-model in design/requirements.grmb"
+  },
+  {
+   "key": "R09",
+   "op": "revise",
+   "ulid": "01M968MR6X9AA18595CGM92SVF",
+   "title": "A project rule that does not compile is Unresolved, not a warning",
+   "points": 2,
+   "decisions": [
+    "D09"
+   ],
+   "comment": "Decided: yes, `grimble check` runs a project's own rules, and it already does (crates/grimble-check/src/project_rules.rs). What is left: a file that does not compile is only a warning and its rules silently stop, which `enforced_by RULE` cannot allow.",
+   "add_acceptance": [
+    "A rule file with an error gives one Unresolved finding that names the file and the line"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Decide: should grimble check evaluate project .grl rules and packs/ rules"
+  },
+  {
+   "key": "R10",
+   "op": "revise",
+   "ulid": "01M9X0DP5W0RCTVJ91YFV38CSJ",
+   "title": "`evidence 2 kinds`, derived and written",
+   "points": 5,
+   "decisions": [
+    "D12"
+   ],
+   "comment": "The word comes with N05. Kinds: example, property, fault, static, measured (only for `bound`). On a goal or a scenario it also keeps today's second meaning of `critical`: every ending owes its own test. On a requirement row the demand goes to what satisfies it directly (evidence-strength.md:157).",
+   "add_acceptance": [
+    "Two example tests do not satisfy it",
+    "A surviving mutant in the step's code cancels its example test; a missing or empty mutation report is Unresolved",
+    "A benchmark on anything but a `bound` is refused",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "old_title": "vmodel v2 slice 4: critical; derived and written, needs two kinds"
+  },
+  {
+   "key": "R11",
+   "op": "revise",
+   "ulid": "01M7EXXQ9DWCBRRZJBEBFYVT02",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D12",
+    "D20"
+   ],
+   "comment": "This is the evidence kind `measured`. A load test against a stated limit counts here too; that answers the stress finding F-10, so its pack ticket folds in.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble: decide bound claims with recorded measurements (G13,G14)"
+  },
+  {
+   "key": "R12",
+   "op": "revise",
+   "ulid": "01MADZGZ7EYNRTHZTZS53R1R5B",
+   "title": "GRL v2 S3: the model catalog, generated from the word list",
+   "points": 8,
+   "decisions": [
+    "D13"
+   ],
+   "comment": "Generated, curated and versioned. Add claims, boundaries, actors, steps, pages, entities with their states and moves, and trust levels. One order for labels and one for trust, the model's.",
+   "add_acceptance": [
+    "A rule file states `catalog N`; a removed word names its replacement",
+    "A test fails when a model word is neither mapped nor listed as `not for rules, because ...`",
+    "`Confidential` is gone from the rule language"
+   ],
+   "blocked_by": [
+    "R13",
+    "R01"
+   ],
+   "rules": "",
+   "old_title": "GRL v2 S3: model catalog relations (node, unit, artifact, flow, requirement, trace, evidence)"
+  },
+  {
+   "key": "R13",
+   "op": "revise",
+   "ulid": "01MAEZ68SR66R01EFW0MKPGQP2",
+   "title": null,
+   "points": 5,
+   "decisions": [
+    "D13"
+   ],
+   "comment": "The generated page exists (docs/reference/vocabulary.md) but lists only names. Each row also needs: its form, one line of meaning, the words it replaces, the rule field, the finding when it is broken and the one when it is not needed. Whether the rows stay in Rust tables or move to a data file is the implementer's choice.",
+   "add_acceptance": [
+    "LANGUAGE.md, the MDL000 hints, `explain` and the one-page sheet are generated from the same rows",
+    "One page with every word that exists is generated from them. 06-cheat-sheet.md is what it grows into: each later ticket adds its lines",
+    "A test parses the example on that page, whatever stands in it by then",
+    "The words of 01MAEZ6C0E0PH6FXSTVSG27CJX that still exist have rows",
+    "A column `guesses` holds what people type first (03-evidence.md, section 3). Such a word is never accepted; the message for it names the right one (`renamed_word`, crates/grimble-model/src/keywords.rs:138, does this for old words)"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "old_title": "Vocabulary registry and generated cheat sheet for grmb and GRL words"
+  },
+  {
+   "key": "R14",
+   "op": "revise",
+   "ulid": "01MADZGF0R19HXK50TC30DCPAM",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D17"
+   ],
+   "comment": "Decided: switch to the new surface in one step, without aliases. `unresolved when` joins the reserved words. `severity error` lines go.",
+   "add_acceptance": [
+    "No shipped rule and no example uses the first surface",
+    "The old forms are errors that print the new form"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "GRL v2 S1: forbid/require surface syntax with find/where sugar and pack migration"
+  },
+  {
+   "key": "R15",
+   "op": "revise",
+   "ulid": "01MADZH1J3NCN4NEJT4YQPMRNQ",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D17"
+   ],
+   "comment": "Decided: a new or changed native rule without a GRL form is an error (PARITY001). Old gaps stand in one list that may only get shorter, without dates: hundreds of dates expire together and get renewed in bulk. The 62 procedural rules say `none because=...` for good. The id PARITY001 is not in the code at d115f8a6a39 although S8 is closed.",
+   "add_acceptance": [
+    "A new name in the list of old gaps is refused",
+    "A rule taken off the list cannot come back"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "GRL v2 S7: parity harness core and frob rules parity command"
+  },
+  {
+   "key": "R16",
+   "op": "revise",
+   "ulid": "01MADYTMJ7RNB3BWW7R6XC3ENS",
+   "title": "Remove the GRL headers severity, must_measure and rollup",
+   "points": 3,
+   "decisions": [
+    "D17"
+   ],
+   "comment": "Decided: remove. There are only two results, Error and Unresolved. The sentence `capped at Advisory` (grl-spec.md:578) goes too.",
+   "add_acceptance": [
+    "`accept ... reason=budget` parks a rule that ran out of time, with `at=` and a date"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Honor or remove GRL severity, must_measure and rollup headers"
+  },
+  {
+   "key": "R17",
+   "op": "revise",
+   "ulid": "01M9NNE5SKG5C7FYQZKXQQ2X31",
+   "title": "Doors: `offers ATOM via U` once, `may ATOM via U` at each caller",
+   "points": 5,
+   "decisions": [
+    "D19"
+   ],
+   "comment": "Decided: no nesting and no grouping block. The owner of the code says once what a function does; callers opt in by naming the function.",
+   "add_acceptance": [
+    "A door declares every permission used behind it; a missing one is a finding",
+    "A door names functions, never `**`, and adds to a declared `surface`",
+    "`explain` and approvals show the door's effects at every caller",
+    "The 34 rows under design/caps/ that say `reached through` are doors"
+   ],
+   "blocked_by": [
+    "N08"
+   ],
+   "rules": "",
+   "old_title": "grimble: nodes cannot nest or inherit grants, so per-crate code-model nodes need duplicated cap grants"
+  },
+  {
+   "key": "R18",
+   "op": "revise",
+   "ulid": "01M9X0DV6F571SXG81GNY6546T",
+   "title": "One sum for time: every `within` the user waits for",
+   "points": 5,
+   "decisions": [
+    "D20",
+    "D30"
+   ],
+   "comment": "Longest path of the goal's scenario: `within` of each of our steps, plus `taken within` of a queue flow on the path, once more for every allowed retry and restart. An actor's own step counts nothing. The `within` of a restart is the counting window, not time spent. The limit stands on the goal, so `bound ... from X to Y` is not needed.",
+   "add_acceptance": [
+    "The example of distributed-stacks.md:162-175 fails its 2 s limit with 2.1 s",
+    "A step without a number is Unresolved and named",
+    "The message prints the sum line by line"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "old_title": "grimble: step-level within DURATION with timeout outcome and retry arithmetic"
+  },
+  {
+   "key": "R19",
+   "op": "revise",
+   "ulid": "01MA2YTM5609M43WDFHRBFF5XT",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D21"
+   ],
+   "comment": "The model half is N22 (a step that calls a `foreign` node needs a `timeout` outcome). What stays here is the code half: an outbound call without a timeout, and passing the deadline on.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "best-practices gap: timeouts and deadlines: require a timeout/deadline on every outbound call and propagate the inbound deadline"
+  },
+  {
+   "key": "R20",
+   "op": "revise",
+   "ulid": "01M7EXXPCQKCQ0Q0AYNKVQG4S8",
+   "title": "`deprecated until=DATE [replaced_by=REF] because=`",
+   "points": 5,
+   "decisions": [
+    "D22"
+   ],
+   "comment": "On contracts, steps, pages and nodes; members of a contract come later with the member diff. The users of today are pinned in the lock file.",
+   "add_acceptance": [
+    "A new user: DEPR002",
+    "The date has passed and somebody still uses it: DEPR003",
+    "Nobody uses it: DEPR004, never said of a public `surface`",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write",
+    "The word list, the one-page sheet and the formatter know the new words"
+   ],
+   "blocked_by": [],
+   "rules": "DEPR002, DEPR003, DEPR004",
+   "old_title": "grimble-model: deprecated until= because= replaced_by on contract members/routes/variants, with removal rules"
+  },
+  {
+   "key": "R21",
+   "op": "revise",
+   "ulid": "01M7EXWGM03FKWDJ0C297XDMHW",
+   "title": "Pack: compare deployment files with the model",
+   "points": 5,
+   "decisions": [
+    "D28"
+   ],
+   "comment": "No node kinds and no words for deployment. The files named by `config` are read and compared. Percentages, replica counts, probes and regions stay in those files.",
+   "add_acceptance": [
+    "GUAR006: the stop time is shorter than the longest `within`, retries included",
+    "GUAR007: more than one copy, but a `shared` lock inside one process",
+    "GUAR008: a deployment file no node names",
+    "GUAR009: a setting the code reads and no deployment file sets",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "blocked_by": [
+    "R18"
+   ],
+   "rules": "GUAR006, GUAR007, GUAR008, GUAR009",
+   "old_title": "grimble packs: deployment node kinds and attrs as a pack"
+  },
+  {
+   "key": "R22",
+   "op": "revise",
+   "ulid": "01MA2YTVTPRYWJ4VDQFXJF7T20",
+   "title": "Feature flags end: print the finished `accept` line",
+   "points": 2,
+   "decisions": [
+    "D28"
+   ],
+   "comment": "No flag item. `accept CAP001 on NODE for flag.read(\"name\") at \"...\" owner= until= because=` is the flag: at most 90 days, and the third renewal is EXC020. A switch that stays is `may flag.read(\"name\") because=`. A flag whose two sides matter is a step with the outcomes `on` and `off`.",
+   "add_acceptance": [
+    "The CAP001 message for `flag.read` prints both finished lines",
+    "A page in the tutorial shows the three cases"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "best-practices gap: flag and config lifecycle: a flag or config key declares owner, default and expiry"
+  },
+  {
+   "key": "R23",
+   "op": "revise",
+   "ulid": "01MADZH0DDF0C730P6CCEQCNSF",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D15"
+   ],
+   "comment": "Decided: REACHES also walks the edges of the model: `depends`, `flows`, and `move` from one state of a thing to the next. It does not walk a home-made two-place `let` until that is measured.",
+   "add_acceptance": [
+    "`a REACHES b VIA depends+ AVOIDING q: Node where q.kind = \"queue\"` works on nodes",
+    "`d REACHES r VIA move+ AVOIDING f: State where f.name = \"failed\"` works on the states of an entity (rule BANK002 in 04-worked-example.grl)",
+    "A two-place `let` after VIA is a compile error that says why"
+   ],
+   "blocked_by": [
+    "R12"
+   ],
+   "rules": "",
+   "old_title": "GRL v2 S5: regular-path closure atom with within and AVOIDING"
+  },
+  {
+   "key": "R24",
+   "op": "revise",
+   "ulid": "01MADYTK8PXCMRECGB0WGDSH79",
+   "title": "GRL: side relations inside no, some and count",
+   "points": 3,
+   "decisions": [
+    "D13"
+   ],
+   "comment": "The model tables of this ticket are the same work as S3 (R12). Keep only the first half here.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Extend GRL side relations to quantifiers and add model tables"
+  },
+  {
+   "key": "R25",
+   "op": "revise",
+   "ulid": "01MA2YTT0BKRGHGB5TK9CDQE58",
+   "title": "An alert reads a metric that some code really emits",
+   "points": 3,
+   "decisions": [
+    "D25"
+   ],
+   "comment": "Narrowed. No claim about logs, metrics or traces in the language. What helps: the alert named in `monitored_by` reads a metric, and the code emits it.",
+   "add_acceptance": [
+    "MON004: no code emits the metric the alert reads; Unresolved when the name is built at run time",
+    "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+   ],
+   "blocked_by": [
+    "N23"
+   ],
+   "rules": "MON004",
+   "old_title": "best-practices gap: observability claims: a node can claim logs, metrics or traces and the check verifies the emission exists"
+  },
+  {
+   "key": "R26",
+   "op": "revise",
+   "ulid": "01MADZH77RHZE02XRVRXHP31H9",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "D17"
+   ],
+   "comment": "Take the rulings of section D into the rewrite; N03 has already repaired the contradictions.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "GRL v2 S17: spec rewrite and v1 to v2 migration guide"
+  },
+  {
+   "key": "R27",
+   "op": "revise",
+   "ulid": "01MAJ03CS6HNK6JBC1NFRGBDSB",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D05",
+    "D10",
+    "D13",
+    "D24"
+   ],
+   "comment": "Rulings for the open rows. `dimension`: cut, pack data. taint: stays deferred (~A7GQ86V). `offers`: `offers retention <= Q` only; `config`: adopted; `needs`: out, spell it `expects` if it returns. `always`: deleted. `-!>`: stays, 7 of 8 read it right. Reach levels: five, as in evidence-strength.md:45. `exempt RULE on ITEM`: adopted, and built already (crates/grimble-model/src/check.rs:3203), although LANGUAGE.md:139 and :235 call it open and planned. `assumed RULE reason=`: no, `accept` is the one form. `for atomic`, `for within`, `for compensate`: gone, write the evidence on the clause (`idempotent verified_by ...`). `at`: a bare word everywhere (R29). A sanitizer inside one node: no, a boundary is the one form. A written list after `via`: yes (N06). Approval class `boundary`: yes, tier review. `forbid ... except`: gone. PLAN063 is `plan-keyword-refuted`. CLAIM006 is free again.",
+   "add_acceptance": [
+    "LANGUAGE.md has no row marked open"
+   ],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Decide the open rows of LANGUAGE.md and record each ruling (tracking)"
+  },
+  {
+   "key": "R28",
+   "op": "revise",
+   "ulid": "01MAJ03DGQKXD7P366HR2B1VQR",
+   "title": null,
+   "points": null,
+   "decisions": [],
+   "comment": "Do it together with N02: both edit the same rows of LANGUAGE.md.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Refresh LANGUAGE.md and language-v2.md section 11 to the code: L9, L10, double, defer, clearance are built"
+  },
+  {
+   "key": "R29",
+   "op": "revise",
+   "ulid": "01M9ZY0Y7WWNGPVM6HQFPERYX5",
+   "title": "`at \"place\"` is a bare word everywhere",
+   "points": 2,
+   "decisions": [
+    "D31"
+   ],
+   "comment": "Decided: `at \"file::symbol\"` without `=`, as in grants. Fields with `=` are plain data (owner, until, because); `at` selects a place, like `via`.",
+   "add_acceptance": [
+    "`at=` is MDL000 and prints the line without `=`"
+   ],
+   "blocked_by": [
+    "N05"
+   ],
+   "rules": "",
+   "old_title": "grimble: `at` is a bare keyword in may/forbid but `at=` in accept/exempt; unify on one spelling (LANGUAGE.md 7.1)"
+  },
+  {
+   "key": "R30",
+   "op": "revise",
+   "ulid": "01M6D2TV9TYGNJD65M0SF024AX",
+   "title": null,
+   "points": 2,
+   "decisions": [
+    "D01",
+    "D02"
+   ],
+   "comment": "`stateful` is answered by `entity`, `idempotent` by `idempotent per KEY`. Keep only the severity table of the AMB rules.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble spec: decide surface syntax for stateful and idempotent (PLAN016 slot); reconcile AMB severity table"
+  },
+  {
+   "key": "R31",
+   "op": "revise",
+   "ulid": "01MA2YSX9H95CRRS2H5TRB622R",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D01",
+    "D04",
+    "D06",
+    "D07",
+    "D08",
+    "D09"
+   ],
+   "comment": "Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about Codeville that no language ticket waits for: only the owner can answer them.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "Owner decision: platform stress test section 9 decisions and which language additions to adopt"
+  },
+  {
+   "key": "R32",
+   "op": "revise",
+   "ulid": "01M7EXWFYP0KVRKXQSK3FM24H2",
+   "title": null,
+   "points": null,
+   "decisions": [],
+   "comment": "The table of development steps in 05-cohesion.md section 4 is the content: covered, in a pack, or left out on purpose with the reason.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble spec: lifecycle coverage section in SPEC 1 (covered | attr-only | out of scope per artifact)"
+  },
+  {
+   "key": "R33",
+   "op": "revise",
+   "ulid": "01MA2YT9KFH96PP4YRGRE64WQS",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D02"
+   ],
+   "comment": "Not now. `ordering per KEY` (R02) covers one half. Look again when a real system needs fan-out.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "platform stress addition pack for stream ordering and fan-out, F-02"
+  },
+  {
+   "key": "R34",
+   "op": "revise",
+   "ulid": "01MA2YTAEVKB7HVCMAZ7BA7S5E",
+   "title": "Pack: `priority` on queues",
+   "points": 2,
+   "decisions": [
+    "D01",
+    "D25"
+   ],
+   "comment": "An item that waits for hours is an entity with a state, and `nothing waits longer than 4 h` is an invariant with `monitored_by`. Only the priority is left for a pack.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "platform stress addition pack for priority and long-lived queue items with SLAs, F-06"
+  },
+  {
+   "key": "R35",
+   "op": "revise",
+   "ulid": "01MA2YTB9727QRTKK75QR9QEAD",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D23"
+   ],
+   "comment": "Not now, and no change to the language: the label chain stays, an age class is an outcome of a step, consent is a state of an entity.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "platform stress addition pack for minor-data label, consent, age gating and retention, F-15"
+  },
+  {
+   "key": "R36",
+   "op": "revise",
+   "ulid": "01M8MA31S70J775D55WPA62F5F",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D05"
+   ],
+   "comment": "The parts about `ceiling` go away with N08. The others stay.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble: misspelt ceiling is a warning; why prints only allowed; extend widens a node; spec/binary id collisions"
+  },
+  {
+   "key": "R37",
+   "op": "revise",
+   "ulid": "01M8MYEDSWEA0MMFZ5TAHSEB1X",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D05"
+   ],
+   "comment": "The part about ceiling levels goes away with N08. The others stay.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble language surface hardening: audit 16 F6-F13 (host patterns, ceiling levels, hidden text, suggested grants)"
+  },
+  {
+   "key": "R38",
+   "op": "revise",
+   "ulid": "01MAEZ6AQG13BEXVSP0YMH3XW7",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D13"
+   ],
+   "comment": "It reads the rows of R13, so it also prints the form, the one line of meaning and the word it replaced.",
+   "add_acceptance": [
+    "`frob explain grimble` prints the one-page sheet, `frob explain grl` the same for the rule language"
+   ],
+   "blocked_by": [
+    "R13"
+   ],
+   "rules": "",
+   "old_title": "frob explain WORD for language and GRL vocabulary"
+  },
+  {
+   "key": "R39",
+   "op": "revise",
+   "ulid": "01M8MZAR4WPWDNWAH895T4DJ3Q",
+   "title": null,
+   "points": null,
+   "decisions": [
+    "D05",
+    "D24"
+   ],
+   "comment": "`forbid` in a model is gone for good (07-repairs.md, rows 1 and 2) and CLAIM006 is free again (row 10). The ids this review adds are in section 7 of 02-tickets.md; none of them is used in code, packs or rule pages at d115f8a6a39.",
+   "add_acceptance": [],
+   "blocked_by": [],
+   "rules": "",
+   "old_title": "grimble: reconcile spec and binary (colliding rule ids CAP006, MDL020-022; forbid, named slots, grimble 3 do not parse) (audit-16 F12)"
+  }
+ ],
+ "close": [
+  {
+   "op": "drop",
+   "ulid": "01MA2YT2N4KRWRN72ZRY0EYEF0",
+   "reason": "Answered by `A only after B.o` (N16): the check has to come first on every path, outage or not.",
+   "decisions": [
+    "D06"
+   ],
+   "old_title": "platform stress addition outage claim: under outage B: never uses (fail closed under outage), F-01"
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA2YT5D9SMVSWBXP444SZECT",
+   "reason": "A goal outcome type was refused before. A blocked attack now ends in `end ok` of a `blocks` scenario (N17).",
+   "decisions": [
+    "D07"
+   ],
+   "old_title": "platform stress addition goal satisfied by: a goal outcome typed so a blocked run can satisfy it, F-11"
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA2YT7GP3SX3VMY041VWJPWG",
+   "reason": "The limit stands on the goal the user waits for, and the sum follows its path (R18).",
+   "decisions": [
+    "D20"
+   ],
+   "old_title": "platform stress addition bound ... from X to Y: a bound that names its endpoints, F-12 and F-06"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01MA2YTC3V5AE4CYCWGZWHXP02",
+   "reason": "A load test is evidence of the kind `measured` for a limit.",
+   "decisions": [
+    "D12"
+   ],
+   "original": "01M7EXXQ9DWCBRRZJBEBFYVT02",
+   "old_title": "platform stress addition pack for load evidence and scale claims, F-10"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7EXXQGDC1S0ZPNS8HG0XNR5",
+   "reason": "No decision item: a design row, a page with the reasons, and a claim that keeps it true.",
+   "decisions": [
+    "D11"
+   ],
+   "old_title": "grimble-model: decision entity with decides, chose over, because, verified_by, supersedes and DEC rules (G15)"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7ETJP0P5SZZX19WEPW9YAYC",
+   "reason": "Same decision.",
+   "decisions": [
+    "D11"
+   ],
+   "old_title": "grimble: decision entity with options, confirmation evidence, staleness"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7EXXQCYKFDT9N8JZN3VS486",
+   "reason": "No gate item: a flag is an `accept` that ends (R22).",
+   "decisions": [
+    "D28"
+   ],
+   "old_title": "grimble: gate NAME owner= until= [kill_switch] expiring inventory and readiness pack (G10,G11,G12)"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7ETJNWH7G0FYKXWDB3CCX3H",
+   "reason": "Same decision.",
+   "decisions": [
+    "D28"
+   ],
+   "old_title": "grimble: readiness pack and expiring feature gates"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7EXXPG8CQXC6D8NV8VSNPKZ",
+   "reason": "`ships with` on the node already says what goes out together.",
+   "decisions": [
+    "D28"
+   ],
+   "old_title": "grimble-model: attr deploy = atomic|independent on a contract (G05)"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7EXXQ63F32CYZQGTFAQA71N",
+   "reason": "Stages were not asked for by any model. `deprecated` covers the one stage with consequences. Reopen with a real case.",
+   "decisions": [
+    "D22"
+   ],
+   "old_title": "grimble-model: stage alpha|beta|stable|deprecated and PLAN-STAGE graduation thresholds (G09)"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M1T07NY7WADPN0G6N1M6NZ7K",
+   "reason": "Written for version 1.",
+   "decisions": [
+    "D01"
+   ],
+   "original": "01M7EXWG7K34V5QK0JCWWEHDM8",
+   "old_title": "state/transition construct: unreachable-exit lifecycle states"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJMX9QCJGGE7Z7JNHK669",
+   "reason": "Same work.",
+   "decisions": [
+    "D22"
+   ],
+   "original": "01M7EXXPCQKCQ0Q0AYNKVQG4S8",
+   "old_title": "grimble: deprecated/until/replaced_by lifecycle on contracts"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJMH3MVYPK85M76ZD3259",
+   "reason": "Same work; move its line about schema files as shapes into the original.",
+   "decisions": [],
+   "original": "01M7EXXP1YXB5DY9WKF73E4B3S",
+   "old_title": "grimble: classify contract changes at member level by compat=; schema files as shape units"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJNRDT9QGSMDDFJMWJ651",
+   "reason": "Same work.",
+   "decisions": [
+    "D12"
+   ],
+   "original": "01M7EXXQ9DWCBRRZJBEBFYVT02",
+   "old_title": "grimble: decide bound claims from frob measurers"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01MAEZ6CZXD7C1PCA4NSCP92X8",
+   "reason": "Both build the link item.",
+   "decisions": [],
+   "original": "01MAJ03C38V4WJJQPXNN8GG3Y7",
+   "old_title": "Build the grmb link item"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01MAEZ6C0E0PH6FXSTVSG27CJX",
+   "reason": "The rows are generated (R13); half of its words are gone.",
+   "decisions": [
+    "D13"
+   ],
+   "original": "01MAEZ68SR66R01EFW0MKPGQP2",
+   "old_title": "Document the contextual grammar words and unrowed rules"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJN5NJV2TNRNZP3EFQH87",
+   "reason": "Same page outcome rule.",
+   "decisions": [],
+   "original": "01M7EXXPQ3W64WFA1GGK3DCHRZ",
+   "old_title": "grimble: page outcome rule, every non-ok step variant rendered by a ui waypoint"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJN1DD3A4KTEYXAZN18GK",
+   "reason": "Same impact report.",
+   "decisions": [],
+   "original": "01M7EXXPKR06QYTD7NJ5SDC9K4",
+   "old_title": "grimble: contract impact NAME consumer usage map"
+  },
+  {
+   "op": "duplicate",
+   "ulid": "01M7ETJNFPNSE3GJ2V5QM53HZE",
+   "reason": "Same reach rule.",
+   "decisions": [],
+   "original": "01M7EXXQ2KYZQS8WA1EKW1JD5F",
+   "old_title": "grimble: scenario evidence must reach the entry waypoint"
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA2Z0YTG7V531H6Q2FAG3PAR",
+   "reason": "Moot once N08 lands: `ceiling` is gone.",
+   "decisions": [
+    "D05"
+   ],
+   "old_title": "grimble-model fmt test fixture uses the retired 'ceiling LEVEL forbids' spelling"
+  },
+  {
+   "op": "closeout",
+   "ulid": "01MADZH6318A3GJQQ393GVDBC9",
+   "reason": "The measurement it asks for exists (06-parity.md:138): 0.03x for the plan, 3.58x with building the model. No native rule is replaced. Look again if a shared model build changes the number.",
+   "decisions": [
+    "D17"
+   ],
+   "old_title": "GRL v2 S15: plan codegen for C0-C2 and compile-to-replace benchmark"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M3AXSD9CVW9D2MD43BSEV8PW",
+   "reason": "Marked OWNER-OWNED; the owner gave this review the decision. No grammar for compute shape: the deployment files say it, R21 compares them.",
+   "decisions": [
+    "D28"
+   ],
+   "old_title": "GRAMMAR: node compute-shape axis (`lifecycle`, `schedule`, `image`, `sidecar_of`)"
+  },
+  {
+   "op": "drop",
+   "ulid": "01M3AXSDAQKCZWGY6XWJFZHKS8",
+   "reason": "Marked OWNER-OWNED, as above. Drain, health and scale live in deployment files (R21); limits get `monitored_by` (N23).",
+   "decisions": [
+    "D25",
+    "D28"
+   ],
+   "old_title": "GRAMMAR: node operational axis (`drain`, `cert_expiry`, `health` closed vocabulary, `owner`, typed `slo`/`error_budget`, `scale_on`)"
+  }
+ ],
+ "close_twice_ticketed": [
+  {
+   "slice": "L9",
+   "keep": "01MA5VEXCR9BQPCNGZMXKKZE1B",
+   "duplicate": "01MA2PV6R9PV9M98M2T090RBRY"
+  },
+  {
+   "slice": "L10",
+   "keep": "01MA7668AFTXSQX5JPG4QAHTQG",
+   "duplicate": "01MA2PV7HWX4G684M83DCYPHRS"
+  },
+  {
+   "slice": "L12",
+   "keep": "01MA5Q7EBJYZKEX23T5HQDM8HT",
+   "duplicate": "01MA2PV9ARXV9V2ETDZVE9XNWA"
+  },
+  {
+   "slice": "L13",
+   "keep": "01MA781YQY7G2FHJ3T72VK0NDP",
+   "duplicate": "01MA2PVA8ZBPEC408WAPH3ZXZ9"
+  },
+  {
+   "slice": "L14",
+   "keep": "01MA7BBWXF7HVW4TFX2KZ92V9R",
+   "duplicate": "01MA2PVB77TS3D33QM2ZMPE4C4"
+  },
+  {
+   "slice": "L15",
+   "keep": "01MA7EE2T7SXFP40FYB4CKTWQG",
+   "duplicate": "01MA2PVC2B4RC2CTT33347FDQ4"
+  },
+  {
+   "slice": "L16",
+   "keep": "01MACRJ7C10GMSW16V2DVHQGQF",
+   "duplicate": "01MA2PVD4E45VKTQEFBEP1XWHZ"
+  },
+  {
+   "slice": "L17",
+   "keep": "01MACSR191X642EF234Y9MBBMW",
+   "duplicate": "01MA2PVE3PG10GEQT5VN2WN44E"
+  },
+  {
+   "slice": "L18",
+   "keep": "01MACVB571YM1F9SA4MYJS39PD",
+   "duplicate": "01MA2PVF2BZ81650X16S9V9WG2"
+  },
+  {
+   "slice": "L19",
+   "keep": "01MAD0CKDCFCNVZ7PWS0TD864E",
+   "duplicate": "01MA2PVG14SGVA3V08MXQJP406"
+  },
+  {
+   "slice": "L20",
+   "keep": "01MAD3ZRHRYJNSXF54DKB870B6",
+   "duplicate": "01MA2PVGY58A6YEA3G2594CC2D"
+  }
+ ],
+ "gate_answers": [
+  {
+   "finding": "F-01 fail closed under outage",
+   "answer": "`runs_exercise only after scanner.scans.allowed`: no path, outage or not",
+   "decisions": "D06"
+  },
+  {
+   "finding": "F-02 streams, fan-out, ordering",
+   "answer": "`ordering per KEY`; the rest not now",
+   "decisions": "D02"
+  },
+  {
+   "finding": "F-03 one of many (village, match)",
+   "answer": "`entity` with a `key`, and `per KEY`",
+   "decisions": "D01, D02"
+  },
+  {
+   "finding": "F-04 page permissions",
+   "answer": "`only ACTOR` with a guard and a refusal test; `ENTITY.owner`",
+   "decisions": "D08"
+  },
+  {
+   "finding": "F-05 code written by users",
+   "answer": "a foreign node with `never uses net, fs.write`",
+   "decisions": "D05"
+  },
+  {
+   "finding": "F-06 items that wait for hours",
+   "answer": "an entity with a state and an invariant watched by an alert",
+   "decisions": "D01, D25"
+  },
+  {
+   "finding": "F-07, F-14, F-N11 loops and life cycles",
+   "answer": "`states` for the life, `repeat` for the loop",
+   "decisions": "D01, D04"
+  },
+  {
+   "finding": "F-08 internal workers as actors",
+   "answer": "no new kind: our worker is a node and its work is `step system`; the network is not an actor",
+   "decisions": "-"
+  },
+  {
+   "finding": "F-09 our code on a foreign host",
+   "answer": "no change: a node may own code and be `authenticated` or `foreign`",
+   "decisions": "-"
+  },
+  {
+   "finding": "F-10 scale and volume",
+   "answer": "`rate` on the flow, a load test as evidence of the kind `measured`",
+   "decisions": "D12"
+  },
+  {
+   "finding": "F-11 a blocked run is a success",
+   "answer": "`blocks`: `end ok` means the defence held",
+   "decisions": "D07"
+  },
+  {
+   "finding": "F-12 payment without an answer",
+   "answer": "ask first, then decide; the state table shows it",
+   "decisions": "D21"
+  },
+  {
+   "finding": "F-13 unclear spellings",
+   "answer": "the five renames",
+   "decisions": "D31"
+  },
+  {
+   "finding": "F-15 consent, age, retention",
+   "answer": "states and outcomes; a domain pack later",
+   "decisions": "D23"
+  },
+  {
+   "finding": "F-16 exactly once",
+   "answer": "`idempotent per KEY`",
+   "decisions": "D02"
+  },
+  {
+   "finding": "F-N1 what the system really enforces around a run",
+   "answer": "a pack compares the sandbox files with the model, as for deployment",
+   "decisions": "D28"
+  },
+  {
+   "finding": "F-N2 holds even if layer 1 is wrong",
+   "answer": "a second `blocks` scenario in which the first layer lets it through; THR002 asks for a step on that path that could refuse",
+   "decisions": "D07"
+  },
+  {
+   "finding": "F-N3 rules for money",
+   "answer": "`invariant` in the entity, enforced by the schema, shown by a property test",
+   "decisions": "D01, D09"
+  },
+  {
+   "finding": "F-N4, F-N5 batch over many inputs, fairness",
+   "answer": "no word: `per round` and a property test on an invariant",
+   "decisions": "D01, D02"
+  },
+  {
+   "finding": "F-N6 no score before the round closes",
+   "answer": "a line in the state table: the score step only answers in `closed`",
+   "decisions": "D01"
+  },
+  {
+   "finding": "F-N7 farming and gaming",
+   "answer": "`adversary`, and `rate ... per customer`",
+   "decisions": "D02, D07"
+  },
+  {
+   "finding": "F-N8 the approval does not name what was approved",
+   "answer": "make the version the thing: its `key` is the digest of the content",
+   "decisions": "D01"
+  },
+  {
+   "finding": "F-N9, F-N10 outcomes by class of person, the enforcer as an actor",
+   "answer": "no change",
+   "decisions": "-"
+  },
+  {
+   "finding": "Section 9, D6: take additions 1 to 4?",
+   "answer": "1 yes, as an order claim. 2 no word needed (F-N2). 3 no. 4 yes, inside `entity`",
+   "decisions": "D01, D06, D07"
+  }
+ ]
+}

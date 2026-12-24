@@ -442,6 +442,55 @@ owner = "grimble"
 status = "draft"
 
 [[page]]
+id = "grimble/review-2026-12/00-START-HERE"
+path = "grimble/review-2026-12/00-START-HERE.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/01-decisions"
+path = "grimble/review-2026-12/01-decisions.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/02-tickets"
+path = "grimble/review-2026-12/02-tickets.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/03-evidence"
+path = "grimble/review-2026-12/03-evidence.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/05-cohesion"
+path = "grimble/review-2026-12/05-cohesion.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/06-cheat-sheet"
+path = "grimble/review-2026-12/06-cheat-sheet.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/07-repairs"
+path = "grimble/review-2026-12/07-repairs.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
 id = "grimble/rule-families-ci"
 path = "grimble/rule-families-ci.md"
 kind = "design"

@@ -1,0 +1,351 @@
+// 04-worked-example.grmb
+//
+// One feature, followed from the need to the day it is retired: a customer sends money from an
+// account to a bank. It uses the decisions of this review together, to show that the parts join.
+//
+// DESIGN ONLY: no tool parses this file yet. `D07` in a comment names a decision in 01-decisions.md.
+// Left out to stay short: some grants, and the versions of four small contracts.
+
+grimble = "4-draft";
+module bank;
+
+// ================================================================ 1. WHY: needs, requirements, design
+
+/// People trust us with their money: it is never lost and never paid out twice.
+artifact need_money_is_safe : need { ref "docs/needs.md#money-is-safe"; }              // D10: was `requirements`
+
+/// A payout debits its account at most once, whatever the network or the bank does.
+artifact r_pay_once : requirement {                                                    // D10: was `requirement_spec`
+  ref "docs/requirements.md#pay-once";
+  satisfies need_money_is_safe, customer.gets_money;                                   // D10: a row can serve a user's goal
+  evidence 2 kinds;                                                                    // D12: was `critical;`
+}
+
+/// Only support staff can send money back by hand, and doing so leaves a trace.
+artifact r_refund_rights : requirement {
+  ref "docs/requirements.md#refund-rights";
+  satisfies need_money_is_safe;
+}
+
+/// Only one module talks to the bank's client library.
+artifact r_one_door_to_the_bank : requirement {
+  ref "docs/requirements.md#one-door";
+  satisfies need_money_is_safe;
+  enforced_by BANK001;                                                                 // D09: a rule stops it, see the .grl file
+}
+
+/// A queue stands between our API and the bank, so asking never waits for the bank.
+artifact queue_before_bank : system_design {                                           // D11: a design decision is a design row;
+  ref "docs/decisions/2026-11-02-queue-before-bank.md";                                //      its reasons stay in markdown,
+  satisfies customer.asks_for_money;
+}
+claim api_never_waits_for_the_bank {                                                   //      and a claim keeps it true
+  never api depends on paynet;
+  satisfies queue_before_bank;
+}
+
+// ================================================================ 2. WHO WANTS WHAT
+
+system bank {
+  on_fault restart max 3 within 60 s else propagate {
+    verified_by "tests/fault/test_restart.py::a_crash_loses_no_payout";
+  }
+  /// The bank keeps every order key for a day, so we ask again long before that: scenario `settle`, every hour.
+  assumed bank_remembers_keys "the bank can say for 24 h whether it saw an order key"
+    because="contract with the bank, section 7" owner=mira until=2027-06-30;
+  non_goal card_payouts;
+}
+
+actor customer   : human    { channel ui; }
+actor support    : human    { channel ui; }
+actor thief      : human    { adversary; }                                             // D07: wants to do harm
+actor clock      : timer    { attr period = 1 h; }
+actor ci         : external { channel job; }                                           // D27: the release pipeline
+
+goal customer {
+  asks_for_money {
+    bound latency <= 1 s monitored_by "ops/alerts.yml::asking_is_slow";                // D25: what tells us, once it is live
+    survives paynet;
+  }
+  gets_money;
+  closes_account;
+}
+goal support    { refunds_a_failed_payout; }
+goal clock      { settles_what_is_in_doubt; }
+goal thief      { is_paid_twice;  takes_a_refund;  spends_anothers_money; }            // D07: each needs a scenario that blocks it
+
+// ================================================================ 3. WHAT EXISTS
+
+node web          : authenticated { owns "web/**";    clearance Pii;  ships with api; }
+node phone_app    : authenticated { owns "phone/**";  clearance Pii; }                 // old versions stay in use for months
+node api          : trusted { owns "bank/api/**" | "bank/shapes.py";  clearance Pii; }
+node payout_svc   : trusted { owns "bank/payout/**";  clearance Pii;
+  config "deploy/payout_svc.yaml";                                                     // D28: packs compare this file with the model
+  never uses process.spawn, code.eval; }                                               // D05: the same sentence; here the node is its subject
+node payout_queue : trusted { kind queue;  clearance Internal;  code_name "payouts.v2"; }          // D31: was `key`
+node ledger_db    : trusted { kind store;  clearance Pii;  owns "bank/migrations/**";  config "deploy/grants.sql"; }
+node paynet       : foreign { kind external;  clearance Pii; }
+node repo_support : trusted { owns "tools/**" | ".github/**";  clearance Internal; }
+
+contract payout_request    { shape "bank/shapes.py::PayoutRequest";
+  versioning(scheme=semver, current="2.0.0", compat=backward); }
+contract payout_request_v1 { shape "bank/shapes.py::PayoutRequestV1";
+  versioning(scheme=semver, current="1.4.0", compat=backward);
+  deprecated until=2027-06-30 replaced_by=payout_request because="v1 has no currency"; }           // D22: no new users, gone by then
+contract payout_row        { shape "bank/shapes.py::PayoutRow";
+  versioning(scheme=semver, current="2.1.0", compat=full); }                           // D26: old code must also read new rows
+contract account_row       { shape "bank/shapes.py::AccountRow";
+  versioning(scheme=semver, current="1.2.0", compat=full); }
+contract audit_row         { shape "bank/shapes.py::AuditRow"; }
+contract payout_job        { shape "bank/shapes.py::PayoutJob"; }
+contract bank_order        { shape "bank/payout/paynet.py::Order"; }
+contract bank_answer       { shape "bank/payout/paynet.py::Answer"; }
+
+flow f_ask     : web calls api                 { sends Pii contract payout_request;     returns Pii contract payout_row;  rate 5 req/min per customer; }
+flow f_ask_old : phone_app calls api           { sends Pii contract payout_request_v1;  returns Pii contract payout_row;  rate 5 req/s; }
+flow f_enqueue : api writes payout_queue       { sends Internal contract payout_job;    taken within 30 s; }   // D30: the longest a message may wait
+flow f_take    : payout_svc reads payout_queue { returns Internal contract payout_job; }
+flow f_record  : api writes ledger_db {
+  sends Pii contract payout_row, account_row, audit_row;                               // D31: a list wherever one name can stand
+  may store.write because="a request is recorded before it is queued";
+}
+flow f_show    : api reads ledger_db {
+  returns Pii contract payout_row, account_row;
+  reads only payout, account;                                                          // D31: was `only (table="payouts")`; the entity knows its table
+}
+flow f_move    : payout_svc writes ledger_db   { sends Pii contract payout_row, account_row; }
+flow f_look    : payout_svc reads ledger_db    { returns Pii contract payout_row; }
+flow f_bank    : payout_svc calls paynet {
+  sends Pii contract bank_order;  returns Internal contract bank_answer;  rate 10 req/s;
+  calls only "bank/payout/paynet.py::submit", "bank/payout/paynet.py::ask";            // D31: was `only "..."`
+  may net.connect(host="api.paynet.example", port=443) because="the bank's only address";
+}
+
+boundary parsed_request endorse f_ask for sends : authenticated -> trusted {
+  via "bank/api/parse.py::payout_request";                                             // D09: a boundary keeps `via`
+  verified_by "tests/test_api.py::a_bad_request_is_refused";
+}
+boundary parsed_old_request endorse f_ask_old for sends : authenticated -> trusted {
+  via "bank/api/parse.py::payout_request_v1";
+  verified_by "tests/test_api.py::a_bad_old_request_is_refused";
+}
+boundary signed_answer endorse f_bank for returns : foreign -> trusted {
+  via "bank/payout/paynet.py::check_signature";
+  verified_by "tests/test_paynet.py::an_unsigned_answer_is_refused";
+}
+
+/// One withdrawal, from the request to the bank's last word.
+entity payout {                                                                        // D01: a stored thing with a life
+  in node ledger_db;  holds contract payout_row;  code_name "payouts";  key payout_id;
+  only api, payout_svc writes;
+  states "bank/payout/state.py::State" {                                               //      the code must have the same states
+    initial requested      by system.records_payout.ok;
+    requested -> sent      by system.sends_payout.ok;
+    requested -> failed    by system.sends_payout.refused;
+    requested -> in_doubt  by system.sends_payout.timeout;                             // D21: `timeout` always means "we do not know"
+    in_doubt  -> sent      by system.asks_bank.paid;
+    in_doubt  -> failed    by system.asks_bank.not_paid;
+    in_doubt  -> in_doubt  by system.asks_bank.timeout;                                //      still no answer
+    failed    -> refunded  by system.refunds.ok;
+    in_doubt  -> in_doubt  by system.finds_doubtful.found;                             //      moves nothing: says when it is `found`
+    failed    -> failed    by system.takes_refund_order.ok;                            //      an order is only taken in this state
+    queued    -> requested by "bank/migrations/0043_drop_queued.sql";                  // D26: a state only the last release had
+    final sent, refunded;
+  }
+  invariant one_debit "a payout debits its account at most once"
+    satisfies    r_pay_once
+    enforced_by  "bank/migrations/0007_debits.sql::payouts_debit_key"                  // D09: what stops it
+    verified_by  "tests/prop_payout.py::one_debit_in_any_order",                       //      what shows it, before release
+                 "tests/test_records.py::the_same_request_again_finds_the_first"
+    monitored_by "ops/alerts.yml::double_debit";                                       // D25: what tells us, after release
+  invariant doubt_is_short "no payout is in doubt for 12 h: after 24 h the bank forgets the key"
+    verified_by  "tests/test_settle.py::asks_again_every_hour"
+    monitored_by "ops/alerts.yml::doubt_older_than_12_h";                              //      a test cannot show this one, an alert can
+}
+
+entity account {                                                                       //      no states: a key, writers, a truth
+  in node ledger_db;  holds contract account_row;  code_name "accounts";  key account_id;
+  owner customer key customer_id;                                                      // D08: whose it is, and the field that says so
+  only api, payout_svc writes;
+  invariant never_overdrawn "a balance is never below zero"
+    satisfies   need_money_is_safe
+    enforced_by "bank/migrations/0002_accounts.sql::balance_not_negative"
+    verified_by "tests/prop_account.py::never_below_zero";
+}
+
+// ================================================================ 4. HOW: pages and steps
+
+page withdraw    { entry;  ui "web/src/Withdraw.tsx::Withdraw"; }
+page refund_desk { entry;  ui "web/src/RefundDesk.tsx::RefundDesk";
+  only support enforced_by "web/src/router/guard.ts::guard"                            // D08: who may come here
+               verified_by "web/t/guard.test.ts::a_customer_is_turned_away"; }
+
+step customer {
+  asks_payout    { on page withdraw;     ui "web/src/Withdraw.tsx::submit"; }
+  asks_to_close  { on page withdraw;     ui "web/src/Close.tsx::close"; }
+}
+step support    { presses_refund   { on page refund_desk;  ui "web/src/RefundDesk.tsx::refund"; } }
+step clock      { strikes_the_hour { handler "bank/payout/settle.py::run"; } }
+
+step system {
+  /// Writes the payout and debits the account in one transaction.
+  records_payout : { ok, already, too_little, forbidden }
+      idempotent per payout  serialized per account  within 200 ms {                   // D02: once, or one at a time, per what
+    api "bank/api/routes.py::post_payout";                                             // D20: 1 run + 3 restarts = 800 ms, fits `latency <= 1 s`
+    only account.owner else forbidden enforced_by "bank/api/auth.py::owns_account";    // D08: everybody else gets `forbidden`
+    ok         verified_by "tests/test_records.py::creates_one_row";
+    already    verified_by "tests/test_records.py::the_same_request_again_finds_the_first";
+    too_little verified_by "tests/test_records.py::more_than_the_balance_is_refused";
+    forbidden  verified_by "tests/test_records.py::the_number_of_another_account_is_refused";
+  }
+  sends_payout : { ok, refused, timeout } idempotent per payout within 10 s {
+    handler "bank/payout/worker.py::send";
+    ok      verified_by "tests/test_worker.py::sends_one_order";
+    refused verified_by "tests/test_worker.py::a_no_is_a_no";
+    timeout verified_by "tests/test_worker.py::silence_is_doubt";
+  }
+  asks_bank : { paid, not_paid, timeout } idempotent per payout within 5 s {
+    handler "bank/payout/worker.py::ask";
+    paid     verified_by "tests/test_worker.py::the_bank_knows_the_key";
+    not_paid verified_by "tests/test_worker.py::the_bank_never_saw_the_key";
+    timeout  verified_by sorry because="the bank's sandbox cannot go silent on demand" //      owed, dated, visible
+                               ticket="01MB0000000000000000000001" until=2027-02-01;
+  }
+  /// Credits the account again.
+  refunds idempotent per payout  serialized per account  within 500 ms {
+    handler "bank/payout/worker.py::refund";
+    ok verified_by "tests/test_worker.py::the_money_comes_back_once";
+  }
+  takes_refund_order : { ok, wrong_state, forbidden } within 200 ms {
+    api "bank/api/routes.py::post_refund";
+    only support else forbidden enforced_by "bank/api/auth.py::require_support";
+    ok          verified_by "tests/test_refund.py::a_failed_payout_can_be_refunded";
+    wrong_state verified_by "tests/test_refund.py::a_sent_payout_cannot";
+    forbidden   verified_by "tests/test_refund.py::a_customer_is_refused";
+  }
+  finds_doubtful : { found, none_left } within 200 ms {
+    handler "bank/payout/settle.py::next_doubtful";
+    found, none_left verified_by "tests/test_settle.py::walks_all_of_them_once";
+  }
+  writes_audit within 200 ms {
+    handler "bank/api/audit.py::write";
+    ok verified_by "tests/test_audit.py::one_row_per_order";
+  }
+  forgets_person : { ok, forbidden } serialized per account within 2 s {
+    api "bank/api/routes.py::delete_account";
+    only account.owner else forbidden enforced_by "bank/api/auth.py::owns_account";
+    ok        verified_by "tests/test_forget.py::nothing_left_but_the_ledger";
+    forbidden verified_by "tests/test_forget.py::not_somebody_elses_account";
+  }
+}
+
+/// Stands in for the bank in our tests.
+double fake_bank {
+  unit "tests/fakes.py::Paynet";  stands_for f_bank;
+  verified_by "tests/contract/test_paynet.py::answers_match_the_recording";
+  verified_by "tests/contract/test_paynet.py::goes_silent_when_told" for outage;
+}
+
+// ================================================================ 5. WHAT HAPPENS
+
+scenario ask satisfies customer.asks_for_money fails only with { too_little, forbidden } {             // D31: was `fails with`
+  customer.asks_payout -> system.records_payout => {
+    ok, already => end ok verified_by "e2e/withdraw.spec.ts::shows_that_it_is_on_its_way";
+    too_little  => end err(too_little);
+    forbidden   => end err(forbidden);
+  }
+}
+
+scenario pay satisfies customer.gets_money fails only with { too_little, forbidden, refused, unclear } {
+  customer.asks_payout -> system.records_payout => {
+    already    => end ok verified_by "e2e/pay.spec.ts::a_double_click_pays_once";      // sending it again from here is a finding (D01)
+    too_little => end err(too_little);
+    forbidden  => end err(forbidden);
+    ok => system.sends_payout => {
+      ok      => end ok verified_by "e2e/pay.spec.ts::the_money_arrives";
+      refused => system.refunds -> end err(refused);
+      timeout => system.asks_bank => {                                                 // D21: ask first. `system.refunds` here is a finding (ENT006)
+        paid     => end ok verified_by "e2e/pay.spec.ts::a_late_yes_counts";
+        not_paid => system.refunds -> end err(refused);
+        timeout  => retry max 5 within 1 min else end err(unclear);                    // `retry`: it failed, the same one again
+      }
+    }
+  }
+}
+
+/// Whatever is still in doubt is settled every hour, one payout after the other.
+scenario settle satisfies clock.settles_what_is_in_doubt fails only with { unfinished } {
+  clock.strikes_the_hour -> system.finds_doubtful => {
+    none_left => end ok verified_by "tests/e2e_settle.py::ends_when_nothing_is_in_doubt";
+    found => system.asks_bank => {
+      not_paid      => system.refunds
+                       -> repeat system.finds_doubtful max 500 within 50 min else end err(unfinished);  // D04: `repeat`: there is more to do
+      paid, timeout => repeat system.finds_doubtful max 500 within 50 min else end err(unfinished);
+    }
+  }
+}
+
+scenario refund_by_hand satisfies support.refunds_a_failed_payout fails only with { wrong_state, forbidden } {
+  support.presses_refund -> system.takes_refund_order => {
+    ok          => system.refunds -> system.writes_audit
+                   -> end ok verified_by "e2e/refund.spec.ts::support_sends_it_back";
+    wrong_state => end err(wrong_state);
+    forbidden   => end err(forbidden);
+  }
+}
+
+scenario close_account satisfies customer.closes_account fails only with { forbidden } {
+  customer.asks_to_close -> system.forgets_person => {
+    ok        => end ok verified_by "e2e/close.spec.ts::the_person_is_gone";
+    forbidden => end err(forbidden);
+  }
+  erases Pii everywhere within 30 d;
+}
+exempt FLOW013 on ledger_db owner=mira because="payout rows are kept for seven years by law";
+exempt FLOW013 on paynet    owner=mira because="the bank keeps its own records by law";
+
+/// The oldest trick: send the same request twice.
+scenario replay blocks thief.is_paid_twice {                                           // D07: the thief does the customer's step
+  customer.asks_payout -> system.records_payout => {
+    already, too_little, forbidden => end ok verified_by "tests/abuse/test_replay.py::fifty_copies_make_one_payout";    // the defence held
+    ok => customer.asks_payout -> system.records_payout => {                           //      the same request once more
+      already, too_little, forbidden => end ok verified_by "tests/abuse/test_replay.py::fifty_copies_make_one_payout";
+      ok                             => end err(paid_twice);                           // what is lost when it does not hold
+    }
+  }
+}
+/// The commonest hole of all: put the number of somebody else's account into the request.
+scenario other_account blocks thief.spends_anothers_money {
+  customer.asks_payout -> system.records_payout => {
+    forbidden               => end ok verified_by "tests/abuse/test_owner.py::another_account_is_refused";
+    ok, already, too_little => end err(money_spent);
+  }
+}
+scenario stolen_button blocks thief.takes_a_refund {
+  support.presses_refund -> system.takes_refund_order => {
+    forbidden, wrong_state => end ok verified_by "tests/abuse/test_refund.py::a_customer_token_is_refused";
+    ok                     => end err(money_taken);
+  }
+}
+
+// ================================================================ 6. WHAT MUST ALWAYS HOLD
+
+claim outsiders_start_nothing { never foreign, authenticated node uses process.spawn, code.eval; }      // D05: was `ceiling`
+claim refunds_leave_a_trace {                                                          // D06: on every path the one is followed by the other
+  system.takes_refund_order.ok leads to system.writes_audit;
+  satisfies r_refund_rights;
+}
+
+// ================================================================ 7. SHIPPING IT
+
+step ci {                                                                              // D27: the workflow file is the scenario, its `needs:` the order
+  tests_everything { job ".github/workflows/release.yml::jobs.test"; }
+  moves_old_rows   { job ".github/workflows/release.yml::jobs.migrate"; }
+  ships_payouts    { job ".github/workflows/release.yml::jobs.deploy"; }
+}
+claim nothing_untested_ships { ci.moves_old_rows, ci.ships_payouts only after ci.tests_everything; }    // D06, on the pipeline
+claim rows_move_before_code  { ci.ships_payouts only after ci.moves_old_rows; }
+
+// D28: a feature flag is a permission with an end, and the language already has a line for that.
+accept CAP001 on api for flag.read("fast_lane") at "bank/api/lane.py::fast_lane"
+  owner=mira until=2027-03-01 because="rolling out the fast lane";
