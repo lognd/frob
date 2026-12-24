@@ -1,0 +1,7 @@
+kind = "cycle"
+op = "over-commit"
+ticket = "01M9NKG5TNHV5VEX858FDKYKRP"
+text = "close ticket whose fix is already on dev-next (dcd570505a70); only the evidence record is missing"
+at = "2026-12-24T19:39:42Z"
+actor = "lognd"
+rev = 1
