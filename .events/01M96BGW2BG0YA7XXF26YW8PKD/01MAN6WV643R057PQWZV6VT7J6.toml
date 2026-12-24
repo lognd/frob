@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`", "r_perf_1 is met by a measured bound", "r_res_1 and r_res_2 carry a dated `sorry` with a ticket", "No `///` line in the file says enforced by"]
+moved = []
+at = "2026-12-24T23:41:32Z"
+actor = "lognd"
+rev = 1

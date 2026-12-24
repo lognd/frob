@@ -8,5 +8,21 @@ points = 3
 parent = "01M962VQAVY4WZSH4E1H2MZY5P"
 reporter = "lognd"
 created = "2026-12-06T18:58:05Z"
-updated = "2026-12-17T23:53:33Z"
+updated = "2026-12-24T23:41:32Z"
+
+[[acceptance]]
+text = "r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`"
+bound = false
+
+[[acceptance]]
+text = "r_perf_1 is met by a measured bound"
+bound = false
+
+[[acceptance]]
+text = "r_res_1 and r_res_2 carry a dated `sorry` with a ticket"
+bound = false
+
+[[acceptance]]
+text = "No `///` line in the file says enforced by"
+bound = false
 +++
