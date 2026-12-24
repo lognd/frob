@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-12-18T11:34:13Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:03Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "No COH001 finding in gob-symbols; pages::report is reached by a test"
-bound = false
+bound = true
 +++
 
 Standalone: repo-wide frob check findings on dev-next

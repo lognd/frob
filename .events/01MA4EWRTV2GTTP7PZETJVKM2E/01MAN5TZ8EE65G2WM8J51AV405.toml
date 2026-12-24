@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:03Z"
+digest = "a780122d9c058b9b50b73ff06e1038aaad5fcdaccec91fae788d285ddf6729f9"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "0613f8b9406c01478403d7350194e3c07ee6d4fd"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:03Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA4EWRTV2GTTP7PZETJVKM2E.fixed.md", "crates/gob-dev/src/pages.rs", "crates/gob-symbols/src/arg_flow.rs", "crates/gob-symbols/src/fn_literals.rs", "crates/gob-symbols/tests/it/crosscrate.rs"]
+scope_lines = 39
+surviving = 38
+unscoped = true
