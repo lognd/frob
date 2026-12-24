@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Honor or remove GRL severity, must_measure and rollup headers"
+new = "Remove the GRL headers severity, must_measure and rollup"
+at = "2026-12-24T23:42:11Z"
+actor = "lognd"
+rev = 1
