@@ -9,10 +9,14 @@ points = 5
 parent = "01M1T07NY4QCBYNNMPSJDNWN5E"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-23T04:08:44Z"
+updated = "2026-12-24T23:38:07Z"
 aliases = ["T-4039"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/strata/_models.py"]
+
+[[links]]
+kind = "duplicates"
+target = "01M7EXWG7K34V5QK0JCWWEHDM8"
 
 [[acceptance]]
 text = "given a design note for the state/transition construct's grammar (named states, required edges, terminal-state declaration), when this ticket's design step completes, then the note is attached before implementation, and it explicitly does not reuse or merge with the existing ten-instance no-exit class"
