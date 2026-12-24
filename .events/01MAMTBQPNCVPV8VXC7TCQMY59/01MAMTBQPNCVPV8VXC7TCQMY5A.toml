@@ -1,0 +1,20 @@
+kind = "create"
+title = "EC12: `frob test prove`: the before tree, the prove checkout, outcomes, fallback, `--repeat`; `fails-before` becomes the default"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "ec-12"
+acceptance = ["The behavior in the EC12 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+body = """
+`frob test prove`: the before tree, the prove checkout, outcomes, fallback, `--repeat`; `fails-before` becomes the default
+
+Slice EC12 of the plan in docs/design/frob/evidence-classes.md (section 11, slice plan; section numbers there give the detail). Needs: EC11."""
+at = "2026-12-24T20:02:29Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBQ1PC6MBZYSX7N3R3DHS"
