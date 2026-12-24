@@ -820,7 +820,7 @@ expression: v
           ]
         },
         "detected": {
-          "description": "The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none.",
+          "description": "The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none. Executables the config declares (`[[check.tool]]` programs, `requires`, extra `[evidence] allowed_tools`, `cargo-nextest` for a Rust root) that are not on `PATH` are appended with `language` `check`, `evidence` or `rust` and an install hint.",
           "items": {
             "$ref": "#/$defs/DetectedTool"
           },
