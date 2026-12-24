@@ -1,0 +1,1 @@
+A grant of `code.eval`, `process.spawn` or an open host now needs two reviewers however it is spelled: the class comes from the atom a grant covers, using the registry name `code.eval`, so `may code` and `may own::code.eval` read under-tier (CAP005) until a second reviewer signs.
