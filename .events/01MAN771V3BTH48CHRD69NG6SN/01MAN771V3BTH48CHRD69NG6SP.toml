@@ -1,0 +1,15 @@
+kind = "create"
+title = "Order claims: `A only after B.o` and `A.x leads to B.o`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
+idempotency_key = "review-2026-12-N16"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
+acceptance = ["A fallback arm `timeout => guest_code.runs_exercise` breaks `runs_exercise only after scanner.scans.allowed` and is ORD001", "A claim whose first step stands on no path is ORD002", "In a `repeat`, a check made in one round does not count for the next", "Removing or loosening such a claim needs an approval of the class `flow` (l9-l12.md:26)", "`never A without B` is refused and the message offers both sentences", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+body = "Judged on every path of every scenario; the exact rules (loops, inserted steps, left-out outcomes) stand in D06. An outcome may be left out only when the step has a single one. Replaces the open request for `under outage B: never uses STEP`. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D06). No story: a slice of the language design."
+at = "2026-12-24T23:47:07Z"
+actor = "lognd"
+rev = 1
