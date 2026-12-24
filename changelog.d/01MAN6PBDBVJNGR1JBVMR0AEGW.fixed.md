@@ -1,0 +1,1 @@
+`frob ticket backfill` now asks the real close guard for measured evidence, so a task, bug or security ticket with no measured record is listed as needing one (with the command that records it) instead of refused earlier; the report groups tickets with counts and the command each needs, and refused ones by their E- code.

@@ -4311,6 +4311,80 @@ fn backfill_lists_a_ticket_needing_measured_and_writes_nothing_for_it() {
     );
 }
 
+/// A task or bug the base names with a trailer, with `acceptance` and optional points.
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+fn named_on_base(
+    fx: &Fixture,
+    ty: TicketType,
+    points: Option<u8>,
+    acceptance: &[&str],
+) -> frob_ledger::TicketId {
+    let mut req = NewTicket::new("named work", ty);
+    req.scope = vec!["src/**".to_owned()];
+    req.points = points.map(|p| frob_ledger::model::Points::new(p).expect("points"));
+    req.acceptance = acceptance.iter().map(|s| (*s).to_owned()).collect();
+    req.labels = vec!["no-criteria".to_owned()];
+    let id = fx.ledger().new_ticket(req).expect("new").ticket.front.id;
+    std::fs::create_dir_all(fx.root.join("src")).expect("mkdir");
+    std::fs::write(fx.root.join("src/t.rs"), "fn t() {}\n").expect("write");
+    git(&fx.root, &["add", "-A"]);
+    git(
+        &fx.root,
+        &["commit", "-q", "-m", &format!("work\n\nFrob-Ticket: {id}")],
+    );
+    id
+}
+
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:tests crates/frob-land/src/backfill.rs::plan
+#[test]
+fn backfill_lists_a_bug_no_commit_record_can_bind_as_needing_a_measured_record_and_apply_agrees() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let id = named_on_base(&fx, TicketType::Bug, None, &[]);
+    let plan = backfill_plan(&fx);
+    assert_eq!(plan.len(), 1);
+    let frob_land::backfill::Verdict::NeedsRecord(need) = &plan[0].verdict else {
+        panic!("expected NeedsRecord, got {:?}", plan[0].verdict);
+    };
+    assert_eq!(need.code, "E-EVIDENCE-MISSING");
+    assert!(
+        need.remedy.as_deref().is_some_and(|r| r.contains("frob")),
+        "{need:?}"
+    );
+    assert!(!frob_land::backfill::actionable(&plan[0]));
+    // What the dry run says is what the real close does: forced through the same path it is refused.
+    let ledger = fx.ledger();
+    let done = frob_land::backfill::apply(&ledger, "main", MAIN, &plan).expect("apply");
+    assert!(done.closed.is_empty(), "{done:?}");
+    assert_ne!(
+        ledger.show(id).expect("show").summary.category,
+        Category::Done
+    );
+}
+
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:tests crates/frob-land/src/backfill.rs::plan
+#[test]
+fn backfill_keeps_a_small_task_closable_because_its_commit_record_binds_its_criterion() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let id = named_on_base(&fx, TicketType::Task, Some(1), &["the helper exists"]);
+    let plan = backfill_plan(&fx);
+    assert_eq!(plan[0].verdict, frob_land::backfill::Verdict::Closable);
+    let ledger = fx.ledger();
+    let done = frob_land::backfill::apply(&ledger, "main", MAIN, &plan).expect("apply");
+    assert_eq!(done.closed.len(), 1, "{done:?}");
+    assert_eq!(
+        ledger.show(id).expect("show").summary.category,
+        Category::Done
+    );
+}
+
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
 // frob:tests crates/frob-land/src/backfill.rs::apply
 #[test]
