@@ -1,0 +1,33 @@
++++
+id = "01MAN76TSE447GV9K2G3DA91F7"
+title = "A list may stand wherever one name can stand"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
+reporter = "lognd"
+created = "2026-12-24T23:47:00Z"
+updated = "2026-12-24T23:47:00Z"
+idempotency_key = "review-2026-12-N06"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
+
+[[acceptance]]
+text = "Each place above accepts a list; one fixture per place"
+bound = false
+
+[[acceptance]]
+text = "A name twice in one list is an error"
+bound = false
+
+[[acceptance]]
+text = "`fmt` keeps the order of a list"
+bound = false
+
+[[acceptance]]
+text = "`sends Pii, Secret contract c` needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"
+bound = false
++++
+
+One rule to teach: a list reads as if the line were written once for each name. `A only after B.o, C.o` needs both. Only a list of what is allowed is different (`only support, admin`, `calls only "f", "g"`, `via a, b`): there the list is the whole set. Places in this ticket, all of them forms that exist today: satisfies, labels and contracts of a flow, verified_by, outcomes in an arm, boundary flows and via. Order claims, `only`, moves and `never` bring their own lists with their own tickets. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D23, D31). No story: a slice of the language design.
