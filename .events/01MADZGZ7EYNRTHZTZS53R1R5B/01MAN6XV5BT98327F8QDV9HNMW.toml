@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Generated, curated and versioned. Add claims, boundaries, actors, steps, pages, entities with their states and moves, and trust levels. One order for labels and one for trust, the model's.
+
+Decision: D13 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: R13, R01 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R12."""
+at = "2026-12-24T23:42:05Z"
+actor = "lognd"
+rev = 1
