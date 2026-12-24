@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8AD5W7ECRJX8VGNKVM"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:45Z"
+updated = "2026-12-24T23:48:43Z"
 aliases = ["T-6408"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_horizontal.py", "tests/fixtures/sysdesign/sysdesign407/**"]
@@ -16,10 +16,6 @@ scope = ["src/frob/sysdesign/_horizontal.py", "tests/fixtures/sysdesign/sysdesig
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD7TTVWH9XEP3NH163QX"
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSDAQKCZWGY6XWJFZHKS8"
 +++
 
 frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its story scaffold, none exists on dev yet"
