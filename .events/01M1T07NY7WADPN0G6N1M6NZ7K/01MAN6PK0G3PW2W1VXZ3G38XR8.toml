@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "duplicate"
+reason = "Written for version 1. Decision D01. (language review of December 2026, docs/design/grimble/review-2026-12/)"
+at = "2026-12-24T23:38:07Z"
+actor = "lognd"
+rev = 1
