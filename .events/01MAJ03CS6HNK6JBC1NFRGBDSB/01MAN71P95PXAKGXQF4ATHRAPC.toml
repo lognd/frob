@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Rulings for the open rows. `dimension`: cut, pack data. taint: stays deferred (~A7GQ86V). `offers`: `offers retention <= Q` only; `config`: adopted; `needs`: out, spell it `expects` if it returns. `always`: deleted. `-!>`: stays, 7 of 8 read it right. Reach levels: five, as in evidence-strength.md:45. `exempt RULE on ITEM`: adopted, and built already (crates/grimble-model/src/check.rs:3203), although LANGUAGE.md:139 and :235 call it open and planned. `assumed RULE reason=`: no, `accept` is the one form. `for atomic`, `for within`, `for compensate`: gone, write the evidence on the clause (`idempotent verified_by ...`). `at`: a bare word everywhere (R29). A sanitizer inside one node: no, a boundary is the one form. A written list after `via`: yes (N06). Approval class `boundary`: yes, tier review. `forbid ... except`: gone. PLAN063 is `plan-keyword-refuted`. CLAIM006 is free again.
+
+Decision: D05, D10, D13, D24 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R27."""
+at = "2026-12-24T23:44:11Z"
+actor = "lognd"
+rev = 1
