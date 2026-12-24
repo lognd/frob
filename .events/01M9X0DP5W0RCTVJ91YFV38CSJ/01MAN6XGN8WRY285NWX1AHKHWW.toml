@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+The word comes with N05. Kinds: example, property, fault, static, measured (only for `bound`). On a goal or a scenario it also keeps today's second meaning of `critical`: every ending owes its own test. On a requirement row the demand goes to what satisfies it directly (evidence-strength.md:157).
+
+Decision: D12 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N05 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R10."""
+at = "2026-12-24T23:41:54Z"
+actor = "lognd"
+rev = 1
