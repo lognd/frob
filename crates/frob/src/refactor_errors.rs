@@ -24,6 +24,13 @@ const PLAN_STALE: ErrorDoc = doc(
     "E-REFACTOR-PLAN-STALE",
     "A file the plan was built from changed since it was printed, so nothing was written; run `frob refactor move OLD NEW` again and pass its new `--plan-digest`.",
 );
+const HISTORY: ErrorDoc = ErrorDoc {
+    code: "E-REFACTOR-HISTORY",
+    product: Some("frob"),
+    summary: "`frob refactor list --cochange` could not read git history (not a repository, or no commits); run it inside a git repository, or pass a TARGET to list pins instead.",
+    next: "refactor list",
+    topic: "menu",
+};
 const MOVE_MISSING: ErrorDoc = doc(
     "E-MOVE-MISSING",
     "The path to move does not exist; check the spelling with `frob refactor list PATH`, then run `frob refactor move OLD NEW`.",
@@ -44,6 +51,7 @@ const REKEY_FAILED: ErrorDoc = doc(
 gob_cli::error_docs!(
     TARGET,
     PLAN_STALE,
+    HISTORY,
     MOVE_MISSING,
     MOVE_EXISTS,
     REKEY_DIGEST,

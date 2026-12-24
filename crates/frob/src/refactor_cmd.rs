@@ -15,6 +15,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::pretty::PrettyExt;
+use crate::refactor_cochange::{self as cochange, CoChange};
 use crate::refactor_pins::{self as pins, Pin};
 use crate::refactor_target::{Target, TargetError};
 use crate::refactor_text as text;
@@ -50,6 +51,8 @@ pub struct ImpactData {
     pub caveats: Vec<String>,
     /// Pin rows this version does not read.
     pub not_reached: Vec<String>,
+    /// With `--cochange`: crate pairs that change together, most coupled first; empty otherwise.
+    pub cochange: Vec<CoChange>,
 }
 
 /// The flags of `refactor list`, declared once.
@@ -57,14 +60,38 @@ pub struct ImpactData {
 #[command(about = None, long_about = None)]
 struct Args {
     #[arg(
-        required = true,
         value_name = "TARGET",
+        required_unless_present = "cochange",
+        conflicts_with = "cochange",
         help = "A file, a directory (trailing slash) or a symbol as path::name"
     )]
-    target: String,
+    target: Option<String>,
+    #[arg(
+        long,
+        help = "List crate pairs that change together in git history (merge candidates) instead of the pins of a TARGET"
+    )]
+    cochange: bool,
+    #[arg(
+        long,
+        value_name = "PERCENT",
+        default_value_t = cochange::DEFAULT_THRESHOLD,
+        requires = "cochange",
+        value_parser = gob_cli::clap::value_parser!(u32).range(1..=100),
+        help = "With --cochange: smallest co-change percentage listed"
+    )]
+    threshold: u32,
+    #[arg(
+        long,
+        value_name = "N",
+        default_value_t = 300,
+        requires = "cochange",
+        value_parser = gob_cli::clap::value_parser!(u32).range(1..=100_000),
+        help = "With --cochange: how many recent commits to read"
+    )]
+    commits: u32,
 }
 
-/// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing.
+/// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor list",
@@ -77,7 +104,10 @@ struct Args {
     exits(ok, usage, refused, internal)
 )]
 pub struct RefactorList {
-    target: String,
+    target: Option<String>,
+    cochange: bool,
+    threshold: u32,
+    commits: u32,
 }
 
 /// The refusal for an argument that is not a repo-relative path or symref.
@@ -183,6 +213,51 @@ fn render(data: &ImpactData) -> Vec<String> {
     rows
 }
 
+impl RefactorList {
+    // frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
+    /// `--cochange`: crate pairs that change together over the last `--commits` commits.
+    fn run_cochange(&self, root: &Path) -> Outcome<ImpactData> {
+        let log = cochange::history(root, usize::try_from(self.commits).unwrap_or(usize::MAX)).map_err(|why| -> CliError {
+            Refusal::new(
+                "E-REFACTOR-HISTORY",
+                RefusalClass::UsageError,
+                format!("git history could not be read: {why}"),
+            )
+            .with_remedy("run inside a git repository with at least one commit, or pass a TARGET")
+            .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
+            .into()
+        })?;
+        let pairs = cochange::pairs(&log, self.threshold);
+        let mut rows = vec![format!(
+            "{} crate pair(s) changed together in at least {}% of the last {} commits",
+            pairs.len(),
+            self.threshold,
+            self.commits
+        )];
+        rows.extend(pairs.iter().map(|p| {
+            format!(
+                "{}% {} + {}  ({} of {} and {} commits)",
+                p.percent, p.a, p.b, p.together, p.a_commits, p.b_commits
+            )
+        }));
+        rows.push("note: pairs that always change together are merge candidates; this is a hint, not a plan".to_owned());
+        let data = ImpactData {
+            schema: SCHEMA_ID.to_owned(),
+            target: "--cochange".to_owned(),
+            kind: "cochange".to_owned(),
+            pin_free: true,
+            pins: Vec::new(),
+            counts: BTreeMap::new(),
+            caveats: Vec::new(),
+            not_reached: Vec::new(),
+            cochange: pairs,
+        };
+        Ok(Payload::new(data)
+            .with_pretty(rows)
+            .with_next(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs")))
+    }
+}
+
 impl Command for RefactorList {
     type Data = ImpactData;
 
@@ -192,13 +267,21 @@ impl Command for RefactorList {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<Args>(m)?;
-        Ok(Self { target: a.target })
+        Ok(Self {
+            target: a.target,
+            cochange: a.cochange,
+            threshold: a.threshold,
+            commits: a.commits,
+        })
     }
 
     // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
     fn run(&self, ctx: &Context) -> Outcome<ImpactData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
-        let target = Target::parse(&self.target, &root).map_err(|e| refuse(&e))?;
+        let Some(arg) = self.target.as_deref().filter(|_| !self.cochange) else {
+            return self.run_cochange(&root);
+        };
+        let target = Target::parse(arg, &root).map_err(|e| refuse(&e))?;
         let (all, caveats) = gather(ctx, &root, &target)?;
         let mut counts = BTreeMap::new();
         for p in &all {
@@ -218,6 +301,7 @@ impl Command for RefactorList {
             counts,
             caveats,
             not_reached: NOT_REACHED.iter().map(|s| (*s).to_owned()).collect(),
+            cochange: Vec::new(),
         };
         tracing::info!(target = %data.target, pins = data.pins.len(), "refactor list");
         let rows = render(&data);
@@ -241,6 +325,7 @@ mod tests {
             counts: BTreeMap::new(),
             caveats: Vec::new(),
             not_reached: Vec::new(),
+            cochange: Vec::new(),
         }
     }
 

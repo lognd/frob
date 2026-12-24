@@ -184,7 +184,7 @@ Recommended first structural fix: **C1 slice R1, `frob refactor list`**: no writ
 | **R4 approvals and grimble** | rekey `[approvals]` and `grimble.lock` (with `renamed_from`); accept re-pointing; widen classifier | rekeyed accept keeps the original approver; a move into another `owns` glob is `manual` and never edits `.grmb`; IA 13: removing all approvals removes no finding |
 | **R5 `rename`, `move` (symref form)** | symbol pins; `--source-done`; later `--source` for resolved edges | ambiguous edge is `manual`; a `doc`/`contract` facet containing the old name is `reapprove` |
 | **R6 breadcrumbs** (partly done: rule `REFAC001` and the `frob next` command) | rule pages and remedies point at `refactor list`; rename-candidate detection emits `frob refactor move A B`; tutorial topic `refactor` | breadcrumb walk; a raw `git mv` with stale pins: `frob next` offers the exact `frob refactor move` |
-| **R7 co-change report** (for C5) | `frob refactor list --cochange` lists crate pairs co-changing above a threshold from git history | fixture history with a known pair |
+| **R7 co-change report** (for C5; implemented, ticket 01MAJWJCSHH36QXRXWTBYC4X41: `--threshold` default 60, `--commits` default 300, crates seen in under 3 commits skipped, `E-REFACTOR-HISTORY` outside git) | `frob refactor list --cochange` lists crate pairs co-changing above a threshold from git history | fixture history with a known pair |
 
 ## 12. Open questions (recommended answers)
 

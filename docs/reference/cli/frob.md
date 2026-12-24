@@ -67,7 +67,7 @@
 | `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
 | `profile set` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Set the reader profile to `newcomer` or `experienced`. |
 | `profile show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile. |
-| `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each; it writes nothing. |
+| `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing. |
 | `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
@@ -276,6 +276,9 @@ Flags a verb declares itself:
 | `next` | `--for <WHO>` | Format for an agent (no prose) or a human; default is detected from the environment |
 | `pack trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `pack trust` | `--yes` | With --tools, skip the confirmation question |
+| `refactor list` | `--cochange` | List crate pairs that change together in git history (merge candidates) instead of the pins of a TARGET |
+| `refactor list` | `--commits <N>` | With --cochange: how many recent commits to read |
+| `refactor list` | `--threshold <PERCENT>` | With --cochange: smallest co-change percentage listed |
 | `refactor move` | `--apply` | Write the plan (default: only print it) |
 | `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |

@@ -244,3 +244,66 @@ fn facet_digests_ignore_the_path_and_the_contract_ignores_the_name() {
         here.attr == renamed.attr
     );
 }
+
+/// A repo whose history has `a` and `b` always changing together and `c` alone.
+fn cochange_repo() -> tempfile::TempDir {
+    let dir = common::git_repo();
+    let r = dir.path();
+    write(r, "frob.toml", "[tickets]\nref_mode = \"trunk\"\n");
+    for i in 0..4 {
+        write(r, "crates/a/src/lib.rs", &format!("// {i}\n"));
+        write(r, "crates/b/src/lib.rs", &format!("// {i}\n"));
+        common::commit_all(r);
+    }
+    for i in 0..4 {
+        write(r, "crates/c/src/lib.rs", &format!("// {i}\n"));
+        common::commit_all(r);
+    }
+    dir
+}
+
+// frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn cochange_lists_the_pair_that_always_changes_together_and_not_the_loner() {
+    let dir = cochange_repo();
+    let text = ok(dir.path(), &["--json", "refactor", "list", "--cochange"]);
+    let v: Value = serde_json::from_str(&text).expect("json");
+    let pairs = v["data"]["cochange"].as_array().expect("pairs");
+    assert_eq!(pairs.len(), 1, "{text}");
+    assert_eq!((pairs[0]["a"].as_str(), pairs[0]["b"].as_str()), (Some("a"), Some("b")));
+    assert_eq!(pairs[0]["percent"], 100);
+    assert!(impact_validator().is_valid(&v["data"]), "{text}");
+    let pretty = ok(dir.path(), &["--text", "refactor", "list", "--cochange"]);
+    assert!(pretty.contains("100% a + b"), "{pretty}");
+    assert!(pretty.contains("next:"), "{pretty}");
+}
+
+// frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn cochange_refuses_a_target_and_a_zero_threshold_and_needs_one_or_the_other() {
+    let dir = cochange_repo();
+    let r = dir.path();
+    for args in [
+        &["refactor", "list", "--cochange", "crates/a/src/lib.rs"][..],
+        &["refactor", "list", "--cochange", "--threshold", "0"][..],
+        &["refactor", "list"][..],
+    ] {
+        let (code, text) = frob(r, args);
+        assert_eq!(code, 2, "{args:?}: {text}");
+    }
+}
+
+// frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn cochange_threshold_filters_and_help_names_the_flag() {
+    let dir = cochange_repo();
+    let r = dir.path();
+    let text = ok(r, &["--json", "refactor", "list", "--cochange", "--commits", "2"]);
+    let v: Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(v["data"]["cochange"].as_array().map(Vec::len), Some(0), "{text}");
+    let help = frob(r, &["refactor", "list", "--help"]).1;
+    assert!(help.contains("--cochange"), "{help}");
+}

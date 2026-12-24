@@ -57,6 +57,7 @@ mod product;
 pub mod profile;
 pub mod profile_cmd;
 mod refactor_carry;
+mod refactor_cochange;
 pub mod refactor_cmd;
 mod refactor_errors;
 mod refactor_move;
