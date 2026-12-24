@@ -1,0 +1,20 @@
+kind = "create"
+title = "EC3: Provider `commit`: scope and substantive lines (L3), survival and revert detection (L4), re-run at close and land"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "ec-3"
+acceptance = ["The behavior in the EC3 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+body = """
+Provider `commit`: scope and substantive lines (L3), survival and revert detection (L4), re-run at close and land
+
+Slice EC3 of the plan in docs/design/frob/evidence-classes.md (section 11, slice plan; section numbers there give the detail). Needs: EC2."""
+at = "2026-12-24T20:02:23Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBGK3DYJY0179CC5P70VP"
