@@ -8,9 +8,9 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:58Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:29Z"
 
 [[acceptance]]
 text = "binding-capability-matrix.md no longer says C and shell have no grammar and lists the C/C++ adapter, c_uses scanner and detector status accurately"
-bound = false
+bound = true
 +++

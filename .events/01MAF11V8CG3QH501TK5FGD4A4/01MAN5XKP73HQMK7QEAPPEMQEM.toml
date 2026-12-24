@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:29Z"
+digest = "871e5b0b9d1af7fbf3039a1e7bd7b0671ed5c05435c20b0857b13912d2b9cf59"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "dd4c0ec844038703ebffe7b0d67c6a6a6d3db14e"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:29Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAF11V8CG3QH501TK5FGD4A4.changed.md", "docs/design/grimble/binding-capability-matrix.md"]
+scope_lines = 59
+surviving = 59
+unscoped = true
