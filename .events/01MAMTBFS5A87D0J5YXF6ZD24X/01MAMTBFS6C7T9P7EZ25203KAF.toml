@@ -1,0 +1,16 @@
+kind = "create"
+title = "EC1: Evidence class: derive it from a record, read provider `commit`, print it per criterion in `ticket show`, the brief and `evidence list`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "ec-1"
+acceptance = ["The behavior in the EC1 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+body = """
+Evidence class: derive it from a record, read provider `commit`, print it per criterion in `ticket show`, the brief and `evidence list`
+
+Slice EC1 of the plan in docs/design/frob/evidence-classes.md (section 11, slice plan; section numbers there give the detail)."""
+at = "2026-12-24T20:02:21Z"
+actor = "lognd"
+rev = 1
