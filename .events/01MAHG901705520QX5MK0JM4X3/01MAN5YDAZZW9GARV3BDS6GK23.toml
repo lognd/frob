@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:56Z"
+digest = "46c3b1ee339dbfa3bbba278fada80fac91be97f9c6ac3384ec602af681f00903"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "ca3e2f1d788fa5f0f3bb6b6060a45d41cb442874"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:56Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["crates/frob/tests/it/doc_commands.rs"]
+scope_lines = 2
+surviving = 2
+unscoped = true
