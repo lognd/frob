@@ -7,12 +7,12 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-23T10:50:26Z"
-updated = "2026-12-23T17:42:08Z"
+updated = "2026-12-24T23:24:51Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob stale --help ends Learn: frob tutorial drift"
-bound = false
+bound = true
 +++
 
 Standalone: small follow-up to the drift tutorial topic
