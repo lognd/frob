@@ -2,13 +2,14 @@
 id = "01MAF11V8CG3QH501TK5FGD4A4"
 title = "Update binding-capability-matrix.md stale C and shell grammar claim"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:58Z"
-updated = "2026-12-24T23:24:29Z"
+updated = "2026-12-24T23:21:07Z"
 
 [[acceptance]]
 text = "binding-capability-matrix.md no longer says C and shell have no grammar and lists the C/C++ adapter, c_uses scanner and detector status accurately"
