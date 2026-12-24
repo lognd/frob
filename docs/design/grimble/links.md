@@ -155,6 +155,8 @@ link payout_queue : queue {
 | `because` and `owner` present; `until` optional, enforced when written (LS 5 rule 1); a live approval at the class's tier (7, IA 6.2) | MDL013; `unapproved` |
 | some live item or chain hop crosses it | `unused` (Warn): a dead link is removed, like CAP002 |
 
+**Built so far (VMOD023, grimble-bind `link_approval.rs`).** `unapproved`, `end-not-product`, `not-an-edge` (a data-file end), `redundant` (a Must call path already holds) and `unfounded` for the two mechanisms whose gap site is an unresolved call edge: `reflect` needs a `Dynamic` or `LocalValue` call edge out of `from`, `other` any unresolved call edge. `unfounded` is judged only when `from` is a function of a parsed file; for `queue`, `event`, `http` and the rest the out port is not a graph edge, so no judgment is made rather than a wrong one (an unknown fails closed in the other direction: such a link stays `unapproved` until a reviewer vouches for it). Not built, and why: `key-mismatch` (the graph keeps the callee text of a call, not its arguments, so no key is extracted at either end), `unused` (no walk consumes a link, so every link would be unused), `dead-site`, `site-ambiguous` and `loop` (they read port sites that no adapter emits).
+
 ### 4.3 What the key check is worth
 
 The key is not free text. It is the value of the mechanism's key slot, extracted by the CAP ladder at both ports.

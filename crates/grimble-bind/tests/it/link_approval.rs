@@ -127,3 +127,49 @@ fn a_link_over_a_call_the_graph_cannot_see_is_not_redundant() {
     assert!(!got.iter().any(|m| m.contains("redundant")), "{got:?}");
     assert!(got.iter().any(|m| m.contains("unapproved")), "{got:?}");
 }
+
+const REFLECTIVE: &[(&str, &str)] = &[
+    ("a/__init__.py", ""),
+    ("a/c.py", "def consume():\n    return 1\n"),
+    (
+        "a/p.py",
+        "def publish(obj, name):\n    return getattr(obj, name)()\n",
+    ),
+];
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::unfounded
+#[test]
+fn a_reflect_link_from_a_function_with_a_dynamic_call_is_founded() {
+    let link = LINK.replace(": queue", ": reflect");
+    let got = vmod023(&bind_with(&repo(&link), REFLECTIVE));
+    assert!(!got.iter().any(|m| m.contains("unfounded")), "{got:?}");
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::unfounded
+#[test]
+fn a_reflect_link_from_a_function_with_no_dynamic_call_is_unfounded() {
+    let link = LINK.replace(": queue", ": reflect");
+    let code: &[(&str, &str)] = &[
+        ("a/__init__.py", ""),
+        ("a/c.py", "def consume():\n    return 1\n"),
+        ("a/p.py", "def publish():\n    return 1\n"),
+    ];
+    for l in [link.clone(), link.replace(": reflect", ": other")] {
+        let got = vmod023(&bind_with(&repo(&l), code));
+        assert!(got.iter().any(|m| m.contains("unfounded")), "{got:?}");
+    }
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::unfounded
+#[test]
+fn unfounded_is_not_judged_for_other_mechanisms_or_unknown_ends() {
+    let code: &[(&str, &str)] = &[
+        ("a/__init__.py", ""),
+        ("a/p.py", "def publish():\n    return 1\n"),
+    ];
+    let got = vmod023(&bind_with(&repo(LINK), code));
+    assert!(!got.iter().any(|m| m.contains("unfounded")), "{got:?}");
+    let gone = LINK.replace(": queue", ": reflect");
+    let got = vmod023(&bind_with(&repo(&gone), &[]));
+    assert!(!got.iter().any(|m| m.contains("unfounded")), "{got:?}");
+}

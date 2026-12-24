@@ -12,15 +12,19 @@
 //! - `redundant`: the symbol graph already holds a Must call path `from` to `to`, so the link
 //!   declares nothing the code does not already say (links.md 4.2).
 //!
-//! Not built yet: `unfounded`, `dead-site`, `site-ambiguous`, `loop` (they read the gap sites,
-//! which no adapter emits), `key-mismatch` (it reads the keys at both ports), `unused` (no walk
+//! - `unfounded`: for the mechanisms whose gap site is an unresolved call edge (`reflect`,
+//!   `other`), `from` is a parsed function that holds no such edge, so there is nothing to link.
+//!
+//! Not built yet: `unfounded` for the other mechanisms, `dead-site`, `site-ambiguous`, `loop`
+//! (they read port sites, which no adapter emits), `key-mismatch` (it reads the keys at both
+//! ports, and the graph keeps the callee text of a call, not its arguments), `unused` (no walk
 //! consumes a link yet, so every link would be unused), the site fingerprint of `to`'s
 //! decorators and the `stale` it gives, expiry, and the derived sorries.
 
 // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
 
 use gob_rules::Severity;
-use gob_symbols::{EdgeKind, SymbolGraph, Symref};
+use gob_symbols::{EdgeKind, GapReason, SymbolGraph, Symref};
 use grimble_model::ast::EntityKind;
 
 use crate::eval::Output;
@@ -89,6 +93,35 @@ fn must_path(graph: &SymbolGraph, from: &str, to: &str) -> bool {
             .is_some_and(|s| *s == gob_ir::Status::Must)
 }
 
+/// True when `from` is a function of a parsed file that holds no unresolved call edge of the
+/// shape `mechanism` needs (`reflect`: a dynamic callee or function value; `other`: any
+/// unresolved call). False for every other mechanism, for an unparsed or unknown `from`.
+// frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+fn unfounded(graph: &SymbolGraph, mechanism: &str, from: &str) -> bool {
+    if !matches!(mechanism, "reflect" | "other") {
+        return false;
+    }
+    let Ok(sym) = Symref::parse(from) else {
+        return false;
+    };
+    if !from.contains("::") || graph.get(&sym).is_none() {
+        return false;
+    }
+    if graph
+        .file_info(path_of(from))
+        .is_none_or(|f| f.degraded || f.is_opaque())
+    {
+        return false;
+    }
+    !graph.edges_with_status().iter().any(|e| {
+        e.from == sym
+            && e.to.is_none()
+            && e.kind == EdgeKind::Calls
+            && (mechanism == "other"
+                || matches!(e.reason, Some(GapReason::Dynamic | GapReason::LocalValue)))
+    })
+}
+
 /// The file part of a selector text (`api/x.py::debit` is `api/x.py`).
 fn path_of(selector: &str) -> &str {
     selector.split("::").next().unwrap_or(selector)
@@ -140,6 +173,21 @@ pub(crate) fn evaluate(
                 format!(
                     "`{}`: redundant, the code already holds a Must call path `{}` to `{}`; remove the link",
                     e.anchor, l.from, l.to
+                ),
+                &e.anchor,
+                site,
+            );
+        }
+        if unfounded(graph, &l.mechanism, &l.from) {
+            out.fire(
+                "VMOD023",
+                Severity::Error,
+                format!(
+                    "`{}`: unfounded, `{}` holds no {} call site of mechanism `{}`; a link cannot invent an edge the code does not make",
+                    e.anchor,
+                    l.from,
+                    if l.mechanism == "reflect" { "dynamic" } else { "unresolved" },
+                    l.mechanism
                 ),
                 &e.anchor,
                 site,
