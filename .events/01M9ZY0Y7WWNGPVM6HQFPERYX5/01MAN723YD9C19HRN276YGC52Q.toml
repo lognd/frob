@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: `at "file::symbol"` without `=`, as in grants. Fields with `=` are plain data (owner, until, because); `at` selects a place, like `via`.
+
+Decision: D31 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N05 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R29."""
+at = "2026-12-24T23:44:25Z"
+actor = "lognd"
+rev = 1
