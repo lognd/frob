@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:47Z"
+digest = "4a74d57521d51488f24a0b2a13fa44752ccc150f4f276e8a0ae50c8d6ae7053b"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "2dfb65872afbb7cb4a1fa5f3ca00f7669cc301cb"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:47Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAGMH6VV0Z249H43EGEZBVHS.changed.md", "crates/frob/tests/fixtures/adoption/partial/expect.next.json", "crates/frob/tests/fixtures/adoption/partial/tree.json", "crates/frob/tests/it/adoption_fixtures.rs"]
+scope_lines = 33
+surviving = 33
+unscoped = true
