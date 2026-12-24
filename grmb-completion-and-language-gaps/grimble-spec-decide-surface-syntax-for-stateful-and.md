@@ -4,10 +4,10 @@ title = "grimble spec: decide surface syntax for stateful and idempotent (PLAN01
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-02T02:53:50Z"
-updated = "2026-12-23T08:11:58Z"
+updated = "2026-12-24T23:44:26Z"
 scope = ["docs/design/grimble/grmb-spec.md"]
 +++
