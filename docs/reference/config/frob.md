@@ -475,6 +475,16 @@ Materialized: yes.
 | `expedite_max` | `u32` | `1` | yes | Expedite tickets that may exceed the repository WIP limit at once; 1 lets one critical fix through without opening the floodgates. |
 | `intangible_share` | `f64` | `0.2` | yes | Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take; reserved: nothing reads it yet (rule PM035 is designed, not built); 0.2 keeps upkeep from crowding out features. |
 
+## `[pm.evidence]`
+
+Evidence floors (`[pm.evidence]`): how strong a class of evidence each criterion needs before its ticket may close (evidence-classes.md section 3.3).
+
+Materialized: yes.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `landed_max_points` | `u32` | `2` | yes | Largest task or invariant, in points, whose free-form criteria may close on `landed` evidence (the change is on the base) and whose Given/When/Then criteria may close on an attestation; larger or unpointed ones need `attested` and `measured`; 0 lets none. The points counted are the largest the ticket has had since triage, so re-pointing lowers nothing. |
+
 ## `[pm.max_age_days]`
 
 Ticket aging limits in days per category (`[pm.max_age_days]`); 0 turns a limit off.

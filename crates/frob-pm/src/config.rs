@@ -228,6 +228,16 @@ pub struct PmMaxAgeTable {
     pub ready: u32,
 }
 
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+/// Evidence floors (`[pm.evidence]`): how strong a class of evidence each criterion needs before its ticket may close (evidence-classes.md section 3.3).
+#[derive(Debug, Clone, ConfigTable)]
+#[config(table = "pm.evidence", materialize)]
+pub struct PmEvidenceTable {
+    /// Largest task or invariant, in points, whose free-form criteria may close on `landed` evidence (the change is on the base) and whose Given/When/Then criteria may close on an attestation; larger or unpointed ones need `attested` and `measured`; 0 lets none. The points counted are the largest the ticket has had since triage, so re-pointing lowers nothing.
+    #[config(default = 2, enforcement)]
+    pub landed_max_points: u32,
+}
+
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.
 #[derive(Debug, Clone, Default)]
 pub struct PmConfig {
@@ -239,6 +249,8 @@ pub struct PmConfig {
     pub classes: PmClassesTable,
     /// `[pm.max_age_days]`.
     pub max_age_days: PmMaxAgeTable,
+    /// `[pm.evidence]`.
+    pub evidence: PmEvidenceTable,
 }
 
 impl PmConfig {
@@ -264,6 +276,7 @@ impl PmConfig {
             wip: doc.table::<PmWipTable>()?.value,
             classes: doc.table::<PmClassesTable>()?.value,
             max_age_days: doc.table::<PmMaxAgeTable>()?.value,
+            evidence: doc.table::<PmEvidenceTable>()?.value,
         })
     }
 
@@ -284,6 +297,7 @@ impl PmConfig {
             wip: gob_config::load_str::<PmWipTable>(&text, label)?.value,
             classes: gob_config::load_str::<PmClassesTable>(&text, label)?.value,
             max_age_days: gob_config::load_str::<PmMaxAgeTable>(&text, label)?.value,
+            evidence: gob_config::load_str::<PmEvidenceTable>(&text, label)?.value,
         };
         tracing::debug!(rev, "pm config read from the base ref");
         Ok(cfg)

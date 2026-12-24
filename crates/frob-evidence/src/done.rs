@@ -9,14 +9,13 @@ use frob_ledger::model::{Category, LinkKind, Outcome, Ticket, TicketType};
 use frob_ledger::{EventId, Ledger, TicketId};
 use frob_pm::{DoneRequirement, PmConfig};
 
+use crate::class_low::ClassFloors;
 use crate::error::{EvidenceError, Result as EvResult};
 
 /// Stable code of a criterion that has no passing evidence or attestation bound to it.
 pub const CODE_CRITERIA: &str = "E-DONE-CRITERIA-UNBOUND";
 /// Stable code of a story, bug or security ticket closed with no acceptance criteria at all (~H1NWDN9).
 pub const CODE_NO_CRITERIA: &str = "E-DONE-NO-CRITERIA";
-/// Stable code of a Given/When/Then criterion whose deciding evidence ran no test (~3RAQ271).
-pub const CODE_CRITERIA_UNTESTED: &str = "E-DONE-CRITERIA-NOT-TESTED";
 /// Stable code of a ticket that still has open children.
 pub const CODE_CHILDREN: &str = "E-DONE-OPEN-CHILDREN";
 /// Stable code of a ticket that is still blocked by an open ticket (`no_open_blockers`, ~G7AXHR1).
@@ -95,33 +94,16 @@ pub fn is_gwt(text: &str) -> bool {
         .all(|want| words.any(|w| w == *want))
 }
 
-// frob:ticket 01M9NENX43ECY70CDR03RAQ271
-/// The 1-based criteria (numbered now) whose newest evidence is a `command` or `file` record that executed no test.
-///
-/// Such a record proves a command exited or a file exists, not that the stated behaviour holds. Records are judged through the acceptance remap, newest per criterion deciding, as `criteria_evidenced` binds them.
-fn criteria_without_test(ledger: &Ledger, id: TicketId) -> EvResult<Vec<usize>> {
-    use crate::record::Provider;
-    let mut latest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
-    for stored in crate::events::list(ledger, id)? {
-        let event: EventId = stored
-            .event
-            .parse()
-            .map_err(|e: frob_ledger::id::ParseIdError| EvidenceError::Malformed(e.to_string()))?;
-        let r = &stored.record;
-        let untested =
-            matches!(r.provider, Provider::Command | Provider::File) && r.tests_executed() == 0;
-        for now in ledger
-            .criteria_now(id, event, &r.accepts)?
-            .into_iter()
-            .flatten()
-        {
-            latest.insert(now, untested);
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+/// `[pm.evidence] landed_max_points` from the base ref's `frob.toml` (a branch cannot lower its own floor), else the working copy's.
+fn landed_max_points(root: &Path, base: &str, local: &PmConfig) -> u32 {
+    match PmConfig::load_repo_wide(root, base) {
+        Ok(wide) => wide.evidence.landed_max_points,
+        Err(e) => {
+            tracing::debug!(error = %e, "base-ref [pm.evidence] unreadable; using the working copy");
+            local.evidence.landed_max_points
         }
     }
-    Ok(latest
-        .into_iter()
-        .filter_map(|(n, untested)| untested.then_some(n))
-        .collect())
 }
 
 /// What the ticket's changelog fragment looks like on disk, judged by the compile's own validator.
@@ -143,8 +125,8 @@ pub struct DoneGuard {
     /// Blockers (`handle (title)`) whose category is not `done`.
     open_blockers: Vec<String>,
     fragment: FragmentState,
-    /// Criteria (1-based) whose newest evidence is a `command` or `file` record that ran no test (~3RAQ271).
-    untested: Vec<usize>,
+    /// The evidence class floors (`E-DONE-CLASS-LOW`, ~DS7C).
+    floors: ClassFloors,
     /// Ticket types `[pm] changelog_exempt_types` does not ask for a fragment.
     exempt_types: Vec<TicketType>,
     /// The ticket's type is in `[pm] changelog_tests_only_types` and its branch diff touches only tests (~11PE6E1).
@@ -164,6 +146,7 @@ impl DoneGuard {
     /// [`EvidenceError::Config`] for an unreadable `[pm]` table, ledger failures reading the children.
     pub fn for_ticket(ledger: &Ledger, id: TicketId, root: &Path) -> EvResult<Self> {
         let pm = PmConfig::load(root).map_err(|e| EvidenceError::Config(e.to_string()))?;
+        let landed_max = landed_max_points(root, &ledger.config().ref_name, &pm);
         let view = ledger.show(id)?;
         let open_children = view
             .children
@@ -201,7 +184,7 @@ impl DoneGuard {
             open_children,
             open_blockers,
             fragment,
-            untested: criteria_without_test(ledger, id)?,
+            floors: ClassFloors::read(ledger, id, landed_max)?,
             exempt_types: pm.pm.changelog_exempt_types,
             tests_only,
             bypass: None,
@@ -303,37 +286,6 @@ impl DoneGuard {
     }
 
     // frob:ticket 01M9NENX43ECY70CDR03RAQ271
-    /// Refuse a Given/When/Then criterion whose deciding evidence is a bare command or a file: only an executed test shows the behaviour.
-    fn tested(&self, cx: &CloseContext<'_>) -> Result<(), GuardFailure> {
-        let bare: Vec<String> = cx
-            .ticket
-            .front
-            .acceptance
-            .iter()
-            .enumerate()
-            .filter(|(i, a)| is_gwt(&a.text) && self.untested.contains(&(i + 1)))
-            .map(|(i, a)| format!("{}. {}", i + 1, a.text))
-            .collect();
-        if bare.is_empty() {
-            return Ok(());
-        }
-        Err(GuardFailure {
-            code: CODE_CRITERIA_UNTESTED.to_owned(),
-            message: format!(
-                "closing {} needs a Given/When/Then criterion evidenced by an executed test, not a command that ran none or a file; bare: {}",
-                cx.handle,
-                bare.join("; ")
-            ),
-            remedy: Some(format!(
-                "run the test with `frob test run`, or give the command an executed-test count via an `[evidence] report_fields` entry, then \
-                 frob ticket evidence add {} --provider nextest --ref <test filter> --accepts <N>; \
-                 or, audited, frob ticket close {} --outcome done --no-evidence --reason <why>",
-                cx.handle, cx.handle
-            )),
-        })
-    }
-
-    // frob:ticket 01M9NENX43ECY70CDR03RAQ271
     fn criteria(&self, cx: &CloseContext<'_>) -> Result<(), GuardFailure> {
         if self.bypass.is_some() {
             return Ok(());
@@ -346,7 +298,7 @@ impl DoneGuard {
             .map(|(i, a)| format!("{}. {}", i + 1, a.text))
             .collect();
         if unbound.is_empty() {
-            return self.tested(cx);
+            return self.floors.check(cx);
         }
         Err(GuardFailure {
             code: CODE_CRITERIA.to_owned(),

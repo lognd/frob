@@ -44,7 +44,7 @@ pub mod rules;
 pub mod store;
 
 pub use config::{
-    DoneRequirement, PmClassesTable, PmConfig, PmMaxAgeTable, PmTable, PmWipTable, Pull,
+    DoneRequirement, PmClassesTable, PmConfig, PmEvidenceTable, PmMaxAgeTable, PmTable, PmWipTable, Pull,
     ReadyRequirement,
 };
 pub use error::{PmError, Result};

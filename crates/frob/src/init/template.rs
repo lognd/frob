@@ -142,6 +142,10 @@ const HINTS: &[(&str, &str)] = &[
         "delete unless ticket classes of service need their own limits.",
     ),
     (
+        "pm.evidence",
+        "keep to tune how strong the evidence must be before a ticket may close; delete to take the defaults.",
+    ),
+    (
         "pm.max_age_days",
         "keep to tune how long tickets may sit in a state before PM rules flag them.",
     ),

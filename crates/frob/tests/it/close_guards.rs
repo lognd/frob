@@ -882,7 +882,7 @@ fn exempt_types_and_tickets_with_criteria_still_close() {
         let closed = ok(dir.path(), &["ticket", "close", &id, "--outcome", "done"]);
         assert_eq!(closed["data"]["category"], "done", "{ty}");
     }
-    let id = typed(dir.path(), "story", &["--acceptance", "it works"]);
+    let id = typed(dir.path(), "chore", &["--acceptance", "it works"]);
     ok(
         dir.path(),
         &[
@@ -1009,12 +1009,13 @@ fn bind_file(dir: &Path, id: &str) {
 }
 
 // frob:ticket 01M9NENX43ECY70CDR03RAQ271
-// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.tested
+// frob:tests crates/frob-evidence/src/class_low.rs::ClassFloors.check
 #[test]
 fn a_given_when_then_criterion_bound_to_a_file_is_refused_and_a_plain_one_closes() {
     let dir = repo(&["criteria_evidenced"]);
-    let gwt = chore(
+    let gwt = typed(
         dir.path(),
+        "task",
         &[
             "--acceptance",
             "Given a ticket, when it closes, then it is done",
@@ -1023,10 +1024,12 @@ fn a_given_when_then_criterion_bound_to_a_file_is_refused_and_a_plain_one_closes
     bind_file(dir.path(), &gwt);
     let out = close(dir.path(), &gwt, &[]);
     assert_eq!(code(&out), 3, "{}", String::from_utf8_lossy(&out.stdout));
-    assert_eq!(json(&out)["error"]["code"], "E-DONE-CRITERIA-NOT-TESTED");
+    assert_eq!(json(&out)["error"]["code"], "E-DONE-CLASS-LOW");
     let text = refusal_text(&out);
     assert!(
-        text.contains("executed test") && text.contains("1. Given"),
+        text.contains("needs `measured`")
+            && text.contains("1. Given")
+            && text.contains("--provider nextest"),
         "{text}"
     );
     let plain = chore(dir.path(), &["--acceptance", "the widget works"]);
@@ -1039,12 +1042,13 @@ fn a_given_when_then_criterion_bound_to_a_file_is_refused_and_a_plain_one_closes
 }
 
 // frob:ticket 01M9NENX43ECY70CDR03RAQ271
-// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.tested
+// frob:tests crates/frob-evidence/src/class_low.rs::ClassFloors.check
 #[test]
 fn the_audited_bypass_still_closes_a_given_when_then_criterion_bound_to_a_file() {
     let dir = repo(&["criteria_evidenced"]);
-    let id = chore(
+    let id = typed(
         dir.path(),
+        "task",
         &[
             "--acceptance",
             "Given a ticket, when it closes, then it is done",
@@ -1132,4 +1136,26 @@ fn ticket_show_and_evidence_list_print_the_class_per_criterion() {
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(text.contains("1. [x] [landed] one"), "{text}");
     assert!(text.contains("2. [ ] two"), "{text}");
+}
+
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+// frob:tests crates/frob-evidence/src/class_low.rs::ClassFloors.check
+#[test]
+fn a_bug_bound_only_to_a_file_is_refused_and_retyping_it_as_a_chore_lowers_nothing() {
+    let dir = repo(&["criteria_evidenced"]);
+    let id = typed(dir.path(), "bug", &["--acceptance", "the widget works"]);
+    bind_file(dir.path(), &id);
+    // The retype may itself be refused; either way the floor stays that of a bug.
+    let _ = frob(
+        dir.path(),
+        &["ticket", "update", &id, "--set", "type=chore"],
+    );
+    let out = close(dir.path(), &id, &[]);
+    assert_eq!(code(&out), 3, "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(json(&out)["error"]["code"], "E-DONE-CLASS-LOW");
+    let text = refusal_text(&out);
+    assert!(
+        text.contains("has `landed`, needs `measured`") && text.contains("bug"),
+        "{text}"
+    );
 }

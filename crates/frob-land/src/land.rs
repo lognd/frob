@@ -1767,7 +1767,7 @@ fn unleased_with_guards(
     const LEDGER_ONLY: [&str; 3] = [
         frob_evidence::done::CODE_CRITERIA,
         frob_evidence::done::CODE_NO_CRITERIA,
-        frob_evidence::done::CODE_CRITERIA_UNTESTED,
+        frob_evidence::class_low::CODE_CLASS_LOW,
     ];
     let root = primary_root(repo).unwrap_or_else(|_| cwd_root.to_path_buf());
     let Ok((evidence, done)) = build_guards(here, view.ticket.front.id, &root, opts) else {

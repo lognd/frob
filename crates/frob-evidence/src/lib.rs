@@ -23,6 +23,7 @@
 //! [`EvidenceGuard::record_bypass`]).
 
 pub mod attestation;
+pub mod class_low;
 pub mod commit;
 pub mod config;
 pub mod coverage;
@@ -30,6 +31,7 @@ pub mod design;
 pub mod done;
 pub mod error;
 pub mod events;
+pub mod floor;
 pub mod guard;
 pub mod import_crunk;
 pub mod import_v1;
