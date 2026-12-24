@@ -2,13 +2,14 @@
 id = "01M7EXXQGDC1S0ZPNS8HG0XNR5"
 title = "grimble-model: decision entity with decides, chose over, because, verified_by, supersedes and DEC rules (G15)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:12Z"
-updated = "2026-12-23T08:17:18Z"
+updated = "2026-12-24T23:38:03Z"
 labels = ["no-story"]
 
 [[acceptance]]
