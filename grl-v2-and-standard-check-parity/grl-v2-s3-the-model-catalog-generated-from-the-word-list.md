@@ -8,8 +8,12 @@ points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:18:02Z"
-updated = "2026-12-24T23:42:05Z"
+updated = "2026-12-24T23:47:47Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "Node, Unit, Artifact, Flow, Requirement, Trace, Evidence relations are typed side relations shared with the Rust checkers via common structs, usable inside quantifiers and counts; SYS001 and VMOD001 expressed as GRL and passing their mdtest cases; coordinates with audit tickets 01MADYTK8PXCMRECGB0WGDSH79"
