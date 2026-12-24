@@ -4,9 +4,10 @@ title = "refactor rename: carry lock rows whose only changed facet is sig (renam
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-24T16:48:33Z"
-updated = "2026-12-24T16:48:33Z"
+updated = "2026-12-24T20:21:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
