@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:38Z"
+digest = "259e5a2cf338378c1c2a9ac18a935a8f5375d75631c63d228ebf0ccf8635e193"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "f3277143df68ad44a7aa45cb8b35342ea198a90a"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:38Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAFY8J81GSF02B94AZ5XZ8EV.fixed.md", "crates/frob-check/src/sibling/merge.rs", "crates/frob-check/tests/it/sibling.rs", "crates/gob-check/src/sibling.rs", "crates/gob-check/src/sibling_doc.rs", "crates/gob-testsupport/src/bin/fake_sibling.rs", "crates/grimble-check/src/model_view.rs", "crates/grimble-check/src/sibling.rs", "docs/design/shared/sibling-contract.md", "docs/schemas/sibling.json"]
+scope_lines = 51
+surviving = 46
+unscoped = true
