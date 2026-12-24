@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at f99b0db72941b50ede890fffb2f1ea2517d8e0af but not closed: E-EVIDENCE-MISSING: run `frob work ~HWP86MJ` first: closing ~HWP86MJ (task) needs a measured evidence record, and `frob test run` records it against a lease, but this ticket was never started (remedy: frob work ~HWP86MJ); the change is landed, so record the stronger evidence with `frob ticket evidence add ~HWP86MJ ...` (a `--no-evidence` waiver is not applied for you), then `frob ticket close ~HWP86MJ --outcome done`"
+at = "2026-12-24T23:21:07Z"
+actor = "lognd"
+rev = 1
