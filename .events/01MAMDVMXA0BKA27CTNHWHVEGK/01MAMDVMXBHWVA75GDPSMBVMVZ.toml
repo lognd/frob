@@ -1,0 +1,12 @@
+kind = "create"
+title = "macOS build, wheel and publish jobs run from a separate workflow_run workflow so they never mark ci or release red"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+acceptance = ["macos.yml runs after ci succeeds on experimental and on release start; ci.yml and release.yml carry no macOS job; tests and docs updated"]
+body = "Standalone: CI/CD speed structural work, owner directive"
+at = "2026-12-24T16:23:58Z"
+actor = "lognd"
+rev = 1
