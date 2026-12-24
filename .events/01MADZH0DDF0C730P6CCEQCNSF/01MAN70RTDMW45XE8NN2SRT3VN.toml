@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["reaches via regular path expressions with within N and AVOIDING clause, product-automaton evaluation, walk semantics, budget truncation yields Unresolved(budget); FLOW007 cycle rule with canonical representative and VMOD018 pass examples"]
+new = ["reaches via regular path expressions with within N and AVOIDING clause, product-automaton evaluation, walk semantics, budget truncation yields Unresolved(budget); FLOW007 cycle rule with canonical representative and VMOD018 pass examples", '`a REACHES b VIA depends+ AVOIDING q: Node where q.kind = "queue"` works on nodes', '`d REACHES r VIA move+ AVOIDING f: State where f.name = "failed"` works on the states of an entity (rule BANK002 in 04-worked-example.grl)', "A two-place `let` after VIA is a compile error that says why"]
+moved = [1]
+at = "2026-12-24T23:43:41Z"
+actor = "lognd"
+rev = 1
