@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+The parts about `ceiling` go away with N08. The others stay.
+
+Decision: D05 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R36."""
+at = "2026-12-24T23:44:43Z"
+actor = "lognd"
+rev = 1
