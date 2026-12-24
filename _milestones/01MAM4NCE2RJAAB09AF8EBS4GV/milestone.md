@@ -4,5 +4,5 @@ version = "0.533.12"
 goal = "macOS split so macOS cannot block a release; carries all of the unpublished 0.533.11 content"
 state = "open"
 created = "2026-12-24T13:43:16Z"
-updated = "2026-12-24T13:43:16Z"
+updated = "2026-12-24T13:43:20Z"
 +++
