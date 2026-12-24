@@ -8,9 +8,9 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T08:48:58Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:06Z"
 
 [[acceptance]]
 text = "Each divergence is fixed on one side or recorded in parity-divergences.toml with this ticket"
-bound = false
+bound = true
 +++

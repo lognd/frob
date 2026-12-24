@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:06Z"
+digest = "0f6616a83a7a74a4754fed8b4b514130b15d0172caef707dca58a7bbe40642ac"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "3079c49bfb2b29d284fcb9cd1f7cbccf92b2d8af"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:06Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAEF11J7GGJYC9BPJJ60807A.fixed.md", "crates/frob-check/tests/it/parity_fuzz.rs", "crates/frob-obligations/src/comments.rs", "crates/frob-obligations/src/todo.rs", "crates/gob-packs/embedded/packs/std/plans/TODO001.plan", "crates/gob-plan/tests/conformance/main.rs", "packs/std/generated/todo001.rs", "packs/std/plans/TODO001.plan", "packs/std/rules/TODO001.grl"]
+scope_lines = 62
+surviving = 62
+unscoped = true
