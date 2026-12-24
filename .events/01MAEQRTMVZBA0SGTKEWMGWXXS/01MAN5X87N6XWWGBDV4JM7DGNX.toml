@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:18Z"
+digest = "d5a3bd2f9830fc833478931b7531c3140efc1f8bcb8811ac19f746bab4cc3614"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "bb90d892cc0914ff020305a8b735b46e895ded6e"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:18Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["crates/grimble-bind/src/sql.rs", "crates/grimble-model/src/unit_alias.rs"]
+scope_lines = 0
+surviving = 0
+unscoped = true
