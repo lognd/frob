@@ -39,6 +39,18 @@ slow-timeout = { period = "30s", terminate-after = 20 }
 filter = "package(gob-macros) & binary(ui)"
 slow-timeout = { period = "30s", terminate-after = 10 }
 
+# frob:ticket 01M7X13TZAFBWXR3J53Y14PGNN
+# gob-rules it ui::fix_without_applicability_does_not_compile (~PGNN) is the same kind of trybuild
+# compile-fail test: trybuild hardcodes target/tests/trybuild/gob-rules, so it cold-builds
+# (cargo check) gob-ir, gob-languages, gob-fs, gob-rules and their dependencies once per cold target
+# dir. Measured 2026-12-24 on a 2-job Windows box with a warm sccache: 32.5 s cold test time (the rest
+# of the run was building the test binary). CI run 51599263547 (ubuntu) terminated it at 120 s
+# twice on a loaded runner while 12615 other tests passed. It gets the reviewed 300 s allowance and
+# joins the one-slot trybuild group so it does not race the other trybuild builds for CPU.
+[[profile.ci.overrides]]
+filter = "package(gob-rules) & binary(it) & test(fix_without_applicability_does_not_compile)"
+slow-timeout = { period = "30s", terminate-after = 10 }
+
 # frob:ticket 01M4M2PCXZDTQRDNG0Z5SP0J59
 # gob-check ui_product (~5SP0J59) is the same kind of trybuild compile-fail test: it cold-builds
 # its own project dir under target/tests/trybuild and hit the 120 s guard on Windows CI
@@ -66,6 +78,11 @@ test-group = "trybuild"
 filter = "package(gob-check) & binary(ui_product)"
 test-group = "trybuild"
 
+# frob:ticket 01M7X13TZAFBWXR3J53Y14PGNN
+[[profile.default.overrides]]
+filter = "package(gob-rules) & binary(it) & test(fix_without_applicability_does_not_compile)"
+test-group = "trybuild"
+
 [[profile.ci.overrides]]
 filter = "package(gob-macros) & (binary(ui) | binary(ui_rule_attr))"
 test-group = "trybuild"
@@ -73,6 +90,11 @@ test-group = "trybuild"
 # frob:ticket 01M4M2PCXZDTQRDNG0Z5SP0J59
 [[profile.ci.overrides]]
 filter = "package(gob-check) & binary(ui_product)"
+test-group = "trybuild"
+
+# frob:ticket 01M7X13TZAFBWXR3J53Y14PGNN
+[[profile.ci.overrides]]
+filter = "package(gob-rules) & binary(it) & test(fix_without_applicability_does_not_compile)"
 test-group = "trybuild"
 
 # ~2E4H9EG measurements (goway quasar, 12 cores, debug; cold unloaded -> 24 spinners, load ~35):
