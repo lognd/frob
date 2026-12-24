@@ -8,6 +8,6 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-02T02:53:50Z"
-updated = "2026-12-24T23:44:26Z"
+updated = "2026-12-24T23:44:27Z"
 scope = ["docs/design/grimble/grmb-spec.md"]
 +++

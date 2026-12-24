@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+`stateful` is answered by `entity`, `idempotent` by `idempotent per KEY`. Keep only the severity table of the AMB rules.
+
+Decision: D01, D02 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R30."""
+at = "2026-12-24T23:44:27Z"
+actor = "lognd"
+rev = 1
