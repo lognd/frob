@@ -1,0 +1,9 @@
+kind = "cycle"
+op = "over-commit"
+ticket = "01M43AVMZGQ4JYB8QYWAYA6294"
+committed = 26
+text = "rolling capacity is 0 (mean 0.2 - 0.5 x stddev 0.4 over closed cycles that finished almost nothing because work landed outside cycles as unplanned); the 26-point release 0.533.9 backlog is an accepted over-commit, same as the earlier cycles"
+capacity = 0
+at = "2026-12-24T20:24:13Z"
+actor = "lognd"
+rev = 1
