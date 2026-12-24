@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:35Z"
+digest = "14a9117812fcea3bd9d11e198dcd6b766bc0e33a81c2cab797f887e314783990"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "51bf38dc2e70dcaaa00c9b29e2dd278a127e12a5"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:35Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = [".config/nextest.toml", "changelog.d/01MAFPGP4Z7K5JRFB9104R1529.fixed.md", "crates/frob-evidence/src/coverage/cpp.rs", "crates/gob-symbols/src/crates.rs", "crates/grimble-bind/src/caps/rust_eval.rs", "docs/reference/languages.md"]
+scope_lines = 37
+surviving = 37
+unscoped = true
