@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Once R05 and N15 are in, read `only` and `owner` where a model has them: the guard named there is the one to look for in the handler, and `owner ... key FIELD` is the comparison to look for. The old WEBSEC401 to 407 ticket was closed with version 1; no rule with those ids exists on dev-next.
+
+Decision: D08 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R06."""
+at = "2026-12-24T23:41:20Z"
+actor = "lognd"
+rev = 1
