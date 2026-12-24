@@ -2,13 +2,14 @@
 id = "01M7ETJNFPNSE3GJ2V5QM53HZE"
 title = "grimble: scenario evidence must reach the entry waypoint"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-12-24T23:38:27Z"
+updated = "2026-12-24T23:38:28Z"
 labels = ["no-story"]
 
 [[links]]
