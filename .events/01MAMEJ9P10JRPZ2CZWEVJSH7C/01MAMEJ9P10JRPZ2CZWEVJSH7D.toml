@@ -1,0 +1,12 @@
+kind = "create"
+title = "Add *macos* to [land] ci_ignore so a red macos.yml check on main's tip cannot block lands"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["macos.yml checks attach to main's tip; ci_ignore lists *macos* and a red macOS check no longer blocks a land to main"]
+body = "Standalone: follow-up of the ci/cd speed work"
+at = "2026-12-24T16:36:21Z"
+actor = "lognd"
+rev = 1
