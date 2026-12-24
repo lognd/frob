@@ -61,6 +61,7 @@ mod redact;
 mod refactor_lease;
 mod refactor_list;
 mod refactor_move;
+mod refactor_move_symbol;
 mod refactor_rename;
 mod refresh;
 mod release;

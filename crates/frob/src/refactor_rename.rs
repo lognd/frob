@@ -162,7 +162,7 @@ pub(crate) fn replace_symref(line: &str, old: &str, new: &str) -> (String, usize
 }
 
 /// True when `symref` is a symbol of the graph, spelled exactly.
-fn exists(inputs: &Inputs, symref: &str) -> bool {
+pub(crate) fn exists(inputs: &Inputs, symref: &str) -> bool {
     Symref::parse(symref).is_ok_and(|s| inputs.graph.get(&s).is_some())
 }
 
@@ -231,7 +231,12 @@ fn check_symbols(
 }
 
 /// The text edits of every rewritable pin, grouped per file.
-fn plan_edits(root: &std::path::Path, pins: &[Pin], old: &str, new: &str) -> Vec<Planned> {
+pub(crate) fn plan_edits(
+    root: &std::path::Path,
+    pins: &[Pin],
+    old: &str,
+    new: &str,
+) -> Vec<Planned> {
     let mut by_file: BTreeMap<&str, BTreeSet<(u32, bool)>> = BTreeMap::new();
     for p in pins
         .iter()
@@ -264,7 +269,13 @@ fn plan_edits(root: &std::path::Path, pins: &[Pin], old: &str, new: &str) -> Vec
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 /// With `--source-done` the old key no longer resolves, so a pin that would read `manual` for that reason is judged by its new spelling.
-fn settle_pins(inputs: &Inputs, pins: &mut [Pin], old: &str, new: &str, source_done: bool) {
+pub(crate) fn settle_pins(
+    inputs: &Inputs,
+    pins: &mut [Pin],
+    old: &str,
+    new: &str,
+    source_done: bool,
+) {
     if !source_done {
         return;
     }
@@ -282,7 +293,7 @@ fn settle_pins(inputs: &Inputs, pins: &mut [Pin], old: &str, new: &str, source_d
 }
 
 /// The digest over what the plan was built from: both names and every before text.
-fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
+pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
     let mut h = blake3::Hasher::new();
     for part in [old, new] {
         h.update(part.as_bytes());
@@ -319,7 +330,7 @@ fn step(class: &str, kind: &str, file: &str, line: Option<u32>, note: String) ->
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 /// A lock row of the old name: the signature digest holds the name, so the new symbol needs a fresh ack.
-fn reapprove_step(pin: &Pin, old: &str, new: &str) -> Step {
+fn reapprove_step(pin: &Pin, old: &str, new: &str, why: &str) -> Step {
     let new_key = replace_symref(&pin.key, old, new).0;
     Step {
         class: REAPPROVE.to_owned(),
@@ -328,7 +339,7 @@ fn reapprove_step(pin: &Pin, old: &str, new: &str) -> Step {
         line: None,
         status: "deferred".to_owned(),
         note: format!(
-            "`{}` -> `{new_key}`: the symbol's name is in its `sig` digest, so the renamed row is a fresh attestation; the old row is orphaned until removed",
+            "`{}` -> `{new_key}`: {why}; the old row is orphaned until removed",
             pin.key
         ),
         command: Some(format!("frob ack {new_key} --reason \"<why>\"")),
@@ -336,7 +347,7 @@ fn reapprove_step(pin: &Pin, old: &str, new: &str) -> Step {
 }
 
 /// A baseline key that names the symbol: rekeyed at `--apply --source-done` when a full check finds the same finding.
-fn baseline_step(pin: &Pin, source_done: bool, old: &str, new: &str) -> Step {
+fn baseline_step(pin: &Pin, source_done: bool, again: &RemedyCommand) -> Step {
     let mut s = step(
         "rekey",
         "baseline",
@@ -349,25 +360,22 @@ fn baseline_step(pin: &Pin, source_done: bool, old: &str, new: &str) -> Step {
     );
     if !source_done {
         "deferred".clone_into(&mut s.status);
-        s.command = Some(
-            preview(old, new.rsplit(['.', ':']).next().unwrap_or(new))
-                .switch("apply")
-                .switch("source-done")
-                .render(),
-        );
+        s.command = Some(again.clone().switch("apply").switch("source-done").render());
     }
     s
 }
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 /// The plan's steps: one rewrite per edited line, one reapprove per lock row, the baseline keys, then every pin left to a person.
-fn plan_steps(
+pub(crate) fn plan_steps(
     edits: &[Planned],
     pins: &[Pin],
-    old: &str,
-    new: &str,
+    names: (&str, &str),
     source_done: bool,
+    again: &RemedyCommand,
+    why: &str,
 ) -> Vec<Step> {
+    let (old, new) = names;
     let mut steps = Vec::new();
     for e in edits {
         for &line in &e.lines {
@@ -384,12 +392,12 @@ fn plan_steps(
     steps.extend(
         pins.iter()
             .filter(lock)
-            .map(|p| reapprove_step(p, old, new)),
+            .map(|p| reapprove_step(p, old, new, why)),
     );
     steps.extend(
         pins.iter()
             .filter(|p| p.kind == "baseline")
-            .map(|p| baseline_step(p, source_done, old, new)),
+            .map(|p| baseline_step(p, source_done, again)),
     );
     steps.extend(
         pins.iter()
@@ -435,7 +443,7 @@ fn render(data: &RenameData) -> Vec<String> {
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 /// Replace the baseline keys of findings that name `old` by the same findings' fingerprints under `new`, one atomic write; marks each key found.
-fn rekey_baseline(
+pub(crate) fn rekey_baseline(
     ctx: &Context,
     root: &std::path::Path,
     old: &str,
@@ -618,7 +626,14 @@ impl Command for RefactorRename {
             source_done: self.source_done,
             applied: false,
             plan_digest,
-            steps: plan_steps(&edits, &pins, &target.text, &new_symref, self.source_done),
+            steps: plan_steps(
+                &edits,
+                &pins,
+                (&target.text, &new_symref),
+                self.source_done,
+                &preview(&target.text, &self.new),
+                "the symbol's name is in its `sig` digest, so the renamed row is a fresh attestation",
+            ),
             files: edits.iter().map(|e| e.file.clone()).collect(),
         };
         let data = if self.apply {

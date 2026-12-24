@@ -3,6 +3,7 @@
 
 // frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
 // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+// frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 
 use gob_cli::ErrorDoc;
 
@@ -88,6 +89,27 @@ const RENAME_AMBIGUOUS: ErrorDoc = rename_doc(
     "The symbol spelling matches several symbols and frob will not guess; spell the full symref of the one to rename and run `frob refactor rename path::name NEW`.",
 );
 
+const MOVE_SYMBOL_TARGET: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-TARGET",
+    "A symbol move needs a plain top-level `path::name` and a different destination file (not a directory, a symbol or the source file); methods, generic and impl-qualified symbols are not supported yet. Run `frob refactor move path::name TO_FILE`.",
+);
+const MOVE_SYMBOL_MISSING: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-MISSING",
+    "The symbol to move does not resolve; spell it as path::name, check with `frob refactor list PATH`, then run `frob refactor move path::name TO_FILE`.",
+);
+const MOVE_SYMBOL_EXISTS: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-EXISTS",
+    "The destination file already defines a symbol with that name, so nothing was planned; rename one of them with `frob refactor rename`, then run `frob refactor move path::name TO_FILE` again.",
+);
+const MOVE_SYMBOL_SOURCE: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-SOURCE",
+    "--source-done says the code is already moved, but the old symbol still resolves or the new one does not; move it in your editor first, or drop --source-done, then run `frob refactor move path::name TO_FILE`.",
+);
+const MOVE_SYMBOL_AMBIGUOUS: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-AMBIGUOUS",
+    "The symbol spelling matches several symbols and frob will not guess; spell the full symref of the one to move and run `frob refactor move path::name TO_FILE`.",
+);
+
 gob_cli::error_docs!(
     NOT_LEASED,
     TARGET,
@@ -101,5 +123,10 @@ gob_cli::error_docs!(
     RENAME_EXISTS,
     RENAME_NAME,
     RENAME_SOURCE,
-    RENAME_AMBIGUOUS
+    RENAME_AMBIGUOUS,
+    MOVE_SYMBOL_TARGET,
+    MOVE_SYMBOL_MISSING,
+    MOVE_SYMBOL_EXISTS,
+    MOVE_SYMBOL_SOURCE,
+    MOVE_SYMBOL_AMBIGUOUS
 );

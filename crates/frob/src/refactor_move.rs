@@ -54,11 +54,11 @@ pub struct Step {
 pub struct PlanData {
     /// Always `frob.refactor.plan/1`.
     pub schema: String,
-    /// The old path.
+    /// The old path, or the old symref of a symbol move.
     pub from: String,
-    /// The new path.
+    /// The new path, or the new symref of a symbol move.
     pub to: String,
-    /// `file` or `dir`.
+    /// `file`, `dir` or `symbol`.
     pub kind: String,
     /// True once the plan was written.
     pub applied: bool,
@@ -77,13 +77,13 @@ struct Args {
     #[arg(
         required = true,
         value_name = "FROM",
-        help = "The file or directory to move"
+        help = "The file or directory to move, or a symbol as path::name"
     )]
     from: String,
     #[arg(
         required = true,
         value_name = "TO",
-        help = "Where it goes; must not exist"
+        help = "Where it goes (must not exist); for a symbol, the destination file"
     )]
     to: String,
     #[arg(long, help = "Write the plan (default: only print it)")]
@@ -94,9 +94,14 @@ struct Args {
         help = "Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest"
     )]
     plan_digest: Option<String>,
+    #[arg(
+        long,
+        help = "Symbol form only: the code is already moved (the new symbol resolves, the old does not); also rekey baseline keys"
+    )]
+    source_done: bool,
 }
 
-/// Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`.
+/// Use when you move a symbol (path::name) to another file, or a file or directory, and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`; a symbol move rewrites only `frob:tests` and accept-at text, lists lock rows to re-attest and owner, capability and Cargo changes as manual, and you move the code in your editor (then add `--source-done`).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor move",
@@ -112,6 +117,7 @@ pub struct RefactorMove {
     to: String,
     apply: bool,
     plan_digest: Option<String>,
+    source_done: bool,
 }
 
 /// A refusal that names the command to run next.
@@ -145,7 +151,7 @@ fn bad_target(arg: &str, e: &TargetError) -> CliError {
         "E-REFACTOR-TARGET",
         RefusalClass::UsageError,
         format!("{message} (`{arg}`)"),
-        "pass repo-relative paths; a symbol move is not supported yet",
+        "pass repo-relative paths, or path::name and a destination file for a symbol",
         preview("crates/a/src/old.rs", "crates/a/src/new.rs"),
     )
 }
@@ -516,6 +522,7 @@ impl Command for RefactorMove {
             to: a.to,
             apply: a.apply,
             plan_digest: a.plan_digest,
+            source_done: a.source_done,
         })
     }
 
@@ -525,6 +532,25 @@ impl Command for RefactorMove {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let from = Target::parse(&self.from, &root).map_err(|e| bad_target(&self.from, &e))?;
         let to = Target::parse(&self.to, &root).map_err(|e| bad_target(&self.to, &e))?;
+        if from.is_symref {
+            let data = crate::refactor_move_symbol::run(
+                ctx,
+                &root,
+                &from,
+                &to,
+                (self.apply, self.plan_digest.as_deref(), self.source_done),
+            )?;
+            return Ok(symbol_payload(data, self.source_done));
+        }
+        if self.source_done {
+            return Err(refusal(
+                "E-REFACTOR-TARGET",
+                RefusalClass::UsageError,
+                "--source-done applies to a symbol move (`frob refactor move path::name TO_FILE`), not to a file or directory".to_owned(),
+                "drop --source-done, or pass a symbol as FROM",
+                preview(&self.from, &self.to),
+            ));
+        }
         check_paths(&root, &from, &to)?;
         let (pins, _) = gather(ctx, &root, &from)?;
         let mut edits = plan_edits(&root, &pins, &from, &to.path);
@@ -583,6 +609,62 @@ impl Command for RefactorMove {
         };
         Ok(Payload::new(data).with_pretty(rows).with_next(next))
     }
+}
+
+// frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+/// The payload of a symbol move: its steps, and the command to run next.
+fn symbol_payload(data: PlanData, source_done: bool) -> Payload<PlanData> {
+    let dest = data
+        .to
+        .split_once("::")
+        .map_or(data.to.as_str(), |(f, _)| f);
+    let rows = render_symbol(&data, source_done);
+    let next = if data.applied {
+        RemedyCommand::new("frob", "check")
+    } else {
+        let p = preview(&data.from, dest)
+            .switch("apply")
+            .flag("plan-digest", data.plan_digest.clone());
+        if source_done {
+            p.switch("source-done")
+        } else {
+            p
+        }
+    };
+    Payload::new(data).with_pretty(rows).with_next(next)
+}
+
+// frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+/// The rendered symbol plan: one line per step, then what to run next.
+fn render_symbol(data: &PlanData, source_done: bool) -> Vec<String> {
+    let verb = if data.applied { "applied" } else { "plan" };
+    let mut rows = vec![format!("{verb}: move symbol {} -> {}", data.from, data.to)];
+    for s in &data.steps {
+        let at = s
+            .line
+            .map_or_else(|| s.file.clone(), |l| format!("{}:{l}", s.file));
+        rows.push(format!("{:<9} {:<9} {at}  {}", s.status, s.class, s.note));
+        if let Some(c) = &s.command {
+            rows.push(format!("          run: {c}"));
+        }
+    }
+    let dest = data
+        .to
+        .split_once("::")
+        .map_or(data.to.as_str(), |(f, _)| f);
+    rows.push(if !data.applied {
+        format!(
+            "next: frob refactor move {} {dest} --apply --plan-digest {}{}",
+            data.from,
+            data.plan_digest,
+            if source_done { " --source-done" } else { "" }
+        )
+    } else if source_done {
+        "next: cargo check, then frob check; run the deferred and manual commands above".to_owned()
+    } else {
+        "next: move the code in your editor, then `frob refactor move ... --apply --source-done` to rekey baseline keys, then cargo check and frob check".to_owned()
+    });
+    rows
 }
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY

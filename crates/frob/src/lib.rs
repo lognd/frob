@@ -62,6 +62,7 @@ mod refactor_cochange;
 mod refactor_errors;
 mod refactor_lease;
 mod refactor_move;
+mod refactor_move_symbol;
 mod refactor_pins;
 mod refactor_rekey;
 mod refactor_rename;
