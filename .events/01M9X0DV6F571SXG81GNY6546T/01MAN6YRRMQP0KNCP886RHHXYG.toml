@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The example of distributed-stacks.md:162-175 fails its 2 s limit with 2.1 s", "A step without a number is Unresolved and named", "The message prints the sum line by line"]
+moved = []
+at = "2026-12-24T23:42:35Z"
+actor = "lognd"
+rev = 1
