@@ -4,9 +4,10 @@ title = "frob test run fails on Windows with os error 206 when the selected next
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-24T19:42:33Z"
-updated = "2026-12-24T19:42:33Z"
+updated = "2026-12-24T20:21:56Z"
 labels = ["standalone"]
 scope = ["crates/frob-tests"]
 
