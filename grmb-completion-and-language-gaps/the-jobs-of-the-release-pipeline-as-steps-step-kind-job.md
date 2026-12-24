@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:13Z"
-updated = "2026-12-24T23:47:38Z"
+updated = "2026-12-24T23:47:44Z"
 idempotency_key = "review-2026-12-N24"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-ci/**", "docs/design/grimble/**"]
@@ -20,6 +20,10 @@ target = "01MAN7794HRRF7THWM2FT77QEN"
 [[links]]
 kind = "blocks"
 target = "01MAN779T59KBM0NCVZ1YX7CBQ"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "Fixture: a copy of release.yml, with the steps and the claim of D27. Dropping `needs: crates-verify` from the job `crates` is ORD001"
