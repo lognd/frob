@@ -446,6 +446,30 @@ fn one_reviewer_does_not_meet_a_grant_or_an_accept_of_code_eval() {
     }
 }
 
+/// A pack of the repository can declare each of these names, and a grant covers every atom below its
+/// name, so each one covers `code.eval`, `process.spawn` or an open host under another spelling.
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
+fn another_spelling_of_a_grant_high_atom_is_still_dual() {
+    let spellings = [
+        "own::code.eval",
+        "code",
+        "own::code",
+        "own::process.spawn",
+        "own::process",
+        "own::net",
+    ];
+    let low: Vec<&str> = spellings
+        .into_iter()
+        .filter(|atom| {
+            let body = format!("may {atom} at \"src/lib.rs\" because=\"x\";");
+            let p = grant_pending(&body, "authenticated", true);
+            p.len() != 1 || !p[0].high()
+        })
+        .collect();
+    assert!(low.is_empty(), "one reviewer is enough for {low:?}");
+}
+
 /// The list compares names, so a name the registry does not know would silently guard nothing.
 // frob:tests crates/gob-lock/src/approval.rs::grant_class
 #[test]

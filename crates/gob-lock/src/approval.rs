@@ -214,15 +214,25 @@ pub fn default_classes() -> BTreeMap<String, Tier> {
 /// canonical registry names: a name the registry does not know guards nothing.
 pub const GRANT_HIGH_ATOMS: [&str; 2] = ["process.spawn", "code.eval"];
 
+/// True when a grant of `atom` covers `other`: the same atom, or one below it (`code` covers
+/// `code.eval`).
+fn covers(atom: &str, other: &str) -> bool {
+    other
+        .strip_prefix(atom)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
 /// The approval class of a grant or CAP accept of the canonical `atom` with `args` on a node of
 /// `trust`: `grant-high` (tier `dual`) for `process.spawn`, `code.eval`, an open-host `net.connect`
-/// (no host or `"*"`) and any atom on a `trusted` node; otherwise `grant`. Keyed on the atom and
-/// the node trust, never on `at=` or breadth (D7).
+/// (no host or `"*"`), a parent that covers one of them and any atom on a `trusted` node;
+/// otherwise `grant`. Keyed on the atom and the node trust, never on `at=` or breadth (D7).
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
 #[must_use]
 pub fn grant_class(atom: &str, args: &[String], trust: Option<&str>) -> &'static str {
-    let open_host = atom == "net.connect" && (args.is_empty() || args.iter().any(|a| a == "*"));
-    if GRANT_HIGH_ATOMS.contains(&atom) || open_host || trust == Some("trusted") {
+    let listed = GRANT_HIGH_ATOMS.iter().any(|high| covers(atom, high));
+    let open_host =
+        covers(atom, "net.connect") && (args.is_empty() || args.iter().any(|a| a == "*"));
+    if listed || open_host || trust == Some("trusted") {
         "grant-high"
     } else {
         "grant"
@@ -899,6 +909,18 @@ mod tests {
             grant_class("fs.read", &none, Some("authenticated")),
             "grant"
         );
+    }
+
+    // frob:tests crates/gob-lock/src/approval.rs::grant_class
+    #[test]
+    fn a_parent_is_classed_like_the_atom_it_covers() {
+        let none: [String; 0] = [];
+        for parent in ["process", "code", "net"] {
+            assert_eq!(grant_class(parent, &none, None), "grant-high", "{parent}");
+        }
+        for other in ["", "proc", "code.evaluate", "fs"] {
+            assert_eq!(grant_class(other, &none, None), "grant", "{other}");
+        }
     }
 
     // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
