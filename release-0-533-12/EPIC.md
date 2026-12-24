@@ -7,7 +7,7 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-24T13:43:59Z"
-updated = "2026-12-24T13:43:59Z"
+updated = "2026-12-24T23:21:07Z"
 
 [[acceptance]]
 text = "0.533.12 published to crates.io, PyPI and GitHub releases"
