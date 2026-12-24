@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:07Z"
-updated = "2026-12-24T23:47:36Z"
+updated = "2026-12-24T23:47:41Z"
 idempotency_key = "review-2026-12-N16"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
@@ -20,6 +20,10 @@ target = "01MAN772KRWYK1KS95SF27YVDP"
 [[links]]
 kind = "blocks"
 target = "01MAN7775FR34WTMQWBZENKVP7"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "A fallback arm `timeout => guest_code.runs_exercise` breaks `runs_exercise only after scanner.scans.allowed` and is ORD001"
