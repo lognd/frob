@@ -58,6 +58,7 @@ mod pm_config;
 mod pm_wiring;
 mod profile;
 mod redact;
+mod refactor_lease;
 mod refactor_list;
 mod refactor_move;
 mod refactor_rename;

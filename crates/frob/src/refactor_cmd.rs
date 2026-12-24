@@ -96,7 +96,7 @@ struct Args {
 #[command(
     verb = "refactor list",
     next = "check",
-    topic = "menu",
+    topic = "refactor",
     example = "refactor list crates/frob/src/lib.rs",
     read_only,
     product = "frob",
@@ -217,16 +217,21 @@ impl RefactorList {
     // frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
     /// `--cochange`: crate pairs that change together over the last `--commits` commits.
     fn run_cochange(&self, root: &Path) -> Outcome<ImpactData> {
-        let log = cochange::history(root, usize::try_from(self.commits).unwrap_or(usize::MAX)).map_err(|why| -> CliError {
-            Refusal::new(
-                "E-REFACTOR-HISTORY",
-                RefusalClass::UsageError,
-                format!("git history could not be read: {why}"),
-            )
-            .with_remedy("run inside a git repository with at least one commit, or pass a TARGET")
-            .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
-            .into()
-        })?;
+        let log = cochange::history(root, usize::try_from(self.commits).unwrap_or(usize::MAX))
+            .map_err(|why| -> CliError {
+                Refusal::new(
+                    "E-REFACTOR-HISTORY",
+                    RefusalClass::UsageError,
+                    format!("git history could not be read: {why}"),
+                )
+                .with_remedy(
+                    "run inside a git repository with at least one commit, or pass a TARGET",
+                )
+                .with_command(
+                    RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"),
+                )
+                .into()
+            })?;
         let pairs = cochange::pairs(&log, self.threshold);
         let mut rows = vec![format!(
             "{} crate pair(s) changed together in at least {}% of the last {} commits",

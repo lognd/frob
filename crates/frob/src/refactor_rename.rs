@@ -87,7 +87,7 @@ struct Args {
 #[command(
     verb = "refactor rename",
     next = "check",
-    topic = "menu",
+    topic = "refactor",
     example = "refactor rename crates/a/src/lib.rs::old_name new_name",
     product = "frob",
     idempotent = false,
@@ -127,9 +127,7 @@ fn renamed_symref(symref: &str, new: &str) -> Option<String> {
 /// True when `new` is a plain identifier.
 fn is_ident(new: &str) -> bool {
     let mut chars = new.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_alphabetic() || c == '_')
+    chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
         && chars.all(|c| c.is_alphanumeric() || c == '_')
 }
 
@@ -176,7 +174,10 @@ fn check_symbols(
     new_symref: &str,
     source_done: bool,
 ) -> Result<(), CliError> {
-    let again = preview(old, new_symref.rsplit(['.', ':']).next().unwrap_or(new_symref));
+    let again = preview(
+        old,
+        new_symref.rsplit(['.', ':']).next().unwrap_or(new_symref),
+    );
     let (old_there, new_there) = (exists(inputs, old), exists(inputs, new_symref));
     if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old) {
         if !old_there {
@@ -201,7 +202,9 @@ fn check_symbols(
         if !new_there {
             return Err(usage(
                 "E-RENAME-SOURCE",
-                format!("`{new_symref}` does not resolve; --source-done needs the renamed source in place"),
+                format!(
+                    "`{new_symref}` does not resolve; --source-done needs the renamed source in place"
+                ),
                 "rename the symbol in your editor first, or drop --source-done",
                 again,
             ));
@@ -291,7 +294,10 @@ fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
         h.update(e.before.as_bytes());
         h.update(&[0]);
     }
-    for p in pins.iter().filter(|p| p.kind == "lock" || p.kind == "baseline") {
+    for p in pins
+        .iter()
+        .filter(|p| p.kind == "lock" || p.kind == "baseline")
+    {
         h.update(p.key.as_bytes());
         h.update(&[0]);
     }
@@ -355,7 +361,13 @@ fn baseline_step(pin: &Pin, source_done: bool, old: &str, new: &str) -> Step {
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
 /// The plan's steps: one rewrite per edited line, one reapprove per lock row, the baseline keys, then every pin left to a person.
-fn plan_steps(edits: &[Planned], pins: &[Pin], old: &str, new: &str, source_done: bool) -> Vec<Step> {
+fn plan_steps(
+    edits: &[Planned],
+    pins: &[Pin],
+    old: &str,
+    new: &str,
+    source_done: bool,
+) -> Vec<Step> {
     let mut steps = Vec::new();
     for e in edits {
         for &line in &e.lines {
@@ -369,7 +381,11 @@ fn plan_steps(edits: &[Planned], pins: &[Pin], old: &str, new: &str, source_done
         }
     }
     let lock = |p: &&Pin| p.kind == "lock" && p.effect == REAPPROVE;
-    steps.extend(pins.iter().filter(lock).map(|p| reapprove_step(p, old, new)));
+    steps.extend(
+        pins.iter()
+            .filter(lock)
+            .map(|p| reapprove_step(p, old, new)),
+    );
     steps.extend(
         pins.iter()
             .filter(|p| p.kind == "baseline")
@@ -487,7 +503,10 @@ fn apply(
             RefusalClass::GuardNeedsAction,
             format!("{e}; nothing was written"),
             "print the plan again and review it",
-            preview(&data.symbol, data.new_symbol.rsplit(['.', ':']).next().unwrap_or("")),
+            preview(
+                &data.symbol,
+                data.new_symbol.rsplit(['.', ':']).next().unwrap_or(""),
+            ),
         )
     })?;
     if data.source_done {
@@ -532,6 +551,7 @@ impl Command for RefactorRename {
     }
 
     // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+    // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
     fn run(&self, ctx: &Context) -> Outcome<RenameData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let example = || RemedyCommand::new("frob", "refactor list").arg("crates/a/src/lib.rs");
@@ -547,7 +567,10 @@ impl Command for RefactorRename {
         else {
             return Err(usage(
                 "E-REFACTOR-TARGET",
-                format!("`{}` is not a plain `path::name` or `path::Type.name` symbol", self.symref),
+                format!(
+                    "`{}` is not a plain `path::name` or `path::Type.name` symbol",
+                    self.symref
+                ),
                 "pass path::name; to move a file or directory use `frob refactor move`; generic and impl-qualified symbols are not supported yet",
                 example(),
             ));
@@ -555,7 +578,10 @@ impl Command for RefactorRename {
         if !is_ident(&self.new) || new_symref == target.text {
             return Err(usage(
                 "E-RENAME-NAME",
-                format!("`{}` is not a new bare identifier for `{}`", self.new, target.text),
+                format!(
+                    "`{}` is not a new bare identifier for `{}`",
+                    self.new, target.text
+                ),
                 "pass a different name made of letters, digits and underscores, with no path and no dot",
                 preview(&target.text, "new_name"),
             ));
@@ -563,7 +589,13 @@ impl Command for RefactorRename {
         let inputs = Inputs::collect(&root)?;
         check_symbols(&inputs, &target.text, &new_symref, self.source_done)?;
         let (mut pins, _) = gather(ctx, &root, &target)?;
-        settle_pins(&inputs, &mut pins, &target.text, &new_symref, self.source_done);
+        settle_pins(
+            &inputs,
+            &mut pins,
+            &target.text,
+            &new_symref,
+            self.source_done,
+        );
         let edits = plan_edits(&root, &pins, &target.text, &new_symref);
         let plan_digest = digest(&target.text, &new_symref, &edits, &pins);
         if self
@@ -590,6 +622,14 @@ impl Command for RefactorRename {
             files: edits.iter().map(|e| e.file.clone()).collect(),
         };
         let data = if self.apply {
+            crate::refactor_lease::require_lease(
+                ctx,
+                &root,
+                &[crate::refactor_lease::Written {
+                    path: &target.path,
+                    is_dir: false,
+                }],
+            )?;
             apply(ctx, &root, &edits, data)?
         } else {
             data
@@ -602,7 +642,11 @@ impl Command for RefactorRename {
             let p = preview(&data.symbol, &self.new)
                 .switch("apply")
                 .flag("plan-digest", data.plan_digest.clone());
-            if data.source_done { p.switch("source-done") } else { p }
+            if data.source_done {
+                p.switch("source-done")
+            } else {
+                p
+            }
         };
         Ok(Payload::new(data).with_pretty(rows).with_next(next))
     }

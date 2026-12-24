@@ -1,0 +1,1 @@
+`frob refactor move` and `rename` with `--apply` refuse `E-REFACTOR-NOT-LEASED` unless the worktree holds a live lease whose scope covers every path they write; the refusal names `frob work <ticket> --here` or `frob lease widen`, and `frob explain E-REFACTOR-NOT-LEASED` has a page. The plan without `--apply` needs no lease.

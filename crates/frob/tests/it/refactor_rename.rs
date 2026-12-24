@@ -108,8 +108,15 @@ fn apply_rewrites_the_tests_and_accept_pins_and_never_touches_source_or_lock() {
         model.contains("may env.read at \"src/util.rs\""),
         "a grant is never edited: {model}"
     );
-    assert!(read(r, "src/util.rs").contains("pub fn helper"), "the editor renames code");
-    assert_eq!(read(r, "frob.lock"), lock, "lock rows are re-attested, not rewritten");
+    assert!(
+        read(r, "src/util.rs").contains("pub fn helper"),
+        "the editor renames code"
+    );
+    assert_eq!(
+        read(r, "frob.lock"),
+        lock,
+        "lock rows are re-attested, not rewritten"
+    );
 }
 
 // frob:tests crates/frob/src/refactor_rename.rs::RefactorRename
@@ -126,6 +133,7 @@ fn a_changed_input_is_refused_as_a_stale_plan_and_writes_nothing() {
         "src/util_test.rs",
         "// frob:tests src/util.rs::helper\n#[test]\nfn t() { /* edited */ }\n",
     );
+    super::refactor_list::lease_everything(r);
     let before = tree(r);
     refused(
         r,
@@ -152,7 +160,12 @@ fn a_missing_symbol_an_existing_name_and_a_file_target_are_refused_with_a_breadc
     refused(r, &["src/util.rs", "x"], 2, "E-REFACTOR-TARGET");
     refused(r, &["src/util.rs::helper", "a.b"], 2, "E-RENAME-NAME");
     refused(r, &["src/util.rs::helper", "helper"], 2, "E-RENAME-NAME");
-    refused(r, &["src/util.rs::helper", "assist", "--source-done"], 2, "E-RENAME-SOURCE");
+    refused(
+        r,
+        &["src/util.rs::helper", "assist", "--source-done"],
+        2,
+        "E-RENAME-SOURCE",
+    );
     assert_eq!(tree(r), before);
     write(
         r,
@@ -169,11 +182,18 @@ fn source_done_judges_pins_by_their_new_spelling_and_names_a_fake_baseline_key_m
     let r = dir.path();
     let renamed = read(r, "src/util.rs").replace("helper", "assist");
     write(r, "src/util.rs", &renamed);
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "assist",
+    );
     assert_eq!(data["applied"], true, "{data:#}");
     assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
     assert!(
-        steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"),
+        steps(&data, "reapprove")
+            .iter()
+            .any(|s| s["kind"] == "lock"),
         "the old lock row is judged by the renamed symbol: {data:#}"
     );
     assert!(
@@ -195,20 +215,36 @@ fn a_real_baseline_key_is_carried_to_the_new_name_with_source_done() {
     let made = ok(
         r,
         &[
-            "ticket", "new", "--title", "debt", "--scope", "src/**", "--type", "chore",
-            "--standalone", "--reason", "fixture",
+            "ticket",
+            "new",
+            "--title",
+            "debt",
+            "--scope",
+            "src/**",
+            "--type",
+            "chore",
+            "--standalone",
+            "--reason",
+            "fixture",
         ],
     );
     let made: Value = serde_json::from_str(&made).expect("json");
     let id = made["data"]["id"].as_str().expect("ticket id").to_owned();
     ok(
         r,
-        &["baseline", "adopt", "DOC001", "--reason", "fixture", "--ticket", &id],
+        &[
+            "baseline", "adopt", "DOC001", "--reason", "fixture", "--ticket", &id,
+        ],
     );
     assert!(read(r, "frob-baseline.toml").contains("src/bare.rs::bare"));
     common::commit_all(r);
     write(r, "src/bare.rs", "pub fn plain() {}\n");
-    let data = plan_json(r, &["--apply", "--source-done"], "src/bare.rs::bare", "plain");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/bare.rs::bare",
+        "plain",
+    );
     let after = read(r, "frob-baseline.toml");
     assert!(
         after.contains("src/bare.rs::plain") && !after.contains("src/bare.rs::bare"),

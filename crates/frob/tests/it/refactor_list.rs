@@ -17,9 +17,58 @@ pub(crate) fn write(root: &Path, rel: &str, text: &str) {
     std::fs::write(path, text).expect("write");
 }
 
-pub(crate) fn frob(dir: &Path, args: &[&str]) -> (i32, String) {
+/// Run `frob` without any lease set-up.
+pub(crate) fn frob_raw(dir: &Path, args: &[&str]) -> (i32, String) {
     let (code, out, err) = gob_cli::run_for_test(&frob_cli::cli(), args, dir);
     (code, format!("{out}{err}"))
+}
+
+// frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+/// Lease a ticket scoped `**` for this checkout, once, so `--apply` finds the lease it requires.
+pub(crate) fn lease_everything(dir: &Path) {
+    let marker = dir.join(".git").join("frob-test-leased");
+    if marker.exists() {
+        return;
+    }
+    let made = ok_raw(
+        dir,
+        &[
+            "--json",
+            "ticket",
+            "new",
+            "--title",
+            "lease",
+            "--scope",
+            "**",
+            "--points",
+            "1",
+            "--acceptance",
+            "done",
+            "--standalone",
+            "--reason",
+            "fixture",
+        ],
+    );
+    let id = serde_json::from_str::<Value>(&made).expect("json")["data"]["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    ok_raw(dir, &["work", "--here", &id]);
+    std::fs::write(marker, "x").expect("marker");
+}
+
+fn ok_raw(dir: &Path, args: &[&str]) -> String {
+    let (code, text) = frob_raw(dir, args);
+    assert_eq!(code, 0, "{args:?}: {text}");
+    text
+}
+
+/// Run `frob`; an `--apply` run first leases the checkout (see [`lease_everything`]).
+pub(crate) fn frob(dir: &Path, args: &[&str]) -> (i32, String) {
+    if args.contains(&"--apply") {
+        lease_everything(dir);
+    }
+    frob_raw(dir, args)
 }
 
 pub(crate) fn ok(dir: &Path, args: &[&str]) -> String {
@@ -271,7 +320,10 @@ fn cochange_lists_the_pair_that_always_changes_together_and_not_the_loner() {
     let v: Value = serde_json::from_str(&text).expect("json");
     let pairs = v["data"]["cochange"].as_array().expect("pairs");
     assert_eq!(pairs.len(), 1, "{text}");
-    assert_eq!((pairs[0]["a"].as_str(), pairs[0]["b"].as_str()), (Some("a"), Some("b")));
+    assert_eq!(
+        (pairs[0]["a"].as_str(), pairs[0]["b"].as_str()),
+        (Some("a"), Some("b"))
+    );
     assert_eq!(pairs[0]["percent"], 100);
     assert!(impact_validator().is_valid(&v["data"]), "{text}");
     let pretty = ok(dir.path(), &["--text", "refactor", "list", "--cochange"]);
@@ -301,9 +353,16 @@ fn cochange_refuses_a_target_and_a_zero_threshold_and_needs_one_or_the_other() {
 fn cochange_threshold_filters_and_help_names_the_flag() {
     let dir = cochange_repo();
     let r = dir.path();
-    let text = ok(r, &["--json", "refactor", "list", "--cochange", "--commits", "2"]);
+    let text = ok(
+        r,
+        &["--json", "refactor", "list", "--cochange", "--commits", "2"],
+    );
     let v: Value = serde_json::from_str(&text).expect("json");
-    assert_eq!(v["data"]["cochange"].as_array().map(Vec::len), Some(0), "{text}");
+    assert_eq!(
+        v["data"]["cochange"].as_array().map(Vec::len),
+        Some(0),
+        "{text}"
+    );
     let help = frob(r, &["refactor", "list", "--help"]).1;
     assert!(help.contains("--cochange"), "{help}");
 }

@@ -101,7 +101,7 @@ struct Args {
 #[command(
     verb = "refactor move",
     next = "check",
-    topic = "menu",
+    topic = "refactor",
     example = "refactor move crates/a/src/old.rs crates/a/src/new.rs",
     product = "frob",
     idempotent = false,
@@ -520,6 +520,7 @@ impl Command for RefactorMove {
     }
 
     // frob:ticket 01MAE08QD24HNS913A3J604SVY
+    // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
     fn run(&self, ctx: &Context) -> Outcome<PlanData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let from = Target::parse(&self.from, &root).map_err(|e| bad_target(&self.from, &e))?;
@@ -555,6 +556,12 @@ impl Command for RefactorMove {
             files: planned_files(&edits, &carry),
         };
         let data = if self.apply {
+            crate::refactor_lease::require_lease(
+                ctx,
+                &root,
+                &[(&from.path, from.is_dir), (&to.path, from.is_dir)]
+                    .map(|(path, is_dir)| crate::refactor_lease::Written { path, is_dir }),
+            )?;
             let job = Job {
                 root: &root,
                 target: &from,

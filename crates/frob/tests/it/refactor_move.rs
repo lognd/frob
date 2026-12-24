@@ -120,6 +120,7 @@ fn a_changed_input_is_refused_as_a_stale_plan_and_writes_nothing() {
         "src/util_test.rs",
         "// frob:tests src/util.rs::helper\n#[test]\nfn t() { /* edited */ }\n",
     );
+    super::refactor_list::lease_everything(r);
     let before = tree(r);
     let (code, text) = frob(
         r,
@@ -142,6 +143,7 @@ fn a_changed_input_is_refused_as_a_stale_plan_and_writes_nothing() {
 #[test]
 fn an_existing_destination_is_refused_with_the_preview_command() {
     let dir = fixture();
+    super::refactor_list::lease_everything(dir.path());
     let before = tree(dir.path());
     let (code, text) = frob(
         dir.path(),
@@ -367,6 +369,7 @@ fn a_move_that_would_change_a_digest_is_refused_and_leaves_the_tree_as_it_was() 
         &format!("// frob:tests src/util_test.rs::t\n{util}"),
     );
     common::commit_all(r);
+    super::refactor_list::lease_everything(r);
     let snapshot = tree(r);
     let (code, text) = frob(r, &["--json", "refactor", "move", "src", "lib", "--apply"]);
     assert_ne!(code, 0, "{text}");

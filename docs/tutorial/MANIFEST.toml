@@ -105,6 +105,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "refactor"
+tokens = 566
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "release"
 tokens = 216
 status = "built"

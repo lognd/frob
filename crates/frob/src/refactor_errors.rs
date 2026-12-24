@@ -2,6 +2,7 @@
 //! what each means and the command to run next (docs/design/shared/discoverability.md section 6).
 
 // frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
+// frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
 
 use gob_cli::ErrorDoc;
 
@@ -12,7 +13,7 @@ const fn doc(code: &'static str, summary: &'static str) -> ErrorDoc {
         product: Some("frob"),
         summary,
         next: "refactor move",
-        topic: "menu",
+        topic: "refactor",
     }
 }
 
@@ -23,10 +24,17 @@ const fn rename_doc(code: &'static str, summary: &'static str) -> ErrorDoc {
         product: Some("frob"),
         summary,
         next: "refactor rename",
-        topic: "menu",
+        topic: "refactor",
     }
 }
 
+const NOT_LEASED: ErrorDoc = ErrorDoc {
+    code: "E-REFACTOR-NOT-LEASED",
+    product: Some("frob"),
+    summary: "`--apply` writes files, so the worktree must hold a live lease whose scope covers every moved or renamed path (none leased here, or a path outside the lease); `frob work <ticket> --here` leases a ticket for this checkout, `frob lease widen` widens the scope. The plan without `--apply` needs no lease.",
+    next: "work <ticket> --here",
+    topic: "refactor",
+};
 const TARGET: ErrorDoc = doc(
     "E-REFACTOR-TARGET",
     "A refactor argument is empty or not a repo-relative path; pass paths inside the repository (`frob refactor move OLD NEW`).",
@@ -40,7 +48,7 @@ const HISTORY: ErrorDoc = ErrorDoc {
     product: Some("frob"),
     summary: "`frob refactor list --cochange` could not read git history (not a repository, or no commits); run it inside a git repository, or pass a TARGET to list pins instead.",
     next: "refactor list",
-    topic: "menu",
+    topic: "refactor",
 };
 const MOVE_MISSING: ErrorDoc = doc(
     "E-MOVE-MISSING",
@@ -81,6 +89,7 @@ const RENAME_AMBIGUOUS: ErrorDoc = rename_doc(
 );
 
 gob_cli::error_docs!(
+    NOT_LEASED,
     TARGET,
     PLAN_STALE,
     HISTORY,
