@@ -8,7 +8,7 @@ points = 2
 parent = "01M963D7RWRPR6YP1MK2EGEWHF"
 reporter = "lognd"
 created = "2026-12-06T18:07:46Z"
-updated = "2026-12-24T23:41:34Z"
+updated = "2026-12-24T23:41:44Z"
 
 [[acceptance]]
 text = "A rule file with an error gives one Unresolved finding that names the file and the line"

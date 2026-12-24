@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: yes, `grimble check` runs a project's own rules, and it already does (crates/grimble-check/src/project_rules.rs). What is left: a file that does not compile is only a warning and its rules silently stop, which `enforced_by RULE` cannot allow.
+
+Decision: D09 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R09."""
+at = "2026-12-24T23:41:44Z"
+actor = "lognd"
+rev = 1
