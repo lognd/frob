@@ -1,0 +1,12 @@
+kind = "create"
+title = "sccache for the dist archive and wheel builds on Linux and Windows"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["build-smoke.yml build and wheel jobs use sccache with the GitHub Actions backend; pins carry the TOOL002 accept comment"]
+body = "Standalone: CI/CD speed structural work, owner directive"
+at = "2026-12-24T16:23:59Z"
+actor = "lognd"
+rev = 1
