@@ -97,7 +97,11 @@ const RENAME_SOURCE_UNSUPPORTED: ErrorDoc = rename_doc(
 
 const MOVE_SYMBOL_TARGET: ErrorDoc = doc(
     "E-MOVE-SYMBOL-TARGET",
-    "A symbol move needs a plain top-level `path::name` and a different destination file (not a directory, a symbol or the source file); methods, generic and impl-qualified symbols are not supported yet. Run `frob refactor move path::name TO_FILE`.",
+    "A symbol move needs plain `path::name` or `path::Type.method` symbols (one or several, never the same symbol twice or a symbol with one of its own members) and a different destination file (not a directory, a symbol or the source file); generic and impl-qualified symbols are not supported yet. Run `frob refactor move path::name [path::name...] TO_FILE`.",
+);
+const MOVE_SYMBOL_MEMBER: ErrorDoc = doc(
+    "E-MOVE-SYMBOL-MEMBER",
+    "Only a method of an inherent impl (`path::Type.method`, with no generics or trait in its symref) moves by itself; a trait or trait-impl member, an enum variant, a field and a member of a module cannot be told apart from its owner with certainty. Move the owning type instead, or run `frob refactor move path::Type.method TO_FILE` for an inherent method.",
 );
 const MOVE_SYMBOL_MISSING: ErrorDoc = doc(
     "E-MOVE-SYMBOL-MISSING",
@@ -132,6 +136,7 @@ gob_cli::error_docs!(
     RENAME_AMBIGUOUS,
     RENAME_SOURCE_UNSUPPORTED,
     MOVE_SYMBOL_TARGET,
+    MOVE_SYMBOL_MEMBER,
     MOVE_SYMBOL_MISSING,
     MOVE_SYMBOL_EXISTS,
     MOVE_SYMBOL_SOURCE,

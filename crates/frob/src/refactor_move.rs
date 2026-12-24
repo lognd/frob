@@ -49,15 +49,26 @@ pub struct Step {
     pub command: Option<String>,
 }
 
+/// One symbol of a symbol move: its old symref and the symref it has after the move.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct SymbolMove {
+    /// The old symref.
+    pub from: String,
+    /// The new symref (`TO_FILE::name`).
+    pub to: String,
+}
+
 /// Output of `frob refactor move`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PlanData {
     /// Always `frob.refactor.plan/1`.
     pub schema: String,
-    /// The old path, or the old symref of a symbol move.
+    /// The old path, or the old symref of a symbol move (several symrefs joined by `, `).
     pub from: String,
-    /// The new path, or the new symref of a symbol move.
+    /// The new path, or the new symref of a symbol move (several joined by `, `).
     pub to: String,
+    /// Each symbol of a symbol move, in the order given; empty for a file or directory.
+    pub moves: Vec<SymbolMove>,
     /// `file`, `dir` or `symbol`.
     pub kind: String,
     /// True once the plan was written.
@@ -76,16 +87,11 @@ pub struct PlanData {
 struct Args {
     #[arg(
         required = true,
-        value_name = "FROM",
-        help = "The file or directory to move, or a symbol as path::name"
+        num_args = 2..,
+        value_names = ["FROM", "TO"],
+        help = "FROM then TO: the file or directory to move, or one or more symbols as path::name or path::Type.method; TO is where it goes (must not exist), for symbols the destination file"
     )]
-    from: String,
-    #[arg(
-        required = true,
-        value_name = "TO",
-        help = "Where it goes (must not exist); for a symbol, the destination file"
-    )]
-    to: String,
+    paths: Vec<String>,
     #[arg(long, help = "Write the plan (default: only print it)")]
     apply: bool,
     #[arg(
@@ -113,7 +119,7 @@ struct Args {
     exits(ok, usage, refused, internal)
 )]
 pub struct RefactorMove {
-    from: String,
+    from: Vec<String>,
     to: String,
     apply: bool,
     plan_digest: Option<String>,
@@ -532,10 +538,11 @@ impl Command for RefactorMove {
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<Args>(m)?;
+        let mut a = gob_cli::parse::<Args>(m)?;
+        let to = a.paths.pop().unwrap_or_default();
         Ok(Self {
-            from: a.from,
-            to: a.to,
+            from: a.paths,
+            to,
             apply: a.apply,
             plan_digest: a.plan_digest,
             source_done: a.source_done,
@@ -544,27 +551,54 @@ impl Command for RefactorMove {
 
     // frob:ticket 01MAE08QD24HNS913A3J604SVY
     // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+    // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
     fn run(&self, ctx: &Context) -> Outcome<PlanData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
-        let from = Target::parse(&self.from, &root).map_err(|e| bad_target(&self.from, &e))?;
+        let mut froms = Vec::new();
+        for arg in &self.from {
+            froms.push(Target::parse(arg, &root).map_err(|e| bad_target(arg, &e))?);
+        }
         let to = Target::parse(&self.to, &root).map_err(|e| bad_target(&self.to, &e))?;
-        if from.is_symref {
+        let first = self.from.first().map_or("", String::as_str);
+        if froms.iter().any(|f| f.is_symref) {
+            if let Some(bad) = froms.iter().find(|f| !f.is_symref) {
+                return Err(refusal(
+                    "E-REFACTOR-TARGET",
+                    RefusalClass::UsageError,
+                    format!(
+                        "`{}` is a path but the other sources are symbols; one plan moves either symbols (path::name) or one file or directory",
+                        bad.text
+                    ),
+                    "run one `frob refactor move` per file or directory, and one for the symbols",
+                    preview(first, &self.to),
+                ));
+            }
             let data = crate::refactor_move_symbol::run(
                 ctx,
                 &root,
-                &from,
+                &froms,
                 &to,
                 (self.apply, self.plan_digest.as_deref(), self.source_done),
             )?;
             return Ok(symbol_payload(data, self.source_done));
         }
+        if froms.len() > 1 {
+            return Err(refusal(
+                "E-REFACTOR-TARGET",
+                RefusalClass::UsageError,
+                "several sources are accepted only for symbols (path::name); a file or directory moves one at a time".to_owned(),
+                "run one `frob refactor move FROM TO` per file or directory",
+                preview(first, &self.to),
+            ));
+        }
+        let from = froms.remove(0);
         if self.source_done {
             return Err(refusal(
                 "E-REFACTOR-TARGET",
                 RefusalClass::UsageError,
                 "--source-done applies to a symbol move (`frob refactor move path::name TO_FILE`), not to a file or directory".to_owned(),
                 "drop --source-done, or pass a symbol as FROM",
-                preview(&self.from, &self.to),
+                preview(first, &self.to),
             ));
         }
         check_paths(&root, &from, &to)?;
@@ -591,6 +625,7 @@ impl Command for RefactorMove {
             schema: SCHEMA_ID.to_owned(),
             from: from.path.clone(),
             to: to.path.clone(),
+            moves: Vec::new(),
             kind: if from.is_dir { "dir" } else { "file" }.to_owned(),
             applied: self.apply,
             plan_digest,
@@ -628,6 +663,7 @@ impl Command for RefactorMove {
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
 /// The payload of a symbol move: its steps, and the command to run next.
 fn symbol_payload(data: PlanData, source_done: bool) -> Payload<PlanData> {
     let dest = data
@@ -638,7 +674,13 @@ fn symbol_payload(data: PlanData, source_done: bool) -> Payload<PlanData> {
     let next = if data.applied {
         RemedyCommand::new("frob", "check")
     } else {
-        let p = preview(&data.from, dest)
+        let p = data
+            .moves
+            .iter()
+            .fold(RemedyCommand::new("frob", "refactor move"), |c, m| {
+                c.arg(&m.from)
+            })
+            .arg(dest)
             .switch("apply")
             .flag("plan-digest", data.plan_digest.clone());
         if source_done {
@@ -651,6 +693,7 @@ fn symbol_payload(data: PlanData, source_done: bool) -> Payload<PlanData> {
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
 /// The rendered symbol plan: one line per step, then what to run next.
 fn render_symbol(data: &PlanData, source_done: bool) -> Vec<String> {
     let verb = if data.applied { "applied" } else { "plan" };
@@ -668,10 +711,15 @@ fn render_symbol(data: &PlanData, source_done: bool) -> Vec<String> {
         .to
         .split_once("::")
         .map_or(data.to.as_str(), |(f, _)| f);
+    let froms = data
+        .moves
+        .iter()
+        .map(|m| m.from.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
     rows.push(if !data.applied {
         format!(
-            "next: frob refactor move {} {dest} --apply --plan-digest {}{}",
-            data.from,
+            "next: frob refactor move {froms} {dest} --apply --plan-digest {}{}",
             data.plan_digest,
             if source_done { " --source-done" } else { "" }
         )

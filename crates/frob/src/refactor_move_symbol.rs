@@ -1,27 +1,35 @@
-//! `frob refactor move SYMREF TO_FILE [--apply] [--source-done]`: the symbol form of `move`
-//! (docs/design/shared/refactoring.md, slice R5). The symbol keeps its name and changes its file, so its symref changes.
+//! `frob refactor move SYMREF... TO_FILE [--apply] [--source-done]`: the symbol form of `move`
+//! (docs/design/shared/refactoring.md, slice R5). The symbols keep their names and change their file, so their symrefs change.
+//! A symbol is a free item (`path::name`) or a method of an inherent impl (`path::Type.method`); several may move in one plan.
 //! Like `rename`, frob moves what frob pinned and the editor moves the code: `frob:tests` and accept-at text is
 //! rewritten all-or-nothing, lock rows are `reapprove` steps (never rewritten), owner, capability and Cargo changes are
-//! `manual`, and with `--source-done` baseline keys follow the symbol.
+//! `manual`, and with `--source-done` baseline keys follow the symbols.
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use frob_ack::Inputs;
 use gob_cli::{CliError, Context, RefusalClass};
 use gob_diagnostics::RemedyCommand;
+use gob_symbols::{SymbolKind, Symref};
 
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather_with;
-use crate::refactor_move::{PlanData, SCHEMA_ID, Step, refusal, reverted, write_edits};
-use crate::refactor_rename::{exists, plan_edits, plan_steps, rekey_baseline, settle_pins};
+use crate::refactor_move::{
+    PlanData, Planned, SCHEMA_ID, Step, SymbolMove, refusal, reverted, write_edits,
+};
+use crate::refactor_pins::Pin;
+use crate::refactor_rename::{exists, plan_edits_over, plan_steps, rekey_baseline, settle_pins};
+use crate::refactor_rekey::LockPlan;
 use crate::refactor_target::Target;
 
-/// The command that previews a symbol move.
-fn preview(symref: &str, to_file: &str) -> RemedyCommand {
-    RemedyCommand::new("frob", "refactor move")
-        .arg(symref)
+/// The command that previews a symbol move of every source in `froms`.
+fn preview_all<'a>(froms: impl IntoIterator<Item = &'a str>, to_file: &str) -> RemedyCommand {
+    froms
+        .into_iter()
+        .fold(RemedyCommand::new("frob", "refactor move"), |c, f| c.arg(f))
         .arg(to_file)
 }
 
@@ -31,13 +39,53 @@ fn usage(code: &str, message: String, remedy: &str, next: RemedyCommand) -> CliE
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
-/// The symref after the move (`to_file::qual`), or `None` for a symref that is not a plain top-level `path::name`.
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// The symref after the move (`to_file::qual`), or `None` for a symref that is not a plain `path::name` or `path::Type.method`.
 pub(crate) fn moved_symref(symref: &str, to_file: &str) -> Option<String> {
     let (_, qual) = symref.split_once("::")?;
-    if qual.is_empty() || qual.contains(['[', ']', ':', '.']) {
+    if qual.is_empty() || qual.contains(['[', ']', ':']) {
         return None;
     }
-    Some(format!("{to_file}::{qual}"))
+    let mut parts = qual.split('.');
+    let plain = parts.by_ref().take(2).all(|p| !p.is_empty()) && parts.next().is_none();
+    plain.then(|| format!("{to_file}::{qual}"))
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// True when `a` is `b` or one of its members (`b.child`), or the other way round.
+fn overlaps(a: &str, b: &str) -> bool {
+    let inside = |x: &str, y: &str| x == y || x.strip_prefix(y).is_some_and(|r| r.starts_with('.'));
+    inside(a, b) || inside(b, a)
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// The refusal for a member (`path::Type.name`) the index cannot show to be a method of an inherent impl.
+fn check_member(inputs: &Inputs, symref: &str, again: &RemedyCommand) -> Result<(), CliError> {
+    if !symref.split_once("::").is_some_and(|(_, q)| q.contains('.')) {
+        return Ok(());
+    }
+    let Some(rec) = Symref::parse(symref)
+        .ok()
+        .and_then(|s| inputs.graph.get(&s))
+    else {
+        return Ok(());
+    };
+    let in_impl = rec
+        .parent
+        .as_ref()
+        .and_then(|p| inputs.graph.get(p))
+        .is_some_and(|p| p.kind == SymbolKind::Impl);
+    if rec.kind == SymbolKind::Method && rec.implements.is_none() && in_impl {
+        return Ok(());
+    }
+    Err(usage(
+        "E-MOVE-SYMBOL-MEMBER",
+        format!(
+            "`{symref}` is not a method of an inherent impl (a trait or trait-impl member, a variant or a module member)"
+        ),
+        "only `path::Type.method` of an inherent impl moves by itself; move the owning type, or rename in place with `frob refactor rename`",
+        again.clone(),
+    ))
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
@@ -54,15 +102,16 @@ fn crate_dir(root: &Path, file: &str) -> String {
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
 /// The refusals before anything is planned: the symbol, its new key and the destination must be in the state the flags say.
 fn check_symbols(
     inputs: &Inputs,
-    old: &str,
-    new: &str,
-    dest: &str,
+    names: (&str, &str),
+    again: &RemedyCommand,
     source_done: bool,
 ) -> Result<(), CliError> {
-    let again = preview(old, dest);
+    let (old, new) = names;
+    let again = again.clone();
     if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old) {
         if !exists(inputs, old) {
             let names: Vec<String> = c.iter().map(ToString::to_string).collect();
@@ -81,7 +130,7 @@ fn check_symbols(
         } else if !new_there {
             format!("`{new}` does not resolve; --source-done needs the moved source in place")
         } else {
-            return Ok(());
+            return check_member(inputs, new, &again);
         };
         return Err(usage(
             "E-MOVE-SYMBOL-SOURCE",
@@ -98,6 +147,7 @@ fn check_symbols(
             RemedyCommand::new("frob", "refactor list").arg(old),
         ));
     }
+    check_member(inputs, old, &again)?;
     if new_there {
         return Err(usage(
             "E-MOVE-SYMBOL-EXISTS",
@@ -143,16 +193,17 @@ fn manual_steps(root: &Path, from_file: &str, to_file: &str, new: &str) -> Vec<S
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
-/// Write the text edits, then (with `--source-done`) the approval rekey and the baseline rekey; a failure after the text puts every earlier write back.
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// Write the text edits, then (with `--source-done`) the approval rekey and the baseline rekeys; a failure after the text puts every earlier write back, the baseline file included.
 fn apply(
     ctx: &Context,
     root: &Path,
-    edits: &[crate::refactor_move::Planned],
+    edits: &[Planned],
     ap: &Approvals,
     mut data: PlanData,
+    again: &RemedyCommand,
     source_done: bool,
 ) -> Result<PlanData, CliError> {
-    let again = preview(&data.from, dest_of(&data.to));
     write_edits(root, edits).map_err(|e| {
         refusal(
             "E-REFACTOR-PLAN-STALE",
@@ -162,7 +213,9 @@ fn apply(
             again.clone(),
         )
     })?;
+    let baseline = baseline_snapshot(root);
     let fail = |why: String, lock: Option<gob_fs::Edit>| {
+        restore_baseline(&baseline);
         let lock_back = lock.map(|e| gob_fs::commit_atomic(&[accept::undone(&e)]).is_ok());
         let back = write_edits(root, &reverted(edits));
         refusal(
@@ -183,8 +236,10 @@ fn apply(
     };
     if source_done {
         let lock = accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, None))?;
-        if let Err(why) = rekey_baseline(ctx, root, &data.from, &data.to, &mut data.steps) {
-            return Err(fail(why, lock));
+        for m in data.moves.clone() {
+            if let Err(why) = rekey_baseline(ctx, root, &m.from, &m.to, &mut data.steps) {
+                return Err(fail(why, lock));
+            }
         }
     }
     data.applied = true;
@@ -194,86 +249,199 @@ fn apply(
     Ok(data)
 }
 
-/// The destination file of a new symref `file::name`.
-fn dest_of(new_symref: &str) -> &str {
-    new_symref.split_once("::").map_or(new_symref, |(f, _)| f)
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// The baseline file's path and text now, so a later failure can put it back.
+fn baseline_snapshot(root: &Path) -> (PathBuf, Option<String>) {
+    let path = root.join(gob_rules::baseline_file_name(root));
+    let text = gob_fs::read_optional(&path).ok().flatten();
+    (path, text)
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// Put the baseline file back to the snapshot when it changed since.
+fn restore_baseline(snap: &(PathBuf, Option<String>)) {
+    let now = gob_fs::read_optional(&snap.0).ok().flatten();
+    if now == snap.1 {
+        return;
+    }
+    let _ = match &snap.1 {
+        Some(text) => std::fs::write(&snap.0, text),
+        None => std::fs::remove_file(&snap.0),
+    };
+}
+
+/// What one symbol of the plan contributes.
+struct Part {
+    from: String,
+    new: String,
+    pins: Vec<Pin>,
+    ap: Approvals,
+    edits: Vec<Planned>,
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// `steps` without a step equal to an earlier one (two symbols of one plan can leave the same pin).
+fn deduped(steps: Vec<Step>) -> Vec<Step> {
+    let mut out: Vec<Step> = Vec::new();
+    for s in steps {
+        if !out.contains(&s) {
+            out.push(s);
+        }
+    }
+    out
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// The refusal for sources that cannot be one plan: the same symbol twice, a symbol with one of its members, or two that would land on one name.
+fn clashes(pairs: &[(&Target, String)], target_help: &dyn Fn(String) -> CliError) -> Result<(), CliError> {
+    for (i, (a, an)) in pairs.iter().enumerate() {
+        for (b, bn) in &pairs[i + 1..] {
+            if overlaps(&a.text, &b.text) || overlaps(an, bn) {
+                return Err(target_help(format!(
+                    "`{}` and `{}` name the same symbol, a symbol and its member, or two symbols that would land on one name",
+                    a.text, b.text
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
-/// Plan (and with `apply` write) the move of `from` to `to_file`.
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// Plan (and with `apply` write) the move of every symbol of `froms` to `dest`; one plan, one digest, one all-or-nothing write.
 pub(crate) fn run(
     ctx: &Context,
     root: &Path,
-    from: &Target,
+    froms: &[Target],
     dest: &Target,
     flags: (bool, Option<&str>, bool),
 ) -> Result<PlanData, CliError> {
     let (do_apply, want_digest, source_done) = flags;
     let to_file = dest.path.as_str();
+    let full = preview_all(froms.iter().map(|f| f.text.as_str()), to_file);
     let target_help = |why: String| {
         usage(
             "E-MOVE-SYMBOL-TARGET",
             why,
-            "pass a plain top-level `path::name` and a destination file; methods, generic and impl-qualified symbols are not supported yet (move the type, or rename in place with `frob refactor rename`)",
-            preview("crates/a/src/old.rs::name", "crates/a/src/new.rs"),
+            "pass plain `path::name` or `path::Type.method` symbols and a destination file; generic and impl-qualified symbols are not supported yet (move the type, or rename in place with `frob refactor rename`)",
+            preview_all(["crates/a/src/old.rs::name"], "crates/a/src/new.rs"),
         )
     };
-    let Some(new) = moved_symref(&from.text, to_file) else {
+    let mut pairs: Vec<(&Target, String)> = Vec::new();
+    for from in froms {
+        let Some(new) = moved_symref(&from.text, to_file) else {
+            return Err(target_help(format!(
+                "`{}` is not a plain `path::name` or `path::Type.method` symbol",
+                from.text
+            )));
+        };
+        pairs.push((from, new));
+    }
+    if dest.is_dir || dest.is_symref || froms.iter().any(|f| f.path == to_file) {
         return Err(target_help(format!(
-            "`{}` is not a plain top-level `path::name` symbol",
-            from.text
-        )));
-    };
-    if dest.is_dir || dest.is_symref || to_file == from.path {
-        return Err(target_help(format!(
-            "`{to_file}` is not a different destination file (a file path, not a directory, a symbol or the source file)"
+            "`{to_file}` is not a different destination file (a file path, not a directory, a symbol or a source file)"
         )));
     }
+    clashes(&pairs, &target_help)?;
     let inputs = Inputs::collect(root)?;
-    check_symbols(&inputs, &from.text, &new, to_file, source_done)?;
-    let (mut pins, _) = gather_with(ctx, root, from, false)?;
-    settle_pins(&inputs, &mut pins, &from.text, &new, source_done);
-    let edits = plan_edits(root, &pins, &from.text, &new);
+    for (from, new) in &pairs {
+        check_symbols(&inputs, (&from.text, new), &full, source_done)?;
+    }
     let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(root)).unwrap_or_default();
-    let ap = accept::collect(&inputs, &lock, (&from.text, &new), false);
-    let plan_digest = crate::refactor_rename::digest(&from.text, &new, &edits, &pins);
+    let mut source: BTreeMap<String, String> = BTreeMap::new();
+    let mut merged: BTreeMap<String, Planned> = BTreeMap::new();
+    let mut parts: Vec<Part> = Vec::new();
+    for (from, new) in &pairs {
+        let (mut pins, _) = gather_with(ctx, root, from, false)?;
+        settle_pins(&inputs, &mut pins, &from.text, new, source_done);
+        let edits = plan_edits_over(root, &pins, &from.text, new, &source);
+        for e in &edits {
+            source.insert(e.file.clone(), e.after.clone());
+            let slot = merged.entry(e.file.clone()).or_insert_with(|| Planned {
+                lines: Vec::new(),
+                ..e.clone()
+            });
+            slot.after.clone_from(&e.after);
+            slot.lines.extend(&e.lines);
+            slot.lines.sort_unstable();
+            slot.lines.dedup();
+        }
+        let ap = accept::collect(&inputs, &lock, (&from.text, new), false);
+        parts.push(Part {
+            from: from.text.clone(),
+            new: new.clone(),
+            pins,
+            ap,
+            edits,
+        });
+    }
+    let edits: Vec<Planned> = merged.into_values().collect();
+    let all_pins: Vec<Pin> = parts.iter().flat_map(|p| p.pins.iter().cloned()).collect();
+    let (from_text, to_text) = (
+        parts.iter().map(|p| p.from.as_str()).collect::<Vec<_>>().join(", "),
+        parts.iter().map(|p| p.new.as_str()).collect::<Vec<_>>().join(", "),
+    );
+    let plan_digest = crate::refactor_rename::digest(&from_text, &to_text, &edits, &all_pins);
     if want_digest.is_some_and(|d| d != plan_digest) {
         return Err(refusal(
             "E-REFACTOR-PLAN-STALE",
             RefusalClass::GuardNeedsAction,
             "the files the plan was built from changed since it was printed".to_owned(),
             "print the plan again and review it",
-            preview(&from.text, to_file),
+            full,
         ));
     }
-    let mut again = preview(&from.text, to_file);
+    let mut again = full.clone();
     if source_done {
         again = again.switch("source-done");
     }
-    pins.retain(|p| !(p.kind == "approval" && ap.old_subjects().any(|o| o == p.key)));
-    let mut steps = plan_steps(
-        &edits,
-        &pins,
-        (&from.text, &new),
-        source_done,
-        &again,
-        "the moved symbol's key names its new file and has no row there, so it is a fresh attestation",
-    );
-    steps.extend(accept::steps(
-        &ap,
-        source_done,
-        &preview(&from.text, to_file)
-            .switch("apply")
-            .switch("source-done")
-            .render(),
-    ));
+    let apply_cmd = full.clone().switch("apply").switch("source-done").render();
+    let mut rows = Vec::new();
+    let mut approvals = Approvals::default();
+    let (mut planned, mut accepted, mut manual) = (Vec::new(), Vec::new(), Vec::new());
+    for p in &mut parts {
+        p.pins
+            .retain(|x| !(x.kind == "approval" && p.ap.old_subjects().any(|o| o == x.key)));
+        planned.extend(plan_steps(
+            &p.edits,
+            &p.pins,
+            (&p.from, &p.new),
+            source_done,
+            &again,
+            "the moved symbol's key names its new file and has no row there, so it is a fresh attestation",
+        ));
+        accepted.extend(accept::steps(&p.ap, source_done, &apply_cmd));
+        let from_file = froms
+            .iter()
+            .find(|f| f.text == p.from)
+            .map_or("", |f| f.path.as_str());
+        manual.extend(manual_steps(root, from_file, to_file, &p.new));
+        rows.extend(p.ap.plan.rows.iter().cloned());
+        approvals.pre.extend(p.ap.pre.clone());
+    }
+    rows.sort_by(|a, b| a.old.cmp(&b.old));
+    rows.dedup();
+    approvals.plan = LockPlan {
+        rows,
+        refs: Vec::new(),
+    };
+    let mut steps = deduped(planned);
+    steps.extend(deduped(accepted));
     steps.extend(accept::stale_file_steps(&lock, &edits));
-    steps.extend(manual_steps(root, &from.path, to_file, &new));
+    steps.extend(deduped(manual));
     let data = PlanData {
         schema: SCHEMA_ID.to_owned(),
-        from: from.text.clone(),
-        to: new,
+        from: from_text,
+        to: to_text,
+        moves: parts
+            .iter()
+            .map(|p| SymbolMove {
+                from: p.from.clone(),
+                to: p.new.clone(),
+            })
+            .collect(),
         kind: "symbol".to_owned(),
         applied: false,
         plan_digest,
@@ -284,10 +452,14 @@ pub(crate) fn run(
         return Ok(data);
     }
     let lock_name = gob_lock::file_name(frob_ack::PRODUCT);
-    let mut paths = vec![from.path.as_str(), to_file];
-    if source_done && !ap.is_empty() {
+    let mut paths: Vec<&str> = froms.iter().map(|f| f.path.as_str()).collect();
+    paths.push(to_file);
+    paths.extend(edits.iter().map(|e| e.file.as_str()));
+    if source_done && !approvals.is_empty() {
         paths.push(&lock_name);
     }
+    paths.sort_unstable();
+    paths.dedup();
     crate::refactor_lease::require_lease(
         ctx,
         root,
@@ -299,7 +471,7 @@ pub(crate) fn run(
             })
             .collect::<Vec<_>>(),
     )?;
-    apply(ctx, root, &edits, &ap, data, source_done)
+    apply(ctx, root, &edits, &approvals, data, &again, source_done)
 }
 
 #[cfg(test)]
@@ -308,13 +480,28 @@ mod tests {
 
     // frob:tests crates/frob/src/refactor_move_symbol.rs::moved_symref
     #[test]
-    fn a_plain_symbol_keeps_its_name_and_takes_the_new_file() {
+    fn a_plain_symbol_or_inherent_member_keeps_its_name_and_takes_the_new_file() {
         assert_eq!(
             moved_symref("src/a.rs::f", "src/b.rs").as_deref(),
             Some("src/b.rs::f")
         );
-        assert_eq!(moved_symref("src/a.rs::T.new", "src/b.rs"), None);
+        assert_eq!(
+            moved_symref("src/a.rs::T.new", "src/b.rs").as_deref(),
+            Some("src/b.rs::T.new")
+        );
+        assert_eq!(moved_symref("src/a.rs::T.new.x", "src/b.rs"), None);
+        assert_eq!(moved_symref("src/a.rs::T.", "src/b.rs"), None);
         assert_eq!(moved_symref("src/a.rs::impl[X for T].f", "src/b.rs"), None);
         assert_eq!(moved_symref("src/a.rs", "src/b.rs"), None);
+    }
+
+    // frob:tests crates/frob/src/refactor_move_symbol.rs::overlaps
+    #[test]
+    fn a_symbol_overlaps_itself_and_its_members_only() {
+        assert!(overlaps("a.rs::T", "a.rs::T"));
+        assert!(overlaps("a.rs::T", "a.rs::T.f"));
+        assert!(overlaps("a.rs::T.f", "a.rs::T"));
+        assert!(!overlaps("a.rs::T", "a.rs::Tx"));
+        assert!(!overlaps("a.rs::T.f", "a.rs::T.g"));
     }
 }

@@ -190,6 +190,7 @@ fn explain_knows_every_symbol_move_error_and_points_at_the_verb() {
         "E-MOVE-SYMBOL-EXISTS",
         "E-MOVE-SYMBOL-SOURCE",
         "E-MOVE-SYMBOL-AMBIGUOUS",
+        "E-MOVE-SYMBOL-MEMBER",
     ] {
         let (status, text) = frob(dir.path(), &["explain", code]);
         assert_eq!(status, 0, "{code}: {text}");
@@ -276,4 +277,161 @@ fn a_moved_symbol_whose_digest_changed_keeps_its_old_approval_row_and_says_reapp
             && s["command"] == "frob approve accept:src/dest.rs::helper:DOC001"),
         "{data:#}"
     );
+}
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+const MEMBERS: &str = "pub struct Widget;\n\nimpl Widget {\n    pub fn new() -> Self {\n        Widget\n    }\n    pub fn size(&self) -> u32 {\n        1\n    }\n}\n\npub trait Shape {\n    fn area(&self) -> u32;\n}\n\npub fn other() {}\n\npub fn third() {}\n";
+
+// frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+/// The fixture with a type, its inherent methods, a trait and free functions in `src/util.rs`, each named by a `frob:tests` pin.
+fn members_fixture() -> tempfile::TempDir {
+    let dir = fixture();
+    let r = dir.path();
+    write(r, "src/util.rs", MEMBERS);
+    write(
+        r,
+        "src/util_test.rs",
+        "// frob:tests src/util.rs::Widget.new\n#[test]\nfn a() {}\n// frob:tests src/util.rs::other\n#[test]\nfn b() {}\n// frob:tests src/util.rs::third\n#[test]\nfn c() {}\n",
+    );
+    dir
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::moved_symref
+#[test]
+fn an_inherent_method_moves_with_its_type_name_and_its_pin_is_rewritten() {
+    let dir = members_fixture();
+    let r = dir.path();
+    let data = plan_json(r, &[], "src/util.rs::Widget.new", "src/dest.rs");
+    assert_eq!(data["to"], "src/dest.rs::Widget.new", "{data:#}");
+    assert_eq!(data["moves"][0]["from"], "src/util.rs::Widget.new", "{data:#}");
+    let util = read(r, "src/util.rs");
+    let data = plan_json(r, &["--apply"], "src/util.rs::Widget.new", "src/dest.rs");
+    assert_eq!(data["applied"], true, "{data:#}");
+    let t = read(r, "src/util_test.rs");
+    assert!(t.contains("frob:tests src/dest.rs::Widget.new\n"), "{t}");
+    assert!(t.contains("frob:tests src/util.rs::other\n"), "{t}");
+    assert_eq!(read(r, "src/util.rs"), util, "the editor moves code");
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::run
+#[test]
+fn several_symbols_are_one_plan_one_digest_and_one_write() {
+    let dir = members_fixture();
+    let r = dir.path();
+    let args = [
+        "src/util.rs::Widget.new",
+        "src/util.rs::other",
+        "src/util.rs::third",
+    ];
+    let one = |extra: &[&str]| {
+        let mut a = vec!["--json", "refactor", "move"];
+        a.extend_from_slice(&args);
+        a.push("src/dest.rs");
+        a.extend_from_slice(extra);
+        serde_json::from_str::<Value>(&ok(r, &a)).expect("json")
+    };
+    let before = read(r, "src/util_test.rs");
+    let plan = one(&[]);
+    let data = &plan["data"];
+    assert_eq!(data["moves"].as_array().expect("moves").len(), 3, "{data:#}");
+    assert_eq!(
+        steps(data, "rewrite").len(),
+        3,
+        "one rewrite per pin of the three symbols: {data:#}"
+    );
+    let mut text_args = vec!["refactor", "move"];
+    text_args.extend_from_slice(&args);
+    text_args.push("src/dest.rs");
+    let next = ok(r, &text_args);
+    assert!(
+        args.iter().all(|a| next.contains(a)) && next.contains("src/dest.rs"),
+        "{next}"
+    );
+    assert_eq!(read(r, "src/util_test.rs"), before);
+    let digest = data["plan_digest"].as_str().expect("digest").to_owned();
+    let applied = one(&["--apply", "--plan-digest", &digest]);
+    assert_eq!(applied["data"]["applied"], true, "{applied:#}");
+    let t = read(r, "src/util_test.rs");
+    for want in ["Widget.new", "other", "third"] {
+        assert!(t.contains(&format!("frob:tests src/dest.rs::{want}\n")), "{t}");
+    }
+    assert!(!t.contains("src/util.rs::"), "{t}");
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::run
+#[test]
+fn a_multi_symbol_plan_with_one_bad_symbol_writes_nothing() {
+    let dir = members_fixture();
+    let r = dir.path();
+    let before = read(r, "src/util_test.rs");
+    refused(
+        r,
+        &[
+            "src/util.rs::other",
+            "src/util.rs::nope",
+            "src/dest.rs",
+            "--apply",
+        ],
+        "E-MOVE-SYMBOL-MISSING",
+    );
+    assert_eq!(read(r, "src/util_test.rs"), before);
+    refused_with(
+        r,
+        &[
+            "src/util.rs::other",
+            "src/util.rs::third",
+            "src/dest.rs",
+            "--plan-digest",
+            "nope",
+        ],
+        "E-REFACTOR-PLAN-STALE",
+        3,
+    );
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::check_member
+#[test]
+fn members_the_index_cannot_prove_inherent_and_overlapping_sources_are_refused() {
+    let dir = members_fixture();
+    let r = dir.path();
+    refused(r, &["src/util.rs::Shape.area", "src/dest.rs"], "E-MOVE-SYMBOL-MEMBER");
+    refused(
+        r,
+        &["src/util.rs::impl[Default for Widget].default", "src/dest.rs"],
+        "E-MOVE-SYMBOL-TARGET",
+    );
+    refused(
+        r,
+        &["src/util.rs::other", "src/util.rs::other", "src/dest.rs"],
+        "E-MOVE-SYMBOL-TARGET",
+    );
+    refused(
+        r,
+        &["src/util.rs::Widget", "src/util.rs::Widget.new", "src/dest.rs"],
+        "E-MOVE-SYMBOL-TARGET",
+    );
+    refused(
+        r,
+        &["src/util.rs::other", "src/util.rs", "src/dest.rs"],
+        "E-REFACTOR-TARGET",
+    );
+    refused(
+        r,
+        &["src/util.rs", "src/util_test.rs", "src/dest.rs"],
+        "E-REFACTOR-TARGET",
+    );
+}
+
+// frob:tests crates/frob/src/refactor_move_symbol.rs::run
+#[test]
+fn apply_needs_a_lease_that_covers_every_written_file() {
+    let dir = members_fixture();
+    let r = dir.path();
+    let (code, text) = super::refactor_list::frob_raw(
+        r,
+        &["refactor", "move", "src/util.rs::other", "src/dest.rs", "--apply"],
+    );
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-REFACTOR-NOT-LEASED"), "{text}");
+    assert!(read(r, "src/util_test.rs").contains("src/util.rs::other"));
 }
