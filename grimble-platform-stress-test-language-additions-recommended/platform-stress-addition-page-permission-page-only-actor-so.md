@@ -1,14 +1,14 @@
 +++
 id = "01MA2YT4F28SV3BR6Z3224BNT8"
-title = "platform stress addition page permission: page only ACTOR so route and page access is visible to the model, F-04"
+title = "Who may: `only ACTOR` on steps and pages"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 5
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
 reporter = "lognd"
 created = "2026-12-17T21:33:55Z"
-updated = "2026-12-17T21:33:55Z"
+updated = "2026-12-24T23:41:10Z"
 labels = ["blocked-on-owner"]
 
 [[links]]
@@ -17,6 +17,26 @@ target = "01MA2YSX9H95CRRS2H5TRB622R"
 
 [[acceptance]]
 text = "If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"
+bound = false
+
+[[acceptance]]
+text = "On some path the last actor before it is somebody else: WHO001"
+bound = false
+
+[[acceptance]]
+text = "No guard named, or the step's code never calls it: WHO002"
+bound = false
+
+[[acceptance]]
+text = "A listed actor never gets there: WHO003"
+bound = false
+
+[[acceptance]]
+text = "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+bound = false
+
+[[acceptance]]
+text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 

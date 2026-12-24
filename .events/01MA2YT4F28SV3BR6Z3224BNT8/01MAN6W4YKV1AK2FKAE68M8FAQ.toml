@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "platform stress addition page permission: page only ACTOR so route and page access is visible to the model, F-04"
+new = "Who may: `only ACTOR` on steps and pages"
+at = "2026-12-24T23:41:10Z"
+actor = "lognd"
+rev = 1

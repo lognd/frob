@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"]
+new = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped", "On some path the last actor before it is somebody else: WHO001", "No guard named, or the step's code never calls it: WHO002", "A listed actor never gets there: WHO003", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [1]
+at = "2026-12-24T23:41:10Z"
+actor = "lognd"
+rev = 1
