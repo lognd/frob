@@ -1,0 +1,15 @@
+kind = "create"
+title = "refactor rename: --source rewrites resolved call edges"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["frob refactor rename --source rewrites call sites that resolve to the symbol, with tests and docs"]
+body = """
+Follow-up to the frob refactor rename first slice on dev-next (df3ee396d60); see docs/design/shared/refactoring.md.
+
+Standalone: refactor rename first slice follow-up (refactoring.md status, commit df3ee396d60); no refactoring epic exists"""
+at = "2026-12-24T06:02:05Z"
+actor = "lognd"
+rev = 1
