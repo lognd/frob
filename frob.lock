@@ -210,6 +210,21 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = ".github/workflows/build-smoke.yml::jobs.wheel.steps.3"
+symref = ".github/workflows/build-smoke.yml::jobs.wheel.steps.3"
+sig = "5cc179e77551f5df7a1904823a95b64575df76110e59e2de39654a80d2393540"
+body = "abd0b8d5f4aa718d2747b515725530c28c969ec2f97296984612914ffe12834b"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "1e837145157d2de16dc546f9bc10f53c472110de07328d183d8c16b988efda5c"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T19:44:16.7356578Z"
+reason = "sccache-action pinned by full commit sha v0.0.11, same accept as ci.yml; job has contents read only, no secrets"
+reviewer = "agent:independent-reviewer"
+reviewed = "a31914bf75eb438bb898fa7d037cb4e59f4f2d1694f5a39398ff6e7d0233363a"
+verdict = "0c2ea78fb57ac90165ae1f9925ba43fc7d52e88ccc72cf0f2044b01dae1893d1"
+
+[[symbol]]
 identity = ".github/workflows/ci.yml::jobs.cone-compare.steps"
 symref = ".github/workflows/ci.yml::jobs.cone-compare.steps"
 sig = "f63c0a3294fb97e385bac5723be2574fe7093bca0f2b54424881ff41bc708e24"
