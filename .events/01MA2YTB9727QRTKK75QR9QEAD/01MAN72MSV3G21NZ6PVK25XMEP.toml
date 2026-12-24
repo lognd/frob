@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Not now, and no change to the language: the label chain stays, an age class is an outcome of a step, consent is a state of an entity.
+
+Decision: D23 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R35."""
+at = "2026-12-24T23:44:42Z"
+actor = "lognd"
+rev = 1
