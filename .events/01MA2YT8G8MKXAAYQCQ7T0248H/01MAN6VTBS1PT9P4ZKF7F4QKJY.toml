@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"]
+new = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped", "Both need `max`, `else` and an arm that leaves the loop (MDL027)", "`repeat` does not demand an idempotent step", "A fixture goes through several things of one kind with `repeat`, and `explain plan` prints it as a loop, not as a failure", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [1]
+at = "2026-12-24T23:40:59Z"
+actor = "lognd"
+rev = 1
