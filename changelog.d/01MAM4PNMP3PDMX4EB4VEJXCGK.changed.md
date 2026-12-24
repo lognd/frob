@@ -1,0 +1,1 @@
+frob: 0.533.11 was cut but never published (its release run failed because macOS runners stalled), and 0.533.12 supersedes it; everything listed under 0.533.11 below ships for the first time in 0.533.12; macOS binaries are best effort and attached after the release exists (ticket ~VEJXCGK, 01MAM4PNMP3PDMX4EB4VEJXCGK).
