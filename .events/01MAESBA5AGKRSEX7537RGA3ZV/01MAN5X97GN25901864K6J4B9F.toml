@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:19Z"
+digest = "a48d90b0d7293f5e8175063a9b2a13aa6459a2a828d8be4cf114c1e41b8886b7"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "1249e0a1cbb3597fe8f948cad8a08d679439f8bd"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:19Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = [".github/workflows/fuzz-nightly.yml", "changelog.d/01MAESBA5AGKRSEX7537RGA3ZV.fixed.md", "crates/gob-dev/src/main.rs"]
+scope_lines = 14
+surviving = 12
+unscoped = true
