@@ -8,12 +8,12 @@ points = 2
 parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "lognd"
 created = "2026-12-18T21:00:11Z"
-updated = "2026-12-23T03:57:09Z"
+updated = "2026-12-24T23:23:13Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "language-v2.md ends with a slice status table citing code evidence per slice and the blocker for each unbuilt one"
-bound = false
+bound = true
 +++
 
 Standalone: language-v2 section 8 slices need an honest built/unbuilt status against code
