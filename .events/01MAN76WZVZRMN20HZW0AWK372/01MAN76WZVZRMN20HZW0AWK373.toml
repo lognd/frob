@@ -1,0 +1,15 @@
+kind = "create"
+title = "`entity`, stage 1: a stored thing with a key and its writers"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01M7ET180AEP11G148VAGD0PHX"
+idempotency_key = "review-2026-12-N09"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
+acceptance = ["The item parses, formats and appears in `explain` and in the graph export", "`key` must be a field of the contract", "`reads only payout, account;` on a flow resolves each entity to its table", "`bound writers` is MDL000 and points to `only X writes`", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+body = '`entity N { in node X; holds contract C; [code_name "table";] key FIELD; only X, Y writes; }`. The node it lives in is not a writer: its own files are the schema and the migrations. `shared` stays for a variable inside one process; the page says which question decides (does it survive a restart?). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D03). No story: a slice of the language design.'
+at = "2026-12-24T23:47:02Z"
+actor = "lognd"
+rev = 1
