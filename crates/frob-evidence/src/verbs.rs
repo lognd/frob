@@ -154,6 +154,8 @@ pub struct Listed {
     pub effective_status: Status,
     /// `[attested by X: "statement"]` (escaped) when the record is an attestation, so it never reads as a measurement.
     pub label: Option<String>,
+    /// How the record shows its criteria: `measured`, `attested` or `landed`.
+    pub class: crate::record::EvidenceClass,
     /// The criteria the record is offered for, renumbered to the ticket's acceptance list now.
     pub current_accepts: Vec<usize>,
     /// The recorded criterion positions whose criteria were since removed.
@@ -185,6 +187,7 @@ impl Listed {
             index,
             effective_status,
             label: stored.record.attestation_label(),
+            class: stored.record.class(),
             current_accepts,
             removed_accepts,
             stored,

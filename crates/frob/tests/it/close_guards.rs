@@ -1097,3 +1097,39 @@ fn closing_a_never_started_bug_names_frob_work_not_frob_test() {
     assert!(text.contains("frob work"), "{text}");
     assert!(!text.contains("frob test run --base"), "{text}");
 }
+
+// frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
+// frob:tests crates/frob/src/ticket/read.rs::criterion_classes
+#[test]
+fn ticket_show_and_evidence_list_print_the_class_per_criterion() {
+    let dir = repo(&["criteria_evidenced"]);
+    let id = chore(dir.path(), &["--acceptance", "one", "--acceptance", "two"]);
+    ok(
+        dir.path(),
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            &id,
+            "--provider",
+            "file",
+            "--ref",
+            "frob.toml",
+            "--accepts",
+            "1",
+        ],
+    );
+    let shown = ok(dir.path(), &["ticket", "show", &id]);
+    assert_eq!(shown["data"]["evidence"][0]["class"], "landed");
+    let listed = ok(dir.path(), &["ticket", "evidence", "list", &id]);
+    assert_eq!(listed["data"]["records"][0]["class"], "landed");
+    let out = common::frob_command()
+        .current_dir(dir.path())
+        .env_remove("FROB_LOG")
+        .args(["--text", "ticket", "show", &id])
+        .output()
+        .expect("run frob");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(text.contains("1. [x] [landed] one"), "{text}");
+    assert!(text.contains("2. [ ] two"), "{text}");
+}

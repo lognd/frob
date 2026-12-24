@@ -31,6 +31,8 @@ pub enum Provider {
     Attestation,
     /// A file hashed by path.
     File,
+    /// The commit that names the ticket is on the base (evidence class `landed`); the reader accepts it, no writer exists yet.
+    Commit,
 }
 
 impl Provider {
@@ -46,10 +48,11 @@ impl Provider {
             Self::Command => "command",
             Self::File => "file",
             Self::Attestation => "attestation",
+            Self::Commit => "commit",
         }
     }
 
-    /// Every provider: the one registry the `--provider` flag, its help and the unknown-provider message are generated from.
+    /// Every provider a writer may use (`commit` is read-only until its writer ships): the one registry the `--provider` flag, its help and the unknown-provider message are generated from.
     pub const ALL: [Self; 9] = [
         Self::Nextest,
         Self::Pytest,
@@ -104,8 +107,45 @@ impl FromStr for Provider {
             "command" => Ok(Self::Command),
             "file" => Ok(Self::File),
             "attestation" => Ok(Self::Attestation),
+            "commit" => Ok(Self::Commit),
             other => Err(EvidenceError::BadProvider(other.to_owned())),
         }
+    }
+}
+
+// frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
+/// How a criterion was shown, weakest to strongest: `waived` < `landed` < `attested` < `measured`.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum EvidenceClass {
+    /// Nothing was shown; a reason was recorded (the `evidence-bypass` event, never a record).
+    Waived,
+    /// The change is on the base: a `commit` record, a `file` record, or a `command` record that executed no test.
+    Landed,
+    /// A listed principal judged the criterion (the `attestation` provider).
+    Attested,
+    /// Named tests executed: a test-runner record, or a `command` record with an executed-test count.
+    Measured,
+}
+
+impl EvidenceClass {
+    /// The spelling shown to people and used in JSON.
+    // frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Waived => "waived",
+            Self::Landed => "landed",
+            Self::Attested => "attested",
+            Self::Measured => "measured",
+        }
+    }
+}
+
+impl std::fmt::Display for EvidenceClass {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -323,6 +363,19 @@ impl EvidenceRecord {
         }
         tracing::warn!(digest = %self.digest, "attestation is incomplete or does not match its digest");
         Status::Unmeasured
+    }
+
+    // frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
+    /// The evidence class of this record: a pure function of its provider and executed-test count; no flag sets it.
+    ///
+    /// A test runner that executed no test shows nothing about behaviour, so it is `landed`, like a `command` or `file` record.
+    pub fn class(&self) -> EvidenceClass {
+        match self.provider {
+            Provider::Attestation => EvidenceClass::Attested,
+            Provider::Commit | Provider::File => EvidenceClass::Landed,
+            _ if self.tests_executed() > 0 => EvidenceClass::Measured,
+            _ => EvidenceClass::Landed,
+        }
     }
 
     // frob:ticket 01M4NZCSJWT2XSEZQBVPNMA6HM

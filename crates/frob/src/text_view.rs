@@ -184,9 +184,11 @@ pub fn show_rows(data: &ShowData) -> Vec<String> {
     if !f.acceptance.is_empty() {
         out.push(String::new());
         out.push("Acceptance".to_owned());
+        let classes = crate::ticket::read::criterion_classes(&data.evidence, f.acceptance.len());
         for (i, a) in f.acceptance.iter().enumerate() {
             let mark = if a.bound { "x" } else { " " };
-            out.push(format!("  {}. [{mark}] {}", i + 1, a.text));
+            let class = classes[i].map_or_else(String::new, |c| format!("[{c}] "));
+            out.push(format!("  {}. [{mark}] {class}{}", i + 1, a.text));
         }
     }
     if !data.evidence.is_empty() {

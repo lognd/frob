@@ -2831,6 +2831,11 @@ fn capture_unstamped(
                 "an attestation is made with --statement through attestation::attest, never captured from a reference".to_owned(),
             ));
         }
+        Provider::Commit => {
+            return Err(EvidenceError::BadReference(
+                "a `commit` record is read but not yet written: `--provider commit` arrives with the commit checks; for now use nextest, command, file or attestation".to_owned(),
+            ));
+        }
         Provider::Nextest => {
             let args = split_args(reference)?;
             let cap = run_nextest(

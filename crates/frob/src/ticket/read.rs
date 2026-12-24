@@ -62,6 +62,8 @@ pub struct EvidenceView {
     pub accepts: Vec<usize>,
     /// The verdict, when there is one.
     pub passed: Option<bool>,
+    /// How the record shows its criteria: `measured`, `attested` or `landed`.
+    pub class: frob_evidence::record::EvidenceClass,
     /// `[attested by X: "statement"]` (escaped, origin ledger) when a person attested; absent for a tool measurement.
     pub label: Option<String>,
     /// The attestation exactly as stored; text renders use `label`.
@@ -102,7 +104,8 @@ impl EvidenceView {
             None => "recorded",
         };
         format!(
-            "- {at}: {} {} {verdict}",
+            "- {at}: [{}] {} {} {verdict}",
+            self.class,
             self.provider,
             frob_evidence::attestation::escape_line(&self.reference)
         )
@@ -131,6 +134,7 @@ fn evidence_views(
         out.push(EvidenceView {
             event: stored.event,
             provider: stored.record.provider.as_str().to_owned(),
+            class: stored.record.class(),
             label: stored.record.attestation_label(),
             reference: stored.record.reference,
             accepts,
@@ -139,6 +143,23 @@ fn evidence_views(
         });
     }
     Ok(out)
+}
+
+// frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
+/// The class of the newest passing-or-not record per criterion, as `ticket show` prints it beside the criterion.
+///
+/// The newest record offered for a criterion decides, as the ledger fold binds it; a failing or unmeasured newest record leaves the criterion without a class.
+pub(crate) fn criterion_classes(
+    evidence: &[EvidenceView],
+    criteria: usize,
+) -> Vec<Option<frob_evidence::record::EvidenceClass>> {
+    let mut out = vec![None; criteria];
+    for e in evidence {
+        for n in e.accepts.iter().filter(|n| **n >= 1 && **n <= criteria) {
+            out[n - 1] = (e.passed != Some(false)).then_some(e.class);
+        }
+    }
+    out
 }
 
 /// Output of `ticket show`.
@@ -166,6 +187,9 @@ pub struct ShowData {
 }
 
 /// Show one ticket from the index; `--events` adds its timeline, `--format md` prints it as markdown.
+///
+/// Each evidenced criterion shows its evidence class (`measured`, `attested` or `landed`), and each
+/// record in the Evidence section carries the class too; `frob ticket evidence list` has the same field.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket show",
@@ -274,8 +298,10 @@ impl Command for Show {
     }
 }
 
+// frob:ticket 01MAMTBFS5A87D0J5YXF6ZD24X
 /// The markdown brief of ticket `id`: the ledger brief plus an Evidence section.
 fn brief_markdown(ledger: &frob_ledger::Ledger, id: TicketId) -> Result<String, CliError> {
+    use std::fmt::Write as _;
     let mut markdown = ledger.brief(id).map_err(cli_err)?;
     let evidence = evidence_views(ledger, id)?;
     if !evidence.is_empty() {
@@ -283,6 +309,18 @@ fn brief_markdown(ledger: &frob_ledger::Ledger, id: TicketId) -> Result<String, 
         for e in &evidence {
             markdown.push_str(&EvidenceView::line(e));
             markdown.push('\n');
+        }
+        let count = ledger
+            .show(id)
+            .map_err(cli_err)?
+            .ticket
+            .front
+            .acceptance
+            .len();
+        for (i, class) in criterion_classes(&evidence, count).iter().enumerate() {
+            if let Some(class) = class {
+                writeln!(markdown, "- criterion {} class: {class}", i + 1).ok();
+            }
         }
     }
     Ok(markdown)
@@ -1060,12 +1098,13 @@ mod tests {
             reference: "a_test".to_owned(),
             accepts: vec![1],
             passed: Some(true),
+            class: frob_evidence::record::EvidenceClass::Measured,
             label: None,
             attestation: None,
         };
         assert_eq!(
             EvidenceView::line(&view),
-            "- criterion 1: nextest a_test passed"
+            "- criterion 1: [measured] nextest a_test passed"
         );
     }
 }

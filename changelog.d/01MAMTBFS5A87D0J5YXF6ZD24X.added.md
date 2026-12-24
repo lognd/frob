@@ -1,0 +1,1 @@
+Each evidence record now has a class derived from its provider (measured, attested, landed), shown per criterion in `frob ticket show` and in `ticket evidence list`; the reader accepts the new provider `commit` (the writer follows).

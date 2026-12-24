@@ -11,6 +11,7 @@ mod coverage_rust;
 mod design;
 mod dotnet;
 mod evidence;
+mod evidence_class;
 mod file_committed;
 mod import_crunk;
 mod import_v1;
