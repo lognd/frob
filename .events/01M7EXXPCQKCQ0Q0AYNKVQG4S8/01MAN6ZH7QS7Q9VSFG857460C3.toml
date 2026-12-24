@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+On contracts, steps, pages and nodes; members of a contract come later with the member diff. The users of today are pinned in the lock file.
+
+Decision: D22 in docs/design/grimble/review-2026-12/01-decisions.md.
+Rules: DEPR002, DEPR003, DEPR004.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R20."""
+at = "2026-12-24T23:43:00Z"
+actor = "lognd"
+rev = 1
