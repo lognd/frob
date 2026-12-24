@@ -8,8 +8,12 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:18:04Z"
-updated = "2026-12-24T23:43:42Z"
+updated = "2026-12-24T23:47:49Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "reaches via regular path expressions with within N and AVOIDING clause, product-automaton evaluation, walk semantics, budget truncation yields Unresolved(budget); FLOW007 cycle rule with canonical representative and VMOD018 pass examples"
