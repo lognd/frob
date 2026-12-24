@@ -8,9 +8,9 @@ points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T16:08:26Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:32Z"
 
 [[acceptance]]
 text = "frob check on experimental has no errors and no required-unresolved from the SYS013/CLAIM003 accepts; confinement and facility_reuse tests pass"
-bound = false
+bound = true
 +++

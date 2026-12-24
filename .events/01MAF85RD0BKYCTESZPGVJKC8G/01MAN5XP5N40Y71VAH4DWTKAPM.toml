@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:32Z"
+digest = "3b85672ef1d999d5f5986dc738837eb2b8343cbf044d1118ea8c4d291eda1f1d"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "15667efd558bcbdb0cb94a231e438afce023cfe5"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:32Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAF85RD0BKYCTESZPGVJKC8G.fixed.md", "crates/gob-ir/embedded/packs/core-effects/atoms.toml", "crates/gob-ir/embedded/packs/core-effects/pack.toml", "crates/gob-ir/tests/it/c_detectors.rs", "crates/gob-packs/tests/it/core_effects.rs", "crates/gob-symbols/src/capvocab.rs", "crates/gob-symbols/src/lookups.rs", "crates/gob-symbols/tests/it/ts_stdio.rs", "crates/grimble-bind/tests/it/caps_ts_stdio.rs", "crates/grimble-check/src/model_view.rs", "crates/grimble-check/src/product.rs", "crates/grimble-check/tests/it/main.rs", "crates/grimble-check/tests/it/vouch_accept.rs", "crates/grimble-model/src/check.rs", "crates/grimble-model/tests/it/cap_exception.rs", "design/model.grmb", "design/usecases/constraints.grmb", "docs/design/grimble/binding-capability-matrix.md", "grimble.packs.lock", "packs/core-effects/atoms.toml", "packs/core-effects/pack.toml"]
+scope_lines = 281
+surviving = 276
+unscoped = true
