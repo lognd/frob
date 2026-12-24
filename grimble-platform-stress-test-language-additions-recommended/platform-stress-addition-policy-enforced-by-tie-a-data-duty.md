@@ -1,14 +1,14 @@
 +++
 id = "01MA2YT6CJ2CZZBMR5PS33HS5R"
-title = "platform stress addition policy enforced_by: tie a data-duty policy to the code that enforces it, F-15"
+title = "`enforced_by`: what stops the mistake"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 5
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
 reporter = "lognd"
 created = "2026-12-17T21:33:57Z"
-updated = "2026-12-17T21:33:57Z"
+updated = "2026-12-24T23:41:21Z"
 labels = ["blocked-on-owner"]
 
 [[links]]
@@ -17,6 +17,26 @@ target = "01MA2YSX9H95CRRS2H5TRB622R"
 
 [[acceptance]]
 text = "If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"
+bound = false
+
+[[acceptance]]
+text = "The rule is off, has no examples, reads an empty table, reports Unresolved, or a live accept hides one of its findings: VMOD024"
+bound = false
+
+[[acceptance]]
+text = "Where the place is a guard, the step's code must go through it"
+bound = false
+
+[[acceptance]]
+text = "A row with only a place reads `enforced, not proved`"
+bound = false
+
+[[acceptance]]
+text = "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
+bound = false
+
+[[acceptance]]
+text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 

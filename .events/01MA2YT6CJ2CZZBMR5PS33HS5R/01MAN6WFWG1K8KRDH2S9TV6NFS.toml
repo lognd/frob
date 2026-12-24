@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"]
+new = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped", "The rule is off, has no examples, reads an empty table, reports Unresolved, or a live accept hides one of its findings: VMOD024", "Where the place is a guard, the step's code must go through it", "A row with only a place reads `enforced, not proved`", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [1]
+at = "2026-12-24T23:41:21Z"
+actor = "lognd"
+rev = 1
