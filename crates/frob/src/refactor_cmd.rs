@@ -149,11 +149,22 @@ fn scope_rows(ctx: &Context, target: &Target, caveats: &mut Vec<String>) -> Vec<
 }
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
-/// Join every reader's rows for `target`.
+/// Join every reader's rows for `target`, prose mentions of a symbol's bare name included.
 pub(crate) fn gather(
     ctx: &Context,
     root: &Path,
     target: &Target,
+) -> Result<(Vec<Pin>, Vec<String>), CliError> {
+    gather_with(ctx, root, target, true)
+}
+
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
+/// [`gather`], with `short_name` saying whether prose mentions of a symbol's bare name are listed (a rename; a symbol move keeps its name).
+pub(crate) fn gather_with(
+    ctx: &Context,
+    root: &Path,
+    target: &Target,
+    short_name: bool,
 ) -> Result<(Vec<Pin>, Vec<String>), CliError> {
     let inputs = Inputs::collect(root)?;
     let files = walked(root)?;
@@ -180,6 +191,8 @@ pub(crate) fn gather(
         ));
     }
     all.extend(scope_rows(ctx, target, &mut caveats));
+    let prose = crate::refactor_prose::prose_pins(root, &files, target, &all, short_name);
+    all.extend(prose);
     all.sort_by(|a, b| (a.row, &a.file, a.line, &a.key).cmp(&(b.row, &b.file, b.line, &b.key)));
     Ok((all, caveats))
 }

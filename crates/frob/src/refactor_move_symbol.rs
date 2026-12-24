@@ -12,7 +12,7 @@ use frob_ack::Inputs;
 use gob_cli::{CliError, Context, RefusalClass};
 use gob_diagnostics::RemedyCommand;
 
-use crate::refactor_cmd::gather;
+use crate::refactor_cmd::gather_with;
 use crate::refactor_move::{PlanData, SCHEMA_ID, Step, refusal, reverted, write_edits};
 use crate::refactor_rename::{exists, plan_edits, plan_steps, rekey_baseline, settle_pins};
 use crate::refactor_target::Target;
@@ -218,7 +218,7 @@ pub(crate) fn run(
     }
     let inputs = Inputs::collect(root)?;
     check_symbols(&inputs, &from.text, &new, to_file, source_done)?;
-    let (mut pins, _) = gather(ctx, root, from)?;
+    let (mut pins, _) = gather_with(ctx, root, from, false)?;
     settle_pins(&inputs, &mut pins, &from.text, &new, source_done);
     let edits = plan_edits(root, &pins, &from.text, &new);
     let plan_digest = crate::refactor_rename::digest(&from.text, &new, &edits, &pins);

@@ -277,6 +277,15 @@ fn plan_edits(root: &Path, pins: &[Pin], target: &Target, to: &str) -> Vec<Plann
     out
 }
 
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
+/// True for a prose mention on a line the plan already rewrites, which needs no manual step of its own.
+pub(crate) fn prose_rewritten(pin: &Pin, edits: &[Planned]) -> bool {
+    pin.kind == crate::refactor_prose::KIND
+        && edits
+            .iter()
+            .any(|e| e.file == pin.file && pin.line.is_some_and(|l| e.lines.contains(&l)))
+}
+
 /// A pin this slice leaves to the command in its `fix_command` (grants, unsigned-only approvals and the rest).
 pub(crate) fn deferred(pin: &Pin) -> Step {
     let manual = pin.effect == MANUAL;
@@ -291,8 +300,9 @@ pub(crate) fn deferred(pin: &Pin) -> Step {
     }
 }
 
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
 /// The digest over what the plan was built from: both paths and every before text.
-fn digest(from: &str, to: &str, edits: &[Planned], carry: &Carry) -> String {
+fn digest(from: &str, to: &str, edits: &[Planned], pins: &[Pin], carry: &Carry) -> String {
     let mut h = blake3::Hasher::new();
     for part in [from, to] {
         h.update(part.as_bytes());
@@ -306,6 +316,10 @@ fn digest(from: &str, to: &str, edits: &[Planned], carry: &Carry) -> String {
     }
     for old in carry.old_keys() {
         h.update(old.as_bytes());
+        h.update(&[0]);
+    }
+    for p in pins.iter().filter(|p| p.kind == crate::refactor_prose::KIND) {
+        h.update(format!("{}:{:?}:{}", p.file, p.line, p.key).as_bytes());
         h.update(&[0]);
     }
     h.finalize().to_hex().to_string()
@@ -439,6 +453,7 @@ fn approval_carried(pin: &Pin, carry: &Carry) -> bool {
     pin.kind == "approval" && carry.approvals.rows.iter().any(|r| r.old == pin.key)
 }
 
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
 /// The plan's steps: the move, one rewrite per edited file, the rekeys, then every pin left to a later command.
 fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], carry: &Carry) -> Vec<Step> {
     let mut steps = vec![Step {
@@ -476,6 +491,7 @@ fn plan_steps(from: &str, to: &str, edits: &[Planned], pins: &[Pin], carry: &Car
             .filter(|p| p.effect != REWRITE || !TEXT_KINDS.contains(&p.kind.as_str()))
             .filter(|p| p.effect != "follows")
             .filter(|p| !rekeyed_here(p) && !approval_carried(p, carry))
+            .filter(|p| !prose_rewritten(p, edits))
             .map(deferred),
     );
     steps
@@ -557,7 +573,7 @@ impl Command for RefactorMove {
         let linked = md_edits(&root, &from, &to.path, &mut edits);
         edits.extend(linked);
         let carry = collect(&root, &from, &to.path);
-        let plan_digest = digest(&from.path, &to.path, &edits, &carry);
+        let plan_digest = digest(&from.path, &to.path, &edits, &pins, &carry);
         if self
             .plan_digest
             .as_deref()

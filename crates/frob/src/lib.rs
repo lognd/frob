@@ -64,6 +64,7 @@ mod refactor_lease;
 mod refactor_move;
 mod refactor_move_symbol;
 mod refactor_pins;
+mod refactor_prose;
 mod refactor_rekey;
 mod refactor_rename;
 mod refactor_source;

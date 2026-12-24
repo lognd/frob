@@ -20,7 +20,7 @@ use serde::Serialize;
 use crate::pretty::PrettyExt;
 use crate::refactor_cmd::gather;
 use crate::refactor_move::{
-    Planned, Step, TEXT_KINDS, deferred, refusal, reverted, rewrite_lines, write_edits,
+    Planned, Step, TEXT_KINDS, deferred, prose_rewritten, refusal, reverted, rewrite_lines, write_edits,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
 use crate::refactor_rekey::{baseline_moves, live_subjects, rekeyed_baseline};
@@ -318,6 +318,7 @@ pub(crate) fn settle_pins(
 }
 
 // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
 /// The digest over what the plan was built from: both names and every before and after text.
 pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
     let mut h = blake3::Hasher::new();
@@ -338,6 +339,10 @@ pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> S
         .filter(|p| p.kind == "lock" || p.kind == "baseline")
     {
         h.update(p.key.as_bytes());
+        h.update(&[0]);
+    }
+    for p in pins.iter().filter(|p| p.kind == crate::refactor_prose::KIND) {
+        h.update(format!("{}:{:?}:{}", p.file, p.line, p.key).as_bytes());
         h.update(&[0]);
     }
     h.finalize().to_hex().to_string()
@@ -394,6 +399,7 @@ fn baseline_step(pin: &Pin, source_done: bool, again: &RemedyCommand) -> Step {
 }
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+// frob:ticket 01MAKA8XZA1X8J3EDM8DATBMRE
 /// The plan's steps: one rewrite per edited line, one reapprove per lock row, the baseline keys, then every pin left to a person.
 pub(crate) fn plan_steps(
     edits: &[Planned],
@@ -432,6 +438,7 @@ pub(crate) fn plan_steps(
             .filter(|p| p.effect != "follows" && p.effect != FOLLOWS)
             .filter(|p| !(p.effect == REWRITE && TEXT_KINDS.contains(&p.kind.as_str())))
             .filter(|p| p.kind != "baseline" && !lock(p))
+            .filter(|p| !prose_rewritten(p, edits))
             .map(deferred),
     );
     steps
