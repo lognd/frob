@@ -4,9 +4,10 @@ title = "refactor move/rename: re-evaluate and carry owns globs and capability g
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-24T16:46:40Z"
-updated = "2026-12-24T16:46:40Z"
+updated = "2026-12-24T20:21:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
