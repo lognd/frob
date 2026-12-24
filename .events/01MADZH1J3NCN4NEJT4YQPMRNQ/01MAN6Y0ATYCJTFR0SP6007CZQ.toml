@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: a new or changed native rule without a GRL form is an error (PARITY001). Old gaps stand in one list that may only get shorter, without dates: hundreds of dates expire together and get renewed in bulk. The 62 procedural rules say `none because=...` for good. The id PARITY001 is not in the code at d115f8a6a39 although S8 is closed.
+
+Decision: D17 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R15."""
+at = "2026-12-24T23:42:11Z"
+actor = "lognd"
+rev = 1
