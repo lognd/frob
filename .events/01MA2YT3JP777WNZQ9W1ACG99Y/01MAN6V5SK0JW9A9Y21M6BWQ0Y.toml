@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"]
+new = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped", "`idempotent per (booking.patient_id, slot)` parses; an unknown KEY is MDL006", "`exclusive` is MDL000 and points to `serialized per`", "The request does not carry the key field: ENT010", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [1]
+at = "2026-12-24T23:40:38Z"
+actor = "lognd"
+rev = 1
