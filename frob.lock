@@ -278,6 +278,21 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = ".github/workflows/ci.yml::jobs.dev-artifacts-macos.uses"
+symref = ".github/workflows/ci.yml::jobs.dev-artifacts-macos.uses"
+sig = "066731533155c2b9fa7cf9202e5d711cb899e470c3ab81d4bdfa5aa78fe37f28"
+body = "d2a6a11901f44c62bf181188072a8eafda86f0a84a66b37bed9971ac2ddf6626"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "60f8349cedf366eef6f475e9a29a6d3d3197b5bdbace6b1578b1ae48225d66f8"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T03:29:51.6495631Z"
+reason = "Same ./ local reusable-workflow call as accepted dev-artifacts sibling (its accept reason); contents: read only, no secrets, callee uses pinned SHAs"
+reviewer = "agent:independent-reviewer"
+reviewed = "4a9027f5eec0c01d6cb290368865f6b3e246bf48bcb77092751a1d85e4ccadfd"
+verdict = "1d84fbb0d0b365533beac08d073cd75745985757596f6a0ceec0e9248da324be"
+
+[[symbol]]
 identity = ".github/workflows/ci.yml::jobs.dev-artifacts.uses"
 symref = ".github/workflows/ci.yml::jobs.dev-artifacts.uses"
 sig = "066731533155c2b9fa7cf9202e5d711cb899e470c3ab81d4bdfa5aa78fe37f28"
