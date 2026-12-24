@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Two example tests do not satisfy it", "A surviving mutant in the step's code cancels its example test; a missing or empty mutation report is Unresolved", "A benchmark on anything but a `bound` is refused", "The word list, the one-page sheet and the formatter know the new words"]
+moved = []
+at = "2026-12-24T23:41:45Z"
+actor = "lognd"
+rev = 1
