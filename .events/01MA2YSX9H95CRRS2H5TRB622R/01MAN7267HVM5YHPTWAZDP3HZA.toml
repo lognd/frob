@@ -1,0 +1,10 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about Codeville that no language ticket waits for: only the owner can answer them.
+
+Decision: D01, D04, D06, D07, D08, D09 in docs/design/grimble/review-2026-12/01-decisions.md.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R31."""
+at = "2026-12-24T23:44:28Z"
+actor = "lognd"
+rev = 1
