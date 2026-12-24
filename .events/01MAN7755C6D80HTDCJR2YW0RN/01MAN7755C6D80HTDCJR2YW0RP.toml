@@ -1,0 +1,15 @@
+kind = "create"
+title = "GRL: the right side of `~` says what kind of pattern it is"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
+idempotency_key = "review-2026-12-N21"
+labels = ["no-story"]
+scope = ["crates/gob-plan/**", "packs/**", "docs/design/shared/**"]
+acceptance = ['`c.text ~ "TODO"` does not load and offers `= "TODO"` and `/TODO/`', "Every shipped rule is migrated without a change in findings", "GRL106 runs for project rules only", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+body = '`"quoted"` is a glob as in a model, `/slashed/` a regular expression. GRL107: a quoted text without wildcard, or one that looks like a regular expression. GRL106: a project rule compares `.name`, or another field that holds the name of an item (`serialized_per`), with a name no item has. Knobs and table columns carry a type (`glob`, `regex`, `text`). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D14). No story: a slice of the language design.'
+at = "2026-12-24T23:47:10Z"
+actor = "lognd"
+rev = 1
