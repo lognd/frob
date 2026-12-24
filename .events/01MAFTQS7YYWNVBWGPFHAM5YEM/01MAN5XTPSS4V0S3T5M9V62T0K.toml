@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:36Z"
+digest = "4fb3a004770d0604ce431d24353c37aa5dd8c284e18be35591dd832a6ead7600"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "5ce9238923f09ccf381ffc7a1d63b1348b6964cd"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:36Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAFTQS7YYWNVBWGPFHAM5YEM.fixed.md", "crates/grimble-check/tests/it/binding.rs", "crates/grimble-check/tests/it/vouch_accept.rs", "crates/grimble/embedded/docs/reference/rules/MDL013.md", "crates/grimble/tests/it/verbs.rs", "docs/README.md", "docs/reference/rules/MDL013.md"]
+scope_lines = 16
+surviving = 16
+unscoped = true
