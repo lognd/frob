@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:09Z"
+digest = "fdad3904f111828efd2e20de629c2b0f088094009066b84abb7cd4e6c3d40bef"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "f82e63299ac96543e73a61e6c965cf08c33cf673"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:09Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["CONTRIBUTING.md", "README.md", "SECURITY.md", "changelog.d/01MAEG2CMN5RPB0JC7Z0C5NK14.changed.md", "crates/frob-docgen/tests/it/verb_admission.rs", "crates/frob-evidence/src/config.rs", "crates/frob-evidence/src/done.rs", "crates/frob-evidence/src/guard.rs", "crates/frob-evidence/src/provider.rs", "crates/frob-evidence/tests/it/evidence.rs", "crates/frob-land/src/baseline_prune.rs", "crates/frob-land/src/relaunch.rs", "crates/frob-land/tests/it/land.rs", "crates/frob-ledger/src/config.rs", "crates/frob-ledger/src/freshness.rs", "crates/frob-ledger/src/integrate.rs", "crates/frob-ledger/src/refresh.rs", "crates/frob-ledger/src/sync_policy.rs", "crates/frob-tests/src/error.rs", "crates/frob-tests/src/lib.rs", "crates/frob-tests/src/verb.rs", "crates/frob-tests/tests/it/bump_mtimes.rs", "crates/frob-tests/tests/it/cargo_env.rs", "crates/frob-worktree/src/claim.rs", "crates/frob-worktree/src/claim_observe.rs", "crates/frob-worktree/src/claim_reclaim.rs", "crates/frob-worktree/src/claim_wip.rs", "crates/frob-worktree/tests/it/claim_wip.rs", "crates/frob/embedded/docs/tutorial/frob/evidence.md", "crates/frob/embedded/docs/tutorial/frob/land.md", "crates/frob/src/doctor.rs", "crates/frob/src/groups.rs", "crates/frob/src/init/freshness_hooks.rs", "crates/frob/src/profile.rs", "crates/frob/src/profile_cmd.rs", "crates/frob/src/refresh_cmd.rs", "crates/frob/src/teach_cmd.rs", "crates/frob/src/ticket/doctor_gate.rs", "crates/frob/tests/it/claim_base.rs", "crates/frob/tests/it/cli.rs", "crates/frob/tests/it/close_guards.rs", "crates/frob/tests/it/e2e_init_loop.rs", "crates/frob/tests/it/explain.rs", "crates/frob/tests/it/lease_heartbeat.rs", "crates/frob/tests/it/profile.rs", "crates/frob/tests/it/refresh.rs", "crates/frob/tests/it/snapshots/it__cli__doctor_schema.snap", "crates/frob/tests/it/success_crumbs.rs", "crates/frob/tests/it/sync_policy.rs", "crates/frob/tests/it/wiring.rs", "crates/gob-dev/profile.toml", "crates/gob-dev/src/ci.rs", "crates/gob-directives/src/admission.rs", "crates/gob-git/src/remote.rs", "crates/gob-git/src/spawn.rs", "crates/gob-symbols/src/languages_page.rs", "crates/grimble-ci/src/verbs.rs", "crates/grimble/embedded/docs/schemas/config.json", "design/caps/frob.grmb", "design/usecases/frob.grmb", "docs/contributing/agents.md", "docs/decisions/README.md", "docs/decisions/decisions.toml", "docs/design/frob/distributed-tickets.md", "docs/design/frob/tickets.md", "docs/design/grimble/binding-identity.md", "docs/design/grimble/vmodel-v2.md", "docs/design/shared/architecture.md", "docs/design/shared/build-test-ci.md", "docs/design/shared/cli-contract.md", "docs/design/shared/code-model.md", "docs/design/shared/discoverability.md", "docs/design/shared/documentation.md", "docs/design/shared/rules.md", "docs/design/shared/throughput.md", "docs/guides/coverage.md", "docs/guides/hooks.md", "docs/guides/less-common-verbs.md", "docs/guides/quickstart.md", "docs/migration/upgrade-from-v1.md", "docs/reference/config/frob.md", "docs/reference/fidelity.md", "docs/reference/languages.md", "docs/schemas/config.json", "docs/tutorial/frob/evidence.md", "docs/tutorial/frob/land.md", "docs/why/frob.md", "goway.toml", "scripts/claude-hooks/frob-refresh.sh"]
+scope_lines = 343
+surviving = 316
+unscoped = true
