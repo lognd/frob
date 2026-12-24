@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Decided: REACHES also walks the edges of the model: `depends`, `flows`, and `move` from one state of a thing to the next. It does not walk a home-made two-place `let` until that is measured.
+
+Decision: D15 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: R12 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R23."""
+at = "2026-12-24T23:43:42Z"
+actor = "lognd"
+rev = 1
