@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-24T23:47:09Z"
-updated = "2026-12-24T23:47:09Z"
+updated = "2026-12-24T23:47:42Z"
 idempotency_key = "review-2026-12-N19"
 labels = ["no-story"]
 scope = ["crates/gob-plan/**", "crates/gob-pattern/**", "crates/gob-product/**", "packs/**", "docs/design/shared/**"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "`frob explain RULE` prints the rule with every library definition filled in"
