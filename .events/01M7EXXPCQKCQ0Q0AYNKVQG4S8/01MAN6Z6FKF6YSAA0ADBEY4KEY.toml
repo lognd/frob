@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble-model: deprecated until= because= replaced_by on contract members/routes/variants, with removal rules"
+new = "`deprecated until=DATE [replaced_by=REF] because=`"
+at = "2026-12-24T23:42:50Z"
+actor = "lognd"
+rev = 1
