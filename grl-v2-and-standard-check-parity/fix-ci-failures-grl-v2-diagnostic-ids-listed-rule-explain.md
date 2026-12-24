@@ -8,12 +8,12 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T07:10:30Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:04Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "docs_rule_ids, remedies and gob-path confinement tests pass without baselining"
-bound = false
+bound = true
 +++
 
 Standalone: experimental CI run 50987278734 failed three sibling/confinement tests after the grl-v2 and refactor-move slices
