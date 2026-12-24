@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:23:18Z"
+digest = "00289b48bf08190b9d0c09d263ca19620eb0875ddfa308c88d5a69a0803c0b9b"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "dd1f95ebf1e398cf3e779e3aec57db02caa27165"
+size = 0
+status = "measured"
+at = "2026-12-24T23:23:18Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA5YTNGJPHQR5WKTQJJZXYB8.changed.md", "crates/frob/tests/it/deprecated_aliases.rs", "crates/gob-cli/src/cli.rs", "crates/gob-cli/tests/it/usage_missing_args.rs"]
+scope_lines = 61
+surviving = 49
+unscoped = true
