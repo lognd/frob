@@ -215,6 +215,10 @@ skip = "network-dependent: reads GitHub releases and replaces the running execut
 [scenario."frob refactor move"]
 skip = "writes files (plan by default, --apply moves and rewrites pins), so it is not safe to time against the repo fixture; covered by crates/frob/tests/it/refactor_move.rs"
 
+# frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+[scenario."frob refactor rename"]
+skip = "writes files (plan by default, --apply rewrites pins), so it is not safe to time against the repo fixture; covered by crates/frob/tests/it/refactor_rename.rs"
+
 # frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
 [scenario."frob refactor list"]
 skip = "read-only but needs a target path or symbol inside the repo and scans every model file, doc and baseline for pins, so its cost is that of one repo-wide scan; no budget is calibrated for it yet"

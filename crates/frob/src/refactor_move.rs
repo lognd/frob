@@ -28,7 +28,7 @@ use crate::workspace::Located;
 pub const SCHEMA_ID: &str = "frob.refactor.plan/1";
 
 /// Pin kinds whose text this verb rewrites.
-const TEXT_KINDS: [&str; 3] = ["frob:tests", "frob:doc", "accept"];
+pub(crate) const TEXT_KINDS: [&str; 3] = ["frob:tests", "frob:doc", "accept"];
 
 /// One step of the plan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -115,7 +115,7 @@ pub struct RefactorMove {
 }
 
 /// A refusal that names the command to run next.
-fn refusal(
+pub(crate) fn refusal(
     code: &str,
     class: RefusalClass,
     message: String,
@@ -152,12 +152,12 @@ fn bad_target(arg: &str, e: &TargetError) -> CliError {
 
 /// One text edit planned for a file.
 #[derive(Debug, Clone)]
-struct Planned {
+pub(crate) struct Planned {
     /// The final repo-relative path (after the move).
-    file: String,
-    before: String,
-    after: String,
-    lines: Vec<u32>,
+    pub(crate) file: String,
+    pub(crate) before: String,
+    pub(crate) after: String,
+    pub(crate) lines: Vec<u32>,
 }
 
 /// True when `c` may continue a path component.
@@ -192,12 +192,10 @@ pub(crate) fn replace_path(line: &str, old: &str, new: &str, is_dir: bool) -> (S
 }
 
 /// Rewrite the lines of `body` that hold a pin: line `start` alone, or (for a `.grmb` clause) up to the line that ends it with `;`.
-fn rewrite_lines(
+pub(crate) fn rewrite_lines(
     body: &str,
     pins: &BTreeSet<(u32, bool)>,
-    old: &str,
-    new: &str,
-    is_dir: bool,
+    replace: &dyn Fn(&str) -> (String, usize),
 ) -> (String, Vec<u32>) {
     let mut wanted = BTreeSet::new();
     let lines: Vec<&str> = body.split_inclusive('\n').collect();
@@ -216,7 +214,7 @@ fn rewrite_lines(
     let mut out = String::with_capacity(body.len());
     for (n, l) in lines.iter().enumerate() {
         if wanted.contains(&n) {
-            let (new_line, count) = replace_path(l, old, new, is_dir);
+            let (new_line, count) = replace(l);
             if count > 0 {
                 changed.push(u32::try_from(n + 1).unwrap_or(u32::MAX));
             }
@@ -258,7 +256,9 @@ fn plan_edits(root: &Path, pins: &[Pin], target: &Target, to: &str) -> Vec<Plann
         let Ok(before) = std::fs::read_to_string(root.join(file)) else {
             continue;
         };
-        let (after, changed) = rewrite_lines(&before, &lines, &target.path, to, target.is_dir);
+        let (after, changed) = rewrite_lines(&before, &lines, &|l| {
+            replace_path(l, &target.path, to, target.is_dir)
+        });
         if !changed.is_empty() {
             out.push(Planned {
                 file: mapped(file, target, to),
@@ -272,7 +272,7 @@ fn plan_edits(root: &Path, pins: &[Pin], target: &Target, to: &str) -> Vec<Plann
 }
 
 /// A pin this slice leaves to the command in its `fix_command` (grants, unsigned-only approvals and the rest).
-fn deferred(pin: &Pin) -> Step {
+pub(crate) fn deferred(pin: &Pin) -> Step {
     let manual = pin.effect == MANUAL;
     Step {
         class: pin.effect.clone(),
@@ -637,7 +637,7 @@ fn md_edits(root: &Path, from: &Target, to: &str, planned: &mut [Planned]) -> Ve
 
 // frob:ticket 01MAE08QD24HNS913A3J604SVY
 /// Write every edit all-or-nothing at its final path.
-fn write_edits(root: &Path, edits: &[Planned]) -> Result<(), gob_fs::CommitError> {
+pub(crate) fn write_edits(root: &Path, edits: &[Planned]) -> Result<(), gob_fs::CommitError> {
     let writes: Vec<gob_fs::Edit> = edits
         .iter()
         .map(|e| gob_fs::Edit {
@@ -690,7 +690,7 @@ fn planned_files(edits: &[Planned], carry: &Carry) -> Vec<String> {
 
 // frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
 /// The edits that put every text edit back, for a failed second commit.
-fn reverted(edits: &[Planned]) -> Vec<Planned> {
+pub(crate) fn reverted(edits: &[Planned]) -> Vec<Planned> {
     edits
         .iter()
         .map(|e| Planned {
@@ -817,7 +817,7 @@ mod tests {
     fn a_clause_pin_rewrites_through_the_line_that_ends_it() {
         let body = "accept R\n  at \"a.rs::f\"\n  ticket=\"x\";\nowns \"a.rs\";\n";
         let pins = BTreeSet::from([(1, true)]);
-        let (out, lines) = rewrite_lines(body, &pins, "a.rs", "b.rs", false);
+        let (out, lines) = rewrite_lines(body, &pins, &|l| replace_path(l, "a.rs", "b.rs", false));
         assert_eq!(
             out,
             "accept R\n  at \"b.rs::f\"\n  ticket=\"x\";\nowns \"a.rs\";\n"

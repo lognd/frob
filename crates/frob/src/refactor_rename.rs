@@ -1,0 +1,653 @@
+//! `frob refactor rename SYMREF NEW [--apply] [--source-done]`: rename a symbol in place and rewrite the text pins that
+//! name it (docs/design/shared/refactoring.md, slice R5). The editor renames the code; frob renames what frob pinned.
+//! A symbol's own name is inside its `sig` digest, so its lock rows are `reapprove` steps (never carried, never
+//! written); `frob:tests` and accept-at text is rewritten all-or-nothing, and with `--source-done` baseline keys are
+//! replaced by the fingerprint of the same finding found by a full check of the renamed tree.
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use frob_ack::Inputs;
+use gob_cli::clap::{ArgMatches, Command as ClapCommand};
+use gob_cli::{CliError, Command, Context, Outcome, Payload, RefusalClass};
+use gob_diagnostics::RemedyCommand;
+use gob_rules::{Baseline, baseline_file_name};
+use gob_symbols::Symref;
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use crate::pretty::PrettyExt;
+use crate::refactor_cmd::gather;
+use crate::refactor_move::{
+    Planned, Step, TEXT_KINDS, deferred, refusal, reverted, rewrite_lines, write_edits,
+};
+use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
+use crate::refactor_rekey::{baseline_moves, live_subjects, rekeyed_baseline};
+use crate::refactor_target::Target;
+use crate::workspace::Located;
+
+/// The schema id of `frob refactor rename --json` data.
+pub const SCHEMA_ID: &str = "frob.refactor.rename/1";
+
+/// Output of `frob refactor rename`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct RenameData {
+    /// Always `frob.refactor.rename/1`.
+    pub schema: String,
+    /// The symref before the rename.
+    pub symbol: String,
+    /// The symref after the rename.
+    pub new_symbol: String,
+    /// True when the caller said the source is already renamed (`--source-done`).
+    pub source_done: bool,
+    /// True once the plan was written.
+    pub applied: bool,
+    /// Digest over every input text the plan was built from; pass it back as `--plan-digest` to refuse a changed tree.
+    pub plan_digest: String,
+    /// Every step: text rewrites, reapprove rows, baseline rekeys and the pins left to a person.
+    pub steps: Vec<Step>,
+    /// Files written when applied; those that would be written otherwise.
+    pub files: Vec<String>,
+}
+
+/// The flags of `refactor rename`, declared once.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct Args {
+    #[arg(
+        required = true,
+        value_name = "SYMREF",
+        help = "The symbol as path::name (a method as path::Type.name)"
+    )]
+    symref: String,
+    #[arg(
+        required = true,
+        value_name = "NEW",
+        help = "The new bare name (an identifier, no path and no dot)"
+    )]
+    new: String,
+    #[arg(long, help = "Write the plan (default: only print it)")]
+    apply: bool,
+    #[arg(
+        long,
+        value_name = "DIGEST",
+        help = "Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest"
+    )]
+    plan_digest: Option<String>,
+    #[arg(
+        long,
+        help = "The source is already renamed (the new symbol resolves, the old does not): also rekey baseline keys"
+    )]
+    source_done: bool,
+}
+
+/// Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys), then run `frob check`.
+#[derive(Debug, Clone, gob_cli::Command)]
+#[command(
+    verb = "refactor rename",
+    next = "check",
+    topic = "menu",
+    example = "refactor rename crates/a/src/lib.rs::old_name new_name",
+    product = "frob",
+    idempotent = false,
+    exits(ok, usage, refused, internal)
+)]
+pub struct RefactorRename {
+    symref: String,
+    new: String,
+    apply: bool,
+    plan_digest: Option<String>,
+    source_done: bool,
+}
+
+/// The command that previews a rename.
+fn preview(symref: &str, new: &str) -> RemedyCommand {
+    RemedyCommand::new("frob", "refactor rename")
+        .arg(symref)
+        .arg(new)
+}
+
+/// A usage refusal that names the preview command.
+fn usage(code: &str, message: String, remedy: &str, next: RemedyCommand) -> CliError {
+    refusal(code, RefusalClass::UsageError, message, remedy, next)
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// `symref` with its last segment replaced by `new`; `None` for a symref that has no plain last name (a generic or impl-qualified one).
+fn renamed_symref(symref: &str, new: &str) -> Option<String> {
+    let (path, qual) = symref.split_once("::")?;
+    if qual.contains(['[', ']', ':']) || qual.is_empty() {
+        return None;
+    }
+    let head = qual.rfind('.').map_or(0, |i| i + 1);
+    Some(format!("{path}::{}{new}", &qual[..head]))
+}
+
+/// True when `new` is a plain identifier.
+fn is_ident(new: &str) -> bool {
+    let mut chars = new.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        && chars.all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// True when `c` may continue a path component.
+fn path_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/')
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// `line` with every standalone mention of the symref `old` (or a member of it, `old.child`) replaced by `new`.
+pub(crate) fn replace_symref(line: &str, old: &str, new: &str) -> (String, usize) {
+    let mut out = String::with_capacity(line.len());
+    let (mut rest, mut count) = (line, 0);
+    while let Some(i) = rest.find(old) {
+        let (head, tail) = (&rest[..i], &rest[i + old.len()..]);
+        let left_ok = head.chars().next_back().is_none_or(|c| !path_char(c));
+        let right_ok = tail
+            .chars()
+            .next()
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+        out.push_str(head);
+        if left_ok && right_ok {
+            out.push_str(new);
+            count += 1;
+        } else {
+            out.push_str(old);
+        }
+        rest = tail;
+    }
+    out.push_str(rest);
+    (out, count)
+}
+
+/// True when `symref` is a symbol of the graph, spelled exactly.
+fn exists(inputs: &Inputs, symref: &str) -> bool {
+    Symref::parse(symref).is_ok_and(|s| inputs.graph.get(&s).is_some())
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// The refusals before anything is planned: the old symbol and the new name must be in the state the flags say.
+fn check_symbols(
+    inputs: &Inputs,
+    old: &str,
+    new_symref: &str,
+    source_done: bool,
+) -> Result<(), CliError> {
+    let again = preview(old, new_symref.rsplit(['.', ':']).next().unwrap_or(new_symref));
+    let (old_there, new_there) = (exists(inputs, old), exists(inputs, new_symref));
+    if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old) {
+        if !old_there {
+            let names: Vec<String> = c.iter().map(ToString::to_string).collect();
+            return Err(usage(
+                "E-RENAME-AMBIGUOUS",
+                format!("`{old}` matches several symbols: {}", names.join(", ")),
+                "spell the full symref of the one to rename",
+                RemedyCommand::new("frob", "refactor list").arg(c[0].to_string()),
+            ));
+        }
+    }
+    if source_done {
+        if old_there {
+            return Err(usage(
+                "E-RENAME-SOURCE",
+                format!("`{old}` still resolves; the source is not renamed yet"),
+                "rename the symbol in your editor first, or drop --source-done",
+                again,
+            ));
+        }
+        if !new_there {
+            return Err(usage(
+                "E-RENAME-SOURCE",
+                format!("`{new_symref}` does not resolve; --source-done needs the renamed source in place"),
+                "rename the symbol in your editor first, or drop --source-done",
+                again,
+            ));
+        }
+        return Ok(());
+    }
+    if !old_there {
+        return Err(usage(
+            "E-RENAME-MISSING",
+            format!("`{old}` does not resolve to a symbol"),
+            "name an existing symbol as path::name; `frob refactor list PATH` shows the pins of a file",
+            RemedyCommand::new("frob", "refactor list").arg(old),
+        ));
+    }
+    if new_there {
+        return Err(usage(
+            "E-RENAME-EXISTS",
+            format!("`{new_symref}` already exists"),
+            "pick a name that is free in that scope",
+            again,
+        ));
+    }
+    Ok(())
+}
+
+/// The text edits of every rewritable pin, grouped per file.
+fn plan_edits(root: &std::path::Path, pins: &[Pin], old: &str, new: &str) -> Vec<Planned> {
+    let mut by_file: BTreeMap<&str, BTreeSet<(u32, bool)>> = BTreeMap::new();
+    for p in pins
+        .iter()
+        .filter(|p| p.effect == REWRITE && TEXT_KINDS.contains(&p.kind.as_str()))
+    {
+        if let Some(line) = p.line {
+            by_file
+                .entry(&p.file)
+                .or_default()
+                .insert((line, p.kind == "accept"));
+        }
+    }
+    let mut out = Vec::new();
+    for (file, lines) in by_file {
+        let Ok(before) = std::fs::read_to_string(root.join(file)) else {
+            continue;
+        };
+        let (after, changed) = rewrite_lines(&before, &lines, &|l| replace_symref(l, old, new));
+        if !changed.is_empty() {
+            out.push(Planned {
+                file: file.to_owned(),
+                before,
+                after,
+                lines: changed,
+            });
+        }
+    }
+    out
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// With `--source-done` the old key no longer resolves, so a pin that would read `manual` for that reason is judged by its new spelling.
+fn settle_pins(inputs: &Inputs, pins: &mut [Pin], old: &str, new: &str, source_done: bool) {
+    if !source_done {
+        return;
+    }
+    for p in pins.iter_mut().filter(|p| p.effect == MANUAL) {
+        let respelled = replace_symref(&p.key, old, new).0;
+        if !matches!(p.kind.as_str(), "frob:tests" | "lock") || !exists(inputs, &respelled) {
+            continue;
+        }
+        if p.kind == "frob:tests" {
+            REWRITE.clone_into(&mut p.effect);
+        } else {
+            REAPPROVE.clone_into(&mut p.effect);
+        }
+    }
+}
+
+/// The digest over what the plan was built from: both names and every before text.
+fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> String {
+    let mut h = blake3::Hasher::new();
+    for part in [old, new] {
+        h.update(part.as_bytes());
+        h.update(&[0]);
+    }
+    for e in edits {
+        h.update(e.file.as_bytes());
+        h.update(&[0]);
+        h.update(e.before.as_bytes());
+        h.update(&[0]);
+    }
+    for p in pins.iter().filter(|p| p.kind == "lock" || p.kind == "baseline") {
+        h.update(p.key.as_bytes());
+        h.update(&[0]);
+    }
+    h.finalize().to_hex().to_string()
+}
+
+/// One planned step of a kind this verb does itself.
+fn step(class: &str, kind: &str, file: &str, line: Option<u32>, note: String) -> Step {
+    Step {
+        class: class.to_owned(),
+        kind: kind.to_owned(),
+        file: file.to_owned(),
+        line,
+        status: "planned".to_owned(),
+        note,
+        command: None,
+    }
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// A lock row of the old name: the signature digest holds the name, so the new symbol needs a fresh ack.
+fn reapprove_step(pin: &Pin, old: &str, new: &str) -> Step {
+    let new_key = replace_symref(&pin.key, old, new).0;
+    Step {
+        class: REAPPROVE.to_owned(),
+        kind: "lock".to_owned(),
+        file: pin.file.clone(),
+        line: None,
+        status: "deferred".to_owned(),
+        note: format!(
+            "`{}` -> `{new_key}`: the symbol's name is in its `sig` digest, so the renamed row is a fresh attestation; the old row is orphaned until removed",
+            pin.key
+        ),
+        command: Some(format!("frob ack {new_key} --reason \"<why>\"")),
+    }
+}
+
+/// A baseline key that names the symbol: rekeyed at `--apply --source-done` when a full check finds the same finding.
+fn baseline_step(pin: &Pin, source_done: bool, old: &str, new: &str) -> Step {
+    let mut s = step(
+        "rekey",
+        "baseline",
+        &pin.file,
+        None,
+        format!(
+            "{}: replaced by the same finding's fingerprint under the new name when a full check finds it, else left",
+            pin.key
+        ),
+    );
+    if !source_done {
+        "deferred".clone_into(&mut s.status);
+        s.command = Some(
+            preview(old, new.rsplit(['.', ':']).next().unwrap_or(new))
+                .switch("apply")
+                .switch("source-done")
+                .render(),
+        );
+    }
+    s
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// The plan's steps: one rewrite per edited line, one reapprove per lock row, the baseline keys, then every pin left to a person.
+fn plan_steps(edits: &[Planned], pins: &[Pin], old: &str, new: &str, source_done: bool) -> Vec<Step> {
+    let mut steps = Vec::new();
+    for e in edits {
+        for &line in &e.lines {
+            steps.push(step(
+                "rewrite",
+                "text",
+                &e.file,
+                Some(line),
+                format!("replace `{old}` with `{new}`"),
+            ));
+        }
+    }
+    let lock = |p: &&Pin| p.kind == "lock" && p.effect == REAPPROVE;
+    steps.extend(pins.iter().filter(lock).map(|p| reapprove_step(p, old, new)));
+    steps.extend(
+        pins.iter()
+            .filter(|p| p.kind == "baseline")
+            .map(|p| baseline_step(p, source_done, old, new)),
+    );
+    steps.extend(
+        pins.iter()
+            .filter(|p| p.effect != "follows" && p.effect != FOLLOWS)
+            .filter(|p| !(p.effect == REWRITE && TEXT_KINDS.contains(&p.kind.as_str())))
+            .filter(|p| p.kind != "baseline" && !lock(p))
+            .map(deferred),
+    );
+    steps
+}
+
+/// The rendered plan: one line per step, then what to run next.
+fn render(data: &RenameData) -> Vec<String> {
+    let verb = if data.applied { "applied" } else { "plan" };
+    let mut rows = vec![format!(
+        "{verb}: rename {} -> {}",
+        data.symbol, data.new_symbol
+    )];
+    for s in &data.steps {
+        let at = s
+            .line
+            .map_or_else(|| s.file.clone(), |l| format!("{}:{l}", s.file));
+        rows.push(format!("{:<9} {:<9} {at}  {}", s.status, s.class, s.note));
+        if let Some(c) = &s.command {
+            rows.push(format!("          run: {c}"));
+        }
+    }
+    rows.push(if !data.applied {
+        format!(
+            "next: frob refactor rename {} {} --apply --plan-digest {}{}",
+            data.symbol,
+            data.new_symbol.rsplit(['.', ':']).next().unwrap_or(""),
+            data.plan_digest,
+            if data.source_done { " --source-done" } else { "" }
+        )
+    } else if data.source_done {
+        "next: cargo check, then frob check; run the deferred commands above".to_owned()
+    } else {
+        "next: rename the symbol in your editor, then `frob refactor rename ... --apply --source-done` to rekey baseline keys, then cargo check and frob check".to_owned()
+    });
+    rows
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// Replace the baseline keys of findings that name `old` by the same findings' fingerprints under `new`, one atomic write; marks each key found.
+fn rekey_baseline(
+    ctx: &Context,
+    root: &std::path::Path,
+    old: &str,
+    new: &str,
+    steps: &mut [Step],
+) -> Result<(), String> {
+    let Ok(baseline) = Baseline::load(root) else {
+        return Ok(());
+    };
+    let probe = Target {
+        text: old.to_owned(),
+        path: old.to_owned(),
+        is_symref: true,
+        is_dir: false,
+    };
+    let relocate = |s: &str| replace_symref(s, old, new).0;
+    if baseline_moves(&baseline, &probe, &[], &relocate).is_empty() {
+        return Ok(());
+    }
+    let report = crate::baseline_cmd::full_run(ctx, root).map_err(|e| e.to_string())?;
+    let findings: Vec<_> = report
+        .findings
+        .iter()
+        .chain(report.suppressed.iter().map(|(f, _)| f))
+        .cloned()
+        .collect();
+    let moves = baseline_moves(&baseline, &probe, &live_subjects(&findings), &relocate);
+    for m in moves.iter().filter(|m| m.new.is_none()) {
+        let prefix = format!("{} {}", m.rule, m.old);
+        for s in steps
+            .iter_mut()
+            .filter(|s| s.kind == "baseline" && s.note.starts_with(&prefix))
+        {
+            "manual".clone_into(&mut s.status);
+            "manual".clone_into(&mut s.class);
+            s.note = format!("{prefix}: no same finding under the new name; the old key is left");
+            s.command = Some("frob baseline prune".to_owned());
+        }
+    }
+    if moves.iter().all(|m| m.new.is_none()) {
+        return Ok(());
+    }
+    let path = root.join(baseline_file_name(root));
+    let before = gob_fs::read_optional(&path).map_err(|e| e.to_string())?;
+    let after = rekeyed_baseline(&baseline, &moves, &relocate).render();
+    gob_fs::commit_atomic(&[gob_fs::Edit {
+        path,
+        before,
+        after,
+    }])
+    .map_err(|e| e.to_string())
+}
+
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+/// Write every text edit all-or-nothing, then the baseline rekey; a failed baseline write puts the text back.
+fn apply(
+    ctx: &Context,
+    root: &std::path::Path,
+    edits: &[Planned],
+    mut data: RenameData,
+) -> Result<RenameData, CliError> {
+    write_edits(root, edits).map_err(|e| {
+        refusal(
+            "E-REFACTOR-PLAN-STALE",
+            RefusalClass::GuardNeedsAction,
+            format!("{e}; nothing was written"),
+            "print the plan again and review it",
+            preview(&data.symbol, data.new_symbol.rsplit(['.', ':']).next().unwrap_or("")),
+        )
+    })?;
+    if data.source_done {
+        let (old, new) = (data.symbol.clone(), data.new_symbol.clone());
+        if let Err(why) = rekey_baseline(ctx, root, &old, &new, &mut data.steps) {
+            let back = write_edits(root, &reverted(edits));
+            return Err(refusal(
+                "E-REKEY-FAILED",
+                RefusalClass::GuardNeedsAction,
+                format!(
+                    "{why}; the text edits were {}",
+                    if back.is_ok() { "undone" } else { "NOT undone" }
+                ),
+                "print the plan again and review it",
+                preview(&old, new.rsplit(['.', ':']).next().unwrap_or("")),
+            ));
+        }
+    }
+    data.applied = true;
+    for s in data.steps.iter_mut().filter(|s| s.status == "planned") {
+        "done".clone_into(&mut s.status);
+    }
+    Ok(data)
+}
+
+impl Command for RefactorRename {
+    type Data = RenameData;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<Args>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<Args>(m)?;
+        Ok(Self {
+            symref: a.symref,
+            new: a.new,
+            apply: a.apply,
+            plan_digest: a.plan_digest,
+            source_done: a.source_done,
+        })
+    }
+
+    // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+    fn run(&self, ctx: &Context) -> Outcome<RenameData> {
+        let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let example = || RemedyCommand::new("frob", "refactor list").arg("crates/a/src/lib.rs");
+        let target = Target::parse(&self.symref, &root).map_err(|_| {
+            usage(
+                "E-REFACTOR-TARGET",
+                format!("`{}` is not a repo-relative symbol", self.symref),
+                "pass path::name; to move a file or directory use `frob refactor move`",
+                example(),
+            )
+        })?;
+        let Some(new_symref) = renamed_symref(&target.text, &self.new).filter(|_| target.is_symref)
+        else {
+            return Err(usage(
+                "E-REFACTOR-TARGET",
+                format!("`{}` is not a plain `path::name` or `path::Type.name` symbol", self.symref),
+                "pass path::name; to move a file or directory use `frob refactor move`; generic and impl-qualified symbols are not supported yet",
+                example(),
+            ));
+        };
+        if !is_ident(&self.new) || new_symref == target.text {
+            return Err(usage(
+                "E-RENAME-NAME",
+                format!("`{}` is not a new bare identifier for `{}`", self.new, target.text),
+                "pass a different name made of letters, digits and underscores, with no path and no dot",
+                preview(&target.text, "new_name"),
+            ));
+        }
+        let inputs = Inputs::collect(&root)?;
+        check_symbols(&inputs, &target.text, &new_symref, self.source_done)?;
+        let (mut pins, _) = gather(ctx, &root, &target)?;
+        settle_pins(&inputs, &mut pins, &target.text, &new_symref, self.source_done);
+        let edits = plan_edits(&root, &pins, &target.text, &new_symref);
+        let plan_digest = digest(&target.text, &new_symref, &edits, &pins);
+        if self
+            .plan_digest
+            .as_deref()
+            .is_some_and(|d| d != plan_digest)
+        {
+            return Err(refusal(
+                "E-REFACTOR-PLAN-STALE",
+                RefusalClass::GuardNeedsAction,
+                "the files the plan was built from changed since it was printed".to_owned(),
+                "print the plan again and review it",
+                preview(&target.text, &self.new),
+            ));
+        }
+        let data = RenameData {
+            schema: SCHEMA_ID.to_owned(),
+            symbol: target.text.clone(),
+            new_symbol: new_symref.clone(),
+            source_done: self.source_done,
+            applied: false,
+            plan_digest,
+            steps: plan_steps(&edits, &pins, &target.text, &new_symref, self.source_done),
+            files: edits.iter().map(|e| e.file.clone()).collect(),
+        };
+        let data = if self.apply {
+            apply(ctx, &root, &edits, data)?
+        } else {
+            data
+        };
+        tracing::info!(symbol = %data.symbol, new = %data.new_symbol, applied = data.applied, "refactor rename");
+        let rows = render(&data);
+        let next = if data.applied {
+            RemedyCommand::new("frob", "check")
+        } else {
+            let p = preview(&data.symbol, &self.new)
+                .switch("apply")
+                .flag("plan-digest", data.plan_digest.clone());
+            if data.source_done { p.switch("source-done") } else { p }
+        };
+        Ok(Payload::new(data).with_pretty(rows).with_next(next))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob/src/refactor_rename.rs::renamed_symref
+    #[test]
+    fn only_the_last_segment_is_replaced_and_generic_forms_are_refused() {
+        assert_eq!(
+            renamed_symref("src/a.rs::f", "g").as_deref(),
+            Some("src/a.rs::g")
+        );
+        assert_eq!(
+            renamed_symref("src/a.rs::T.new", "make").as_deref(),
+            Some("src/a.rs::T.make")
+        );
+        assert_eq!(renamed_symref("src/a.rs::impl[X for T].f", "g"), None);
+        assert_eq!(renamed_symref("src/a.rs", "g"), None);
+    }
+
+    // frob:tests crates/frob/src/refactor_rename.rs::replace_symref
+    #[test]
+    fn a_symref_is_replaced_with_its_members_and_never_inside_a_longer_name() {
+        let (out, n) = replace_symref(
+            "// frob:tests src/a.rs::T src/a.rs::T.new src/a.rs::Tx x/src/a.rs::T",
+            "src/a.rs::T",
+            "src/a.rs::U",
+        );
+        assert_eq!(
+            (out.as_str(), n),
+            (
+                "// frob:tests src/a.rs::U src/a.rs::U.new src/a.rs::Tx x/src/a.rs::T",
+                2
+            )
+        );
+    }
+
+    // frob:tests crates/frob/src/refactor_rename.rs::is_ident
+    #[test]
+    fn a_new_name_is_a_bare_identifier() {
+        assert!(is_ident("new_name2") && is_ident("_x"));
+        assert!(!is_ident("") && !is_ident("a.b") && !is_ident("a::b") && !is_ident("1a"));
+    }
+}

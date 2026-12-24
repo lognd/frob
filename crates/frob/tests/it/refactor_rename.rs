@@ -1,0 +1,234 @@
+//! `frob refactor rename`: the plan leaves the tree alone, `--apply` rewrites the `frob:tests` and accept-at pins of a
+//! renamed symbol, lock rows are `reapprove`, `--source-done` rekeys baseline keys, and every ambiguity or mismatch is a
+//! refusal with a breadcrumb (docs/design/shared/refactoring.md, slice R5).
+// frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde_json::Value;
+
+use super::refactor_list::{fixture, frob, ok, write};
+use crate::common;
+
+/// Every file of the working tree except `.git` and the ledger cache, as path to text.
+fn tree(root: &Path) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in gob_fs::dir_entries(&dir).expect("dir") {
+            let path = entry.path();
+            let rel_path = path.strip_prefix(root).expect("under root");
+            if rel_path == Path::new(".git") || rel_path == Path::new(".frob") {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+            } else if let Ok(text) = std::fs::read_to_string(&path) {
+                out.insert(rel_path.to_string_lossy().replace('\\', "/"), text);
+            }
+        }
+    }
+    out
+}
+
+fn read(root: &Path, rel: &str) -> String {
+    std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
+fn plan_json(dir: &Path, extra: &[&str], from: &str, new: &str) -> Value {
+    let mut args = vec!["--json", "refactor", "rename", from, new];
+    args.extend_from_slice(extra);
+    let text = ok(dir, &args);
+    serde_json::from_str::<Value>(&text).expect("json")["data"].clone()
+}
+
+fn steps<'a>(data: &'a Value, class: &str) -> Vec<&'a Value> {
+    data["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .filter(|s| s["class"] == class)
+        .collect()
+}
+
+fn refused(dir: &Path, args: &[&str], code: i32, want: &str) {
+    let mut a = vec!["refactor", "rename"];
+    a.extend_from_slice(args);
+    let (got, text) = frob(dir, &a);
+    assert_eq!(got, code, "{args:?}: {text}");
+    assert!(text.contains(want), "{args:?} wants {want}: {text}");
+    assert!(text.contains("frob refactor"), "breadcrumb missing: {text}");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::RefactorRename
+#[test]
+fn the_plan_lists_rewrites_and_reapprove_rows_and_leaves_the_tree_alone() {
+    let dir = fixture();
+    let before = tree(dir.path());
+    let data = plan_json(dir.path(), &[], "src/util.rs::helper", "assist");
+    assert_eq!(data["schema"], "frob.refactor.rename/1", "{data:#}");
+    assert_eq!(data["new_symbol"], "src/util.rs::assist", "{data:#}");
+    assert_eq!(data["applied"], false, "{data:#}");
+    let files: Vec<&str> = steps(&data, "rewrite")
+        .iter()
+        .map(|s| s["file"].as_str().expect("file"))
+        .collect();
+    assert!(files.contains(&"src/util_test.rs"), "{files:?}");
+    assert!(files.contains(&"design/model.grmb"), "{files:?}");
+    let lock = steps(&data, "reapprove");
+    assert!(
+        lock.iter().any(|s| s["kind"] == "lock"
+            && s["command"]
+                .as_str()
+                .is_some_and(|c| c.starts_with("frob ack src/util.rs::assist"))),
+        "{data:#}"
+    );
+    assert!(
+        steps(&data, "rekey")
+            .iter()
+            .any(|s| s["kind"] == "baseline" && s["status"] == "deferred"),
+        "{data:#}"
+    );
+    assert_eq!(tree(dir.path()), before, "a plan must not write");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::RefactorRename
+#[test]
+fn apply_rewrites_the_tests_and_accept_pins_and_never_touches_source_or_lock() {
+    let dir = fixture();
+    let r = dir.path();
+    let lock = read(r, "frob.lock");
+    let data = plan_json(r, &["--apply"], "src/util.rs::helper", "assist");
+    assert_eq!(data["applied"], true, "{data:#}");
+    assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
+    let model = read(r, "design/model.grmb");
+    assert!(model.contains("at \"src/util.rs::assist\""), "{model}");
+    assert!(
+        model.contains("may env.read at \"src/util.rs\""),
+        "a grant is never edited: {model}"
+    );
+    assert!(read(r, "src/util.rs").contains("pub fn helper"), "the editor renames code");
+    assert_eq!(read(r, "frob.lock"), lock, "lock rows are re-attested, not rewritten");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::RefactorRename
+#[test]
+fn a_changed_input_is_refused_as_a_stale_plan_and_writes_nothing() {
+    let dir = fixture();
+    let r = dir.path();
+    let digest = plan_json(r, &[], "src/util.rs::helper", "assist")["plan_digest"]
+        .as_str()
+        .expect("digest")
+        .to_owned();
+    write(
+        r,
+        "src/util_test.rs",
+        "// frob:tests src/util.rs::helper\n#[test]\nfn t() { /* edited */ }\n",
+    );
+    let before = tree(r);
+    refused(
+        r,
+        &[
+            "src/util.rs::helper",
+            "assist",
+            "--apply",
+            "--plan-digest",
+            &digest,
+        ],
+        3,
+        "E-REFACTOR-PLAN-STALE",
+    );
+    assert_eq!(tree(r), before);
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::check_symbols
+#[test]
+fn a_missing_symbol_an_existing_name_and_a_file_target_are_refused_with_a_breadcrumb() {
+    let dir = fixture();
+    let r = dir.path();
+    let before = tree(r);
+    refused(r, &["src/util.rs::nope", "x"], 2, "E-RENAME-MISSING");
+    refused(r, &["src/util.rs", "x"], 2, "E-REFACTOR-TARGET");
+    refused(r, &["src/util.rs::helper", "a.b"], 2, "E-RENAME-NAME");
+    refused(r, &["src/util.rs::helper", "helper"], 2, "E-RENAME-NAME");
+    refused(r, &["src/util.rs::helper", "assist", "--source-done"], 2, "E-RENAME-SOURCE");
+    assert_eq!(tree(r), before);
+    write(
+        r,
+        "src/util.rs",
+        &format!("{}pub fn assist() {{}}\n", read(r, "src/util.rs")),
+    );
+    refused(r, &["src/util.rs::helper", "assist"], 2, "E-RENAME-EXISTS");
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::settle_pins
+#[test]
+fn source_done_judges_pins_by_their_new_spelling_and_names_a_fake_baseline_key_manual() {
+    let dir = fixture();
+    let r = dir.path();
+    let renamed = read(r, "src/util.rs").replace("helper", "assist");
+    write(r, "src/util.rs", &renamed);
+    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    assert_eq!(data["applied"], true, "{data:#}");
+    assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
+    assert!(
+        steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"),
+        "the old lock row is judged by the renamed symbol: {data:#}"
+    );
+    assert!(
+        steps(&data, "manual")
+            .iter()
+            .any(|s| s["kind"] == "baseline" && s["command"] == "frob baseline prune"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_rename.rs::rekey_baseline
+#[test]
+fn a_real_baseline_key_is_carried_to_the_new_name_with_source_done() {
+    let dir = fixture();
+    let r = dir.path();
+    std::fs::remove_file(r.join("frob-baseline.toml")).expect("drop the fixture's fake key");
+    write(r, "src/bare.rs", "pub fn bare() {}\n");
+    common::commit_all(r);
+    let made = ok(
+        r,
+        &[
+            "ticket", "new", "--title", "debt", "--scope", "src/**", "--type", "chore",
+            "--standalone", "--reason", "fixture",
+        ],
+    );
+    let made: Value = serde_json::from_str(&made).expect("json");
+    let id = made["data"]["id"].as_str().expect("ticket id").to_owned();
+    ok(
+        r,
+        &["baseline", "adopt", "DOC001", "--reason", "fixture", "--ticket", &id],
+    );
+    assert!(read(r, "frob-baseline.toml").contains("src/bare.rs::bare"));
+    common::commit_all(r);
+    write(r, "src/bare.rs", "pub fn plain() {}\n");
+    let data = plan_json(r, &["--apply", "--source-done"], "src/bare.rs::bare", "plain");
+    let after = read(r, "frob-baseline.toml");
+    assert!(
+        after.contains("src/bare.rs::plain") && !after.contains("src/bare.rs::bare"),
+        "{after}\n{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_errors.rs::rename_doc
+#[test]
+fn explain_knows_every_rename_error_and_points_at_the_verb() {
+    let dir = fixture();
+    for code in [
+        "E-RENAME-MISSING",
+        "E-RENAME-EXISTS",
+        "E-RENAME-NAME",
+        "E-RENAME-SOURCE",
+        "E-RENAME-AMBIGUOUS",
+    ] {
+        let (status, text) = frob(dir.path(), &["explain", code]);
+        assert_eq!(status, 0, "{code}: {text}");
+        assert!(text.contains("refactor rename"), "{code}: {text}");
+    }
+}

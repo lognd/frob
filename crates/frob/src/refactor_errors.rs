@@ -1,4 +1,4 @@
-//! The `E-REFACTOR-*`, `E-MOVE-*` and `E-REKEY-*` codes of `frob refactor`, registered so `frob explain <CODE>` prints
+//! The `E-REFACTOR-*`, `E-MOVE-*`, `E-RENAME-*` and `E-REKEY-*` codes of `frob refactor`, registered so `frob explain <CODE>` prints
 //! what each means and the command to run next (docs/design/shared/discoverability.md section 6).
 
 // frob:ticket 01MAECVN1QC1N2DKZFSMVVVAMW
@@ -12,6 +12,17 @@ const fn doc(code: &'static str, summary: &'static str) -> ErrorDoc {
         product: Some("frob"),
         summary,
         next: "refactor move",
+        topic: "menu",
+    }
+}
+
+/// One `frob` error doc whose next step is `frob refactor rename`.
+const fn rename_doc(code: &'static str, summary: &'static str) -> ErrorDoc {
+    ErrorDoc {
+        code,
+        product: Some("frob"),
+        summary,
+        next: "refactor rename",
         topic: "menu",
     }
 }
@@ -48,6 +59,27 @@ const REKEY_FAILED: ErrorDoc = doc(
     "The lock, approval or baseline rekey could not be written; the move and the text edits were undone. Run `frob refactor move OLD NEW` again and read the cause.",
 );
 
+const RENAME_MISSING: ErrorDoc = rename_doc(
+    "E-RENAME-MISSING",
+    "The symbol to rename does not resolve (or, with --source-done, the old name is gone but the new one is missing); spell it as path::name, check with `frob refactor list PATH`, then run `frob refactor rename path::name NEW`.",
+);
+const RENAME_EXISTS: ErrorDoc = rename_doc(
+    "E-RENAME-EXISTS",
+    "A symbol already has the new name in that scope, so nothing was planned; pick a free name and run `frob refactor rename path::name NEW` again.",
+);
+const RENAME_NAME: ErrorDoc = rename_doc(
+    "E-RENAME-NAME",
+    "NEW must be a bare identifier (letters, digits and underscores, not starting with a digit, no path or dot) different from the current name; run `frob refactor rename path::name NEW`.",
+);
+const RENAME_SOURCE: ErrorDoc = rename_doc(
+    "E-RENAME-SOURCE",
+    "--source-done says the code is already renamed, but the old symbol still resolves or the new one does not; rename it in your editor first, or drop --source-done, then run `frob refactor rename path::name NEW`.",
+);
+const RENAME_AMBIGUOUS: ErrorDoc = rename_doc(
+    "E-RENAME-AMBIGUOUS",
+    "The symbol spelling matches several symbols and frob will not guess; spell the full symref of the one to rename and run `frob refactor rename path::name NEW`.",
+);
+
 gob_cli::error_docs!(
     TARGET,
     PLAN_STALE,
@@ -55,5 +87,10 @@ gob_cli::error_docs!(
     MOVE_MISSING,
     MOVE_EXISTS,
     REKEY_DIGEST,
-    REKEY_FAILED
+    REKEY_FAILED,
+    RENAME_MISSING,
+    RENAME_EXISTS,
+    RENAME_NAME,
+    RENAME_SOURCE,
+    RENAME_AMBIGUOUS
 );

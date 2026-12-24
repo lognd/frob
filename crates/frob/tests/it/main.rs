@@ -60,6 +60,7 @@ mod profile;
 mod redact;
 mod refactor_list;
 mod refactor_move;
+mod refactor_rename;
 mod refresh;
 mod release;
 mod release_cut;

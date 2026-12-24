@@ -18,7 +18,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "refactor",
-        "Use when you move or rename a file or symbol: `refactor list` lists every pin that would break and how to fix each (it writes nothing), `refactor move FROM TO` prints the plan and `--apply` rewrites the text pins.",
+        "Use when you move or rename a file or symbol: `refactor list` lists every pin that would break and how to fix each (it writes nothing), `refactor move FROM TO` and `refactor rename SYMREF NEW` print the plan and `--apply` rewrites the text pins.",
         "refactor list",
         "menu",
         "refactor list crates/frob/src/lib.rs",

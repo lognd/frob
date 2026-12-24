@@ -63,6 +63,7 @@ mod refactor_errors;
 mod refactor_move;
 mod refactor_pins;
 mod refactor_rekey;
+mod refactor_rename;
 mod refactor_stage;
 mod refactor_target;
 mod refactor_tests;

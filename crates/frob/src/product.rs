@@ -132,6 +132,7 @@ impl Product for FrobProduct {
             // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
             .register::<crate::refactor_cmd::RefactorList>()
             .register::<crate::refactor_move::RefactorMove>()
+            .register::<crate::refactor_rename::RefactorRename>()
             .register::<crate::rule_cmd::RuleTest>()
             .register::<crate::rule_cmd::RuleCheck>()
             .register::<crate::rule_cmd::RuleWords>()
