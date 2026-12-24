@@ -191,7 +191,7 @@ node repo_support : trusted {
   may net.connect("*") at ".github/workflows/ci.yml::jobs.crunk.steps.3.uses" because="the runner fetches the pinned action Swatinem/rust-cache (v2.9.3) from GitHub (ci.yml:445); a step names no host";
   may net.connect("*") at ".github/workflows/ci.yml::jobs.crunk.steps.4.uses" because="the runner fetches the pinned action taiki-e/install-action (v2.90.3) from GitHub (ci.yml:446); a step names no host";
   may net.connect("*") at ".github/workflows/ci.yml::jobs.crunk.steps.5.uses" because="the runner fetches the pinned action actions/setup-python (v7.0.0) from GitHub (ci.yml:449); a step names no host";
-  may net.connect("*") at ".github/workflows/ci.yml::jobs.dev-publish.steps.1.uses" because="the runner fetches the pinned action actions/download-artifact (v8.0.2) from GitHub (ci.yml:779); a step names no host";
+  may net.connect("*") at ".github/workflows/ci.yml::jobs.dev-publish.steps.1.uses" because="the runner fetches the pinned action actions/download-artifact (v8.0.2) from GitHub (ci.yml:784); a step names no host";
   may net.connect("*") at ".github/workflows/ci.yml::jobs.docs-only.steps.0.uses" because="the runner fetches the pinned action actions/checkout (v7.0.1) from GitHub (ci.yml:492); a step names no host";
   may net.connect("*") at ".github/workflows/ci.yml::jobs.docs-only.steps.1.uses" because="the runner fetches the pinned action mozilla-actions/sccache-action (v0.0.11) from GitHub (ci.yml:497); a step names no host";
   may net.connect("*") at ".github/workflows/ci.yml::jobs.docs-only.steps.3.uses" because="the runner fetches the pinned action Swatinem/rust-cache (v2.9.3) from GitHub (ci.yml:504); a step names no host";

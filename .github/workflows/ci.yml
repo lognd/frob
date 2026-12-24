@@ -704,7 +704,9 @@ jobs:
   # (a prose-only push) skips this and everything after it; an unreadable release state builds.
   dev-gate:
     name: dev gate (at most one dev build an hour)
-    needs: [changes, docs, rust, frob-self, fuzz, profile]
+    # Needs only `changes`: the throttle reads the dev release, not test results, so the dev build
+    # starts with the tests instead of after them (~REMPX).
+    needs: [changes]
     if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -736,8 +738,11 @@ jobs:
 
   dev-artifacts:
     name: dev artifacts (build and smoke)
-    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-gate.outputs.build == 'true' }}
+    # Builds in parallel with the tests (it needs no test result); only dev-publish, the one job
+    # that writes, waits for every test job. A commit whose tests fail wastes one build and
+    # publishes nothing. Rust sources only, as the Rust test jobs.
+    needs: [changes, dev-gate]
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' && needs.dev-gate.outputs.build == 'true' }}
     # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
     uses: ./.github/workflows/build-smoke.yml
     concurrency:

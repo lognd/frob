@@ -1,6 +1,6 @@
 //! Invariants of the dev channel, the `dev-artifacts` and `dev-publish` jobs of
-//! `.github/workflows/ci.yml`: gated on a push to a dev branch of this repository after every
-//! test job passed (no `workflow_run` except in `macos.yml`), build and smoke through the reusable
+//! `.github/workflows/ci.yml`: gated on a push to a dev branch of this repository (the build starts with the tests, the publisher waits for every
+//! test job; no `workflow_run` except in `macos.yml`), build and smoke through the reusable
 //! `build-smoke.yml` shared with `release.yml`, sha-pinned actions, timeouts and minimal
 //! permissions, no macOS job at all (`macos.yml` owns them), add-then-prune asset replacement, and no registry publishing.
 // frob:ticket 01M4069YQHN3EMTKR3RNE8Z036
@@ -119,8 +119,8 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
     for name in DEV_JOBS {
         assert_dev_gate(&wf["jobs"][name], name);
     }
-    // Every test job (all jobs but the dev ones) is awaited by the publisher, directly or
-    // through dev-artifacts, which itself needs them.
+    // Every test job (all jobs but the dev ones) is awaited by the publisher. dev-artifacts does
+    // not wait for them: it builds in parallel with the tests (ticket 01MAMDVNQRWTR4EEX5KE0REMPX).
     let tests: Vec<&str> = jobs(&wf)
         .into_iter()
         .map(|(n, _)| n)
@@ -136,15 +136,19 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
     };
     for t in &tests {
         assert!(
-            needs("dev-artifacts").iter().any(|n| n == t),
-            "dev-artifacts must need {t}"
-        );
-        assert!(
             needs("dev-publish").iter().any(|n| n == t),
             "dev-publish must need {t}"
         );
     }
     assert!(needs("dev-publish").iter().any(|n| n == "dev-artifacts"));
+    let mut early = needs("dev-artifacts");
+    early.sort();
+    assert_eq!(
+        early,
+        ["changes", "dev-gate"],
+        "dev-artifacts starts with the tests: it needs only the change plan and the throttle"
+    );
+    assert_eq!(needs("dev-gate"), ["changes"], "the throttle must not wait for tests");
     // The build checks out the tested sha (the shared workflow's `ref` input), never a branch
     // name or a fork ref.
     assert_eq!(
