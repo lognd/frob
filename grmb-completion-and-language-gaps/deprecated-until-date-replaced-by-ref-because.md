@@ -8,8 +8,12 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:11Z"
-updated = "2026-12-24T23:43:00Z"
+updated = "2026-12-24T23:47:49Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[links]]
 kind = "blocked-by"
