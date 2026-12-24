@@ -8,8 +8,12 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:17:46Z"
-updated = "2026-12-24T23:42:09Z"
+updated = "2026-12-24T23:47:34Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocks"
+target = "01MAN7755C6D80HTDCJR2YW0RN"
 
 [[acceptance]]
 text = "frob parses 'for x: Kind forbid|require ... report' and v1 find/where as sugar to one AST; frob rule fmt migrates every shipped .grl pack with no behavior change; golden tests for GRL020; no change in findings on the std mdtest corpus"
