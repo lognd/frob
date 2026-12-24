@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`at=` is MDL000 and prints the line without `=`"]
+moved = []
+at = "2026-12-24T23:44:13Z"
+actor = "lognd"
+rev = 1
