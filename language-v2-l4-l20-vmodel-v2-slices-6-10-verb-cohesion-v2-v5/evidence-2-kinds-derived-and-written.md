@@ -8,7 +8,11 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-15T14:06:38Z"
-updated = "2026-12-24T23:41:54Z"
+updated = "2026-12-24T23:47:47Z"
+
+[[links]]
+kind = "blocks"
+target = "01MAN77AK3YWHZGSHKXQAB910Z"
 
 [[acceptance]]
 text = "Two example tests do not satisfy it"
