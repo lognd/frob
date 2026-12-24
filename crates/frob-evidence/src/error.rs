@@ -194,6 +194,45 @@ pub enum EvidenceError {
         /// The ticket ULID the commit should name.
         ticket: String,
     },
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L3: the commit adds no substantive line inside the ticket's scope.
+    #[error(
+        "E-EVIDENCE-COMMIT-OFF-SCOPE: commit {commit} adds no substantive line inside the scope of the ticket ({scope}); blank lines, comment-only lines, generated and lock files, changelog.d and the ledger do not count; nothing was recorded"
+    )]
+    CommitOffScope {
+        /// The commit as recorded.
+        commit: String,
+        /// The ticket's scope globs, comma separated.
+        scope: String,
+    },
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L4: fewer than half of the commit's substantive scope lines are in the base tip.
+    #[error(
+        "E-EVIDENCE-COMMIT-GONE: only {surviving} of the {total} substantive lines commit {commit} added in scope are still in the tip of {base}; nothing was recorded"
+    )]
+    CommitGone {
+        /// The commit as recorded.
+        commit: String,
+        /// The base ref read.
+        base: String,
+        /// Lines still on the tip.
+        surviving: usize,
+        /// Substantive lines the commit added in scope.
+        total: usize,
+    },
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L5: a later base commit reverts the commit.
+    #[error(
+        "E-EVIDENCE-COMMIT-REVERTED: commit {commit} was reverted on {base} by {by}; nothing was recorded"
+    )]
+    CommitReverted {
+        /// The commit as recorded.
+        commit: String,
+        /// The base ref read.
+        base: String,
+        /// The reverting commit.
+        by: String,
+    },
     /// A provider name is not in the provider registry ([`crate::record::Provider::ALL`]).
     #[error(
         "E-EVIDENCE-PROVIDER: `{0}` is not a provider; expected {expected}",
@@ -365,6 +404,27 @@ impl EvidenceError {
                 Refusal::new("E-EVIDENCE-COMMIT-UNNAMED", GuardNeedsAction, self.to_string())
                     .with_remedy(format!(
                         "cite a commit whose message has the trailer `Frob-Ticket: {ticket}` (find them with: git log --oneline --grep {ticket}), or omit --commit to use the ticket's land commit"
+                    )),
+            ),
+            // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+            Self::CommitOffScope { .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-OFF-SCOPE", GuardNeedsAction, self.to_string())
+                    .with_remedy(
+                        "cite the commit that changed the ticket's own files (frob ticket show <ticket> lists the scope; git log --oneline -- <scope path>), or widen the scope with frob ticket update <ticket> --add-scope GLOB if the work really lives elsewhere",
+                    ),
+            ),
+            // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+            Self::CommitGone { base, .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-GONE", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "the change was rewritten away; cite the newer commit on {base} that carries it (git log --oneline -- <scope path>), or use a measured provider such as a test run instead of `commit`"
+                    )),
+            ),
+            // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+            Self::CommitReverted { by, .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-REVERTED", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"
                     )),
             ),
             Self::BadReference(_) | Self::BadProvider(_) | Self::BadAccepts(_) => {

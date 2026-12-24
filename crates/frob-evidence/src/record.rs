@@ -253,7 +253,7 @@ pub struct EvidenceRecord {
 }
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
-/// The `[commit]` block of a `commit` record (`evidence-classes.md` 3.4); `scope_lines` and `surviving` arrive with the scope and survival checks.
+/// The `[commit]` block of a `commit` record (`evidence-classes.md` 3.4); `scope_lines`, `surviving` and `unscoped` come from checks L3 and L4.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct CommitBlock {
     /// How the commit names the ticket: `trailer`, `message`, `fragment` or `land-event`.
@@ -264,6 +264,15 @@ pub struct CommitBlock {
     /// The paths the commit touches (against its first parent).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paths: Vec<String>,
+    /// Substantive added lines the commit has in the ticket's scope (all non-excluded files when the ticket has no scope).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_lines: Option<usize>,
+    /// How many of those lines are in the base tip's tree when the record was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surviving: Option<usize>,
+    /// The ticket has no scope, so L3 admitted the commit without a path test (`scope: none`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unscoped: bool,
 }
 
 // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R

@@ -1,0 +1,1 @@
+Evidence provider `commit` now checks L3 to L5: the commit must add substantive lines inside the ticket scope (E-EVIDENCE-COMMIT-OFF-SCOPE), at least half of them must still be on the base tip (E-EVIDENCE-COMMIT-GONE) and no base commit may revert it (E-EVIDENCE-COMMIT-REVERTED); the `[commit]` block records `scope_lines`, `surviving` and `unscoped`.

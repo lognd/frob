@@ -32,6 +32,11 @@ fn git(dir: &Path, args: &[&str]) -> String {
 
 /// A trunk-mode repository with one ticket; returns the directory, the ticket handle and its ULID.
 fn fixture() -> (tempfile::TempDir, String, String) {
+    fixture_scoped(&[])
+}
+
+/// As [`fixture`], with the ticket's scope globs.
+fn fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
     git(p, &["init", "-q"]);
@@ -51,6 +56,7 @@ fn fixture() -> (tempfile::TempDir, String, String) {
     );
     let mut req = NewTicket::new("Do the thing", TicketType::Task);
     req.acceptance = vec!["first".into()];
+    req.scope = scope.iter().map(|g| (*g).to_owned()).collect();
     let made = ledger.new_ticket(req).expect("ticket");
     drop(ledger);
     git(p, &["reset", "-q", "--hard"]);
@@ -221,4 +227,96 @@ fn commit_is_a_registered_provider_and_its_flag_belongs_to_it_alone() {
         dir.path(),
     );
     assert_ne!(code, 0, "{err}");
+}
+
+#[test]
+fn a_commit_with_no_substantive_line_in_scope_is_off_scope() {
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::in_scope
+    let (dir, handle, ulid) = fixture_scoped(&["src/**"]);
+    let p = dir.path();
+    let msg = format!("Frob-Ticket: {ulid}");
+    let sha = commit_file(p, "docs.md", "text\n", &["docs", &msg]);
+    let (code, _, text) = add(p, &handle, &["--commit", &sha]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-EVIDENCE-COMMIT-OFF-SCOPE"), "{text}");
+    assert!(text.contains("src/**"), "{text}");
+    std::fs::create_dir_all(p.join("src")).expect("dir");
+    let sha = commit_file(p, "src/a.rs", "// only a comment\n\n", &["comment", &msg]);
+    let (code, _, text) = add(p, &handle, &["--commit", &sha]);
+    assert_ne!(code, 0, "a comment-only change is not substantive: {text}");
+    let sha = commit_file(p, "src/b.rs", "fn b() {}\n", &["code", &msg]);
+    let (code, v, text) = add(p, &handle, &["--commit", &sha]);
+    assert_eq!(code, 0, "{text}");
+    let block = record(&v).commit.expect("block");
+    assert_eq!((block.scope_lines, block.surviving), (Some(1), Some(1)));
+    assert!(!block.unscoped);
+}
+
+#[test]
+fn a_ticket_without_scope_is_admitted_and_marked_unscoped() {
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::run
+    let (dir, handle, ulid) = fixture();
+    let p = dir.path();
+    let sha = commit_file(
+        p,
+        "f.txt",
+        "one\n",
+        &["work", &format!("Frob-Ticket: {ulid}")],
+    );
+    let (code, v, text) = add(p, &handle, &["--commit", &sha]);
+    assert_eq!(code, 0, "{text}");
+    assert!(record(&v).commit.expect("block").unscoped);
+}
+
+#[test]
+fn a_commit_whose_lines_were_rewritten_away_is_gone() {
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::surviving
+    let (dir, handle, ulid) = fixture_scoped(&["f.txt"]);
+    let p = dir.path();
+    let msg = format!("Frob-Ticket: {ulid}");
+    let sha = commit_file(p, "f.txt", "a\nb\nc\nd\n", &["work", &msg]);
+    commit_file(p, "f.txt", "a\nx\ny\nz\n", &["rewrite"]);
+    let (code, _, text) = add(p, &handle, &["--commit", &sha]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-EVIDENCE-COMMIT-GONE"), "{text}");
+    assert!(text.contains("1 of the 4"), "{text}");
+}
+
+#[test]
+fn survival_follows_a_rename_and_a_half_surviving_commit_passes() {
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::tip_paths
+    let (dir, handle, ulid) = fixture_scoped(&["f.txt"]);
+    let p = dir.path();
+    let sha = commit_file(
+        p,
+        "f.txt",
+        "alpha\nbeta\ngamma\ndelta\nepsilon\nzeta\n",
+        &["work", &format!("Frob-Ticket: {ulid}")],
+    );
+    git(p, &["mv", "f.txt", "g.txt"]);
+    git(p, &["commit", "-q", "-m", "rename"]);
+    commit_file(p, "g.txt", "alpha\nbeta\ngamma\ndelta\nq\nr\n", &["edit"]);
+    let (code, v, text) = add(p, &handle, &["--commit", &sha]);
+    assert_eq!(code, 0, "{text}");
+    let block = record(&v).commit.expect("block");
+    assert_eq!((block.scope_lines, block.surviving), (Some(6), Some(4)));
+}
+
+#[test]
+fn a_reverted_commit_is_refused_naming_the_revert() {
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::reverted_by
+    let (dir, handle, ulid) = fixture_scoped(&["f.txt"]);
+    let p = dir.path();
+    let sha = commit_file(
+        p,
+        "f.txt",
+        "one\n",
+        &["work", &format!("Frob-Ticket: {ulid}")],
+    );
+    git(p, &["revert", "--no-edit", &sha]);
+    let revert = git(p, &["rev-parse", "HEAD"]);
+    let (code, _, text) = add(p, &handle, &["--commit", &sha]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-EVIDENCE-COMMIT-REVERTED"), "{text}");
+    assert!(text.contains(&revert), "{text}");
 }

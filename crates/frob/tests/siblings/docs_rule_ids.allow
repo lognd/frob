@@ -155,6 +155,8 @@ PLAN067|planned|planned in docs/design/grimble/LANGUAGE.md:293 (status column 'p
 PLAN068|planned|planned in docs/design/grimble/LANGUAGE.md:293 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN069|planned|planned in docs/design/grimble/LANGUAGE.md:292 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN070|planned|planned in docs/design/grimble/LANGUAGE.md:294 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+PM052|planned|planned in docs/design/frob/evidence-classes.md:114 (landed-share rule, slice EC16); ticket 01MAMTBTDY4G28K0HCPZF83N2C
+PM053|planned|planned in docs/design/frob/evidence-classes.md:114 (waived-share rule, slice EC16); ticket 01MAMTBTDY4G28K0HCPZF83N2C
 STORE303|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYSDESIGN301|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYSDESIGN303|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F

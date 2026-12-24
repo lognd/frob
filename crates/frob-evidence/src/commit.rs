@@ -1,6 +1,6 @@
 //! The `commit` provider (evidence class `landed`): a commit that names the ticket is on the base.
 //!
-//! `ticket evidence add T --provider commit [--commit SHA]` runs two checks and writes the
+//! `ticket evidence add T --provider commit [--commit SHA]` runs five checks and writes the
 //! record (`docs/design/frob/evidence-classes.md` 3.2, `landed`):
 //!
 //! - **L1 on the base**: the commit is an ancestor of the base tip. A commit off the base (a
@@ -9,7 +9,7 @@
 //! - **L2 names the ticket**: the commit message, an added `changelog.d` fragment or the ticket's
 //!   `land` event names it.
 //!
-//! Scope, substance and survival (L3 to L5) are a later slice and are not checked here.
+//! - **L3 to L5** (scope, substance, survival, revert): see [`checks`].
 
 use std::path::Path;
 
@@ -21,6 +21,8 @@ use crate::error::{EvidenceError, Result};
 use crate::naming::{fragment_id, ids_in_message};
 use crate::record::{CommitBlock, EvidenceRecord, NonPassingCounts, Provider, Status};
 use crate::workspace::Workspace;
+
+mod checks;
 
 /// Most base commits read when looking for the commits that name a ticket.
 const HISTORY_LIMIT: &str = "--max-count=20000";
@@ -348,11 +350,14 @@ fn admit(ctx: &Ctx<'_>, sha: &str) -> Result<(String, NamedBy, Option<String>)> 
 }
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
-/// The `commit` record for ticket `id`: `reference` is the commit (empty for the ticket's `land` commit or newest naming commit), after checks L1 and L2.
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// The `commit` record for ticket `id`: `reference` is the commit (empty for the ticket's `land` commit or newest naming commit), after checks L1 to L5.
 ///
 /// # Errors
 ///
 /// [`EvidenceError::CommitNotOnBase`] (L1), [`EvidenceError::CommitUnnamed`] (L2),
+/// [`EvidenceError::CommitOffScope`] (L3), [`EvidenceError::CommitGone`] (L4),
+/// [`EvidenceError::CommitReverted`] (L5),
 /// [`EvidenceError::BadReference`] for an unknown commit or none to default to, git failures.
 pub fn record(
     ws: &Workspace,
@@ -368,6 +373,8 @@ pub fn record(
         resolve(ws.ledger.repo(), reference.trim())?
     };
     let (commit, by, cited) = admit(&ctx, &sha)?;
+    let scope = ws.ledger.show(id)?.ticket.front.scope;
+    let verdict = checks::run(&ctx, &commit, &scope)?;
     tracing::info!(commit = %commit, named_by = by.as_str(), substituted = cited.is_some(), "commit evidence admitted");
     let fingerprint = patch_fingerprint(&ctx.probe.patch(&commit)?);
     let digest = fingerprint.map_or_else(
@@ -383,6 +390,9 @@ pub fn record(
             named_by: by.as_str().to_owned(),
             cited,
             paths: ctx.probe.paths(&commit)?,
+            scope_lines: Some(verdict.scope_lines),
+            surviving: Some(verdict.surviving),
+            unscoped: verdict.unscoped,
         },
     ))
 }
