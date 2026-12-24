@@ -355,8 +355,16 @@ fn the_windows_leg_is_sharded_into_nextest_partitions() {
         "Linux runs the whole suite through cargo-insta"
     );
     let env = job["env"]["GOB_NEXTEST_PARTITION"].as_str().unwrap();
-    assert!(env.contains("count:{0}/{1}") && env.contains("matrix.shard"), "{env}");
-    assert!(job["concurrency"]["group"].as_str().unwrap().contains("matrix.shard"));
+    assert!(
+        env.contains("count:{0}/{1}") && env.contains("matrix.shard"),
+        "{env}"
+    );
+    assert!(
+        job["concurrency"]["group"]
+            .as_str()
+            .unwrap()
+            .contains("matrix.shard")
+    );
     let steps = job["steps"].as_array().unwrap();
     for step in steps {
         let name = step["name"].as_str().unwrap_or_default();
@@ -377,9 +385,18 @@ fn the_windows_leg_is_sharded_into_nextest_partitions() {
     }
     let junit = steps
         .iter()
-        .find(|s| s["with"]["name"].as_str().is_some_and(|n| n.starts_with("nextest-junit")))
+        .find(|s| {
+            s["with"]["name"]
+                .as_str()
+                .is_some_and(|n| n.starts_with("nextest-junit"))
+        })
         .unwrap();
-    assert!(junit["with"]["name"].as_str().unwrap().contains("matrix.shard"));
+    assert!(
+        junit["with"]["name"]
+            .as_str()
+            .unwrap()
+            .contains("matrix.shard")
+    );
 }
 
 /// Superseded runs are cancelled per job (never the publisher), every job has a timeout, and a

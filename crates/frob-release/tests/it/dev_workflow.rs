@@ -148,7 +148,11 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
         ["changes", "dev-gate"],
         "dev-artifacts starts with the tests: it needs only the change plan and the throttle"
     );
-    assert_eq!(needs("dev-gate"), ["changes"], "the throttle must not wait for tests");
+    assert_eq!(
+        needs("dev-gate"),
+        ["changes"],
+        "the throttle must not wait for tests"
+    );
     // The build checks out the tested sha (the shared workflow's `ref` input), never a branch
     // name or a fork ref.
     assert_eq!(
@@ -168,7 +172,10 @@ fn the_macos_dev_build_runs_apart_from_ci_and_only_appends() {
     let text = read(CI);
     assert!(!code_only(&text).contains("build-smoke-macos"));
     for (name, _) in jobs(&wf) {
-        assert!(!name.contains("macos"), "ci.yml must carry no macOS job: {name}");
+        assert!(
+            !name.contains("macos"),
+            "ci.yml must carry no macOS job: {name}"
+        );
     }
     // The publisher of the other targets does not take the macOS archives, by name.
     let publish = serde_saphyr::to_string(&wf["jobs"]["dev-publish"]).unwrap();

@@ -1512,9 +1512,24 @@ mod tests {
     fn a_partition_shards_direct_nextest_and_nothing_else() {
         let plain = nextest_step_for(false, false);
         let shard = with_partition(plain.clone(), "count:2/3");
-        assert_eq!(shard.args[shard.args.len() - 2..], ["--partition", "count:2/3"]);
-        for bad in ["", "2/3", "count:0/3", "count:4/3", "count:1/x", "rand:1/2", "count:1/2 --x"] {
-            assert_eq!(with_partition(plain.clone(), bad).args, plain.args, "{bad:?}");
+        assert_eq!(
+            shard.args[shard.args.len() - 2..],
+            ["--partition", "count:2/3"]
+        );
+        for bad in [
+            "",
+            "2/3",
+            "count:0/3",
+            "count:4/3",
+            "count:1/x",
+            "rand:1/2",
+            "count:1/2 --x",
+        ] {
+            assert_eq!(
+                with_partition(plain.clone(), bad).args,
+                plain.args,
+                "{bad:?}"
+            );
         }
         let insta = nextest_step_for(false, true);
         assert_eq!(with_partition(insta.clone(), "count:1/2").args, insta.args);
