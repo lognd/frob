@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+No node kinds and no words for deployment. The files named by `config` are read and compared. Percentages, replica counts, probes and regions stay in those files.
+
+Decision: D28 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: R18 (linked as blockers in this ledger).
+Rules: GUAR006, GUAR007, GUAR008, GUAR009.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R21."""
+at = "2026-12-24T23:43:23Z"
+actor = "lognd"
+rev = 1
