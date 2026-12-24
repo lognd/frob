@@ -247,4 +247,38 @@ mod tests {
             (Some(3), Some("frob stale"))
         );
     }
+
+    // frob:tests crates/frob/src/refactor_pins.rs::Pin.new
+    #[test]
+    fn a_new_pin_has_no_line_and_no_command() {
+        let p = Pin::new(9, "baseline", "f.toml", "k", FOLLOWS, "fix");
+        assert_eq!(
+            (p.row, p.kind.as_str(), p.effect.as_str()),
+            (9, "baseline", FOLLOWS)
+        );
+        assert_eq!((p.line, p.fix_command), (None, None));
+    }
+
+    // frob:tests crates/frob/src/refactor_pins.rs::baseline_pins
+    #[test]
+    fn a_repo_without_a_baseline_pins_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let t = Target::parse("src/a.rs", dir.path()).expect("target");
+        let (pins, blind) = baseline_pins(dir.path(), &t);
+        assert!(pins.is_empty());
+        assert_eq!(blind, 0);
+    }
+
+    // frob:tests crates/frob/src/refactor_pins.rs::lock_pins
+    // frob:tests crates/frob/src/refactor_pins.rs::doc_pins
+    // frob:tests crates/frob/src/refactor_pins.rs::approval_pins
+    #[test]
+    fn an_empty_repo_has_no_lock_doc_or_approval_pins() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let inputs = Inputs::collect(dir.path()).expect("inputs");
+        let t = Target::parse("src/a.rs", dir.path()).expect("target");
+        assert!(lock_pins(&inputs, &t).is_empty());
+        assert!(doc_pins(&inputs, &t).is_empty());
+        assert!(approval_pins(&inputs, &t).is_empty());
+    }
 }

@@ -181,4 +181,60 @@ mod tests {
         want.subject = "accept:src/b.rs:DOC001".to_owned();
         assert_eq!(out.approvals, [want]);
     }
+
+    // frob:tests crates/frob/src/refactor_carry.rs::grimble_path
+    #[test]
+    fn the_grimble_lock_lives_under_the_root() {
+        assert_eq!(
+            grimble_path(Path::new("some/root")),
+            Path::new("some/root").join("grimble.lock")
+        );
+    }
+
+    // frob:tests crates/frob/src/refactor_carry.rs::approval_digests
+    #[test]
+    fn an_approval_digest_is_the_content_hash_of_a_readable_file_only() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("a.rs"), b"fn f() {}").expect("write");
+        let got = approval_digests(
+            dir.path(),
+            &["accept:a.rs:DOC001", "accept:gone.rs:DOC001", "link:x"],
+        );
+        assert_eq!(got.len(), 1);
+        assert_eq!(
+            got["accept:a.rs:DOC001"],
+            blake3::hash(b"fn f() {}").to_hex().to_string()
+        );
+    }
+
+    // frob:tests crates/frob/src/refactor_carry.rs::collect
+    // frob:tests crates/frob/src/refactor_carry.rs::Carry.is_empty
+    // frob:tests crates/frob/src/refactor_carry.rs::Carry.old_keys
+    #[test]
+    fn collecting_from_a_repo_with_no_state_carries_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let carry = collect(dir.path(), &file("src/a.rs"), "src/b.rs");
+        assert!(carry.is_empty());
+        assert_eq!(carry.old_keys().count(), 0);
+    }
+
+    // frob:tests crates/frob/src/refactor_carry.rs::Carry.old_keys
+    #[test]
+    fn old_keys_span_all_three_plans() {
+        let plan = |o: &str| LockPlan {
+            rows: vec![Rekey {
+                old: o.to_owned(),
+                new: "n".to_owned(),
+            }],
+            refs: Vec::new(),
+        };
+        let carry = Carry {
+            lock: plan("a"),
+            grimble: plan("b"),
+            approvals: plan("c"),
+            pre: BTreeMap::new(),
+        };
+        assert!(!carry.is_empty());
+        assert_eq!(carry.old_keys().collect::<Vec<_>>(), ["a", "b", "c"]);
+    }
 }

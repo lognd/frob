@@ -196,4 +196,52 @@ mod tests {
             .collect();
         assert_eq!(all, ["node n", "owns \"a;b\"", "", "may e", "", ""]);
     }
+
+    fn walked(dir: &Path) -> Vec<FileEntry> {
+        gob_walk::walk(dir, &gob_walk::WalkConfig::default())
+            .expect("walk")
+            .files
+    }
+
+    // frob:tests crates/frob/src/refactor_text.rs::grmb_pins
+    #[test]
+    fn a_grmb_owns_glob_and_a_grant_naming_the_target_are_pinned_manual() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(
+            dir.path().join("n.grmb"),
+            "node n {\n  owns \"src/**\";\n  may e \"src/a.rs\";\n}\n",
+        )
+        .expect("write");
+        let t = Target::parse("src/a.rs", dir.path()).expect("target");
+        let pins = grmb_pins(dir.path(), &walked(dir.path()), &t);
+        let kinds: Vec<(&str, &str, Option<u32>)> = pins
+            .iter()
+            .map(|p| (p.kind.as_str(), p.effect.as_str(), p.line))
+            .collect();
+        assert_eq!(
+            kinds,
+            [("owns", MANUAL, Some(2)), ("grant", MANUAL, Some(3))]
+        );
+        let other = Target::parse("lib/z.rs", dir.path()).expect("target");
+        assert!(grmb_pins(dir.path(), &walked(dir.path()), &other).is_empty());
+    }
+
+    // frob:tests crates/frob/src/refactor_text.rs::doc_link_pins
+    #[test]
+    fn a_markdown_link_to_a_moved_page_is_a_rewrite_pin_and_other_targets_have_none() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir_all(dir.path().join("docs")).expect("mkdir");
+        std::fs::write(dir.path().join("docs/a.md"), "# A\n").expect("write");
+        std::fs::write(dir.path().join("docs/b.md"), "# B\n\nSee [a](a.md).\n").expect("write");
+        let files = walked(dir.path());
+        let t = Target::parse("docs/a.md", dir.path()).expect("target");
+        let pins = doc_link_pins(dir.path(), &files, &t);
+        assert_eq!(pins.len(), 1);
+        assert_eq!(
+            (pins[0].file.as_str(), pins[0].effect.as_str(), pins[0].line),
+            ("docs/b.md", REWRITE, Some(3))
+        );
+        let code = Target::parse("src/a.rs", dir.path()).expect("target");
+        assert!(doc_link_pins(dir.path(), &files, &code).is_empty());
+    }
 }

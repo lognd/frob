@@ -313,4 +313,112 @@ mod tests {
         );
         assert_eq!(carried(&plan, &pre).rows.len(), 2);
     }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::moved_key
+    #[test]
+    fn a_key_moves_only_under_the_target_path() {
+        let t = file("src/a.rs");
+        assert_eq!(
+            moved_key("src/a.rs::f", &t, "src/b.rs").as_deref(),
+            Some("src/b.rs::f")
+        );
+        assert_eq!(moved_key("src/ab.rs::f", &t, "src/b.rs"), None);
+    }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::old_keys
+    // frob:tests crates/frob/src/refactor_rekey.rs::new_keys
+    // frob:tests crates/frob/src/refactor_rekey.rs::LockPlan.all
+    // frob:tests crates/frob/src/refactor_rekey.rs::LockPlan.is_empty
+    #[test]
+    fn a_plan_lists_old_and_new_keys_rows_first() {
+        let rk = |o: &str, n: &str| Rekey {
+            old: o.to_owned(),
+            new: n.to_owned(),
+        };
+        let plan = LockPlan {
+            rows: vec![rk("a::f", "b::f")],
+            refs: vec![rk("a#s", "b#s")],
+        };
+        assert_eq!(old_keys(&plan), ["a::f", "a#s"]);
+        assert_eq!(new_keys(&plan), ["b::f", "b#s"]);
+        assert_eq!(plan.all().count(), 2);
+        assert!(!plan.is_empty());
+        assert!(LockPlan::default().is_empty());
+    }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::lock_path
+    #[test]
+    fn the_lock_lives_under_the_root() {
+        let p = lock_path(Path::new("some/root"));
+        assert_eq!(p, Path::new("some/root").join("frob.lock"));
+    }
+
+    fn table(findings: &[(&str, &str)]) -> Baseline {
+        let mut t = gob_rules::RuleTable {
+            tool: "frob".to_owned(),
+            reason: "r".to_owned(),
+            ticket: "t".to_owned(),
+            findings: Vec::new(),
+            subjects: BTreeMap::new(),
+        };
+        for (key, subject) in findings {
+            t.findings.push((*key).to_owned());
+            t.subjects.insert((*key).to_owned(), (*subject).to_owned());
+        }
+        let mut b = Baseline::default();
+        b.rules.insert("DOC001".to_owned(), t);
+        b
+    }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::baseline_moves
+    // frob:tests crates/frob/src/refactor_rekey.rs::rekeyed_baseline
+    #[test]
+    fn a_baseline_key_follows_its_finding_and_an_unfound_one_stays() {
+        let base = table(&[
+            ("k1", "src/a.rs: x"),
+            ("k2", "src/a.rs: y"),
+            ("k3", "other.rs: z"),
+        ]);
+        let relocate = |s: &str| s.replace("src/a.rs", "src/b.rs");
+        let live = vec![(
+            "DOC001".to_owned(),
+            "src/b.rs: x".to_owned(),
+            "n1".to_owned(),
+        )];
+        let moves = baseline_moves(&base, &file("src/a.rs"), &live, &relocate);
+        assert_eq!(
+            moves,
+            [
+                BaselineMove {
+                    rule: "DOC001".into(),
+                    old: "k1".into(),
+                    new: Some("n1".into())
+                },
+                BaselineMove {
+                    rule: "DOC001".into(),
+                    old: "k2".into(),
+                    new: None
+                },
+            ]
+        );
+        let out = rekeyed_baseline(&base, &moves, &relocate);
+        let t = &out.rules["DOC001"];
+        assert_eq!(t.findings, ["k2", "k3", "n1"]);
+        assert_eq!(t.subjects["n1"], "src/b.rs: x");
+        assert!(!t.subjects.contains_key("k1"));
+    }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::live_subjects
+    #[test]
+    fn no_findings_give_no_live_subjects() {
+        assert!(live_subjects(&[]).is_empty());
+    }
+
+    // frob:tests crates/frob/src/refactor_rekey.rs::probe
+    #[test]
+    fn probing_an_unreadable_root_resolves_no_key() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let inputs = Inputs::collect(dir.path()).expect("inputs of an empty repo");
+        assert!(probe(&inputs, &["src/a.rs::f", "docs/a.md#s"]).is_empty());
+    }
 }
