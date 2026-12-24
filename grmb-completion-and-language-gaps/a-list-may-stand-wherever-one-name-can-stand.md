@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:00Z"
-updated = "2026-12-24T23:47:25Z"
+updated = "2026-12-24T23:47:30Z"
 idempotency_key = "review-2026-12-N06"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
@@ -16,6 +16,10 @@ scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimb
 [[links]]
 kind = "blocks"
 target = "01MAN76WZVZRMN20HZW0AWK372"
+
+[[links]]
+kind = "blocks"
+target = "01MAN771V3BTH48CHRD69NG6SN"
 
 [[acceptance]]
 text = "Each place above accepts a list; one fixture per place"
