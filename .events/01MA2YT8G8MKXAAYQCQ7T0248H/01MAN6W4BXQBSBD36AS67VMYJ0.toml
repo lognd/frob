@@ -1,0 +1,11 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Adopted as one word, no life-cycle construct (that is `entity`). `repeat [STEP] max N [within Q] else ...`: go on with the next one. `retry` means it failed, the same one again. The two sites in the stress model that abuse `retry` change when its branch is pushed.
+
+Decision: D04 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N05 (linked as blockers in this ledger).
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R04."""
+at = "2026-12-24T23:41:09Z"
+actor = "lognd"
+rev = 1
