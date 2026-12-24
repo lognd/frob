@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Adopted, without `keyed by`: an entity has its `key`. KEY is an entity, an actor (each person), a `contract.field`, or a pair of these. `exclusive` becomes `serialized per KEY`. Without `per`: the whole request is the key, one at a time for everybody, the total rate.
+
+Decision: D02 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N09 (linked as blockers in this ledger).
+Rules: ENT010.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R02."""
+at = "2026-12-24T23:40:47Z"
+actor = "lognd"
+rev = 1
