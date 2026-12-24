@@ -1,0 +1,34 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Answers to the stress-test findings and addition tickets, from the language review of December 2026 (docs/design/grimble/review-2026-12/02-tickets.md section 5, decisions in 01-decisions.md). Proposals, not accepted decisions.
+
+- F-01 fail closed under outage: `runs_exercise only after scanner.scans.allowed`: no path, outage or not (D06)
+- F-02 streams, fan-out, ordering: `ordering per KEY`; the rest not now (D02)
+- F-03 one of many (village, match): `entity` with a `key`, and `per KEY` (D01, D02)
+- F-04 page permissions: `only ACTOR` with a guard and a refusal test; `ENTITY.owner` (D08)
+- F-05 code written by users: a foreign node with `never uses net, fs.write` (D05)
+- F-06 items that wait for hours: an entity with a state and an invariant watched by an alert (D01, D25)
+- F-07, F-14, F-N11 loops and life cycles: `states` for the life, `repeat` for the loop (D01, D04)
+- F-08 internal workers as actors: no new kind: our worker is a node and its work is `step system`; the network is not an actor
+- F-09 our code on a foreign host: no change: a node may own code and be `authenticated` or `foreign`
+- F-10 scale and volume: `rate` on the flow, a load test as evidence of the kind `measured` (D12)
+- F-11 a blocked run is a success: `blocks`: `end ok` means the defence held (D07)
+- F-12 payment without an answer: ask first, then decide; the state table shows it (D21)
+- F-13 unclear spellings: the five renames (D31)
+- F-15 consent, age, retention: states and outcomes; a domain pack later (D23)
+- F-16 exactly once: `idempotent per KEY` (D02)
+- F-N1 what the system really enforces around a run: a pack compares the sandbox files with the model, as for deployment (D28)
+- F-N2 holds even if layer 1 is wrong: a second `blocks` scenario in which the first layer lets it through; THR002 asks for a step on that path that could refuse (D07)
+- F-N3 rules for money: `invariant` in the entity, enforced by the schema, shown by a property test (D01, D09)
+- F-N4, F-N5 batch over many inputs, fairness: no word: `per round` and a property test on an invariant (D01, D02)
+- F-N6 no score before the round closes: a line in the state table: the score step only answers in `closed` (D01)
+- F-N7 farming and gaming: `adversary`, and `rate ... per customer` (D02, D07)
+- F-N8 the approval does not name what was approved: make the version the thing: its `key` is the digest of the content (D01)
+- F-N9, F-N10 outcomes by class of person, the enforcer as an actor: no change
+- Section 9, D6: take additions 1 to 4?: 1 yes, as an order claim. 2 no word needed (F-N2). 3 no. 4 yes, inside `entity` (D01, D06, D07)
+
+Questions D1 to D5 and D7 to D9 of section 9 of platform/stress-findings.md are about Codeville the product (sandbox technology, scripts in villages, what "unique" means, coins, child safety). No language ticket needs them. They stay open for the owner."""
+at = "2026-12-24T23:44:54Z"
+actor = "lognd"
+rev = 1
