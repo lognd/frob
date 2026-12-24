@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-23T11:47:29Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:24:53Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "gen all creates new rule pages and embedded copies in one run"
-bound = false
+bound = true
 +++
 
 Standalone: builder friction
