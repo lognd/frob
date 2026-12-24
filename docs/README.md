@@ -90,6 +90,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [contributing/agents.md](contributing/agents.md) | Agent ground rules | current | frob |
 | [contributing/changelog-fragments.md](contributing/changelog-fragments.md) | Changelog fragments | current | frob |
 | [contributing/dev-loop.md](contributing/dev-loop.md) | The development loop | current | frob |
+| [contributing/install-from-source.md](contributing/install-from-source.md) | Install from source | current | frob |
 | [contributing/release.md](contributing/release.md) | Cut a release | current | frob |
 
 ## decisions
