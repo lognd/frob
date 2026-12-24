@@ -1,0 +1,12 @@
+kind = "comment"
+subtype = "decision"
+body = """
+States stand on `entity`, not on `contract` (a contract also travels in requests). Lines: `initial S by STEP.OUTCOME;`, `A -> B by STEP.OUTCOME;`, `final S, T;`. The walk along the paths is N11.
+
+Decision: D01 in docs/design/grimble/review-2026-12/01-decisions.md.
+Needs: N09 (linked as blockers in this ledger).
+Rules: ENT003, ENT004, ENT005.
+Source: language review of December 2026, docs/design/grimble/review-2026-12/02-tickets.md section 3, R01."""
+at = "2026-12-24T23:40:37Z"
+actor = "lognd"
+rev = 1
