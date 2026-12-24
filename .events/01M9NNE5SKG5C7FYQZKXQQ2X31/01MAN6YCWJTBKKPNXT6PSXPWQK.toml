@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A door declares every permission used behind it; a missing one is a finding", "A door names functions, never `**`, and adds to a declared `surface`", "`explain` and approvals show the door's effects at every caller", "The 34 rows under design/caps/ that say `reached through` are doors"]
+moved = []
+at = "2026-12-24T23:42:23Z"
+actor = "lognd"
+rev = 1

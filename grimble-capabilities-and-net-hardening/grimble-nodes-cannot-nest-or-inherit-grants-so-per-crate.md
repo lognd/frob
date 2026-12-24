@@ -1,12 +1,28 @@
 +++
 id = "01M9NNE5SKG5C7FYQZKXQQ2X31"
-title = "grimble: nodes cannot nest or inherit grants, so per-crate code-model nodes need duplicated cap grants"
+title = "Doors: `offers ATOM via U` once, `may ATOM via U` at each caller"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T17:39:58Z"
-updated = "2026-12-23T07:15:38Z"
+updated = "2026-12-24T23:42:23Z"
+
+[[acceptance]]
+text = "A door declares every permission used behind it; a missing one is a finding"
+bound = false
+
+[[acceptance]]
+text = "A door names functions, never `**`, and adds to a declared `surface`"
+bound = false
+
+[[acceptance]]
+text = "`explain` and approvals show the door's effects at every caller"
+bound = false
+
+[[acceptance]]
+text = "The 34 rows under design/caps/ that say `reached through` are doors"
+bound = false
 +++
