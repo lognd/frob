@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob rules parity runs native and GRL forms over the mdtest corpus, normalizes findings to (code,file,span,outcome,subject_count,message_key,fix_present), reports per-rule divergences with exit code; --rule --changed --json flags; runs in under 90 s for changed rules"]
+new = ["frob rules parity runs native and GRL forms over the mdtest corpus, normalizes findings to (code,file,span,outcome,subject_count,message_key,fix_present), reports per-rule divergences with exit code; --rule --changed --json flags; runs in under 90 s for changed rules", "A new name in the list of old gaps is refused", "A rule taken off the list cannot come back"]
+moved = [1]
+at = "2026-12-24T23:42:09Z"
+actor = "lognd"
+rev = 1
