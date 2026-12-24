@@ -7,7 +7,15 @@ name: release
 # timeouts are ours (docs/decisions/2026-10-03-release-workflow-hand-written.md).
 # Plan, build and smoke live in the reusable build-smoke.yml, shared with the dev jobs of ci.yml:
 # the matrix, the dist pin and the smoke steps have one source there. It also builds
-# the PyPI wheel sets (five wheels per product) (packaging/pypi) as run artifacts only.
+# the PyPI wheel sets (three wheels per product: linux x86_64 and aarch64, windows) (packaging/pypi)
+# as run artifacts only.
+# The macOS targets (archives and wheels) are NOT part of that call. Apple runners stall for long
+# stretches, so build-smoke-macos.yml builds them in the `artifacts-macos` call, which nothing
+# else waits for: the GitHub release, crates.io and PyPI jobs of the other targets never need it.
+# Two best-effort jobs then append what it built: `release-macos` adds the macOS archives to the
+# GitHub release and `pypi-macos` uploads the macOS wheels (second approval of the `pypi`
+# environment). Both are `continue-on-error`; if the macOS build fails or never gets a runner,
+# nothing else is lost and users compile from source (docs/contributing/install-from-source.md).
 # The `crates-verify` job packages and builds every publishable crate first, and every publishing job
 # waits for it. The `crates` job publishes the workspace crates to crates.io
 # (`cargo dev publish`, resumable) from the protected `crates-io` environment
@@ -22,7 +30,7 @@ on:
   push:
     tags:
       - "frob-v*"
-  # Dry run: builds, wheels and smoke on all five targets from the dispatched ref, publishing
+  # Dry run: builds, wheels and smoke on all five targets (macOS included) from the dispatched ref, publishing
   # nowhere (every publishing job below is guarded by `if: github.event_name == 'push'`, so a
   # dispatch never reaches the `release`, `crates` or `pypi` jobs, nor their environments). No
   # tag is involved, so the plan job skips the tag check and builds the Cargo version as is.
@@ -42,7 +50,7 @@ env:
 
 jobs:
   # Plan, build and smoke are the shared reusable workflow (also called by the dev jobs of ci.yml):
-  # the tag check, the five archives, the five wheels, and the fresh-runner smoke of
+  # the tag check, the three archives, the three wheels (linux x86_64 and aarch64, windows), and the fresh-runner smoke of
   # every artifact. The call succeeds only when all of them did, so a job that
   # lists `artifacts` in `needs` runs only after the smoke passed. It passes no
   # secrets (the build needs none). A called workflow's permissions are capped by
@@ -57,13 +65,28 @@ jobs:
       tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
       wheels: true
 
+  # The macOS archives and wheels (build-smoke-macos.yml), on their own best-effort path. No other
+  # job lists this one in `needs` except the two macOS append jobs below, so a macOS runner that
+  # never schedules (or a failed macOS build) cannot hold back or fail the release, crates.io or
+  # PyPI jobs of the other targets. Its failure shows on the run page but gates nothing. Same least
+  # privilege as `artifacts`: `contents: read` and no secret.
+  artifacts-macos:
+    name: artifacts-macos (plan, build, wheel, smoke; best effort)
+    # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
+    uses: ./.github/workflows/build-smoke-macos.yml
+    permissions:
+      contents: read
+    with:
+      tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      wheels: true
+
   # Pre-publish packaging check: `cargo package --workspace --locked` builds every publishable crate
   # from its packaged tarball (the crate's own files only, dependencies on sibling crates resolved
   # to the other tarballs of this workspace), exactly what the publish step verifies per crate. A file a
   # crate reads from outside its directory fails here, before any crate, wheel or release is published
   # (0.533.2 published fourteen crates, then failed on one). It publishes nothing and needs no
   # secret, so a manual dispatch (the dry run) runs it too. It does not wait for `artifacts`: it needs
-  # nothing they produce, so it runs beside the five-target build, and every publishing job still
+  # nothing they produce, so it runs beside the target builds, and every publishing job still
   # needs both before it starts.
   crates-verify:
     name: crates-verify (every crate builds from its packaged tarball)
@@ -146,6 +169,40 @@ jobs:
           gh release create "$TAG" --repo "$REPO" --verify-tag --title "frob $VERSION" \
             --notes-file notes.md "${flags[@]}" "${assets[@]}"
 
+  # Best effort: append the macOS archives to the release the `release` job created. It runs only
+  # when the macOS build and smoke passed and the release exists, never gates anything, and its
+  # failure is ignored (`continue-on-error`). Existing assets are never overwritten (no --clobber).
+  release-macos:
+    name: release-macos (append the macOS archives to the GitHub release; best effort)
+    needs: [artifacts-macos, crates-verify, release]
+    if: ${{ always() && github.event_name == 'push' && needs.artifacts-macos.result == 'success' && needs.release.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: macos-archives-*
+          path: archives
+          merge-multiple: true
+      - name: Upload the macOS archives to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Three products, two targets, an archive and a checksum each; anything else is a bug.
+          [ "$(ls archives | wc -l)" -eq 12 ] || { echo "expected twelve macOS files in archives/" >&2; ls archives >&2; exit 1; }
+          assets=()
+          for product in frob-cli grimble crunk; do
+            for f in archives/"$product"-*-apple-darwin.tar.xz*; do assets+=("$f"); done
+          done
+          [ "${#assets[@]}" -eq 12 ] || { echo "unexpected files in archives/" >&2; ls archives >&2; exit 1; }
+          gh release upload "$TAG" --repo "$REPO" "${assets[@]}"
+
   # crates.io in dependency order (crates/gob-dev/src/publish.rs). Resumable:
   # versions already on the index are skipped, so re-running a failed run
   # continues at the first unpublished crate. Trusted publishing: the job mints
@@ -218,7 +275,7 @@ jobs:
   # used rather than the uv upload command
   # because it also uploads PEP 740 attestations by default and needs no tool
   # install. skip-existing makes a re-run after a partial upload resume.
-  # The only job with id-token: write besides `crates`; it never gets contents.
+  # The only jobs with id-token: write are `crates`, this one and `pypi-macos`; they never get contents.
   pypi:
     name: pypi (PyPI publish of the smoked wheels)
     needs: [artifacts, crates-verify]
@@ -234,14 +291,59 @@ jobs:
           pattern: wheel-*
           path: dist
           merge-multiple: true
-      - name: Exactly five wheels per product are present
+      - name: Exactly three wheels per product are present
         shell: bash
         run: |
           total=0
           for product in frob grimble crunk; do
             count=$(find dist -maxdepth 1 -name "$product-*.whl" | wc -l)
-            if [ "$count" -ne 5 ]; then
-              echo "expected exactly five $product wheels in dist, found $count:" >&2
+            if [ "$count" -ne 3 ]; then
+              echo "expected exactly three $product wheels in dist, found $count:" >&2
+              find dist -type f >&2
+              exit 1
+            fi
+            total=$((total + count))
+          done
+          if [ "$(find dist -type f | wc -l)" -ne "$total" ]; then
+            echo "unexpected files in dist:" >&2
+            find dist -type f >&2
+            exit 1
+          fi
+      - name: Publish to PyPI (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        with:
+          packages-dir: dist
+          skip-existing: true
+
+  # Best effort, after the other targets are on PyPI: upload the macOS wheels (arm64 and the
+  # cross-built x86_64, two per product) the macOS build produced. It publishes to the same three
+  # PyPI projects through the same trusted publisher (this workflow, the `pypi` environment, which
+  # asks for its own approval), only when the macOS build and smoke passed, and its failure is
+  # ignored (`continue-on-error`). It builds nothing and holds no contents permission.
+  pypi-macos:
+    name: pypi-macos (PyPI publish of the macOS wheels; best effort)
+    needs: [artifacts-macos, crates-verify, pypi]
+    if: ${{ always() && github.event_name == 'push' && needs.artifacts-macos.result == 'success' && needs.pypi.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: macos-wheel-*
+          path: dist
+          merge-multiple: true
+      - name: Exactly two wheels per product are present
+        shell: bash
+        run: |
+          total=0
+          for product in frob grimble crunk; do
+            count=$(find dist -maxdepth 1 -name "$product-*.whl" | wc -l)
+            if [ "$count" -ne 2 ]; then
+              echo "expected exactly two $product wheels in dist, found $count:" >&2
               find dist -type f >&2
               exit 1
             fi

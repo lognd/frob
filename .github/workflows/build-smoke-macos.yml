@@ -1,0 +1,347 @@
+name: build-smoke-macos
+
+# The macOS half of the release build (reusable `workflow_call`, called by release.yml and the dev
+# jobs of ci.yml through a local path). Apple runners stall for long stretches (a macOS job can sit
+# unscheduled and be cancelled with no steps), so the macOS targets are built here, apart from
+# build-smoke.yml (Linux and Windows), and every caller treats this call as best effort:
+# no required check, no gate and no crates.io, PyPI or GitHub-release job for the other targets
+# waits for it. Only jobs that merely append the macOS files after the fact depend on it.
+# Same shape as build-smoke.yml (plan, build, wheel, smoke; same pins, same smoke scripts, same
+# least privilege: `contents: read`, no secrets, no environment):
+#   plan   the same two steps as build-smoke.yml (tag on main or experimental, version); the test
+#          release_workflow.rs pins the two copies identical;
+#   build  one cargo-dist archive per product binary per target, each smoked on the build runner;
+#   wheel  the PyPI wheels (only when `wheels` is true);
+#   smoke  every artifact re-run on a fresh runner.
+# Its run artifacts are named macos-archives-<target> and macos-wheel-<target>, never archives-* or
+# wheel-*: the publishing jobs of the other targets download those two patterns and must not pick up
+# macOS files that happen to be finished by then (or wait for them).
+# x86_64-apple-darwin is cross-built on the arm64 macos-latest runner (the Intel image was retired
+# and queued forever, v1 T-4470), which cannot execute it: the one explicit smoke exemption, the
+# matrix entry with `smoke: false`, pinned by crates/frob-release/tests/it/release_workflow.rs.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build; empty builds the ref that triggered the caller.
+        type: string
+        default: ""
+      tag:
+        description: Release tag that must be frob-v<frob-cli version>; empty skips the check.
+        type: string
+        default: ""
+      wheels:
+        description: Also build and smoke the PyPI wheels (archives are always built).
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: The frob-cli version that was built.
+        value: ${{ jobs.plan.outputs.version }}
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  DIST_VERSION: "0.32.0"
+  UV_VERSION: "0.11.19"
+
+jobs:
+  plan:
+    name: plan (version, and tag when given)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # Full history and every branch: the tag check below needs origin/main and origin/experimental.
+          fetch-depth: 0
+          persist-credentials: false
+      # Nothing builds or publishes from a tag on a commit that never landed: a repository
+      # writer could otherwise push `frob-vX` on an unmerged branch whose Cargo version matches.
+      # Allowed: an ancestor of main, or of experimental (the dev branch the release cut and
+      # its CI run on; docs/design/frob/pm-and-releases.md section 16).
+      - name: Require the tagged commit to be on main or experimental
+        if: ${{ inputs.tag != '' }}
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          for branch in main experimental; do
+            if git rev-parse --verify --quiet "refs/remotes/origin/$branch" > /dev/null               && git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch"; then
+              echo "tag $TAG ($(git rev-parse HEAD)) is reachable from origin/$branch"
+              exit 0
+            fi
+          done
+          echo "tag $TAG points at $(git rev-parse HEAD), which is not an ancestor of origin/main or origin/experimental; land the commit before tagging" >&2
+          exit 1
+      - name: Resolve the workspace version and check the tag against it
+        id: check
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          crate=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "frob-cli") | .version')
+          if [ -n "$TAG" ]; then
+            version="${TAG#frob-v}"
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+              echo "tag $TAG is not frob-vMAJOR.MINOR.PATCH" >&2
+              exit 1
+            fi
+            if [ "$crate" != "$version" ]; then
+              echo "tag version $version differs from frob-cli version $crate" >&2
+              exit 1
+            fi
+          fi
+          echo "version=$crate" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: plan
+    # An unschedulable label must fail after a bounded wait (v1 T-4470).
+    timeout-minutes: 60
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            smoke: true
+          # Cross-built on the arm64 macos-latest runner; it cannot execute the result.
+          - target: x86_64-apple-darwin
+            smoke: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install pinned Rust toolchain and target
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target "$TARGET"
+          rustup default "$channel"
+      - name: Install dist (checksum verified)
+        shell: bash
+        env:
+          DIST_HOST: aarch64-apple-darwin
+          DIST_SHA: aa343b2ff78ec2981f17a65140250c5ad6062c74072163f68c5c2686d94763a7
+        run: |
+          url="https://github.com/axodotdev/cargo-dist/releases/download/v${DIST_VERSION}/cargo-dist-${DIST_HOST}.tar.xz"
+          curl --proto '=https' --tlsv1.2 -sSfL "$url" -o "$RUNNER_TEMP/dist.tar.xz"
+          echo "${DIST_SHA}  $RUNNER_TEMP/dist.tar.xz" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/dist-bin"
+          tar -xJf "$RUNNER_TEMP/dist.tar.xz" -C "$RUNNER_TEMP/dist-bin" --strip-components=1
+          echo "$RUNNER_TEMP/dist-bin" >> "$GITHUB_PATH"
+      - name: Build archives
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: dist build --artifacts=local --target "$TARGET" --output-format=json > dist-manifest.json
+      - name: Smoke every product archive (unpack, run each binary)
+        if: matrix.smoke
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          packaging/smoke/archive-smoke.sh frob "target/distrib/frob-cli-$TARGET.tar.xz" "$VERSION"
+          packaging/smoke/archive-smoke.sh grimble "target/distrib/grimble-$TARGET.tar.xz"
+          packaging/smoke/archive-smoke.sh crunk "target/distrib/crunk-$TARGET.tar.xz"
+      - name: Cross-built archives are not executable here (explicit smoke exemption)
+        if: ${{ !matrix.smoke }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          for archive in "target/distrib/frob-cli-$TARGET.tar.xz" "target/distrib/grimble-$TARGET.tar.xz" "target/distrib/crunk-$TARGET.tar.xz"; do
+            [ -f "$archive" ] || { echo "missing archive $archive" >&2; exit 1; }
+            echo "::notice::smoke exempt for $TARGET: archive built but not executed on this runner ($archive)"
+          done
+      - name: Exactly the product archives were built
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          expected=$(printf '%s\n' "frob-cli-$TARGET.tar.xz" "grimble-$TARGET.tar.xz" "crunk-$TARGET.tar.xz" | sort)
+          found=$(cd target/distrib && ls | grep -E '\.(tar\.xz|zip)$' | sort)
+          if [ "$found" != "$expected" ]; then
+            printf 'target/distrib holds:\n%s\nexpected exactly:\n%s\n' "$found" "$expected" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-archives-${{ matrix.target }}
+          path: |
+            target/distrib/frob-cli-${{ matrix.target }}.tar.xz
+            target/distrib/frob-cli-${{ matrix.target }}.tar.xz.sha256
+            target/distrib/grimble-${{ matrix.target }}.tar.xz
+            target/distrib/grimble-${{ matrix.target }}.tar.xz.sha256
+            target/distrib/crunk-${{ matrix.target }}.tar.xz
+            target/distrib/crunk-${{ matrix.target }}.tar.xz.sha256
+          if-no-files-found: error
+
+  # The macOS PyPI wheels, one per product per target (packaging/pypi/BUILDING.md), built natively
+  # on the runner (x86_64 cross-built with `--target`). Smoked from the local wheels only except
+  # the cross-built x86_64 one (the explicit exemption, the matrix entry with `smoke: false`).
+  wheel:
+    name: wheel (${{ matrix.target }})
+    needs: plan
+    if: inputs.wheels
+    # An unschedulable label must fail after a bounded wait (v1 T-4470).
+    timeout-minutes: 60
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            cross: false
+            smoke: true
+          - target: x86_64-apple-darwin
+            cross: true
+            smoke: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install pinned Rust toolchain and target
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target "$TARGET"
+          rustup default "$channel"
+      - name: Build the wheel natively
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          CROSS: ${{ matrix.cross }}
+        run: |
+          args=(--out target/wheels)
+          if [ "$CROSS" = "true" ]; then args+=(--target "$TARGET"); fi
+          cargo dev wheel "${args[@]}"
+      - name: Exactly one wheel per product was built
+        shell: bash
+        run: |
+          for product in frob grimble crunk; do
+            [ "$(find target/wheels -maxdepth 1 -name "$product-*.whl" | wc -l)" -eq 1 ] \
+              || { echo "expected exactly one $product wheel in target/wheels:" >&2; ls target/wheels >&2; exit 1; }
+          done
+          [ "$(find target/wheels -type f | wc -l)" -eq 3 ] \
+            || { echo "unexpected files in target/wheels:" >&2; ls target/wheels >&2; exit 1; }
+      - name: Smoke the wheel set (local wheels only; grimble alone, crunk alone, frob pulling grimble, uv tool install)
+        if: matrix.smoke
+        shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: cargo dev wheel-smoke target/wheels "$VERSION"
+      - name: Cross-built wheels are not executable here (explicit smoke exemption)
+        if: ${{ !matrix.smoke }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          arch="${TARGET%%-*}"
+          for wheel in target/wheels/*.whl; do
+            case "$wheel" in
+              *"$arch"*) echo "::notice::smoke exempt for $TARGET: wheel built but not executed on this runner ($wheel)" ;;
+              *) echo "wheel $wheel does not carry the $arch platform tag" >&2; exit 1 ;;
+            esac
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-wheel-${{ matrix.target }}
+          path: target/wheels/*.whl
+          if-no-files-found: error
+
+  # Artifact smoke on a fresh runner: the arm64 artifacts are downloaded into a clean job (not the
+  # build runner), installed and driven through the fixture repository loop. The cross-built x86_64
+  # artifacts are the explicit exemption: nothing is downloaded, the job only reports the skip.
+  smoke:
+    name: smoke (${{ matrix.target }})
+    needs: [plan, build, wheel]
+    # `wheel` is skipped when `wheels` is false; a failed or cancelled need still stops the smoke.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # An unschedulable label must fail after a bounded wait (v1 T-4470).
+    timeout-minutes: 30
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            smoke: true
+          - target: x86_64-apple-darwin
+            os: ubuntu-latest
+            smoke: false
+    steps:
+      - name: Artifact is not executable on any runner (explicit smoke exemption)
+        if: ${{ !matrix.smoke }}
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          echo "::notice::artifact smoke exempt for $TARGET: no runner executes it"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.smoke
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install uv
+        if: matrix.smoke
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.smoke && inputs.wheels
+        with:
+          name: macos-wheel-${{ matrix.target }}
+          path: wheels
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.smoke
+        with:
+          name: macos-archives-${{ matrix.target }}
+          path: archives
+      # wheel-smoke builds gob-dev here; a no-op off Linux (the exempt entry never reaches it).
+      # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
+      - uses: ./.github/actions/install-linker
+        if: matrix.smoke && inputs.wheels
+      - name: Smoke the downloaded wheel set (local wheels only, three install scenarios, fixture repository loop)
+        if: matrix.smoke && inputs.wheels
+        shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: cargo dev wheel-smoke wheels "$VERSION"
+      - name: Smoke the downloaded product archives (unpack, run each binary)
+        if: matrix.smoke
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          packaging/smoke/archive-smoke.sh frob "archives/frob-cli-$TARGET.tar.xz" "$VERSION"
+          packaging/smoke/archive-smoke.sh grimble "archives/grimble-$TARGET.tar.xz"
+          packaging/smoke/archive-smoke.sh crunk "archives/crunk-$TARGET.tar.xz"

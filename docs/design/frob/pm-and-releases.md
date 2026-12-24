@@ -695,7 +695,9 @@ part of the job's design:
   `crates/frob-release/tests/it/products.rs` pins the binary set, the dist
   set and the archive names the smoke and upload steps use.
 - **Build matrix:** cargo-dist per binary (shared/charter.md 4): linux
-  x86_64 and aarch64, macOS arm64 and x86_64 (cross), windows x86_64.
+  x86_64 and aarch64, windows x86_64, and macOS arm64 and x86_64 (cross) on a
+  separate best-effort path (`build-smoke-macos.yml`) that no gate or publish job
+  waits for; macOS files are appended after the release exists.
   PyPI gets one wheel set per product, each carrying only its own
   binary; `frob` depends on `grimble` and `crunk` at the same version
   (shared/charter.md 6, D87). As built, `packaging/pypi/products.toml` is the
@@ -705,8 +707,8 @@ part of the job's design:
   `grimble==VERSION` pin of the frob wheel and every wheel version are
   equal by construction (no checked-in version to bump or drift, REL002
   has nothing to compare). `wheel` builds both products per target into
-  one `wheel-<target>` artifact; the `pypi` job checks five wheels per
-  product before uploading.
+  one `wheel-<target>` artifact; the `pypi` job checks three wheels per
+  product before uploading (`pypi-macos` checks the two macOS ones).
 - **Pinned installers:** inside the manylinux containers rustup-init is
   downloaded from its versioned static URL
   (`static.rust-lang.org/rustup/archive/<version>/<triple>/rustup-init`)

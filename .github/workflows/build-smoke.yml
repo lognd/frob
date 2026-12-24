@@ -1,8 +1,10 @@
 name: build-smoke
 
-# The one source of the release matrix, the pinned dist version and the build
+# The one source of the Linux and Windows release matrix, the pinned dist version and the build
 # plus smoke steps (reusable `workflow_call`, called by release.yml and the dev jobs of ci.yml
-# through a local path, so caller and callee are always the same ref).
+# through a local path, so caller and callee are always the same ref). The macOS targets are not
+# here: Apple runners stall for long stretches, so build-smoke-macos.yml builds them on a separate,
+# non-blocking path that nothing here, no gate and no publishing job waits for.
 #   plan   resolves the version of `frob-cli` and, when `tag` is given, requires
 #          the tag to be `frob-v<that version>`;
 #   build  one cargo-dist archive per product binary per target (frob-cli-<target>
@@ -118,29 +120,14 @@ jobs:
             os: ubuntu-latest
             dist_host: x86_64-unknown-linux-gnu
             dist_sha: eb52f9fae0d0506774e9f1801c1168f87fa2c87a45e2d64d3ae7c89401929946
-            smoke: true
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             dist_host: aarch64-unknown-linux-gnu
             dist_sha: d29bcffeb3f8b0c517b4ce0dd2470926ed5cb0bb29d78c6bdd5f88d76ee14a6a
-            smoke: true
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            dist_host: aarch64-apple-darwin
-            dist_sha: aa343b2ff78ec2981f17a65140250c5ad6062c74072163f68c5c2686d94763a7
-            smoke: true
-          # Cross-built on the arm64 macos-latest runner; the Intel
-          # image was retired and queued forever (v1 T-4470).
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            dist_host: aarch64-apple-darwin
-            dist_sha: aa343b2ff78ec2981f17a65140250c5ad6062c74072163f68c5c2686d94763a7
-            smoke: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             dist_host: x86_64-pc-windows-msvc
             dist_sha: 26e845cabff12a92911ce960af73a86c8f9b2b2d9072b01dfe5b662acf044fa3
-            smoke: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,7 +174,6 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: dist build --artifacts=local --target "$TARGET" --output-format=json > dist-manifest.json
       - name: Smoke every product archive (unpack, run each binary)
-        if: matrix.smoke
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
@@ -197,16 +183,6 @@ jobs:
           packaging/smoke/archive-smoke.sh frob "target/distrib/frob-cli-$TARGET.$ext" "$VERSION"
           packaging/smoke/archive-smoke.sh grimble "target/distrib/grimble-$TARGET.$ext"
           packaging/smoke/archive-smoke.sh crunk "target/distrib/crunk-$TARGET.$ext"
-      - name: Cross-built archives are not executable here (explicit smoke exemption)
-        if: ${{ !matrix.smoke }}
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          for archive in "target/distrib/frob-cli-$TARGET.tar.xz" "target/distrib/grimble-$TARGET.tar.xz" "target/distrib/crunk-$TARGET.tar.xz"; do
-            [ -f "$archive" ] || { echo "missing archive $archive" >&2; exit 1; }
-            echo "::notice::smoke exempt for $TARGET: archive built but not executed on this runner ($archive)"
-          done
       - name: Exactly the product archives were built
         shell: bash
         env:
@@ -245,10 +221,8 @@ jobs:
   # the linker is overridden to gcc and RUSTFLAGS replaces the config's).
   # Every wheel set is smoked from the local wheels only (grimble alone; crunk alone; frob alone, which pulls
   # grimble; `uv tool install frob` finding grimble off PATH; then the fixture repository loop
-  # of packaging/smoke/fixture-loop.sh) except the macOS x86_64 one: it is cross-built on the arm64 macos-latest
-  # runner, which cannot execute it. That exemption is the matrix entry with
-  # `smoke: false`; crates/frob-release/tests/it/release_workflow.rs pins the
-  # exempt set and fails if any other entry skips the smoke.
+  # of packaging/smoke/fixture-loop.sh); no entry here is exempt (the one cross-built target, macOS
+  # x86_64, lives in build-smoke-macos.yml).
   wheel:
     name: wheel (${{ matrix.target }})
     needs: plan
@@ -267,38 +241,16 @@ jobs:
             image: quay.io/pypa/manylinux_2_28_x86_64@sha256:39df0042d5cc900b085aa25a0659368b42a0006c54c474299b785b44c1b4ff82
             linker_var: CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER
             rustup_sha: 20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c
-            cross: false
-            smoke: true
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             image: quay.io/pypa/manylinux_2_28_aarch64@sha256:f5f03dedf61b47d69d0742d36047db78adeee3bdb7a9910ff52304750ecf2514
             linker_var: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER
             rustup_sha: e3853c5a252fca15252d07cb23a1bdd9377a8c6f3efa01531109281ae47f841c
-            cross: false
-            smoke: true
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            image: ""
-            linker_var: ""
-            rustup_sha: ""
-            cross: false
-            smoke: true
-          # Cross-built on the arm64 runner (the Intel macOS image was retired): the wheel
-          # cannot run there, so it is the one explicit smoke exemption.
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            image: ""
-            linker_var: ""
-            rustup_sha: ""
-            cross: true
-            smoke: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             image: ""
             linker_var: ""
             rustup_sha: ""
-            cross: false
-            smoke: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -350,11 +302,7 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-          CROSS: ${{ matrix.cross }}
-        run: |
-          args=(--out target/wheels)
-          if [ "$CROSS" = "true" ]; then args+=(--target "$TARGET"); fi
-          cargo dev wheel "${args[@]}"
+        run: cargo dev wheel --out target/wheels
       - name: Exactly one wheel per product was built
         shell: bash
         run: |
@@ -365,7 +313,6 @@ jobs:
           [ "$(find target/wheels -type f | wc -l)" -eq 3 ] \
             || { echo "unexpected files in target/wheels:" >&2; ls target/wheels >&2; exit 1; }
       - name: Smoke the wheel set (local wheels only; grimble alone, crunk alone, frob pulling grimble, uv tool install)
-        if: matrix.smoke
         shell: bash
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -376,19 +323,6 @@ jobs:
         run: |
           if [ -n "$IMAGE" ]; then export CARGO_TARGET_DIR="$RUNNER_TEMP/gob-dev-tool"; fi
           cargo dev wheel-smoke target/wheels "$VERSION"
-      - name: Cross-built wheels are not executable here (explicit smoke exemption)
-        if: ${{ !matrix.smoke }}
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          arch="${TARGET%%-*}"
-          for wheel in target/wheels/*.whl; do
-            case "$wheel" in
-              *"$arch"*) echo "::notice::smoke exempt for $TARGET: wheel built but not executed on this runner ($wheel)" ;;
-              *) echo "wheel $wheel does not carry the $arch platform tag" >&2; exit 1 ;;
-            esac
-          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-${{ matrix.target }}
@@ -398,9 +332,7 @@ jobs:
   # Artifact smoke on fresh runners: every artifact built above is downloaded
   # into a clean job (not the build runner, so a runtime dependency that only
   # the build machine has is caught), installed, and driven through the fixture
-  # repository loop. The exemption is the matrix entry with `smoke: false`
-  # (cross-built macOS x86_64: no runner executes it); the same exempt set is
-  # pinned by crates/frob-release/tests/it/release_workflow.rs, which also requires
+  # repository loop. crates/frob-release/tests/it/release_workflow.rs requires
   # every publishing job of release.yml to need the call of this workflow.
   smoke:
     name: smoke (${{ matrix.target }})
@@ -418,61 +350,39 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
-            smoke: true
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
-            smoke: true
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            smoke: true
-          # Exempt: built on an arm64 runner that cannot execute it; nothing
-          # is downloaded, the job only reports the skip.
-          - target: x86_64-apple-darwin
-            os: ubuntu-latest
-            smoke: false
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            smoke: true
     steps:
-      - name: Artifact is not executable on any runner (explicit smoke exemption)
-        if: ${{ !matrix.smoke }}
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          echo "::notice::artifact smoke exempt for $TARGET: no runner executes it"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: matrix.smoke
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Install uv
-        if: matrix.smoke
         uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           version: ${{ env.UV_VERSION }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: matrix.smoke && inputs.wheels
+        if: inputs.wheels
         with:
           name: wheel-${{ matrix.target }}
           path: wheels
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: matrix.smoke
         with:
           name: archives-${{ matrix.target }}
           path: archives
       # wheel-smoke builds gob-dev here; the repository config links Linux with clang and mold.
       # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
       - uses: ./.github/actions/install-linker
-        if: matrix.smoke && inputs.wheels
+        if: inputs.wheels
       - name: Smoke the downloaded wheel set (local wheels only, three install scenarios, fixture repository loop)
-        if: matrix.smoke && inputs.wheels
+        if: inputs.wheels
         shell: bash
         env:
           VERSION: ${{ needs.plan.outputs.version }}
         run: cargo dev wheel-smoke wheels "$VERSION"
       - name: Smoke the downloaded product archives (unpack, run each binary)
-        if: matrix.smoke
         shell: bash
         env:
           TARGET: ${{ matrix.target }}

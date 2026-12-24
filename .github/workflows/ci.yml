@@ -696,7 +696,9 @@ jobs:
   # capped by this job's permissions. The checkout is the tested sha, never a branch. The gate
   # (push, this repository, a dev branch) is repeated on dev-publish; a skipped dev-artifacts
   # skips it as well. To add a dev branch, add its ref to the list in both `if` lines.
-  # The throttle: the dev channel is rebuilt at most once an hour (the 5-target build is the most
+  # The macOS archives are built apart (dev-artifacts-macos, build-smoke-macos.yml) and appended
+  # afterwards (dev-publish-macos), best effort: nothing here, `ci required` included, waits for them.
+  # The throttle: the dev channel is rebuilt at most once an hour (the target build is the most
   # expensive thing this workflow does, and lands arrive every few minutes). A skipped rust job
   # (a prose-only push) skips this and everything after it; an unreadable release state builds.
   dev-gate:
@@ -739,6 +741,25 @@ jobs:
     uses: ./.github/workflows/build-smoke.yml
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-dev-artifacts
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    with:
+      ref: ${{ github.sha }}
+      wheels: false
+
+  # The macOS half of the dev build (build-smoke-macos.yml): same gate and same inputs as
+  # dev-artifacts, but best effort. Only dev-publish-macos needs it; `ci-required`, `dev-publish`
+  # and every other job do not, so a macOS runner that never schedules cannot stall or fail the
+  # dev channel, the gate or branch protection.
+  dev-artifacts-macos:
+    name: dev artifacts macos (build and smoke; best effort)
+    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate]
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-gate.outputs.build == 'true' }}
+    # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
+    uses: ./.github/workflows/build-smoke-macos.yml
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-dev-artifacts-macos
       cancel-in-progress: true
     permissions:
       contents: read
@@ -881,3 +902,68 @@ jobs:
               [ -n "$name" ] && { gh release delete-asset dev "$name" --repo "$REPO" --yes || true; }
             done < "$RUNNER_TEMP/uploaded.txt"
           fi
+
+  # Best effort: append the macOS archives to the dev prerelease after dev-publish moved the tag.
+  # It writes only additively (an existing name is skipped, nothing is deleted or pruned), and only
+  # while the dev tag still names the tested sha, so a slow macOS build can never put old files
+  # next to a newer dev build. Its failure is ignored (`continue-on-error`); the next dev-publish
+  # prunes macOS assets of an older sha like any other.
+  dev-publish-macos:
+    name: publish macos (append the macOS assets to the dev prerelease; best effort)
+    needs: [dev-artifacts-macos, dev-publish]
+    if: ${{ always() && github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-artifacts-macos.result == 'success' && needs.dev-publish.result == 'success' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A group of its own: sharing dev-channel with dev-publish would let this job replace a
+    # pending dev-publish of a newer run.
+    concurrency:
+      group: dev-channel-macos
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Name the tested commit
+        shell: bash
+        run: echo "SHORT=${SHA:0:12}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: macos-archives-*
+          path: archives
+          merge-multiple: true
+      - name: Name the archives after the tested sha and checksum them
+        shell: bash
+        run: |
+          mkdir staged
+          for f in archives/*; do
+            base=$(basename "$f")
+            # cargo-dist checksums name the unstaged archive; they are regenerated below.
+            case "$base" in *.sha256) continue ;; esac
+            case "$base" in frob-cli-*-apple-darwin.tar.xz|grimble-*-apple-darwin.tar.xz|crunk-*-apple-darwin.tar.xz) ;; *) echo "unexpected file $base" >&2; exit 1 ;; esac
+            stem="${base%%.*}"
+            new="${stem}-${SHORT}.${base#*.}"
+            cp "$f" "staged/$new"
+            (cd staged && sha256sum "$new" > "$new.sha256")
+          done
+          ls -l staged
+      - name: Upload the macOS assets while the dev tag still names the tested sha (additive)
+        shell: bash
+        run: |
+          tagged=$(gh api "repos/$REPO/git/ref/tags/dev" --jq '.object.sha')
+          if [ "$tagged" != "$SHA" ]; then
+            echo "::notice::the dev tag moved on to $tagged; the macOS assets of $SHA are not added"
+            exit 0
+          fi
+          existing=$(gh release view dev --repo "$REPO" --json assets --jq '.assets[].name')
+          for f in staged/*; do
+            name=$(basename "$f")
+            if printf '%s\n' "$existing" | grep -Fxq "$name"; then
+              echo "skip $name: already on the release for this sha"
+              continue
+            fi
+            gh release upload dev --repo "$REPO" "$f"
+          done

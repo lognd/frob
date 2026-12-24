@@ -140,6 +140,21 @@ fn the_smoke_steps_name_each_product_archive_and_run_each_binary() {
         !wf.contains("target/distrib/*"),
         "no globbed archive path may remain"
     );
+    // The macOS half names the same archives (tar.xz only: no zip on macOS), under its own artifact names.
+    let mac = read(".github/workflows/build-smoke-macos.yml");
+    for (bin, pkg) in PRODUCTS {
+        for call in [
+            format!("archive-smoke.sh {bin} \"target/distrib/{pkg}-$TARGET.tar.xz\""),
+            format!("archive-smoke.sh {bin} \"archives/{pkg}-$TARGET.tar.xz\""),
+        ] {
+            assert!(mac.contains(&call), "macos smoke lacks: {call}");
+        }
+        for sum in ["", ".sha256"] {
+            let up = format!("target/distrib/{pkg}-${{{{ matrix.target }}}}.tar.xz{sum}");
+            assert!(mac.contains(&up), "macos upload lacks {up}");
+        }
+    }
+    assert!(!mac.contains("target/distrib/*"));
     let script = read("packaging/smoke/archive-smoke.sh");
     assert!(script.contains("fixture-loop.sh"), "frob runs the loop");
     assert!(
@@ -284,6 +299,10 @@ fn the_workflows_count_wheels_for_every_pypi_product() {
     assert!(
         read(".github/workflows/build-smoke.yml").contains(&loop_line),
         "build-smoke.yml lacks `{loop_line}`"
+    );
+    assert!(
+        read(".github/workflows/build-smoke-macos.yml").contains(&loop_line),
+        "build-smoke-macos.yml lacks `{loop_line}`"
     );
     assert!(
         read(".github/workflows/release.yml").contains(&loop_line),

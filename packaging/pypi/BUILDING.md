@@ -57,11 +57,13 @@ grimble); the grimble wheel is built the same way after it.
 
 `.github/workflows/build-smoke.yml` job `wheel` (the reusable workflow `release.yml` calls
 with `wheels: true`), one matrix entry per target, each building every product's wheels; the set is one
-run artifact (`wheel-<target>`), nothing is published there.
+run artifact (`wheel-<target>`), nothing is published there. The two macOS entries live in
+`build-smoke-macos.yml` (same shape, artifacts `macos-wheel-<target>`, appended to PyPI by the
+best-effort `pypi-macos` job).
 
 - Linux x86_64 / aarch64: native runners (`ubuntu-latest`, `ubuntu-24.04-arm`), the
   digest-pinned `quay.io/pypa/manylinux_2_28_<arch>` image via `docker run` as above.
-- macOS arm64: `macos-latest`. macOS x86_64: `macos-latest` with
+- macOS arm64: `macos-latest` (in `build-smoke-macos.yml`). macOS x86_64: `macos-latest` with
   `cargo dev wheel --target x86_64-apple-darwin` (cargo and maturin both get the target).
   The arm64 runner cannot execute it, so it is the single smoke exemption
   (`smoke: false`; pinned by `crates/frob-release/tests/it/release_workflow.rs`).
