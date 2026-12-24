@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T01:22:21Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:48Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob check reports no COH001 or TEST001 for config_adoption.rs and gob-symbols signature.rs"
-bound = false
+bound = true
 +++
 
 Standalone: CI run 50938434222 frob check errors: COH001 on adoption declare and a python raises test, TEST001 wrong symref paths
