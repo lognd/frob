@@ -278,6 +278,21 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = ".github/workflows/ci.yml::jobs.dev-artifacts-macos.uses"
+symref = ".github/workflows/ci.yml::jobs.dev-artifacts-macos.uses"
+sig = "066731533155c2b9fa7cf9202e5d711cb899e470c3ab81d4bdfa5aa78fe37f28"
+body = "d2a6a11901f44c62bf181188072a8eafda86f0a84a66b37bed9971ac2ddf6626"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "60f8349cedf366eef6f475e9a29a6d3d3197b5bdbace6b1578b1ae48225d66f8"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-24T03:24:31.6053744Z"
+reason = "Same ./ local reusable-workflow call as accepted dev-artifacts sibling (ci.yml:747 reason); contents: read only, no secrets, callee uses pinned SHAs"
+reviewer = "agent:independent-reviewer"
+reviewed = "a3bdb9e3100fa7d63394cfc7fb554364456e212964a8720ac8f216ce93e32e90"
+verdict = "06ac254b134f096a8ba2da95e63a6d216656f7a9ba9efe131abc257b7ff53092"
+
+[[symbol]]
 identity = ".github/workflows/ci.yml::jobs.dev-artifacts.uses"
 symref = ".github/workflows/ci.yml::jobs.dev-artifacts.uses"
 sig = "066731533155c2b9fa7cf9202e5d711cb899e470c3ab81d4bdfa5aa78fe37f28"
@@ -6312,7 +6327,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "9785637eb2a487216e12c7ff99cb78ac1d22e6c0677b27aaa505bc091878a8e9"
 verdict = "d20c2bf21469d690d16f5e323ba4ed2b4b435eb60b0e4d81193570a850343d08"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/crunk/edit.md"
@@ -6328,7 +6342,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "ba3dcd43b45c8d473f53510210f6541433d49c944706daae814149fd4a84364d"
 verdict = "a1fc160df56ddc7d854755a7a1ad9ec7a3738a1f8bb582215a7d5fa1d8a629b7"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/crunk/first.md"
@@ -6344,7 +6357,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "bb21a736cad4bd54b83667a376b9688bbdc367db71f9759d85e0e6543817a575"
 verdict = "e71cf07d23f744915cc5d1f934a73e39de55031edcb13711b282436d499308a6"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/crunk/menu.md"
@@ -6375,7 +6387,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "52b5606d3b1f92cab115b2994a1fcb1d965de83d19304ced210f922fe41be54b"
 verdict = "7d8462bb6a187039e65efb09235e3d93e24232bb0ff75ed91af590cd3604c57f"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/crunk/tokens.md"
@@ -6391,7 +6402,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "f6be00d1ef6f1193f4c6c91cbef263e54f2ef231fee56af81231124cc4abbdc1"
 verdict = "6869ec17cfcd1aec2951987f76cfbb600b7573def5db1ede0d503e1167e83927"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/agents.md"
@@ -6407,7 +6417,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "099bab38e1e067e560fd1d49b7557abcbe199fac7d7b0770eef6cc6f9af0c20d"
 verdict = "331271ccae4688dd48731b12b2d863b93c4e94613a3e94de12d43534f866b631"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/cheat.md"
@@ -6423,7 +6432,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "124a1d1a0f614f136a930f8da3bdfd55034ea1b5ddfc3b1a1be357a1c917ec70"
 verdict = "9f51b947e5ed961232c8165feaf8349490002dc6db025a3898172f30c49b799d"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/ci.md"
@@ -6439,7 +6447,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "7d4f7ac022efd99ede3497bd5d5943d31b212b772e56bd5ec36121bfd42eef5a"
 verdict = "2d47b07da6618817e10d68dca63c6ad9cfab1993169f7fe5d6004c5351773550"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/config.md"
@@ -6455,7 +6462,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "2f9f1913f9e48d8bd12d50e0b12c143ae2899931bb550bb3537d84a761b981f2"
 verdict = "66e52f24af1c7bd58cca22ed79c7f12cb9816d62fe0c707248912ff9dcb4a05b"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/drift.md"
@@ -6471,7 +6477,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "d9b0bfb562aea0de013da748dc90cddb5e4d2f6c1ffaed43ba4103eb95b04290"
 verdict = "f0f2f661c83ebc970dcfcdf1b3fd141bfe7e3cb46a529b0ff6d9b96392bd1fb1"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/evidence.md"
@@ -6487,7 +6492,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "9e814a02b793a4c720d70aaebe094e236d348bf814258bdcd9da02085b2cc7d7"
 verdict = "5b398f429e0212044f03d26d720649411812e49321460a23d61a64333e60a27b"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/first.md"
@@ -6503,7 +6507,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "80ab7f214597cf47a68e76692dda2d9f9cc6d6e18a9448ff078535c9c90b1e2d"
 verdict = "3c95a28d798b01e880d45fdeba203b6c5616343766d99098e92af333cf63a69e"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/gates.md"
@@ -6519,7 +6522,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "f0e01321f81db00ca33a97dbcb0939f389357d248a46f015b5372a0e0003ff54"
 verdict = "304d77a95b0109f224a726828b743d19144c37bf840a90d1e47760d422159663"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/land.md"
@@ -6535,7 +6537,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "1c5508cdac307bf8f2cc03d9b5178ab9324b3369a73cacf81b0fd0044a1ff12f"
 verdict = "a2f9b0387a95ff07353c635eef4d10e1b5702a1ce2d85f357e63c63fd76bb338"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/menu.md"
@@ -6566,7 +6567,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "923f963c52422dffc3373e1c9eb869af5f82fa3618af13d27cc4b1ee6ca45fbb"
 verdict = "f9ea01174b888a6a85493452191dbcd5e0b5c55d044d29f9cd5d69b532f41365"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/release.md"
@@ -6582,7 +6582,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "14c61748267ff8202c74a39ba3e102150bd84b8a7fddd3b48d6c8f1f8a1626b4"
 verdict = "aee4fac9d4487d9679b6647c1e234519b4eef1a3eb8a2c4a40877ba1f79e4a40"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/tickets.md"
@@ -6598,7 +6597,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "c8ee0ae433c56930e914c23573a42b2144a80ed6ac0c18a212210e8bfeb7b818"
 verdict = "00500d27ee138a5436f7937336cc0b8a0e7c163dec46a08defe6f7362d92ae1b"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/frob/work.md"
@@ -6614,7 +6612,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "92431463c1fadef63f1a18cba4795b38ce8b4d17cd9f9e022eb0227a4de4e1e4"
 verdict = "87f3f99624d154d32ec66e4641050da025ce2e884f6d5eb3daf70c09266a1782"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/capabilities.md"
@@ -6630,7 +6627,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "4d7fd3724b895952e2ffcd8472d4e4d3ec3cb1e22d40f98159d1b12e40272dcc"
 verdict = "6b46e1b5fa4db8c25b287523537329416cf27dd68c1c3a24bf2c3e9e797f56eb"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/claims.md"
@@ -6646,7 +6642,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "5ebdcb8dc938dfe1e4b73e31219d382a690ff6498012a809033c197e95cb69b4"
 verdict = "39d0aa5b16d2a8789657afa62e61f28eb33e5753124de9bdc09cf2212e137d26"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/connect.md"
@@ -6662,7 +6657,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "dd43e8f68c6777e41ff534dbb1b41cd8cb08d9d1399b19bbd480a1cec4587c3e"
 verdict = "5137d3a1b95b9088beaa09e117f91cfb9f2e338c7309e2377840a0ee97a8a590"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/debt.md"
@@ -6678,7 +6672,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "5947d021de535aecb5f91db1f6c477a3032fd7bfd7b5fa42e0308d2a135870f5"
 verdict = "6f0fad2e08aed1d6b247316375c4e395381bd8fa166b6420f180324de7dec889"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/first.md"
@@ -6694,7 +6687,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "e5ff6ad02db692f9ae9a4c5addb039f8a5e7878ed191c07298bde0065d4f0985"
 verdict = "9e065499970fb01b231edcdcc605220bfda2ec14210f1771033d9bc98f9ec300"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/flows.md"
@@ -6710,7 +6702,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "ede44b762811e8aca1d740ed5709e92945f2c52c688ebbd9a7809f3039edfce9"
 verdict = "1d87b83cdd36f61647882b1552990763e8843b72feb9241c68339bded6c85144"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/guarantees.md"
@@ -6726,7 +6717,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "cf5520974b0e09969a2ee6c1f102d5ad10eeb714a5865d7442579c6be4836da9"
 verdict = "dfae73dbb45fb53174d4a73ac10ffee29c473d5bb4bf71d7d7c12c0f403093c4"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/loop.md"
@@ -6742,7 +6732,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "814ed3100b63bb72adc4b48682345bc090a81c0d04917a7b85a8a6921db33015"
 verdict = "904ca9dcf48e7f4e03cb49845c9f9a8d338c96b0150702d92250a7b95cf1327a"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/menu.md"
@@ -6773,7 +6762,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "eb711457f6a4c55e4f2ea1ba73c52c82104a31c20e7fa238e370be1fac5d268d"
 verdict = "6e394a6872b933c6c528f8c0b82e4a136a0cfd7152058637c148c8ba83a7ceb2"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/vet.md"
@@ -6789,7 +6777,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "16a179bb6d228914dc3e37092d8ecfd452c2b8e6891ce1220def40c403734706"
 verdict = "f73017e17cfb51b76489ee12224ab0976a244e3c8e55ededfc2830f4c440a3a4"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "docs/tutorial/grimble/vmodel.md"
@@ -6805,7 +6792,6 @@ reason = "Frontmatter gains only a defs: digest line; it equals what TUT060 comp
 reviewer = "agent:independent-reviewer"
 reviewed = "459341072ae0478e6f07e8aa2cb2c3d2ab99799a1dbf5c7fae1bc2496d250ed4"
 verdict = "40ca8e1717286690a4f864f114372a9024a650d3c488a41919a3884dff54c6bb"
-ticket = "01MA2PVZP3VY5YXE45S4QGXNXK"
 
 [[symbol]]
 identity = "packaging/pypi/render.py::lockstep_version"
