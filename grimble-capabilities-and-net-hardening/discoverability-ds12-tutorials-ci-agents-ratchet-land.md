@@ -4,10 +4,11 @@ title = "Discoverability DS12: tutorials ci, agents, ratchet, land, release and 
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-19T01:35:29Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T05:04:17Z"
 labels = ["standalone"]
 
 [[acceptance]]
