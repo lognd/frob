@@ -542,4 +542,121 @@ mod tests {
             "{text}"
         );
     }
+
+    /// A temp git repository on `main` with a default ref-mode ledger over it.
+    fn temp_ledger() -> (tempfile::TempDir, frob_ledger::Ledger) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        gob_git::Repo::init(dir.path()).expect("git init");
+        let git = |args: &[&str]| {
+            let out = std::process::Command::new("git")
+                .args(args)
+                .current_dir(dir.path())
+                .output()
+                .expect("git");
+            assert!(out.status.success(), "git {args:?}: {out:?}");
+        };
+        git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
+        for (k, v) in [
+            ("user.name", "Test"),
+            ("user.email", "test@example.com"),
+            ("core.autocrlf", "false"),
+        ] {
+            git(&["config", k, v]);
+        }
+        let repo = gob_git::Repo::discover(dir.path()).expect("discover");
+        let ledger = frob_ledger::Ledger::open(
+            repo,
+            frob_ledger::LedgerConfig::default(),
+            std::sync::Arc::new(gob_time::SystemClock),
+        );
+        (dir, ledger)
+    }
+
+    fn file(ledger: &frob_ledger::Ledger, new: frob_ledger::ops::NewTicket) -> TicketId {
+        ledger.new_ticket(new).expect("new").ticket.front.id
+    }
+
+    // frob:tests unparented_issues
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn unparented_issues_flag_only_open_parentless_tickets_without_the_standalone_label() {
+        use frob_ledger::ops::NewTicket;
+        let (_dir, ledger) = temp_ledger();
+        let epic = file(&ledger, NewTicket::new("Epic", TicketType::Epic));
+        let orphan = file(&ledger, NewTicket::new("Orphan", TicketType::Task));
+        let mut child = NewTicket::new("Child", TicketType::Task);
+        child.parent = Some(epic);
+        file(&ledger, child);
+        let mut alone = NewTicket::new("Alone", TicketType::Task);
+        alone.labels = vec![super::super::new_gate::STANDALONE_LABEL.to_owned()];
+        file(&ledger, alone);
+        let got = unparented_issues(&ledger).expect("issues");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!((got[0].code.as_str(), got[0].ticket), (UNPARENTED, orphan));
+    }
+
+    // frob:tests work_truth_issues
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn work_truth_issues_read_the_ledger_against_the_base_history() {
+        use frob_ledger::ops::NewTicket;
+        let (dir, ledger) = temp_ledger();
+        let mut bare = NewTicket::new("Bare", TicketType::Task);
+        bare.acceptance = Vec::new();
+        let bare = file(&ledger, bare);
+        let mut met = NewTicket::new("Met", TicketType::Task);
+        met.acceptance = vec!["it works".to_owned()];
+        let met = file(&ledger, met);
+        let mut named = NewTicket::new("Named", TicketType::Task);
+        named.acceptance = vec!["it works".to_owned()];
+        let named = file(&ledger, named);
+        let epic = file(&ledger, NewTicket::new("Epic", TicketType::Epic));
+        let out = std::process::Command::new("git")
+            .args(["commit", "--allow-empty", "-q", "-m"])
+            .arg(format!("fix: it\n\nticket {named}"))
+            .current_dir(dir.path())
+            .output()
+            .expect("git commit");
+        assert!(out.status.success(), "{out:?}");
+        let got = work_truth_issues(&ledger).expect("issues");
+        let has = |code: &str, id: TicketId| got.iter().any(|i| i.code == code && i.ticket == id);
+        assert!(has("WORK011", named), "{got:?}");
+        assert!(has("WORK013", bare), "{got:?}");
+        assert!(!has("WORK013", met), "{got:?}");
+        assert!(!has("WORK013", epic), "{got:?}");
+        assert!(!has("WORK011", met), "{got:?}");
+    }
+
+    // frob:tests work_truth_issues
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn work_truth_issues_are_empty_when_the_base_has_no_history() {
+        let (_dir, ledger) = temp_ledger();
+        assert!(work_truth_issues(&ledger).expect("issues").is_empty());
+    }
+
+    // frob:tests plan_issues
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    #[test]
+    fn plan_issues_read_the_report_file_and_refuse_a_missing_or_malformed_one() {
+        use frob_ledger::ops::NewTicket;
+        let (dir, ledger) = temp_ledger();
+        let open = file(&ledger, NewTicket::new("Open", TicketType::Task));
+        let plan = dir.path().join("plan.json");
+        let report = serde_json::json!({"items": [
+            {"item": "a", "state": "built", "ticket": open.to_string()},
+            {"item": "b", "state": "planned", "ticket": open.to_string()},
+        ]});
+        std::fs::write(&plan, report.to_string()).expect("write");
+        let got = plan_issues(&ledger, &plan).expect("issues");
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!((got[0].code.as_str(), got[0].ticket), ("WORK012", open));
+        assert!(got[0].message.contains("plan item `a`"));
+        let bad = dir.path().join("bad.json");
+        std::fs::write(&bad, "not json").expect("write");
+        let err = plan_issues(&ledger, &bad).expect_err("not json");
+        assert!(format!("{err}").contains("is not JSON"), "{err}");
+        let err = plan_issues(&ledger, &dir.path().join("none.json")).expect_err("missing");
+        assert!(format!("{err}").contains("cannot read --plan"), "{err}");
+    }
 }
