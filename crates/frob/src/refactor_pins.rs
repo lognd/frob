@@ -10,6 +10,7 @@ use gob_symbols::Symref;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::approve_cmd::split_accept;
 use crate::refactor_target::Target;
 
 /// The pin travels with the text or is content-keyed: nothing to do.
@@ -167,13 +168,17 @@ pub fn doc_pins(inputs: &Inputs, target: &Target) -> Vec<Pin> {
 }
 
 // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
 /// Row 7 (approvals): `[[approval]]` rows whose subject names the target.
 pub fn approval_pins(inputs: &Inputs, target: &Target) -> Vec<Pin> {
     inputs
         .lock
         .approvals
         .iter()
-        .filter(|a| a.subject.split(':').any(|part| target.hits_key(part)))
+        .filter(|a| {
+            a.subject.split(':').any(|part| target.hits_key(part))
+                || split_accept(&a.subject).is_some_and(|(path, _)| target.hits_key(path))
+        })
         .map(|a| {
             Pin::new(7, "approval", "frob.lock", &a.subject, REKEY, "the approval was for the old subject; re-point the accept, then re-record with `frob approve`")
                 .run("frob approve --help")

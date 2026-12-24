@@ -386,3 +386,110 @@ fn source_apply_needs_a_lease_covering_every_edited_file() {
     assert!(text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"), "{text}");
     assert!(read(dir.path(), "src/util.rs").contains("pub fn helper"));
 }
+
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+/// Add a copy of the fixture's file approval keyed by the symref `SUBJECT_SYMREF` (what an accept at that symbol approves).
+fn add_symbol_approval(r: &Path, symref: &str) -> String {
+    let lock = read(r, "frob.lock");
+    let start = lock.find("[[approval]]").expect("fixture approval");
+    let block = &lock[start..];
+    let end = block[1..].find("[[").map_or(block.len(), |i| i + 1);
+    let copy = block[..end].replace(
+        "accept:src/util.rs:DOC001",
+        &format!("accept:{symref}:DOC001"),
+    );
+    write(r, "frob.lock", &format!("{lock}\n{copy}"));
+    copy
+}
+
+/// The approval blocks of a lock text, each without its subject line.
+fn approval_bodies(lock: &str) -> Vec<String> {
+    lock.split("[[approval]]")
+        .skip(1)
+        .map(|b| b.lines().filter(|l| !l.starts_with("subject")).collect())
+        .collect()
+}
+
+// frob:tests crates/frob/src/refactor_accept_rekey.rs::commit
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+#[test]
+fn source_apply_rekeys_an_approval_of_the_renamed_symbol_and_keeps_every_other_field() {
+    let dir = source_fixture();
+    let r = dir.path();
+    add_symbol_approval(r, "src/util.rs::helper");
+    let before = read(r, "frob.lock");
+    let plan = plan_json(r, &["--source"], "src/util.rs::helper", "assist");
+    let planned: Vec<&Value> = steps(&plan, "rekey")
+        .into_iter()
+        .filter(|s| s["kind"] == "approval")
+        .collect();
+    assert_eq!(planned.len(), 1, "{plan:#}");
+    assert_eq!(read(r, "frob.lock"), before, "a plan must not write");
+    let digest = plan["plan_digest"].as_str().expect("digest").to_owned();
+    let data = plan_json(
+        r,
+        &["--source", "--apply", "--plan-digest", &digest],
+        "src/util.rs::helper",
+        "assist",
+    );
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("accept:src/util.rs::assist:DOC001"), "{after}");
+    assert!(!after.contains("accept:src/util.rs::helper:DOC001"), "{after}");
+    let mut want = approval_bodies(&before);
+    let mut got = approval_bodies(&after);
+    want.sort();
+    got.sort();
+    assert_eq!(got, want, "only the subject changes");
+    assert!(
+        steps(&data, "reapprove")
+            .iter()
+            .any(|s| s["kind"] == "approval" && s["note"].as_str().is_some_and(|n| n.contains("file fingerprint"))),
+        "the edited file's own approval is a reapprove step: {data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_accept_rekey.rs::verify
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+#[test]
+fn an_approval_whose_digest_would_change_is_refused_and_becomes_a_reapprove_step() {
+    let dir = fixture();
+    let r = dir.path();
+    write(
+        r,
+        "src/util.rs",
+        "pub fn fact(n: u32) -> u32 {\n    if n == 0 { 1 } else { n * fact(n - 1) }\n}\n",
+    );
+    common::commit_all(r);
+    ok(r, &["ack", "src/util.rs::fact", "--reason", "fixture"]);
+    add_symbol_approval(r, "src/util.rs::fact");
+    let before = read(r, "frob.lock");
+    let data = plan_json(r, &["--source", "--apply"], "src/util.rs::fact", "factorial");
+    assert_eq!(data["applied"], true, "{data:#}");
+    assert!(read(r, "src/util.rs").contains("n * factorial(n - 1)"));
+    let after = read(r, "frob.lock");
+    assert_eq!(after, before, "a refused rekey writes nothing: {after}");
+    assert!(
+        steps(&data, "reapprove").iter().any(|s| s["kind"] == "approval"
+            && s["command"] == "frob approve accept:src/util.rs::factorial:DOC001"),
+        "{data:#}"
+    );
+}
+
+// frob:tests crates/frob/src/refactor_accept_rekey.rs::steps
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+#[test]
+fn without_source_the_approval_rekey_is_deferred_and_apply_leaves_the_lock_alone() {
+    let dir = fixture();
+    let r = dir.path();
+    add_symbol_approval(r, "src/util.rs::helper");
+    let before = read(r, "frob.lock");
+    let data = plan_json(r, &["--apply"], "src/util.rs::helper", "assist");
+    assert!(
+        steps(&data, "rekey").iter().any(|s| s["kind"] == "approval"
+            && s["status"] == "deferred"
+            && s["command"].as_str().is_some_and(|c| c.contains("--source-done"))),
+        "{data:#}"
+    );
+    assert_eq!(read(r, "frob.lock"), before);
+}

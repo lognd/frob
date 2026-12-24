@@ -196,3 +196,84 @@ fn explain_knows_every_symbol_move_error_and_points_at_the_verb() {
         assert!(text.contains("refactor move"), "{code}: {text}");
     }
 }
+
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+/// Add a copy of the fixture's file approval keyed by the symref `SUBJECT_SYMREF` (what an accept at that symbol approves).
+fn add_symbol_approval(r: &Path, symref: &str) -> String {
+    let lock = read(r, "frob.lock");
+    let start = lock.find("[[approval]]").expect("fixture approval");
+    let block = &lock[start..];
+    let end = block[1..].find("[[").map_or(block.len(), |i| i + 1);
+    let copy = block[..end].replace(
+        "accept:src/util.rs:DOC001",
+        &format!("accept:{symref}:DOC001"),
+    );
+    write(r, "frob.lock", &format!("{lock}\n{copy}"));
+    copy
+}
+
+/// The approval blocks of a lock text, each without its subject line.
+fn approval_bodies(lock: &str) -> Vec<String> {
+    lock.split("[[approval]]")
+        .skip(1)
+        .map(|b| b.lines().filter(|l| !l.starts_with("subject")).collect())
+        .collect()
+}
+
+// frob:tests crates/frob/src/refactor_accept_rekey.rs::collect
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+#[test]
+fn source_done_rekeys_an_approval_of_the_moved_symbol_and_keeps_every_other_field() {
+    let dir = fixture();
+    let r = dir.path();
+    add_symbol_approval(r, "src/util.rs::helper");
+    let before = read(r, "frob.lock");
+    write(
+        r,
+        "src/dest.rs",
+        "// frob:accept DOC001 fixture\n// frob:doc docs/guide.md#greeting\npub fn helper(x: u32) -> u32 {\n    x + 1\n}\n",
+    );
+    write(r, "src/util.rs", "pub fn other() {}\n");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "src/dest.rs",
+    );
+    assert_eq!(data["applied"], true, "{data:#}");
+    let after = read(r, "frob.lock");
+    assert!(after.contains("accept:src/dest.rs::helper:DOC001"), "{after}");
+    assert!(!after.contains("accept:src/util.rs::helper:DOC001"), "{after}");
+    let (mut want, mut got) = (approval_bodies(&before), approval_bodies(&after));
+    want.sort();
+    got.sort();
+    assert_eq!(got, want, "only the subject changes");
+}
+
+// frob:tests crates/frob/src/refactor_accept_rekey.rs::verify
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+#[test]
+fn a_moved_symbol_whose_digest_changed_keeps_its_old_approval_row_and_says_reapprove() {
+    let dir = fixture();
+    let r = dir.path();
+    add_symbol_approval(r, "src/util.rs::helper");
+    let before = read(r, "frob.lock");
+    write(
+        r,
+        "src/dest.rs",
+        "pub fn helper(x: u32) -> u32 {\n    x + 2\n}\n",
+    );
+    write(r, "src/util.rs", "pub fn other() {}\n");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "src/dest.rs",
+    );
+    assert_eq!(read(r, "frob.lock"), before, "{data:#}");
+    assert!(
+        steps(&data, "reapprove").iter().any(|s| s["kind"] == "approval"
+            && s["command"] == "frob approve accept:src/dest.rs::helper:DOC001"),
+        "{data:#}"
+    );
+}

@@ -12,6 +12,7 @@ use frob_ack::Inputs;
 use gob_cli::{CliError, Context, RefusalClass};
 use gob_diagnostics::RemedyCommand;
 
+use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather_with;
 use crate::refactor_move::{PlanData, SCHEMA_ID, Step, refusal, reverted, write_edits};
 use crate::refactor_rename::{exists, plan_edits, plan_steps, rekey_baseline, settle_pins};
@@ -141,13 +142,15 @@ fn manual_steps(root: &Path, from_file: &str, to_file: &str, new: &str) -> Vec<S
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
-/// Write the text edits, then (with `--source-done`) the baseline rekey; a failed rekey puts the text back.
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+/// Write the text edits, then (with `--source-done`) the approval rekey and the baseline rekey; a failure after the text puts every earlier write back.
 fn apply(
     ctx: &Context,
     root: &Path,
     edits: &[crate::refactor_move::Planned],
-    source_done: bool,
+    ap: &Approvals,
     mut data: PlanData,
+    source_done: bool,
 ) -> Result<PlanData, CliError> {
     let again = preview(&data.from, dest_of(&data.to));
     write_edits(root, edits).map_err(|e| {
@@ -159,19 +162,29 @@ fn apply(
             again.clone(),
         )
     })?;
+    let fail = |why: String, lock: Option<gob_fs::Edit>| {
+        let lock_back = lock.map(|e| gob_fs::commit_atomic(&[accept::undone(&e)]).is_ok());
+        let back = write_edits(root, &reverted(edits));
+        refusal(
+            "E-REKEY-FAILED",
+            RefusalClass::GuardNeedsAction,
+            format!(
+                "{why}; the text edits were {}{}",
+                if back.is_ok() { "undone" } else { "NOT undone" },
+                match lock_back {
+                    Some(true) => ", the approval rows too",
+                    Some(false) => ", the approval rows were NOT put back",
+                    None => "",
+                }
+            ),
+            "print the plan again and review it",
+            again.clone(),
+        )
+    };
     if source_done {
+        let lock = accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, None))?;
         if let Err(why) = rekey_baseline(ctx, root, &data.from, &data.to, &mut data.steps) {
-            let back = write_edits(root, &reverted(edits));
-            return Err(refusal(
-                "E-REKEY-FAILED",
-                RefusalClass::GuardNeedsAction,
-                format!(
-                    "{why}; the text edits were {}",
-                    if back.is_ok() { "undone" } else { "NOT undone" }
-                ),
-                "print the plan again and review it",
-                again,
-            ));
+            return Err(fail(why, lock));
         }
     }
     data.applied = true;
@@ -187,6 +200,7 @@ fn dest_of(new_symref: &str) -> &str {
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+// frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
 /// Plan (and with `apply` write) the move of `from` to `to_file`.
 pub(crate) fn run(
     ctx: &Context,
@@ -221,6 +235,8 @@ pub(crate) fn run(
     let (mut pins, _) = gather_with(ctx, root, from, false)?;
     settle_pins(&inputs, &mut pins, &from.text, &new, source_done);
     let edits = plan_edits(root, &pins, &from.text, &new);
+    let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(root)).unwrap_or_default();
+    let ap = accept::collect(&inputs, &lock, (&from.text, &new), false);
     let plan_digest = crate::refactor_rename::digest(&from.text, &new, &edits, &pins);
     if want_digest.is_some_and(|d| d != plan_digest) {
         return Err(refusal(
@@ -235,6 +251,7 @@ pub(crate) fn run(
     if source_done {
         again = again.switch("source-done");
     }
+    pins.retain(|p| !(p.kind == "approval" && ap.old_subjects().any(|o| o == p.key)));
     let mut steps = plan_steps(
         &edits,
         &pins,
@@ -243,6 +260,15 @@ pub(crate) fn run(
         &again,
         "the moved symbol's key names its new file and has no row there, so it is a fresh attestation",
     );
+    steps.extend(accept::steps(
+        &ap,
+        source_done,
+        &preview(&from.text, to_file)
+            .switch("apply")
+            .switch("source-done")
+            .render(),
+    ));
+    steps.extend(accept::stale_file_steps(&lock, &edits));
     steps.extend(manual_steps(root, &from.path, to_file, &new));
     let data = PlanData {
         schema: SCHEMA_ID.to_owned(),
@@ -257,15 +283,23 @@ pub(crate) fn run(
     if !do_apply {
         return Ok(data);
     }
+    let lock_name = gob_lock::file_name(frob_ack::PRODUCT);
+    let mut paths = vec![from.path.as_str(), to_file];
+    if source_done && !ap.is_empty() {
+        paths.push(&lock_name);
+    }
     crate::refactor_lease::require_lease(
         ctx,
         root,
-        &[from.path.as_str(), to_file].map(|path| crate::refactor_lease::Written {
-            path,
-            is_dir: false,
-        }),
+        &paths
+            .iter()
+            .map(|path| crate::refactor_lease::Written {
+                path,
+                is_dir: false,
+            })
+            .collect::<Vec<_>>(),
     )?;
-    apply(ctx, root, &edits, source_done, data)
+    apply(ctx, root, &edits, &ap, data, source_done)
 }
 
 #[cfg(test)]

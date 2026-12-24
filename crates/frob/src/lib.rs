@@ -56,6 +56,7 @@ mod pretty;
 mod product;
 pub mod profile;
 pub mod profile_cmd;
+mod refactor_accept_rekey;
 mod refactor_carry;
 pub mod refactor_cmd;
 mod refactor_cochange;
