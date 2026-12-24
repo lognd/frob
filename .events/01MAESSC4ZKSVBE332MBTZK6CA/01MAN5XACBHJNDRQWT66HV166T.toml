@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-24T23:24:20Z"
+digest = "e8899a79d4ca10fcc624c786cdb327383c0ae9f11bc68fa9b1cf63f7c749b8e0"
+head = "62a9e082460e727e0a3c2c6a1018af4339e4eece"
+passed = true
+provider = "commit"
+ref = "0062ffe6afd73eaec38a291c0ee3936382293984"
+size = 0
+status = "measured"
+at = "2026-12-24T23:24:20Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["Cargo.lock", "changelog.d/01MAESSC4ZKSVBE332MBTZK6CA.fixed.md", "crates/frob-check/benches/grl_vs_native.rs", "crates/frob-obligations/tests/it/small_api.rs", "crates/frob/src/profile_cmd.rs", "crates/frob/tests/it/sync_policy.rs", "crates/gob-plan/Cargo.toml", "crates/gob-plan/tests/it/compiled.rs"]
+scope_lines = 65
+surviving = 63
+unscoped = true
