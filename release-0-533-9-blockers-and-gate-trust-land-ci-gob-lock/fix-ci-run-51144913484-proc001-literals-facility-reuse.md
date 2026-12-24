@@ -2,13 +2,14 @@
 id = "01MAFPGP4Z7K5JRFB9104R1529"
 title = "Fix CI run 51144913484: PROC001 literals, facility reuse, confinement, languages page, typo"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-22T20:19:05Z"
-updated = "2026-12-24T23:24:35Z"
+updated = "2026-12-24T23:21:07Z"
 labels = ["standalone"]
 
 [[acceptance]]
