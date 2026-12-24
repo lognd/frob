@@ -8,12 +8,12 @@ points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-12-18T12:29:56Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-24T23:23:04Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble check --only CAP reports no clock finding on node gob_tools and repo_support holds no grant for gob-term caps.rs"
-bound = false
+bound = true
 +++
 
 Standalone: CAP001 clock findings on gob_tools after the grant narrowing
