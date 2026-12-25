@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-15T14:06:43Z"
-updated = "2026-12-24T23:47:58Z"
+updated = "2026-12-25T14:47:03Z"
 
 [[links]]
 kind = "blocks"
@@ -28,6 +28,10 @@ bound = false
 
 [[acceptance]]
 text = "The message prints the sum line by line"
+bound = false
+
+[[acceptance]]
+text = "`bound latency` on a step (`claim c { bound latency web_app.system.confirms_order <= 200 ms; }`) is no longer reported as an unknown name (MDL006): the message prints the line to write, `within 200 ms` in the step"
 bound = false
 +++
 

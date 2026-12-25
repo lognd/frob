@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The example of distributed-stacks.md:162-175 fails its 2 s limit with 2.1 s", "A step without a number is Unresolved and named", "The message prints the sum line by line"]
+new = ["The example of distributed-stacks.md:162-175 fails its 2 s limit with 2.1 s", "A step without a number is Unresolved and named", "The message prints the sum line by line", "`bound latency` on a step (`claim c { bound latency web_app.system.confirms_order <= 200 ms; }`) is no longer reported as an unknown name (MDL006): the message prints the line to write, `within 200 ms` in the step"]
+moved = [1, 2, 3]
+at = "2026-12-25T14:47:03Z"
+actor = "lognd"
+rev = 1
