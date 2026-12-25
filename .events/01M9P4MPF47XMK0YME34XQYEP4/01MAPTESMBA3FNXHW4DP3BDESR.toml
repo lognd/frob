@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Two parallel agents can take tickets in a freshly initialised repository without a WIP or not-in-cycle refusal"]
+moved = []
+at = "2026-12-25T14:42:38Z"
+actor = "lognd"
+rev = 1
