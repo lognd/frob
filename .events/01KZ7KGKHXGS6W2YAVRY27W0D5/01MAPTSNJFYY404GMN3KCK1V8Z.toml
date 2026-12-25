@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "waive goes. 'Waivers' in the language contract means accept and exempt lines. Decided in FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:48:34Z"
+actor = "lognd"
+rev = 1
