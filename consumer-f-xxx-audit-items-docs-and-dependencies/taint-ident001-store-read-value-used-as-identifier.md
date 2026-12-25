@@ -1,6 +1,6 @@
 +++
 id = "01M1T07NVV8B17507N24GRPKRR"
-title = "TAINT-IDENT001: store-read value used as identifier"
+title = "Pack: the name of a table or column in a query comes from the code, not from data"
 type = "security"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1QDTYV6Z35XFTPNT4QW70Y2"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:41Z"
+updated = "2026-12-25T01:40:13Z"
 aliases = ["T-3963"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/vet/_taint.py"]
