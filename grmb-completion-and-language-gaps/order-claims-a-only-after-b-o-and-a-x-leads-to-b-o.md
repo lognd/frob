@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:07Z"
-updated = "2026-12-24T23:47:41Z"
+updated = "2026-12-25T14:44:00Z"
 idempotency_key = "review-2026-12-N16"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
@@ -38,7 +38,7 @@ text = "In a `repeat`, a check made in one round does not count for the next"
 bound = false
 
 [[acceptance]]
-text = "Removing or loosening such a claim needs an approval of the class `flow` (l9-l12.md:26)"
+text = "When such a claim goes or gets looser, frob asks for a yes to `claim:NAME`, and until the yes the claim of the base is judged"
 bound = false
 
 [[acceptance]]
@@ -52,6 +52,12 @@ bound = false
 [[acceptance]]
 text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
+
+[[acceptance]]
+text = "`system.charges_card only after system.places_order.ok, already` holds when one of the two came before; `only after a.pays.ok, b.packs.ok` needs both; `or` and `and` do not load, and the message prints the line with a comma"
+bound = false
 +++
 
 Judged on every path of every scenario; the exact rules (loops, inserted steps, left-out outcomes) stand in D06. An outcome may be left out only when the step has a single one. Replaces the open request for `under outage B: never uses STEP`. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D06). No story: a slice of the language design.
+
+Why this text is new: What a list means behind `only after`, and who agrees when a claim goes. Decided in D61 (docs/design/shared/open-points-2026-12/03-language.md#d61). The old text stands in the history of this ticket.

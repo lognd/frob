@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Judged on every path of every scenario; the exact rules (loops, inserted steps, left-out outcomes) stand in D06. An outcome may be left out only when the step has a single one. Replaces the open request for `under outage B: never uses STEP`. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D06). No story: a slice of the language design."
+new = """
+Judged on every path of every scenario; the exact rules (loops, inserted steps, left-out outcomes) stand in D06. An outcome may be left out only when the step has a single one. Replaces the open request for `under outage B: never uses STEP`. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D06). No story: a slice of the language design.
+
+Why this text is new: What a list means behind `only after`, and who agrees when a claim goes. Decided in D61 (docs/design/shared/open-points-2026-12/03-language.md#d61). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:00Z"
+actor = "lognd"
+rev = 1

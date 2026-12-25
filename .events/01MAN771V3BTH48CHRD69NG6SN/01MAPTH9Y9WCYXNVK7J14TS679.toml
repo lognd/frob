@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A fallback arm `timeout => guest_code.runs_exercise` breaks `runs_exercise only after scanner.scans.allowed` and is ORD001", "A claim whose first step stands on no path is ORD002", "In a `repeat`, a check made in one round does not count for the next", "Removing or loosening such a claim needs an approval of the class `flow` (l9-l12.md:26)", "`never A without B` is refused and the message offers both sentences", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+new = ["A fallback arm `timeout => guest_code.runs_exercise` breaks `runs_exercise only after scanner.scans.allowed` and is ORD001", "A claim whose first step stands on no path is ORD002", "In a `repeat`, a check made in one round does not count for the next", "When such a claim goes or gets looser, frob asks for a yes to `claim:NAME`, and until the yes the claim of the base is judged", "`never A without B` is refused and the message offers both sentences", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words", "`system.charges_card only after system.places_order.ok, already` holds when one of the two came before; `only after a.pays.ok, b.packs.ok` needs both; `or` and `and` do not load, and the message prints the line with a comma"]
+moved = [0, 0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:44:00Z"
+actor = "lognd"
+rev = 1
