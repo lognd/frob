@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:00Z"
-updated = "2026-12-24T23:47:52Z"
+updated = "2026-12-25T01:19:57Z"
 idempotency_key = "review-2026-12-N06"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
@@ -42,7 +42,7 @@ text = "`fmt` keeps the order of a list"
 bound = false
 
 [[acceptance]]
-text = "`sends Pii, Secret contract c` needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"
+text = "`sends Pii, Secret;` on a flow without a contract needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"
 bound = false
 +++
 

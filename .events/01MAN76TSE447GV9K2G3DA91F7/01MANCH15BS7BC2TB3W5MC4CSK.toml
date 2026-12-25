@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each place above accepts a list; one fixture per place", "A name twice in one list is an error", "`fmt` keeps the order of a list", "`sends Pii, Secret contract c` needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"]
+new = ["Each place above accepts a list; one fixture per place", "A name twice in one list is an error", "`fmt` keeps the order of a list", "`sends Pii, Secret;` on a flow without a contract needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T01:19:57Z"
+actor = "lognd"
+rev = 1
