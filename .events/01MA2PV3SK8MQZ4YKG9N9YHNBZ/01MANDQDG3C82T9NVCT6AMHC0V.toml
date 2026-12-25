@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The claims of this slice take the new sentences: `never SUBJECT uses ATOM` (N08), `only after` and `leads to` (N16), `itself` (R47). `except` in a claim goes: a permission says who may. (Language review of December 2026: D05, D06, D43.)"
+at = "2026-12-25T01:40:55Z"
+actor = "lognd"
+rev = 1
