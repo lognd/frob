@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Emitted status for unrun tests is covered, not verified", "SPEC 17.1 and PLAN docs agree", "frob graph consumer test passes with the new key"]
+new = ["An unrun test reports `bound`", "The frob graph consumer agrees"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:47:37Z"
+actor = "lognd"
+rev = 1

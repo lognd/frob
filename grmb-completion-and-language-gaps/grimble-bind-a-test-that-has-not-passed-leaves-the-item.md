@@ -8,20 +8,18 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:20:43Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:37Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "Emitted status for unrun tests is covered, not verified"
+text = "An unrun test reports `bound`"
 bound = false
 
 [[acceptance]]
-text = "SPEC 17.1 and PLAN docs agree"
-bound = false
-
-[[acceptance]]
-text = "frob graph consumer test passes with the new key"
+text = "The frob graph consumer agrees"
 bound = false
 +++
 
-Audit: ~/projects/frob-audit2-grimble.md M4. Evidence: tool emits verified where planning-semantics 12.8 says covered, for never-run tests; rollup key verified; SPEC 17.1 line 1893 inconsistent. Remedy: rename the rung to covered, fix SPEC 17.1; the grimble.graph/1 consumer in frob must follow. Crates: grimble-bind, grimble-verdict, frob graph consumer.
+The tool says `verified` for tests never run. `verified` means passed in the newest commit with complete lists; otherwise `bound`, with why.
+
+Why this text is new: FL28 defines `verified` and `bound`; renaming the rung to `covered` contradicts it. Decided in FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl28). The old text stands in the history of this ticket.
