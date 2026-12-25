@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:39Z"
-updated = "2026-12-25T01:40:55Z"
+updated = "2026-12-25T14:46:56Z"
 idempotency_key = "e0-slice-L6"
 
 [[links]]
@@ -34,4 +34,6 @@ bound = false
 
 Slice L6 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L3, L4.
 
-`never depends on`, `only via`, `flows to`, `never uses` as a body clause, `except`, X4, premise `E1`, the derived-critical rule; `explain flow`, `explain layers`
+`never depends on`, `only via`, `flows to`, `never uses` as a body clause, premise `E1`, the derived-critical rule; `explain flow`, `explain layers`
+
+Why this text is new: The ticket's decision comment (D05, D06, D43) says "`except` in a claim goes: a permission says who may", but the text still lists `except` and X4, the rule about an unused carve-out. Much of the rest is already built (language-v2.md section 11, L6 partial). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.

@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+Slice L6 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L3, L4.
+
+`never depends on`, `only via`, `flows to`, `never uses` as a body clause, `except`, X4, premise `E1`, the derived-critical rule; `explain flow`, `explain layers`"""
+new = """
+Slice L6 of docs/design/grimble/language-v2.md (section 10 slice table). Needs: L3, L4.
+
+`never depends on`, `only via`, `flows to`, `never uses` as a body clause, premise `E1`, the derived-critical rule; `explain flow`, `explain layers`
+
+Why this text is new: The ticket's decision comment (D05, D06, D43) says "`except` in a claim goes: a permission says who may", but the text still lists `except` and X4, the rule about an unused carve-out. Much of the rest is already built (language-v2.md section 11, L6 partial). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:56Z"
+actor = "lognd"
+rev = 1
