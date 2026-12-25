@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Both examples of D64 hold", "A client made inside the handler, with `new Redis()` or `duplicate()`, is silent", "One made at the top of the file fires, also when only blocking calls use it, because the next request waits as well", "`shown/blocking_pop.mjs` in the pack shows that a `get` waits"]
+moved = []
+at = "2026-12-25T14:45:31Z"
+actor = "lognd"
+rev = 1

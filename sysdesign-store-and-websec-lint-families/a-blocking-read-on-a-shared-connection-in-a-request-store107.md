@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:31Z"
 aliases = ["T-6454"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store204-redis-blocking-on-shared-conn/**"]
@@ -16,32 +16,24 @@ scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store204-redis-blocki
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD8EJE4SFMVFJJF41NMA"
+
+[[acceptance]]
+text = "Both examples of D64 hold"
+bound = false
+
+[[acceptance]]
+text = "A client made inside the handler, with `new Redis()` or `duplicate()`, is silent"
+bound = false
+
+[[acceptance]]
+text = "One made at the top of the file fires, also when only blocking calls use it, because the next request waits as well"
+bound = false
+
+[[acceptance]]
+text = "`shown/blocking_pop.mjs` in the pack shows that a `get` waits"
+bound = false
 +++
 
-Rule id: STORE204.
+The rule of D64, word for word, with the test that shows the damage. It names ioredis only: redis-py has a pool and shows no damage.
 
-Authority: cross-referenced from Redis's client-connection model (a
-single connection blocks that command's caller); research file flags
-this row **gap** -- no dedicated vendor quote sourced this pass. Blocked
-by T-STORE-401-GAPS.
-
-Call shapes: `shared_pool.blpop(...)` where `shared_pool` is the same
-client object used elsewhere for request-path `GET`/`SET`; TS/JS:
-`sharedClient.blpop(...)` reused as the main app client.
-
-Repo fact needed: trace whether the connection/client object used for
-the blocking call is the SAME instance used elsewhere for request-path
-calls (identifier-binding trace within the module, not a full alias-
-resolution pass -- reuse `frob.vet._capability_python`'s alias-table
-shape (`_bind_py_name`/`_py_scope_alias_lookup`) for the same-object
-identity check rather than reinventing one).
-
-Positive-control fixture:
-`tests/fixtures/store/store204-redis-blocking-on-shared-conn/`.
-
-Relevance gate: redis client detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: D64. Decided in D51, D52, D57 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d52, #d57). The old text stands in the history of this ticket.
