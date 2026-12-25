@@ -2,13 +2,14 @@
 id = "01MA2PV8E3SNAFGB1Q95AF28J4"
 title = "language-v2 L11: Budgets"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:44Z"
-updated = "2026-12-17T19:15:15Z"
+updated = "2026-12-25T01:23:25Z"
 idempotency_key = "e0-slice-L11"
 
 [[links]]
