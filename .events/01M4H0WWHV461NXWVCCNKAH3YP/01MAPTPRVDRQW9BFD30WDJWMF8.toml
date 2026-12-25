@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given the phase tickets of notes/review/docs-consolidation-2026-10-09.md section 5, when all are done, then the tree of section 3.1 exists, every old design anchor resolves through docs/MOVED.toml, and frob check reports zero DOC002 and zero DRIFT002 findings, and `cargo dev gen --check` is clean"]
+new = ["The tickets of the December page plan are done, moved anchors resolve, and frob check has no DOC002 or DRIFT002"]
+moved = [0]
+at = "2026-12-25T14:46:59Z"
+actor = "lognd"
+rev = 1
