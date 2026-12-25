@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Settled together with AHSKHVB (R52): `owner=` says who has to act, git says who wrote the line."
+at = "2026-12-25T01:23:26Z"
+actor = "lognd"
+rev = 1
