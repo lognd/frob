@@ -4,11 +4,11 @@ title = "PM037 and DOC007 skips should be Unresolved; design.rs honors sibling_t
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-15T06:18:59Z"
-updated = "2026-12-23T04:30:31Z"
+updated = "2026-12-25T03:33:30Z"
 labels = ["no-story"]
 
 [[acceptance]]
