@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: acceptance level drives the actor entry affordance vs e2e (decide and implement)"
+new = "The test on the end of a scenario comes in where its first step comes in"
+at = "2026-12-25T01:38:50Z"
+actor = "lognd"
+rev = 1

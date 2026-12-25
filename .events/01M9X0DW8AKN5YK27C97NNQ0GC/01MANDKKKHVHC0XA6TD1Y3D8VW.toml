@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`api`: an app that the test puts together itself does not count, the app of the program does", "`ui`: a page opened by its route; `topic`: a message; a timer: the scheduled function", "`cli`: at least one test for each command starts the installed command, the others may use the framework's runner", "The case SIT-012 of F18KDVY is a fixture"]
+moved = []
+at = "2026-12-25T01:38:50Z"
+actor = "lognd"
+rev = 1
