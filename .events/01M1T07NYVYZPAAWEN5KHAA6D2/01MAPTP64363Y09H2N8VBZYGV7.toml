@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Code between the comment and the thing is an Error at the comment", "A `frob:tests` above something that is no test is reported when the file is read"]
+moved = []
+at = "2026-12-25T14:46:40Z"
+actor = "lognd"
+rev = 1
