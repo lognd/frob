@@ -1,0 +1,22 @@
+kind = "create"
+title = "Closing knows which failing test reaches which ticket"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAMTB76B4XGMP317ZCTG18WY"
+idempotency_key = "throughput-2026-12-FN16"
+labels = ["no-story"]
+scope = ["crates/frob-evidence/**", "crates/frob-tests/**"]
+acceptance = ["Given a red run and a ticket that no failing test reaches, when the results are fetched, then the ticket closes and the record names the run", "Given a link the graph cannot follow, when the ticket would close, then it stays open and says which test and why", "Given a run without a complete list of results from both systems, then it closes nothing", "Given a revert of a closed ticket, when it lands, then the ticket is open again"]
+body = """
+Check S4 asks a graph, but every caller passes `NoGraph` (crates/frob-evidence/src/commit/tie.rs), so one failing test holds up every ticket of the run. `frob-tests` has the graph. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL6).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL6) and 02-tickets.md, key FN16."""
+at = "2026-12-25T02:39:50Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBSRH0XM7FZAM6A9JS95F"
