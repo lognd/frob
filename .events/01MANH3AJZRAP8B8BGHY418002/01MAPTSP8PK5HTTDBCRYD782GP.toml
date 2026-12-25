@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given 24 untested tickets and a limit of 24, when an ordinary ticket lands, then it is refused with a code of its own that names the running full run. A repair and a revert land", "0 switches the limit off. Its value on the base decides, not the one in the ticket", "`frob train status` prints the block shown in FL7, and `--json` has the same facts", "The first full run that holds the repair is still red for the same test: ordinary tickets are refused until a run is green"]
+new = ["Given 24 untested tickets and a limit of 24, when an ordinary ticket lands, then it is refused with `E-LAND-WAITS limit`, which names the running full run. A repair and a revert land", "0 switches the limit off. Its value on the base decides, not the one in the ticket", "`frob status --view landing` prints the block shown in FL7, and `--json` has the same facts; `frob train status` is answered with this line", "The first full run that holds the repair is still red for the same test: ordinary tickets are refused with `E-LAND-WAITS repair-failed` until a run is green", "The full runs are read from the tip down to the last green one: queued, running, cancelled or deleted says nothing; over and unreadable counts as not green (FL30)"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:35Z"
+actor = "lognd"
+rev = 1
