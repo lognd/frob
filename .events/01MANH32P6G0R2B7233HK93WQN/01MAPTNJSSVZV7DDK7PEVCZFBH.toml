@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The merge commit is pushed to `dev-next` and to `experimental`, and `git log origin/dev-next..origin/experimental` prints nothing", "In ci.yml and release.yml the newer side wins: macOS in its own workflow, the Windows tests in three parts, sccache for the binaries", "The CI of today has run on the merged commit (it starts with the push to `experimental`), and every red check has a repair ticket", 'frob.toml says `[tickets] ref = "refs/heads/dev-next"`, and a ticket that landed only there counts as landed']
+new = ["The merge commit is pushed to `dev-next` and to `experimental`, and `git log origin/dev-next..origin/experimental` prints nothing", "In ci.yml and release.yml the newer side wins: macOS in its own workflow, the Windows tests in three parts, sccache for the binaries", "The CI of today has run on the merged commit (it starts with the push to `experimental`), and every red check has a repair ticket"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:46:20Z"
+actor = "lognd"
+rev = 1
