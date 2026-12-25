@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D53: transactions per engine row. Whether a store has transactions comes from its `[[engine]]` row; `atomic` over two writes to a store without them is refused. Decided in D53 (docs/design/shared/open-points-2026-12/03-language.md#d53)."
+at = "2026-12-25T14:45:44Z"
+actor = "lognd"
+rev = 1
