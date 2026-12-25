@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given an expired data file, when crunk doctor runs in release CI, then the release fails."]
+new = ["With a data file past its limit the repository test fails, and `crunk check` on a user project still does not fail for that reason"]
+moved = [0]
+at = "2026-12-25T14:47:52Z"
+actor = "lognd"
+rev = 1
