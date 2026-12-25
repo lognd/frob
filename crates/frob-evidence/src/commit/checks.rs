@@ -28,7 +28,7 @@ pub(super) struct Verdict {
 
 // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
 /// Whether `path` is a file whose lines never count: a lock file, generated, `changelog.d/` or the ledger.
-fn excluded(path: &str) -> bool {
+pub(super) fn excluded(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     path.starts_with("changelog.d/")
         || path.starts_with(".frob/")

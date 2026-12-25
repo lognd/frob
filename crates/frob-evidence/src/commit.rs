@@ -24,6 +24,7 @@ use crate::workspace::Workspace;
 
 mod changes;
 mod checks;
+pub mod tie;
 
 pub(crate) use changes::{Changes, of_ticket};
 
@@ -288,9 +289,8 @@ impl Ctx<'_> {
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
 /// The commits of the `land` events of ticket `id`, oldest first.
-fn land_commits(ws: &Workspace, id: TicketId) -> Result<Vec<String>> {
-    Ok(ws
-        .ledger
+fn land_commits(ledger: &frob_ledger::Ledger, id: TicketId) -> Result<Vec<String>> {
+    Ok(ledger
         .events(id)?
         .into_iter()
         .filter_map(|e| match e.body {
@@ -315,9 +315,15 @@ fn resolve(repo: &Repo, reference: &str) -> Result<String> {
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
 /// The ticket and base facts the checks read, for ticket `id`.
 fn context(ws: &Workspace, id: TicketId) -> Result<Ctx<'_>> {
-    let repo = ws.ledger.repo();
+    context_of(&ws.ledger, id)
+}
+
+// frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+/// [`context`] from a bare ledger, for the close guards that hold no workspace.
+fn context_of(ledger: &frob_ledger::Ledger, id: TicketId) -> Result<Ctx<'_>> {
+    let repo = ledger.repo();
     let cwd = repo.work_dir().unwrap_or_else(|| repo.common_dir());
-    let base = ws.ledger.config().ref_name.clone();
+    let base = ledger.config().ref_name.clone();
     repo.rev_parse(&base).map_err(|_| {
         EvidenceError::BadReference(format!(
             "the base ref {base} does not exist in this clone, so no commit can be on it; fetch it with `git fetch origin`"
@@ -327,7 +333,7 @@ fn context(ws: &Workspace, id: TicketId) -> Result<Ctx<'_>> {
         probe: Probe { repo, cwd },
         ulid: id.to_string(),
         base,
-        land: land_commits(ws, id)?,
+        land: land_commits(ledger, id)?,
     })
 }
 

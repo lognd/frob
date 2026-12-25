@@ -244,6 +244,38 @@ pub enum EvidenceError {
         /// The reverting commit.
         by: String,
     },
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    /// M2, M3: a `measured` record names no test tied to the ticket's change.
+    #[error(
+        "E-EVIDENCE-UNRELATED: record `{reference}` does not bind criteria {criteria} of {handle}: {why}"
+    )]
+    Unrelated {
+        /// The ticket handle.
+        handle: String,
+        /// The record's reference (the test filter).
+        reference: String,
+        /// The criteria it was offered for, 1-based, comma separated.
+        criteria: String,
+        /// Which part of the tie failed.
+        why: String,
+    },
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    /// M4: a `measured` record's `head` is not the landed tree of the ticket.
+    #[error(
+        "E-EVIDENCE-STALE-HEAD: record `{reference}` does not bind criteria {criteria} of {handle}: its head {head} {why}"
+    )]
+    StaleHead {
+        /// The ticket handle.
+        handle: String,
+        /// The record's reference (the test filter).
+        reference: String,
+        /// The criteria it was offered for, 1-based, comma separated.
+        criteria: String,
+        /// The short head sha.
+        head: String,
+        /// What is wrong with the head.
+        why: String,
+    },
     /// A provider name is not in the provider registry ([`crate::record::Provider::ALL`]).
     #[error(
         "E-EVIDENCE-PROVIDER: `{0}` is not a provider; expected {expected}",
@@ -441,6 +473,16 @@ impl EvidenceError {
                         "the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"
                     )),
             ),
+            // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+            Self::Unrelated { .. } => Some(
+                Refusal::new("E-EVIDENCE-UNRELATED", GuardNeedsAction, self.to_string())
+                    .with_remedy(self.tie_remedy()),
+            ),
+            // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+            Self::StaleHead { .. } => Some(
+                Refusal::new("E-EVIDENCE-STALE-HEAD", GuardNeedsAction, self.to_string())
+                    .with_remedy(self.tie_remedy()),
+            ),
             Self::BadReference(_) | Self::BadProvider(_) | Self::BadAccepts(_) => {
                 Some(Refusal::new(code_of(&self), UsageError, self.to_string()))
             }
@@ -505,6 +547,37 @@ fn not_attester_message(identity: Option<&String>, listed: &[String]) -> String 
         format!("[evidence] attesters lists {}", listed.join(", "))
     };
     format!("E-ATTEST-NOT-ATTESTER: {who}; {list}")
+}
+
+impl EvidenceError {
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    /// The command that fixes a tie failure (M2 to M4); empty for other errors.
+    fn tie_remedy(&self) -> String {
+        match self {
+            Self::Unrelated { handle, .. } => format!(
+                "run a test that covers the change and record it: frob ticket evidence add {handle} --provider nextest --ref <filter naming a test the ticket adds> --accepts N; or put `// frob:tests <path or symbol the ticket changed>` above the covering test (a record over more tests than [pm.evidence] max_tests_per_criterion counts only through such a test or one the ticket adds); frob test run <ref> records a run"
+            ),
+            Self::StaleHead { handle, .. } => format!(
+                "re-measure on the landed tree, then record it: frob test run --base <base ref>, or frob ticket evidence add {handle} --provider nextest --ref <filter> --accepts N from a checkout of the base; a head off the base binds only when its patch equals the ticket's commits on the base"
+            ),
+            _ => String::new(),
+        }
+    }
+
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    /// This tie failure as a close guard failure; `None` for any other error.
+    pub fn guard_failure(&self) -> Option<frob_ledger::guards::GuardFailure> {
+        let code = match self {
+            Self::Unrelated { .. } => "E-EVIDENCE-UNRELATED",
+            Self::StaleHead { .. } => "E-EVIDENCE-STALE-HEAD",
+            _ => return None,
+        };
+        Some(frob_ledger::guards::GuardFailure {
+            code: code.to_owned(),
+            message: self.to_string(),
+            remedy: Some(self.tie_remedy()),
+        })
+    }
 }
 
 fn code_of(e: &EvidenceError) -> &'static str {

@@ -95,6 +95,8 @@ impl EvidenceAdd {
         };
         // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
         crate::design::stamp(&ws, id, &mut record);
+        // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+        tie_check(&ws, id, &view.summary.handle, &record).map_err(cli)?;
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
         let payload = Payload::new(AddData {
             id,
@@ -108,6 +110,25 @@ impl EvidenceAdd {
             reused,
         ))
     }
+}
+
+// frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+/// M2 to M4 at add: refuse a `measured` record offered for criteria when it is unrelated to the ticket's change or its head is stale.
+fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &EvidenceRecord) -> crate::error::Result<()> {
+    if record.accepts.is_empty() {
+        return Ok(());
+    }
+    let max = match frob_pm::PmConfig::load(&ws.root) {
+        Ok(pm) => crate::done::max_tests_per_criterion(&ws.root, &ws.ledger.config().ref_name, &pm),
+        Err(_) => 50,
+    };
+    let subject = crate::commit::tie::Subject {
+        handle,
+        record,
+        criteria: &record.accepts,
+        max_tests: max,
+    };
+    crate::commit::tie::judge(&ws.ledger, &ws.store, id, &subject, &crate::commit::tie::NoGraph)
 }
 
 impl EvidenceAdd {

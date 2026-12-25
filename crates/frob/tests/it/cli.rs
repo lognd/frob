@@ -398,6 +398,7 @@ fn config_sync_adds_missing_knobs_once() {
             "pm.classes.expedite_max",
             "pm.classes.intangible_share",
             "pm.evidence.landed_max_points",
+            "pm.evidence.max_tests_per_criterion",
             "pm.max_age_days.in_progress",
             "pm.max_age_days.ready",
             "pm.wip.in_progress_per_identity",
