@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a data file with retrieved/source/schema/expires/sha256, when it is expired, then dependent rules downgrade to advisory and doctor reports it; SLOP060.toml is migrated as first consumer."]
+new = ["A finding based on data past its limit names the month and year, and the run does not fail because of the age"]
+moved = [0]
+at = "2026-12-25T14:48:15Z"
+actor = "lognd"
+rev = 1
