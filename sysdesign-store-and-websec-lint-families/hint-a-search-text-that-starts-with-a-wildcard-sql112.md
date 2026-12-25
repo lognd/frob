@@ -8,7 +8,7 @@ points = 1
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:47Z"
 aliases = ["T-6400"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store205-relational-like-no-index/**"]
@@ -16,34 +16,24 @@ scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store205-relatio
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD8EJE4SFMVFJJF41NMA"
+
+[[acceptance]]
+text = "SQL112 of D59 fires as printed"
+bound = false
+
+[[acceptance]]
+text = "A pattern that starts with a letter is silent"
+bound = false
+
+[[acceptance]]
+text = "It stands in `frob next` and never in `check`"
+bound = false
+
+[[acceptance]]
+text = "A `$regex` of MongoDB that begins with a wildcard gives the same hint"
+bound = false
 +++
 
-Rule id: STORE205.
+`LIKE '%x'` reads every row unless a trigram index helps, and no file says whether one is there. So it is a hint. See D59.
 
-Authority: PostgreSQL wiki "Don't Do This"
-(https://wiki.postgresql.org/wiki/Don%27t_Do_This) fetched but no
-verbatim LIKE-specific quote isolated this pass -- research file flags
-this **gap**, citing instead PostgreSQL "12. Full Text Search",
-https://www.postgresql.org/docs/current/textsearch.html as the
-documented alternative (title confirmed via TOC structure, body not
-separately fetched). Blocked by T-STORE-401-GAPS.
-
-Call shapes: `cursor.execute("... WHERE col LIKE %s", (f"%{q}%",))`,
-Django `.filter(col__icontains=q)`, SQLAlchemy
-`.filter(Model.col.ilike(f"%{q}%"))`; TS: `knex.whereRaw("col LIKE ?",
-[`%${q}%`])`, Prisma `{ contains: q }`, TypeORM `Like(`%${q}%`)`; Rust:
-sqlx `LIKE $1` with leading wildcard.
-
-Repo fact needed: no matching GIN/trigram index exists on the queried
-column (reuse `migration_scan`'s index registry, extended to `CREATE
-INDEX ... USING gin`/`gist` statements).
-
-Positive-control fixture:
-`tests/fixtures/store/store205-relational-like-no-index/`.
-
-Relevance gate: relational SQL surface detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: D59. Decided in D51, D53, D59 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d53, #d59). The old text stands in the history of this ticket.

@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["SQL112 of D59 fires as printed", "A pattern that starts with a letter is silent", "It stands in `frob next` and never in `check`", "A `$regex` of MongoDB that begins with a wildcard gives the same hint"]
+moved = []
+at = "2026-12-25T14:47:47Z"
+actor = "lognd"
+rev = 1
