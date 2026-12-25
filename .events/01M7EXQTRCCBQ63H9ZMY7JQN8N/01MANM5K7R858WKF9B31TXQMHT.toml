@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The DOC007 half is part of PN08 (~9JMXJVP). What is left: PM037 and the timeout in design.rs."
+at = "2026-12-25T03:33:31Z"
+actor = "lognd"
+rev = 1
