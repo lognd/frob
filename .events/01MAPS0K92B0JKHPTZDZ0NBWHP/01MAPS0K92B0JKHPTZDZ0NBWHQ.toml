@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble-check: a local pack that declares a core atom name is refused (own::process skipped MDL008)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["A pack atom named like a core registry atom is PACK005 malformed and the pack is not loaded; test in grimble-check"]
+body = "Standalone: follow-up found by an earlier builder"
+at = "2026-12-25T14:17:24Z"
+actor = "lognd"
+rev = 1
