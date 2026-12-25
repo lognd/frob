@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D17: only Error and Unresolved; FL28 defines the states. There is no Warn: a stale verified_by is an Error (release_only if meant for releases), and the state words are bound and verified. Decided in D17, FL28 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/04-frob.md#fl28)."
+at = "2026-12-25T14:44:39Z"
+actor = "lognd"
+rev = 1
