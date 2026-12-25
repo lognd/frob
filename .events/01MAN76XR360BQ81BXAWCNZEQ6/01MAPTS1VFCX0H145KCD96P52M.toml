@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Parses, formats, can satisfy a requirement row", "Without evidence it is the same finding as a claim without evidence", "Removing one needs an approval of the class `flow`, like a deleted `survives` claim today (l9-l12.md:26)", "The word list, the one-page sheet and the formatter know the new words"]
+new = ["Parses, formats, can satisfy a requirement row", "Without evidence it is the same finding as a claim without evidence", "When an invariant goes or says less, frob asks for a yes to `invariant:ENTITY.NAME`, and until the yes the invariant of the base is judged. A new or a stricter one asks nothing", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:14Z"
+actor = "lognd"
+rev = 1
