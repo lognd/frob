@@ -2,13 +2,14 @@
 id = "01MA2PVE3PG10GEQT5VN2WN44E"
 title = "language-v2 L17: Skew"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:49Z"
-updated = "2026-12-25T01:30:37Z"
+updated = "2026-12-25T01:30:40Z"
 idempotency_key = "e0-slice-L17"
 
 [[links]]
