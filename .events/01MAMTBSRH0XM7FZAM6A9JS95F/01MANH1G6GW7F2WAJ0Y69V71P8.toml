@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The behavior in the EC15 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."]
+new = ["The behavior in the EC15 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names.", "frob check and the existing test suite stay green; the slice adds no gate to the required CI path.", "Given a red run, when it ends, then the results of both systems can still be fetched", "Given a green run on commit X, when the results are fetched once, then every landed ticket up to X that waits for a measured record has it"]
+moved = [1, 2]
+at = "2026-12-25T02:38:51Z"
+actor = "lognd"
+rev = 1
