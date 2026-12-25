@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given the matrix doc, When read, Then it does not say Java has no grammar"]
+new = ["Given the list 'Status by language' in binding-capability-matrix.md and the Java section of languages.md, when read, then both say which Java uses are detected"]
+moved = [0]
+at = "2026-12-25T14:47:00Z"
+actor = "lognd"
+rev = 1
