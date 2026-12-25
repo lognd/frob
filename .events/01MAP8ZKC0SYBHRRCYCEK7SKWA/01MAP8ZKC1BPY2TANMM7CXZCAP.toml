@@ -1,0 +1,11 @@
+kind = "create"
+title = "grimble check caches the binding without the flow gate's base ref, so check-then-commit never fires FLOW014"
+type = "task"
+category = "todo"
+priority = "medium"
+labels = ["standalone"]
+acceptance = ["grimble check after a first commit fires FLOW014 whether or not a check ran before it; a CLI test locks it"]
+body = "Standalone: found by a reviewer; no fitting epic"
+at = "2026-12-25T09:37:14Z"
+actor = "lognd"
+rev = 1
