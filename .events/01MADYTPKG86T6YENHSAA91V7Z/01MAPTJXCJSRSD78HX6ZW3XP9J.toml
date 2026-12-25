@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Spec and CLI agree on verb names; tutorial topic for GRL in frob; explain pages for GRL001-GRL019; newcomer round 2 run and recorded"]
+new = ["No page shows `rule words` or `rule check`, and every remaining GRL code explains"]
+moved = [0]
+at = "2026-12-25T14:44:53Z"
+actor = "lognd"
+rev = 1
