@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR54YDQTVZHSXT30KA66Z"
 reporter = "lognd"
 created = "2026-12-25T02:39:44Z"
-updated = "2026-12-25T02:39:44Z"
+updated = "2026-12-25T14:46:54Z"
 idempotency_key = "throughput-2026-12-FN06"
 labels = ["no-story"]
 scope = [".config/nextest.toml", "crates/*/tests/**"]
@@ -23,6 +23,10 @@ bound = false
 
 [[acceptance]]
 text = "A structural test outside the group that turns a full run red is moved into the group by the repair; the contributor page says so"
+bound = false
+
+[[acceptance]]
+text = "The tests that compare all commands or all rules with a list are in the group from the start, not only after one turned a full run red: `every_verb_is_in_the_command_inventory` (frob/tests/it/cli.rs:446), the envelope invariant, `every_rule_has_a_page_and_every_page_a_rule` and the config rule ids (frob-docgen), the admission rows (gob-directives), registry.rs and vocab_drift (gob-dev), `every_rule_is_registered_exactly_once` (frob-obligations) and the two of crunk-rules"
 bound = false
 +++
 
