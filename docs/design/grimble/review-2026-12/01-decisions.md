@@ -2057,7 +2057,8 @@ the ticket:   implements design:artifact/earned_and_acyclic    points 2    block
 - `sorry because=... owner=... ticket=... until=...;` may stand as a line in every item, not only in place of a whole body. The item counts as unfinished and a release
   stops at it. `frob owner` lists these lines. The possible answers and the recommended one stand in the ticket. To answer means: change the item, take the line
   out.
-- `pages.toml` is the one list of pages, audits included (kind, date, commit). Each recommendation in an audit names its ticket or says "rejected, because ..."; a
-  check of the page finds the ones that do neither (WORK031). WORK021, WORK030, WORK032 and WORK033 fall together with `open`, `audit` and `finding`.
+- Nobody keeps a list of pages: a rule finds the ones that nothing needs, and `pages.toml` goes. An audit is a page in the folder of its ticket
+  ([page plan](../../shared/pages-2026-12/README.md), PG1 and PG2; the owner agreed on 24 December 2026). Each recommendation in an audit names its ticket or says
+  "rejected, because ..."; a check of the page finds the ones that do neither (WORK031). WORK021, WORK030, WORK032 and WORK033 fall together with `open`, `audit` and `finding`.
 
 **Tickets:** N48, R78, R79, R80, R81, R82, R83, R84 - **Pages:** `work-truth.md` 2, 3.3, 6 and 8, `authoring-surface.md` 2 to 4

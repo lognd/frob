@@ -76,7 +76,7 @@ ticket is done there instead, so that each page is only touched once.
 | 41 | `callback-bounds.md:26` against `unknown-callee.md:225-227` | what a function value does is charged to the caller; or to the node that wrote it | To the node that wrote it (D43, R48). |
 | 42 | `reach-rules.md:11`, `:13` | `[grimble] reach = "off"` is the default | No switch. Each row counts for everybody as soon as its reader is ready (D33, R54). |
 | 43 | the rule page of CAP009 | "per `accept` clause"; the code looks at CAP001 and CAP002 only (`crates/grimble-bind/src/caps.rs:5801`) | Every rule, in the code too (D44, N44). |
-| 44 | `work-truth.md:141` against `authoring-surface.md:165` | `pages.toml` is the source; or it is a view of items | The source (D48). |
+| 44 | `work-truth.md:141` against `authoring-surface.md:165` | `pages.toml` is the source; or it is a view of items | Neither: the file goes, and a rule finds the pages that nothing needs ([page plan](../../shared/pages-2026-12/README.md#pg1)). Take both sentences out. |
 | 45 | `work-truth.md:194-196`, `authoring-surface.md:32-41` and section 4 | new items `page`, `audit`, `finding`, and a clause `open` | None of them. A `page` is a screen, an audit is a file, an open question is a `sorry` (D48, R78). |
 | 46 | `grmb-selectors-exceptions.md:384` | a test file that does not exist is silently "planned" | An Error like every other missing place. What is owed is `verified_by sorry` (D41, R40). |
 | 47 | `LANGUAGE.md:343` | the notation `unit(kind=function)`: "language or tree notation is a follow-up" | It is how the pages draw the tree of the code model, not a form of the language. That settles FXVK2SD. |
