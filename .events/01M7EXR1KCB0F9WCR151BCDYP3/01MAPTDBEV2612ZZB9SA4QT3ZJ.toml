@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ['No direct Command::new("gh") outside the wrapper']
+new = ["No code outside the wrapper starts `gh`"]
+moved = [0]
+at = "2026-12-25T14:41:51Z"
+actor = "lognd"
+rev = 1
