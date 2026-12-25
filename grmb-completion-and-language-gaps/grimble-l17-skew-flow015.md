@@ -8,8 +8,12 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-21T17:17:48Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-25T01:28:04Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocks"
+target = "01MAD3ZRHRYJNSXF54DKB870B6"
 
 [[acceptance]]
 text = "FLOW015 fires on unsafe member changes under declared compat and on unversioned shape change; defaulted member clean; unresolved when fidelity, unknown diff or no pin"
