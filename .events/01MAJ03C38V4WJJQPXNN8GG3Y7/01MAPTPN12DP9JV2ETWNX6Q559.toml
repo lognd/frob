@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Criterion 3 is decided by D61: the question is `link:NAME`. An assumed link counts for nothing until the yes; other ends are a new question. `critical` is now `evidence 2 kinds`, and approving a link needs a subject that FL21's list does not yet have. Decided in D12, FL21 (docs/design/grimble/review-2026-12/01-decisions.md#d12; docs/design/shared/open-points-2026-12/04-frob.md#fl21)."
+at = "2026-12-25T14:46:56Z"
+actor = "lognd"
+rev = 1
