@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A green full run on `dev-next` saves it; a red one and a run on another branch do not", "Given the artifact on another machine, when the self-check runs with it, then it reports hits; with another key it reports none", "The self-check of an unchanged tree takes under 60 seconds in the job `text`", "The job that builds it does not use the shared build cache; a test reads the workflow file for that", "security.md 2.2 names this way beside the one with a secret", "No artifact found: the job builds one and says so"]
+new = ["A green full run on `dev-next` saves it; a red one and a run on another branch do not", "Given the artifact on another machine, when the self-check runs with it, then it reports hits; with another key it reports none", "The self-check of an unchanged tree, run with the artifact on a GitHub machine, takes under 60 seconds", "The job that builds it does not use the shared build cache; a test reads the workflow file for that", "security.md 2.2 names this way beside the one with a secret", "No artifact found: the job builds one and says so"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:47:15Z"
+actor = "lognd"
+rev = 1
