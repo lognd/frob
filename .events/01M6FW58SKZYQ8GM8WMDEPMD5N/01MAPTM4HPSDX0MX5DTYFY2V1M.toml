@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Mirror commands reduced. No other mirror target and no recreate command: only the workflow writes issues, and alias is ticket update --add-alias. Decided in FL18, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl18, #fl23)."
+at = "2026-12-25T14:45:33Z"
+actor = "lognd"
+rev = 1
