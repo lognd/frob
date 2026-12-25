@@ -664,7 +664,7 @@ knob banned: glob* = "paynet_sdk*", "old_sdk*"                     # a knob says
 for i: Import  where i.target ~ knob.banned
 for c: Comment where c.text ~ "TODO"            # GRL107: without a wildcard this matches only the whole text. Write = "TODO" or /TODO/
 for f: File    where f.path ~ "src/.*\.rs"      # GRL107: this looks like a regular expression. Write /src\/.*\.rs/ or "src/**/*.rs"
-for w: Write   where w.entity.name = "acount"   # GRL106: no item has this name. Nearest: entity `account`
+for w: Write   where w.entity.name = "accounts" # GRL106: no item has this name. Nearest: entity `account`
 ```
 
 **Exact rules.** **GRL106** looks at `.name` and at every other field that holds the name of an item, such as `serialized_per`. It
