@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Every child closed or explicitly deferred; no capability cell unknown for supported languages; accepts audited toward zero."]
+new = ["No capability cell is unknown for a supported language, and the accepts of this repository are audited toward zero"]
+moved = [0]
+at = "2026-12-25T14:48:12Z"
+actor = "lognd"
+rev = 1
