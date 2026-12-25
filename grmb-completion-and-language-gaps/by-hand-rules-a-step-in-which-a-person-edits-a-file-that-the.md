@@ -8,7 +8,11 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-07T05:22:54Z"
-updated = "2026-12-25T01:37:10Z"
+updated = "2026-12-25T01:37:14Z"
+
+[[links]]
+kind = "blocks"
+target = "01M977NJDAFTXJSX50XN396TH0"
 
 [[acceptance]]
 text = "Design: a core realization clause manual because=REASON in an impl body (precedent: verified_by manual because=, grmb-spec 4) counts as the realization for PLAN004 and exempts an impl whose only realization is manual from PLAN007; valid only on a step owned by a human actor (MDL000 elsewhere)."
