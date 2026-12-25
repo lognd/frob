@@ -1,0 +1,25 @@
+kind = "field"
+field = "body"
+old = """
+08-commands.md says what each of the 196 commands becomes and, in the column "goes with", which ticket does it. This ticket takes away only names of frob whose replacement runs on that day. Every other old name goes in the ticket that brings its replacement; grimble's names are F41, crunk's C25. Builders go on with the program that is installed on their computer, so nobody waits.
+
+Words: guesses, --release, --only.
+
+Takes away: `frob agent digest`, `frob agent heavy`, `frob agent profile`, `frob agent status`, `frob agent sync`, `frob migrate`, `frob profile set`, `frob profile show`, `frob rule fix`, `frob teach reset`, `frob ticket evidence fetch`, `frob ticket triage decline`, `frob ticket triage duplicate`, `frob ticket usage`, `frob agent install` `--check`, `frob check` `--allow-concurrent` `--fail-on` `--profile` `--quick` `--trust-from` `--widen`, `frob doctor` `--sorries`, `[check] fail_on`, `[check] telemetry`, `[check] fix_requires_scope`, `[gc] land_target_budget_gb`, `[ui] teach`.
+
+Decided in FL23, CK15 (docs/design/shared/open-points-2026-12/04-frob.md#fl23; docs/design/shared/open-points-2026-12/01-crunk.md#ck15). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F20.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+08-commands.md says what each of the 196 commands becomes and, in the column "goes with", which ticket does it. This ticket takes away only names of frob whose replacement runs on that day. Every other old name goes in the ticket that brings its replacement; grimble's names are F41 (~TQ11TP4), crunk's C25 (~CPFSV1Y). Builders go on with the program that is installed on their computer, so nobody waits.
+
+Words: guesses, --release, --only.
+
+Takes away: `frob agent digest`, `frob agent heavy`, `frob agent profile`, `frob agent status`, `frob agent sync`, `frob migrate`, `frob profile set`, `frob profile show`, `frob rule fix`, `frob teach reset`, `frob ticket evidence fetch`, `frob ticket triage decline`, `frob ticket triage duplicate`, `frob ticket usage`, `frob agent install` `--check`, `frob check` `--allow-concurrent` `--fail-on` `--profile` `--quick` `--trust-from` `--widen`, `frob doctor` `--sorries`, `[check] fail_on`, `[check] telemetry`, `[check] fix_requires_scope`, `[gc] land_target_budget_gb`, `[ui] teach`.
+
+Decided in FL23, CK15 (docs/design/shared/open-points-2026-12/04-frob.md#fl23; docs/design/shared/open-points-2026-12/01-crunk.md#ck15). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F20.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:46Z"
+actor = "lognd"
+rev = 1

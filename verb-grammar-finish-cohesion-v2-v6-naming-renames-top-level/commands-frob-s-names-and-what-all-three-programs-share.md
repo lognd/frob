@@ -8,7 +8,7 @@ points = 8
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-25T14:39:30Z"
-updated = "2026-12-25T14:39:30Z"
+updated = "2026-12-25T14:40:46Z"
 idempotency_key = "open-2026-12-F20"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob/**", "crates/gob-cli/**", "crates/gob-product/**", "crates/gob-serve/**", "docs/**"]
@@ -74,7 +74,7 @@ text = "A test reads the line `Takes away:` of every landed ticket of the plan a
 bound = false
 +++
 
-08-commands.md says what each of the 196 commands becomes and, in the column "goes with", which ticket does it. This ticket takes away only names of frob whose replacement runs on that day. Every other old name goes in the ticket that brings its replacement; grimble's names are F41, crunk's C25. Builders go on with the program that is installed on their computer, so nobody waits.
+08-commands.md says what each of the 196 commands becomes and, in the column "goes with", which ticket does it. This ticket takes away only names of frob whose replacement runs on that day. Every other old name goes in the ticket that brings its replacement; grimble's names are F41 (~TQ11TP4), crunk's C25 (~CPFSV1Y). Builders go on with the program that is installed on their computer, so nobody waits.
 
 Words: guesses, --release, --only.
 
