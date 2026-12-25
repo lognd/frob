@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:25Z"
+digest = "e6017ddb0367d181877e1a698c3ce0ef71a5294fff037462fc8792977cd1f257"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 6 tests
+test regression::the_ask_reads_the_config_spelling_and_an_unknown_value_fails_closed ... ok
+test regression::added_a_name_the_run_did_not_execute_and_an_empty_diff_are_refused ... ok
+test regression::added_a_test_the_ticket_adds_is_accepted ... ok
+test regression::close_without_a_block_is_refused_and_a_holding_block_is_silent ... ok
+test regression::added_a_test_that_already_existed_is_refused_with_the_remedy ... ok
+test regression::close_rechecks_the_diff_and_the_asked_tier ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 242 filtered out; finished in 1.53s
+
+    Finished `test` profile [unoptimized] target(s) in 0.57s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it regression"
+size = 741
+status = "measured"
+at = "2026-12-25T12:27:25Z"
+actor = "lognd"
+rev = 1
