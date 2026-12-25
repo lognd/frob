@@ -8,7 +8,7 @@ points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:30Z"
-updated = "2026-12-25T14:40:30Z"
+updated = "2026-12-25T14:41:04Z"
 idempotency_key = "open-2026-12-C10"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-check/**", "crates/crunk-rules/**", "crates/crunk/src/init/**"]
@@ -34,7 +34,7 @@ text = "The exemptions of the table in 02-crunk-rules.md have a fixture each"
 bound = false
 +++
 
-The second function of the helper goes through a page with keyboard and mouse once and writes down what it finds. Eight rules read that record here, A11Y131 to A11Y135 and A11Y137 to A11Y139; the ninth, TRUST003, comes with L19.
+The second function of the helper goes through a page with keyboard and mouse once and writes down what it finds. Eight rules read that record here, A11Y131 to A11Y135 and A11Y137 to A11Y139; the ninth, TRUST003, comes with L19 (~615ND82).
 
 Words: tryControls.
 

@@ -1,0 +1,25 @@
+kind = "field"
+field = "body"
+old = """
+The second function of the helper goes through a page with keyboard and mouse once and writes down what it finds. Eight rules read that record here, A11Y131 to A11Y135 and A11Y137 to A11Y139; the ninth, TRUST003, comes with L19.
+
+Words: tryControls.
+
+Rules: A11Y131 A11Y132 A11Y133 A11Y134 A11Y135 A11Y137 A11Y138 A11Y139.
+
+Decided in CK2, CK16 (docs/design/shared/open-points-2026-12/01-crunk.md#ck2, #ck16). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key C10.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+The second function of the helper goes through a page with keyboard and mouse once and writes down what it finds. Eight rules read that record here, A11Y131 to A11Y135 and A11Y137 to A11Y139; the ninth, TRUST003, comes with L19 (~615ND82).
+
+Words: tryControls.
+
+Rules: A11Y131 A11Y132 A11Y133 A11Y134 A11Y135 A11Y137 A11Y138 A11Y139.
+
+Decided in CK2, CK16 (docs/design/shared/open-points-2026-12/01-crunk.md#ck2, #ck16). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key C10.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:41:04Z"
+actor = "lognd"
+rev = 1
