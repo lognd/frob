@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Also eval('os.sys'+'tem') shows the inner os.system in LOG001 but no code.eval in CAP001. Measured p15 p29 p31 p47 q01 q18 q28 q45-q48 q56 q68."
+new = """
+Measured p15 p29 p31 p47 q01 q18 q28 q45-q48 q56 q68.
+
+Why this text is new: os.environ, logging.FileHandler and os.killpg are rows in capvocab.rs. A constant eval string, folded too, is scanned and its effects charged (canon.rs emit_dynamic_code), so it is not meant to be code.eval. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:10Z"
+actor = "lognd"
+rev = 1

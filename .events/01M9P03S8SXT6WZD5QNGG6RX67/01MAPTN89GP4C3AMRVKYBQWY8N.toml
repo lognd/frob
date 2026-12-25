@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["os.environ['HOME'] is env.read; importlib.util.spec_from_file_location + exec_module is code.eval; eval of a constant string that is not a bare literal is code.eval in CAP001", "logging.FileHandler is fs.write; os.killpg is process.spawn or signal; getpass.getpass is stdio.read; yaml.load without SafeLoader and torch.load / joblib.load / numpy allow_pickle are code.eval"]
+new = ["importlib.util.spec_from_file_location + exec_module is code.eval", "getpass.getpass is stdio.read; yaml.load without SafeLoader and torch.load / joblib.load / numpy allow_pickle are code.eval"]
+moved = [0, 0]
+at = "2026-12-25T14:46:10Z"
+actor = "lognd"
+rev = 1
