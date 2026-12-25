@@ -458,7 +458,9 @@ fn a_current_tip_is_remembered_and_a_moved_tip_is_replanned() {
         .common_dir()
         .join("frob")
         .join("reindex-current");
-    let _ = std::fs::remove_file(&memo);
+    if memo.exists() {
+        std::fs::remove_file(&memo).expect("remove the memo");
+    }
     let first = ledger.reindex_plan().expect("plan");
     assert!(first.changes.is_empty(), "{:?}", first.changes);
     assert!(memo.exists(), "a current plan leaves the memo");

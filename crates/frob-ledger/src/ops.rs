@@ -1535,9 +1535,13 @@ impl ReindexMemo {
     /// Best effort: a read-only git dir only loses the speed-up.
     fn record_current(&self) {
         if let Some(dir) = self.path.parent() {
-            let _ = std::fs::create_dir_all(dir);
+            if let Err(e) = std::fs::create_dir_all(dir) {
+                tracing::debug!(error = %e, "reindex memo directory not created");
+            }
         }
-        let _ = std::fs::write(&self.path, &self.key);
+        if let Err(e) = std::fs::write(&self.path, &self.key) {
+            tracing::debug!(error = %e, "reindex memo not written");
+        }
     }
 }
 
