@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`grid-gap`, `scroll-margin` and a size in `em` or `ch` that no token has are found", "The list on the rule page is made from the code"]
+moved = []
+at = "2026-12-25T14:44:17Z"
+actor = "lognd"
+rev = 1
