@@ -8,10 +8,14 @@ points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T01:35:15Z"
-updated = "2026-12-25T01:35:15Z"
+updated = "2026-12-25T01:39:02Z"
 idempotency_key = "review-2026-12-N31"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/gob-frameworks/**", "docs/design/grimble/**", "docs/reference/**"]
+
+[[links]]
+kind = "blocks"
+target = "01M9X0DW8AKN5YK27C97NNQ0GC"
 
 [[acceptance]]
 text = "`grimble explain` prints the shortest way from a start to a symbol, or the call where the walk stopped"
