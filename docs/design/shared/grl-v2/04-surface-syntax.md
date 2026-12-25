@@ -425,7 +425,7 @@ rule FLOW001 "label-exceeds-clearance" {
   severity error
   for s: Source, k: Sink
   forbid s.label > k.clearance                       -- Label is a lattice sort: not (<=)
-     and s REACHES k VIA flow+ AVOIDING d: Node where d.declassifies
+     and s REACHES k VIA flow+ AVOIDING e: Flow where e.declassified
   report k "{s.label} data from {s.name} reaches {k.name} cleared for {k.clearance} with no declassify boundary"
 }
 ```
@@ -436,15 +436,15 @@ n/a: no flows relation, no ordering on labels (strings compared by enumerated al
 ```
 
 ```datalog
-safe_reach(S, K) :- source(S), flow(S, K), !declassifies(K).     % one rule per hop length is not possible;
-safe_reach(S, K) :- safe_reach(S, M), flow(M, K), !declassifies(K).   % so recursion is required
+safe_reach(S, K) :- source(S), flow(S, K), !declassified(S, K).     % one rule per hop length is not possible;
+safe_reach(S, K) :- safe_reach(S, M), flow(M, K), !declassified(M, K).   % so recursion is required
 violation(K, "label exceeds clearance")
   :- source(S, L), sink(K, C), safe_reach(S, K), label_gt(L, C).
 ```
 
 ```sql
 SELECT k FROM source s, sink k
-WHERE s.label > k.clearance AND s REACHES k VIA flow+ AVOIDING (d WHERE d.declassifies)
+WHERE s.label > k.clearance AND s REACHES k VIA flow+ AVOIDING (e WHERE e.declassified)
 ```
 
 ```pat
@@ -585,6 +585,8 @@ Reserved words: `rule for forbid require report let table knob exists no all cer
 before after reaches via avoiding within count sum min max by fix example explain`. v1 words removed:
 `polarity`, `rollup`, `must_measure`, `find`-as-keyword stays only as sugar, `def` (renamed `let`), `reads` (the
 catalog is typed and tables are declared with `table ... from`), `any { }` (use `or`).
+
+A rule says what to report (`forbid`, `require`); a model says what must be true (`never`).
 
 Grammar deltas from v1 section 5, in prose: a rule has one `for`, one or more `forbid|require` clauses each followed
 by a `report` (and optional `fix`), zero or more `let` and `table` and `knob`, and the examples. A clause body

@@ -307,7 +307,7 @@ input      = "file" STRING TRIPLE | "config" TRIPLE | "model" TRIPLE
            | "fixed" TRIPLE ;                        (* the expected output of the rule's fix *)
 explain    = "explain" TRIPLE ;                     (* markdown; must contain "## Remedy" *)
 
-APPLICABILITY = "machine" | "maybe-incorrect" | "has-placeholders" ;
+APPLICABILITY = "machine" | "maybe-incorrect" | "has-placeholders" ;   (* shipped names; the v2 design calls `machine` `safe` and the other two `review`: grl-v2/07-roadmap.md *)
 CMP        = "==" | "!=" | "<" | "<=" | ">" | ">=" ;
 ARITH      = "+" | "-" | "*" ;
 ```

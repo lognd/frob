@@ -135,8 +135,9 @@ rule MIG002 "function-must-log" {
 
 ## 3. What did not change
 
-- `lang`, `severity`, `scope`, `reads`, `knob`, `def`, `report`, `note`, `fix`, `example` and `explain` keep their v1
-  meaning and spelling.
+- `lang`, `severity`, `scope`, `knob`, `report`, `note`, `fix`, `example` and `explain` keep their v1
+  meaning and spelling. `reads` and `def` do not: `let` replaces `def`, and typed tables replace `reads`
+  (04-surface-syntax.md, reserved words).
 - `reaches ... via ... within N` keeps its budget reading: running out of budget is Unknown, never No.
 - Three-valued outcomes and polarity are the same; `forbid` is the P+ reading and `require` the P- reading of the
   same clause, so a migrated rule keeps its outcome on every example.

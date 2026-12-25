@@ -35,10 +35,10 @@ native checkers read, so the base facts are shared (this is also the parity trus
 
 | kind | key fields | edges |
 |---|---|---|
-| Node | id, name, kind, owner, declassifies | `depends` (Node to Node), `owns` (Node to Unit) |
+| Node | id, name, kind, owner | `depends` (Node to Node), `owns` (Node to Unit) |
 | Unit | id, name, file, node | `inside` (Unit in Artifact), `owned by` |
 | Artifact | path, kind | |
-| Flow | from, to, label | `flow` (edge on Node) |
+| Flow | from, to, label, declassified | `flow` (edge on Node); `declassified` is true when a declassify boundary sits on the flow |
 | Source, Sink | node, label, clearance | |
 | Requirement | id, text | `Trace` (from, to) |
 | Evidence | kind, test, bound_unit | |
