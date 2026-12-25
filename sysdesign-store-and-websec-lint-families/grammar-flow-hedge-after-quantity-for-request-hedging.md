@@ -2,13 +2,14 @@
 id = "01M3AXSDA3YQT0T9J3PNZTK1EQ"
 title = "GRAMMAR: flow `hedge after QUANTITY` for request hedging"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "low"
 points = 3
 parent = "01M3AXSDBEQGV8V5VHYGXBEQTV"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:38Z"
+updated = "2026-12-25T01:23:37Z"
 aliases = ["T-6467"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["strata-core/src/parse/grammar_flow.rs", "src/frob/strata/_models.py", "docs/design/grmb-spec.md"]

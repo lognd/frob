@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Version 1, as above. A request sent twice on purpose needs `idempotent per KEY`; when the second one goes out is a setting of the client."
+at = "2026-12-25T01:23:37Z"
+actor = "lognd"
+rev = 1
