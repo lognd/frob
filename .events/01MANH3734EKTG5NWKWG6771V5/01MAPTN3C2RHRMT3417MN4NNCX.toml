@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["No new tested commit: nothing runs", "At most 6 jobs at the same time", "Red opens one ticket with an owner and a due date 72 hours later. The same check red again adds a comment, not a second ticket", "A release is refused while such a ticket is open, and the message names it", "No machine from GitHub for macOS is reported and is never red"]
+new = ["No new tested commit: nothing runs", "At most 6 jobs at the same time", "Red opens one ticket with an owner and a due date 72 hours later. The same check red again adds a comment, not a second ticket", "A release is refused while such a ticket is open, and the message names it. Past it leads only `frob release cut VERSION --override K --reason TEXT` with a yes for `release:VERSION:K`", "No machine from GitHub for macOS is reported and is never red"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:46:04Z"
+actor = "lognd"
+rev = 1
