@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the built-in pack ships with v1 spellings kept, per vmodel-v2 migration table row 10"]
+new = ["The built-in pack loads and every old spelling is refused with its new line"]
+moved = [0]
+at = "2026-12-25T14:42:10Z"
+actor = "lognd"
+rev = 1
