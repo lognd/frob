@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`PERMISSIVE` and `DISABLE` fire for `Pii` and `Secret`, for the whole node and for one port", "`STRICT` and a flow with a lower label are silent, and so is a file without such a document", "A document without `mode`, or a template, is `cannot tell`, because then the mesh decides", "`exempt` works when the network below encrypts"]
+moved = []
+at = "2026-12-25T14:46:00Z"
+actor = "lognd"
+rev = 1
