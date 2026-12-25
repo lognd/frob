@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Output lists each consumer with members and fidelity", "Unknown readers are shown, never dropped"]
+new = ["The output lists each consumer with members and fidelity", "Unknown readers are shown, never dropped"]
+moved = [0, 0]
+at = "2026-12-25T14:42:45Z"
+actor = "lognd"
+rev = 1
