@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["No severity level stands for any AMB rule", "Guesses are listed as hints"]
+moved = []
+at = "2026-12-25T14:47:40Z"
+actor = "lognd"
+rev = 1
