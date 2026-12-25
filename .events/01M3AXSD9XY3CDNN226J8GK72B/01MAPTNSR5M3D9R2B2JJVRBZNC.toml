@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`[*]` and `[*2..]` are found, `[*..4]` is not", "It is a hint"]
+moved = []
+at = "2026-12-25T14:46:27Z"
+actor = "lognd"
+rev = 1

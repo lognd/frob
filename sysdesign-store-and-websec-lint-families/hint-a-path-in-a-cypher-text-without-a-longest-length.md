@@ -8,36 +8,20 @@ points = 1
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:27Z"
 aliases = ["T-6461"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_neo4j.py", "tests/fixtures/store/store108-neo4j-unbounded-path/**"]
+
+[[acceptance]]
+text = "`[*]` and `[*2..]` are found, `[*..4]` is not"
+bound = false
+
+[[acceptance]]
+text = "It is a hint"
+bound = false
 +++
 
-Rule id: STORE108.
+`[*]` walks as far as the graph goes. The text of an `Effect` with the engine neo4j is looked at with a regular expression; there is no reader for Cypher.
 
-Authority: Neo4j Cypher Manual, "Query tuning": "You should also make
-sure to set an upper limit on variable-length patterns, so they don't
-cover larger portions of the dataset than needed" --
-https://neo4j.com/docs/cypher-manual/current/query-tuning/.
-
-Call shapes:
-- Python (neo4j driver): `session.run("MATCH (a)-[*]-(b) RETURN a,b")`,
-  a Cypher string built without a bound on `*`
-- TS/JS (neo4j-driver): `session.run('MATCH (a)-[*]-(b) ...')`
-- Rust/Go neo4j driver: same string shape
-
-Detection: same string-literal-inspection shape `frob.sql._extract`
-already uses for SQL literal detection (this is query-language parsing
-of a string-in-call, not a second parser) -- regex/parse for `[*` not
-followed by `..N]` or `N]` in a Cypher string literal.
-
-Positive-control fixture:
-`tests/fixtures/store/store108-neo4j-unbounded-path/`.
-
-Relevance gate: neo4j driver import detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: D59. Decided in D52,D57,D54 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d57, #d54). The old text stands in the history of this ticket.
