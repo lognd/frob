@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Landed, but the reviews of December added work: it stays open with the rest. Decided in docs/design/shared/open-points-2026-12/05-tickets.md."
+at = "2026-12-25T14:44:09Z"
+actor = "lognd"
+rev = 1
