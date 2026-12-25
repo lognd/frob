@@ -17,7 +17,7 @@ fn has_commit_record(ws: &Workspace, id: TicketId) -> Result<bool> {
         .any(|s| s.record.provider == Provider::Commit))
 }
 
-// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 /// The criteria a `commit` record written for ticket `id` now would be bound to: the one rule host land and the backfill plan share.
 fn landed_accepts(ws: &Workspace, id: TicketId) -> Result<Vec<usize>> {
     let pm = PmConfig::load(&ws.root).map_err(|e| EvidenceError::Config(e.to_string()))?;
@@ -65,7 +65,7 @@ pub fn needs_more(
     Ok(ClassFloors::read(&ws.ledger, id, max)?.above_landed(&front))
 }
 
-// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 /// What the real close guard for measured evidence ([`crate::guard::EvidenceGuard`]) says about ticket `id` as it stands, with a `done` outcome: `None` when it would let the close through.
 ///
 /// It is the very guard `ticket close` and host land run, so a dry run that asks it classifies what the close will do. The `commit` record host land writes first counts as a record for the criteria it is bound to (the guard's own rule, unchanged here), so a ticket the guard refuses now is a gap only when no `commit` record can be written for it either.
