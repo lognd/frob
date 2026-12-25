@@ -8,12 +8,16 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-18T23:19:06Z"
-updated = "2026-12-25T01:27:59Z"
+updated = "2026-12-25T01:28:00Z"
 labels = ["standalone"]
 
 [[links]]
 kind = "blocks"
 target = "01MA7EE2T7SXFP40FYB4CKTWQG"
+
+[[links]]
+kind = "blocks"
+target = "01MACVB571YM1F9SA4MYJS39PD"
 
 [[acceptance]]
 text = "survives / survives all but parse, fold, format and check; CLAIM001/CLAIM003 outage forms, FLOW008 outage, FLOW012, explain outage; fixtures pass"
