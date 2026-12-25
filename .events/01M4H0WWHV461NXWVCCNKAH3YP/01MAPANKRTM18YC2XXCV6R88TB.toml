@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at 442dff387435d97d099fb002f8874e1875121fef but not closed: no commit record: E-EVIDENCE-COMMIT-OFF-SCOPE: commit 442dff387435d97d099fb002f8874e1875121fef adds no substantive line inside the scope of the ticket (changelog.d/**); blank lines, comment-only lines, generated and lock files, changelog.d and the ledger do not count; nothing was recorded; record one by hand with `frob ticket evidence add ~NKAH3YP --provider commit --commit <sha on the base>`"
+at = "2026-12-25T10:05:15Z"
+actor = "lognd"
+rev = 1
