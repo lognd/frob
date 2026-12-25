@@ -109,11 +109,18 @@ fn a_declassify_boundary_removes_the_node_from_the_closure() {
 // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
 // frob:tests crates/grimble-bind/src/rest.rs::arriving
 #[test]
-fn a_declassify_for_one_direction_lowers_only_that_direction() {
+fn a_declassify_for_the_sent_direction_lowers_it() {
     let flow = "flow f : a writes db { sends Pii; }\n";
     let sends = format!("{flow}boundary b declassify f for sends : Pii -> Public;\n{SCENARIO}");
     let b = bind(&model(DB, &sends));
     assert!(flow013(&b).is_empty(), "{:?}", flow013(&b));
+}
+
+// frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+// frob:tests crates/grimble-bind/src/rest.rs::arriving
+#[test]
+fn a_declassify_for_the_other_direction_does_not_lower_it() {
+    let flow = "flow f : a writes db { sends Pii; }\n";
     // The same boundary written for the direction the flow does not send does not lower it.
     let returns = format!("{flow}boundary b declassify f for returns : Pii -> Public;\n{SCENARIO}");
     let b = bind(&model(DB, &returns));

@@ -395,52 +395,43 @@ mod tests {
     // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
     #[test]
     fn a_module_mock_that_spreads_the_real_module_or_is_computed_is_opaque() {
-        let partial =
-            "jest.mock('../src/work', () => ({ ...jest.requireActual('../src/work'), x: 1 }));\n";
-        assert_eq!(
-            hits("tests/w.test.ts", partial, "src/work.ts::run"),
-            ["opaque"]
-        );
-        let computed = "vi.mock(path);\n";
-        assert_eq!(
-            hits("tests/w.test.ts", computed, "src/work.ts::run"),
-            ["opaque"]
-        );
-        let alias = "vi.mock('@/work');\n";
-        assert_eq!(
-            hits("tests/w.test.ts", alias, "src/work.ts::run"),
-            ["opaque"]
-        );
-        let package = "vi.mock('axios');\n";
-        assert_eq!(
-            hits("tests/w.test.ts", package, "src/work.ts::run"),
-            ["miss"]
-        );
+        let cases: [(&str, &[&str]); 4] = [
+            (
+                "jest.mock('../src/work', () => ({ ...jest.requireActual('../src/work'), x: 1 }));\n",
+                &["opaque"],
+            ),
+            ("vi.mock(path);\n", &["opaque"]),
+            ("vi.mock('@/work');\n", &["opaque"]),
+            ("vi.mock('axios');\n", &["miss"]),
+        ];
+        for (source, want) in cases {
+            assert_eq!(hits("tests/w.test.ts", source, "src/work.ts::run"), want);
+        }
     }
 
     // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP
     // frob:tests crates/grimble-bind/src/evidence/reach.rs::hit_of
     #[test]
     fn a_spy_is_a_mock_only_when_it_replaces_the_implementation() {
-        let mocked = "const s = jest.spyOn(work, 'run').mockReturnValue(1);\n";
-        assert_eq!(
-            hits("tests/w.test.ts", mocked, "src/work.ts::run"),
-            ["mocked"]
-        );
-        let unknown_owner = "vi.spyOn(svc, 'run').mockImplementation(() => 1);\n";
-        assert_eq!(
-            hits("tests/w.test.ts", unknown_owner, "src/work.ts::run"),
-            ["opaque"]
-        );
-        let bare = "const s = jest.spyOn(work, 'run');\nexpect(work.run()).toBe(1);\n";
-        assert!(hits("tests/w.test.ts", bare, "src/work.ts::run").is_empty());
-        let computed = "jest.spyOn(work, name).mockReturnValue(1);\n";
-        assert_eq!(
-            hits("tests/w.test.ts", computed, "src/work.ts::run"),
-            ["opaque"]
-        );
-        let other = "jest.spyOn(work, 'other').mockReturnValue(1);\n";
-        assert_eq!(hits("tests/w.test.ts", other, "src/work.ts::run"), ["miss"]);
+        let cases: [(&str, &[&str]); 5] = [
+            (
+                "const s = jest.spyOn(work, 'run').mockReturnValue(1);\n",
+                &["mocked"],
+            ),
+            (
+                "vi.spyOn(svc, 'run').mockImplementation(() => 1);\n",
+                &["opaque"],
+            ),
+            (
+                "const s = jest.spyOn(work, 'run');\nexpect(work.run()).toBe(1);\n",
+                &[],
+            ),
+            ("jest.spyOn(work, name).mockReturnValue(1);\n", &["opaque"]),
+            ("jest.spyOn(work, 'other').mockReturnValue(1);\n", &["miss"]),
+        ];
+        for (source, want) in cases {
+            assert_eq!(hits("tests/w.test.ts", source, "src/work.ts::run"), want);
+        }
     }
 
     // frob:ticket 01M9X0DQAW4HENKNPCQ3R8B4VP

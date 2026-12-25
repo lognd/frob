@@ -118,7 +118,7 @@ pub fn candidates(
 }
 
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
-// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 /// The code a host-land comment gives for the refusal of the close at `commit` (`unknown` when it names none), or `None` when none was refused.
 fn refused_at(ledger: &Ledger, c: &Candidate) -> Result<Option<String>, LandError> {
     let marker = format!("host-land: landed at {} but not closed", c.commit);
@@ -128,7 +128,7 @@ fn refused_at(ledger: &Ledger, c: &Candidate) -> Result<Option<String>, LandErro
     }))
 }
 
-// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 /// The first `E-...` code in a refusal comment, or `unknown`.
 fn refusal_code(body: &str) -> String {
     body.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-'))
@@ -137,7 +137,7 @@ fn refusal_code(body: &str) -> String {
 }
 
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
-// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 /// Judge each candidate without writing anything: the per-criterion floors, then the measured-evidence close guard itself, then an earlier refusal.
 ///
 /// # Errors

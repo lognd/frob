@@ -175,12 +175,16 @@ mod tests {
 
     // frob:tests crates/frob/src/doctor_sorries.rs::rows_of
     #[test]
-    fn the_text_rows_show_the_error_alone_or_a_head_row_then_each_sorry() {
+    fn the_text_rows_show_the_error_alone() {
         let err = rows_of(&unavailable("boom"));
         assert_eq!(err.len(), 1);
         assert_eq!(err[0][0], "error");
         assert!(err[0][1].starts_with("boom"));
+    }
 
+    // frob:tests crates/frob/src/doctor_sorries.rs::rows_of
+    #[test]
+    fn the_text_rows_show_a_head_row_then_each_sorry() {
         let r = SorriesReport {
             total: 2,
             tickets: vec![SorryTicketRow {

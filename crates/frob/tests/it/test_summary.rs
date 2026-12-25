@@ -45,11 +45,17 @@ fn rig() -> (tempfile::TempDir, tempfile::TempDir, String) {
     )
     .expect("frob.toml");
     common::commit_all(repo.path());
+    let (junit, path) = junit_report();
+    (repo, junit, path)
+}
+
+/// A junit report in a directory of its own, and its path.
+fn junit_report() -> (tempfile::TempDir, String) {
     let junit = tempfile::tempdir().expect("junit dir");
     let path = junit.path().join("junit.xml");
     std::fs::write(&path, JUNIT).expect("write junit");
     let path = path.to_string_lossy().into_owned();
-    (repo, junit, path)
+    (junit, path)
 }
 
 fn remedy(v: &Value) -> String {

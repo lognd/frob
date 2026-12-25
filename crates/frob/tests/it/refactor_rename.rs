@@ -25,7 +25,7 @@ fn tree(root: &Path) -> BTreeMap<String, String> {
             if path.is_dir() {
                 stack.push(path);
             } else if let Ok(text) = std::fs::read_to_string(&path) {
-                out.insert(rel_path.to_string_lossy().replace('\\', "/"), text);
+                out.insert(gob_path::forward_slashes(rel_path), text);
             }
         }
     }

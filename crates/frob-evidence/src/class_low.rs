@@ -261,9 +261,15 @@ mod tests {
     // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
     // frob:tests effective
     #[test]
-    fn other_classes_are_unchanged() {
+    fn a_landed_floor_is_unchanged() {
         let landed = floors(EvidenceClass::Landed, false);
         assert_eq!(landed.effective(1, Form::Gwt), Some(EvidenceClass::Landed));
+    }
+
+    // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+    // frob:tests effective
+    #[test]
+    fn a_measured_floor_is_unchanged() {
         let measured = floors(EvidenceClass::Measured, false);
         assert_eq!(
             measured.effective(1, Form::Numeric),

@@ -44,6 +44,8 @@ fn fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String, String) {
     git(p, &["config", "user.name", "Test User"]);
     git(p, &["config", "user.email", "test@example.com"]);
     git(p, &["config", "core.autocrlf", "false"]);
+    // A runner without git templates has no `info/` directory yet.
+    std::fs::create_dir_all(p.join(".git/info")).expect("info dir");
     std::fs::write(p.join(".git/info/exclude"), ".frob/\n").expect("exclude");
     std::fs::write(p.join("data.txt"), "hello\n").expect("write");
     std::fs::write(p.join("frob.toml"), "[tickets]\nref_mode = \"trunk\"\n").expect("frob.toml");

@@ -18,7 +18,7 @@ use gob_symbols::{SymbolKind, Symref};
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather_with;
 use crate::refactor_move::{
-    PlanData, Planned, SCHEMA_ID, Step, SymbolMove, refusal, reverted, write_edits,
+    PlanData, Planned, SCHEMA_ID, Step, SymbolMove, mark_applied, refusal, reverted, write_edits,
 };
 use crate::refactor_pins::Pin;
 use crate::refactor_rekey::{LockPlan, Rekey};
@@ -212,7 +212,7 @@ fn crate_dir(root: &Path, file: &str) -> String {
     let mut dir = Path::new(file).parent();
     while let Some(d) = dir {
         if root.join(d).join("Cargo.toml").is_file() {
-            return d.to_string_lossy().replace('\\', "/");
+            return gob_path::forward_slashes(d);
         }
         dir = d.parent().filter(|p| !d.as_os_str().is_empty() && p != &d);
     }
@@ -381,10 +381,7 @@ fn apply(
             }
         }
     }
-    data.applied = true;
-    for s in data.steps.iter_mut().filter(|s| s.status == "planned") {
-        "done".clone_into(&mut s.status);
-    }
+    mark_applied(&mut data.applied, &mut data.steps);
     Ok(data)
 }
 

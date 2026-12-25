@@ -202,11 +202,13 @@ impl<'a> Checkout<'a> {
     fn clear(ctx: &Ctx<'_>, path: &Path) {
         let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
         let shown = crate::pathtext::text(path);
-        let _ = ctx.probe.repo.git(
+        if let Err(e) = ctx.probe.repo.git(
             ctx.probe.cwd,
             &["worktree", "remove", "--force", &shown],
             &opts,
-        );
+        ) {
+            tracing::debug!(path = %shown, error = %e, "no prove worktree to remove");
+        }
         for attempt in 0..5 {
             if !path.exists() || std::fs::remove_dir_all(path).is_ok() {
                 break;
@@ -214,10 +216,13 @@ impl<'a> Checkout<'a> {
             tracing::debug!(attempt, path = %shown, "prove checkout not removable yet");
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
-        let _ = ctx
+        if let Err(e) = ctx
             .probe
             .repo
-            .git(ctx.probe.cwd, &["worktree", "prune"], &opts);
+            .git(ctx.probe.cwd, &["worktree", "prune"], &opts)
+        {
+            tracing::debug!(error = %e, "prove worktree prune failed");
+        }
     }
 
     fn create(ctx: &'a Ctx<'a>, path: PathBuf, tip: &str) -> Result<Self> {
@@ -299,6 +304,32 @@ pub fn prove(ws: &Workspace, id: TicketId, handle: &str, params: &Params) -> Res
         target: common.join("prove-target"),
     };
     prove_with(ws, id, handle, params, &runner)
+}
+
+// frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+/// Write the reverted `files` into the checkout at `root`: a `Some` is the file's before text, a `None` a file the fix created.
+fn write_before_tree(
+    root: &Path,
+    files: &std::collections::BTreeMap<String, Option<String>>,
+) -> Result<()> {
+    for (path, content) in files {
+        let target = root.join(path);
+        let done = match content {
+            Some(text) => target
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&target, text)),
+            None => std::fs::remove_file(&target),
+        };
+        done.map_err(|e| {
+            refuse(
+                CODE_CHECKOUT,
+                format!("cannot write {path} in the prove checkout: {e}"),
+                "check the disk and permissions",
+            )
+        })?;
+    }
+    Ok(())
 }
 
 /// [`prove`] with the test runner given, so a test can stand in for cargo.
@@ -398,23 +429,7 @@ pub fn prove_with(
         before.digest = digest_hex(why.as_bytes());
         proved.detail.clone_from(why);
     } else {
-        for (path, content) in &plan.files {
-            let target = checkout.path.join(path);
-            let done = match content {
-                Some(text) => target
-                    .parent()
-                    .map_or(Ok(()), std::fs::create_dir_all)
-                    .and_then(|()| std::fs::write(&target, text)),
-                None => std::fs::remove_file(&target),
-            };
-            done.map_err(|e| {
-                refuse(
-                    CODE_CHECKOUT,
-                    format!("cannot write {path} in the prove checkout: {e}"),
-                    "check the disk and permissions",
-                )
-            })?;
-        }
+        write_before_tree(&checkout.path, &plan.files)?;
         checkout.git(&checkout.path, &["add", "-A"])?;
         before.tree = checkout
             .git(&checkout.path, &["write-tree"])?

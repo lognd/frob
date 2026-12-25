@@ -22,8 +22,8 @@ use crate::pretty::PrettyExt;
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather;
 use crate::refactor_move::{
-    Planned, Step, TEXT_KINDS, deferred, prose_rewritten, refusal, reverted, rewrite_lines,
-    write_edits,
+    Planned, Step, TEXT_KINDS, deferred, mark_applied, prose_rewritten, refusal, reverted,
+    rewrite_lines, write_edits,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
 use crate::refactor_rekey::{Rekey, baseline_moves, live_subjects, rekeyed_baseline};
@@ -723,10 +723,7 @@ fn apply(
             return Err(fail(why, locks));
         }
     }
-    data.applied = true;
-    for s in data.steps.iter_mut().filter(|s| s.status == "planned") {
-        "done".clone_into(&mut s.status);
-    }
+    mark_applied(&mut data.applied, &mut data.steps);
     Ok(data)
 }
 

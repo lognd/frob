@@ -400,10 +400,14 @@ mod tests {
     }
 
     #[test]
-    fn a_created_source_file_is_deleted_and_a_deleted_one_comes_back() {
+    fn a_created_source_file_is_deleted() {
         let made = "diff --git a/src/new.rs b/src/new.rs\nnew file mode 100644\n--- /dev/null\n+++ b/src/new.rs\n@@ -0,0 +1 @@\n+fn n() {}\n";
         let p = plan(&[made.to_owned()], &|_| Some("fn n() {}\n".to_owned()));
         assert_eq!(p.files.get("src/new.rs"), Some(&None));
+    }
+
+    #[test]
+    fn a_deleted_source_file_comes_back() {
         let gone = "diff --git a/src/old.rs b/src/old.rs\ndeleted file mode 100644\n--- a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn o() {}\n";
         let p = plan(&[gone.to_owned()], &|_| None);
         assert_eq!(

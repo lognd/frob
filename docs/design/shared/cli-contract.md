@@ -318,6 +318,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `doc remap` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: rewrites doc references to the anchors named in `docs/MOVED.toml` |
 | `refactor list` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the refactor noun; lists every pin a file move or symbol rename would break |
 | `refactor move` | frob | frob (bin) | no, writes with `--apply` | 0 2 3 4 | 2 | object: the refactor noun; moves a file or directory and rewrites the text pins that name it |
+| `refactor rename` | frob | frob (bin) | no, writes with `--apply` | 0 2 3 4 | 2 | object: the refactor noun; renames a symbol in place and rewrites the pins that name it |
 | `schema` | frob | gob-cli | yes, read-only | 0 2 4 | 1 | object: the verb's published JSON schema |
 | `ticket plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
 | `clean` | frob | gob-cache | yes | 0 2 4 | 2 | effect: removes cache directories |
@@ -422,6 +423,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket branch init` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: creates the tickets branch |
 | `ticket fragment` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: writes a changelog fragment |
 | `ticket migrate\|reindex\|url` | frob | frob (bin) | yes | 0 1 2 3 4 | 1 | effect: rewrites ledger indexes and ticket locations |
+| `ticket backfill [--apply]` | frob | frob-land | yes, a repeat finds the records already written | 0 1 2 3 4 | 2 | effect: records the `commit` evidence of open tickets a base commit names and closes those whose floors it meets (dry run without `--apply`) |
 | `ticket proposals list\|accept\|decline` | frob | frob (bin) | `accept` no, the others yes | 0 2 3 4 | 1 | object: the proposals queue of the ticket noun |
 | `tutorial tour [--all]` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: shows the repository tour from the ticket branch, one stop at a time on a terminal |
 | `pack trust` | frob | frob (bin) | no | 0 2 3 4 | 1 | effect: records trust in the repository |

@@ -260,11 +260,12 @@ impl BlobStore {
         let Target::Dir { rel } = &self.target else {
             return Vec::new();
         };
-        let Ok(entries) = std::fs::read_dir(self.resolve(rel)) else {
+        let Ok(entries) = gob_fs::dir_entries(&self.resolve(rel)) else {
             return Vec::new();
         };
         let mut names: Vec<String> = entries
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .into_iter()
+            .filter_map(|e| e.file_name().into_string().ok())
             .filter(|n| n.starts_with(prefix) && check_named(n).is_ok())
             .collect();
         names.sort();

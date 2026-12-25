@@ -387,14 +387,32 @@ mod tests {
     // frob:tests crates/grimble-bind/src/skew.rs::classify
     // frob:ticket 01MACSR191X642EF234Y9MBBMW
     #[test]
-    fn an_optional_wrapper_flip_is_read_and_a_wrapped_retype_is_unknown() {
+    fn an_optional_wrapper_flip_forward_is_read() {
         let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u8>", false)]);
         assert_eq!(d.forward.len(), 1);
         assert!(d.unknown.is_empty());
+    }
+
+    // frob:tests crates/grimble-bind/src/skew.rs::classify
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
+    #[test]
+    fn an_optional_wrapper_flip_backward_is_read() {
         let d = classify(&[m("a", "Optional[int]", false)], &[m("a", "int", true)]);
         assert_eq!(d.backward.len(), 1);
+    }
+
+    // frob:tests crates/grimble-bind/src/skew.rs::classify
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
+    #[test]
+    fn a_wrapped_retype_is_unknown() {
         let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u16>", false)]);
         assert_eq!(d.unknown.len(), 1);
+    }
+
+    // frob:tests crates/grimble-bind/src/skew.rs::classify
+    // frob:ticket 01MACSR191X642EF234Y9MBBMW
+    #[test]
+    fn a_wrapper_with_the_same_required_flag_is_unknown() {
         let d = classify(&[m("a", "u8", true)], &[m("a", "Option<u8>", true)]);
         assert_eq!(d.unknown.len(), 1);
     }

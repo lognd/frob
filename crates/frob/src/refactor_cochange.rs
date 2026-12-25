@@ -173,17 +173,23 @@ mod tests {
     }
 
     fn git(dir: &Path, args: &[&str]) {
-        let out = std::process::Command::new("git")
-            .current_dir(dir)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-            .args(["-c", "commit.gpgsign=false"])
-            .args(args)
-            .output()
+        let mut all = vec![
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+        ];
+        all.extend_from_slice(args);
+        let spec = gob_git::git_spec(dir, &all, std::time::Duration::from_secs(30));
+        let out = gob_exec::Runner::new(gob_exec::Limits { jobs: 1 })
+            .run(&spec)
             .expect("git runs");
         assert!(
-            out.status.success(),
+            matches!(out.status, gob_exec::Outcome::Exited(0)),
             "{args:?}: {}",
-            String::from_utf8_lossy(&out.stderr)
+            out.stderr
         );
     }
 

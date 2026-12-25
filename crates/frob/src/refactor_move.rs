@@ -30,6 +30,15 @@ pub const SCHEMA_ID: &str = "frob.refactor.plan/1";
 /// Pin kinds whose text this verb rewrites.
 pub(crate) const TEXT_KINDS: [&str; 3] = ["frob:tests", "frob:doc", "accept"];
 
+// frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
+/// Say the plan was written: set `applied` and turn every `planned` step into `done`.
+pub(crate) fn mark_applied(applied: &mut bool, steps: &mut [Step]) {
+    *applied = true;
+    for s in steps.iter_mut().filter(|s| s.status == "planned") {
+        "done".clone_into(&mut s.status);
+    }
+}
+
 /// One step of the plan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Step {

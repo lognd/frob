@@ -162,13 +162,18 @@ fn a_reflect_link_from_a_function_with_no_dynamic_call_is_unfounded() {
 
 // frob:tests crates/grimble-bind/src/link_approval.rs::unfounded
 #[test]
-fn unfounded_is_not_judged_for_other_mechanisms_or_unknown_ends() {
+fn unfounded_is_not_judged_for_a_queue_link_with_code() {
     let code: &[(&str, &str)] = &[
         ("a/__init__.py", ""),
         ("a/p.py", "def publish():\n    return 1\n"),
     ];
     let got = vmod023(&bind_with(&repo(LINK), code));
     assert!(!got.iter().any(|m| m.contains("unfounded")), "{got:?}");
+}
+
+// frob:tests crates/grimble-bind/src/link_approval.rs::unfounded
+#[test]
+fn unfounded_is_not_judged_for_another_mechanism() {
     let gone = LINK.replace(": queue", ": reflect");
     let got = vmod023(&bind_with(&repo(&gone), &[]));
     assert!(!got.iter().any(|m| m.contains("unfounded")), "{got:?}");

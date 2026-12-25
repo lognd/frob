@@ -27,17 +27,7 @@ pub fn test001_with_sources(
         .parse()
         .unwrap_or_else(|e| unreachable!("the rule macro validates the id: {e}"));
     let mut out = Vec::new();
-    let targets: Vec<(&DirectiveRecord, &str)> = records
-        .iter()
-        .filter(|r| r.namespace == "frob" && r.verb == "tests")
-        .filter_map(|r| r.args.positional.first().map(|t| (r, t.value.as_str())))
-        .collect();
-    // Resolving a symref that is not exact scans the whole graph, so the lookups run side by side;
-    // the host-bound text reads and the findings stay sequential, in directive order.
-    let resolved: Vec<Result<&gob_symbols::SymbolRecord, ResolveError>> = targets
-        .par_iter()
-        .map(|(_, target)| graph.resolve(target))
-        .collect();
+    let (targets, resolved) = resolve_targets(records, graph);
     let mut texts: HashMap<String, Option<String>> = HashMap::new();
     let mut is_test = |rec: &gob_symbols::SymbolRecord| {
         let text = texts
@@ -87,6 +77,32 @@ pub fn test001_with_sources(
         ));
     }
     out
+}
+
+/// A `frob:tests` directive with its first argument.
+type Targets<'a> = Vec<(&'a DirectiveRecord, &'a str)>;
+
+/// What a `frob:tests` argument resolves to.
+type Resolved<'a> = Result<&'a gob_symbols::SymbolRecord, ResolveError>;
+
+// frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
+/// Every `frob:tests` directive with its first argument, and what each argument resolves to in `graph`.
+fn resolve_targets<'a>(
+    records: &'a [DirectiveRecord],
+    graph: &'a SymbolGraph,
+) -> (Targets<'a>, Vec<Resolved<'a>>) {
+    let targets: Targets<'a> = records
+        .iter()
+        .filter(|r| r.namespace == "frob" && r.verb == "tests")
+        .filter_map(|r| r.args.positional.first().map(|t| (r, t.value.as_str())))
+        .collect();
+    // Resolving a symref that is not exact scans the whole graph, so the lookups run side by side;
+    // the host-bound text reads and the findings stay sequential, in directive order.
+    let resolved: Vec<Resolved<'a>> = targets
+        .par_iter()
+        .map(|(_, target)| graph.resolve(target))
+        .collect();
+    (targets, resolved)
 }
 
 /// The `path::Type.method` spelling of a `path::Type::method` symref, when it nests more than one qualname segment.

@@ -108,24 +108,38 @@ fn fixture() -> (Ledger, TicketId, Event, Event, Event) {
     (ledger, id, done, hand, later)
 }
 
-/// The archive format round-trips, is sorted and rejects every kind of damage.
-#[test]
-fn format_round_trips_and_rejects_damage() {
+/// Two records, deliberately out of event order, and their encoding.
+fn sample() -> (Vec<(EventId, String)>, Vec<u8>) {
     let records = vec![
         (eid(2), "kind = \"x\"\n".to_owned()),
         (eid(1), "kind = \"y\"\nbody = \"multi\\nline\"\n".to_owned()),
     ];
     let bytes = encode(&records).expect("encode");
+    (records, bytes)
+}
+
+/// The archive format round-trips and is sorted.
+#[test]
+fn format_round_trips_sorted() {
+    let (records, bytes) = sample();
     let back = decode("a.gz", &bytes).expect("decode");
     assert_eq!(back.len(), 2);
     assert_eq!(back[0].0, eid(1), "sorted by event id");
     assert_eq!(back[1].1, records[0].1);
+}
 
-    // Truncated gzip.
+/// A truncated gzip and a file that is not gzip at all are rejected.
+#[test]
+fn format_rejects_truncated_and_plain_files() {
+    let (_, bytes) = sample();
     assert!(decode("a.gz", &bytes[..bytes.len() - 6]).is_err());
-    // Not gzip at all.
     assert!(decode("a.gz", b"plain text").is_err());
-    // A valid gzip whose content was edited after the digest was taken.
+}
+
+/// A valid gzip whose content was edited after the digest was taken is rejected.
+#[test]
+fn format_rejects_content_edited_after_the_digest() {
+    let (_, bytes) = sample();
     let mut raw = Vec::new();
     flate2::read::GzDecoder::new(&bytes[..])
         .read_to_end(&mut raw)
@@ -137,7 +151,11 @@ fn format_round_trips_and_rejects_damage() {
     gz.write_all(text.as_bytes()).expect("write");
     let err = decode("a.gz", &gz.finish().expect("finish")).expect_err("digest");
     assert!(err.to_string().contains("damaged archive"), "{err}");
-    // Wrong magic.
+}
+
+/// A wrong magic line is rejected.
+#[test]
+fn format_rejects_the_wrong_magic() {
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     gz.write_all(b"frob-archive 9\nend 0 00\n").expect("write");
     assert!(decode("a.gz", &gz.finish().expect("finish")).is_err());

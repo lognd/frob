@@ -137,6 +137,12 @@ fn stale_help_learn_breadcrumb_names_the_drift_topic() {
 
 /// Rewrites every `acked_at` of `frob.lock` to `days` days ago and the config to `config`.
 fn age_row(fx: &Fixture, days: i64, config: &str) {
+    age_lock(fx, days);
+    std::fs::write(fx.root().join("frob.toml"), config).unwrap();
+}
+
+/// Rewrites every `acked_at` of `frob.lock` to `days` days ago.
+fn age_lock(fx: &Fixture, days: i64) {
     let lock = fx.root().join("frob.lock");
     let then = jiff::Timestamp::now().as_second() - days * 86_400;
     let at = jiff::Timestamp::from_second(then).unwrap().to_string();
@@ -152,7 +158,6 @@ fn age_row(fx: &Fixture, days: i64, config: &str) {
         })
         .collect();
     std::fs::write(&lock, text.join("\n") + "\n").unwrap();
-    std::fs::write(fx.root().join("frob.toml"), config).unwrap();
 }
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0
