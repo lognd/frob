@@ -8,14 +8,16 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-04T16:19:09Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:31Z"
 idempotency_key = "followup-k6gamtk-facts"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/src", "crates/gob-symbols/src"]
 
 [[acceptance]]
-text = "grimble check on a repo with an unmapped waypoint reports PLAN041"
+text = "A repo with an unmapped failure reports PLAN041"
 bound = false
 +++
 
-Remainder of K6GAMTK: findings_with_facts exists but bind() never builds facts, so PLAN041 only fires when a caller supplies them (tests). bind() must derive ErrorFacts per waypoint anchor from gob-symbols and call findings_with_facts.
+bind() derives the facts for each step's code place.
+
+Why this text is new: The outcome map moves from chain waypoints into the step body. Decided in D34, D45 (docs/design/grimble/review-2026-12/01-decisions.md#d34, #d45). The old text stands in the history of this ticket.

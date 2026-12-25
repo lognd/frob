@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["grimble check on a repo with an unmapped waypoint reports PLAN041"]
+new = ["A repo with an unmapped failure reports PLAN041"]
+moved = [0]
+at = "2026-12-25T14:44:31Z"
+actor = "lognd"
+rev = 1
