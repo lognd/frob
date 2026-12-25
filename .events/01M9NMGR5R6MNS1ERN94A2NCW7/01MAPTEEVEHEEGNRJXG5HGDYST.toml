@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Answered: `baseline adopt` (FL22), `check --base REF` and `check --ticket K` (FL23) are the same in all three programs; `--ticket-scope` goes. Decided in docs/design/shared/open-points-2026-12/01-crunk.md."
+at = "2026-12-25T14:42:27Z"
+actor = "lognd"
+rev = 1
