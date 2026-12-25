@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Not touched by the design (CK15). The command the finding prints is `check --fix --only ID` (FL23). Decided in docs/design/shared/open-points-2026-12/01-crunk.md."
+at = "2026-12-25T14:47:42Z"
+actor = "lognd"
+rev = 1
