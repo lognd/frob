@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a clone without the ticket branch, when a ticket verb runs, then the note and the single fetch command are printed", "Given an Unresolved with reason annotation-required, when rendered, then the reason is explained in words and names the annotation to add"]
+new = ["Given a clone without the ticket branch, when a ticket command runs, then the answer says so and has `next: frob sync`", "Each cause of a place that cannot be judged (unresolved-edge, opaque-value, ...) has one sentence that says what would decide it"]
+moved = [0, 0]
+at = "2026-12-25T14:47:31Z"
+actor = "lognd"
+rev = 1
