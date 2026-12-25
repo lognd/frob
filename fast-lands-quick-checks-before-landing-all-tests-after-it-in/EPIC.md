@@ -6,16 +6,17 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-10-09T16:44:21Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T14:46:24Z"
 
 [[acceptance]]
-text = "Given a code ticket touching one crate, when it lands, then only the affected cone is checked (rules, scoped cargo stages, gated gen check, scoped siblings) and the land takes under 60 s on this repository; the full check runs on CI for the land commit"
-bound = true
+text = "The quick checks of FL1 run before the landing; where a workflow does them, nothing is compiled on the PC"
+bound = false
 
 [[acceptance]]
-text = "Given a land whose post-land CI goes red, when frob land runs next, then it refuses, names the culprit land range, and a fix ticket exists"
-bound = true
+text = "After a red full run an ordinary ticket still lands; it waits only in the four cases of `E-LAND-WAITS`"
+bound = false
 +++
 
-Owner 2026-10-09: "take a page out of testmon for the ticket lands; the full runs can be on CI/CD; I want to keep lands really quick."
-Design: at land, check only the affected cone: frob rules over touched files plus their dependency cone (the frob test touched-set graph); cargo stages scoped to affected crates and their reverse dependencies; dev gen --check only when its inputs changed; siblings with --ticket-scope; cheap guards first. Full check and full suite run on CI for every land commit (already true for tests). Guardrails: (1) Unknown/May/opaque edges are included, never skipped; (2) lands refuse onto a red base (exists, ~GHMWDGG); (3) culprit finding: a red post-land CI names the culprit lands between last green and first red and files a fix ticket that blocks further lands. Precedents to cite in the design doc: Google TAP (affected presubmit, full postsubmit, culprit finding), Uber SubmitQueue (EuroSys 2019). Later option: batch lands with one full check per batch.
+The parent of everything about landing. What is checked before and after a landing says FL1, what a red run does FL7, and what one call of `frob land` does FL30. Links that nobody can follow count as touched and are never skipped. The proof entered on 25 December belonged to the old criteria.
+
+Why this text is new: FL7 (25 December) replaces the rule of 9 October, and the old criteria still asked for the opposite. Decided in FL1, FL7, FL30 (docs/design/shared/throughput-2026-12/01-design.md#fl1, #fl7; docs/design/shared/open-points-2026-12/04-frob.md#fl30). The old text stands in the history of this ticket.
