@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "The quick checks count a new baseline row or a muted rule as a new error (FL8). Without this ticket that is the way around them."
+at = "2026-12-25T02:39:06Z"
+actor = "lognd"
+rev = 1
