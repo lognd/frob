@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "With the pinned checker a warm self-check takes 34 to 51 seconds. Take this up only if that is too slow in daily use."
+at = "2026-12-25T02:39:07Z"
+actor = "lognd"
+rev = 1
