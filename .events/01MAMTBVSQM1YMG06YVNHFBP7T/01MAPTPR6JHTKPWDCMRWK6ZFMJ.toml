@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL28, FL29. Landed. The line in `frob next` that counts bugs without a test goes with F55 (~JXJ3HB1): from F39 (~ETW1G9M) on no bug closes without a proof or a waiver with its yes. Decided in docs/design/shared/open-points-2026-12/05-tickets.md."
+at = "2026-12-25T14:46:59Z"
+actor = "lognd"
+rev = 1
