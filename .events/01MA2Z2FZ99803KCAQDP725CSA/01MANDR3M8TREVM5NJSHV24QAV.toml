@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob audit new --kind produces a page from a template and the kind values are validated"]
+new = ["frob audit new --kind produces a page from a template and the kind values are validated", 'A recommendation that has neither a ticket nor "rejected, because" is WORK031']
+moved = [1]
+at = "2026-12-25T01:41:17Z"
+actor = "lognd"
+rev = 1

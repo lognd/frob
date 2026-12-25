@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "authoring surface A3: frob audit new --kind templates and page kind values"
+new = "authoring surface A3: `frob audit new --kind` writes a page from a template and its row in pages.toml"
+at = "2026-12-25T01:41:17Z"
+actor = "lognd"
+rev = 1
