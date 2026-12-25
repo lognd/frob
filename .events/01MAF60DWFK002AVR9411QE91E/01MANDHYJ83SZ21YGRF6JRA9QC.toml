@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Every accept in design/model.grmb, design/caps/*.grmb and frob:accept in .rs is fixed and removed, or kept with a real ticket, a real because and an until within the accept_max_days limit; a gate rejects far-future until and ticketless accepts; frob check summary reports accept count beside baseline count"]
+new = ["Every accept in design/model.grmb, design/caps/*.grmb and frob:accept in .rs is fixed and removed, or kept with a real ticket, a real because and an until within the accept_max_days limit; a gate rejects far-future until and ticketless accepts; frob check summary reports accept count beside baseline count", "A pattern after `at` is refused, and the message offers the names it covers today, or the baseline", "The 13 accepts with a pattern under design/ are gone", "`check` prints how many exceptions there are and how many nobody has reviewed"]
+moved = [1]
+at = "2026-12-25T01:37:55Z"
+actor = "lognd"
+rev = 1
