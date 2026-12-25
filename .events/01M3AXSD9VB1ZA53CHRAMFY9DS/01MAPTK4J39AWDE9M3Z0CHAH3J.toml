@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Each fires on a redis client", "A same-named method of another type is clean"]
+moved = []
+at = "2026-12-25T14:45:00Z"
+actor = "lognd"
+rev = 1
