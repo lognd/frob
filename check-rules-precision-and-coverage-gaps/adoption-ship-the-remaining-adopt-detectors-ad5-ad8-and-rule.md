@@ -8,12 +8,12 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-18T17:01:01Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T10:06:45Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "each of ADOPT000,002,005,006,008,009,010 has a detector, a rule page and registry entry, and its allow-file line is removed"
-bound = false
+bound = true
 +++
 
 Standalone: adoption design names ADOPT000/002/005/006/008/009/010 with no rule page; they ship in AD8 and AD5

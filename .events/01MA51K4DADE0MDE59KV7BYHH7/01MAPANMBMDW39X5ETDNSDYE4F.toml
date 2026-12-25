@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-25T10:06:45Z"
+digest = "de41ee0f2b55fa1d63c1c70042980d4c027b0ae250b4fd604b8a88a9e57b3fe8"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "c27c9df7ecbd92673bf9ad9d00fab16fc0888446"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:45Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["crates/frob/tests/siblings/docs_rule_ids.allow"]
+scope_lines = 0
+surviving = 0
+unscoped = true
