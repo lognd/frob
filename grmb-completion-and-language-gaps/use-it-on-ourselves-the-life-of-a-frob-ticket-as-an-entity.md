@@ -8,10 +8,14 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:06Z"
-updated = "2026-12-25T14:44:50Z"
+updated = "2026-12-25T14:48:57Z"
 idempotency_key = "review-2026-12-N14"
 labels = ["no-story"]
 scope = ["design/**", "crates/frob/**"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT8ZJ3HYWNXBJJGC27RA6M"
 
 [[acceptance]]
 text = "ENT003 to ENT007 are clean without an accept"
