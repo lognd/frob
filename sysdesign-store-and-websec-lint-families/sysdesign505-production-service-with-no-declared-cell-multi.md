@@ -8,14 +8,10 @@ points = 2
 parent = "01M3AXSD8X08Y5AGX1VX1CH4QH"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:43Z"
+updated = "2026-12-25T01:24:35Z"
 aliases = ["T-6481"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_data_tier.py", "tests/fixtures/sysdesign/sysdesign505/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD8PA5T397SA3B0CBGCY"
 
 [[links]]
 kind = "blocked-by"
