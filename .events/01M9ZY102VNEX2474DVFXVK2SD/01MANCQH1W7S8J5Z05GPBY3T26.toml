@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "It is how pages draw the tree of the code model, not a form of the language. LANGUAGE.md:343 says so (07-repairs.md)."
+at = "2026-12-25T01:23:30Z"
+actor = "lognd"
+rev = 1
