@@ -10,7 +10,7 @@ test or `frob` command was run, except for the fix in N30. Four files it cites a
 | [01-decisions.md](01-decisions.md) | the 48 decisions, each with both sides, a snippet and the exact rules |
 | [02-tickets.md](02-tickets.md), [tickets.json](tickets.json) | what to create, change and close. Section 0 says what is left to enter |
 | [03-evidence.md](03-evidence.md) | word tests and published sources |
-| [04-worked-example.grmb](04-worked-example.grmb), [.grl](04-worked-example.grl) | one feature in the language after the changes |
+| [04-worked-example.grmb](04-worked-example.grmb.txt), [.grl](04-worked-example.grl.txt) | one feature in the language after the changes. The files end in `.txt`, because `grimble check` reads every `.grmb` file and does not know these words yet |
 | [05-cohesion.md](05-cohesion.md) | how the parts join, every development step, deployment and operations |
 | [06-cheat-sheet.md](06-cheat-sheet.md) | the whole language on one page |
 | [07-repairs.md](07-repairs.md) | pages that contradict each other, with the fix for each |
