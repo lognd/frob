@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["An overridden key shows the overlay's value and place"]
+moved = []
+at = "2026-12-25T14:45:47Z"
+actor = "lognd"
+rev = 1
