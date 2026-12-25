@@ -8,8 +8,14 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-30T00:42:27Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:58Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "Each remaining finding of F6-F13 (~3AJ7CTA) has a failing fixture that now passes"
+bound = false
 +++
 
-No story: internal security hardening from audit 16, no user-visible feature. Covers F6-F13 of the grimble language surface audit.
+Drop the ceiling-level items; effects have no levels. Keep host patterns, hidden text and suggested grants.
+
+Why this text is new: D58: no permission levels, as the ticket's own note says. Decided in D58, D05 (docs/design/shared/open-points-2026-12/03-language.md#d58; docs/design/grimble/review-2026-12/01-decisions.md#d05). The old text stands in the history of this ticket.
