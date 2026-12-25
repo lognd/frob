@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["grimble verbs take --format prose|mermaid, the old flags are removed, docs and tutorial pages updated"]
+new = ["An unknown form is refused with that list", "`--prose` and `--mermaid` stand in `guesses`", "`scenario show --trace` stays"]
+moved = [0]
+at = "2026-12-25T14:44:06Z"
+actor = "lognd"
+rev = 1
