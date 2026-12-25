@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given an interactive TTY and a verb running longer than 250 ms, when it runs, then stderr shows one self-overwriting line (spinner, current phase such as walking/parsing/rules/tool:clippy/siblings/merge/close, counters and elapsed time) that disappears when the verb finishes", "Given --json output, a non-TTY stderr, NO_COLOR/CI environments or --no-progress, when the verb runs, then no progress is drawn and output is byte-identical to today", "Given log lines emitted during a run, when the readout is active, then a log line never shares a line with the readout (the readout is erased first and redrawn on the next tick)"]
+new = ["Given an interactive TTY and a verb running longer than 250 ms, when it runs, then stderr shows one self-overwriting line (spinner, current phase such as walking/parsing/rules/tool:clippy/siblings/merge/close, counters and elapsed time) that disappears when the verb finishes", "Given --json output, a non-TTY stderr, NO_COLOR or --no-progress, when the verb runs, then no progress is drawn and output is byte-identical to today", "Given log lines emitted during a run, when the readout is active, then a log line never shares a line with the readout (the readout is erased first and redrawn on the next tick)"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:45:53Z"
+actor = "lognd"
+rev = 1
