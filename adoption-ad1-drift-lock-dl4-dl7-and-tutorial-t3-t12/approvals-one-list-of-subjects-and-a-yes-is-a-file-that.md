@@ -8,7 +8,7 @@ points = 8
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:35Z"
-updated = "2026-12-25T14:39:35Z"
+updated = "2026-12-25T14:40:48Z"
 idempotency_key = "open-2026-12-F08"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/**", "crates/gob-review/**", "crates/grimble-bind/src/*approval*.rs", "crates/grimble-bind/src/grant_ack.rs", "crates/frob/src/approve_cmd.rs", "crates/grimble/src/approve*.rs"]
@@ -78,7 +78,7 @@ text = "A change of `AGENTS.md`, `CLAUDE.md` or a file they include needs a yes,
 bound = false
 +++
 
-The check compares with the base: what did not change asks nothing, and what did waits for a yes that lands as a file with its change. `ack` is always one's own look, `approve` always somebody else's yes. The form of the files comes with F42 (~R88V2B3), the no and the answers in the ledger with F45.
+The check compares with the base: what did not change asks nothing, and what did waits for a yes that lands as a file with its change. `ack` is always one's own look, `approve` always somebody else's yes. The form of the files comes with F42 (~R88V2B3), the no and the answers in the ledger with F45 (~RGEMTAR).
 
 Words: approve, stale, --reviewed-set.
 
