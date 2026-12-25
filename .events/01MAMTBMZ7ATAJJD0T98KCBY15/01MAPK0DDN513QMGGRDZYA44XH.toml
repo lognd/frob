@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:32:26Z"
+digest = "e30e09f5567e753a2d36cb78b3348829eeb8821eec87ee8f6c319c3b7b1d2a00"
+dirty = true
+exit_code = 101
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = """
+error: package ID specification `frob` did not match any packages
+
+help: a package with a similar name exists: `glob`
+"""
+passed = false
+provider = "command"
+ref = "cargo test -p frob --test it test_summary"
+size = 118
+status = "measured"
+at = "2026-12-25T12:32:26Z"
+actor = "lognd"
+rev = 1
