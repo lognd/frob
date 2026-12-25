@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = 'Repro: import "C" then C.system(nil) (no ffi); syscall.Syscall(0,0,0,0); m := map[string]func(string) error{"x": os.Remove}; m["x"]("a") (no fs.write). Assigning o.Remove to a var and ranging via a closure are caught. Source: docs/audits/grimble-redteam-2026-12d.md'
+new = """
+Repro:  syscall.Syscall(0,0,0,0); m := map[string]func(string) error{"x": os.Remove}; m["x"]("a") (no fs.write). Assigning o.Remove to a var and ranging via a closure are caught. Source: docs/audits/grimble-redteam-2026-12d.md
+
+Why this text is new: C.system is in the Go vocabulary (commit 17c49d1d7a9, test go_cgo_rpc_unix_exec_and_zip_open_are_attributed). No row for syscall.Syscall exists. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:54Z"
+actor = "lognd"
+rev = 1

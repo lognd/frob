@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ['Given import "C" and a C.system call When grimble check runs with no grants Then CAP001 ffi is reported']
+new = ["Given a syscall.Syscall call When grimble check runs with no grants Then CAP001 is reported or the use is Unresolved", "Given os.Remove held in a map literal and called from it When grimble check runs with no grants Then CAP001 fs.write is reported or the use is Unresolved"]
+moved = [0]
+at = "2026-12-25T14:45:54Z"
+actor = "lognd"
+rev = 1
