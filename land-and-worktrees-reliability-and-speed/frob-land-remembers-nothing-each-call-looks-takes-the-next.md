@@ -8,12 +8,16 @@ points = 8
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:49:19Z"
-updated = "2026-12-25T14:47:57Z"
+updated = "2026-12-25T14:49:07Z"
 labels = ["standalone"]
 
 [[links]]
 kind = "blocked-by"
 target = "01MANH35Q8T3JRXR62RM3C4TJB"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT9854EX9T5ZMZDRTR9H3Q"
 
 [[acceptance]]
 text = "`frob land K` sends what of K is not sent, starts its quick checks and says `state=checking`. A try whose newest commit has no quick checks joins no batch"
