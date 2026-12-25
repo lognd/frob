@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:42Z"
-updated = "2026-12-25T14:39:42Z"
+updated = "2026-12-25T14:40:52Z"
 idempotency_key = "open-2026-12-C14"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/**", "crates/crunk-check/**", "crates/crunk/src/status.rs"]
@@ -18,11 +18,11 @@ kind = "blocked-by"
 target = "01MAPT9BY04YM6Q691W3F7RBQJ"
 
 [[acceptance]]
-text = "Something with `sorry` that is built, or used by something that is judged, is DRAFT001 and says by what (the outcome of the model is C17)"
+text = "Something with `sorry` that is built, or used by something that is judged, is DRAFT001 and says by what (the outcome of the model is C17 (~A2EVEBQ))"
 bound = false
 
 [[acceptance]]
-text = "The program has the list of CK8 rule 4 with the WCAG criterion of each; L13 refuses `enabled = false` for them"
+text = "The program has the list of CK8 rule 4 with the WCAG criterion of each; L13 (~7R880N0) refuses `enabled = false` for them"
 bound = false
 
 [[acceptance]]

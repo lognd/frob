@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Something with `sorry` that is built, or used by something that is judged, is DRAFT001 and says by what (the outcome of the model is C17)", "The program has the list of CK8 rule 4 with the WCAG criterion of each; L13 refuses `enabled = false` for them", "`[[VIEW.accept]]` covers one rule, or with `cause` one kind of gap, at one box, asks for owner, reason and end, and is an Error when nothing needs it any more; `[[VIEW.exempt]]` has the same keys without an end", "`crunk status` counts what is open, the oldest first"]
+new = ["Something with `sorry` that is built, or used by something that is judged, is DRAFT001 and says by what (the outcome of the model is C17 (~A2EVEBQ))", "The program has the list of CK8 rule 4 with the WCAG criterion of each; L13 (~7R880N0) refuses `enabled = false` for them", "`[[VIEW.accept]]` covers one rule, or with `cause` one kind of gap, at one box, asks for owner, reason and end, and is an Error when nothing needs it any more; `[[VIEW.exempt]]` has the same keys without an end", "`crunk status` counts what is open, the oldest first"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:40:52Z"
+actor = "lognd"
+rev = 1
