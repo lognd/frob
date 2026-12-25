@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["An owner-derived step node is judged instead of Unresolved"]
+moved = []
+at = "2026-12-25T14:42:48Z"
+actor = "lognd"
+rev = 1
