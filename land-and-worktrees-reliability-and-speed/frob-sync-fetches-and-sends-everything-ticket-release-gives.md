@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-25T14:39:45Z"
-updated = "2026-12-25T14:39:45Z"
+updated = "2026-12-25T14:40:53Z"
 idempotency_key = "open-2026-12-F10"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-worktree/**", "crates/frob-ledger/**", "crates/frob-land/**", "crates/frob/src/**"]
@@ -82,7 +82,7 @@ text = "A computer that slept while somebody took the ticket is told who has it 
 bound = false
 +++
 
-Tickets, claims, results and the own try go through one command. It pushes a try with a lease on the tip it has just read. Commands `remote`, `coord` and `claim` go; `lease list` goes with F28.
+Tickets, claims, results and the own try go through one command. It pushes a try with a lease on the tip it has just read. Commands `remote`, `coord` and `claim` go; `lease list` goes with F28 (~G6NPQ56).
 
 Words: sync, ticket release, idle.
 

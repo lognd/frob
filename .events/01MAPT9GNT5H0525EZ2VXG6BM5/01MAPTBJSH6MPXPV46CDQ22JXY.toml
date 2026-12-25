@@ -1,0 +1,25 @@
+kind = "field"
+field = "body"
+old = """
+Tickets, claims, results and the own try go through one command. It pushes a try with a lease on the tip it has just read. Commands `remote`, `coord` and `claim` go; `lease list` goes with F28.
+
+Words: sync, ticket release, idle.
+
+Takes away: `frob claim notices`, `frob coord status`, `frob remote refresh`, `frob remote status`, `frob ticket requeue`, `[sync] publish_claims, push_wip`, `[sync] stale_error_secs`.
+
+Decided in FL16, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl23). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F10.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+Tickets, claims, results and the own try go through one command. It pushes a try with a lease on the tip it has just read. Commands `remote`, `coord` and `claim` go; `lease list` goes with F28 (~G6NPQ56).
+
+Words: sync, ticket release, idle.
+
+Takes away: `frob claim notices`, `frob coord status`, `frob remote refresh`, `frob remote status`, `frob ticket requeue`, `[sync] publish_claims, push_wip`, `[sync] stale_error_secs`.
+
+Decided in FL16, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl23). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F10.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:53Z"
+actor = "lognd"
+rev = 1
