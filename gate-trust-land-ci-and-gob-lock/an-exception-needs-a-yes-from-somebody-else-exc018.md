@@ -8,13 +8,17 @@ points = 8
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:38Z"
-updated = "2026-12-25T14:41:44Z"
+updated = "2026-12-25T14:48:53Z"
 persona = "the repository owner"
 capability = "know that no finding was silenced by the agent that caused it"
 outcome_text = "fixing the code is cheaper for an agent than suppressing the finding"
 idempotency_key = "rules-gate-w1-t6"
 labels = ["no-story"]
 scope = ["crates/frob-obligations/**", "crates/frob-check/src/exception_growth.rs"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT96VKWFTN754M6AVBJXE0"
 
 [[acceptance]]
 text = "A new `accept` or `exempt` without a yes is EXC018 with the command that asks for it"
