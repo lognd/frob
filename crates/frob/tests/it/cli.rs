@@ -407,6 +407,7 @@ fn config_sync_adds_missing_knobs_once() {
             "pm.evidence.max_landed_share",
             "pm.evidence.max_waived_share",
             "pm.evidence.share_window",
+            "pm.evidence.audit_sample",
             "pm.max_age_days.in_progress",
             "pm.max_age_days.ready",
             "pm.wip.in_progress_per_identity",

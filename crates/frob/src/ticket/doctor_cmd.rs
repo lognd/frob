@@ -211,7 +211,12 @@ impl Command for TicketDoctor {
         // The doctor's own event read feeds the attestation re-verification: no second read of every event.
         let mut report = ledger
             .doctor_visiting(self.fix, &mut |id, events| {
-                frob_evidence::attestation::attestation_issues(id, events, &attesters, &reviewers)
+                let mut issues = frob_evidence::attestation::attestation_issues(
+                    id, events, &attesters, &reviewers,
+                );
+                // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+                issues.extend(frob_evidence::commit::audit::unproven_issues(id, events));
+                issues
             })
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);

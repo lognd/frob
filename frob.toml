@@ -220,6 +220,8 @@ max_landed_share = 0.3
 max_waived_share = 0.05
 # How many of the newest leased closes PM052, PM053 and `frob ticket doctor --evidence` count; the rules stay silent until that many exist.
 share_window = 50
+# How many recent `fails-before` records one scheduled `frob test prove --audit` replays on a clean runner (is the named test still failing with the ticket's hunks reverted?); a replay that disagrees is E-DOCTOR-REGRESSION-UNPROVEN in `frob ticket doctor`. 0 turns the audit off.
+audit_sample = 5
 
 [pm.max_age_days]
 # Days a ticket may stay in progress before PM008 fires; 3 keeps work from lingering, 0 is off.

@@ -1,0 +1,68 @@
+name: regression-audit
+
+# The scheduled replay of `fails-before` regression records (docs/design/frob/evidence-classes.md 4.3): on a clean
+# runner `frob test prove --audit` re-runs the newest `[pm.evidence] audit_sample` records with the ticket's non-test
+# hunks reversed. A test that passes there is reported by `frob ticket doctor` as E-DOCTOR-REGRESSION-UNPROVEN. This
+# workflow is never required and never gates a merge; the report is an artifact. Every `uses:` is pinned by full
+# commit SHA.
+# frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: audit (replay a sample of regression proofs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # frob reads the ledger ref, and the before tree is made from the history of the work.
+          fetch-depth: 0
+      # frob:accept TOOL002 because="sccache has no maintained first-party action; pinned by commit sha"
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: Install pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup default "$channel"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
+      - uses: ./.github/actions/install-linker
+      - name: Make the ledger ref resolvable
+        run: bash .github/scripts/ensure-ledger-refs.sh
+      - name: Install cargo-nextest
+        run: cargo install --locked cargo-nextest
+      - name: Replay the sampled regression proofs
+        run: cargo run -q -p frob-cli -- --format json test prove --audit | tee audit-report.json
+      - name: Report what the replay found
+        run: cargo run -q -p frob-cli -- ticket doctor --only E-DOCTOR-REGRESSION-UNPROVEN | tee audit-doctor.txt
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regression-audit
+          path: |
+            audit-report.json
+            audit-doctor.txt
+          if-no-files-found: ignore

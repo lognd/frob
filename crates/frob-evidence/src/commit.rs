@@ -22,6 +22,7 @@ use crate::naming::{fragment_id, ids_in_message};
 use crate::record::{CommitBlock, EvidenceRecord, NonPassingCounts, Provider, Status};
 use crate::workspace::Workspace;
 
+pub mod audit;
 mod bind;
 mod changes;
 mod checks;

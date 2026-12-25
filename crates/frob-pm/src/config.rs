@@ -273,6 +273,10 @@ pub struct PmEvidenceTable {
     /// How many of the newest leased closes `PM052` and `PM053` and `frob ticket doctor --evidence` count; the rules stay silent until that many exist. 50 is a few weeks of work.
     #[config(default = 50, enforcement)]
     pub share_window: u32,
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    /// How many recent `fails-before` records one scheduled `frob test prove --audit` replays on a clean runner (is the named test still failing with the ticket's hunks reverted?); a replay that disagrees is `E-DOCTOR-REGRESSION-UNPROVEN` in `frob ticket doctor`. 0 turns the audit off.
+    #[config(default = 5, enforcement)]
+    pub audit_sample: u32,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

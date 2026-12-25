@@ -369,3 +369,76 @@ fn a_dry_run_names_the_revert_and_runs_nothing() {
     assert_eq!(r.records(), 0);
     assert!(!r.checkout().exists());
 }
+
+// frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+mod audit {
+    use super::*;
+    use frob_evidence::commit::audit::{
+        CODE_UNPROVEN, Candidate, Verdict, note, replay_with, unproven_issues,
+    };
+
+    fn candidate(r: &Rig) -> Candidate {
+        Candidate {
+            id: r.id,
+            handle: r.handle.clone(),
+            test: TEST.to_owned(),
+            provider: Provider::Nextest,
+            event: "01EVENT".to_owned(),
+        }
+    }
+
+    fn issues(r: &Rig) -> Vec<frob_ledger::doctor::Issue> {
+        let events = r.ws.ledger.events(r.id).expect("events");
+        unproven_issues(r.id, &events)
+    }
+
+    #[test]
+    fn a_test_that_still_fails_without_the_fix_is_confirmed_and_leaves_a_clean_checkout() {
+        let r = rig(true);
+        let replay =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Fail)).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Confirmed);
+        assert_eq!(replay.outcome, Some(BeforeOutcome::Failed));
+        assert!(note(&r.ws, &replay).expect("note"));
+        assert!(issues(&r).is_empty());
+        assert_eq!(r.records(), 0, "an audit writes no evidence record");
+        assert!(!r.dir.path().join(".git/frob/audit-checkout").exists());
+    }
+
+    #[test]
+    fn a_test_that_passes_without_the_fix_is_unproven_until_a_later_replay_confirms_it() {
+        let r = rig(true);
+        let replay =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Pass)).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Unproven);
+        assert!(note(&r.ws, &replay).expect("note"));
+        let found = issues(&r);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].code, CODE_UNPROVEN);
+        assert!(found[0].message.contains(TEST));
+        let again =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Fail)).expect("replay");
+        note(&r.ws, &again).expect("note");
+        assert!(issues(&r).is_empty(), "the newest replay decides");
+    }
+
+    #[test]
+    fn what_cannot_be_measured_claims_nothing() {
+        let r = rig(true);
+        for behaviour in [Behaviour::NoBuild, Behaviour::Missing] {
+            let replay = replay_with(&r.ws, &candidate(&r), &Fake::new(behaviour)).expect("replay");
+            assert_eq!(replay.verdict, Verdict::Inconclusive);
+            assert!(!note(&r.ws, &replay).expect("note"), "no note for it");
+        }
+        assert!(issues(&r).is_empty());
+    }
+
+    #[test]
+    fn a_ticket_with_no_fix_in_this_checkout_is_inconclusive() {
+        let r = rig(false);
+        let fake = Fake::new(Behaviour::Pass);
+        let replay = replay_with(&r.ws, &candidate(&r), &fake).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Inconclusive);
+        assert!(fake.runs.borrow().is_empty(), "nothing ran");
+    }
+}

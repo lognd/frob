@@ -68,6 +68,19 @@ pub struct Runner<'a> {
     target: PathBuf,
 }
 
+impl<'a> Runner<'a> {
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    /// A runner for `provider` that builds into `target`.
+    #[must_use]
+    pub fn new(ws: &'a Workspace, provider: Provider, target: PathBuf) -> Self {
+        Self {
+            ws,
+            provider,
+            target,
+        }
+    }
+}
+
 impl Measure for Runner<'_> {
     fn run(&self, dir: &Path, test: &str) -> Result<Capture> {
         match self.provider {
@@ -135,6 +148,25 @@ pub struct Proved {
     pub event: Option<String>,
 }
 
+impl Proved {
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    /// A proof of nothing yet, at `tip`.
+    pub(super) fn empty(tip: &str) -> Self {
+        Self {
+            tier: None,
+            outcome: None,
+            detail: String::new(),
+            files: Vec::new(),
+            fix_hunks: 0,
+            test_hunks: 0,
+            tip: tip.to_owned(),
+            before_runs: (0, 0),
+            record: None,
+            event: None,
+        }
+    }
+}
+
 fn refuse(code: &'static str, message: String, remedy: &str) -> EvidenceError {
     EvidenceError::Regression {
         code,
@@ -179,13 +211,13 @@ pub(crate) fn classify(cap: &Capture, test: &str, provider: Provider) -> Seen {
 }
 
 /// The throwaway worktree: removed on drop, so on every exit path.
-struct Checkout<'a> {
+pub(super) struct Checkout<'a> {
     ctx: &'a Ctx<'a>,
-    path: PathBuf,
+    pub(super) path: PathBuf,
 }
 
 impl<'a> Checkout<'a> {
-    fn git(&self, dir: &Path, args: &[&str]) -> Result<String> {
+    pub(super) fn git(&self, dir: &Path, args: &[&str]) -> Result<String> {
         let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(120));
         let run = self.ctx.probe.repo.git(dir, args, &opts)?;
         if run.ok() {
@@ -225,7 +257,7 @@ impl<'a> Checkout<'a> {
         }
     }
 
-    fn create(ctx: &'a Ctx<'a>, path: PathBuf, tip: &str) -> Result<Self> {
+    pub(super) fn create(ctx: &'a Ctx<'a>, path: PathBuf, tip: &str) -> Result<Self> {
         Self::clear(ctx, &path);
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| {
@@ -263,7 +295,7 @@ pub(super) fn fix_fingerprint(ctx: &Ctx<'_>, tip: &str) -> Result<Option<String>
 }
 
 /// The patches of the ticket's work, newest first, at zero context.
-fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
+pub(super) fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
     let mut shas: Vec<String> = Vec::new();
     if !ctx.on_base(tip)
         && let Some(mb) = ctx.probe.repo.merge_base(tip, &ctx.base).ok().flatten()
@@ -500,7 +532,7 @@ fn run_at_tip(
 
 // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
 /// Revert the fix in the checkout and run the test there: how the before tree behaves (`proved.detail` says why when it could not be measured).
-fn run_before(
+pub(super) fn run_before(
     ws: &Workspace,
     checkout: &Checkout<'_>,
     measure: &dyn Measure,
