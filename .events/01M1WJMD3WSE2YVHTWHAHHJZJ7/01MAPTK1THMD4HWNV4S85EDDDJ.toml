@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Consumer F-357/H4-8 (T-4157): a controller documented 'Pure: reads world, never mutates it' is wired to a caller that applies its outputs to the same buffers it read, mutating real state despite the documented contract. A general purity/ownership rule is beyond current gates; the practical version is a frob:invariant on the caller's state at a defined checkpoint, bound to a test. Fixture-testable: mechanism is generic and partially testable with a synthetic pure-function fixture in frob's own tree; the consumer's specific attract-mode domain does not exist here.
+
+no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+A function that a step names and whose comment says it is pure, although the node may do something outside, is a hint. One word more in SYSK2BD's list. Needs SYSK2BD.
+
+Why this text is new: D47: a word of promise in a comment is a hint. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:57Z"
+actor = "lognd"
+rev = 1

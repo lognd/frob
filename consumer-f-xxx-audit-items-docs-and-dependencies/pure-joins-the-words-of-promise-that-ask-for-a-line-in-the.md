@@ -8,12 +8,16 @@ points = 1
 parent = "01M1WJMD1X14Z9P76XPX0QQ0NM"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:57Z"
 aliases = ["T-4220"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/gates/_inv.py"]
+
+[[acceptance]]
+text = 'A comment "pure" above a function of a node with `may clock` is a line in `next`; without such a permission it is silent'
+bound = false
 +++
 
-Consumer F-357/H4-8 (T-4157): a controller documented 'Pure: reads world, never mutates it' is wired to a caller that applies its outputs to the same buffers it read, mutating real state despite the documented contract. A general purity/ownership rule is beyond current gates; the practical version is a frob:invariant on the caller's state at a defined checkpoint, bound to a test. Fixture-testable: mechanism is generic and partially testable with a synthetic pure-function fixture in frob's own tree; the consumer's specific attract-mode domain does not exist here.
+A function that a step names and whose comment says it is pure, although the node may do something outside, is a hint. One word more in SYSK2BD's list. Needs SYSK2BD.
 
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: D47: a word of promise in a comment is a hint. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
