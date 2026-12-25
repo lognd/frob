@@ -2,13 +2,14 @@
 id = "01MAJ03CS6HNK6JBC1NFRGBDSB"
 title = "Decide the open rows of LANGUAGE.md and record each ruling (tracking)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-23T17:45:04Z"
-updated = "2026-12-25T10:06:47Z"
+updated = "2026-12-25T10:05:15Z"
 
 [[acceptance]]
 text = "Each row marked open in docs/design/grimble/LANGUAGE.md has a recorded ruling or a decision ticket"
