@@ -7,11 +7,13 @@ priority = "high"
 parent = "01M4CTDVKQVPSY0SF4XTNT2Q1E"
 reporter = "lognd"
 created = "2026-10-08T07:29:20Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:48Z"
 
 [[acceptance]]
-text = "Given cargo dev profile in CI, when it runs, then frob check warm, ticket doctor, cycle velocity, board, doctor and land are within their budgets"
+text = "In CI `cargo dev profile` shows frob check warm, ticket doctor, status --view work, doctor and land within their budgets"
 bound = false
 +++
 
-notes/research/profile-2026-10-07.md sections 3-5; budgets in crates/gob-dev/profile.toml (~RWD03DW). Outcome: every everyday verb under its budget in debug and release.
+The commands that agents type most must answer quickly. The budgets stand in the profile, and CI measures them (FL13).
+
+Why this text is new: `board` becomes `status --view work`; `cycle velocity` is not in the command list and metrics go. Decided in FL23, FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl27). The old text stands in the history of this ticket.

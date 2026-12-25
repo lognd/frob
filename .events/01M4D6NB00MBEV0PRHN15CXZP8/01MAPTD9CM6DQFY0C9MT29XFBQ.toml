@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given cargo dev profile in CI, when it runs, then frob check warm, ticket doctor, cycle velocity, board, doctor and land are within their budgets"]
+new = ["In CI `cargo dev profile` shows frob check warm, ticket doctor, status --view work, doctor and land within their budgets"]
+moved = [0]
+at = "2026-12-25T14:41:48Z"
+actor = "lognd"
+rev = 1
