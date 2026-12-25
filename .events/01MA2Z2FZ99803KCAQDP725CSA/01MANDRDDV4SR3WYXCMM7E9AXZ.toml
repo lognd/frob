@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "No `audit` item. The command makes a page under docs/audits with a table of recommendations (one column is the ticket) and its row in pages.toml with kind, date and commit. It no longer waits for W11. (Language review of December 2026: D48.)"
+at = "2026-12-25T01:41:27Z"
+actor = "lognd"
+rev = 1
