@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The behaviour is decided. A runner that cannot start stops only its own tests; the run exits 1 and says `not recorded: python (did not run)`. Decided in small point 1 of docs/design/shared/open-points-2026-12/04-frob.md#small."
+at = "2026-12-25T14:47:16Z"
+actor = "lognd"
+rev = 1
