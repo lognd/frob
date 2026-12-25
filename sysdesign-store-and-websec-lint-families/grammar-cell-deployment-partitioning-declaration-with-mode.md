@@ -2,13 +2,14 @@
 id = "01M3AXSD8PA5T397SA3B0CBGCY"
 title = "GRAMMAR: `cell` deployment-partitioning declaration with `mode active_active|active_passive`"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "low"
 points = 3
 parent = "01M3AXSDBEQGV8V5VHYGXBEQTV"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:37Z"
+updated = "2026-12-25T01:23:36Z"
 aliases = ["T-6422"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["strata-core/src/parse/grammar_infra.rs", "src/frob/strata/_models.py", "docs/design/grmb-spec.md"]

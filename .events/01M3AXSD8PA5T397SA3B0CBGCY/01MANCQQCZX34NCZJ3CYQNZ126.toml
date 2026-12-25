@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Version 1, as above. How a system is cut into cells stands in its deployment files."
+at = "2026-12-25T01:23:36Z"
+actor = "lognd"
+rev = 1
