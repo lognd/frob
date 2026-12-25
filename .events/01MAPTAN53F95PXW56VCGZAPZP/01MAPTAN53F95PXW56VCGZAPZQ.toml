@@ -1,0 +1,32 @@
+kind = "create"
+title = "GRL: where a result goes (`feeds`), keys of more files, and what runs after an error"
+type = "story"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
+idempotency_key = "open-2026-12-L09"
+labels = ["no-story", "design:open-points-2026-12"]
+scope = ["crates/gob-symbols/**", "crates/gob-ir/src/defuse.rs", "crates/gob-plan/**"]
+acceptance = ["SQL110 of D52 fires on a query inside a loop over the rows of another query and is silent when the loop runs over something else", "Through another function `feeds` answers cannot tell, with the name of that function", "A file with three YAML documents gives the keys of all three; list items count in `path`", "`Branch` with the role `catch` works in Python, TypeScript, Rust (`Err`), Java and C#", "`d feeds c` also holds when `c` is called on what `d` gave back (STORE107 of D64 is the test)"]
+body = """
+Three facts more: `q feeds l` inside one function, `Key` for object literals, named arguments and every document of a YAML file, and the role `catch` of a branch.
+
+Words: feeds, Key, catch.
+
+Rules: SQL110.
+
+Decided in D52 (docs/design/shared/open-points-2026-12/03-language.md#d52). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L09.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:22Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA3Z251ASGVCMYYBCD8HT"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAA29EW9E6TASSKZ89MH0"
