@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Verification calls are vocab rows, guessing rules only hint, and shipped packs have one home. Write these in crates/gob-packs/shipped/websec: token and password checks are `verify` rows with `refuses` (D55); a rule resting on a name or code text is a `hint` (D54). Decided in D55, D54, D57 (docs/design/shared/open-points-2026-12/03-language.md#d55, #d54, #d57)."
+at = "2026-12-25T14:44:34Z"
+actor = "lognd"
+rev = 1
