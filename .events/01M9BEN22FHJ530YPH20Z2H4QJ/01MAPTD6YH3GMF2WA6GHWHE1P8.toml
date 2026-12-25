@@ -1,0 +1,9 @@
+kind = "field"
+field = "body"
+new = """
+Decided (docs/design/grimble/review-2026-12/02-tickets.md, R70): build PLAN011 and retire the other planned ids. PLAN046, PLAN047 and PLAN057 have their own tickets.
+
+Why this text is new: "Implement or retire" is decided by the triage of the review (02-tickets.md R70, D34 and D45), but the ticket does not say it and has no criterion. PLAN046, PLAN047 and PLAN057 have their own tickets. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:46Z"
+actor = "lognd"
+rev = 1
