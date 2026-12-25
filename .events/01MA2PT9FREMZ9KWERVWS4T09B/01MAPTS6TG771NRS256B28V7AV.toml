@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Epic E5 of the 2026-12-17 backlog survey (C:/t/backlog-survey-2026-12-17.md section 3)."
+new = """
+The design is decided in `docs/design/shared/open-points-2026-12/01-crunk.md`: the model says when a view is shown, the page file what must be true, the drawing how it looks until it is built. The order of the tickets stands in 05-tickets.md.
+
+Why this text is new: parent of C01 (~YEFSNYC) to C26 (~EETW9ET). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:19Z"
+actor = "lognd"
+rev = 1
