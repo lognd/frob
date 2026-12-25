@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Opaque calls surface as May edges to candidate routes; at least one more server and one more client framework are extracted."]
+new = ["reqwest, requests and httpx are clients; a call whose address is unknown is one place of cause `unresolved-edge`, not an edge to every route"]
+moved = [0]
+at = "2026-12-25T14:46:09Z"
+actor = "lognd"
+rev = 1
