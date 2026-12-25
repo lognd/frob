@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D56: knobs of shipped rules stand in [rules.ID]. Settings of LOG001 and LOG002 stand under `[rules.ID]`, so init names that table rather than `[log]`. Decided in D56 (docs/design/shared/open-points-2026-12/03-language.md#d56)."
+at = "2026-12-25T14:42:05Z"
+actor = "lognd"
+rev = 1
