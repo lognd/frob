@@ -549,18 +549,25 @@ mod tests {
         );
     }
 
+    // frob:ticket 01MAK6SHMT6S7PN2GRRZ5VEY6C
+    /// Run `git` in `dir` through the runner and assert it exited 0.
+    fn run_test_git(dir: &std::path::Path, args: &[&str]) {
+        let spec = gob_git::git_spec(dir, args, std::time::Duration::from_secs(30));
+        let out = gob_exec::Runner::new(gob_exec::Limits { jobs: 1 })
+            .run(&spec)
+            .expect("run git");
+        assert!(
+            matches!(out.status, gob_exec::Outcome::Exited(0)),
+            "git {args:?}: {}",
+            out.stderr
+        );
+    }
+
     /// A temp git repository on `main` with a default ref-mode ledger over it.
     fn temp_ledger() -> (tempfile::TempDir, frob_ledger::Ledger) {
         let dir = tempfile::tempdir().expect("tempdir");
         gob_git::Repo::init(dir.path()).expect("git init");
-        let git = |args: &[&str]| {
-            let out = std::process::Command::new("git")
-                .args(args)
-                .current_dir(dir.path())
-                .output()
-                .expect("git");
-            assert!(out.status.success(), "git {args:?}: {out:?}");
-        };
+        let git = |args: &[&str]| run_test_git(dir.path(), args);
         git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
         for (k, v) in [
             ("user.name", "Test"),
@@ -617,13 +624,16 @@ mod tests {
         named.acceptance = vec!["it works".to_owned()];
         let named = file(&ledger, named);
         let epic = file(&ledger, NewTicket::new("Epic", TicketType::Epic));
-        let out = std::process::Command::new("git")
-            .args(["commit", "--allow-empty", "-q", "-m"])
-            .arg(format!("fix: it\n\nticket {named}"))
-            .current_dir(dir.path())
-            .output()
-            .expect("git commit");
-        assert!(out.status.success(), "{out:?}");
+        run_test_git(
+            dir.path(),
+            &[
+                "commit",
+                "--allow-empty",
+                "-q",
+                "-m",
+                &format!("fix: it\n\nticket {named}"),
+            ],
+        );
         let got = work_truth_issues(&ledger).expect("issues");
         let has = |code: &str, id: TicketId| got.iter().any(|i| i.code == code && i.ticket == id);
         assert!(has("WORK011", named), "{got:?}");

@@ -212,7 +212,7 @@ fn crate_dir(root: &Path, file: &str) -> String {
     let mut dir = Path::new(file).parent();
     while let Some(d) = dir {
         if root.join(d).join("Cargo.toml").is_file() {
-            return d.to_string_lossy().replace('\\', "/");
+            return gob_path::forward_slashes(d);
         }
         dir = d.parent().filter(|p| !d.as_os_str().is_empty() && p != &d);
     }
