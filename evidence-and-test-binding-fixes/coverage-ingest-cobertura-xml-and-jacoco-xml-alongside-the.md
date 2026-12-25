@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-11-15T06:20:52Z"
-updated = "2026-12-23T07:41:57Z"
+updated = "2026-12-25T14:42:47Z"
 idempotency_key = "static-research-k9"
 labels = ["no-story"]
 
@@ -17,7 +17,7 @@ text = "A Cobertura XML fixture and a JaCoCo XML fixture normalise to the same m
 bound = false
 
 [[acceptance]]
-text = "[coverage] accepts a report path of either format with format auto-detected"
+text = "`frob test run --all --coverage` reads the report that a runner writes in either form, finds the form by itself, and joins it into `.frob/coverage/all.info`"
 bound = false
 
 [[acceptance]]
@@ -25,4 +25,6 @@ text = "Docs list the supported coverage formats"
 bound = false
 +++
 
-Source: ~/projects/frob-research-static-analysis.md section 6 item 9, section 3. Rationale: frob has a shared lcov normaliser and [coverage] thresholds (frob-evidence crate coverage module, CoverageConfig; ticket 9Q1N24Q done). Report claims Cobertura/JaCoCo ingest is missing: verify first by grepping crates/frob-evidence/src/coverage; a grep for cobertura|jacoco over crates and docs found no hits at HEAD. Remedy: add Cobertura and JaCoCo readers that normalise to the same line/branch model, selected by report file shape or config. Crates/files: crates/frob-evidence/src/coverage/.
+Source: ~/projects/frob-research-static-analysis.md section 6 item 9, section 3. Rationale: frob has a shared lcov normaliser (frob-evidence crate, coverage module; ticket 9Q1N24Q done), and the thresholds stand in `[[rules.COV004.threshold]]` (F47 (~AMTS5B7)). Report claims Cobertura/JaCoCo ingest is missing: verify first by grepping crates/frob-evidence/src/coverage; a grep for cobertura|jacoco over crates and docs found no hits at HEAD. Remedy: add Cobertura and JaCoCo readers that normalise to the same line/branch model, selected by the shape of the report. Crates/files: crates/frob-evidence/src/coverage/.
+
+Why this text is new: FL30: the report is always the joined one. Decided in FL30 (docs/design/shared/open-points-2026-12/04-frob.md#fl30). The old text stands in the history of this ticket.
