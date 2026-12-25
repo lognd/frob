@@ -426,7 +426,7 @@ node api : authenticated {
 
 - `profile=NAME[,NAME]` on a `may`, `forbid`, `provides` or `accept` restricts the clause to the named profiles. A clause with no `profile` applies in all profiles.
 - The active profile is chosen by `grimble check --profile NAME` or `[grimble] profile` in the repo config; the default profile is `prod`, so test-only grants never widen the default policy.
-- `until=DATE` on a `may` makes the grant expire: a grant past its date is inert (its uses are `denied` again) and is reported as CAP007; a grant expiring within `[exceptions] warn_days` is a Warn on the grant itself. `until=` and `profile=` compose (both must hold).
+- A `may` takes no `until=`: a dated grant is MDL013 (`dated-grant`), because a temporary widening is an `accept` (`accept CAP001 for ATOM at "SITE" until=DATE owner=ID because="...";`), and `until=` marks debt only (language-v2 L9, cohesion.md G9). An `accept` past its date is inert and reported as CAP007; one expiring within `[exceptions] warn_days` is a Warn on the accept itself. A permanent grant composes with `profile=` as above.
 - `grimble check --all-profiles` checks each declared profile in turn and reports each separately, so prod and test are never merged into one verdict.
 - A node may declare `profiles a, b;` to constrain the names (a misspelt profile is MDL016 family).
 
