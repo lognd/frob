@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T10:06:54Z"
+digest = "26b3d1c29318842520d43fe552ab26641be5bb2e0f3ca8c83fe215aa0deef667"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "6e2f452b4d1a6d64ff8b63bee8d96e339888c55d"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:54Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAMTBFS5A87D0J5YXF6ZD24X.added.md", "crates/frob-evidence/src/provider.rs", "crates/frob-evidence/src/record.rs", "crates/frob-evidence/src/verbs.rs", "crates/frob-evidence/tests/it/evidence_class.rs", "crates/frob-evidence/tests/it/main.rs", "crates/frob/src/text_view.rs", "crates/frob/src/ticket/read.rs", "crates/frob/tests/it/close_guards.rs"]
+scope_lines = 196
+surviving = 194
+unscoped = true
