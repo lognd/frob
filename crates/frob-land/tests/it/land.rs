@@ -4324,6 +4324,111 @@ fn backfill_lists_a_ticket_needing_measured_and_writes_nothing_for_it() {
     );
 }
 
+/// A local run summary of `rows` at `commit`, stored in the clone's blob store.
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+fn store_summary(fx: &Fixture, commit: &str, rows: &[(&str, frob_evidence::summary::Outcome)]) {
+    let ledger = fx.ledger();
+    let clock: std::sync::Arc<dyn gob_time::Clock> = std::sync::Arc::new(gob_time::SystemClock);
+    let ws = frob_evidence::Workspace::open_repo(ledger.repo().clone(), clock).expect("ws");
+    let mut manifest = frob_evidence::summary::Manifest::default();
+    for (id, o) in rows {
+        manifest.note(id, *o);
+    }
+    let (_, tree) = git_out(&fx.root, &["rev-parse", &format!("{commit}^{{tree}}")]);
+    let identity = frob_evidence::summary::Identity {
+        commit: commit.to_owned(),
+        tree: tree.trim().to_owned(),
+        suite: "nextest".to_owned(),
+        platform: "x86_64-test".to_owned(),
+        toolchain: "unknown".to_owned(),
+        source: frob_evidence::summary::Source::Local,
+        partial: false,
+        recorded_at: "2026-12-24T00:00:00Z".to_owned(),
+    };
+    frob_evidence::summary::write(&ws.store, &identity, &manifest).expect("write summary");
+}
+
+/// The hints of the current backfill plan.
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+fn backfill_hints(
+    fx: &Fixture,
+) -> Vec<(frob_land::backfill::Candidate, frob_land::backfill::Hint)> {
+    let plan = backfill_plan(fx);
+    let ledger = fx.ledger();
+    let clock: std::sync::Arc<dyn gob_time::Clock> = std::sync::Arc::new(gob_time::SystemClock);
+    let ws = frob_evidence::Workspace::open_repo(ledger.repo().clone(), clock).expect("ws");
+    frob_land::backfill::hints(&ws, &plan).expect("hints")
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::hints
+#[test]
+fn backfill_hints_refuse_without_a_summary_then_offer_the_tests_the_work_added() {
+    use frob_evidence::summary::Outcome;
+    use frob_land::backfill::Hint;
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let bug = host_squashed(&fx, TicketType::Bug, &["the crash is gone"]);
+    let hints = backfill_hints(&fx);
+    let Hint::Refused { code, remedy, .. } = &hints[0].1 else {
+        panic!("no summary must refuse: {hints:?}");
+    };
+    assert_eq!(code, "E-EVIDENCE-SUMMARY-MISSING");
+    assert!(remedy.contains("frob test run"), "{remedy}");
+    let (_, head) = git_out(&fx.root, &["rev-parse", "HEAD"]);
+    let head = head.trim().to_owned();
+    store_summary(
+        &fx,
+        &head,
+        &[
+            ("pkg it::h", Outcome::Pass),
+            ("pkg it::other", Outcome::Pass),
+        ],
+    );
+    let hints = backfill_hints(&fx);
+    let Hint::Tests { commands, omitted } = &hints[0].1 else {
+        panic!("a summary with the added test must offer it: {hints:?}");
+    };
+    assert_eq!(*omitted, 0);
+    assert_eq!(commands.len(), 1, "{commands:?}");
+    assert!(
+        commands[0].contains("--ref 'test(=pkg it::h)'"),
+        "{commands:?}"
+    );
+    assert!(
+        commands[0].contains(&format!("--from-summary {head}")),
+        "{commands:?}"
+    );
+    assert!(!commands[0].contains("other"), "{commands:?}");
+    let ledger = fx.ledger();
+    assert!(events::list(&ledger, bug).expect("ev").is_empty());
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::hints
+#[test]
+fn backfill_hints_say_so_when_the_summary_lists_none_of_the_added_tests_and_skip_closable_tickets()
+{
+    use frob_evidence::summary::Outcome;
+    use frob_land::backfill::Hint;
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    host_squashed(&fx, TicketType::Bug, &["the crash is gone"]);
+    let (_, head) = git_out(&fx.root, &["rev-parse", "HEAD"]);
+    store_summary(&fx, head.trim(), &[("pkg it::other", Outcome::Pass)]);
+    assert_eq!(backfill_hints(&fx)[0].1, Hint::NoTests);
+    let fx = Fixture::new();
+    host_squashed(&fx, TicketType::Docs, &["the page exists"]);
+    assert!(
+        backfill_hints(&fx).is_empty(),
+        "a closable ticket needs no tests"
+    );
+}
+
 /// A task or bug the base names with a trailer, with `acceptance` and optional points.
 // frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
 fn named_on_base(

@@ -34,6 +34,9 @@ pub mod tie;
 pub use bind::{Request as SummaryRequest, summary_record};
 pub mod defer;
 pub mod stale;
+mod suggest;
+
+pub use suggest::{Suggestion, suggest, suggest_configured};
 
 pub(crate) use changes::{Changes, of_ticket};
 

@@ -55,7 +55,7 @@ fn refuse(code: &'static str, message: String, remedy: String) -> EvidenceError 
 }
 
 /// The first 12 characters of a commit id.
-fn short(commit: &str) -> String {
+pub(super) fn short(commit: &str) -> String {
     commit.chars().take(12).collect()
 }
 
@@ -303,6 +303,57 @@ fn holds_work(ctx: &Ctx<'_>, commit: &str, ticket_commits: &[String]) -> Option<
 }
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// S5 for one stored summary: its manifest, when its source is listed in `sources` and its blob matches the digest.
+pub(super) fn trusted_manifest(
+    ws: &Workspace,
+    ctx: &Ctx<'_>,
+    header: &Header,
+    sources: &[String],
+) -> Result<Manifest> {
+    let source = header.source.as_str();
+    let commit = &header.commit;
+    if !sources.iter().any(|s| s == source) {
+        return Err(refuse(
+            "E-EVIDENCE-SUMMARY-SOURCE",
+            format!(
+                "the run summary at {} was written by source `{source}`, which [pm.evidence] summary_sources ({}) does not list",
+                short(commit),
+                sources.join(", ")
+            ),
+            format!(
+                "bind from a summary of a listed source, or add `{source}` to summary_sources in frob.toml on {} (a branch cannot widen it for itself)",
+                ctx.base
+            ),
+        ));
+    }
+    match summary::load(&ws.store, header) {
+        Loaded::Manifest(m) => Ok(m),
+        Loaded::Unmeasured(reason) => Err(refuse(
+            "E-EVIDENCE-SUMMARY-SOURCE",
+            format!(
+                "the manifest of the {source} run summary at {} cannot be read or does not match its digest ({reason}), so nothing can be bound from it",
+                short(commit)
+            ),
+            format!(
+                "write the summary again: frob test run --all, or frob test record --junit PATH --commit {}",
+                short(commit)
+            ),
+        )),
+    }
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The ids `manifest` lists as failed.
+pub(super) fn failed_ids(manifest: &Manifest) -> Vec<String> {
+    manifest
+        .iter()
+        .filter(|(_, o)| *o == Outcome::Fail)
+        .map(|(id, _)| id.to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// S5, S2 and S4 for one stored summary: the selection it binds, or the refusal.
 fn attempt(
     ws: &Workspace,
@@ -313,44 +364,10 @@ fn attempt(
     ticket_commits: &super::tie::Landed,
     graph: &dyn Reach,
 ) -> Result<Selected> {
-    let source = header.source.as_str();
     let commit = &header.commit;
-    if !req.sources.iter().any(|s| s == source) {
-        return Err(refuse(
-            "E-EVIDENCE-SUMMARY-SOURCE",
-            format!(
-                "the run summary at {} was written by source `{source}`, which [pm.evidence] summary_sources ({}) does not list",
-                short(commit),
-                req.sources.join(", ")
-            ),
-            format!(
-                "bind from a summary of a listed source, or add `{source}` to summary_sources in frob.toml on {} (a branch cannot widen it for itself)",
-                ctx.base
-            ),
-        ));
-    }
-    let manifest = match summary::load(&ws.store, header) {
-        Loaded::Manifest(m) => m,
-        Loaded::Unmeasured(reason) => {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-SOURCE",
-                format!(
-                    "the manifest of the {source} run summary at {} cannot be read or does not match its digest ({reason}), so nothing can be bound from it",
-                    short(commit)
-                ),
-                format!(
-                    "write the summary again: frob test run --all, or frob test record --junit PATH --commit {}",
-                    short(commit)
-                ),
-            ));
-        }
-    };
+    let manifest = trusted_manifest(ws, ctx, header, req.sources)?;
     let selected = select(&manifest, req, handle, commit)?;
-    let failed: Vec<String> = manifest
-        .iter()
-        .filter(|(_, o)| *o == Outcome::Fail)
-        .map(|(id, _)| id.to_owned())
-        .collect();
+    let failed = failed_ids(&manifest);
     let reaching = failed_reaching(ctx, commit, ticket_commits, &failed, graph)?;
     if !reaching.is_empty() {
         return Err(refuse(
@@ -372,7 +389,7 @@ fn attempt(
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// The commits whose run summaries may be bound, best first: the one `req.from` names, or every stored one that holds the work.
-fn candidate_commits(
+pub(super) fn candidate_commits(
     ws: &Workspace,
     ctx: &Ctx<'_>,
     handle: &str,

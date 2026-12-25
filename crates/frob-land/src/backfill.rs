@@ -1,6 +1,6 @@
 //! `frob ticket backfill`: the open tickets whose work a commit on the base already names, closed by the `commit` record where the floors allow (evidence-classes.md section 5.6, slice EC10).
 //!
-//! The run summary half of the backlog (candidate tests from a manifest, `--from-summary`) needs EC8 and EC9 and is not here; a ticket whose criteria need `measured` is listed with what it needs.
+//! A ticket whose criteria need `measured` is listed with what it needs, and [`hints`] proposes candidate tests for it from the newest stored run summary that holds its work (the tests its commits added or changed that pass there), as ready-to-run `frob ticket evidence add --from-summary` commands. Nothing is written for those: the author confirms each one. With no stored summary the hint says how to write one.
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
 
 use std::collections::BTreeMap;
@@ -206,4 +206,95 @@ pub fn apply(
         tracing::info!(handle = %c.handle, commit = %c.commit, "backfill applied");
     }
     Ok(done)
+}
+
+/// What the newest run summary offers one ticket.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hint {
+    /// Tests that pass in a stored summary, with the commands that bind them.
+    Tests {
+        /// The ready-to-run commands, one per criterion (or one for all).
+        commands: Vec<String>,
+        /// How many matching tests did not fit under the per-criterion cap.
+        omitted: usize,
+    },
+    /// A summary holds the work and passes, but none of the ticket's added or changed tests is in it.
+    NoTests,
+    /// No summary can be used; the refusal's code and the command that fixes it.
+    Refused {
+        /// The refusal's stable code.
+        code: String,
+        /// What is wrong.
+        message: String,
+        /// How to produce a usable summary.
+        remedy: String,
+    },
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The `--ref` filter that selects exactly `tests`, quoted for a shell.
+fn filter_of(tests: &[String]) -> String {
+    let terms: Vec<String> = tests.iter().map(|t| format!("test(={t})")).collect();
+    format!("'{}'", terms.join(" | ").replace('\'', ""))
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The commands that bind `found` for `p`: one per criterion it needs, or one for all of them when the guard asks for a record.
+fn commands_for(p: &Planned, found: &frob_evidence::commit::Suggestion) -> Vec<String> {
+    let handle = &p.candidate.handle;
+    let head = format!(
+        "frob ticket evidence add {handle} --provider {} --ref {}",
+        found.provider.as_str(),
+        filter_of(&found.tests)
+    );
+    let from = format!("--from-summary {}", found.commit);
+    match &p.verdict {
+        Verdict::Needs(needs) => needs
+            .iter()
+            .map(|n| format!("{head} --accepts {} {from}", n.n))
+            .collect(),
+        _ => vec![format!("{head} --accepts-all {from}")],
+    }
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The hint for one ticket that needs measured evidence.
+fn hint_for(ws: &frob_evidence::Workspace, p: &Planned) -> Result<Hint, LandError> {
+    let c = &p.candidate;
+    match frob_evidence::commit::suggest_configured(ws, c.id, &c.handle) {
+        Ok(Some(found)) => Ok(Hint::Tests {
+            commands: commands_for(p, &found),
+            omitted: found.omitted,
+        }),
+        Ok(None) => Ok(Hint::NoTests),
+        Err(frob_evidence::EvidenceError::Summary {
+            code,
+            message,
+            remedy,
+        }) => Ok(Hint::Refused {
+            code: code.to_owned(),
+            message,
+            remedy,
+        }),
+        Err(other) => Err(other.into()),
+    }
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// For each planned ticket that needs a measured record, candidate tests from the newest stored run summary that holds its work; read-only, nothing is applied. Tickets `commit` evidence can finish get no hint.
+///
+/// # Errors
+///
+/// Ledger and git failures; a summary that cannot be used is a [`Hint::Refused`], not an error.
+pub fn hints(
+    ws: &frob_evidence::Workspace,
+    planned: &[Planned],
+) -> Result<Vec<(Candidate, Hint)>, LandError> {
+    let mut out = Vec::new();
+    for p in planned {
+        if matches!(p.verdict, Verdict::Needs(_) | Verdict::NeedsRecord(_)) {
+            out.push((p.candidate.clone(), hint_for(ws, p)?));
+        }
+    }
+    Ok(out)
 }
