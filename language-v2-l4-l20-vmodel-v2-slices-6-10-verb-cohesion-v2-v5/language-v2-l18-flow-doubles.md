@@ -8,12 +8,8 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:50Z"
-updated = "2026-12-23T17:45:17Z"
+updated = "2026-12-25T01:29:38Z"
 idempotency_key = "e0-slice-L18"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA2PV9ARXV9V2ETDZVE9XNWA"
 
 [[links]]
 kind = "blocked-by"
