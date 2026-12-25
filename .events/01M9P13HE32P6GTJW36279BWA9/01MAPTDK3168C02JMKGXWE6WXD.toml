@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A page with one stylesheet and one png logo has no Error from either rule"]
+moved = []
+at = "2026-12-25T14:41:58Z"
+actor = "lognd"
+rev = 1
