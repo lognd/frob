@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "COH002 stays an Error (D54) and counts what it cannot judge (D65). Its message names a key that exists, under `[rules.COH002]`; the guide explains that a caller needs the permission of what it calls. The message names a key under `[rules.COH002]`. The finding stays an Error; places it cannot judge are only counted (D65). Decided in D54, D56 (docs/design/shared/open-points-2026-12/03-language.md#d54, #d56)."
+at = "2026-12-25T14:42:41Z"
+actor = "lognd"
+rev = 1

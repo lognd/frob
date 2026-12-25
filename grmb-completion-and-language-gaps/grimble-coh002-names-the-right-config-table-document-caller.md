@@ -8,7 +8,7 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:22Z"
-updated = "2026-12-23T08:23:02Z"
+updated = "2026-12-25T14:42:41Z"
 labels = ["no-story"]
 
 [[acceptance]]
