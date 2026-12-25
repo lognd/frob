@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL24 status rules; small point 5. This is `grimble status --view vmodel`: it runs no check, says how old its results are, and shows counts, never a percentage. Decided in small point 5 of docs/design/shared/open-points-2026-12/04-frob.md#small."
+at = "2026-12-25T14:44:24Z"
+actor = "lognd"
+rev = 1
