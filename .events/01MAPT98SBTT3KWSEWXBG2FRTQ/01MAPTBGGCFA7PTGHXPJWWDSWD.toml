@@ -1,0 +1,25 @@
+kind = "field"
+field = "body"
+old = """
+The new reader takes the grammar of `07-rule-language.md` and nothing else: 46 words. It stands beside the old one, and no program uses it before L22 has converted the shipped files. What stays of 30DCPAM and CEQCNSF is part of this: no second spelling, `cannot_tell when`, and paths over the edges of the model. WGDSH79 (conditions on two things inside `exists`, `no` and `count`) comes with the grammar.
+
+Words: for, forbid, require, report, reaches, via, avoiding, unresolved when.
+
+Rules: GRL003 GRL004 GRL009 GRL011 GRL013 GRL015 GRL016 GRL019 GRL020 GRL021 GRL029 GRL035 GRL107.
+
+Decided in D49, D15, D17 (docs/design/shared/open-points-2026-12/03-language.md#d49; docs/design/grimble/review-2026-12/01-decisions.md#d15, #d17). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L02.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+The new reader takes the grammar of `07-rule-language.md` and nothing else: 46 words. It stands beside the old one, and no program uses it before L22 (~WD6A4FA) has converted the shipped files. What stays of 30DCPAM and CEQCNSF is part of this: no second spelling, `cannot_tell when`, and paths over the edges of the model. WGDSH79 (conditions on two things inside `exists`, `no` and `count`) comes with the grammar.
+
+Words: for, forbid, require, report, reaches, via, avoiding, unresolved when.
+
+Rules: GRL003 GRL004 GRL009 GRL011 GRL013 GRL015 GRL016 GRL019 GRL020 GRL021 GRL029 GRL035 GRL107.
+
+Decided in D49, D15, D17 (docs/design/shared/open-points-2026-12/03-language.md#d49; docs/design/grimble/review-2026-12/01-decisions.md#d15, #d17). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L02.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:50Z"
+actor = "lognd"
+rev = 1
