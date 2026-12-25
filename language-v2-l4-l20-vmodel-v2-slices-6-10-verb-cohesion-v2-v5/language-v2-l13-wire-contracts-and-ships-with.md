@@ -8,8 +8,12 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:45Z"
-updated = "2026-12-25T01:29:41Z"
+updated = "2026-12-25T01:30:20Z"
 idempotency_key = "e0-slice-L13"
+
+[[links]]
+kind = "duplicates"
+target = "01MA781YQY7G2FHJ3T72VK0NDP"
 
 [[acceptance]]
 text = "A persisted flow between `ships with` nodes still owes its contract"
