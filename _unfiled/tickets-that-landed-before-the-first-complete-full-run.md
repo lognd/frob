@@ -7,8 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-24T23:38:00Z"
-updated = "2026-12-25T14:44:12Z"
+updated = "2026-12-25T14:48:55Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA22WXCVVB10TWETW1G9M"
 
 [[acceptance]]
 text = "After the first complete full run the list holds only tickets without a test that shows them"
