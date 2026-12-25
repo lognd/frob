@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL23 proposals rule. Refactor commands write only with --apply-plan, there is no undo, and there are no lock rows to rekey (FL21). Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:46:07Z"
+actor = "lognd"
+rev = 1

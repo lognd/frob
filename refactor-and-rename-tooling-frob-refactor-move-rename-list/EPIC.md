@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-22T22:09:20Z"
-updated = "2026-12-22T22:09:20Z"
+updated = "2026-12-25T14:46:07Z"
 idempotency_key = "ledger-hygiene-epic-refactor"
 
 [[acceptance]]
