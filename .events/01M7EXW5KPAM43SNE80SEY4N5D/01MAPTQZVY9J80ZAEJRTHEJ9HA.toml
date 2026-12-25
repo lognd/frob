@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A fixture with an Unknown edge to a target yields Unresolved, not dead"]
+new = ["A function that only an edge of status Unknown reaches is counted in `not_judged` and never reported as dead", "DEAD001 does not judge functions of a language whose reader records no calls: a used SCSS `@function` gives no finding, with a fixture"]
+moved = [0]
+at = "2026-12-25T14:47:39Z"
+actor = "lognd"
+rev = 1
