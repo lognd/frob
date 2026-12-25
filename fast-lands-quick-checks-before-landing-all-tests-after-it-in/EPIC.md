@@ -6,15 +6,15 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-10-09T16:44:21Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T10:06:44Z"
 
 [[acceptance]]
 text = "Given a code ticket touching one crate, when it lands, then only the affected cone is checked (rules, scoped cargo stages, gated gen check, scoped siblings) and the land takes under 60 s on this repository; the full check runs on CI for the land commit"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Given a land whose post-land CI goes red, when frob land runs next, then it refuses, names the culprit land range, and a fix ticket exists"
-bound = false
+bound = true
 +++
 
 Owner 2026-10-09: "take a page out of testmon for the ticket lands; the full runs can be on CI/CD; I want to keep lands really quick."
