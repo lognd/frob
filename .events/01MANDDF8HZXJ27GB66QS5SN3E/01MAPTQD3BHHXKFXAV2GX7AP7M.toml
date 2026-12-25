@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["ENT001 and ENT002 are reported per verb: `UPDATE` changes, `DELETE` and `TRUNCATE` delete, an upsert adds and changes, `save()` needs both or is Unresolved", "`writes` beside one of the three is refused", "Migration files may do what `only` forbids", "`erases Pii` that meets an entity which nobody deletes or changes is FLOW013", "The word list, the one-page sheet and the formatter know the new words"]
+new = ["ENT001 and ENT002 are reported per verb: `UPDATE` changes, `DELETE` and `TRUNCATE` delete, an upsert adds and changes, `save()` needs both or is Unresolved", "`writes` beside one of the three is refused", "Migration files may do what `only` forbids", "`erases Pii` that meets an entity which nobody deletes or changes is FLOW013", "The word list, the one-page sheet and the formatter know the new words", "`ON DELETE CASCADE`: whoever deletes the row of the parent also deletes the rows below it. The finding names the constraint, and `only X deletes` on the lower entity counts it"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:47:20Z"
+actor = "lognd"
+rev = 1
