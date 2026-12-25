@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Yes, wire it in. `shared` is about the lock and nothing else (D03, D39); two steps on one stored thing are RACE009 (N13). (Language review of December 2026: D02, D03.)"
+at = "2026-12-25T01:40:38Z"
+actor = "lognd"
+rev = 1

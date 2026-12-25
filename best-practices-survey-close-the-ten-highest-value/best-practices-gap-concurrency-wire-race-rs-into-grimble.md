@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-12-17T21:34:12Z"
-updated = "2026-12-17T21:34:12Z"
+updated = "2026-12-25T01:40:38Z"
 
 [[acceptance]]
 text = "A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason"
