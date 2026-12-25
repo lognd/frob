@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: a check that needs code which is not there yet is not judged. It appears once, under the planned place, with a count. (Language review of December 2026: D41.)"
+at = "2026-12-25T01:36:39Z"
+actor = "lognd"
+rev = 1
