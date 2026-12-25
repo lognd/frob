@@ -8,7 +8,7 @@ points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:33Z"
-updated = "2026-12-25T14:40:33Z"
+updated = "2026-12-25T14:41:04Z"
 idempotency_key = "open-2026-12-L18"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-packs/**", "crates/grimble-bind/**", "crates/grimble-check/**"]
@@ -50,7 +50,7 @@ text = "The duty `eu.provider` counts for every page that somebody outside can o
 bound = false
 +++
 
-`[market]` in the config file, the list of duties with source and the day it was read, `satisfies law.ID` in the model, and LAW001. The first 19 rows stand in D60. B0QHQEG becomes this ticket; 9WT0FJ7 becomes the next one. (COMPLY101 becomes the hint PII104 in L06 (~FQA655T).) The report is L23.
+`[market]` in the config file, the list of duties with source and the day it was read, `satisfies law.ID` in the model, and LAW001. The first 19 rows stand in D60. B0QHQEG becomes this ticket; 9WT0FJ7 becomes the next one. (COMPLY101 becomes the hint PII104 in L06 (~FQA655T).) The report is L23 (~FCSX8XS).
 
 Words: market, duty, satisfies, law.
 
