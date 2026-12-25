@@ -38,6 +38,7 @@ fn repo(requires: &[&str]) -> tempfile::TempDir {
     git(dir.path(), &["config", "core.autocrlf", "false"]);
     assert_eq!(code(&frob(dir.path(), &["init"])), 0);
     common::set_done_requires(dir.path(), requires);
+    common::set_waiver_review(dir.path(), &[]);
     git(dir.path(), &["add", "-A"]);
     git(dir.path(), &["commit", "-q", "-m", "base"]);
     dir

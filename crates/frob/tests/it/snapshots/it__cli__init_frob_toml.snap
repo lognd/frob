@@ -111,6 +111,8 @@ regression_types = ["bug", "incident"]
 regression = "fails-before"
 # What `frob test prove` does when the before tree cannot be measured (it does not build, a hunk does not revert, or the test is absent there): `added` (the shipped default) records the static tier `added` with the outcome kept, `none` leaves only the `--no-regression` waiver. A test that runs and passes on the before tree is always refused. Read from the base ref.
 regression_fallback = "added"
+# Ticket types whose waivers (`--no-evidence` and `--no-regression`) need an independent verdict before the close: a listed reviewer agent, never an author of the ticket's files, judges the waiver through `frob ticket evidence waive` (`E-DONE-WAIVER-UNREVIEWED` otherwise). List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
+waiver_review = ["bug", "incident", "security"]
 
 [pm.max_age_days]
 # Days a ticket may stay in progress before PM008 fires; 3 keeps work from lingering, 0 is off.

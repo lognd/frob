@@ -46,6 +46,7 @@ pub mod scrub;
 pub mod store;
 pub mod summary;
 pub mod verbs;
+pub mod waiver;
 pub mod workspace;
 
 pub use config::{
@@ -69,6 +70,7 @@ pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
     cli.register::<verbs::AddVerb>()
         .register::<verbs::ListVerb>()
         .register::<verbs::FetchVerb>()
+        .register::<verbs::WaiveVerb>()
 }
 
 /// In-place form of [`register`] for callers that hold `&mut Cli`.

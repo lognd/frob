@@ -257,6 +257,10 @@ pub struct PmEvidenceTable {
     /// What `frob test prove` does when the before tree cannot be measured (it does not build, a hunk does not revert, or the test is absent there): `added` (the shipped default) records the static tier `added` with the outcome kept, `none` leaves only the `--no-regression` waiver. A test that runs and passes on the before tree is always refused. Read from the base ref.
     #[config(default = "added".to_owned(), enforcement)]
     pub regression_fallback: String,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// Ticket types whose waivers (`--no-evidence` and `--no-regression`) need an independent verdict before the close: a listed reviewer agent, never an author of the ticket's files, judges the waiver through `frob ticket evidence waive` (`E-DONE-WAIVER-UNREVIEWED` otherwise). List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
+    #[config(default = vec![TicketType::Bug, TicketType::Incident, TicketType::Security], enforcement)]
+    pub waiver_review: Vec<TicketType>,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

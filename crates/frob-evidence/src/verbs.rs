@@ -1,4 +1,4 @@
-//! The `ticket evidence add`, `ticket evidence list` and `ticket evidence fetch` verbs.
+//! The `ticket evidence add`, `list`, `fetch` and `waive` verbs.
 
 use frob_ledger::TicketId;
 use gob_cli::clap::{ArgAction, ArgMatches, builder::PossibleValuesParser};
@@ -949,6 +949,155 @@ impl Command for FetchVerb {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<FetchData> {
+        self.0.run(ctx)
+    }
+}
+
+// frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+/// Output of `ticket evidence waive`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct WaiveData {
+    /// Full ULID of the ticket.
+    pub id: TicketId,
+    /// Its handle with `~`.
+    pub handle: String,
+    /// The waiver the verdict covers: `regression` or `evidence`.
+    pub scope: String,
+    /// The `--no-regression` kind, absent for `evidence`.
+    pub kind: Option<String>,
+    /// The reviewer, as `agent:NAME`.
+    pub reviewer: String,
+    /// The new event's id.
+    pub event: String,
+    /// The ledger commit holding it.
+    pub commit: String,
+}
+
+// frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+/// The flags of `ticket evidence waive`.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct WaiveFlags {
+    #[command(flatten)]
+    ticket: TicketArg,
+    #[arg(
+        long,
+        value_name = "SCOPE",
+        value_parser = PossibleValuesParser::new([crate::waiver::SCOPE_REGRESSION, crate::waiver::SCOPE_EVIDENCE]),
+        help = "What the waiver excuses: `regression` is --no-regression at close, `evidence` is --no-evidence"
+    )]
+    scope: String,
+    #[arg(
+        long,
+        value_name = "KIND",
+        value_parser = PossibleValuesParser::new(crate::commit::regression::WAIVER_KINDS),
+        help = "With --scope regression: the --no-regression KIND (ci, infra, docs, flaky, environment, external, not-reproducible); it must match the close"
+    )]
+    kind: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "Why the waiver is right: what is not testable and what was done instead (a manual repro, a CI run URL, a monitor). It must match the close's --reason word for word and pass the review-reason check (E-EVIDENCE-WAIVER-REASON)"
+    )]
+    reason: String,
+    #[arg(
+        long,
+        required = true,
+        help = "Have the reviewer agent listed in [evidence] reviewer_agents judge the waiver (frob launches the [review] runner; the reviewer must not be an author of the ticket's files, and must answer whether the kind is right, whether the alternative is cited and whether a cheaper honest fix exists). A waiver is never self-approved"
+    )]
+    review: bool,
+    #[arg(
+        long,
+        value_name = "NAME",
+        help = "The reviewer name (default: [review] reviewer at the base ref); it must be listed in [evidence] reviewer_agents"
+    )]
+    reviewer: Option<String>,
+    #[arg(
+        long,
+        value_name = "FILE",
+        help = "Read one verdict document from FILE instead of launching the runner"
+    )]
+    verdict: Option<std::path::PathBuf>,
+}
+
+// frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+/// The `waive` action: a reviewer agent judges a waiver and the verdict is recorded.
+#[derive(Debug, Clone)]
+struct EvidenceWaive {
+    ticket: String,
+    claim: crate::waiver::Claim,
+    reviewer: Option<String>,
+    verdict: Option<std::path::PathBuf>,
+}
+
+impl EvidenceWaive {
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    fn run(&self, ctx: &Context) -> Result<Payload<WaiveData>, CliError> {
+        let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
+        frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
+        let id = resolve(&ws, &self.ticket)?;
+        let handle = ws.ledger.show(id).map_err(cli)?.summary.handle;
+        let ask = crate::waiver::Ask {
+            handle: &handle,
+            claim: &self.claim,
+            reviewer: self.reviewer.as_deref(),
+            verdict_file: self.verdict.as_deref(),
+        };
+        let done = crate::waiver::review_waiver(&ws, id, &ask).map_err(cli)?;
+        Ok(Payload::new(WaiveData {
+            id,
+            handle,
+            scope: self.claim.scope.clone(),
+            kind: (!self.claim.kind.is_empty()).then(|| self.claim.kind.clone()),
+            reviewer: done.reviewer,
+            event: done.event,
+            commit: done.commit,
+        }))
+    }
+}
+
+/// Have a reviewer agent judge a waiver before the close that uses it: `ticket evidence waive <ticket>`.
+///
+/// A ticket whose type is in `[pm.evidence] waiver_review` (default bug, incident, security) closes under
+/// `--no-regression` or `--no-evidence` only when a listed reviewer agent, one that did not write the
+/// change, judged that exact scope, kind and reason (E-DONE-WAIVER-UNREVIEWED otherwise). A waiver is never
+/// self-approved. The reviewer answers whether the kind is right, whether what was done instead is cited
+/// and whether a cheaper honest fix exists; every answer cites file, line and text.
+#[derive(Debug, Clone, gob_cli::Command)]
+#[command(
+    verb = "ticket evidence waive",
+    next = "ticket close <ticket>",
+    topic = "tickets",
+    example = "ticket evidence waive <ticket> --scope regression --kind environment --reason \"only reproduces on the vendor board; verified by hand on rev C, run log attached\" --review",
+    product = "frob",
+    exits(ok, refused, usage, internal)
+)]
+pub struct WaiveVerb(EvidenceWaive);
+
+impl Command for WaiveVerb {
+    type Data = WaiveData;
+
+    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
+        gob_cli::augment::<WaiveFlags>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<WaiveFlags>(m)?;
+        let regression = a.scope == crate::waiver::SCOPE_REGRESSION;
+        if regression != a.kind.is_some() {
+            return Err(CliError::Usage(
+                "--kind KIND goes with --scope regression (the --no-regression kind) and with nothing else".to_owned(),
+            ));
+        }
+        Ok(Self(EvidenceWaive {
+            ticket: a.ticket.ticket,
+            claim: crate::waiver::Claim::new(&a.scope, a.kind.as_deref(), &a.reason),
+            reviewer: a.reviewer,
+            verdict: a.verdict,
+        }))
+    }
+
+    fn run(&self, ctx: &Context) -> Outcome<WaiveData> {
         self.0.run(ctx)
     }
 }

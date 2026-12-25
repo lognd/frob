@@ -218,13 +218,25 @@ pub struct EvidenceBypassData {
     /// Why the guard was bypassed.
     pub reason: String,
     // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
-    /// What was excused when it is not the evidence itself: `regression` for `--no-regression`; absent for `--no-evidence`.
+    /// What was excused when it is not the evidence itself: `regression` for `--no-regression`; absent for `--no-evidence`. `regression-review` and `evidence-review` mark the independent verdict on a waiver (written by `frob ticket evidence waive`, not by a close).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<String>,
     // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
     /// With `scope = "regression"`: why no automated test is feasible (`ci`, `infra`, `docs`, `flaky`, `environment`, `external`, `not-reproducible`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiver: Option<String>,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// On a `*-review` scope: the reviewer agent that judged the waiver, as `agent:NAME`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewer: Option<String>,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// On a `*-review` scope: the digest of the waiver's claim (ticket, scope, kind and reason) the verdict covers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// On a `*-review` scope: the reviewer's verdict document, ASCII-escaped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<String>,
 }
 
 /// A ticket exempted from the changelog-fragment requirement (`--no-changelog --reason`).
@@ -773,6 +785,9 @@ mod tests {
                 reason: "docs only".into(),
                 scope: None,
                 waiver: None,
+                reviewer: None,
+                subject: None,
+                verdict: None,
             }),
             EventBody::ChangelogExempt(ChangelogExemptData {
                 reason: "design document".into(),

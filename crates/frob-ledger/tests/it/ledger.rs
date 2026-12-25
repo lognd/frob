@@ -1016,6 +1016,9 @@ fn append_writes_land_and_bypass_and_refuses_create(layout: Layout) {
                 reason: "by hand".into(),
                 scope: None,
                 waiver: None,
+                reviewer: None,
+                subject: None,
+                verdict: None,
             }),
         )
         .expect("bypass");

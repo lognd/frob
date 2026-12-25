@@ -18,7 +18,7 @@ expression: v
       "state": "ok"
     },
     "config": {
-      "missing_knobs": 52,
+      "missing_knobs": 53,
       "path": "[path]",
       "present": false
     },
@@ -1524,6 +1524,19 @@ expression: v
       "fix": null,
       "line": null,
       "message": "missing materialized knob `pm.evidence.regression_fallback` in frob.toml (default \"added\"); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "84ce57c0cb939e61c4c8e44c45192e2fc76f0fc340c0fcd5f6e7d4b7837c6f0e",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.waiver_review` in frob.toml (default [\"bug\", \"incident\", \"security\"]); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",

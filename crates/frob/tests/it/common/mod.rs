@@ -73,6 +73,29 @@ pub fn set_done_requires(root: &Path, requires: &[&str]) {
     std::fs::write(&path, lines.join("\n") + "\n").expect("write frob.toml");
 }
 
+// frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+/// Set `[pm.evidence] waiver_review` in `<root>/frob.toml` to `types` (`[]` asks no ticket type for a waiver verdict).
+pub fn set_waiver_review(root: &Path, types: &[&str]) {
+    let path = root.join("frob.toml");
+    let text = std::fs::read_to_string(&path).expect("read frob.toml");
+    let list = types
+        .iter()
+        .map(|t| format!("\"{t}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let lines: Vec<String> = text
+        .lines()
+        .map(|l| {
+            if l.starts_with("waiver_review") {
+                format!("waiver_review = [{list}]")
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    std::fs::write(&path, lines.join("\n") + "\n").expect("write frob.toml");
+}
+
 /// `[rules]` entries that switch off the rules a brand-new repository trips (an empty ready queue, no test, no doc comment, no parent story) so a flow test can assert a clean `frob check`; the burn-down is tracked by the severity-collapse follow-up tickets.
 pub const FRESH_REPO_RULES_OFF: &str = "\n[rules.PM007]\nseverity = \"off\"\nreason = \"fresh fixture repository has no story hierarchy\"\n\n[rules.PM032]\nseverity = \"off\"\nreason = \"fresh fixture repository has no good-first tickets\"\n\n[rules.PM033]\nseverity = \"off\"\nreason = \"fresh fixture repository has an empty ready queue\"\n\n[rules.COV001]\nseverity = \"off\"\nreason = \"fixture code carries no tests\"\n\n[rules.DOC001]\nseverity = \"off\"\nreason = \"fixture code carries no doc comments\"\n";
 

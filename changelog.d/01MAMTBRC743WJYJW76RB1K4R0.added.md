@@ -1,0 +1,1 @@
+A bug, incident or security ticket can no longer close under `--no-regression` or `--no-evidence` without an independent verdict: a listed reviewer agent that did not write the change judges the waiver with `frob ticket evidence waive` (`[pm.evidence] waiver_review`, `E-DONE-WAIVER-UNREVIEWED`, `E-EVIDENCE-WAIVER-REASON`).

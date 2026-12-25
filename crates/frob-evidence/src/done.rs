@@ -216,6 +216,9 @@ pub struct DoneGuard {
     /// The ticket's type is in `[pm] changelog_tests_only_types` and its branch diff touches only tests (~11PE6E1).
     tests_only: bool,
     bypass: Option<String>,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// W1 and W2: whether this ticket's waivers need a reviewer's verdict, and which verdicts stand.
+    waiver: crate::waiver::Policy,
     /// A `changelog-exempt` event already on the ticket.
     recorded_exemption: bool,
     /// The reason of this close's `--no-changelog --reason`.
@@ -293,9 +296,13 @@ impl DoneGuard {
             } else {
                 None
             };
+        // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+        let waiver =
+            crate::waiver::Policy::load(ledger, id, root, (ty, &view.summary.handle), &pm)?;
         Ok(Self {
             tie,
             regression,
+            waiver,
             no_regression: None,
             requires: pm.pm.done_requires,
             open_children,
@@ -633,6 +640,23 @@ impl CloseGuard for DoneGuard {
             tracing::info!(code = %f.code, "regression rule refused");
             return Err(f.clone());
         }
+        self.waivers_reviewed()
+    }
+}
+
+impl DoneGuard {
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// W1 and W2: every waiver this close uses on a type in `waiver_review` has a substantive reason and a standing reviewer verdict.
+    fn waivers_reviewed(&self) -> Result<(), GuardFailure> {
+        use crate::waiver::{Claim, SCOPE_EVIDENCE, SCOPE_REGRESSION};
+        if let (Some((kind, reason)), Some(_)) = (&self.no_regression, &self.regression) {
+            let claim = Claim::new(SCOPE_REGRESSION, Some(kind), reason);
+            self.waiver.check_used(&claim)?;
+        }
+        if let Some(reason) = &self.bypass {
+            self.waiver
+                .check_used(&Claim::new(SCOPE_EVIDENCE, None, reason))?;
+        }
         Ok(())
     }
 }
@@ -946,7 +970,7 @@ mod tests {
         let p = dir.path();
         let (ledger, _) = repo_with(
             p,
-            "[pm]\ndone_requires = [\"criteria_evidenced\"]\n",
+            "[pm]\ndone_requires = [\"criteria_evidenced\"]\n[pm.evidence]\nwaiver_review = []\n",
             TicketType::Bug,
         );
         let mut req = NewTicket::new("Claims a behaviour", TicketType::Bug);

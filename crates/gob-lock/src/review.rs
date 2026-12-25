@@ -280,6 +280,8 @@ pub fn required_questions(class: &str) -> Vec<&'static str> {
             "attestation.criterion_holds",
             "attestation.statement_matches_change",
         ]),
+        // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+        "waiver" => q.extend(["waiver.kind_right", "waiver.instead_cited"]),
         "flow" => q.extend(["flow.dependency_intended", "flow.narrowest_seam"]),
         "double" => q.extend([
             "double.unit",
