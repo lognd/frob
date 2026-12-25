@@ -3,7 +3,7 @@ id: gates
 title: The gates between you and a land
 status: built
 next: config | Read and fill in frob.toml
-defs: 397c3437ba36926b
+defs: 974dc78e3672efc7
 ---
 
 Four things stand between a change and the base branch. `frob check` runs the rules and exits 1 on a finding at or above the threshold (the `--fail-on` flag, else the `[check] fail_on` knob in frob.toml). `frob check --ticket TICKET` judges only what the ticket touches. `frob explain RULE` prints the rule's page, so a finding tells you what to do:

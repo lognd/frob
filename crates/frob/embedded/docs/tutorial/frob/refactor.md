@@ -3,7 +3,7 @@ id: refactor
 title: Move and rename without breaking the pins
 status: built
 next: drift | Keep docs and code in step
-defs: f80003a64174c73f
+defs: 67edc8483d5cfa5a
 ---
 
 When you move a file or rename a symbol, every frob pin that names it breaks: `frob:tests` and `frob:doc` lines, accept-at text, lock rows, approvals and baseline keys. The refactor verbs list those pins, print the fix for each, and with `--apply` writes the ones frob can rewrite safely. `frob refactor list TARGET` writes nothing: TARGET is a file, a directory (trailing slash) or a symbol as `path::name`. No pins means plain `git mv` is enough:

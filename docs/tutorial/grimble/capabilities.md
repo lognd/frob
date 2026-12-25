@@ -3,7 +3,7 @@ id: capabilities
 title: Say what a node may do
 status: built
 next: first | Your first model
-defs: 03eb8e5f55ec09cb
+defs: c51f7697c5032d00
 ---
 
 A node owns files and says which capabilities its code may use. Nothing is allowed unless it is granted, so each `may` grant is a decision you can read. This node owns the repository and grants file reads:

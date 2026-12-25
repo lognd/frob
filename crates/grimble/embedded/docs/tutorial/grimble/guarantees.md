@@ -1,27 +1,27 @@
 ---
 id: guarantees
-title: Promise what survives an outage
-status: planned
-slice: L12, L13
+title: Give a wire a contract
+status: built
 next: vmodel | Trace a need down to a design
-defs: 37d42a49739267b9
+defs: 6fd9ae8970682ddc
 ---
 
-This topic is planned, not built, so it holds no runnable example. Two sentences will let a model promise things about failure and deployment. The first says a goal still works when a node is down, and the second says two nodes are released together as one deployable. The parser reads both today, and `grimble check` refuses each one on purpose with MDL000 and the slice that will build it. Write one before then and the model fails; nothing is silently ignored:
+A wire flow is one whose far end can be absent, older or newer than the caller: its object is a store, a queue, a cache or an external node (set by `kind`). Each direction of it names a versioned contract: `sends Row contract c;`. Without one the check reports FLOW014. This model names the contract, so it is clean:
 
-```text
+```grmb expect=clean
 grimble = "2";
 module model;
-node app : trusted {
-  clearance Public;
-  buy survives store;
-  ships with store;
+node a : trusted {
+  clearance Internal; kind component; owns "src/**";
+  may fs.read because="reads the notes file";
+}
+node db : trusted { clearance Internal; kind store; }
+node d : trusted { clearance Internal; owns "design/**"; owns "grimble.toml"; owns ".gitignore"; }
+flow f : a writes db { sends Internal contract c; }
+contract c {
+  shape "src/lib.rs::run";
+  versioning(scheme=semver, current="1.0.0", compat=backward);
 }
 ```
 
-```text
-design/model.grmb:5:3: error MDL000 `buy survives store` is not built: slice L12 reads it. Delete it until that lands (language-v2.md 8) [not-built]
-design/model.grmb:6:3: error MDL000 `ships with store` is not built: slice L13 reads it. Delete it until that lands (language-v2.md 8) [not-built]
-```
-
-Until the slices land, state these promises in the design documents and leave them out of the model. Run `grimble explain MDL000` for the rule page. When a slice lands, this page becomes a built page with checked examples.
+What is written to a persisted object outlives every deploy, so its contract must be `compat=backward` or `compat=full`. Two nodes released together say `ships with`, which exempts a non-persisted flow between them from the contract; a persisted flow never is exempt. Promises about an outage (`GOAL survives all but UNIT;`) read the same flows, and a stale entry is FLOW008. Run `grimble explain FLOW014 --text` for the rule page. Unknown fails closed: a wire the check cannot read is never a pass.

@@ -3,7 +3,7 @@ id: usecases
 title: Say why, as goals
 status: built
 next: flows | Say which nodes talk
-defs: b74c406f815fc988
+defs: 60a0b8a0bfaf6f57
 ---
 
 A use case starts with a system, an actor and a goal. A scenario says how a goal is met in steps, and `verified_by` names the test that proves it. Name the proof with a clause such as `verified_by "tests/t.rs::it_works";` on the scenario and on the impl that carries out each step. A goal directly under an actor may omit it. With no `verified_by` on the scenario or its impl the check reports PLAN005: a scenario nobody proves is unverified, not fine.

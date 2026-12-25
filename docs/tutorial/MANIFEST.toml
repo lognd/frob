@@ -70,7 +70,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "evidence"
-tokens = 382
+tokens = 454
 status = "built"
 
 [[topic]]
@@ -106,7 +106,13 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "refactor"
-tokens = 566
+tokens = 596
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "regression"
+tokens = 417
 status = "built"
 
 [[topic]]
@@ -117,8 +123,20 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "summaries"
+tokens = 253
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "tickets"
 tokens = 352
+status = "built"
+
+[[topic]]
+product = "frob"
+id = "waivers"
+tokens = 187
 status = "built"
 
 [[topic]]
@@ -148,7 +166,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "debt"
-tokens = 378
+tokens = 389
 status = "built"
 
 [[topic]]
@@ -166,8 +184,8 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "guarantees"
-tokens = 281
-status = "planned"
+tokens = 326
+status = "built"
 
 [[topic]]
 product = "grimble"
