@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "From the capability review (docs/design/grimble/capabilities.md); hardening list in priority order."
+new = """
+The `db.*` names exist already. Add what is missing of secret, process.signal and thread (process.signal overlaps ZKTSA48: do it once).
+
+Why this text is new: D53: the four db names exist. Decided in D53 (docs/design/shared/open-points-2026-12/03-language.md#d53). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:32Z"
+actor = "lognd"
+rev = 1

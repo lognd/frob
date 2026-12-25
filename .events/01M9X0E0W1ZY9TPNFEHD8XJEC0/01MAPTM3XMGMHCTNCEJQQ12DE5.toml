@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Os.kill is process.signal, not process.spawn, and each atom has a fixture"]
+moved = []
+at = "2026-12-25T14:45:32Z"
+actor = "lognd"
+rev = 1
