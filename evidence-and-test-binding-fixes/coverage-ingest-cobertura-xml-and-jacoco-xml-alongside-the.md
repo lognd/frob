@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-11-15T06:20:52Z"
-updated = "2026-12-25T14:42:47Z"
+updated = "2026-12-25T14:43:59Z"
 idempotency_key = "static-research-k9"
 labels = ["no-story"]
 
@@ -25,6 +25,6 @@ text = "Docs list the supported coverage formats"
 bound = false
 +++
 
-Source: ~/projects/frob-research-static-analysis.md section 6 item 9, section 3. Rationale: frob has a shared lcov normaliser (frob-evidence crate, coverage module; ticket 9Q1N24Q done), and the thresholds stand in `[[rules.COV004.threshold]]` (F47 (~AMTS5B7)). Report claims Cobertura/JaCoCo ingest is missing: verify first by grepping crates/frob-evidence/src/coverage; a grep for cobertura|jacoco over crates and docs found no hits at HEAD. Remedy: add Cobertura and JaCoCo readers that normalise to the same line/branch model, selected by the shape of the report. Crates/files: crates/frob-evidence/src/coverage/.
+Source: the notes `frob-research-static-analysis` section 6 item 9, section 3. Rationale: frob has a shared lcov normaliser (frob-evidence crate, coverage module; ticket 9Q1N24Q done), and the thresholds stand in `[[rules.COV004.threshold]]` (F47 (~AMTS5B7)). Report claims Cobertura/JaCoCo ingest is missing: verify first by grepping crates/frob-evidence/src/coverage; a grep for cobertura|jacoco over crates and docs found no hits at HEAD. Remedy: add Cobertura and JaCoCo readers that normalise to the same line/branch model, selected by the shape of the report. Crates/files: crates/frob-evidence/src/coverage/.
 
 Why this text is new: FL30: the report is always the joined one. Decided in FL30 (docs/design/shared/open-points-2026-12/04-frob.md#fl30). The old text stands in the history of this ticket.
