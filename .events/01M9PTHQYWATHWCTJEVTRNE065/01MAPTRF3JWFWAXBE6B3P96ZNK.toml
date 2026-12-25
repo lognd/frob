@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["With the pack on, the report names what stays unchecked in HTML, and a TSX finding says that --fix does not change it"]
+moved = []
+at = "2026-12-25T14:47:55Z"
+actor = "lognd"
+rev = 1

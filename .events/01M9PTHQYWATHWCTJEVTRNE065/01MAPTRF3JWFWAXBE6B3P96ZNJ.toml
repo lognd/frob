@@ -1,0 +1,12 @@
+kind = "field"
+field = "body"
+old = "Repro: index.html with <h3> after <h1>, <input> without label, <button></button>, inline colour: pack on, check prints no 'not analyzed' notice for HTML, so a clean-looking run hides those gaps (docs/guides/crunk.md 'What crunk does not analyse yet' lists them, but the CLI is silent). Also COLOR001 #b52318 in src/Card.tsx style={{}} is reported but crunk fix --dry-run only offers the .css file; the finding text does not say fix skips JSX."
+new = """
+With `[packs] crunk_web = true` the 'not analyzed' notice for HTML disappears, although contrast of HTML outside drawings is still unchecked. A clean run then hides the gap. Repro: index.html with an inline colour; no notice is printed. Also, COLOR001 on a literal in `style={{}}` in a .tsx file is reported, but `crunk check --fix` only repairs the .css file and the finding does not say so.
+
+Files: crates/crunk-check/src/coverage.rs, the COLOR001 fix text in crates/crunk-rules.
+
+Why this text is new: crunk fix is now crunk check --fix and drawings replace design/scenes (CK2, CK15). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:47:55Z"
+actor = "lognd"
+rev = 1
