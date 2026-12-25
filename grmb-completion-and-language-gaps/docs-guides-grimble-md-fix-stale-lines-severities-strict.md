@@ -8,16 +8,18 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:01Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:22Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "Each of the five lines matches current behavior"
+text = "Each line matches the program"
 bound = false
 
 [[acceptance]]
-text = "gob-dev gen all --check passes"
+text = "Gen --check passes"
 bound = false
 +++
 
-Audit: ~/projects/frob-audit2-grimble.md M8 (stale lines). GUIDE line 67 --fail-on error|warn|advisory|none; line 173 strict=true (docs/reference/config/frob.md:242 says deprecated no-op); lines 161-163 gate in fail_on terms; line 215 link text/target mismatch ../design/grmb-spec.md; line 65 'An empty model passes' is false. Verify each against HEAD before editing.
+Remove `--fail-on`, severity levels, `strict` and gate wording instead of correcting them; fix the link and the empty-model line.
+
+Why this text is new: No severities and no gates; `--fail-on error|warn|advisory` cannot be documented as is. Decided in D17, D58, FL23 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/03-language.md#d58; docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket.

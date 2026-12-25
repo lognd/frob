@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each of the five lines matches current behavior", "gob-dev gen all --check passes"]
+new = ["Each line matches the program", "Gen --check passes"]
+moved = [0, 0]
+at = "2026-12-25T14:48:22Z"
+actor = "lognd"
+rev = 1
