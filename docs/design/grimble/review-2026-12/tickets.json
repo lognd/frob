@@ -1,5 +1,5 @@
 {
- "about": "Tickets of the grimble review, December 2026. Same content as 02-tickets.md. `created_as` and `entered` mark what the first version of this file already put into the ledger. Order for the rest: correct, close, change, create by wave.",
+ "about": "Tickets of the grimble review, December 2026. Same content as 02-tickets.md. All of it was entered on 24 December 2026, except the closing of 3GVDBC9, VTF6C0Q and TBKTV0T, which the tool refuses (bug 79RCDVV). Enter nothing twice: `created_as` is the id of a new ticket, `entered` marks a change or a closing that is done.",
  "correct": [
   [
    "N01",
@@ -1208,7 +1208,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDD295MS66SMH0NZTYHK91"
   },
   {
    "key": "N32",
@@ -1245,7 +1246,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDD60S3YV5MGEMSADX2JZT"
   },
   {
    "key": "N33",
@@ -1280,7 +1282,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDD7Q83FAQQFK7689GM2Q2"
   },
   {
    "key": "N34",
@@ -1315,7 +1318,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDD95EBC762DXDV0KE17W9"
   },
   {
    "key": "N35",
@@ -1348,7 +1352,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDAJBYC60WAX45H0EFM0A"
   },
   {
    "key": "N36",
@@ -1386,7 +1391,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDC3JF1NMRR3K8GZ1F15P"
   },
   {
    "key": "N37",
@@ -1424,7 +1430,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDDREYCSWPB8YA99361HW"
   },
   {
    "key": "N38",
@@ -1459,7 +1466,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDF8HZXJ27GB66QS5SN3E"
   },
   {
    "key": "N39",
@@ -1498,7 +1506,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDGXNYCRQSR7HW2A2TJ09"
   },
   {
    "key": "N40",
@@ -1532,7 +1541,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDJFPTEWK38F0B665DPKA"
   },
   {
    "key": "N41",
@@ -1566,7 +1576,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDKZHB6F10E3SMJW2GWVR"
   },
   {
    "key": "N42",
@@ -1608,7 +1619,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDNP0VRG3RP54A7B3K1PX"
   },
   {
    "key": "N43",
@@ -1643,7 +1655,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDQ9JMSTWPRMWZV3JTXJE"
   },
   {
    "key": "N44",
@@ -1673,7 +1686,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDRVJ39MZFBTHBX1JVQD0"
   },
   {
    "key": "N45",
@@ -1709,7 +1723,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDTKV3V6S0BRS5JJEG95V"
   },
   {
    "key": "N46",
@@ -1743,7 +1758,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDWKY53959PRYZYHZ568C"
   },
   {
    "key": "N47",
@@ -1776,7 +1792,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDDYEVX9TGHC9C3N0YNJ7H"
   },
   {
    "key": "N48",
@@ -1813,7 +1830,8 @@
    "labels": [
     "no-story"
    ],
-   "priority": "medium"
+   "priority": "medium",
+   "created_as": "01MANDE06G845K2P44V9EDE64N"
   }
  ],
  "change": [
@@ -2449,7 +2467,7 @@
     "D08",
     "D09"
    ],
-   "comment": "Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about Codeville that no language ticket waits for: only the owner can answer them.",
+   "comment": "Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about the product that no language ticket waits for: only the owner can answer them.",
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
@@ -2607,7 +2625,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: one 'file not there yet' rule for verified_by, ref and shape (SPEC 8.3)"
   },
   {
@@ -2627,7 +2645,7 @@
     "R40"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: partially binding a .grmb file raises SYS015 and full binding turns ~207 SYS016 into errors; need a middle state (lithos)"
   },
   {
@@ -2644,7 +2662,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: flag a stale sorry (a sorry on a step that now has evidence or impl)"
   },
   {
@@ -2662,7 +2680,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: manifest adapters so OpenAPI/protobuf/GraphQL/CUE can be a contract shape unit"
   },
   {
@@ -2678,7 +2696,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble fmt: preserve sorry because=/owner=/until= grammar (SPEC 11.1 debt_key)"
   },
   {
@@ -2700,7 +2718,7 @@
    ],
    "blocked_by": [],
    "rules": "PLAN048",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: a manual realization for steps that are a human's own work (PLAN004/PLAN007 force a kind and an affordance)"
   },
   {
@@ -2718,7 +2736,7 @@
     "R45"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Use-case model: model the human edit steps (fix a model error, pick a colour, re-ack after an edit) once grimble can bind a human step without code"
   },
   {
@@ -2742,7 +2760,7 @@
     "R48"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "never ATOM claim fails closed on an unresolved call edge in scope unless resolved, candidate-bounded or site-vouched by accept (unknown-callee B12/B13, owner decision A)"
   },
   {
@@ -2761,7 +2779,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Narrow opaque-value effects by typing callees (callback bounds or typed closures) so the node-level opaque-value accepts can go"
   },
   {
@@ -2779,7 +2797,7 @@
     "R48"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "SYS013: decide function-value calls with the CAP literal and argument-flow analysis"
   },
   {
@@ -2801,7 +2819,7 @@
     "R48"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Audit all accepts toward zero and gate far-future or ticketless accepts"
   },
   {
@@ -2817,7 +2835,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices: 58 of 70 accept lines in design/model.grmb are name-match false positives: re-vet and prune them, and make accept match on a precise site"
   },
   {
@@ -2833,7 +2851,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: accept owner must resolve to a principal recorded in the approval ledger"
   },
   {
@@ -2854,7 +2872,7 @@
     "N32"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "waiver debt: follow_up waivers ticket-scoped, milestone budget"
   },
   {
@@ -2875,7 +2893,7 @@
     "R55"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: reach analysis default-on for critical goals and flows"
   },
   {
@@ -2891,7 +2909,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "vmodel v2 slice 6: static reach levels (component/subsystem/system)"
   },
   {
@@ -2907,7 +2925,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "vmodel v2 slice 6b: narrow via-children to requirements, dogfood frob and lithos first, ships off"
   },
   {
@@ -2931,7 +2949,7 @@
     "N31"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: acceptance level drives the actor entry affordance vs e2e (decide and implement)"
   },
   {
@@ -2954,7 +2972,7 @@
     "N39"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: test-level false-accept guards (data flow between ends, mock-below-target, assertion derived from result)"
   },
   {
@@ -2970,7 +2988,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first)"
   },
   {
@@ -2986,7 +3004,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Derived link edges: framework port adapters so critical claims across a link need no accept VMOD022 (links decision 5B)"
   },
   {
@@ -3010,7 +3028,7 @@
     "N36"
    ],
    "rules": "FLOW022, FLOW023",
-   "entered": false,
+   "entered": true,
    "old_title": "frob:mirror: cross-language literal-constant equality directive"
   },
   {
@@ -3029,7 +3047,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: bounded queues: a queue or channel without a declared bound and overflow policy is a finding"
   },
   {
@@ -3046,7 +3064,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: remove or give a rule to ten reserved words nothing reads (when, surface, fanout, condition, growth, utilization, refines, allocates, blocked_by, transport)"
   },
   {
@@ -3064,7 +3082,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Decide data categories (carries), secret and resource kinds, and calendar durations"
   },
   {
@@ -3088,7 +3106,7 @@
     "R21"
    ],
    "rules": "GUAR010",
-   "entered": false,
+   "entered": true,
    "old_title": "strata: connect a browser node's declared media/fetch capability grants to the CSP/edge policy that permits or denies them at runtime"
   },
   {
@@ -3107,7 +3125,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "frob:claim directive (or frob:doc guidance) for cross-file comment assertions"
   },
   {
@@ -3124,7 +3142,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "TAINT-IDENT001: store-read value used as identifier"
   },
   {
@@ -3145,7 +3163,7 @@
     "R10"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: compensation and atomicity: multi-step flows declare compensation or atomicity and the check verifies it"
   },
   {
@@ -3162,7 +3180,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: concurrency: wire race.rs into grimble check so shared mutable state without a declared discipline is flagged"
   },
   {
@@ -3179,7 +3197,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: implement or retire the planned PLAN rules (PLAN017-PLAN059, PLAN099) named in grmb-rules.md 16"
   },
   {
@@ -3195,7 +3213,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-model: PLAN021, PLAN022, PLAN052 lock and ratchet rules"
   },
   {
@@ -3213,7 +3231,7 @@
     "N32"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-model: PLAN050..PLAN058 verification and evidence rules"
   },
   {
@@ -3229,7 +3247,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "gob-rules: implement or retire the planned EXC rules (EXC002-EXC013, EXC015) and TIME003, SYS014, VMOD003-VMOD005, PACK010 named in design docs"
   },
   {
@@ -3249,7 +3267,7 @@
     "N08"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "language-v2 L6: Claims"
   },
   {
@@ -3267,7 +3285,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: distributed-stack expressivity (docs/design/grimble/distributed-stacks.md): typed store/channel guarantees, consistency, residency, delivery semantics"
   },
   {
@@ -3283,7 +3301,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-bind: let a store node bind code (SYS004 on an api -> db flow)"
   },
   {
@@ -3304,7 +3322,7 @@
     "N31"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "route/guard inventory: CSRF, confirm-gate and pagination axes"
   },
   {
@@ -3320,7 +3338,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "Work truth and authoring surface: W1-W11, A1-A9 and feedback sinks F1-F7"
   },
   {
@@ -3340,7 +3358,7 @@
     "N48"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "work-truth W1b: ticket doctor --plan FILE reports WORK012, an open ticket whose plan item reads built"
   },
   {
@@ -3358,7 +3376,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "authoring surface A3: frob audit new --kind templates and page kind values"
   },
   {
@@ -3374,7 +3392,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "feedback sinks F3: frob triage --feedback ingests from all sinks, dedupes, creates or links tickets, watchers"
   },
   {
@@ -3390,7 +3408,7 @@
    "add_acceptance": [],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "authoring surface A1: frob owner and frob next --owner list open Owner-decisions rows with age"
   },
   {
@@ -3408,7 +3426,7 @@
     "R80"
    ],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "authoring surface A9: run the worked example for real on the backlog survey and root-cause report"
   },
   {
@@ -3428,7 +3446,7 @@
    ],
    "blocked_by": [],
    "rules": "",
-   "entered": false,
+   "entered": true,
    "old_title": "frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM030, PM035, PM040-PM049) named in pm-and-releases.md 8"
   }
  ],
@@ -3671,7 +3689,7 @@
    "decisions": [
     "D41"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-model: contract with inline typed fields and structural flow-end compare"
   },
   {
@@ -3682,7 +3700,7 @@
     "D47",
     "D38"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "Ranges and tolerances on bound"
   },
   {
@@ -3693,7 +3711,7 @@
     "D45",
     "D01"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "language-v2 L11: Budgets"
   },
   {
@@ -3703,7 +3721,7 @@
    "decisions": [
     "D07"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble packs: risk and glossary as packs of typed attrs"
   },
   {
@@ -3713,7 +3731,7 @@
    "decisions": [
     "D44"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: accept/sorry authorship is tool-computed, never a free-text owner="
   },
   {
@@ -3723,7 +3741,7 @@
    "decisions": [
     "D44"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: accept breadth limit raises the approval tier"
   },
   {
@@ -3733,7 +3751,7 @@
    "decisions": [
     "D44"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: accepts are per-site at by default; atom-wide accept is a louder higher approval tier"
   },
   {
@@ -3743,7 +3761,7 @@
    "decisions": [
     "D44"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "Decide whether grants with no grimble.grants.toml should raise CAP005"
   },
   {
@@ -3753,7 +3771,7 @@
    "decisions": [
     "D44"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: approval required for agent-authored accept/sorry regardless of whether grimble.grants.toml exists (CAP005 trigger gap)"
   },
   {
@@ -3761,7 +3779,7 @@
    "ulid": "01M9ZY102VNEX2474DVFXVK2SD",
    "reason": "It is how pages draw the tree of the code model, not a form of the language. LANGUAGE.md:343 says so (07-repairs.md).",
    "decisions": [],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: design and U-model notation writes unit(kind=function) with = inside parentheses; align with the NAME:VALUE slot rule or mark it tree notation (LANGUAGE.md 7.1)"
   },
   {
@@ -3771,7 +3789,7 @@
    "decisions": [
     "D45"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-model: PLAN030..PLAN034 waypoint chain rules"
   },
   {
@@ -3781,7 +3799,7 @@
    "decisions": [
     "D24"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "vmodel: specify and test that a step verified_by without for covers all variants, with a for clause overriding"
   },
   {
@@ -3792,7 +3810,7 @@
     "D31",
     "D32"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: flow producer/consumer bindings are checked for symbol existence only, not for a real call or data relation or direction"
   },
   {
@@ -3813,7 +3831,7 @@
     "D45",
     "D04"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble-model: decide PLAN016 repeated path for handle-arm retries"
   },
   {
@@ -3824,7 +3842,7 @@
     "D02",
     "D28"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "GRAMMAR: cache `stampede_guard` and queue `partitions`+`keyed_by`"
   },
   {
@@ -3834,7 +3852,7 @@
    "decisions": [
     "D28"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "GRAMMAR: `cell` deployment-partitioning declaration with `mode active_active|active_passive`"
   },
   {
@@ -3844,7 +3862,7 @@
    "decisions": [
     "D02"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "GRAMMAR: flow `hedge after QUANTITY` for request hedging"
   },
   {
@@ -3854,7 +3872,7 @@
    "decisions": [
     "D08"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "GRAMMAR: module-level `owner STRING` declaration"
   },
   {
@@ -3865,7 +3883,7 @@
     "D24",
     "D28"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "GRAMMAR: store_prop scaling/data axis (`conflict`, `keyed_by`+`shards`, `consistency`, `retention`, `rto`, `encrypted_at_rest`)"
   },
   {
@@ -3875,7 +3893,7 @@
    "decisions": [
     "D22"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "grimble: stage alpha/beta/stable clause with graduation thresholds"
   },
   {
@@ -3885,7 +3903,7 @@
    "decisions": [
     "D40"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "M-9: rate-limit invariant for unauthenticated PII-returning routes"
   },
   {
@@ -3896,7 +3914,7 @@
     "D34",
     "D47"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "frob:tests covers= failure-path binding"
   },
   {
@@ -3906,7 +3924,7 @@
    "decisions": [
     "D01"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: data-ownership atoms: each datum has one owning node and writes elsewhere are findings"
   },
   {
@@ -3916,7 +3934,7 @@
    "decisions": [
     "D34"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "best-practices gap: graceful degradation: a critical dependency declares a degraded mode and the check verifies the fallback path"
   },
   {
@@ -3927,7 +3945,7 @@
     "D36",
     "D47"
    ],
-   "entered": false,
+   "entered": true,
    "old_title": "Pilot G2: taint with a code-sink set so hostile data never interpreted is one statement"
   },
   {
@@ -3943,67 +3961,80 @@
   {
    "slice": "W2 of work-truth",
    "keep": "01MA4C4TRWFJAX0SK67A8S2DC5",
-   "duplicate": "01MA2Z2D4RB9EQFHVVRQJ0VEV1"
+   "duplicate": "01MA2Z2D4RB9EQFHVVRQJ0VEV1",
+   "entered": true
   },
   {
    "slice": "W3 of work-truth (the first is closed already)",
    "keep": "01MA4K30RQS3DA18KHFX5Q859P",
-   "duplicate": "01MA2Z2E0XWKFEVYXMEH703BF4"
+   "duplicate": "01MA2Z2E0XWKFEVYXMEH703BF4",
+   "entered": true
   },
   {
    "slice": "L9",
    "keep": "01MA5VEXCR9BQPCNGZMXKKZE1B",
-   "duplicate": "01MA2PV6R9PV9M98M2T090RBRY"
+   "duplicate": "01MA2PV6R9PV9M98M2T090RBRY",
+   "entered": true
   },
   {
    "slice": "L10",
    "keep": "01MA7668AFTXSQX5JPG4QAHTQG",
-   "duplicate": "01MA2PV7HWX4G684M83DCYPHRS"
+   "duplicate": "01MA2PV7HWX4G684M83DCYPHRS",
+   "entered": true
   },
   {
    "slice": "L12",
    "keep": "01MA5Q7EBJYZKEX23T5HQDM8HT",
-   "duplicate": "01MA2PV9ARXV9V2ETDZVE9XNWA"
+   "duplicate": "01MA2PV9ARXV9V2ETDZVE9XNWA",
+   "entered": true
   },
   {
    "slice": "L13",
    "keep": "01MA781YQY7G2FHJ3T72VK0NDP",
-   "duplicate": "01MA2PVA8ZBPEC408WAPH3ZXZ9"
+   "duplicate": "01MA2PVA8ZBPEC408WAPH3ZXZ9",
+   "entered": true
   },
   {
    "slice": "L14",
    "keep": "01MA7BBWXF7HVW4TFX2KZ92V9R",
-   "duplicate": "01MA2PVB77TS3D33QM2ZMPE4C4"
+   "duplicate": "01MA2PVB77TS3D33QM2ZMPE4C4",
+   "entered": true
   },
   {
    "slice": "L15",
    "keep": "01MA7EE2T7SXFP40FYB4CKTWQG",
-   "duplicate": "01MA2PVC2B4RC2CTT33347FDQ4"
+   "duplicate": "01MA2PVC2B4RC2CTT33347FDQ4",
+   "entered": true
   },
   {
    "slice": "L16",
    "keep": "01MACRJ7C10GMSW16V2DVHQGQF",
-   "duplicate": "01MA2PVD4E45VKTQEFBEP1XWHZ"
+   "duplicate": "01MA2PVD4E45VKTQEFBEP1XWHZ",
+   "entered": true
   },
   {
    "slice": "L17",
    "keep": "01MACSR191X642EF234Y9MBBMW",
-   "duplicate": "01MA2PVE3PG10GEQT5VN2WN44E"
+   "duplicate": "01MA2PVE3PG10GEQT5VN2WN44E",
+   "entered": true
   },
   {
    "slice": "L18",
    "keep": "01MACVB571YM1F9SA4MYJS39PD",
-   "duplicate": "01MA2PVF2BZ81650X16S9V9WG2"
+   "duplicate": "01MA2PVF2BZ81650X16S9V9WG2",
+   "entered": true
   },
   {
    "slice": "L19",
    "keep": "01MAD0CKDCFCNVZ7PWS0TD864E",
-   "duplicate": "01MA2PVG14SGVA3V08MXQJP406"
+   "duplicate": "01MA2PVG14SGVA3V08MXQJP406",
+   "entered": true
   },
   {
    "slice": "L20",
    "keep": "01MAD3ZRHRYJNSXF54DKB870B6",
-   "duplicate": "01MA2PVGY58A6YEA3G2594CC2D"
+   "duplicate": "01MA2PVGY58A6YEA3G2594CC2D",
+   "entered": true
   }
  ],
  "gate_answers": [

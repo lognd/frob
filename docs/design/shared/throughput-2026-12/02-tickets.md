@@ -5,7 +5,7 @@
 15 new tickets (47 points), 19 to change, 7 to close, 18 that are built and still open. [tickets.json](tickets.json) has the same content for a script; its fields are those of the language review.
 Compared with the ledger on 24 December 2026. Where the ledger or the code has moved on, they are right: adapt the ticket.
 
-**Order for the coordinator:** 1. section 4, the built ones; 2. section 3, close; 3. section 2, change; 4. section 1, create. FN14 and the text of section 5 wait for the owner.
+**Sections 1 to 3 were entered in the ledger on 24 December 2026. Do not enter them a second time.** Left: FN14 and the text of section 5, which wait for the owner, and section 4, the 18 tickets that are built and still open.
 
 | Step | New tickets | Existing ones that belong to it |
 |---|---|---|
@@ -20,7 +20,7 @@ Compared with the ledger on 24 December 2026. Where the ledger or the code has m
 
 ### Step 0. First: one line again
 
-**FN02 - Bring `dev-next` and `experimental` together again, and read the ledger against `dev-next`**<br>
+**FN02 - Bring `dev-next` and `experimental` together again, and read the ledger against `dev-next`** `01MANH32P6G0R2B7233HK93WQN`<br>
 3 points - chore - [FL5](01-design.md#fl5) - parent `01MAGAR54YDQTVZHSXT30KA66Z`
 
 The branches split at `ca3e2f1d788` on 23 December. `dev-next` lacks 37 commits: release 0.533.12, the workflow for macOS, the Windows tests in three parts, sccache for the binaries. `experimental` lacks 116 commits, and no CI run has ever seen them. Merge `experimental` into `dev-next` once, with a merge commit. At least ten files conflict, among them ci.yml, release.yml, design/model.grmb, docs/contributing/release.md and two tests of the release workflows.
@@ -34,7 +34,7 @@ Scope: `.github/workflows/**`, `frob.toml`, `design/model.grmb`
 
 ### Step 1. Settings and text
 
-**FN01 - Put the landing plan of December 2026 into the repository**<br>
+**FN01 - Put the landing plan of December 2026 into the repository** `01MANH31YZHTRYBF47YNN879KK`<br>
 1 point - docs - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 **Ready to land:** the branch `design/grimble-review` holds the plan as docs/design/shared/throughput-2026-12/, one line in docs/design/README.md and its entries in docs/design/pages.toml. It is a proposal and says so. It is meant to disappear: 02-tickets.md and tickets.json as soon as the tickets are in the ledger, the rest when the last ticket of this list is closed. By then its decisions stand in build-test-ci.md and evidence-classes.md.
@@ -44,7 +44,7 @@ Scope: `.github/workflows/**`, `frob.toml`, `design/model.grmb`
 
 Scope: `docs/design/shared/throughput-2026-12/**`, `docs/design/README.md`, `docs/design/pages.toml`
 
-**FN03 - Settings and contributor pages for the new way to land**<br>
+**FN03 - Settings and contributor pages for the new way to land** `01MANH34XFAX6KYPRDC4KRT5SF`<br>
 2 points - task - [FL2](01-design.md#fl2), [FL5](01-design.md#fl5), [FL11](01-design.md#fl11) - needs FN01, FN02 - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 No new code. Switches on what is built, stops the runs from hiding results, and says on the contributor pages who runs what. The two procedures outside the repository get the text of section 5 when the owner agrees.
@@ -70,7 +70,7 @@ Scope: `crates/grimble-check/**`, `crates/*/tests/**`, `docs/contributing/**`
 
 ### Step 2. Quick checks on GitHub
 
-**FN04 - Quick checks for one ticket or one batch on GitHub: quick.yml**<br>
+**FN04 - Quick checks for one ticket or one batch on GitHub: quick.yml** `01MANH35Q8T3JRXR62RM3C4TJB`<br>
 5 points - task - [FL1](01-design.md#fl1), [FL2](01-design.md#fl2), [FL3](01-design.md#fl3), [FL8](01-design.md#fl8) - needs FN02, FN05, FN06, 8E4NFRH - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 One workflow for `try/<HANDLE>` and `batch/<name>`, with the jobs generate, text, lint, structure and verdict. Reuse `cargo dev ci --fast --since` (rustfmt, clippy, rustdoc on the touched crates) and `new_findings()` from .github/scripts/cone-compare.py. The four outside tools (zizmor, actionlint, cargo-deny, cargo-shear) belong to the job lint. GitHub starts a workflow by hand only when the file is on `main` too: it gets there with the next release, or as a commit of its own.
@@ -87,7 +87,7 @@ One workflow for `try/<HANDLE>` and `batch/<name>`, with the jobs generate, text
 
 Scope: `.github/workflows/quick.yml`, `.github/scripts/**`, `crates/gob-dev/**`
 
-**FN05 - Pinned checker: a green full run saves the self-check program and its cache**<br>
+**FN05 - Pinned checker: a green full run saves the self-check program and its cache** `01MANH33E5DDQ4264A0PW11PWV`<br>
 3 points - task - [FL3](01-design.md#fl3) - needs FN02 - parent `01MAGAR54YDQTVZHSXT30KA66Z`
 
 Optimised frob, grimble and crunk, the analysis cache they filled and the key that signed it, saved as one artifact `pinned` (a tar, because an artifact loses file rights and the key must be readable by its owner only). Whoever needs it takes it from the last green full run on `dev-next` (`--event push`). No secret. The first one comes from a run started by hand, because no green run exists yet. Solves Y2BMZGN and BGJZZQT.
@@ -101,7 +101,7 @@ Optimised frob, grimble and crunk, the analysis cache they filled and the key th
 
 Scope: `.github/workflows/**`, `crates/gob-dev/**`, `docs/design/shared/security.md`
 
-**FN06 - Structural tests run as a group of their own**<br>
+**FN06 - Structural tests run as a group of their own** `01MANH3479YJ7RCJ620N4YHAN3`<br>
 3 points - task - [FL1](01-design.md#fl1) - parent `01MAGAR54YDQTVZHSXT30KA66Z`
 
 27 tests in ten crates read this repository and compare it with a list; 03-evidence.md names them. They need a nextest profile and a list of the ten crates (`-p`, because a profile does not limit what is compiled), so that the quick checks can run them without the other 12,600 tests. New ones go into a module called `structure`, so the filter needs no list.
@@ -114,7 +114,7 @@ Scope: `.config/nextest.toml`, `crates/*/tests/**`
 
 ### Step 3. The full test run
 
-**FN07 - Full test run after every landing, and a mark on the commit that passed**<br>
+**FN07 - Full test run after every landing, and a mark on the commit that passed** `01MANH36FEW42SNTQT7R82EFWD`<br>
 5 points - task - [FL5](01-design.md#fl5), [FL9](01-design.md#fl9) - needs FN03, FN05 - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 ci.yml runs on `dev-next` instead of `experimental`, and by hand for FL9: all tests on Linux and on Windows in three parts, plus what only the current source can tell. On green, a job writes the mark "all tests" on the commit. The landing procedure moves `experimental` to the newest marked commit, because GitHub refuses a run any push that carries a changed workflow file (ci.yml says so where it moves the tag `dev`). What reads runs of `experimental` today (dev channel, profile comparison, macOS workflow, the script that reads CI errors) reads `dev-next` or the slow lane.
@@ -128,7 +128,7 @@ ci.yml runs on `dev-next` instead of `experimental`, and by hand for FL9: all te
 
 Scope: `.github/workflows/**`, `crates/gob-dev/**`
 
-**FN08 - Slow lane: command timing, fuzz, cone comparison, binaries, macOS**<br>
+**FN08 - Slow lane: command timing, fuzz, cone comparison, binaries, macOS** `01MANH3734EKTG5NWKWG6771V5`<br>
 3 points - task - [FL13](01-design.md#fl13) - needs FN07 - parent `01MAGAR54YDQTVZHSXT30KA66Z`
 
 A workflow of its own, every 3 hours on the newest tested commit, and by hand before a release. Takes over 8H64S4D. The check that every command has a timing scenario stays before landing: it is one of the structural tests.
@@ -141,7 +141,7 @@ A workflow of its own, every 3 hours on the newest tested commit, and by hand be
 
 Scope: `.github/workflows/**`, `crates/frob-release/**`
 
-**FN09 - One writer for the build cache**<br>
+**FN09 - One writer for the build cache** `01MANH37QJE816Z8E2TZDY0WXJ`<br>
 1 point - chore - [FL11](01-design.md#fl11) - needs FN07 - parent `01MAGAR54YDQTVZHSXT30KA66Z`
 
 The store is over its 10 GB, and entries that were not used for about 1.5 hours are thrown out. Quick checks and slow lane only read it. Fuzz, command timing and cone comparison no longer save their folders (2.2 GB).
@@ -153,7 +153,7 @@ Scope: `.github/workflows/**`
 
 ### Step 4. Tickets close by themselves
 
-**FN10 - Proof for bug tickets once per batch, in a side job of the full run**<br>
+**FN10 - Proof for bug tickets once per batch, in a side job of the full run** `01MANH38DEHX9CY3VPRYM52KS9`<br>
 3 points - task - [FL10](01-design.md#fl10) - needs A9JS95F, TCQMY59 - parent `01MAMTB76B4XGMP317ZCTG18WY`
 
 One build without the changes of all bug tickets that have no proof yet; only their regression tests run. Uses the step of EC12 that takes a ticket's non-test changes out.
@@ -165,7 +165,7 @@ One build without the changes of all bug tickets that have no proof yet; only th
 
 Scope: `.github/workflows/ci.yml`, `crates/frob-evidence/**`
 
-**FN11 - A test that vanished needs a line in its ticket**<br>
+**FN11 - A test that vanished needs a line in its ticket** `01MANH393RN6K5QD4X853BEMST`<br>
 2 points - task - [FL9](01-design.md#fl9) - needs A9JS95F - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 The list of results of a run is compared with the list of the last tested commit.
@@ -175,7 +175,7 @@ The list of results of a run is compared with the list of the last tested commit
 
 Scope: `crates/frob-tests/**`, `crates/frob-evidence/**`
 
-**FN16 - Closing knows which failing test reaches which ticket**<br>
+**FN16 - Closing knows which failing test reaches which ticket** `01MANH39V8VT843QNYZ5EVGTB4`<br>
 3 points - task - [FL6](01-design.md#fl6) - needs A9JS95F - parent `01MAMTB76B4XGMP317ZCTG18WY`
 
 Check S4 asks a graph, but every caller passes `NoGraph` (crates/frob-evidence/src/commit/tie.rs), so one failing test holds up every ticket of the run. `frob-tests` has the graph.
@@ -189,7 +189,7 @@ Scope: `crates/frob-evidence/**`, `crates/frob-tests/**`
 
 ### Step 5. Limit and search
 
-**FN12 - Untested limit, and a status that says landed, tested and red**<br>
+**FN12 - Untested limit, and a status that says landed, tested and red** `01MANH3AJZRAP8B8BGHY418002`<br>
 5 points - task - [FL7](01-design.md#fl7) - needs FN07, A9JS95F - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
 `[land] untested_max` counts the landed tickets that change code and are not in the newest tested commit. It starts to count with the first green full run. The words come from tests with readers: landed, tests pending, tested up to, untested limit, "you may build on them".
@@ -201,7 +201,7 @@ Scope: `crates/frob-evidence/**`, `crates/frob-tests/**`
 
 Scope: `crates/frob-land/**`, `crates/frob/**`
 
-**FN13 - Search for the ticket behind a red full run**<br>
+**FN13 - Search for the ticket behind a red full run** `01MANH3B9WRKY7XYEA1ZWS7PY0`<br>
 5 points - task - [FL7](01-design.md#fl7) - needs FN07, A9JS95F - parent `01M4Z1KTKEVF53GWM6ZN7PFN4Q`
 
 `find_culprit` (crates/frob-release/src/culprit.rs) gives the range. The failing test then runs alone at each untested ticket it can reach.

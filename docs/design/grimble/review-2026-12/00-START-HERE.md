@@ -18,11 +18,11 @@ test or `frob` command was run, except for the fix in N30. Four files it cites a
 | [09-open-questions.md](09-open-questions.md) | every open question on the design pages, answered |
 
 **Two looks.** D01 to D31 came from reading the design. D32 to D48 came from the open tickets, the open questions and the real defects, after the first version was published.
-The first version is in the ledger already; the second is not.
+Both are in the ledger since 24 December 2026; section 0 of [02-tickets.md](02-tickets.md) says what is left.
 
 ## For the coordinator
 
-1. Read this page, then section 0 of [02-tickets.md](02-tickets.md): it lists what is left to correct, close, change and create. Open a decision only when a ticket names it.
+1. Read this page, then section 0 of [02-tickets.md](02-tickets.md): it says what is left to enter. Open a decision only when a ticket names it.
 2. `tickets.json` has the same data for a script. `created_as` and `entered` mark what exists.
 3. Where the repository has moved on since that commit, the repository is right: adapt the ticket and say so in it.
 4. The rules of the repository still hold: independent approval, no approving your own work, no co-author lines in commits.
@@ -98,7 +98,7 @@ blocks a rollback are in the language. Percentages, copies, health checks and re
 
 - **Look at D48.** It keeps the plan of work in the ledger, and so it changes three of the owner's own rulings of 2026-12-17: rows 1 and 12 of `work-truth.md` section 10, and row 2 of
   `authoring-surface.md` section 12. Nothing else in the plan waits for this answer.
-- **Answer the product questions** D1 to D5 and D7 to D9 in section 9 of `platform/stress-findings.md`. They are about Codeville. No language ticket waits for them.
+- **Answer the product questions** D1 to D5 and D7 to D9 in section 9 of `platform/stress-findings.md`. They are about the product. No language ticket waits for them.
 - **Push the branch** `design/platform-stress`, or say that its files stay private. Then the citations need one sentence.
 - **Look at two tickets marked OWNER-OWNED** (`01M3AXSD9CVW9D2MD43BSEV8PW`, `01M3AXSDAQKCZWGY6XWJFZHKS8`). They were closed on 24 December, because deployment files say the same (D28). Reopen them if that is
   wrong.

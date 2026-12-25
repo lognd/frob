@@ -7,33 +7,15 @@
 
 ## 0. What is left to enter
 
-The first version of this page (commit `8efe5083839`) was entered on 24 December: N01 to N30 exist, R01 to R39 are changed, and 22 of its 23 closings are done.
-**Everything below that carries an id after its key, or the word *done*, is finished. Enter only this:**
+Everything on this page was entered in the ledger on 24 December 2026. **Do not enter it a second time.** One thing is left:
 
-1. **Correct** ten tickets, because the second look (D32 to D48) changed something in them:
-
-| Ticket | Id | What to change |
-|---|---|---|
-| N01 | `01MAN76MJNRQNS6EF0MCFVMWWM` | Criterion 1: the folder holds the pages 00 to 09 (was 00 to 07) |
-| N06 | `01MAN76TSE447GV9K2G3DA91F7` | The criterion about `sends Pii, Secret contract c` becomes: "`sends Pii, Secret;` on a flow without a contract needs clearance for the higher label and counts as `Pii` for erasure (FLOW013)". With a contract the label stands there (D36) |
-| N07 | `01MAN76VDAR02EM75NCR67PVHD` | Add: "In a step with several outcomes a `verified_by` that names none is refused, and the message lists them" |
-| N09 | `01MAN76WZVZRMN20HZW0AWK372` | Body: `holds C;`, not `holds contract C;`. The question that decides between `entity` and `shared` is: which lock guards it, or what may happen to it? (D39: an entity can also live in memory) |
-| N23 | `01MAN776H38GHKDEKMS1PNTKWX` | Title: "What tells us in production: `monitored_by` on limits, invariants and requirement rows". Criterion: "Stands on `bound`, `invariant` and requirement rows (D47) and nowhere else" |
-| N29 | `01MAN77AK3YWHZGSHKXQAB910Z` | It also needs N33, N36, N38 and N42, because the example now uses them |
-| R02 | `01MA2YT3JP777WNZQ9W1ACG99Y` | Comment: `limit` (N42) takes the same KEY as `idempotent` and `serialized` |
-| R27 | `01MAJ03CS6HNK6JBC1NFRGBDSB` | Comment: two rulings changed. `taint` is cut, not deferred: labels on fields do its job (D36). `-!>` goes, because `=>` says the same (D45) |
-| R31 | `01MA2YSX9H95CRRS2H5TRB622R` | Comment: two answers changed. F-05: the plain sentence `never uses` also counts what callers hand in (D43). F-N7: a `limit ... per customer` (D40) |
-| - | `01MADZH6318A3GJQQ393GVDBC9` | Its closing was tried and refused, because closing asks for a measured record (the bug is 79RCDVV). The reason to write stands in section 4 |
-
-2. **Close** the rows of section 4 without *done* (28), and the 13 slices that were ticketed twice (below the same table). None of those pairs is closed yet.
-3. **Change** R40 to R84 (45 tickets).
-4. **Create** N31 to N48 (18 tickets, 86 points).
+**Close** `3GVDBC9`, `VTF6C0Q` and `TBKTV0T`. The tool refuses all three with E-EVIDENCE-MISSING, because closing asks for a measured record (bug 79RCDVV). The reasons to write stand in section 4.
 
 **Keys.** `N` is a new ticket, `R` an existing one that changes. `D` is a decision in [01-decisions.md](01-decisions.md).
 
 **Order of work**
 
-1. Correct, close, change, create, as section 0 lists them. Read each ticket before you touch it: I read them in a copy of the ledger from 2026-12-24.
+1. The ledger is right where it differs from this page: tickets change after they are entered.
 2. Give a new ticket its real id wherever another one says it needs it. *Needs* lists the tickets that block it (`--blocked-by`). A wave is only a sensible order and blocks nothing.
 3. N30, the bug in the approval rule, is on `dev-next` already (`c4d1865653d`, `0f647f48d32`).
 
@@ -180,7 +162,7 @@ In a claim the subject is written: a node, or trust levels followed by `node`. I
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `crates/grimble-capabilities/**`, `crates/grimble/**`, `docs/design/grimble/**`
 
-**N36 - The label moves from the flow to the contract, and a field may have its own**<br>
+**N36 - The label moves from the flow to the contract, and a field may have its own** `01MANDDC3JF1NMRR3K8GZ1F15P`<br>
 5 points - [D36](01-decisions.md#d36), [D23](01-decisions.md#d23) - needs N05, N06 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 `contract account_row : Pii { shape "..."; password_hash : Secret; account_id : Internal because="..."; }`, and then only `sends account_row;` and `holds account_row;`. For a flow the record counts as everything in it. A flow without a contract keeps its label.
@@ -192,7 +174,7 @@ Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `crates/grimble-capa
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `design/**`, `docs/design/grimble/**`
 
-**N48 - The plan of work stays in the ledger: a design row says only what it `delivers`**<br>
+**N48 - The plan of work stays in the ledger: a design row says only what it `delivers`** `01MANDE06G845K2P44V9EDE64N`<br>
 5 points - [D48](01-decisions.md#d48) - needs N06 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet.
@@ -275,7 +257,7 @@ Four steps in design/usecases/frob.grmb:307-337 move a ticket, bound to `State` 
 
 Scope: `design/**`, `crates/frob/**`
 
-**N38 - Who may add, change and delete: `only api adds, changes;`**<br>
+**N38 - Who may add, change and delete: `only api adds, changes;`** `01MANDDF8HZXJ27GB66QS5SN3E`<br>
 3 points - [D37](01-decisions.md#d37) - needs N09 - parent `01M7ET180AEP11G148VAGD0PHX`
 
 Three verbs beside `writes`, which means all three. An audit log is `only api adds;`. Answers the wish of 30PKJ08 (`append_only`), which only version 1 has.
@@ -287,7 +269,7 @@ Three verbs beside `writes`, which means all three. An audit log is `only api ad
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N41 - Things that live in memory: `entity X { in memory of web; }`**<br>
+**N41 - Things that live in memory: `entity X { in memory of web; }`** `01MANDDKZHB6F10E3SMJW2GWVR`<br>
 3 points - [D39](01-decisions.md#d39), [D03](01-decisions.md#d03) - needs R01 - parent `01M7ET180AEP11G148VAGD0PHX`
 
 One for each running copy, or with a `key` one per key. `initial S;` without `by`, `by` may name a function. Without `final`, every state needs a way back to the first one (ENT004). `shared` keeps the lock and nothing else.
@@ -338,7 +320,7 @@ The goals of an adversary are harms. In a `blocks` scenario the adversary perfor
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `design/**`, `docs/design/grimble/**`
 
-**N43 - A step that strangers reach says who may**<br>
+**N43 - A step that strangers reach says who may** `01MANDDQ9JMSTWPRMWZV3JTXJE`<br>
 3 points - [D40](01-decisions.md#d40), [D08](01-decisions.md#d08) - needs R05, N15 - rules WHO005 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 WHO005: the first of our steps after a person, a device or another system, on a node that takes flows from a less trusted one, changes something or returns `Pii`, and names nobody. WHO004 asks first where the request carries the key of somebody's thing.
@@ -412,7 +394,7 @@ Answers open decisions 1 to 3 of code-proofs.md section 13. PLAN062: a step that
 
 Scope: `crates/grimble-bind/**`, `crates/grimble-model/**`, `docs/design/grimble/**`
 
-**N39 - Time moves things: `held -> expired after 15 min enforced_by "...";`**<br>
+**N39 - Time moves things: `held -> expired after 15 min enforced_by "...";`** `01MANDDGXNYCRQSR7HW2A2TJ09`<br>
 5 points - [D38](01-decisions.md#d38) - needs N11, R18 - rules ENT011 - parent `01M7ET180AEP11G148VAGD0PHX`
 
 A line that no step makes. The walk (N11) also gets the pause: before a step of a person, a device, another system or a timer the set of possible states grows by everything the table can reach from it. Inside our own chain only time counts, and only when the sum of R18 reaches it.
@@ -506,7 +488,7 @@ Scope: `packs/grimble-sysdesign/**`, `crates/grimble-ci/**`, `design/**`
 
 Scope: `crates/grimble-check/**`, `crates/grimble-model/**`
 
-**N31 - From whatever starts the program to everything it can reach: one walk**<br>
+**N31 - From whatever starts the program to everything it can reach: one walk** `01MANDD295MS66SMH0NZTYHK91`<br>
 8 points - [D32](01-decisions.md#d32) - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 Starts are read, nobody writes them: `[project.scripts]`, `[[bin]]`, `bin` in package.json, the command in the `config` file of a node, the page a browser loads, schedules, jobs of a workflow; for a library its `surface`. Routes and subscriptions come from the framework tables (R60). The walk follows calls and links (links.md 3), also the written ones. N32, N37, R57 and R58 use it.
@@ -518,7 +500,7 @@ Starts are read, nobody writes them: `[project.scripts]`, `[[bin]]`, `bin` in pa
 
 Scope: `crates/grimble-bind/**`, `crates/gob-frameworks/**`, `docs/design/grimble/**`, `docs/reference/**`
 
-**N32 - What the model names and what the program runs are the same**<br>
+**N32 - What the model names and what the program runs are the same** `01MANDD60S3YV5MGEMSADX2JZT`<br>
 5 points - [D32](01-decisions.md#d32) - needs N31, R40 - rules PLAN046, PLAN057, VMOD025 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 PLAN046: a step or a page names a place that nothing starts. PLAN057: a route, subscription or command that no step names. It was planned for any public code and switched off (grmb-r2-verification.md, G08); it also takes over `port-unmodelled` (boundaries.md:101), which needed the word `consumer`. VMOD025: the running program reaches a `double` or test code.
@@ -531,7 +513,7 @@ PLAN046: a step or a page names a place that nothing starts. PLAN057: a route, s
 
 Scope: `crates/grimble-bind/**`, `crates/grimble-check/**`, `docs/design/grimble/**`
 
-**N33 - Which failure in the code becomes which outcome: `SOURCE => OUTCOME` in the step**<br>
+**N33 - Which failure in the code becomes which outcome: `SOURCE => OUTCOME` in the step** `01MANDD7Q83FAQQFK7689GM2Q2`<br>
 5 points - [D34](01-decisions.md#d34) - needs N05 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 The map exists inside a `chain`. It moves into the body of the step: `"shop/db.py::Busy", 503 => later;`, `f_mail fails => ok because="..." verified_by "...";`, `else => other;`. PLAN041, PLAN042 and PLAN044 read it there.
@@ -543,7 +525,7 @@ The map exists inside a `chain`. It moves into the body of the step: `"shop/db.p
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N34 - A failed call may not look like an answer**<br>
+**N34 - A failed call may not look like an answer** `01MANDD95EBC762DXDV0KE17W9`<br>
 5 points - [D34](01-decisions.md#d34) - needs N33 - rules PLAN047 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 PLAN047 looks at code that catches the failure of a call a flow stands for. The handler lets it go on, repeats it as a `retry` says, or ends in an outcome that the call cannot give when it works. Everything else is a finding.
@@ -555,7 +537,7 @@ PLAN047 looks at code that catches the failure of a call a flow stands for. The 
 
 Scope: `crates/grimble-bind/**`, `crates/grimble-lints/**`, `docs/design/grimble/**`
 
-**N35 - A step with two places owes its evidence at both**<br>
+**N35 - A step with two places owes its evidence at both** `01MANDDAJBYC60WAX45H0EFM0A`<br>
 3 points - [D35](01-decisions.md#d35) - needs N06 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 `handler "wasm/noise.rs::fill", "web/noise.ts::fill";` is one step in two versions. Outcomes, promises and reach hold for each place.
@@ -566,7 +548,7 @@ Scope: `crates/grimble-bind/**`, `crates/grimble-lints/**`, `docs/design/grimble
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N37 - Where a secret field ends up: logs, keys, file names, command lines**<br>
+**N37 - Where a secret field ends up: logs, keys, file names, command lines** `01MANDDDREYCSWPB8YA99361HW`<br>
 8 points - [D36](01-decisions.md#d36) - needs N31, N36 - rules FLOW025, FLOW026 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 FLOW025 follows a value only from the few places that read a labelled field or hand on a whole record. File names, command lines, web addresses and the keys of a cache or a queue count as `Internal`; a log too, unless the model has it as a node with a flow. A field of another record counts as its own label. FLOW026 asks for a line when a field is named like a usual secret (the names are pack data), or when the code compares it with a more secret field or fills one from it.
@@ -579,7 +561,7 @@ FLOW025 follows a value only from the few places that read a labelled field or h
 
 Scope: `crates/grimble-bind/**`, `crates/grimble-capabilities/**`, `packs/**`, `docs/design/grimble/**`
 
-**N40 - The number in the model is the number in the code**<br>
+**N40 - The number in the model is the number in the code** `01MANDDJFPTEWK38F0B665DPKA`<br>
 5 points - [D38](01-decisions.md#d38), [D40](01-decisions.md#d40), [D09](01-decisions.md#d09) - needs R07 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 Wherever a line has a number and an `enforced_by` place, read the constant, the setting or the default there and compare. `after` and `limit`: equal. `within`, `taken within` and `offers retention <=`: not larger. This is VMOD024 with the reason `other-number`.
@@ -590,7 +572,7 @@ Wherever a line has a number and an `enforced_by` place, read the constant, the 
 
 Scope: `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N42 - Strangers meet a `limit`**<br>
+**N42 - Strangers meet a `limit`** `01MANDDNP0VRG3RP54A7B3K1PX`<br>
 5 points - [D40](01-decisions.md#d40), [D30](01-decisions.md#d30) - needs R07, N40, R57 - rules FLOW024 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 `limit 5 req/min per customer enforced_by "shop/limits.py::ASK" verified_by "...";` in an `endorse` boundary, all three parts. `rate` on the flow stays the load we expect. This changes FLOW003, which asks for a `rate`, and only of `foreign` nodes.
@@ -605,7 +587,7 @@ Scope: `crates/grimble-bind/**`, `docs/design/grimble/**`
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N44 - An exception that nothing needs is an error, for every rule**<br>
+**N44 - An exception that nothing needs is an error, for every rule** `01MANDDRVJ39MZFBTHBX1JVQD0`<br>
 3 points - [D44](01-decisions.md#d44) - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 The page of CAP009 says it covers every `accept`; the code does it for CAP001 and CAP002 only (crates/grimble-bind/src/caps.rs:5801). In a study of real projects half of all suppressed warnings hid nothing.
@@ -615,7 +597,7 @@ The page of CAP009 says it covers every `accept`; the code does it for CAP001 an
 
 Scope: `crates/grimble-bind/**`, `crates/gob-rules/**`, `crates/grimble-check/**`
 
-**N45 - The last cuts: nine forms that a better one covers**<br>
+**N45 - The last cuts: nine forms that a better one covers** `01MANDDTKV3V6S0BRS5JJEG95V`<br>
 5 points - [D45](01-decisions.md#d45) - needs N07, N33 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 Out: `-!>` and `handle`; `: open`, `closed`, `unknown`, `_`; `chain` with `route`, `call`, `store` and the planned PLAN030 to PLAN034; `impl`; `one_of`, `exclusive`; `alias`; `bound units_used`, `fan_in`, `fan_out`; the planned `taint`. The table in D45 names what to write instead.
@@ -627,7 +609,7 @@ Out: `-!>` and `handle`; `: open`, `closed`, `unknown`, `_`; `chain` with `route
 
 Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `crates/grimble-check/**`, `docs/design/grimble/**`
 
-**N46 - What code does in a browser needs a permission: `storage`, `page.listen`, `frame.allow`**<br>
+**N46 - What code does in a browser needs a permission: `storage`, `page.listen`, `frame.allow`** `01MANDDWKY53959PRYZYHZ568C`<br>
 5 points - [D46](01-decisions.md#d46) - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 `storage.write(area, key)`, `storage.read(area, key)`, `page.listen(event)`, `frame.allow(feature)` in the core list, not in a pack. HTML that is put in as raw text is `code.eval`. The row for `localStorage`, which only COH002 uses today (packs/core-effects/atoms.toml:602), becomes part of `storage.write`.
@@ -639,7 +621,7 @@ Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `crates/grimble-chec
 
 Scope: `packs/core-effects/**`, `crates/grimble-capabilities/**`, `crates/grimble-bind/**`, `docs/design/grimble/**`
 
-**N47 - Pack rows for images and runbooks**<br>
+**N47 - Pack rows for images and runbooks** `01MANDDYEVX9TGHC9C3N0YNJ7H`<br>
 5 points - [D47](01-decisions.md#d47), [D28](01-decisions.md#d28) - needs R21 - rules GUAR011, GUAR012 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
 GUAR011: the image does not hold what the started code imports or calls. GUAR012: a runbook or a script names a command, a path or a unit that does not exist. Both come from audits (F18KDVY). GUAR010, the browser policy, is R65.
@@ -904,7 +886,7 @@ Decided: `at "file::symbol"` without `=`, as in grants. Fields with `=` are plai
 **R31 - `01MA2YSX9H95CRRS2H5TRB622R`** Owner decision: platform stress test section 9 decisions and which language additions to adopt *(done)*<br>
 [D01](01-decisions.md#d01), [D04](01-decisions.md#d04), [D06](01-decisions.md#d06), [D07](01-decisions.md#d07), [D08](01-decisions.md#d08), [D09](01-decisions.md#d09)
 
-Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about Codeville that no language ticket waits for: only the owner can answer them.
+Post the answers of section 5 of 02-tickets.md. They cover every addition ticket. Of the nine questions only D6 is about the language. The other eight are product questions about the product that no language ticket waits for: only the owner can answer them.
 
 **R32 - `01M7EXWFYP0KVRKXQSK3FM24H2`** grimble spec: lifecycle coverage section in SPEC 1 (covered | attr-only | out of scope per artifact) *(done)*<br>
 
@@ -948,7 +930,7 @@ It reads the rows of R13, so it also prints the form, the one line of meaning an
 
 `forbid` in a model is gone for good (07-repairs.md, rows 1 and 2) and CLAIM006 is free again (row 10). The ids this review adds are in section 7 of 02-tickets.md; none of them is used in code, packs or rule pages at d115f8a6a39.
 
-**R40 - `01M7EXV0XPHS7T0P2N7DB4NZH3`** grimble: one 'file not there yet' rule for verified_by, ref and shape (SPEC 8.3)<br>
+**R40 - `01M7EXV0XPHS7T0P2N7DB4NZH3`** grimble: one 'file not there yet' rule for verified_by, ref and shape (SPEC 8.3) *(done)*<br>
 New title: "`planned` before any place that is not there yet; a place without the word that leads nowhere is an error"<br>
 5 points (was 2) - [D41](01-decisions.md#d41)
 
@@ -959,7 +941,7 @@ Decided. One mark for every quoted place, with the keys of `sorry`. For a proof 
 - [ ] A place without the word that leads nowhere is an Error in every slot, test files included
 - [ ] The place exists, and for a step or a page is reached: WORK002, take the word out
 
-**R41 - `01M9Q4NRH1HZ6H752BHTZMSBD0`** grimble: partially binding a .grmb file raises SYS015 and full binding turns ~207 SYS016 into errors; need a middle state (lithos)<br>
+**R41 - `01M9Q4NRH1HZ6H752BHTZMSBD0`** grimble: partially binding a .grmb file raises SYS015 and full binding turns ~207 SYS016 into errors; need a middle state (lithos) *(done)*<br>
 New title: "Half a model gives one line, not 207"<br>
 3 points - [D41](01-decisions.md#d41) - needs R40
 
@@ -967,12 +949,12 @@ Decided: a check that needs code which is not there yet is not judged. It appear
 
 - [ ] A file with half of its places marked `planned` gives one owed line for each planned place, and SYS015 and SYS016 speak only about the rest
 
-**R42 - `01MA2NMNAXCMQZWG1SRVPPDZA7`** grimble: flag a stale sorry (a sorry on a step that now has evidence or impl)<br>
+**R42 - `01MA2NMNAXCMQZWG1SRVPPDZA7`** grimble: flag a stale sorry (a sorry on a step that now has evidence or impl) *(done)*<br>
 [D41](01-decisions.md#d41), [D44](01-decisions.md#d44)
 
 Decided: yes, an Error. It is the same idea as WORK002 (built, but still called planned) and CAP009 (an exception that nothing needs): what is over takes its line out.
 
-**R43 - `01M7EXXP5JKPMV1M017ST0KS1S`** grimble: manifest adapters so OpenAPI/protobuf/GraphQL/CUE can be a contract shape unit<br>
+**R43 - `01M7EXXP5JKPMV1M017ST0KS1S`** grimble: manifest adapters so OpenAPI/protobuf/GraphQL/CUE can be a contract shape unit *(done)*<br>
 New title: "A piece of a schema file can be a `shape`: OpenAPI first, then protobuf"<br>
 [D41](01-decisions.md#d41)
 
@@ -980,12 +962,12 @@ Decided: `shape "api/openapi.yaml::components.schemas.Refund";`. This is where a
 
 - [ ] A field of the schema works as `key`, as `owner ... key`, and with a label of its own (D36)
 
-**R44 - `01M7EXVM2KPYZPY7AACEJ315VZ`** grimble fmt: preserve sorry because=/owner=/until= grammar (SPEC 11.1 debt_key)<br>
+**R44 - `01M7EXVM2KPYZPY7AACEJ315VZ`** grimble fmt: preserve sorry because=/owner=/until= grammar (SPEC 11.1 debt_key) *(done)*<br>
 [D41](01-decisions.md#d41)
 
 Do it together with R40: `planned` takes the same keys as `sorry`.
 
-**R45 - `01M97F8Z0QZCRJJGJNA88MA93C`** grimble: a manual realization for steps that are a human's own work (PLAN004/PLAN007 force a kind and an affordance)<br>
+**R45 - `01M97F8Z0QZCRJJGJNA88MA93C`** grimble: a manual realization for steps that are a human's own work (PLAN004/PLAN007 force a kind and an affordance) *(done)*<br>
 New title: "`by_hand "rules/**"`: a step in which a person edits a file that the program reads"<br>
 3 points (was 2) - [D42](01-decisions.md#d42) - rules PLAN048
 
@@ -995,12 +977,12 @@ Decided, for files only. What the program does not read (a phone call, a talk) e
 - [ ] No file matches: the usual Error for an empty place
 - [ ] PLAN048: no later step of the scenario reads such a file; the message says so in full. A path put together at run time is Unresolved
 
-**R46 - `01M977NJDAFTXJSX50XN396TH0`** Use-case model: model the human edit steps (fix a model error, pick a colour, re-ack after an edit) once grimble can bind a human step without code<br>
+**R46 - `01M977NJDAFTXJSX50XN396TH0`** Use-case model: model the human edit steps (fix a model error, pick a colour, re-ack after an edit) once grimble can bind a human step without code *(done)*<br>
 [D42](01-decisions.md#d42) - needs R45
 
 Write them with `by_hand` as soon as R45 is in. `re-ack after an edit` is a command, so it is a normal `cli` step.
 
-**R47 - `01MA00J46P27CZFGG6ACMZFVQ3`** never ATOM claim fails closed on an unresolved call edge in scope unless resolved, candidate-bounded or site-vouched by accept (unknown-callee B12/B13, owner decision A)<br>
+**R47 - `01MA00J46P27CZFGG6ACMZFVQ3`** never ATOM claim fails closed on an unresolved call edge in scope unless resolved, candidate-bounded or site-vouched by accept (unknown-callee B12/B13, owner decision A) *(done)*<br>
 New title: "`never N uses A` means everything that runs; `never N itself uses A` means its own code"<br>
 5 points (was 3) - [D43](01-decisions.md#d43) - needs N08, R48
 
@@ -1010,7 +992,7 @@ Decided. The plain sentence fails when somebody the tool can see hands in a func
 - [ ] Where an assumption stands in the chain, the claim prints `holds, assuming ...`
 - [ ] Code built at run time and native code from outside cannot be vouched for, in tests neither
 
-**R48 - `01MAF12W4E5QVJFZXDY7Z3BNBX`** Narrow opaque-value effects by typing callees (callback bounds or typed closures) so the node-level opaque-value accepts can go<br>
+**R48 - `01MAF12W4E5QVJFZXDY7Z3BNBX`** Narrow opaque-value effects by typing callees (callback bounds or typed closures) so the node-level opaque-value accepts can go *(done)*<br>
 New title: "A function value belongs to the node that wrote it"<br>
 5 points - [D43](01-decisions.md#d43)
 
@@ -1019,12 +1001,12 @@ Decided: the permission is asked of the node in whose files the function was wri
 - [ ] The accepts with a pattern for opaque values under design/ go, and none comes back
 - [ ] A function that nobody can see being written stays Unresolved, once, at the place where it is called
 
-**R49 - `01MAD6TG64XDB8QZ25EHH3WNMF`** SYS013: decide function-value calls with the CAP literal and argument-flow analysis<br>
+**R49 - `01MAD6TG64XDB8QZ25EHH3WNMF`** SYS013: decide function-value calls with the CAP literal and argument-flow analysis *(done)*<br>
 [D43](01-decisions.md#d43) - needs R48
 
 Decided with R48: SYS013 uses the same answer, the node that wrote the function.
 
-**R50 - `01MAF60DWFK002AVR9411QE91E`** Audit all accepts toward zero and gate far-future or ticketless accepts<br>
+**R50 - `01MAF60DWFK002AVR9411QE91E`** Audit all accepts toward zero and gate far-future or ticketless accepts *(done)*<br>
 New title: "Every exception covers one place and ends"<br>
 8 points - [D44](01-decisions.md#d44) - needs R48
 
@@ -1034,17 +1016,17 @@ Decided: `at "FILE::NAME"` without a pattern, or `on ITEM`; a date at most 90 da
 - [ ] The 13 accepts with a pattern under design/ are gone
 - [ ] `check` prints how many exceptions there are and how many nobody has reviewed
 
-**R51 - `01MA2YV62EQHM2H23TNNRV29QY`** best-practices: 58 of 70 accept lines in design/model.grmb are name-match false positives: re-vet and prune them, and make accept match on a precise site<br>
+**R51 - `01MA2YV62EQHM2H23TNNRV29QY`** best-practices: 58 of 70 accept lines in design/model.grmb are name-match false positives: re-vet and prune them, and make accept match on a precise site *(done)*<br>
 [D44](01-decisions.md#d44)
 
 The precise place is R50. What stays here is the re-vetting: false matches of a detector are repaired in the detector, not accepted.
 
-**R52 - `01M9X5T9B32JJ8CWEFWAHSKHVB`** grimble: accept owner must resolve to a principal recorded in the approval ledger<br>
+**R52 - `01M9X5T9B32JJ8CWEFWAHSKHVB`** grimble: accept owner must resolve to a principal recorded in the approval ledger *(done)*<br>
 [D44](01-decisions.md#d44)
 
 Decided: `owner=` is who has to act. Where the approvals file lists people it must be one of them; without that file any name will do. Who wrote the line comes from git (this settles 1EM9WA3).
 
-**R53 - `01M1T07NW17AMRFCRYHD2KJ3PP`** waiver debt: follow_up waivers ticket-scoped, milestone budget<br>
+**R53 - `01M1T07NW17AMRFCRYHD2KJ3PP`** waiver debt: follow_up waivers ticket-scoped, milestone budget *(done)*<br>
 New title: "Nothing that the model names can be waived as "not wired yet""<br>
 2 points (was 3) - [D32](01-decisions.md#d32), [D44](01-decisions.md#d44) - needs N32
 
@@ -1052,7 +1034,7 @@ The case behind it, an unused sign-in system under a waiver, is answered: PLAN04
 
 - [ ] The lint for unused code (WIRE001) says in its message when the same place stands in the model
 
-**R54 - `01MA2YTNZ8A85VNWSJWBYW0YTJ`** best-practices gap: reach analysis default-on for critical goals and flows<br>
+**R54 - `01MA2YTNZ8A85VNWSJWBYW0YTJ`** best-practices gap: reach analysis default-on for critical goals and flows *(done)*<br>
 New title: "The table of reach levels counts for everybody; the switch `[grimble] reach` goes"<br>
 3 points (was 5) - [D33](01-decisions.md#d33) - needs R55
 
@@ -1061,17 +1043,17 @@ Decided: on for everybody, not only for critical goals. Each row counts from the
 - [ ] A model without any setting gets VMOD018 for each row that is ready
 - [ ] The key `[grimble] reach` is refused and the message says it is no longer needed
 
-**R55 - `01M9X0DQAW4HENKNPCQ3R8B4VP`** vmodel v2 slice 6: static reach levels (component/subsystem/system)<br>
+**R55 - `01M9X0DQAW4HENKNPCQ3R8B4VP`** vmodel v2 slice 6: static reach levels (component/subsystem/system) *(done)*<br>
 [D33](01-decisions.md#d33)
 
 Decided: these rows are for everybody (R54). A test that comes in through HTTP, a started command, a message or a page counts as what it is, no longer as "reaches nothing" (reach-rules.md:11-15).
 
-**R56 - `01M9X0DQPYC4YRAM9JJNC4TF7Q`** vmodel v2 slice 6b: narrow via-children to requirements, dogfood frob and lithos first, ships off<br>
+**R56 - `01M9X0DQPYC4YRAM9JJNC4TF7Q`** vmodel v2 slice 6b: narrow via-children to requirements, dogfood frob and lithos first, ships off *(done)*<br>
 [D33](01-decisions.md#d33)
 
 No `ships off`: try it on frob and lithos first, then it is on for everybody.
 
-**R57 - `01M9X0DW8AKN5YK27C97NNQ0GC`** grimble: acceptance level drives the actor entry affordance vs e2e (decide and implement)<br>
+**R57 - `01M9X0DW8AKN5YK27C97NNQ0GC`** grimble: acceptance level drives the actor entry affordance vs e2e (decide and implement) *(done)*<br>
 New title: "The test on the end of a scenario comes in where its first step comes in"<br>
 5 points - [D33](01-decisions.md#d33) - needs R55, N31
 
@@ -1082,7 +1064,7 @@ Decided. A test on the outcome of a step may call the function. A test on `end o
 - [ ] `cli`: at least one test for each command starts the installed command, the others may use the framework's runner
 - [ ] The case SIT-012 of F18KDVY is a fixture
 
-**R58 - `01M9X0DWNQS7BMW42QX50SDGW9`** grimble: test-level false-accept guards (data flow between ends, mock-below-target, assertion derived from result)<br>
+**R58 - `01M9X0DWNQS7BMW42QX50SDGW9`** grimble: test-level false-accept guards (data flow between ends, mock-below-target, assertion derived from result) *(done)*<br>
 [D33](01-decisions.md#d33), [D38](01-decisions.md#d38) - needs N31, N39
 
 Two more reasons for VMOD018 belong here. `prepared-by-dead-code`: the test changes something with a function that the running program never calls. `clock-not-moved`: the outcome is only possible after some time, and the test neither moves the clock nor inserts an old row.
@@ -1090,17 +1072,17 @@ Two more reasons for VMOD018 belong here. `prepared-by-dead-code`: the test chan
 - [ ] The Python snippet of D33 is a fixture for the first, the hold of D38 for the second. (The lockout case PRGDJ7B H3-1 belongs to N42: its counter was raised by other routes, so this rule alone would miss it)
 - [ ] Rows that a test inserts directly stay allowed and are printed as `seed: inserted`
 
-**R59 - `01M6MBN9Y0D4V2Y9Z3MNXBH4DH`** grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first)<br>
+**R59 - `01M6MBN9Y0D4V2Y9Z3MNXBH4DH`** grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first) *(done)*<br>
 [D33](01-decisions.md#d33)
 
 Decided: no. What proves a sentence of the model stands in the model, after `verified_by`. A `frob:tests` comment ties a test to code. The message of CLAIM003 may name such a test as a candidate.
 
-**R60 - `01M9XFK69W4W5NDB2EY7MM2FDD`** Derived link edges: framework port adapters so critical claims across a link need no accept VMOD022 (links decision 5B)<br>
+**R60 - `01M9XFK69W4W5NDB2EY7MM2FDD`** Derived link edges: framework port adapters so critical claims across a link need no accept VMOD022 (links decision 5B) *(done)*<br>
 [D32](01-decisions.md#d32)
 
 The same tables also say where a program can be entered. N31 needs that for routes and subscriptions, so do that half first.
 
-**R61 - `01M1T07NY3PGV7RMDFK2RH1A9P`** frob:mirror: cross-language literal-constant equality directive<br>
+**R61 - `01M1T07NY3PGV7RMDFK2RH1A9P`** frob:mirror: cross-language literal-constant equality directive *(done)*<br>
 New title: "One fact in two places: `shape "a", "b"` must be the same in both"<br>
 5 points (was 3) - [D35](01-decisions.md#d35) - needs N36 - rules FLOW022, FLOW023
 
@@ -1111,7 +1093,7 @@ Decided: in the model, not as a comment in both files. The contract names both p
 - [ ] Names are compared as they are sent; camelCase is not guessed
 - [ ] The case X0QQ0NM H4-5 is a fixture
 
-**R62 - `01MA2YTRYMHJFPM3V93JFZK3SW`** best-practices gap: bounded queues: a queue or channel without a declared bound and overflow policy is a finding<br>
+**R62 - `01MA2YTRYMHJFPM3V93JFZK3SW`** best-practices gap: bounded queues: a queue or channel without a declared bound and overflow policy is a finding *(done)*<br>
 New title: "Lint: a queue in memory without a limit"<br>
 2 points (was 5) - [D47](01-decisions.md#d47), [D30](01-decisions.md#d30)
 
@@ -1119,17 +1101,17 @@ Decided: the model asks for no size. Waiting too long is `taken within`, being f
 
 - [ ] `unbounded_channel()`, `asyncio.Queue()` and `new Array` used as a queue between tasks are named, with the bounded form
 
-**R63 - `01M9X5TC6JSB06BR7JPJENQFNB`** grimble: remove or give a rule to ten reserved words nothing reads (when, surface, fanout, condition, growth, utilization, refines, allocates, blocked_by, transport)<br>
+**R63 - `01M9X5TC6JSB06BR7JPJENQFNB`** grimble: remove or give a rule to ten reserved words nothing reads (when, surface, fanout, condition, growth, utilization, refines, allocates, blocked_by, transport) *(done)*<br>
 [D45](01-decisions.md#d45), [D24](01-decisions.md#d24)
 
 Eight of the ten are gone already (keywords.rs). `when` goes with N07. `surface` stays: SYS014 reads it, and for a library it is where a program starts (D32). Close this one together with N07.
 
-**R64 - `01M4FGZ7AH5DNBRQ0BMK257DSA`** Decide data categories (carries), secret and resource kinds, and calendar durations<br>
+**R64 - `01M4FGZ7AH5DNBRQ0BMK257DSA`** Decide data categories (carries), secret and resource kinds, and calendar durations *(done)*<br>
 [D36](01-decisions.md#d36), [D38](01-decisions.md#d38), [D47](01-decisions.md#d47)
 
 Decided. (1) What kind of data something is stands on the contract and its fields, as a label. (2) `secret` and `resource` are no node kinds: a secret is a field, a resource is a node. (3) No months and years: `unit y = 365 d;` where a team wants the word. A duty to keep is a pair of states.
 
-**R65 - `01M1WJMD4X9V1J73F33REPG8H8`** strata: connect a browser node's declared media/fetch capability grants to the CSP/edge policy that permits or denies them at runtime<br>
+**R65 - `01M1WJMD4X9V1J73F33REPG8H8`** strata: connect a browser node's declared media/fetch capability grants to the CSP/edge policy that permits or denies them at runtime *(done)*<br>
 New title: "Pack: the browser policy of the edge server against the model"<br>
 3 points - [D47](01-decisions.md#d47), [D46](01-decisions.md#d46) - needs N46, R21 - rules GUAR010
 
@@ -1138,7 +1120,7 @@ Decided: a row in the pack that compares files with the model. GUAR010: the poli
 - [ ] A Caddyfile and a `Content-Security-Policy` header in code are read
 - [ ] The outage of KQSJFAK item 7 is a fixture
 
-**R66 - `01M1T07NY10YD7MRB7SSYSK2BD`** frob:claim directive (or frob:doc guidance) for cross-file comment assertions<br>
+**R66 - `01M1T07NY10YD7MRB7SSYSK2BD`** frob:claim directive (or frob:doc guidance) for cross-file comment assertions *(done)*<br>
 New title: "Pack: a word of promise in a comment needs its line in the model"<br>
 3 points - [D47](01-decisions.md#d47)
 
@@ -1147,13 +1129,13 @@ Decided: no new directive. A closed list of words (`atomic`, `idempotent`, `neve
 - [ ] `in one transaction` in the comment of a step's function without `atomic` on the step is reported, and the message offers the line
 - [ ] It is a hint, never an Error: words are a guess (rule AD-2 of adoption.md)
 
-**R67 - `01M1T07NVV8B17507N24GRPKRR`** TAINT-IDENT001: store-read value used as identifier<br>
+**R67 - `01M1T07NVV8B17507N24GRPKRR`** TAINT-IDENT001: store-read value used as identifier *(done)*<br>
 New title: "Pack: the name of a table or column in a query comes from the code, not from data"<br>
 [D47](01-decisions.md#d47), [D36](01-decisions.md#d36)
 
 Decided: no following of values for this. A row beside SQL101 to SQL104: a name in the text of a query is a constant or is checked against a closed list, whoever supplied it.
 
-**R68 - `01MA2YTTWXDVJKPHCMCPKR45Q9`** best-practices gap: compensation and atomicity: multi-step flows declare compensation or atomicity and the check verifies it<br>
+**R68 - `01MA2YTTWXDVJKPHCMCPKR45Q9`** best-practices gap: compensation and atomicity: multi-step flows declare compensation or atomicity and the check verifies it *(done)*<br>
 New title: "`atomic` and `compensate` owe a test in which something fails"<br>
 3 points (was 5) - [D21](01-decisions.md#d21), [D12](01-decisions.md#d12) - needs R10
 
@@ -1161,47 +1143,47 @@ Decided. Undoing is N22, the order of states is the table of the entity. What is
 
 - [ ] A test that only shows the good way does not count for `atomic`
 
-**R69 - `01MA2YTN2G422NYZD1FHQQGZ4M`** best-practices gap: concurrency: wire race.rs into grimble check so shared mutable state without a declared discipline is flagged<br>
+**R69 - `01MA2YTN2G422NYZD1FHQQGZ4M`** best-practices gap: concurrency: wire race.rs into grimble check so shared mutable state without a declared discipline is flagged *(done)*<br>
 [D02](01-decisions.md#d02), [D03](01-decisions.md#d03)
 
 Yes, wire it in. `shared` is about the lock and nothing else (D03, D39); two steps on one stored thing are RACE009 (N13).
 
-**R70 - `01M9BEN22FHJ530YPH20Z2H4QJ`** grimble: implement or retire the planned PLAN rules (PLAN017-PLAN059, PLAN099) named in grmb-rules.md 16<br>
+**R70 - `01M9BEN22FHJ530YPH20Z2H4QJ`** grimble: implement or retire the planned PLAN rules (PLAN017-PLAN059, PLAN099) named in grmb-rules.md 16 *(done)*<br>
 [D34](01-decisions.md#d34), [D45](01-decisions.md#d45)
 
 Triage. Build PLAN011: a failure of a call that no outcome stands for (it reads the lines of N33). PLAN057 is N32. Retire PLAN021 and PLAN040. PLAN022 and PLAN052 are a job of the drift lock. PLAN030 to PLAN034 fall with `chain`. PLAN050 and PLAN051 are gone already (step-properties.md:375). PLAN056 and PLAN058 retire: every outcome owes its own test anyway.
 
-**R71 - `01M6D467NH7CZCG42Z5ZGWF0B3`** grimble-model: PLAN021, PLAN022, PLAN052 lock and ratchet rules<br>
+**R71 - `01M6D467NH7CZCG42Z5ZGWF0B3`** grimble-model: PLAN021, PLAN022, PLAN052 lock and ratchet rules *(done)*<br>
 [D45](01-decisions.md#d45)
 
 PLAN021 retires. PLAN022 and PLAN052 are the same question as the drift lock (drift-lock-v2.md): one mechanism, there.
 
-**R72 - `01M6D467WZHQJNATQBHTZ11GQA`** grimble-model: PLAN050..PLAN058 verification and evidence rules<br>
+**R72 - `01M6D467WZHQJNATQBHTZ11GQA`** grimble-model: PLAN050..PLAN058 verification and evidence rules *(done)*<br>
 [D32](01-decisions.md#d32) - needs N32
 
 PLAN057 is N32, limited to ways in and switched on. The others retire, see R70. Close it when N32 is closed.
 
-**R73 - `01M9BEN2YM5EZ46XPW95QC7VMG`** gob-rules: implement or retire the planned EXC rules (EXC002-EXC013, EXC015) and TIME003, SYS014, VMOD003-VMOD005, PACK010 named in design docs<br>
+**R73 - `01M9BEN2YM5EZ46XPW95QC7VMG`** gob-rules: implement or retire the planned EXC rules (EXC002-EXC013, EXC015) and TIME003, SYS014, VMOD003-VMOD005, PACK010 named in design docs *(done)*<br>
 [D44](01-decisions.md#d44)
 
 Triage. Build EXC002, EXC008 and EXC013 (N44; an Error). EXC003, EXC007 and EXC015 become checks on any `ticket=`. EXC014 is any dated exception in code. Retire EXC004 and EXC011, and EXC009: an exception with a pattern can no longer be written. EXC006, EXC010 and EXC012 are retired already. SYS014 is built.
 
-**R74 - `01MA2PV3SK8MQZ4YKG9N9YHNBZ`** language-v2 L6: Claims<br>
+**R74 - `01MA2PV3SK8MQZ4YKG9N9YHNBZ`** language-v2 L6: Claims *(done)*<br>
 [D05](01-decisions.md#d05), [D06](01-decisions.md#d06), [D43](01-decisions.md#d43) - needs N08
 
 The claims of this slice take the new sentences: `never SUBJECT uses ATOM` (N08), `only after` and `leads to` (N16), `itself` (R47). `except` in a claim goes: a permission says who may.
 
-**R75 - `01M9X0E2WM4V5SXFT6EGSRS9N2`** grimble: distributed-stack expressivity (docs/design/grimble/distributed-stacks.md): typed store/channel guarantees, consistency, residency, delivery semantics<br>
+**R75 - `01M9X0E2WM4V5SXFT6EGSRS9N2`** grimble: distributed-stack expressivity (docs/design/grimble/distributed-stacks.md): typed store/channel guarantees, consistency, residency, delivery semantics *(done)*<br>
 [D02](01-decisions.md#d02), [D24](01-decisions.md#d24), [D28](01-decisions.md#d28)
 
 What is left of it: `offers` on stores and channels, `expects ordering per KEY` on the step that relies on it (07-repairs.md: `needs` is gone), and the comparison with files (R21). `dimension` and `always` are cut.
 
-**R76 - `01M7EXW63RFTEY227CN0DAXBQ8`** grimble-bind: let a store node bind code (SYS004 on an api -> db flow)<br>
+**R76 - `01M7EXW63RFTEY227CN0DAXBQ8`** grimble-bind: let a store node bind code (SYS004 on an api -> db flow) *(done)*<br>
 [D01](01-decisions.md#d01)
 
 Decided: yes, a store owns its schema and its migrations (`owns "migrations/**"`), and SYS004 is not raised for it. It is not a writer of its entities.
 
-**R77 - `01M1T07NW0RWWC17B7TY6SCDZ6`** route/guard inventory: CSRF, confirm-gate and pagination axes<br>
+**R77 - `01M1T07NW0RWWC17B7TY6SCDZ6`** route/guard inventory: CSRF, confirm-gate and pagination axes *(done)*<br>
 New title: "Pack: a route that changes something and is called from a browser has a guard against forged requests"<br>
 3 points - [D32](01-decisions.md#d32), [D40](01-decisions.md#d40) - needs N31
 
@@ -1209,19 +1191,19 @@ The list of routes is N31, and that none is missing in the model is PLAN057 (N32
 
 - [ ] The routes without a guard in BSGQXJJ item 7 are a fixture
 
-**R78 - `01MA2YSA6PYY0V0R1XPFAEP0MK`** Work truth and authoring surface: W1-W11, A1-A9 and feedback sinks F1-F7<br>
+**R78 - `01MA2YSA6PYY0V0R1XPFAEP0MK`** Work truth and authoring surface: W1-W11, A1-A9 and feedback sinks F1-F7 *(done)*<br>
 [D48](01-decisions.md#d48)
 
 Decided. What changes in its slices. W3: `ticket`, `after`, `size` and `lane` leave the row (N48). W8: `--from-item` sets title and `implements`; points and order are given with the ticket. W9 and A2: the `sorry` line of N48, and `frob owner` lists it. W11 and A4: no items `audit` and `finding`. An audit is a page with a table, and each row names its ticket or says "rejected, because". WORK021, WORK030, WORK032 and WORK033 fall; WORK031 checks that table. The checks between ledger and commits (WORK010 to WORK013) need no word in the model and stay as they are.
 
-**R79 - `01MAH5QFR9VXQYX4D7KJJ9WAQ3`** work-truth W1b: ticket doctor --plan FILE reports WORK012, an open ticket whose plan item reads built<br>
+**R79 - `01MAH5QFR9VXQYX4D7KJJ9WAQ3`** work-truth W1b: ticket doctor --plan FILE reports WORK012, an open ticket whose plan item reads built *(done)*<br>
 [D48](01-decisions.md#d48) - needs N48
 
 WORK012 looks for a `ticket` on the plan row (crates/frob/src/ticket/doctor_gate.rs:271). No row has one, so it cannot fire today. Take the tickets whose `implements` names the row.
 
 - [ ] Fixture: an open ticket with `implements design:artifact/x` whose row reads built is WORK012
 
-**R80 - `01MA2Z2FZ99803KCAQDP725CSA`** authoring surface A3: frob audit new --kind templates and page kind values<br>
+**R80 - `01MA2Z2FZ99803KCAQDP725CSA`** authoring surface A3: frob audit new --kind templates and page kind values *(done)*<br>
 New title: "authoring surface A3: `frob audit new --kind` writes a page from a template and its row in pages.toml"<br>
 [D48](01-decisions.md#d48)
 
@@ -1229,22 +1211,22 @@ No `audit` item. The command makes a page under docs/audits with a table of reco
 
 - [ ] A recommendation that has neither a ticket nor "rejected, because" is WORK031
 
-**R81 - `01MA2Z2K718SGQWVT4GPYGY7BT`** feedback sinks F3: frob triage --feedback ingests from all sinks, dedupes, creates or links tickets, watchers<br>
+**R81 - `01MA2Z2K718SGQWVT4GPYGY7BT`** feedback sinks F3: frob triage --feedback ingests from all sinks, dedupes, creates or links tickets, watchers *(done)*<br>
 [D48](01-decisions.md#d48)
 
 A record becomes a ticket directly, with no `finding` item in between. The record keeps the ids of its tickets, and its state is read from them.
 
-**R82 - `01MA2Z2F0B514W1G0PHJFKW1EZ`** authoring surface A1: frob owner and frob next --owner list open Owner-decisions rows with age<br>
+**R82 - `01MA2Z2F0B514W1G0PHJFKW1EZ`** authoring surface A1: frob owner and frob next --owner list open Owner-decisions rows with age *(done)*<br>
 [D48](01-decisions.md#d48)
 
 Stays: it reads the tables in the pages. When N48 is in, it also lists the `sorry` lines of the model by their `owner=`, with the ticket that holds the possible answers.
 
-**R83 - `01MA2Z2H2AKG890MBH5D134KJD`** authoring surface A9: run the worked example for real on the backlog survey and root-cause report<br>
+**R83 - `01MA2Z2H2AKG890MBH5D134KJD`** authoring surface A9: run the worked example for real on the backlog survey and root-cause report *(done)*<br>
 [D48](01-decisions.md#d48) - needs R80
 
 The pilot writes a page with a table and no items. So it needs A3 (R80), and no longer A4.
 
-**R84 - `01M9BEN2GGDA1J1PCPP2NZA6AE`** frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM030, PM035, PM040-PM049) named in pm-and-releases.md 8<br>
+**R84 - `01M9BEN2GGDA1J1PCPP2NZA6AE`** frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM030, PM035, PM040-PM049) named in pm-and-releases.md 8 *(done)*<br>
 [D33](01-decisions.md#d33), [D44](01-decisions.md#d44), [D48](01-decisions.md#d48)
 
 Decided for the ids that join tickets and model; PM014 to PM035 belong to the ticket tool and are not judged here. PM040 and PM047 are built, and PM040 means something else than the table in grmb-rules.md 16.5 says (07-repairs.md, row 48). PM041, PM043 and PM046 retire: a row that changed is no mistake by itself, and what it breaks is reported as a missing proof; approval is asked for where a permission grows; work may start before its test exists. PM048 falls with `manual`. PM049 becomes a reason of VMOD018, `both-answers`: a test that passed and failed on the same code shows nothing until that is repaired.
@@ -1278,32 +1260,32 @@ Decided for the ids that join tickets and model; PM014 to PM035 belong to the ti
 | `01MADZH6318A3GJQQ393GVDBC9` | GRL v2 S15: plan codegen for C0-C2 and compile-to-replace benchmark | close out, the work is done | The measurement it asks for exists (06-parity.md:138): 0.03x for the plan, 3.58x with building the model. No native rule is replaced. Look again if a shared model build changes the number. [D17](01-decisions.md#d17) |
 | `01M3AXSD9CVW9D2MD43BSEV8PW` | GRAMMAR: node compute-shape axis (`lifecycle`, `schedule`, `image`, `sidecar_of`) | *done:* drop | Marked OWNER-OWNED; the owner gave this review the decision. No grammar for compute shape: the deployment files say it, R21 compares them. [D28](01-decisions.md#d28) |
 | `01M3AXSDAQKCZWGY6XWJFZHKS8` | GRAMMAR: node operational axis (`drain`, `cert_expiry`, `health` closed vocabulary, ... | *done:* drop | Marked OWNER-OWNED, as above. Drain, health and scale live in deployment files (R21); limits get `monitored_by` (N23). [D25](01-decisions.md#d25), [D28](01-decisions.md#d28) |
-| `01M7EXWG336G71CXW56E0NX9NP` | grimble-model: contract with inline typed fields and structural flow-end compare | drop | Decided against fields in the model: a second copy that drifts. Before there is code, the shape is a piece of a schema file (R43) or `planned` (R40). [D41](01-decisions.md#d41) |
-| `01MAEZ6E11VCX1QR82NM0QX4ST` | Ranges and tolerances on bound | drop | No ranges and no `>=`. A duty to keep is a pair of states; a tolerance is the limit itself. [D47](01-decisions.md#d47), [D38](01-decisions.md#d38) |
-| `01MA2PV8E3SNAFGB1Q95AF28J4` | language-v2 L11: Budgets | drop | `units_used` is `calls only`, `writers` is `only X writes`, counting callers is a rule with `count(...)`. [D45](01-decisions.md#d45), [D01](01-decisions.md#d01) |
-| `01M7EXWGR5NHZKQFB545ZX9ZKC` | grimble packs: risk and glossary as packs of typed attrs | drop | A risk is a harm on the list of an adversary, with a scenario that blocks it. A word is explained in the `///` line of the thing it names. [D07](01-decisions.md#d07) |
-| `01M9X5T8P0X9TDZ4WEX1EM9WA3` | grimble: accept/sorry authorship is tool-computed, never a free-text owner= | drop | Settled together with AHSKHVB (R52): `owner=` says who has to act, git says who wrote the line. [D44](01-decisions.md#d44) |
-| `01M9X5TAAK8YNTMB6NKHEQMZ8Z` | grimble: accept breadth limit raises the approval tier | drop | No tiers for wide exceptions: one covers one place, and a backlog goes into the baseline. [D44](01-decisions.md#d44) |
-| `01M9X5T9NHFE1S309ZRBQ3D4Q9` | grimble: accepts are per-site at by default; atom-wide accept is a louder higher approval ... | drop | One place is the rule now (R50); the tier for wide ones falls with them. [D44](01-decisions.md#d44) |
-| `01M5N948YBKGMYR2A2JSVNY6BB` | Decide whether grants with no grimble.grants.toml should raise CAP005 | drop | No. Without an approvals file nothing waits for approval, and every run prints how many exceptions nobody reviewed. [D44](01-decisions.md#d44) |
-| `01M9X5T90M5SXKWBM0RT7PFY3V` | grimble: approval required for agent-authored accept/sorry regardless of whether ... | drop | Same decision. [D44](01-decisions.md#d44) |
-| `01M9ZY102VNEX2474DVFXVK2SD` | grimble: design and U-model notation writes unit(kind=function) with = inside parentheses; ... | drop | It is how pages draw the tree of the code model, not a form of the language. LANGUAGE.md:343 says so (07-repairs.md). |
-| `01M6D467QZREM3DA0SY7HABQ01` | grimble-model: PLAN030..PLAN034 waypoint chain rules | drop | PLAN030 to PLAN034 fall with `chain`. [D45](01-decisions.md#d45) |
-| `01M9VMPMT0J0A458H0S6KBBKFE` | vmodel: specify and test that a step verified_by without for covers all variants, with a ... | drop | The other way round: in a step with several outcomes every test names the ones it shows, and `for` is gone (N07). [D24](01-decisions.md#d24) |
-| `01M9NKGJRJD3G44VRWWR384SRC` | grimble: flow producer/consumer bindings are checked for symbol existence only, not for a ... | drop | `producer` and `consumer` are gone. What a flow may touch is `calls only`, and N31 follows the calls. [D31](01-decisions.md#d31), [D32](01-decisions.md#d32) |
+| `01M7EXWG336G71CXW56E0NX9NP` | grimble-model: contract with inline typed fields and structural flow-end compare | *done:* drop | Decided against fields in the model: a second copy that drifts. Before there is code, the shape is a piece of a schema file (R43) or `planned` (R40). [D41](01-decisions.md#d41) |
+| `01MAEZ6E11VCX1QR82NM0QX4ST` | Ranges and tolerances on bound | *done:* drop | No ranges and no `>=`. A duty to keep is a pair of states; a tolerance is the limit itself. [D47](01-decisions.md#d47), [D38](01-decisions.md#d38) |
+| `01MA2PV8E3SNAFGB1Q95AF28J4` | language-v2 L11: Budgets | *done:* drop | `units_used` is `calls only`, `writers` is `only X writes`, counting callers is a rule with `count(...)`. [D45](01-decisions.md#d45), [D01](01-decisions.md#d01) |
+| `01M7EXWGR5NHZKQFB545ZX9ZKC` | grimble packs: risk and glossary as packs of typed attrs | *done:* drop | A risk is a harm on the list of an adversary, with a scenario that blocks it. A word is explained in the `///` line of the thing it names. [D07](01-decisions.md#d07) |
+| `01M9X5T8P0X9TDZ4WEX1EM9WA3` | grimble: accept/sorry authorship is tool-computed, never a free-text owner= | *done:* drop | Settled together with AHSKHVB (R52): `owner=` says who has to act, git says who wrote the line. [D44](01-decisions.md#d44) |
+| `01M9X5TAAK8YNTMB6NKHEQMZ8Z` | grimble: accept breadth limit raises the approval tier | *done:* drop | No tiers for wide exceptions: one covers one place, and a backlog goes into the baseline. [D44](01-decisions.md#d44) |
+| `01M9X5T9NHFE1S309ZRBQ3D4Q9` | grimble: accepts are per-site at by default; atom-wide accept is a louder higher approval ... | *done:* drop | One place is the rule now (R50); the tier for wide ones falls with them. [D44](01-decisions.md#d44) |
+| `01M5N948YBKGMYR2A2JSVNY6BB` | Decide whether grants with no grimble.grants.toml should raise CAP005 | *done:* drop | No. Without an approvals file nothing waits for approval, and every run prints how many exceptions nobody reviewed. [D44](01-decisions.md#d44) |
+| `01M9X5T90M5SXKWBM0RT7PFY3V` | grimble: approval required for agent-authored accept/sorry regardless of whether ... | *done:* drop | Same decision. [D44](01-decisions.md#d44) |
+| `01M9ZY102VNEX2474DVFXVK2SD` | grimble: design and U-model notation writes unit(kind=function) with = inside parentheses; ... | *done:* drop | It is how pages draw the tree of the code model, not a form of the language. LANGUAGE.md:343 says so (07-repairs.md). |
+| `01M6D467QZREM3DA0SY7HABQ01` | grimble-model: PLAN030..PLAN034 waypoint chain rules | *done:* drop | PLAN030 to PLAN034 fall with `chain`. [D45](01-decisions.md#d45) |
+| `01M9VMPMT0J0A458H0S6KBBKFE` | vmodel: specify and test that a step verified_by without for covers all variants, with a ... | *done:* drop | The other way round: in a step with several outcomes every test names the ones it shows, and `for` is gone (N07). [D24](01-decisions.md#d24) |
+| `01M9NKGJRJD3G44VRWWR384SRC` | grimble: flow producer/consumer bindings are checked for symbol existence only, not for a ... | *done:* drop | `producer` and `consumer` are gone. What a flow may touch is `calls only`, and N31 follows the calls. [D31](01-decisions.md#d31), [D32](01-decisions.md#d32) |
 | `01MADYT7SWNW836KT6EVTF6C0Q` | Audit GRL expressivity and file follow-ups | close out, the work is done | This review is the audit: section D of 01-decisions.md. [D17](01-decisions.md#d17) |
-| `01M6NZN0TMJWHA1Z3T75ZH9TDJ` | grimble-model: decide PLAN016 repeated path for handle-arm retries | drop | `handle` goes. A `retry` repeats the one step in front of its `=>`; the steps of an `include` count, as built. [D45](01-decisions.md#d45), [D04](01-decisions.md#d04) |
-| `01M3AXSD8GJ5GX7CMF943DYKWJ` | GRAMMAR: cache `stampede_guard` and queue `partitions`+`keyed_by` | drop | Written for version 1 (`strata-core/`), marked OWNER-OWNED. Order per key is `ordering per KEY`; a guard against a cache stampede is a setting, for a pack. [D02](01-decisions.md#d02), [D28](01-decisions.md#d28) |
-| `01M3AXSD8PA5T397SA3B0CBGCY` | GRAMMAR: `cell` deployment-partitioning declaration with `mode active_active\|active_passive` | drop | Version 1, as above. How a system is cut into cells stands in its deployment files. [D28](01-decisions.md#d28) |
-| `01M3AXSDA3YQT0T9J3PNZTK1EQ` | GRAMMAR: flow `hedge after QUANTITY` for request hedging | drop | Version 1, as above. A request sent twice on purpose needs `idempotent per KEY`; when the second one goes out is a setting of the client. [D02](01-decisions.md#d02) |
-| `01M3AXSD9QFDKZBDV1NX4J7K69` | GRAMMAR: module-level `owner STRING` declaration | drop | Version 1, as above. Who looks after code stands in CODEOWNERS; `owner` in an entity means whose thing it is. [D08](01-decisions.md#d08) |
-| `01M3AXSD9WQ0QPZJ3E2G99DAXB` | GRAMMAR: store_prop scaling/data axis (`conflict`, `keyed_by`+`shards`, `consistency`, ... | drop | Version 1, as above. `offers` says what a store promises, with names from a pack; the settings are compared by a pack. [D24](01-decisions.md#d24), [D28](01-decisions.md#d28) |
-| `01M7ETJNM5EZW925DVAHGEE3ZD` | grimble: stage alpha/beta/stable clause with graduation thresholds | drop | No stages, same decision as for 01M7EXXQ63F32CYZQGTFAQA71N. [D22](01-decisions.md#d22) |
-| `01M1T07NZEDDE1G0AP41BKXXFD` | M-9: rate-limit invariant for unauthenticated PII-returning routes | drop | Answered by N42 (a limit on every way in) and N43 (who may). [D40](01-decisions.md#d40) |
-| `01M1T07NVJHS386FV4MF4TDPXR` | frob:tests covers= failure-path binding | drop | No directive in comments. A failure is an outcome of the step or a line of its map, and both owe a test (N33, N34). Words of promise in comments are R66. [D34](01-decisions.md#d34), [D47](01-decisions.md#d47) |
-| `01MA2YTR0NSRMCD0R630BKXP2W` | best-practices gap: data-ownership atoms: each datum has one owning node and writes ... | drop | An entity names who writes it, and everybody else is ENT001 (N09). [D01](01-decisions.md#d01) |
-| `01MA2YTWT28B3NSNE720HTKJBN` | best-practices gap: graceful degradation: a critical dependency declares a degraded mode ... | drop | The language has it: `survives NODE` on a goal. Doing without a single call is a line of the step (N33). Both owe a test. [D34](01-decisions.md#d34) |
-| `01M9XHHPGJRTKGX72CAA7GQ86V` | Pilot G2: taint with a code-sink set so hostile data never interpreted is one statement | drop | Stronger without following values: `never api uses code.eval, process.spawn(shell=true);` and the pack rules SQL101 to SQL104, SEC104, CI007. [D36](01-decisions.md#d36), [D47](01-decisions.md#d47) |
+| `01M6NZN0TMJWHA1Z3T75ZH9TDJ` | grimble-model: decide PLAN016 repeated path for handle-arm retries | *done:* drop | `handle` goes. A `retry` repeats the one step in front of its `=>`; the steps of an `include` count, as built. [D45](01-decisions.md#d45), [D04](01-decisions.md#d04) |
+| `01M3AXSD8GJ5GX7CMF943DYKWJ` | GRAMMAR: cache `stampede_guard` and queue `partitions`+`keyed_by` | *done:* drop | Written for version 1 (`strata-core/`), marked OWNER-OWNED. Order per key is `ordering per KEY`; a guard against a cache stampede is a setting, for a pack. [D02](01-decisions.md#d02), [D28](01-decisions.md#d28) |
+| `01M3AXSD8PA5T397SA3B0CBGCY` | GRAMMAR: `cell` deployment-partitioning declaration with `mode active_active\|active_passive` | *done:* drop | Version 1, as above. How a system is cut into cells stands in its deployment files. [D28](01-decisions.md#d28) |
+| `01M3AXSDA3YQT0T9J3PNZTK1EQ` | GRAMMAR: flow `hedge after QUANTITY` for request hedging | *done:* drop | Version 1, as above. A request sent twice on purpose needs `idempotent per KEY`; when the second one goes out is a setting of the client. [D02](01-decisions.md#d02) |
+| `01M3AXSD9QFDKZBDV1NX4J7K69` | GRAMMAR: module-level `owner STRING` declaration | *done:* drop | Version 1, as above. Who looks after code stands in CODEOWNERS; `owner` in an entity means whose thing it is. [D08](01-decisions.md#d08) |
+| `01M3AXSD9WQ0QPZJ3E2G99DAXB` | GRAMMAR: store_prop scaling/data axis (`conflict`, `keyed_by`+`shards`, `consistency`, ... | *done:* drop | Version 1, as above. `offers` says what a store promises, with names from a pack; the settings are compared by a pack. [D24](01-decisions.md#d24), [D28](01-decisions.md#d28) |
+| `01M7ETJNM5EZW925DVAHGEE3ZD` | grimble: stage alpha/beta/stable clause with graduation thresholds | *done:* drop | No stages, same decision as for 01M7EXXQ63F32CYZQGTFAQA71N. [D22](01-decisions.md#d22) |
+| `01M1T07NZEDDE1G0AP41BKXXFD` | M-9: rate-limit invariant for unauthenticated PII-returning routes | *done:* drop | Answered by N42 (a limit on every way in) and N43 (who may). [D40](01-decisions.md#d40) |
+| `01M1T07NVJHS386FV4MF4TDPXR` | frob:tests covers= failure-path binding | *done:* drop | No directive in comments. A failure is an outcome of the step or a line of its map, and both owe a test (N33, N34). Words of promise in comments are R66. [D34](01-decisions.md#d34), [D47](01-decisions.md#d47) |
+| `01MA2YTR0NSRMCD0R630BKXP2W` | best-practices gap: data-ownership atoms: each datum has one owning node and writes ... | *done:* drop | An entity names who writes it, and everybody else is ENT001 (N09). [D01](01-decisions.md#d01) |
+| `01MA2YTWT28B3NSNE720HTKJBN` | best-practices gap: graceful degradation: a critical dependency declares a degraded mode ... | *done:* drop | The language has it: `survives NODE` on a goal. Doing without a single call is a line of the step (N33). Both owe a test. [D34](01-decisions.md#d34) |
+| `01M9XHHPGJRTKGX72CAA7GQ86V` | Pilot G2: taint with a code-sink set so hostile data never interpreted is one statement | *done:* drop | Stronger without following values: `never api uses code.eval, process.spawn(shell=true);` and the pack rules SQL101 to SQL104, SEC104, CI007. [D36](01-decisions.md#d36), [D47](01-decisions.md#d47) |
 | `01MA5PCH52HN3QKZHKRTBKTV0T` | Design brief for slices L9 and L12 | close out, the work is done | docs/design/grimble/l9-l12.md is that brief. |
 
 **Slices ticketed twice.** The first id carries the code (files under `crates/` name it), the second is the older slice ticket. Check the acceptance
@@ -1357,7 +1339,7 @@ One line for each finding of the stress test and each addition ticket.
 | F-N9, F-N10 outcomes by class of person, the enforcer as an actor | no change | - |
 | Section 9, D6: take additions 1 to 4? | 1 yes, as an order claim. 2 no word needed (F-N2). 3 no. 4 yes, inside `entity` | [D01](01-decisions.md#d01), [D06](01-decisions.md#d06), [D07](01-decisions.md#d07) |
 
-Questions D1 to D5 and D7 to D9 of its section 9 are about Codeville the product (sandbox technology, scripts in villages, what "unique" means, coins, child
+Questions D1 to D5 and D7 to D9 of its section 9 are about the product (sandbox technology, scripts in villages, what "unique" means, coins, child
 safety). No language ticket needs them. They stay open for the owner.
 
 ## 6. Looked at and left alone
