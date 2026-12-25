@@ -1,6 +1,6 @@
 # Tickets
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 48 new tickets (204 points), 84 existing ones to change, 50 to close, and 13 slices that were ticketed twice.
 [tickets.json](tickets.json) holds the same content with fields named like the `frob ticket` options.
@@ -92,7 +92,7 @@ Scope: `docs/design/shared/**`
 **N30 - Permission to run text as code gets by with one reviewer: the rule looks for `eval`, the name is `code.eval`** `01MAN76PHTZHZZYFFHEN7SW2D4`<br>
 1 point - bug - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
-**The fix is written and tested, but not landed.** It is on the branch `fix/code-eval-two-reviewers` (commits `bf1dab07d19` and `7b44bd04e48`, cut from dev-next `7ac5a213066`). Left to do: create this ticket, add its changelog entry with `frob ticket fragment`, land the branch. The first commit puts the registry's name into `GRANT_HIGH_ATOMS` (crates/gob-lock/src/approval.rs:214); the ruling is l9-l12.md:27. The second takes the class from what a grant covers: with a pack in the repository that declares core names, `own::code.eval`, `code` and `own::process` got by with one reviewer too. No model in the repository grants `code.eval`; elsewhere, one that a single reviewer approved reads under-tier until a second one signs. Found on the way and not fixed: the check's own pack loader (crates/grimble-check/src/packs.rs) takes a pack that declares a core name, and a pack prefix skips MDL008, so `may own::process` passes where `may process` is refused. That needs a ticket of its own.
+**The fix is on `dev-next`** (`c4d1865653d`, `0f647f48d32`), with its changelog entry. Left to do: close this ticket with a measured record. The first commit puts the registry's name into `GRANT_HIGH_ATOMS` (crates/gob-lock/src/approval.rs:214); the ruling is l9-l12.md:27. The second takes the class from what a grant covers: with a pack in the repository that declares core names, `own::code.eval`, `code` and `own::process` got by with one reviewer too. No model in the repository grants `code.eval`; elsewhere, one that a single reviewer approved reads under-tier until a second one signs. Found on the way and not fixed: the check's own pack loader (crates/grimble-check/src/packs.rs) takes a pack that declares a core name, and a pack prefix skips MDL008, so `may own::process` passes where `may process` is refused. That needs a ticket of its own.
 
 - [ ] A grant of `code.eval` is class grant-high on every node, and one approval does not cover it (tested on the branch)
 - [ ] A test in grimble-bind looks up every name of GRANT_HIGH_ATOMS in the registry, so that a rename breaks the test and not the rule (on the branch)
