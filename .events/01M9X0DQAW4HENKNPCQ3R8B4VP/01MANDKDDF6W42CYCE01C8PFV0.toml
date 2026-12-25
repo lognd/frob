@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Decided: these rows are for everybody (R54). A test that comes in through HTTP, a started command, a message or a page counts as what it is, no longer as "reaches nothing" (reach-rules.md:11-15). (Language review of December 2026: D33.)'
+at = "2026-12-25T01:38:43Z"
+actor = "lognd"
+rev = 1
