@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Such a line covers a SYS013 on the file", "It does not cover a SYS013 on a function of the file", "The message of a finding on a file prints the line and where to put it"]
+moved = []
+at = "2026-12-25T14:41:38Z"
+actor = "lognd"
+rev = 1
