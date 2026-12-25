@@ -1,0 +1,1609 @@
+{
+ "about": "Tickets of the page plan, December 2026. README.md of this folder prints its tables from this file. Order: create, change, close, because the closings name the new tickets. PN04 to PN07 wait for question 1 of the owner, PN15 for question 3, PN02 for question 5, PN08 for question 6. The file goes when the last of its tickets is closed.",
+ "repository": "lognd/frob",
+ "read_at_commit": "a4f96d1379b",
+ "create": [
+  {
+   "key": "PN01",
+   "op": "create",
+   "wave": 1,
+   "type": "docs",
+   "points": 1,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Put the page plan of December 2026 into the repository",
+   "blocked_by": [],
+   "decisions": [],
+   "waits_for_owner": false,
+   "body": "**Ready to land:** the branch `design/grimble-review` holds docs/design/shared/pages-2026-12/ (one page, one ticket list), one line in docs/design/README.md and one entry in docs/design/pages.toml. The same branch repairs two checks that the two earlier proposals broke on dev-next: 22 rule names were in no list, and docs/README.md missed 15 pages. The folder goes when the last ticket of its list is closed.",
+   "acceptance": [
+    "docs/design/shared/pages-2026-12/ holds README.md and tickets.json",
+    "On dev-next the test `every_named_rule_id_exists_or_is_listed` passes, and `cargo dev gen docs-index --check` finds nothing to change"
+   ],
+   "scope": [
+    "docs/design/shared/pages-2026-12/**",
+    "docs/design/README.md",
+    "docs/design/pages.toml",
+    "docs/README.md",
+    "crates/frob/tests/siblings/docs_rule_ids.allow"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN01"
+  },
+  {
+   "key": "PN02",
+   "op": "create",
+   "wave": 1,
+   "type": "docs",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "One page says where each fact lives: documentation.md gets shorter",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG1",
+    "PG2",
+    "PG4",
+    "PG6"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 5). Sections 1 and 2 and chapter 10 of docs/design/shared/documentation.md (941 lines today) are replaced by the table and the rules of the page plan. Section 3, the table of what is generated from what, stays and takes in the rules of PG6; the version number leaves the marker it shows (PN19). The rules for retiring a page go (work-truth.md:152, :153, :218, authoring-surface.md:127; the fifth, notes/README.md:9, goes with that page in PN06). What is not built any more leaves the page: included text, pairs of sections, `frob:defines`, the crate gob-docsync, the 17 SYNC rules. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1, PG2, PG4, PG6).",
+   "acceptance": [
+    "documentation.md has the table \"where each fact lives\"; apart from the page plan, which leaves, no page has a second one",
+    "Chapter 10 and its table of rules are gone, and docs_rule_ids.allow has no SYNC row",
+    "No other page has a rule of its own for retiring a page",
+    "docs/reference holds generated pages only: fidelity.md and tool-stages.md, both written by hand, move to docs/guides, and the lines that name them follow",
+    "docs/contributing/agents.md says in five lines: where research goes, what `(planned)` means, who writes generated pages, what `documented_by` is for, that git keeps deleted pages"
+   ],
+   "scope": [
+    "docs/design/shared/documentation.md",
+    "docs/design/grimble/work-truth.md",
+    "docs/design/grimble/authoring-surface.md",
+    "docs/contributing/agents.md",
+    "docs/reference/fidelity.md",
+    "docs/reference/tool-stages.md",
+    "docs/guides/**",
+    "docs/design/shared/code-model.md",
+    "docs/design/shared/rules.md",
+    "crates/frob-obligations/src/legacy.rs",
+    "crates/frob-obligations/tests/mdtest/todo001.md",
+    "crates/frob/tests/siblings/docs_rule_ids.allow"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN02"
+  },
+  {
+   "key": "PN03",
+   "op": "create",
+   "wave": 1,
+   "type": "chore",
+   "points": 2,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Twelve pages that stay: the code names them",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG1"
+   ],
+   "waits_for_owner": false,
+   "body": "The code cites the page they were cut from, for example `grmb-spec 11.1` (194 citations of that page), and the text stands in another file. One comment line per page, in the file it explains. The list `pages.name_in_code` proposes a file for each. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1).",
+   "acceptance": [
+    "Each page of `pages.name_in_code` is named in full (`docs/...`) by the file beside it in the list, or by a better one",
+    "Nothing but comment lines changes"
+   ],
+   "scope": [
+    "crates/frob-evidence/examples/import_v1.rs",
+    "crates/frob-land/src/verb.rs",
+    "crates/grimble-bind/src/behaviour.rs",
+    "crates/grimble-bind/src/lib.rs",
+    "crates/grimble-check/src/coh_pass.rs",
+    "crates/grimble-ci/src/lib.rs",
+    "crates/grimble-lints/src/neat/mod.rs",
+    "crates/grimble-model/src/binding.rs",
+    "crates/grimble-model/src/model.rs",
+    "crates/grimble-model/src/parse.rs",
+    "crates/grimble-model/src/parse/plan.rs",
+    "crates/grimble-model/src/plan_check.rs"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN03"
+  },
+  {
+   "key": "PN04",
+   "op": "create",
+   "wave": 1,
+   "type": "chore",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Delete 31 finished audits and drafts that nothing points at",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG2"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 1). The files of `pages.delete_now`: 27 audits, two drafts under grimble/salvage, one review packet, one index of the old notes. No page that stays points at them. Eleven of them end with 61 small observations that were never filed (`pages.never_filed` counts them by page; some are defects, some only notes): judge each line before its page goes, as WORK031 will ask of every page later. If the owner says yes to question 2, CHANGELOG-v1.md (337,000 words) goes as well: apart from its note at the top it is the CHANGELOG.md of the tag v0.531.0. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "acceptance": [
+    "Each of the 61 observations has a ticket, or the word \"rejected\" with a reason in this ticket",
+    "The 31 files are gone, and the ticket names the last commit that had them",
+    "With a yes to question 2: CHANGELOG-v1.md is gone, and README.md, CHANGELOG.md and docs/contributing/changelog-fragments.md link to the tag",
+    "DOC002 and DOC006 report nothing new"
+   ],
+   "scope": [
+    "docs/audits/binding-duplication.md",
+    "docs/audits/completeness-2026-12.md",
+    "docs/audits/correctness-2026-12.md",
+    "docs/audits/crunk-pilot-2026-12.md",
+    "docs/audits/crunk-pilot-2026-12b.md",
+    "docs/audits/crunk-pilot-2026-12i.md",
+    "docs/audits/crunk-pilots-2026-12g.md",
+    "docs/audits/docs-2026-12g.md",
+    "docs/audits/docs-accuracy-2026-12h.md",
+    "docs/audits/docs-completeness-2026-12m.md",
+    "docs/audits/docs-pilot-2026-12.md",
+    "docs/audits/grimble-effectiveness-2026-12g.md",
+    "docs/audits/grimble-pilot-2026-12.md",
+    "docs/audits/grimble-pilot-2026-12b.md",
+    "docs/audits/grimble-pilot-2026-12c.md",
+    "docs/audits/grimble-redteam-2026-12f.md",
+    "docs/audits/grimble-redteam-2026-12g.md",
+    "docs/audits/grimble-redteam-2026-12h.md",
+    "docs/audits/grimble-redteam-2026-12j.md",
+    "docs/audits/perf-correctness-2026-12k.md",
+    "docs/audits/performance-2026-12.md",
+    "docs/audits/refactoring-2026-12.md",
+    "docs/audits/security-2026-12.md",
+    "docs/audits/security-2026-12b.md",
+    "docs/audits/security-2026-12c.md",
+    "docs/audits/security-2026-12g.md",
+    "docs/audits/security-2026-12l.md",
+    "docs/design/grimble/model-caps-review.md",
+    "docs/design/grimble/salvage/boundaries.primary-draft.md",
+    "docs/design/grimble/salvage/debt-forms.primary-draft.md",
+    "notes/v1/gap/README.md",
+    "CHANGELOG-v1.md",
+    "CHANGELOG.md",
+    "README.md",
+    "docs/contributing/changelog-fragments.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN04"
+  },
+  {
+   "key": "PN05",
+   "op": "create",
+   "wave": 1,
+   "type": "docs",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Move the reasons out of notes/v1 and notes/review, then delete those pages",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG2"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN05` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "acceptance": [
+    "Every listed line has its reason in place or is gone",
+    "The listed pages are gone, no others, and the ticket names the last commit that had them",
+    "DOC002 and DOC006 report nothing new"
+   ],
+   "scope": [
+    "docs/decisions/decisions.toml",
+    "docs/design/frob/tickets.md",
+    "docs/design/grimble/binding-identity.md",
+    "docs/design/grimble/binding.md",
+    "docs/design/grimble/grmb-model-substrate.md",
+    "docs/design/shared/architecture.md",
+    "docs/design/shared/build-test-ci.md",
+    "docs/design/shared/charter.md",
+    "docs/design/shared/cli-contract.md",
+    "docs/design/shared/code-model.md",
+    "docs/design/shared/documentation.md",
+    "docs/design/shared/packs-and-plugins.md",
+    "docs/design/shared/rules.md",
+    "docs/design/shared/security.md",
+    "docs/migration/selection.md",
+    "docs/migration/v1-selection.toml",
+    "notes/research/lint-requirements.md",
+    "notes/review/audit-design.md",
+    "notes/review/design-consistency.md",
+    "notes/review/grimble-review.md",
+    "notes/review/mirror-audit.md",
+    "notes/review/plugin-security-audit.md",
+    "notes/review/trust-ux-audit.md",
+    "notes/v1/agent-usage.md",
+    "notes/v1/cli-surface.md",
+    "notes/v1/gap/B-backlog.md",
+    "notes/v1/gates-and-rules.md",
+    "notes/v1/graph-lang-dsl.md",
+    "notes/v1/ops-and-integrations.md",
+    "notes/v1/strata.md",
+    "notes/v1/tickets.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN05"
+  },
+  {
+   "key": "PN06",
+   "op": "create",
+   "wave": 1,
+   "type": "docs",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Move the reasons out of notes/research, then delete those pages",
+   "blocked_by": [
+    "PN05"
+   ],
+   "decisions": [
+    "PG2"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN06` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. After PN05, because both change ten of the same pages. notes/research/grmb-evidence/evidence.md is not in the list: it goes with the decision register that cites it (Z5Q6808). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "acceptance": [
+    "Every listed line has its reason in place or is gone",
+    "The listed pages are gone, no others, and the ticket names the last commit that had them",
+    "DOC002 and DOC006 report nothing new",
+    "The five tickets that notes/research/lint-reuse-research-2026-10-08.md 6.5 suggests are filed or rejected with a reason"
+   ],
+   "scope": [
+    "docs/contributing/agents.md",
+    "docs/design/crunk/crunk.md",
+    "docs/design/frob/tickets.md",
+    "docs/design/grimble/grmb-spec.md",
+    "docs/design/grimble/rule-families-ci.md",
+    "docs/design/grimble/rule-families-coh.md",
+    "docs/design/grimble/rule-families-neat.md",
+    "docs/design/grimble/rule-families.md",
+    "docs/design/shared/architecture.md",
+    "docs/design/shared/build-test-ci.md",
+    "docs/design/shared/charter.md",
+    "docs/design/shared/code-model.md",
+    "docs/design/shared/documentation.md",
+    "docs/design/shared/grl-spec.md",
+    "docs/design/shared/grl-v2/02-prior-art.md",
+    "docs/design/shared/packs-and-plugins.md",
+    "docs/design/shared/rules.md",
+    "docs/design/shared/universal-model.md",
+    "notes/README.md",
+    "notes/research/calculi.md",
+    "notes/research/cicd-survey.md",
+    "notes/research/crunk-design-2026-10-08.md",
+    "notes/research/docgen-survey.md",
+    "notes/research/docs-survey.md",
+    "notes/research/grmb-corpus/README.md",
+    "notes/research/grmb-evidence/cycles.md",
+    "notes/research/grmb-r1-synthesis.md",
+    "notes/research/jira.md",
+    "notes/research/lint-catalogue-2026-10-08.md",
+    "notes/research/lint-reuse-research-2026-10-08.md",
+    "notes/research/neatness.md",
+    "notes/research/paradigms.md",
+    "notes/research/reading-list.md",
+    "notes/research/rule-languages.md",
+    "notes/research/rust-ecosystem.md",
+    "notes/research/text-shaping-spike.md",
+    "notes/research/u-testing-audit.md",
+    "notes/review/formal-review-2026-10-08.md",
+    "notes/review/grimble-review.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN06"
+  },
+  {
+   "key": "PN07",
+   "op": "create",
+   "wave": 1,
+   "type": "docs",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Move the reasons out of the finished reviews under docs/, then delete those pages",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG2"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN07` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Most lines are in LANGUAGE.md: 11 of them name language-audit.md as the source of a ruling. Shares no file with PN05 and PN06. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "acceptance": [
+    "Every listed line has its reason in place or is gone",
+    "The listed pages are gone, no others, and the ticket names the last commit that had them",
+    "DOC002 and DOC006 report nothing new"
+   ],
+   "scope": [
+    "docs/audits/code-pattern-taxonomy-2026-12.md",
+    "docs/audits/frob-pilot-2026-12.md",
+    "docs/audits/frob-pilots-2026-12g.md",
+    "docs/audits/reuse-duplication-2026-12e.md",
+    "docs/audits/rules-gate-decision-2026-12.md",
+    "docs/audits/rules-gate-pass2-2026-12.md",
+    "docs/audits/rules-gate-pass3-2026-12.md",
+    "docs/design/README.md",
+    "docs/design/crunk/research/run1-ai-slop-and-designers.md",
+    "docs/design/crunk/research/run2-process-motion-i18n-trust.md",
+    "docs/design/crunk/research/run3-gaps-and-structure.md",
+    "docs/design/crunk/research/tickets.md",
+    "docs/design/grimble/LANGUAGE.md",
+    "docs/design/grimble/README.md",
+    "docs/design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md",
+    "docs/design/grimble/boundaries.md",
+    "docs/design/grimble/capability-narrowing-audit.md",
+    "docs/design/grimble/debt-forms.md",
+    "docs/design/grimble/design-guarantees.md",
+    "docs/design/grimble/evidence-foundations.md",
+    "docs/design/grimble/flows-v2.md",
+    "docs/design/grimble/independent-approval.md",
+    "docs/design/grimble/language-audit.md",
+    "docs/design/grimble/link-staleness-opinion.md",
+    "docs/design/grimble/links.md",
+    "docs/design/grimble/pilot-*.md",
+    "docs/design/grimble/reserved-words.md",
+    "docs/design/grimble/unknown-callee.md",
+    "docs/design/grimble/work-truth.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN07"
+  },
+  {
+   "key": "PN08",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "DOC007: a page that nothing needs is an error",
+   "blocked_by": [
+    "PN03"
+   ],
+   "decisions": [
+    "PG1"
+   ],
+   "waits_for_owner": false,
+   "body": "Today DOC007 follows links from an index that lists every page, so in this repository it can hardly fire. New question: does a model item, code, a setting, a front page or an open ticket name the page? \"Name\" means the path from the root, or the file name when only one page has it. When this lands, close B8YH8ND and TMEBGBG (`close_later`). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1).",
+   "acceptance": [
+    "Given a page that only other pages, the index or a changelog entry name, when `frob check` runs, then DOC007 names the page, its size in words and how many pages link to it",
+    "Given one line in a code comment, a setting, a model file, a front page or an open ticket names it, then it is silent; what is compiled into a program counts as named",
+    "Given only a generated file, a copy, a register or a list of names (docs_rule_ids.allow) names it, then it fires",
+    "Given the ledger cannot be read, then a page that only a ticket could save is Unresolved, not an error",
+    "`[docs] front` lists the front pages; the default is the markdown files of the root folder without the changelogs",
+    "With a yes to question 6: docs/design/pages.toml, `cargo dev pages` and WORK020 are gone",
+    "The pages that fail today stand in a list that can only shrink"
+   ],
+   "scope": [
+    "crates/frob-obligations/**",
+    "crates/frob-doc/**",
+    "crates/gob-dev/**",
+    "crates/gob-config/**",
+    "docs/design/pages.toml",
+    "docs/reference/rules/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN08"
+  },
+  {
+   "key": "PN09",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "docs/scratch: research and proposals leave with their ticket (DOC009)",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG2"
+   ],
+   "waits_for_owner": false,
+   "body": "New work only: what stands in docs/design today leaves by PN04 to PN07 and PN15, or with the tickets that name it. The folder carries the handle of the ticket that waits for the answer, or of an epic: the research lands first. The rule looks at landing, not at closing, so it holds before and after the throughput plan (there a ticket closes only after the full test run). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "acceptance": [
+    "Given docs/scratch/K7Q2HM4-lease-expiry/ and an open ticket K7Q2HM4, then nothing is reported, also when another ticket put the folder there and has landed",
+    "Given the ticket is closed or unknown, then an error says: move what was decided to its page, delete the folder",
+    "Given a file outside the folder names a path in it, then an error at that line; a ticket may name it, and so does the generated index",
+    "Given nine folders and `[docs] scratch_max = 8` (the default until the owner answers question 4), then an error lists the folders with their tickets; it is judged on the tree that lands, so two tickets cannot slip past it side by side",
+    "Given ticket K7Q2HM4 lands and its folder is still in the merged tree, then the landing is refused with the same message",
+    "Given a table of recommendations in the folder with a row that has neither a ticket nor \"rejected, because\", then the folder cannot go (WORK031)",
+    "DOC002 looks into docs/scratch; DOC007, the name check and the copy check do not",
+    "docs/README.md lists the folders in a section of its own, \"Not decided\""
+   ],
+   "scope": [
+    "crates/frob-obligations/**",
+    "crates/frob-land/**",
+    "crates/gob-config/**",
+    "crates/gob-dev/src/render/docs_index.rs"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN09"
+  },
+  {
+   "key": "PN10",
+   "op": "create",
+   "wave": 2,
+   "type": "task",
+   "points": 5,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "The name check reads the design pages too, knows `(planned)`, and parses the examples",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG3",
+    "PG4"
+   ],
+   "waits_for_owner": false,
+   "body": "Two tests do most of it already: crates/frob/tests/siblings/docs_drift.rs (commands, flags, settings; today only README, guides, packs, why and contributing) and docs_rule_ids.rs (rule names, on all pages). They stay tests of this repository, in the group of structural tests that runs before landing (FN06 of the throughput plan). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG3, PG4).",
+   "acceptance": [
+    "Given `grimble packs update` on a design page and no such command, then the check names the line and the two ways out: write `(planned)` behind it, or take it out",
+    "Given `(planned)` behind the name, in its table row or in a heading above it, then it is silent, if an open ticket names the thing or implements a design row that delivers it",
+    "Given the thing exists and `(planned)` still stands behind it or in its row, then the check says to take the word away",
+    "Given a path in backticks that begins with a folder of the repository and leads nowhere, then the check names it",
+    "Given a name in backticks that is mentioned because it does not exist, then the message says: write it without backticks, or below a heading \"Refused\"; names below such a heading are not checked (documentation.md:45 is the first case)",
+    "Given a `grmb` or `grl` example outside a planned section that does not parse, then the check names its line",
+    "docs_rule_ids.allow takes no new row `planned`: the word on the page replaces it. Retired, reserved, diagnostic and mapped stay as they are",
+    "What fails today stands in lists that can only shrink, and the whole check runs in less than ten seconds"
+   ],
+   "scope": [
+    "crates/frob/tests/siblings/**",
+    "crates/gob-mdtest/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN10"
+  },
+  {
+   "key": "PN11",
+   "op": "create",
+   "wave": 2,
+   "type": "docs",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Sort what counts as planned: an open ticket, or off the page",
+   "blocked_by": [
+    "PN10"
+   ],
+   "decisions": [
+    "PG3"
+   ],
+   "waits_for_owner": false,
+   "body": "195 rule names count as planned. For 112 of them the noted ticket is closed, and no open ticket names 67 of them (`pages.planned_without_a_ticket`). Design pages use 63 commands that do not exist, in 180 places. How to decide: the page describes it as a part of the design -> an open ticket names it, the one of its family or a new one. It only stands in a list of ideas -> off the page. Neither is clear -> on a list for the coordinator, in the ticket. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG3).",
+   "acceptance": [
+    "For each name: an open ticket names it and `(planned)` stands on the page, or it is off the page",
+    "docs_rule_ids.allow has no row `planned` left, and the lists of PN10 are empty for commands and settings"
+   ],
+   "scope": [
+    "docs/design/**",
+    "crates/frob/tests/siblings/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN11"
+  },
+  {
+   "key": "PN12",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Printed blocks on any written page: rules, fields, scenarios",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG4",
+    "PG6"
+   ],
+   "waits_for_owner": false,
+   "body": "The pattern exists for one list on one page: `<!-- gen:keywords:start -->` in LANGUAGE.md, with the page fixed in the code (crates/gob-dev/src/render/keywords.rs:15). It becomes a table of printers that works on every written page. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG4, PG6).",
+   "acceptance": [
+    "`gen:rules:FLOW` prints the rules of a family with name and first sentence; `gen:fields:sibling_document` prints the fields of the contract's shape with type, needed or not, and their doc comment; `gen:scenario:NAME` prints what `grimble scenario show` prints",
+    "An unknown printer or argument is an error that lists the ones that exist",
+    "What the 18 typed rows of docs/design/shared/sibling-contract.md 3.2 say beyond the comments (when a version counts, the six knobs of `compute`, how `packs` is sorted and hashed) stands in the comments of crates/gob-check/src/sibling_doc.rs, or in a sentence below the table when it is a reason",
+    "Section 3.2 is such a block: `not_run` and `weakened_by_config` are in it, and the sentence about the only optional keys is corrected",
+    "The same commit gives the same bytes: no date, no count from the ledger, no network"
+   ],
+   "scope": [
+    "crates/gob-dev/src/**",
+    "crates/gob-check/src/sibling_doc.rs",
+    "docs/schemas/sibling.json",
+    "docs/design/shared/sibling-contract.md",
+    "docs/design/grimble/LANGUAGE.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN12"
+  },
+  {
+   "key": "PN13",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "The copy check: no typed table row about a built rule",
+   "blocked_by": [
+    "PN12"
+   ],
+   "decisions": [
+    "PG4"
+   ],
+   "waits_for_owner": false,
+   "body": "393 such rows stand on 38 of the pages that stay. 163 of them are on four pages: grmb-rules.md 83, LANGUAGE.md 34, language-v2.md 25, rule-families-ci.md 21. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG4).",
+   "acceptance": [
+    "Given a typed table row that starts with the name of a built rule, outside a printed block, then the check names it and the block that prints it",
+    "The four pages have none left: a printed block, or a sentence that gives the reason and links to the rule's page",
+    "The other rows stand in a list that can only shrink"
+   ],
+   "scope": [
+    "crates/frob/tests/siblings/**",
+    "docs/design/grimble/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN13"
+  },
+  {
+   "key": "PN14",
+   "op": "create",
+   "wave": 3,
+   "type": "task",
+   "points": 5,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "`explain` prints a rule from its declaration; the 313 copied pages go",
+   "blocked_by": [
+    "PN01"
+   ],
+   "decisions": [
+    "PG6"
+   ],
+   "waits_for_owner": false,
+   "body": "The text of each rule is compiled into the program twice: once with its declaration (`doc`, crates/gob-rules/src/decl.rs:95), once as a copy of the generated page (`rule_pages!`, crates/gob-cli/src/explain.rs:33). Two things come first. The function that builds the page moves from gob-dev to a library that both use. And the examples get one place: for 140 of the 313 copied pages the generator takes them from crates/*/tests/mdtest/ID.md (crates/gob-dev/src/render/rules.rs:165). 101 of those rules have examples beside their declaration too, 39 have none there. When this lands, close VRXKEBH, and 8E4NFRH if it is still open. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG6).",
+   "acceptance": [
+    "`frob explain FLOW006` prints the same text as docs/reference/rules/FLOW006.md, from the same function",
+    "Each of the 313 rules has its examples beside its declaration, and the page shows those",
+    "crates/*/embedded/docs/reference/rules is gone: 313 files, 888 kB",
+    "The first build after a new rule needs no generated page",
+    "The packages for crates.io still build in CI"
+   ],
+   "scope": [
+    "crates/gob-cli/**",
+    "crates/gob-rules/**",
+    "crates/gob-dev/**",
+    "crates/gob-product/**",
+    "crates/frob/**",
+    "crates/grimble/**",
+    "crates/*/src/**",
+    "crates/*/tests/mdtest/**",
+    "docs/reference/rules/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN14"
+  },
+  {
+   "key": "PN15",
+   "op": "create",
+   "wave": 3,
+   "type": "docs",
+   "points": 5,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "The typed page header goes, and a page that calls itself a proposal is decided or moved",
+   "blocked_by": [
+    "PN09",
+    "PN10"
+   ],
+   "decisions": [
+    "PG3"
+   ],
+   "waits_for_owner": true,
+   "body": "Waits for the owner (question 3). 198 pages carry a line with Status, Owner, Decisions, Audience, often Implementation. 24 design pages call themselves a proposal in their first lines; many of them describe what is built. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG3).",
+   "acceptance": [
+    "No written page has such a line; DOC003 reports one and its fix takes it out",
+    "The first sentence under the title says what the page is for, and docs/README.md prints it beside the title",
+    "docs/design/README.md and docs/design/grimble/README.md are gone; the index begins with the three pages to read first (charter.md, architecture.md, cli-contract.md in docs/design/shared)",
+    "Each of the 24 pages says in the present tense what holds, or moves below docs/scratch under an open ticket. A page that the model or the code names is decided by that: it stays and is rewritten. Undecided pages of one subject share one folder; if that makes more than eight, the coordinator lists them and the owner picks"
+   ],
+   "scope": [
+    "docs/**",
+    "crates/frob-obligations/**",
+    "crates/gob-symbols/src/docstatus.rs",
+    "crates/gob-dev/src/render/docs_index.rs",
+    "README.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN15"
+  },
+  {
+   "key": "PN16",
+   "op": "create",
+   "wave": 4,
+   "type": "task",
+   "points": 5,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "`documented_by`: an item of the model names the section that explains it",
+   "blocked_by": [
+    "TTZWGSZ"
+   ],
+   "decisions": [
+    "PG5"
+   ],
+   "waits_for_owner": false,
+   "body": "After TTZWGSZ, because both rewrite the same parser files and the files under design/. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).",
+   "acceptance": [
+    "`documented_by \"docs/x.md#section\";` may stand on every item with a body, once; a second one is an error that names both lines",
+    "The page and the section exist, the page is a written one and not below docs/scratch; else an error at the line",
+    "An `artifact` needs `documented_by` or `ref` (MDL014 asks for `ref` alone today, crates/grimble-model/src/check.rs:3491)",
+    "`ref \"docs/...\"` is MDL000 and the message prints the finished new line; the 45 lines under design/ are rewritten, and so are the examples of the language review (decisions 9 to 12, 47 and 48, 06-cheat-sheet.md, 04-worked-example.grmb); `ref` to a place in the code stays",
+    "What reads an artifact's `ref` today reads both (crates/grimble-bind/src/model.rs:1174): `grimble status --view vmodel` prints the same before and after",
+    "`contract sibling_document` (design/model.grmb) and the four claims (one there, three in design/usecases/constraints.grmb) name their section",
+    "`grimble status --view docs` lists the items with their section and the items without one, goals of people first, and calls neither wrong",
+    "`frob doc remap` rewrites the lines when a page moves (design/ is outside its reach today, crates/frob-doc/src/rewrite.rs:25)",
+    "The word list, the one-page sheet (docs/design/grimble/review-2026-12/06-cheat-sheet.md, or where it stands by then) and the formatter know the word"
+   ],
+   "scope": [
+    "docs/design/grimble/**",
+    "crates/grimble-model/**",
+    "crates/grimble-bind/**",
+    "crates/grimble/**",
+    "crates/frob-doc/**",
+    "design/**"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN16"
+  },
+  {
+   "key": "PN17",
+   "op": "create",
+   "wave": 4,
+   "type": "task",
+   "points": 3,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Ask for a second look at a page only when the design of its item changed",
+   "blocked_by": [
+    "PN16",
+    "6P66K5V"
+   ],
+   "decisions": [
+    "PG5"
+   ],
+   "waits_for_owner": false,
+   "body": "One more kind of link in docs/design/shared/drift-lock-v2.md 3: from a model item to a section. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).",
+   "acceptance": [
+    "Given a ticket that changes `current=\"1.0.0\"` on `contract sibling_document` and leaves the section alone, then DRIFT001 names the item, the section and what changed",
+    "Given the section was edited in the same ticket, then nothing is asked: the one ack at the end of the ticket (6P66K5V) writes the new row",
+    "Given only `accept`, `may`, `verified_by`, `monitored_by`, `evidence N kinds`, `sorry`, comments or the order changed, then nothing is asked",
+    "Given only the page changed, then nothing is asked",
+    "`frob ack SECTION --reason \"...\"` takes one section per call; when the ticket has a reviewer, the reviewer gives it",
+    "Run over the 1,370 commits from 10 to 24 December 2026, it asks 30 to 50 times"
+   ],
+   "scope": [
+    "crates/frob-ack/**",
+    "crates/gob-lock/**",
+    "crates/frob-check/**",
+    "docs/design/shared/drift-lock-v2.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN17"
+  },
+  {
+   "key": "PN18",
+   "op": "create",
+   "wave": 4,
+   "type": "task",
+   "points": 2,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "`frob agent brief` names at most three sections to read first",
+   "blocked_by": [
+    "PN16"
+   ],
+   "decisions": [
+    "PG5"
+   ],
+   "waits_for_owner": false,
+   "body": "First the sections of the items whose code the ticket touches, then the design sections that the touched files cite, the most cited first (576 such citations on 71 pages exist today). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).",
+   "acceptance": [
+    "Given a ticket whose scope holds crates/gob-check/src/sibling_doc.rs, then its brief names docs/design/shared/sibling-contract.md#3-the-document",
+    "Never more than three, and only path and title, never the text",
+    "A folder of the ticket below docs/scratch is named as well"
+   ],
+   "scope": [
+    "crates/frob/src/agent_cmd.rs",
+    "crates/frob/**",
+    "crates/frob-ledger/src/brief.rs"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN18"
+  },
+  {
+   "key": "PN19",
+   "op": "create",
+   "wave": 1,
+   "type": "task",
+   "points": 2,
+   "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "title": "Generated files stop carrying the version number",
+   "blocked_by": [],
+   "decisions": [
+    "PG6"
+   ],
+   "waits_for_owner": false,
+   "body": "The first line of each generated file names the program's version (crates/gob-dev/src/render/mod.rs:49). So each release rewrites all of them: 13 times since 5 December, 403 to 773 files each time (8,245 in all), and hardly another line changed. GEN001 compares the text, it does not need the number. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG6).",
+   "acceptance": [
+    "The first line reads `GENERATED by frob: DO NOT EDIT. Regenerate: cargo dev gen rules. Source: rule declarations`",
+    "A release that changes nothing but the version changes no generated file",
+    "GEN001 still reports a page whose text is old",
+    "The same for the pages of the ticket branch (crates/frob-ledger/src/gen/guide.rs:69)",
+    "A release needs no second commit: step 3 of docs/contributing/release.md goes, and the snapshot doctor_fresh_repo hides the version (it is the only other line such a commit changes)"
+   ],
+   "scope": [
+    "crates/gob-dev/src/render/**",
+    "crates/frob-docgen/tests/**",
+    "crates/frob-ledger/src/gen/**",
+    "docs/reference/**",
+    "docs/schemas/**",
+    "docs/README.md",
+    "docs/decisions/README.md",
+    "docs/tutorial/MANIFEST.toml",
+    "packs/*/generated/**",
+    "crates/*/embedded/**",
+    "crates/frob/tests/it/**",
+    "docs/contributing/release.md"
+   ],
+   "labels": [
+    "no-story"
+   ],
+   "priority": "medium",
+   "idempotency_key": "pages-2026-12-PN19"
+  }
+ ],
+ "change": [
+  {
+   "key": "PX01",
+   "op": "revise",
+   "ulid": "01M4H0WWHV461NXWVCCNKAH3YP",
+   "points": null,
+   "comment": "The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them."
+  },
+  {
+   "key": "PX02",
+   "op": "revise",
+   "ulid": "01M7EXQTRCCBQ63H9ZMY7JQN8N",
+   "points": 2,
+   "comment": "The DOC007 half is part of PN08. What is left: PM037 and the timeout in design.rs."
+  },
+  {
+   "key": "PX03",
+   "op": "revise",
+   "ulid": "01M9NPRJ3Y00TK1NKGQGWVT437",
+   "points": null,
+   "comment": "Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 does. For the others: write the rule or take the name off the pages."
+  },
+  {
+   "key": "PX04",
+   "op": "revise",
+   "ulid": "01M97379Y0P1RXB55168ZT0R4Z",
+   "points": 1,
+   "comment": "Marking the verbs is PN11. What is left: the page that was never built and the flag names of crunk."
+  },
+  {
+   "key": "PX05",
+   "op": "revise",
+   "ulid": "01M625YJ7HSYVD0SBKMZ3H5THZ",
+   "points": null,
+   "comment": "Wait for PN04 to PN07: up to 74 pages less to move. When the model and the code name the page, its folder matters less: ask the owner then whether this is still wanted."
+  },
+  {
+   "key": "PX06",
+   "op": "revise",
+   "ulid": "01M625YJASWFRAKZ88YZ5Q6808",
+   "points": null,
+   "comment": "The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines."
+  },
+  {
+   "key": "PX07",
+   "op": "revise",
+   "ulid": "01MA4Z976JVZTWG66JETDH9PBC",
+   "points": null,
+   "comment": "The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed."
+  },
+  {
+   "key": "PX08",
+   "op": "revise",
+   "ulid": "01MA66P51DS0M8GDRG18E4NFRH",
+   "points": null,
+   "comment": "Falls away when PN14 lands first: then no build needs a generated page."
+  },
+  {
+   "key": "PX09",
+   "op": "revise",
+   "ulid": "01MANDE06G845K2P44V9EDE64N",
+   "points": null,
+   "comment": "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. The sentence of decision 48 that calls pages.toml the one list of pages falls (PN08, PN09)."
+  },
+  {
+   "key": "PX10",
+   "op": "revise",
+   "ulid": "01MAN76N6JSYMW380WY29SBPRD",
+   "points": null,
+   "comment": "Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 (\"the only optional keys\": there are six, not three). The last two are done in PN12."
+  }
+ ],
+ "close": [
+  {
+   "op": "built",
+   "ulid": "01MA4C4TRWFJAX0SK67A8S2DC5",
+   "reason": "Built in fd7597764a3. PN08 takes it out again: a rule that computes replaces the list."
+  },
+  {
+   "op": "built",
+   "ulid": "01MAG7PY3WA8GQ114WQ77481EF",
+   "reason": "Done in 1fdca4a0b80 and add79f55a19."
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA2Z2FZ99803KCAQDP725CSA",
+   "reason": "An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review."
+  },
+  {
+   "op": "drop",
+   "ulid": "01M7EXVMKCA66CSDE6H315STRP",
+   "reason": "No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10)."
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA57MR6CG7JMT33JF374814W",
+   "reason": "The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC)."
+  },
+  {
+   "op": "drop",
+   "ulid": "01M5XEHTWZCVB76SEMR4ZWVCR7",
+   "reason": "Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it)."
+  },
+  {
+   "op": "drop",
+   "ulid": "01MA2YV2KYV6CKRW6C02CDC8XS",
+   "reason": "Replaced by PN10 and PN11."
+  }
+ ],
+ "close_later": [
+  {
+   "when": "PN08",
+   "ulid": "01M9TYAR6KTMXQQHV9WB8YH8ND",
+   "reason": "DOC007 gets a new text; nobody waives it any more."
+  },
+  {
+   "when": "PN08",
+   "ulid": "01MA726D4Z6ZWE1D19JTMEBGBG",
+   "reason": "The same."
+  },
+  {
+   "when": "PN14",
+   "ulid": "01MAHBMP1N5CZP04YEMVRXKEBH",
+   "reason": "No embedded copy of a rule page is left."
+  }
+ ],
+ "pages": {
+  "delete_now": [
+   "docs/audits/binding-duplication.md",
+   "docs/audits/completeness-2026-12.md",
+   "docs/audits/correctness-2026-12.md",
+   "docs/audits/crunk-pilot-2026-12.md",
+   "docs/audits/crunk-pilot-2026-12b.md",
+   "docs/audits/crunk-pilot-2026-12i.md",
+   "docs/audits/crunk-pilots-2026-12g.md",
+   "docs/audits/docs-2026-12g.md",
+   "docs/audits/docs-accuracy-2026-12h.md",
+   "docs/audits/docs-completeness-2026-12m.md",
+   "docs/audits/docs-pilot-2026-12.md",
+   "docs/audits/grimble-effectiveness-2026-12g.md",
+   "docs/audits/grimble-pilot-2026-12.md",
+   "docs/audits/grimble-pilot-2026-12b.md",
+   "docs/audits/grimble-pilot-2026-12c.md",
+   "docs/audits/grimble-redteam-2026-12f.md",
+   "docs/audits/grimble-redteam-2026-12g.md",
+   "docs/audits/grimble-redteam-2026-12h.md",
+   "docs/audits/grimble-redteam-2026-12j.md",
+   "docs/audits/perf-correctness-2026-12k.md",
+   "docs/audits/performance-2026-12.md",
+   "docs/audits/refactoring-2026-12.md",
+   "docs/audits/security-2026-12.md",
+   "docs/audits/security-2026-12b.md",
+   "docs/audits/security-2026-12c.md",
+   "docs/audits/security-2026-12g.md",
+   "docs/audits/security-2026-12l.md",
+   "docs/design/grimble/model-caps-review.md",
+   "docs/design/grimble/salvage/boundaries.primary-draft.md",
+   "docs/design/grimble/salvage/debt-forms.primary-draft.md",
+   "notes/v1/gap/README.md"
+  ],
+  "never_filed": {
+   "docs/audits/completeness-2026-12.md": 5,
+   "docs/audits/correctness-2026-12.md": 6,
+   "docs/audits/crunk-pilot-2026-12.md": 5,
+   "docs/audits/crunk-pilot-2026-12b.md": 6,
+   "docs/audits/crunk-pilot-2026-12i.md": 7,
+   "docs/audits/docs-completeness-2026-12m.md": 3,
+   "docs/audits/grimble-pilot-2026-12.md": 6,
+   "docs/audits/grimble-pilot-2026-12b.md": 8,
+   "docs/audits/grimble-pilot-2026-12c.md": 6,
+   "docs/audits/grimble-redteam-2026-12f.md": 4,
+   "docs/audits/perf-correctness-2026-12k.md": 5
+  },
+  "move_reason_first": {
+   "PN05": {
+    "notes/review/audit-design.md": [
+     "docs/decisions/README.md:47",
+     "docs/design/shared/architecture.md:925",
+     "docs/design/shared/architecture.md:927",
+     "docs/design/shared/build-test-ci.md:925",
+     "docs/design/shared/charter.md:363"
+    ],
+    "notes/review/design-consistency.md": [
+     "docs/design/shared/documentation.md:941"
+    ],
+    "notes/review/mirror-audit.md": [
+     "docs/design/frob/tickets.md:1274",
+     "docs/design/shared/security.md:423"
+    ],
+    "notes/review/plugin-security-audit.md": [
+     "docs/design/shared/packs-and-plugins.md:331",
+     "docs/design/shared/security.md:6"
+    ],
+    "notes/review/trust-ux-audit.md": [
+     "docs/design/shared/security.md:457"
+    ],
+    "notes/v1/agent-usage.md": [
+     "docs/design/frob/tickets.md:16",
+     "docs/design/frob/tickets.md:641",
+     "docs/design/shared/cli-contract.md:12"
+    ],
+    "notes/v1/cli-surface.md": [
+     "docs/design/shared/cli-contract.md:11"
+    ],
+    "notes/v1/gap/B-backlog.md": [
+     "docs/migration/selection.md:11",
+     "docs/migration/v1-selection.toml:1"
+    ],
+    "notes/v1/gates-and-rules.md": [
+     "docs/design/shared/architecture.md:13",
+     "docs/design/shared/charter.md:671",
+     "docs/design/shared/rules.md:5",
+     "docs/design/shared/rules.md:997",
+     "notes/research/lint-requirements.md:11",
+     "notes/research/lint-requirements.md:936"
+    ],
+    "notes/v1/graph-lang-dsl.md": [
+     "docs/design/shared/code-model.md:11",
+     "docs/design/shared/code-model.md:419"
+    ],
+    "notes/v1/ops-and-integrations.md": [
+     "docs/design/frob/tickets.md:16",
+     "docs/design/shared/architecture.md:12",
+     "docs/design/shared/build-test-ci.md:6"
+    ],
+    "notes/v1/strata.md": [
+     "docs/design/grimble/binding-identity.md:11",
+     "docs/design/grimble/binding.md:23",
+     "docs/design/grimble/grmb-model-substrate.md:76",
+     "docs/design/shared/packs-and-plugins.md:420",
+     "docs/design/shared/packs-and-plugins.md:919",
+     "docs/design/shared/packs-and-plugins.md:1872",
+     "notes/review/grimble-review.md:63",
+     "notes/review/grimble-review.md:238",
+     "notes/review/grimble-review.md:266",
+     "notes/review/grimble-review.md:346",
+     "notes/review/grimble-review.md:409",
+     "notes/review/grimble-review.md:564",
+     "notes/review/grimble-review.md:606",
+     "notes/review/grimble-review.md:871",
+     "notes/review/grimble-review.md:873"
+    ],
+    "notes/v1/tickets.md": [
+     "docs/design/frob/tickets.md:14"
+    ]
+   },
+   "PN06": {
+    "notes/README.md": [
+     "docs/contributing/agents.md:37"
+    ],
+    "notes/research/calculi.md": [
+     "docs/design/shared/universal-model.md:7",
+     "docs/design/shared/universal-model.md:70",
+     "notes/research/u-testing-audit.md:13",
+     "notes/research/u-testing-audit.md:14",
+     "notes/review/formal-review-2026-10-08.md:8",
+     "notes/review/formal-review-2026-10-08.md:189",
+     "notes/review/formal-review-2026-10-08.md:937",
+     "notes/review/grimble-review.md:868"
+    ],
+    "notes/research/cicd-survey.md": [
+     "docs/design/grimble/rule-families-ci.md:131",
+     "docs/design/grimble/rule-families.md:21",
+     "docs/design/shared/packs-and-plugins.md:1434"
+    ],
+    "notes/research/crunk-design-2026-10-08.md": [
+     "docs/design/crunk/crunk.md:13",
+     "docs/design/crunk/crunk.md:14"
+    ],
+    "notes/research/docgen-survey.md": [
+     "docs/design/shared/documentation.md:232",
+     "docs/design/shared/documentation.md:666"
+    ],
+    "notes/research/docs-survey.md": [
+     "docs/design/frob/tickets.md:18",
+     "docs/design/shared/documentation.md:230",
+     "docs/design/shared/documentation.md:681"
+    ],
+    "notes/research/grmb-corpus/README.md": [
+     "docs/design/grimble/grmb-spec.md:15"
+    ],
+    "notes/research/grmb-evidence/cycles.md": [
+     "docs/design/grimble/grmb-spec.md:12"
+    ],
+    "notes/research/grmb-r1-synthesis.md": [
+     "docs/design/grimble/grmb-spec.md:17",
+     "docs/design/grimble/grmb-spec.md:24"
+    ],
+    "notes/research/jira.md": [
+     "docs/design/frob/tickets.md:16",
+     "docs/design/frob/tickets.md:593"
+    ],
+    "notes/research/lint-reuse-research-2026-10-08.md": [
+     "docs/design/shared/rules.md:1800"
+    ],
+    "notes/research/neatness.md": [
+     "docs/design/grimble/rule-families-coh.md:244",
+     "docs/design/grimble/rule-families-neat.md:36",
+     "docs/design/grimble/rule-families-neat.md:105",
+     "docs/design/grimble/rule-families.md:12",
+     "docs/design/grimble/rule-families.md:20",
+     "docs/design/shared/universal-model.md:517",
+     "notes/research/lint-catalogue-2026-10-08.md:14",
+     "notes/research/lint-catalogue-2026-10-08.md:448",
+     "notes/research/lint-catalogue-2026-10-08.md:487",
+     "notes/research/lint-catalogue-2026-10-08.md:490"
+    ],
+    "notes/research/paradigms.md": [
+     "docs/design/shared/universal-model.md:6",
+     "docs/design/shared/universal-model.md:72",
+     "docs/design/shared/universal-model.md:662",
+     "notes/research/u-testing-audit.md:14",
+     "notes/review/formal-review-2026-10-08.md:9",
+     "notes/review/grimble-review.md:214",
+     "notes/review/grimble-review.md:868"
+    ],
+    "notes/research/reading-list.md": [
+     "docs/design/shared/universal-model.md:11",
+     "notes/review/formal-review-2026-10-08.md:9"
+    ],
+    "notes/research/rule-languages.md": [
+     "docs/design/shared/grl-spec.md:9",
+     "docs/design/shared/grl-spec.md:27",
+     "docs/design/shared/grl-v2/02-prior-art.md:7",
+     "notes/review/formal-review-2026-10-08.md:9"
+    ],
+    "notes/research/rust-ecosystem.md": [
+     "docs/design/frob/tickets.md:15",
+     "docs/design/shared/architecture.md:12",
+     "docs/design/shared/architecture.md:198",
+     "docs/design/shared/architecture.md:422",
+     "docs/design/shared/build-test-ci.md:5",
+     "docs/design/shared/charter.md:296",
+     "docs/design/shared/code-model.md:12"
+    ],
+    "notes/research/text-shaping-spike.md": [
+     "docs/design/crunk/crunk.md:200"
+    ]
+   },
+   "PN07": {
+    "docs/audits/code-pattern-taxonomy-2026-12.md": [
+     "docs/audits/rules-gate-decision-2026-12.md:8",
+     "docs/audits/rules-gate-pass2-2026-12.md:9"
+    ],
+    "docs/audits/frob-pilot-2026-12.md": [
+     "docs/audits/frob-pilots-2026-12g.md:5"
+    ],
+    "docs/audits/reuse-duplication-2026-12e.md": [
+     "docs/audits/rules-gate-decision-2026-12.md:9"
+    ],
+    "docs/audits/rules-gate-pass3-2026-12.md": [
+     "docs/audits/rules-gate-decision-2026-12.md:7"
+    ],
+    "docs/design/crunk/research/run1-ai-slop-and-designers.md": [
+     "docs/design/README.md:67"
+    ],
+    "docs/design/crunk/research/run2-process-motion-i18n-trust.md": [
+     "docs/design/README.md:68"
+    ],
+    "docs/design/crunk/research/run3-gaps-and-structure.md": [
+     "docs/design/README.md:69"
+    ],
+    "docs/design/crunk/research/tickets.md": [
+     "docs/design/README.md:72"
+    ],
+    "docs/design/grimble/capability-narrowing-audit.md": [
+     "docs/design/grimble/README.md:115",
+     "docs/design/grimble/work-truth.md:168"
+    ],
+    "docs/design/grimble/language-audit.md": [
+     "docs/design/grimble/LANGUAGE.md:18",
+     "docs/design/grimble/LANGUAGE.md:65",
+     "docs/design/grimble/LANGUAGE.md:70",
+     "docs/design/grimble/LANGUAGE.md:113",
+     "docs/design/grimble/LANGUAGE.md:117",
+     "docs/design/grimble/LANGUAGE.md:190",
+     "docs/design/grimble/LANGUAGE.md:228",
+     "docs/design/grimble/LANGUAGE.md:396",
+     "docs/design/grimble/LANGUAGE.md:483",
+     "docs/design/grimble/LANGUAGE.md:484",
+     "docs/design/grimble/LANGUAGE.md:493",
+     "docs/design/grimble/README.md:26",
+     "docs/design/grimble/README.md:89",
+     "docs/design/grimble/boundaries.md:3",
+     "docs/design/grimble/boundaries.md:5",
+     "docs/design/grimble/debt-forms.md:3",
+     "docs/design/grimble/debt-forms.md:7",
+     "docs/design/grimble/design-guarantees.md:5",
+     "docs/design/grimble/flows-v2.md:5",
+     "docs/design/grimble/reserved-words.md:5",
+     "docs/design/grimble/work-truth.md:164"
+    ],
+    "docs/design/grimble/link-staleness-opinion.md": [
+     "docs/design/grimble/README.md:99",
+     "docs/design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md:132",
+     "docs/design/grimble/debt-forms.md:7",
+     "docs/design/grimble/evidence-foundations.md:14",
+     "docs/design/grimble/evidence-foundations.md:122",
+     "docs/design/grimble/independent-approval.md:5",
+     "docs/design/grimble/links.md:9",
+     "docs/design/grimble/work-truth.md:162"
+    ],
+    "docs/design/grimble/pilot-*.md": [
+     "docs/design/grimble/README.md:91",
+     "docs/design/grimble/unknown-callee.md:7",
+     "docs/design/grimble/work-truth.md:167"
+    ]
+   }
+  },
+  "with_the_register": {
+   "page": "notes/research/grmb-evidence/evidence.md",
+   "ticket": "01M625YJASWFRAKZ88YZ5Q6808",
+   "lines": [
+    "docs/decisions/README.md:160",
+    "docs/decisions/README.md:161",
+    "docs/decisions/README.md:162",
+    "docs/decisions/README.md:163",
+    "docs/decisions/README.md:164",
+    "docs/decisions/README.md:165",
+    "docs/decisions/README.md:166",
+    "docs/decisions/README.md:167",
+    "docs/decisions/README.md:168",
+    "docs/decisions/README.md:169",
+    "docs/decisions/README.md:170",
+    "docs/decisions/README.md:171",
+    "docs/decisions/README.md:172",
+    "docs/decisions/README.md:173",
+    "docs/decisions/README.md:174",
+    "docs/decisions/README.md:175",
+    "docs/decisions/README.md:176",
+    "docs/decisions/README.md:177",
+    "docs/decisions/README.md:178",
+    "docs/decisions/README.md:179",
+    "docs/decisions/README.md:180",
+    "docs/decisions/README.md:181",
+    "docs/decisions/README.md:182",
+    "docs/decisions/README.md:183",
+    "docs/decisions/README.md:184",
+    "docs/decisions/README.md:185",
+    "docs/decisions/README.md:186",
+    "docs/decisions/README.md:187",
+    "docs/decisions/README.md:188",
+    "docs/decisions/README.md:189",
+    "docs/decisions/README.md:190",
+    "docs/decisions/README.md:191",
+    "docs/decisions/README.md:192",
+    "docs/decisions/README.md:193",
+    "docs/decisions/README.md:194",
+    "docs/decisions/README.md:195",
+    "docs/decisions/README.md:196",
+    "docs/decisions/README.md:197",
+    "docs/decisions/README.md:198",
+    "docs/decisions/README.md:199",
+    "docs/decisions/README.md:200",
+    "docs/decisions/README.md:201",
+    "docs/decisions/README.md:202",
+    "docs/decisions/README.md:203",
+    "docs/decisions/README.md:204",
+    "docs/decisions/README.md:205",
+    "docs/decisions/README.md:206",
+    "docs/decisions/README.md:207",
+    "docs/decisions/README.md:208",
+    "docs/decisions/README.md:209",
+    "docs/decisions/README.md:210",
+    "docs/decisions/README.md:211",
+    "docs/decisions/README.md:212",
+    "docs/decisions/README.md:213",
+    "docs/decisions/README.md:214",
+    "docs/decisions/README.md:215",
+    "docs/decisions/README.md:216",
+    "docs/decisions/README.md:217",
+    "docs/design/grimble/grmb-spec.md:11",
+    "docs/design/grimble/grmb-spec.md:129"
+   ]
+  },
+  "name_in_code": {
+   "docs/design/grimble/binding-corpus-and-open.md": "crates/grimble-bind/src/lib.rs",
+   "docs/design/grimble/grmb-grammar-scoping.md": "crates/grimble-model/src/parse.rs",
+   "docs/design/grimble/grmb-model-substrate.md": "crates/grimble-model/src/model.rs",
+   "docs/design/grimble/grmb-planning-grammar.md": "crates/grimble-model/src/parse/plan.rs",
+   "docs/design/grimble/grmb-selectors-exceptions.md": "crates/grimble-model/src/binding.rs",
+   "docs/design/grimble/planning-ambient-faults.md": "crates/grimble-model/src/plan_check.rs",
+   "docs/design/grimble/planning-binding-and-chains.md": "crates/grimble-bind/src/behaviour.rs",
+   "docs/design/grimble/rule-families-ci.md": "crates/grimble-ci/src/lib.rs",
+   "docs/design/grimble/rule-families-coh.md": "crates/grimble-check/src/coh_pass.rs",
+   "docs/design/grimble/rule-families-neat.md": "crates/grimble-lints/src/neat/mod.rs",
+   "docs/guides/land-train.md": "crates/frob-land/src/verb.rs",
+   "docs/migration/selection.md": "crates/frob-evidence/examples/import_v1.rs"
+  },
+  "held_by_an_open_ticket": {
+   "docs/audits/frob-pilots-2026-12g.md": [
+    "2PPRCDJ"
+   ],
+   "docs/audits/grimble-redteam-2026-12d.md": [
+    "0H8ZZ7X",
+    "3EEDGY6",
+    "4DMMCB5",
+    "5VBRZ3E",
+    "7E1W1RF",
+    "8P95W9A",
+    "B7DEW9J",
+    "CP330EE",
+    "DHCTPHQ",
+    "EWYEFHB",
+    "F9A6WAK",
+    "H0PC8D0",
+    "Q81SYVN",
+    "VGWCB0T",
+    "WCDWA64"
+   ],
+   "docs/audits/grl-expressivity-2026-12.md": [
+    "VTF6C0Q"
+   ],
+   "docs/audits/performance-2026-12g.md": [
+    "8DW10TW"
+   ],
+   "docs/audits/rules-gate-decision-2026-12.md": [
+    "0VJVA3Z",
+    "7YRJCN8",
+    "8V3EZNN",
+    "FEY9VDS",
+    "GWVT437",
+    "H4C0KCZ",
+    "HNZNW45",
+    "XX5CGS3"
+   ],
+   "docs/audits/rules-gate-pass1-2026-12.md": [
+    "GWVT437",
+    "HNZNW45"
+   ],
+   "docs/audits/rules-gate-pass2-2026-12.md": [
+    "GWVT437"
+   ],
+   "docs/design/crunk/research/synthesis.md": [
+    "0HCHTH9",
+    "12T3NNH",
+    "13H07SF",
+    "1FFP9MJ",
+    "1GYFSF2",
+    "2JSD5RA",
+    "44Z1GYV",
+    "5CBPE36",
+    "5XMSVFB",
+    "683MC69",
+    "6DZTBDN",
+    "79PZZ9K",
+    "7R0AG16",
+    "8NENMBB",
+    "9WT0FJ7",
+    "A79Y4BC",
+    "AN1NPV3",
+    "APA6QSA",
+    "BKY9ZAP",
+    "CAVZT1P",
+    "CQB4PRH",
+    "CWZFERM",
+    "DZ2C5VQ",
+    "E6RGF9C",
+    "E7B3KA2",
+    "EDQ6MZY",
+    "EH2QNMQ",
+    "F1K8G1Z",
+    "H9PHX4R",
+    "HAGTHS2",
+    "HRJ7SKG",
+    "JFG1VCJ",
+    "JX1TS9T",
+    "MFFK9XN",
+    "MNCEFT7",
+    "N5ERSPK",
+    "NG1E3VK",
+    "P0GE6H6",
+    "R12QXT1",
+    "T8JE20M",
+    "TEARA6H",
+    "TPS0A58",
+    "V01439A",
+    "W4H2Z2Y",
+    "WBN4AQ5",
+    "WE914SW",
+    "X8Z0Y8J",
+    "Z6T6FKH"
+   ],
+   "docs/design/crunk/research/tooling.md": [
+    "NG1E3VK"
+   ],
+   "docs/design/grimble/README.md": [
+    "CFVMWWM"
+   ],
+   "docs/design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md": [
+    "GM3TPGT"
+   ],
+   "docs/design/grimble/authoring-surface.md": [
+    "FAEP0MK",
+    "JFKW1EZ"
+   ],
+   "docs/design/grimble/binding-capability-matrix.md": [
+    "61294W2"
+   ],
+   "docs/design/grimble/conformance.md": [
+    "9D3NAYY",
+    "RG9GJ8B"
+   ],
+   "docs/design/grimble/grmb-entities.md": [
+    "GAEYPR2"
+   ],
+   "docs/design/grimble/review-2026-12/01-decisions.md": [
+    "0AWK372",
+    "0KE17W9",
+    "1PNTKWX",
+    "1YX7CBQ",
+    "29G9NQE",
+    "2A2TJ09",
+    "3DA91F7",
+    "4VT5W4B",
+    "5ECTCH9",
+    "665DPKA",
+    "69NG6SN",
+    "7B3K1PX",
+    "7T6EKPJ",
+    "89GM2Q2",
+    "99361HW",
+    "9EDE64N",
+    "9ZA9G93",
+    "ADX2JZT",
+    "CMXMFCY",
+    "F27YVDP",
+    "FT77QEN",
+    "GAEYPR2",
+    "GZ1F15P",
+    "H0EFM0A",
+    "JJEG95V",
+    "JW2GWVR",
+    "K66Z981",
+    "KB68QEB",
+    "N0YNJ7H",
+    "QAB910Z",
+    "QS5SN3E",
+    "R2YW0RN",
+    "R67PVHD",
+    "RBWCFS7",
+    "TTZWGSZ",
+    "V3JTXJE",
+    "WCNZEQ6",
+    "WXXXZNA",
+    "X1JVQD0",
+    "XXPKGAT",
+    "YE7EAYX",
+    "YHZ568C",
+    "YT6XYAK",
+    "ZENKVP7",
+    "ZTYHK91"
+   ],
+   "docs/design/grimble/review-2026-12/03-evidence.md": [
+    "MKPGQP2"
+   ],
+   "docs/design/grimble/review-2026-12/05-cohesion.md": [
+    "QAB910Z"
+   ],
+   "docs/design/grimble/review-2026-12/06-cheat-sheet.md": [
+    "MKPGQP2",
+    "QAB910Z"
+   ],
+   "docs/design/grimble/review-2026-12/07-repairs.md": [
+    "29SBPRD",
+    "KB68QEB"
+   ],
+   "docs/design/grimble/use-case-modeling.md": [
+    "88MA93C"
+   ],
+   "docs/design/shared/grl-v2/05a-check-mapping.md": [
+    "ZYAHWZ7"
+   ],
+   "docs/design/shared/throughput-2026-12/03-evidence.md": [
+    "MKPGQP2"
+   ],
+   "notes/research/codegen-macros.md": [
+    "7WRK7XC"
+   ],
+   "notes/research/grmb-r2-verification.md": [
+    "ADX2JZT"
+   ],
+   "notes/research/lint-catalogue-2026-10-08.md": [
+    "224NQP4",
+    "Z80TDP9"
+   ],
+   "notes/research/plugins.md": [
+    "126XSWA",
+    "FRFVJVQ",
+    "X0SN72M"
+   ],
+   "notes/research/rule-authoring.md": [
+    "AYNV7BN",
+    "H5W28EA"
+   ],
+   "notes/research/rule-testing.md": [
+    "16NRSVC",
+    "MJG5PAQ",
+    "T7EH2BG"
+   ],
+   "notes/research/u-testing-audit.md": [
+    "9ZVPK66"
+   ],
+   "notes/review/formal-review-2026-10-08.md": [
+    "703QA80"
+   ],
+   "notes/review/grimble-review.md": [
+    "0BTGRT5"
+   ]
+  },
+  "wait": [
+   "docs/design/grimble/language-expansion-grammars.md",
+   "docs/design/grimble/language-expansion.md",
+   "docs/design/grimble/review-2026-12/00-START-HERE.md",
+   "docs/design/grimble/review-2026-12/02-tickets.md",
+   "docs/design/grimble/review-2026-12/08-real-defects.md",
+   "docs/design/grimble/review-2026-12/09-open-questions.md",
+   "docs/design/shared/grl-v2/01-foundations.md",
+   "docs/design/shared/grl-v2/02-prior-art.md",
+   "docs/design/shared/grl-v2/05-grimble-unification.md",
+   "docs/design/shared/grl-v2/07-roadmap.md",
+   "docs/design/shared/grl-v2/README.md",
+   "docs/design/shared/throughput-2026-12/00-START-HERE.md",
+   "docs/design/shared/throughput-2026-12/01-design.md",
+   "docs/design/shared/throughput-2026-12/02-tickets.md"
+  ],
+  "planned_without_a_ticket": [
+   "CLAIM002",
+   "PM050",
+   "VMOD006",
+   "VMOD007",
+   "VMOD009",
+   "VMOD010",
+   "VMOD011",
+   "VMOD012",
+   "VMOD013",
+   "VMOD015",
+   "VMOD016",
+   "VMOD017",
+   "VMOD019",
+   "EXC019",
+   "EXC020",
+   "FLOW004",
+   "FLOW005",
+   "PLAN063",
+   "PLAN064",
+   "PLAN065",
+   "PLAN066",
+   "PLAN067",
+   "PLAN068",
+   "PLAN069",
+   "PLAN070",
+   "VMOD020",
+   "CAP008",
+   "CAP010",
+   "CAP011",
+   "CAP012",
+   "CAP013",
+   "CAP014",
+   "CAP015",
+   "MDL036",
+   "MDL037",
+   "MDL038",
+   "WORK022",
+   "WORK030",
+   "WORK032",
+   "WORK033",
+   "A11Y004",
+   "A11Y005",
+   "A11Y006",
+   "A11Y008",
+   "A11Y010",
+   "A11Y011",
+   "A11Y012",
+   "A11Y013",
+   "A11Y014",
+   "A11Y015",
+   "COLOR003",
+   "COLOR004",
+   "COLOR006",
+   "COMP010",
+   "CONTRAST003",
+   "CRAFT014",
+   "EXPORT004",
+   "I18N006",
+   "I18N007",
+   "ORG007",
+   "PERF002",
+   "PERF003",
+   "SEO002",
+   "SEO005",
+   "SLOP035",
+   "STATE010",
+   "STATE011"
+  ]
+ }
+}

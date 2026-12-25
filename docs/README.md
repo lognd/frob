@@ -90,6 +90,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [contributing/agents.md](contributing/agents.md) | Agent ground rules | current | frob |
 | [contributing/changelog-fragments.md](contributing/changelog-fragments.md) | Changelog fragments | current | frob |
 | [contributing/dev-loop.md](contributing/dev-loop.md) | The development loop | current | frob |
+| [contributing/install-from-source.md](contributing/install-from-source.md) | Install from source | invalid | - |
 | [contributing/release.md](contributing/release.md) | Cut a release | current | frob |
 
 ## decisions
@@ -113,6 +114,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/crunk/research/tooling.md](design/crunk/research/tooling.md) | crunk tooling research (2026-12-22) | draft | crunk |
 | [design/dup.md](design/dup.md) | Dup: duplicate-code tiers and their cost | draft | grimble |
 | [design/frob/distributed-tickets.md](design/frob/distributed-tickets.md) | Distributed tickets: many people and agents on one ledger | draft | frob |
+| [design/frob/evidence-classes.md](design/frob/evidence-classes.md) | Evidence classes: how a criterion was shown, the bug regression rule and run summaries | draft | frob |
 | [design/frob/migration.md](design/frob/migration.md) | Migration from v1 and rollout | draft | frob |
 | [design/frob/output.md](design/frob/output.md) | Output: pretty TTY presentation, stage events and logging | draft | frob |
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
@@ -173,6 +175,15 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/reach-rules.md](design/grimble/reach-rules.md) | Reach rules: when a test statically reaches what it is cited for | draft | grimble |
 | [design/grimble/required-findings-review.md](design/grimble/required-findings-review.md) | Required findings: changes awaiting independent review | draft | - |
 | [design/grimble/reserved-words.md](design/grimble/reserved-words.md) | Reserved words with no meaning: keep with a rule, or delete | draft | grimble |
+| [design/grimble/review-2026-12/00-START-HERE.md](design/grimble/review-2026-12/00-START-HERE.md) | Grimble language review, December 2026 | draft | grimble |
+| [design/grimble/review-2026-12/01-decisions.md](design/grimble/review-2026-12/01-decisions.md) | Decisions | draft | grimble |
+| [design/grimble/review-2026-12/02-tickets.md](design/grimble/review-2026-12/02-tickets.md) | Tickets | draft | grimble |
+| [design/grimble/review-2026-12/03-evidence.md](design/grimble/review-2026-12/03-evidence.md) | Evidence | draft | grimble |
+| [design/grimble/review-2026-12/05-cohesion.md](design/grimble/review-2026-12/05-cohesion.md) | Does it fit together? | draft | grimble |
+| [design/grimble/review-2026-12/06-cheat-sheet.md](design/grimble/review-2026-12/06-cheat-sheet.md) | grimble on one page | draft | grimble |
+| [design/grimble/review-2026-12/07-repairs.md](design/grimble/review-2026-12/07-repairs.md) | Repairs: pages that contradict each other | draft | grimble |
+| [design/grimble/review-2026-12/08-real-defects.md](design/grimble/review-2026-12/08-real-defects.md) | Would the language have caught it? | draft | grimble |
+| [design/grimble/review-2026-12/09-open-questions.md](design/grimble/review-2026-12/09-open-questions.md) | Open questions, all answered | draft | grimble |
 | [design/grimble/rule-families-ci.md](design/grimble/rule-families-ci.md) | Rule families: CI and DK | draft | grimble |
 | [design/grimble/rule-families-coh.md](design/grimble/rule-families-coh.md) | Rule family: COH function cohesion | draft | grimble |
 | [design/grimble/rule-families-neat.md](design/grimble/rule-families-neat.md) | Rule family: NEAT neatness | draft | grimble |
@@ -211,10 +222,15 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/grl-v2/08-migration.md](design/shared/grl-v2/08-migration.md) | 08. Migrating a v1 rule to the v2 surface | draft | grimble |
 | [design/shared/grl-v2/README.md](design/shared/grl-v2/README.md) | GRL v2: design from first principles | draft | grimble |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
+| [design/shared/pages-2026-12/README.md](design/shared/pages-2026-12/README.md) | One home for every fact: how the pages stay few and true | draft | frob |
 | [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | draft | frob |
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
+| [design/shared/throughput-2026-12/00-START-HERE.md](design/shared/throughput-2026-12/00-START-HERE.md) | More work through the pipe: how tickets land from now on | draft | frob |
+| [design/shared/throughput-2026-12/01-design.md](design/shared/throughput-2026-12/01-design.md) | How work lands: the design | draft | frob |
+| [design/shared/throughput-2026-12/02-tickets.md](design/shared/throughput-2026-12/02-tickets.md) | Tickets | draft | frob |
+| [design/shared/throughput-2026-12/03-evidence.md](design/shared/throughput-2026-12/03-evidence.md) | Where the numbers and the outside advice come from | draft | frob |
 | [design/shared/throughput.md](design/shared/throughput.md) | Development throughput: where the time goes and how to get about 10x | draft | frob |
 | [design/shared/tutorial.md](design/shared/tutorial.md) | Tutorial: one `tutorial` verb per product, a choose-your-own-adventure that cannot rot | draft | gob |
 | [design/shared/universal-model.md](design/shared/universal-model.md) | The universal structural model (gob-ir) | current | gob |
@@ -287,11 +303,14 @@ The older plain form, one `Key: value` line per key, is still read.
 - [decisions/](decisions/): 1 files that are not documents.
 - [design/](design/): 1 files that are not documents.
 - [design/grimble/examples/](design/grimble/examples/): 2 files that are not documents.
+- [design/grimble/review-2026-12/](design/grimble/review-2026-12/): 3 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
 - [design/shared/grl-v2/experiments/](design/shared/grl-v2/experiments/): 1 files that are not documents.
+- [design/shared/pages-2026-12/](design/shared/pages-2026-12/): 1 files that are not documents.
+- [design/shared/throughput-2026-12/](design/shared/throughput-2026-12/): 1 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
 - [schemas/](schemas/): 11 files that are not documents.
 - [tutorial/](tutorial/): 2 files that are not documents.
 - [tutorial/crunk/](tutorial/crunk/): 6 files that are not documents.
-- [tutorial/frob/](tutorial/frob/): 14 files that are not documents.
+- [tutorial/frob/](tutorial/frob/): 15 files that are not documents.
 - [tutorial/grimble/](tutorial/grimble/): 12 files that are not documents.

@@ -34,6 +34,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [build-test-ci.md](shared/build-test-ci.md) | build locality, test kinds, generated artifacts, CI budget, release and CI across the products |
 | [throughput.md](shared/throughput.md) | draft: dated audit (2026-12-18) of where development wall time goes (red CI, closing ceremony, evidence, builds, landing), the binding constraint on one host, and an ordered plan with estimated gains |
 | [throughput-2026-12/](shared/throughput-2026-12/00-START-HERE.md) | proposal, not in force: quick checks before landing, all tests afterwards in batches, builds on GitHub instead of the PC; 13 decisions, tickets, evidence |
+| [pages-2026-12/](shared/pages-2026-12/README.md) | proposal, not in force: every fact has one home, a page stays while something needs it, the model names its page; 6 decisions, tickets, the list of pages that can go |
 | [documentation.md](shared/documentation.md) | one home per kind of knowledge, generated versus written pages, ADRs, rustdoc discipline, the navigation contract |
 
 ## frob (`frob/`, `mirror/`)

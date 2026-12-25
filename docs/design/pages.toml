@@ -680,6 +680,13 @@ owner = "gob"
 status = "draft"
 
 [[page]]
+id = "shared/pages-2026-12/README"
+path = "shared/pages-2026-12/README.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
 id = "shared/rules"
 path = "shared/rules.md"
 kind = "design"
