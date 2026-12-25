@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a design decision between a refs.artifact instance and a standalone allowlist check, when this ticket's design step completes, then the choice is recorded before implementation, preferring refs.artifact if T-3976 is ready", "given a file under public/ not on the declared allowlist, when the check runs, then it is flagged"]
+new = ["The rule of the text finds a file in `public/` that the project did not name", "A file that is not tracked is seen only when the rule asks for `tracked = false`"]
+moved = [0, 0]
+at = "2026-12-25T14:47:36Z"
+actor = "lognd"
+rev = 1
