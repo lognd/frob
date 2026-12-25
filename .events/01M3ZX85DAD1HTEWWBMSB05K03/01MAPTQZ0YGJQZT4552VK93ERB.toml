@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given `frob mirror init`, when run, then the setup steps are printed and nothing is written", "Given the autolink limits, when verified against the GitHub docs, then the ticket records the verified format or states it is unsupported"]
+new = ["The steps are printed, no keyring is named, the autolink format is verified or called unsupported"]
+moved = [0, 0]
+at = "2026-12-25T14:47:38Z"
+actor = "lognd"
+rev = 1

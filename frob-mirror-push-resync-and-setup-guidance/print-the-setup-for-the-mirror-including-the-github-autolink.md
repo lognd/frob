@@ -8,22 +8,16 @@ points = 3
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:44Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:38Z"
 idempotency_key = "m2-mirror-init"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
 
 [[acceptance]]
-text = "Given `frob mirror init`, when run, then the setup steps are printed and nothing is written"
-bound = false
-
-[[acceptance]]
-text = "Given the autolink limits, when verified against the GitHub docs, then the ticket records the verified format or states it is unsupported"
+text = "The steps are printed, no keyring is named, the autolink format is verified or called unsupported"
 bound = false
 +++
 
-Implements mirror.md section 3.1 (setup) and navigation.md section 1 (autolink, UNVERIFIED).
+Print App, permissions, restricted environment with the App key only, workflow, [mirror] bot_ids and autolink; write nothing.
 
-Prints, writing nothing: the dedicated GitHub App and its permissions, the environment restricted to the default branch holding the App key and the marker keyring (never repository secrets), the default-branch workflow, the optional nudge workflow, [mirror] bot_ids, and the autolink reference. The autolink format limits are UNVERIFIED and must be checked here against the live API.
-
-no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: No marker keyring and no other target; bot_ids names the app. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket.

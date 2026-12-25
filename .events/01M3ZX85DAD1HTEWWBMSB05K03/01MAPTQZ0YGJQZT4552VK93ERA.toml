@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+Implements mirror.md section 3.1 (setup) and navigation.md section 1 (autolink, UNVERIFIED).
+
+Prints, writing nothing: the dedicated GitHub App and its permissions, the environment restricted to the default branch holding the App key and the marker keyring (never repository secrets), the default-branch workflow, the optional nudge workflow, [mirror] bot_ids, and the autolink reference. The autolink format limits are UNVERIFIED and must be checked here against the live API.
+
+no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+Print App, permissions, restricted environment with the App key only, workflow, [mirror] bot_ids and autolink; write nothing.
+
+Why this text is new: No marker keyring and no other target; bot_ids names the app. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:47:38Z"
+actor = "lognd"
+rev = 1
