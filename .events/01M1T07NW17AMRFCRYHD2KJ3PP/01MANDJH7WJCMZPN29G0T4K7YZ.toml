@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "waiver debt: follow_up waivers ticket-scoped, milestone budget"
+new = 'Nothing that the model names can be waived as "not wired yet"'
+at = "2026-12-25T01:38:15Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a frob:waive directive carrying follow_up= with no owning ticket, when frob check runs, then it is flagged as requiring a ticket scope", "given a ticket-scoped follow_up waiver still open past its ticket's declared milestone, when a milestone gate runs, then it fails", "given the current waiver population, when the per-subsystem count/age budget is first turned on, then it reports rather than fails (measure before enforcing)"]
+new = ["given a frob:waive directive carrying follow_up= with no owning ticket, when frob check runs, then it is flagged as requiring a ticket scope", "given a ticket-scoped follow_up waiver still open past its ticket's declared milestone, when a milestone gate runs, then it fails", "given the current waiver population, when the per-subsystem count/age budget is first turned on, then it reports rather than fails (measure before enforcing)", "The lint for unused code (WIRE001) says in its message when the same place stands in the model"]
+moved = [1, 2, 3]
+at = "2026-12-25T01:38:15Z"
+actor = "lognd"
+rev = 1

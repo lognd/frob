@@ -1,14 +1,14 @@
 +++
 id = "01M1T07NW17AMRFCRYHD2KJ3PP"
-title = "waiver debt: follow_up waivers ticket-scoped, milestone budget"
+title = 'Nothing that the model names can be waived as "not wired yet"'
 type = "security"
 category = "todo"
 priority = "low"
-points = 3
+points = 2
 parent = "01M1QDTYTFZHQYMDHNFBSGQXJJ"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:42Z"
+updated = "2026-12-25T01:38:15Z"
 aliases = ["T-3969"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_waive.py"]
@@ -23,6 +23,10 @@ bound = false
 
 [[acceptance]]
 text = "given the current waiver population, when the per-subsystem count/age budget is first turned on, then it reports rather than fails (measure before enforcing)"
+bound = false
+
+[[acceptance]]
+text = "The lint for unused code (WIRE001) says in its message when the same place stands in the model"
 bound = false
 +++
 
