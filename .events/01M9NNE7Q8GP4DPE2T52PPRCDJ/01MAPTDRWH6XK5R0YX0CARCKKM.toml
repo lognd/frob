@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["With an uncommitted `frob.toml` nothing is created, and the message prints the line that commits it"]
+moved = []
+at = "2026-12-25T14:42:04Z"
+actor = "lognd"
+rev = 1

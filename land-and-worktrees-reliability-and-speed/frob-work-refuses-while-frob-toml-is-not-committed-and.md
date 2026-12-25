@@ -8,7 +8,13 @@ points = 1
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-12T17:39:59Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:04Z"
+
+[[acceptance]]
+text = "With an uncommitted `frob.toml` nothing is created, and the message prints the line that commits it"
+bound = false
 +++
 
-Fresh scratch project: frob init writes frob.toml, .gitignore, .gitattributes but commits nothing (output never says to commit). frob work ~ID succeeds and prints 'next: frob check --ticket'; the new worktree has no frob.toml, so frob check --ticket there fails E-NO-CONFIG with remedy 'frob init', which would write a second, divergent config. work should refuse or warn when frob.toml is untracked/uncommitted, and init text should end with a commit line. Evidence: pilot docs/audits/frob-pilots-2026-12g.md finding 1.
+A worktree without the settings file fails later at a place that says nothing about the cause.
+
+Why this text is new: Decided on 25 December 2026. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
