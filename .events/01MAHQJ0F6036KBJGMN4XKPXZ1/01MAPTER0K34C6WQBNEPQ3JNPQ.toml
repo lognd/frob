@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["error-flow and PROC002 run in parallel with findings identical to the sequential result"]
+new = ["error-flow and PROC002 run in parallel with findings identical to the sequential result", "The tests of a file are found once per file, not once per function: `is_c_test_fn` no longer reads the whole C or C++ file again for each function (COV001, counting unit cases, choosing tests)"]
+moved = [1]
+at = "2026-12-25T14:42:36Z"
+actor = "lognd"
+rev = 1
