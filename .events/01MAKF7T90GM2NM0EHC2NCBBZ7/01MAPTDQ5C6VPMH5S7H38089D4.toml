@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Standalone: follow-up of the symbol move slice 01MAJWJH9NY23V3F13HVAKG1VN"
+new = """
+A symbol move proposes the new owns and grant text in its plan, written with --apply-plan ID. No lock rows are carried.
+
+Why this text is new: Lock rows are gone; a renamed place asks no new approval. Decided in FL21, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl21, #fl23). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:03Z"
+actor = "lognd"
+rev = 1
