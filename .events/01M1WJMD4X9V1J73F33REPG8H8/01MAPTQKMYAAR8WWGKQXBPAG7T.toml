@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Later, when Terraform files are read (D52): GUAR010 also compares the hosts in `net.connect` with the rules for outgoing connections of the firewall. Decided in D47, D57 (docs/design/grimble/review-2026-12/01-decisions.md#d47; docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:47:27Z"
+actor = "lognd"
+rev = 1
