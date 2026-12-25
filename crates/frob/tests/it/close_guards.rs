@@ -759,6 +759,24 @@ fn doctor_reports_a_done_ticket_whose_branch_is_unmerged_unless_exempted() {
     assert_eq!(issues.len(), 1, "{v}");
 }
 
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+// frob:tests crates/frob/src/ticket/doctor_cmd.rs::evidence_report
+#[test]
+fn doctor_evidence_counts_a_close_nobody_leased_apart_from_the_window() {
+    let dir = repo(&[]);
+    let id = chore(dir.path(), &[]);
+    let closed = close(dir.path(), &id, &["--no-evidence", "--reason", "x"]);
+    assert_eq!(code(&closed), 0);
+    let plain = ok(dir.path(), &["ticket", "doctor"]);
+    assert!(plain["data"].get("evidence").is_none(), "{plain}");
+    let v = ok(dir.path(), &["ticket", "doctor", "--evidence"]);
+    let e = &v["data"]["evidence"];
+    assert_eq!(e["window"], 50, "{v}");
+    assert_eq!(e["leased"], 0, "{v}");
+    assert_eq!(e["backfilled"], 1, "{v}");
+    assert_eq!(e["waived"], 0, "{v}");
+}
+
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
 // frob:ticket 01MAGAF1AVHM4QZNSS3NB20TVH
 // frob:tests crates/frob/src/ticket/doctor_gate.rs::work_findings

@@ -32,7 +32,10 @@ pub struct ClassFloors {
 
 // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
 /// The newest evidence per criterion (1-based, numbered now), read through the acceptance remap.
-fn newest_per_criterion(ledger: &Ledger, id: TicketId) -> EvResult<BTreeMap<usize, Newest>> {
+pub(crate) fn newest_per_criterion(
+    ledger: &Ledger,
+    id: TicketId,
+) -> EvResult<BTreeMap<usize, Newest>> {
     let mut latest = BTreeMap::new();
     for stored in crate::events::list(ledger, id)? {
         let event: EventId = stored

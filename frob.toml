@@ -214,6 +214,12 @@ regression = "fails-before"
 regression_fallback = "added"
 # Which ticket types need a reviewer agent's verdict on a --no-regression or --no-evidence waiver before they close: `frob ticket evidence waive TICKET --review`. Read from the base ref. Empty is off.
 waiver_review = ["bug", "incident", "security"]
+# PM052: the largest share (0 to 1) of the last share_window leased closes whose weakest criterion is `landed`; above it the rule fires. Read at the release gate.
+max_landed_share = 0.3
+# PM053: the same for closes made on a waiver (`--no-evidence`, `--no-regression`).
+max_waived_share = 0.05
+# How many of the newest leased closes PM052, PM053 and `frob ticket doctor --evidence` count; the rules stay silent until that many exist.
+share_window = 50
 
 [pm.max_age_days]
 # Days a ticket may stay in progress before PM008 fires; 3 keeps work from lingering, 0 is off.

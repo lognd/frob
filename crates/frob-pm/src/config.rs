@@ -261,6 +261,18 @@ pub struct PmEvidenceTable {
     /// Ticket types whose waivers (`--no-evidence` and `--no-regression`) need an independent verdict before the close: a listed reviewer agent, never an author of the ticket's files, judges the waiver through `frob ticket evidence waive` (`E-DONE-WAIVER-UNREVIEWED` otherwise). List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
     #[config(default = vec![TicketType::Bug, TicketType::Incident, TicketType::Security], enforcement)]
     pub waiver_review: Vec<TicketType>,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// `PM052`: the largest share (0 to 1) of the last `share_window` leased closes whose weakest criterion is `landed`; above it the rule fires. 0.3 keeps most closes on a test or a review.
+    #[config(default = 0.3, enforcement)]
+    pub max_landed_share: f64,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// `PM053`: the largest share (0 to 1) of the last `share_window` leased closes closed on a waiver (`--no-evidence`, `--no-regression`); above it the rule fires. 0.05 allows about one waiver in twenty.
+    #[config(default = 0.05, enforcement)]
+    pub max_waived_share: f64,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// How many of the newest leased closes `PM052` and `PM053` and `frob ticket doctor --evidence` count; the rules stay silent until that many exist. 50 is a few weeks of work.
+    #[config(default = 50, enforcement)]
+    pub share_window: u32,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

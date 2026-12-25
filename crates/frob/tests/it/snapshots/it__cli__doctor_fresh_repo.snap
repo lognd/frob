@@ -18,7 +18,7 @@ expression: v
       "state": "ok"
     },
     "config": {
-      "missing_knobs": 53,
+      "missing_knobs": 56,
       "path": "[path]",
       "present": false
     },
@@ -1537,6 +1537,45 @@ expression: v
       "fix": null,
       "line": null,
       "message": "missing materialized knob `pm.evidence.waiver_review` in frob.toml (default [\"bug\", \"incident\", \"security\"]); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "d37d9cee9917b81be199e10f470082751e8a1f8e7daa86417599e36fef6e1cc0",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.max_landed_share` in frob.toml (default 0.3); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "5a1b2ec5e8e58daf5926a00020155ce46329a546eafbb6eca23354ce7d27d977",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.max_waived_share` in frob.toml (default 0.05); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "ddd5fefb27e2269a55a2e8abcfbd4008b8f0f3d346f27e0c5fe3db7b171040c8",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.share_window` in frob.toml (default 50); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",

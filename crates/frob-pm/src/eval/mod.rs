@@ -6,6 +6,7 @@ pub mod design;
 pub mod membership;
 pub mod milestone;
 pub mod replenish;
+pub mod shares;
 pub mod sorry;
 pub mod verified;
 pub mod wip;
