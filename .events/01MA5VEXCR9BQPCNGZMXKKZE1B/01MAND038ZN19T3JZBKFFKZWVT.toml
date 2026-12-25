@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"]
+new = ["fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean", "From the older slice ticket ~090RBRY: A widened `only` is inert until approved and a narrowed one needs nothing", "From the older slice ticket ~090RBRY: The five dated grants become accepts with sites"]
+moved = [1]
+at = "2026-12-25T01:28:10Z"
+actor = "lognd"
+rev = 1
