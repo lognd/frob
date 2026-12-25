@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A Caddyfile and a `Content-Security-Policy` header in code are read", "The outage of KQSJFAK item 7 is a fixture", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+moved = []
+at = "2026-12-25T01:39:47Z"
+actor = "lognd"
+rev = 1

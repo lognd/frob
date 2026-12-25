@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "strata: connect a browser node's declared media/fetch capability grants to the CSP/edge policy that permits or denies them at runtime"
+new = "Pack: the browser policy of the edge server against the model"
+at = "2026-12-25T01:39:47Z"
+actor = "lognd"
+rev = 1
