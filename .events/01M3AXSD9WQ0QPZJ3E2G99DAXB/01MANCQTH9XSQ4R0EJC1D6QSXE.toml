@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Version 1, as above. `offers` says what a store promises, with names from a pack; the settings are compared by a pack."
+at = "2026-12-25T01:23:39Z"
+actor = "lognd"
+rev = 1
