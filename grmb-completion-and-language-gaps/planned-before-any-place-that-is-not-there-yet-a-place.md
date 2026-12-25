@@ -8,8 +8,12 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:20:44Z"
-updated = "2026-12-25T01:36:25Z"
+updated = "2026-12-25T01:36:40Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocks"
+target = "01M9Q4NRH1HZ6H752BHTZMSBD0"
 
 [[acceptance]]
 text = "All four constructs handle a missing file by one documented rule"
