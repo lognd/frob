@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Recommended: drop it; a loop over `frob status --view work` shows the same (small point 10 of page 04). Do not start before the owner answers FL small point 10 (recommended: drop); `board` and `stats` are now `status --view work` and `status --view stats`. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:47:13Z"
+actor = "lognd"
+rev = 1
