@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: a row in the pack that compares files with the model. GUAR010: the policy or the proxy does not let through what the model needs, or lets through more. Needed are the paths of the routes behind the `api` places, the hosts in `net.connect` and the features in `frame.allow`. (Language review of December 2026: D47, D46.)"
+at = "2026-12-25T01:39:57Z"
+actor = "lognd"
+rev = 1
