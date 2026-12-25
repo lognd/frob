@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Correction after the second look (D32 to D48): `limit` (N42) takes the same KEY as `idempotent` and `serialized`."
+at = "2026-12-25T01:20:56Z"
+actor = "lognd"
+rev = 1
