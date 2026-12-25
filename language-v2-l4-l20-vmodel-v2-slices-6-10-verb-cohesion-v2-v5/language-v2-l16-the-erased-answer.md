@@ -8,8 +8,12 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:48Z"
-updated = "2026-12-25T01:29:48Z"
+updated = "2026-12-25T01:30:33Z"
 idempotency_key = "e0-slice-L16"
+
+[[links]]
+kind = "duplicates"
+target = "01MACRJ7C10GMSW16V2DVHQGQF"
 
 [[acceptance]]
 text = "A Must delete in a bound unit answers"
