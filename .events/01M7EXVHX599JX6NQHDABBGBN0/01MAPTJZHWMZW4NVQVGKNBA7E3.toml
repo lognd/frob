@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A new guide documents actor, goal, scenario, impl and evidence", "doc_commands.rs executes its commands in CI"]
+new = ["doc_commands.rs runs the commands of docs/guides/grimble-scenarios-and-rules.md in CI"]
+moved = [0, 0]
+at = "2026-12-25T14:44:55Z"
+actor = "lognd"
+rev = 1
