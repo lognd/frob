@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each rule has zero findings or a baseline entry, and its [rules.<ID>] severity=off table is deleted from frob.toml"]
+new = ["Every rule that is left has zero findings or a line in the baseline, and its `[rules.ID] enabled = false` is gone", '`typeof import("./x")` as a type argument in TypeScript is read; nobody needs a cast because of the reader']
+moved = [0]
+at = "2026-12-25T14:46:50Z"
+actor = "lognd"
+rev = 1

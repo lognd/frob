@@ -8,13 +8,19 @@ points = 5
 parent = "01M5XETK612GJ5QZZZXBA6CSGY"
 reporter = "lognd"
 created = "2026-10-28T16:08:01Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:50Z"
 labels = ["no-story"]
 scope = ["crates/**", "design/**", ".github/**", "scripts/**", "frob.toml", "packs/core-effects/atoms.toml", "docs/reference/rules/COH002.md"]
 
 [[acceptance]]
-text = "Each rule has zero findings or a baseline entry, and its [rules.<ID>] severity=off table is deleted from frob.toml"
+text = "Every rule that is left has zero findings or a line in the baseline, and its `[rules.ID] enabled = false` is gone"
+bound = false
+
+[[acceptance]]
+text = '`typeof import("./x")` as a type argument in TypeScript is read; nobody needs a cast because of the reader'
 bound = false
 +++
 
-Found while working ~1G4B9C1: collapsing Severity made these former Warn/Advisory rules Errors; they are set off in frob.toml until burned down (see rules.md 6.1.7). Counts at the time: COH003 2360, ERR002 388, COH002 129, MDL008 24, ERR001 13, PM012 13, CI004 3, CI005 3, CAP001 1, ERR003 1, PARSE002 1, PM032 1.
+COH004 becomes a hint and needs no burn-down, and PM012 goes. Old debt goes into the baseline.
+
+Why this text is new: D54, D56, FL22, FL27. Decided in D17, D54, D56, FL27 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/03-language.md#d54, #d56; docs/design/shared/open-points-2026-12/04-frob.md#fl27). The old text stands in the history of this ticket.
