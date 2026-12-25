@@ -1,0 +1,1 @@
+A repository that overrides `agent.brief_rules` keeps its own list; this repository now carries the evidence-floor and bug-regression rules too, and `frob next` names closed bug tickets that lack a regression test (checked over the newest `share_window` leased closes).

@@ -260,6 +260,8 @@ brief_rules = [
     "Edit only files inside the lease scope; widen it with `frob lease widen`.",
     "Verify with `frob check --ticket` before landing.",
     "Log with tracing, never print; ASCII only.",
+    "A criterion closes on evidence of its floor class (`frob ticket evidence add --help` lists the class per provider); a presence-only commit record does not.",
+    "A bug or incident needs a regression test: `frob test prove TICKET --test ID`; `--no-regression KIND --reason TEXT` waives it only with a reason.",
 ]
 
 [grimble]

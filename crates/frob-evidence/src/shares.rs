@@ -151,6 +151,18 @@ pub fn recent_closes(ledger: &Ledger, window: u32) -> Result<Vec<Close>> {
     Ok(out)
 }
 
+// frob:ticket 01MAMTBVSQM1YMG06YVNHFBP7T
+/// How many leased bug closes in `closes` cite no test and carry no waiver (the `frob next` row).
+#[must_use]
+pub fn bugs_without_regression(closes: &[Close]) -> usize {
+    closes
+        .iter()
+        .filter(|c| {
+            c.leased && c.ty == "bug" && !c.waived && c.tests.is_empty() && c.unread_tests == 0
+        })
+        .count()
+}
+
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
 /// `name` -> tickets for every name in `per_ticket` that more than `over` tickets cite.
 fn cited(per_ticket: &[(String, Vec<String>)], over: usize) -> Vec<Shared> {
@@ -246,6 +258,25 @@ mod tests {
             tests: Vec::new(),
             unread_tests: 0,
         }
+    }
+
+    // frob:ticket 01MAMTBVSQM1YMG06YVNHFBP7T
+    #[test]
+    fn bug_closes_without_a_test_or_waiver_are_counted() {
+        let bare = |h: &str| Close {
+            ty: "bug".to_owned(),
+            ..close(h, true, None)
+        };
+        let mut tested = bare("~B");
+        tested.tests = vec!["t".to_owned()];
+        let mut waived = bare("~C");
+        waived.waived = true;
+        let mut task = bare("~D");
+        task.ty = "task".to_owned();
+        let mut backfilled = bare("~E");
+        backfilled.leased = false;
+        let closes = vec![bare("~A"), tested, waived, task, backfilled];
+        assert_eq!(bugs_without_regression(&closes), 1);
     }
 
     #[test]
