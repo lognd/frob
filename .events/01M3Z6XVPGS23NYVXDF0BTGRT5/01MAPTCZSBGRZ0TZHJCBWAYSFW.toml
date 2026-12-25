@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Milestone 2 per docs/design/build-test-ci.md section Milestone 2 (D56-D64): the Unresolved gate fix, gob-ir, the digest scheme and typed lock, gob-check extraction, the grimble cut G01-G19 (notes/review/grimble-review.md), the first ten NEAT rules, the GitHub Actions and Dockerfile adapters with the CI and DK rules, then PM enforcement and the remaining D36 deferrals."
+new = """
+Milestone 2 per decisions D56-D64: the Unresolved gate fix, gob-ir, the digest scheme and typed lock, gob-check extraction, the grimble cut G01-G19 (notes/review/grimble-review.md), the first ten NEAT rules, the GitHub Actions and Dockerfile adapters with the CI and DK rules, then the remaining D36 deferrals.
+
+Why this text is new: The cited path and its 'Milestone 2' section are gone: shared/build-test-ci.md says the milestone plans live in git history. 'PM enforcement' is answered the other way by FL27 (no plan can fail a check). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:39Z"
+actor = "lognd"
+rev = 1
