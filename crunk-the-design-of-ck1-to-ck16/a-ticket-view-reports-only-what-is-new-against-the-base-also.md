@@ -8,8 +8,18 @@ points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-13T16:59:30Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:26Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "A ticket that changes only documentation shows no old finding of grimble or crunk"
+bound = false
+
+[[acceptance]]
+text = 'The check, the view and the landing call one function for "new against the base"'
+bound = false
 +++
 
-Pilot21. Ticket scope api/**, only api/src/main/java/shop/OrderService.java changed. In the ticket worktree, 'frob check --ticket ~JB2Q4WE --text' lists as in-ticket errors: web/src/App.tsx COV001, CRAFT012 and COLOR001 (crunk), and design/model.grmb CAP001/CAP002 (grimble). None of those files are in scope or the diff. Only unresolved findings land in the '24 more finding(s) outside this ticket's diff' bucket. A ticket author is blocked by a TSX colour error they never touched. Expected: sibling findings filtered to the ticket's touched files, or whole-repo design findings clearly labelled as such.
+`frob check --ticket` shows findings of the sibling programs from files the ticket did not touch. The comparison of the landing (`base_findings`) moves into frob-check and is used by the check, the view and the landing. frob no longer passes `--ticket-scope`. Needs F18 (~D68TRGQ).
+
+Why this text is new: Small point 14 of page 04: one function says what is new. Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.
