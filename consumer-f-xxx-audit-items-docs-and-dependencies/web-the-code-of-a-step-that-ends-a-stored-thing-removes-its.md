@@ -8,10 +8,14 @@ points = 3
 parent = "01M1WJMD1X14Z9P76XPX0QQ0NM"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-12-25T14:44:41Z"
+updated = "2026-12-25T14:48:56Z"
 aliases = ["T-4218"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAA29EW9E6TASSKZ89MH0"
 
 [[acceptance]]
 text = "A sign-out that leaves the key in `localStorage` is an Error at the step's code"
