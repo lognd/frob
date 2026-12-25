@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+found while working ~AMVHK82: PackRef has only name, version, digest, so a repo pack's provenance repo:packs/NAME is only logged.
+
+no-story: internal engineering task in gob-check; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+A pack is a folder (D57). The document that the programs exchange says for each pack where it comes from: `packs/NAME`, or shipped with the program.
+
+Why this text is new: The single-file pack form goes; a pack is a folder. Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:18Z"
+actor = "lognd"
+rev = 1

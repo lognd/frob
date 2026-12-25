@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a repo pack loaded from packs/NAME.toml, when check --json runs, then packs[] carries source repo:packs/NAME"]
+new = ["A repository pack loaded from `packs/NAME/` shows its source in `packs[]` of `check --json`"]
+moved = [0]
+at = "2026-12-25T14:42:18Z"
+actor = "lognd"
+rev = 1
