@@ -44,6 +44,7 @@ pub mod reuse;
 pub mod review;
 pub mod scrub;
 pub mod store;
+pub mod summary;
 pub mod verbs;
 pub mod workspace;
 

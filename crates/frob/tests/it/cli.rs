@@ -467,6 +467,8 @@ fn every_verb_is_in_the_command_inventory() {
         "ticket evidence list",
         "ticket evidence fetch",
         "test run",
+        "test record",
+        "test show",
         "ack",
         "graph why",
         "graph list",

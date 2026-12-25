@@ -84,6 +84,23 @@ pub fn check_dir_path(rel: &str) -> Result<()> {
     Ok(())
 }
 
+// frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+/// Refuse a named-file name that is empty, hidden or holds anything but `[A-Za-z0-9._-]`.
+fn check_named(name: &str) -> Result<()> {
+    let ok = !name.is_empty()
+        && !name.starts_with('.')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+    if ok {
+        Ok(())
+    } else {
+        Err(EvidenceError::Config(format!(
+            "store file name `{name}` must be letters, digits, `.`, `_` or `-`"
+        )))
+    }
+}
+
 #[derive(Debug, Clone)]
 enum Target {
     Dir { rel: String },
@@ -201,6 +218,57 @@ impl BlobStore {
             Target::Dir { rel } => Some(format!("dir:{rel}/{digest}")),
             Target::Https { .. } => None,
         }
+    }
+
+    // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+    /// Write `text` under the mutable `name` in the `dir:` store (a run-summary header: `summary.<commit>...`).
+    ///
+    /// Unlike a blob the name is not a digest, so a later write replaces it. The same symlink and containment checks as a blob apply.
+    ///
+    /// # Errors
+    ///
+    /// [`EvidenceError::Config`] for an `https://` store or a name outside `[A-Za-z0-9._-]`, [`EvidenceError::Io`] when the write fails.
+    pub fn put_named(&self, name: &str, text: &str) -> Result<()> {
+        let Target::Dir { rel } = &self.target else {
+            return Err(EvidenceError::Config(
+                "run summaries need a `dir:` store; set [evidence] store = \"dir:.git/frob/artifacts\"".to_owned(),
+            ));
+        };
+        check_named(name)?;
+        check_dir_path(rel)?;
+        let dir = self.resolve(rel);
+        self.refuse_symlinked_store(rel, &dir)?;
+        std::fs::create_dir_all(&dir).map_err(|e| EvidenceError::io(&dir, e))?;
+        let path = dir.join(name);
+        gob_fs::write_atomic(&path, text.as_bytes()).map_err(|e| EvidenceError::io(&path, e))
+    }
+
+    // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+    /// The text of the named file `name`, or `None` when it is absent, unreadable or the store is not a `dir:` store.
+    pub fn read_named(&self, name: &str) -> Option<String> {
+        let Target::Dir { rel } = &self.target else {
+            return None;
+        };
+        check_named(name).ok()?;
+        let bytes = read_capped(&self.resolve(rel).join(name)).ok()?;
+        String::from_utf8(bytes).ok()
+    }
+
+    // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+    /// The names of the named files that start with `prefix`, sorted (empty for an `https://` store or an absent directory).
+    pub fn list_named(&self, prefix: &str) -> Vec<String> {
+        let Target::Dir { rel } = &self.target else {
+            return Vec::new();
+        };
+        let Ok(entries) = std::fs::read_dir(self.resolve(rel)) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter(|n| n.starts_with(prefix) && check_named(n).is_ok())
+            .collect();
+        names.sort();
+        names
     }
 
     /// Write `text` under its digest in the `dir:` store and return its `dir:` URI.

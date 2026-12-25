@@ -276,6 +276,17 @@ pub enum EvidenceError {
         /// What is wrong with the head.
         why: String,
     },
+    // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+    /// A run summary (`evidence-classes.md` section 5) could not be read, written or found.
+    #[error("{code}: {message}")]
+    Summary {
+        /// The stable code (`E-TESTS-JUNIT`, `E-TESTS-SUMMARY-DIRTY`, `E-EVIDENCE-SUMMARY-MISSING`).
+        code: &'static str,
+        /// What went wrong.
+        message: String,
+        /// The exact command or edit that fixes it.
+        remedy: String,
+    },
     /// A provider name is not in the provider registry ([`crate::record::Provider::ALL`]).
     #[error(
         "E-EVIDENCE-PROVIDER: `{0}` is not a provider; expected {expected}",
@@ -472,6 +483,10 @@ impl EvidenceError {
                     .with_remedy(format!(
                         "the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"
                     )),
+            ),
+            // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+            Self::Summary { code, remedy, .. } => Some(
+                Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
             ),
             // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
             Self::Unrelated { .. } => Some(

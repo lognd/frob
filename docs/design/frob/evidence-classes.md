@@ -288,6 +288,14 @@ lists. The full suite here is about 11,000 lines [M], under 1 MB [E], so the man
 missing blob reads Unmeasured, never Failed, and that is not a finding on a terminal ticket (the
 built rule of tickets.md 6).
 
+Built in EC8 (`frob_evidence::summary`), the choices the design left open:
+
+- **Manifest**: exactly the text above, a newline after every line; a tab or line break inside a test id becomes a space, an id reported twice keeps the outcome that binds least (`fail`, then `skip`, `flaky`, `pass`). A test id is the runner's own name (the ids in a record's `tests`); for a junit report it is `classname::name`, or the pytest node id when the report carries `file`. A skipped, xfailed or xpassed test is `skip`.
+- **Header** (TOML, a named file in the store directory beside the blobs, `summary.<commit>.<source>.<suite>.<platform>.<all|part>`): `commit`, `tree`, `suite`, `platform` (`ARCH-OS`), `toolchain` (free text, `unknown` unless `--toolchain`), `source`, `digest`, `uri` of the manifest blob, `counts`, `partial`, `recorded_at`. EC9 copies `source` and `digest` into the record's `[summary]` block and reads a summary with `summary::find(store, commit)`, `summary::load(store, header)` (verified against the digest; a lost or altered blob is `Loaded::Unmeasured`) and `Manifest::get(id)`.
+- **Partial runs**: a selected run is `partial = true` and is overlaid onto the partial summary stored under the same commit, source, suite and platform, so two ticket runs at one commit keep both; a whole-suite run is a separate summary and replaces the last one of its identity.
+- **Dirty tree**: `frob test run` and `frob test record` (without `--commit`) write nothing while a tracked file differs from `HEAD`, since the manifest would claim a commit it was not measured on (`E-TESTS-SUMMARY-DIRTY` on `record`, a warning on `run`).
+- **`frob test record`** always writes source `local`; `train` is written by the merge-train driver and `ci` only by `frob test fetch` after it verifies the run. **`frob test show`** lists the summaries at a commit and the tickets with a measured test record whose `head` is that commit; EC9's `[summary]` block adds the tickets bound by digest.
+
 ### 5.3 Sources
 
 | Source | Written by | Trust |
@@ -393,6 +401,7 @@ New, each with an `ErrorDoc` and a `next` command:
 | `E-EVIDENCE-` | `UNRELATED`, `STALE-HEAD`, `WAIVER-REASON` |
 | `E-DONE-` | `CLASS-LOW`, `REGRESSION-MISSING`, `WAIVER-UNREVIEWED` |
 | `E-DOCTOR-` | `REGRESSION-UNPROVEN`, `SUMMARY-CONTRADICTED` |
+| `E-TESTS-` | `JUNIT`, `SUMMARY-DIRTY`, `SUMMARY-COMMIT` (EC8: `frob test record` and `show`) |
 
 Changed: `E-EVIDENCE-MISSING` leads with the cheapest class the floor admits (for work on the base
 that is `--provider commit` or `--from-summary`, not `frob work`); `E-DONE-CRITERIA-UNBOUND` lists
