@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:04:32Z"
-updated = "2026-12-25T01:38:06Z"
+updated = "2026-12-25T14:44:21Z"
 
 [[links]]
 kind = "blocks"
@@ -32,5 +32,9 @@ bound = false
 
 [[acceptance]]
 text = "A function that nobody can see being written stays Unresolved, once, at the place where it is called"
+bound = false
+
+[[acceptance]]
+text = "SYS013 reports no missing arrow for a call through a function value that this rule can decide; one case that it can and one that it cannot decide are fixtures"
 bound = false
 +++
