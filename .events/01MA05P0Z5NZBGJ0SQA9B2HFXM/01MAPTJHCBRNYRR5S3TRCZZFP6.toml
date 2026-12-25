@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D54: guessing DUP rules become hints. Check first whether DUP005 is one of the DUP rules that become hints; a hint needs no baseline, and then there is nothing to burn down. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:44:41Z"
+actor = "lognd"
+rev = 1
