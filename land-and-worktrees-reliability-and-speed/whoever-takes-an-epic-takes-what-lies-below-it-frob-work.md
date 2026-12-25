@@ -8,9 +8,13 @@ points = 5
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "human"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-12-25T14:47:32Z"
+updated = "2026-12-25T14:49:06Z"
 aliases = ["T-4272"]
 labels = ["v1-cluster:F2", "triage:accepted"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT905878VPJXAJ6A4ARQGS"
 
 [[acceptance]]
 text = "The line `passed over: 10 tickets of epic ..` of FL16 is a test with two clones"
