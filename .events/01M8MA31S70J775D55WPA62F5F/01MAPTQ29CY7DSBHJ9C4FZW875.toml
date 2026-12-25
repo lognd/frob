@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Command renamed (08); no severities. `grimble why` is now `grimble explain PLACE`, and a misspelt name is an Error, never a warning. Decided in FL23, D17 (docs/design/shared/open-points-2026-12/04-frob.md#fl23; docs/design/grimble/review-2026-12/01-decisions.md#d17)."
+at = "2026-12-25T14:47:09Z"
+actor = "lognd"
+rev = 1
