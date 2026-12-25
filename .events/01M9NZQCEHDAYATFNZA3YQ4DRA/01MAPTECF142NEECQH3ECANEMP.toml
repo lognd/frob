@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["README and quickstart init paragraphs mention the post-checkout and post-merge hooks and the eol pin, linking hooks.md", "less-common-verbs.md lists frob doc remap, frob refresh and frob schema with when to use each"]
+new = ["Both init paragraphs match a run of `frob init` in an empty repository"]
+moved = [0, 0]
+at = "2026-12-25T14:42:24Z"
+actor = "lognd"
+rev = 1
