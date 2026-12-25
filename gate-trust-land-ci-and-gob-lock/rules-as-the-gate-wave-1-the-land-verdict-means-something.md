@@ -7,8 +7,14 @@ priority = "medium"
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-12T15:41:26Z"
-updated = "2026-12-17T19:16:11Z"
+updated = "2026-12-25T14:46:21Z"
 idempotency_key = "rules-gate-w1-epic"
+
+[[acceptance]]
+text = "(a criterion, not an exit criterion): the poor-change walk is refused in an integration test"
+bound = false
 +++
 
-Wave 1 of docs/audits/rules-gate-decision-2026-12.md. Eight tickets that close the self-service paths around frob land: tests run on the merged tree, evidence is an executed test, the holder cannot edit its criteria, loosened gate knobs and added exceptions need a second key, and each check run leaves a history. Exit criterion: the poor-change walk of rules-gate-pass1-2026-12.md section 4.5 is refused at steps 1, 2, 5, 9 and 11 in an integration test.
+Tests on the merged tree, executed evidence, criteria removal and looser settings need a yes from somebody else, each run keeps history.
+
+Why this text is new: Criteria edits need a yes instead of a holder rule; exit criteria go. Decided in FL17, FL19, FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl17, #fl19, #fl27). The old text stands in the history of this ticket.
