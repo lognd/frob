@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T10:06:48Z"
+digest = "c47cb0e38f0ef79142e1e0dc26b9e1d7822e2f36a2128a83412721134b27e4bc"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "639e0ebe148509525b3d3a8ec1470c32bdd66cf0"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:48Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAJ03DGQKXD7P366HR2B1VQR.changed.md", "docs/design/grimble/LANGUAGE.md", "docs/design/grimble/language-v2.md"]
+scope_lines = 18
+surviving = 15
+unscoped = true
