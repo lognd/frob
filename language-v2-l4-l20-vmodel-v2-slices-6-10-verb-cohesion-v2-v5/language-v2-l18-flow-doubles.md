@@ -2,13 +2,14 @@
 id = "01MA2PVF2BZ81650X16S9V9WG2"
 title = "language-v2 L18: Flow doubles"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:50Z"
-updated = "2026-12-25T01:30:41Z"
+updated = "2026-12-25T01:30:43Z"
 idempotency_key = "e0-slice-L18"
 
 [[links]]
