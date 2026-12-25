@@ -8,7 +8,11 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T21:38:59Z"
-updated = "2026-12-25T14:46:53Z"
+updated = "2026-12-25T14:49:05Z"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT9HZX2CSKW2P6XJ05P4X4"
 
 [[acceptance]]
 text = "A flag that goes, or gets another default, asks for a look at each page that links to it with `name:`"
