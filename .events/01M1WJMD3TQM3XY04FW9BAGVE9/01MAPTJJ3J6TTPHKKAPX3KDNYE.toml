@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Consolidates T-4157/H4-7 (localStorage used with SPEC-023 saying 'no storage' -- undeclared privacy-surface import, would fail SYS100 if declared as a capability e.g. browser.local_storage) with F-362/M4-6 (T-4166 -- a return-path stash's lifecycle has write/consume/invalidate-on-logout events and only two are implemented; declare browser-persisted state with cleared_on='logout,consume' and require a code path for each declared trigger). Not fixture-testable in frob's own tree: no browser storage surface exists here.
+
+no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+`kept -> gone by system.signs_out.ok` on an entity held in the browser: the code of that step must remove the key it was written under. A web pack rule over `Effect` (`storage.write`, `storage.remove`). Needs L08 (~KZ89MH0).
+
+Why this text is new: D46 gives the permission `storage`, D09 the states. Decided in D46 (docs/design/grimble/review-2026-12/01-decisions.md#d46). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:41Z"
+actor = "lognd"
+rev = 1

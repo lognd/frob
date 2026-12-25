@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A sign-out that leaves the key in `localStorage` is an Error at the step's code", "The same step with `removeItem` of that key is clean; a key put together at run time is Unresolved"]
+moved = []
+at = "2026-12-25T14:44:41Z"
+actor = "lognd"
+rev = 1
