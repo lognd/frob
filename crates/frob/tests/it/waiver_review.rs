@@ -2,6 +2,7 @@
 
 // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
 
+use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Output;
 use std::time::Duration;
@@ -80,9 +81,11 @@ fn repo(listed: &[&str], mode: &str) -> tempfile::TempDir {
     common::set_done_requires(p, &[]);
     list_reviewers(p, listed);
     let mut toml = std::fs::read_to_string(p.join("frob.toml")).expect("read");
-    toml.push_str(&format!(
+    write!(
+        toml,
         "\n[review]\nreviewer = \"independent-reviewer\"\nrunner = [\"python\", \"review.py\", \"{mode}\"]\n"
-    ));
+    )
+    .expect("write to a String");
     std::fs::write(p.join("frob.toml"), toml).expect("write");
     std::fs::write(p.join("review.py"), SCRIPT).expect("script");
     std::fs::write(p.join("data.txt"), "hello\n").expect("data");
