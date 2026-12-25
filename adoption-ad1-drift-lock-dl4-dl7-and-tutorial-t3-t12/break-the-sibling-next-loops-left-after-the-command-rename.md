@@ -19,6 +19,10 @@ target = "01MAPT923V2XA985AHVHQNBX4F"
 kind = "blocked-by"
 target = "01MAPT94NACX556J58XTQ11TP4"
 
+[[links]]
+kind = "blocked-by"
+target = "01MAPTB5J1V0VJTTPERCPFSV1Y"
+
 [[acceptance]]
 text = "No sibling-loop line is left in walk-allowlist.txt and the walk tests pass"
 bound = false
