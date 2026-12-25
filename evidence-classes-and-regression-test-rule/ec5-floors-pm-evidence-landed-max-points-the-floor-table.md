@@ -8,7 +8,7 @@ points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:24Z"
-updated = "2026-12-25T12:32:24Z"
+updated = "2026-12-25T12:32:50Z"
 idempotency_key = "ec-5"
 
 [[links]]
@@ -21,11 +21,11 @@ target = "01MAMTBJ8H9FENRB8E0AP6H2TT"
 
 [[acceptance]]
 text = "The behavior in the EC5 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names."
-bound = false
+bound = true
 
 [[acceptance]]
 text = "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."
-bound = false
+bound = true
 +++
 
 Floors: `[pm.evidence] landed_max_points`, the floor table, monotone type and points, M5, `E-DONE-CLASS-LOW`, the reworded `E-EVIDENCE-MISSING`
