@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a check run with a detected audience, when frob-check verb.rs and gob-check sibling.rs build records, then they use FindingRecord::from_finding_for and the engine stamps Finding.nature and note from RuleDef.nature"]
+new = ["A check run with a detected audience builds records through from_finding_for"]
+moved = [0]
+at = "2026-12-25T14:48:17Z"
+actor = "lognd"
+rev = 1
