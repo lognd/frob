@@ -8,10 +8,14 @@ points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "agent"
 created = "2026-09-26T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:38Z"
 aliases = ["T-6603"]
 labels = ["v1-cluster:C4a", "triage:accepted"]
 scope = ["src/frob/testing/_runners.py", "src/frob/testing/_collect.py", "docs/design/testing.md"]
+
+[[acceptance]]
+text = "A ticket that touches `tests/fixtures/a.html` and nothing else: the tests whose code names that file are chosen, and with none the answer is ok with one line that says so"
+bound = false
 +++
 
 Reported by the crunk session (2026-09-26, crunk T-0224): `frob test` on a
@@ -32,3 +36,7 @@ files it mapped or skipped. Positive control: a touched set of one
 .html fixture plus one test that reads it runs exactly that test; an
 .html fixture nobody references runs nothing and exits 0 with a
 "fixture data, no referencing test" line, not NoRunner.
+
+The Python files named above are gone. What counts today is the criterion.
+
+Why this text is new: The Python runner is gone; the case still has to be tested. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.

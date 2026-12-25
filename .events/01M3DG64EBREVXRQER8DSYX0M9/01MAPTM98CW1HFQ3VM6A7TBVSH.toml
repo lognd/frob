@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A ticket that touches `tests/fixtures/a.html` and nothing else: the tests whose code names that file are chosen, and with none the answer is ok with one line that says so"]
+moved = []
+at = "2026-12-25T14:45:38Z"
+actor = "lognd"
+rev = 1
