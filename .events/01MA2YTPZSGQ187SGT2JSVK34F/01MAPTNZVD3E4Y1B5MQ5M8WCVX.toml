@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Source docs/design/grimble/best-practices-survey.md section 6 (ranked top ten gaps); branch design/best-practices-survey."
+new = """
+Source docs/design/grimble/best-practices-survey.md section 6 (ranked top ten gaps); branch design/best-practices-survey.
+
+Why this text is new: "Or the gap is dropped" is no criterion: it is met by doing nothing. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:34Z"
+actor = "lognd"
+rev = 1
