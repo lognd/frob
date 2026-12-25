@@ -194,3 +194,19 @@ flow f : a writes db { sends Internal; }\n";
     let (_, out, err) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
     assert!(out.contains("FLOW014"), "{out}{err}");
 }
+
+// frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
+// frob:tests crates/grimble-bind/src/flow_approval.rs::base_fingerprint
+#[test]
+fn a_check_before_the_first_commit_does_not_hide_flow014_after_it() {
+    let model = "grimble = \"2\";\nmodule model;\n\
+node a : trusted { clearance Internal; kind component; owns \"src/**\"; }\n\
+node db : trusted { clearance Internal; kind store; }\n\
+node d : trusted { clearance Internal; owns \"design/**\"; owns \"grimble.toml\"; owns \".gitignore\"; }\n\
+flow f : a writes db { sends Internal; }\n";
+    let dir = project(model);
+    let _ = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
+    commit_all(dir.path());
+    let (_, out, err) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
+    assert!(out.contains("FLOW014"), "{out}{err}");
+}

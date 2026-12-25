@@ -372,6 +372,32 @@ fn project_prefix(repo: &gob_git::Repo, root: &Path) -> String {
         .unwrap_or_default()
 }
 
+// frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
+/// The merge-base of the base ref and `HEAD` in `repo`, or the reason it does not resolve.
+fn base_rev(repo: &gob_git::Repo, root: &Path) -> Result<String, String> {
+    let name = gob_review::base_name(root, None);
+    let rev = [format!("origin/{name}"), name.clone()]
+        .into_iter()
+        .find(|c| repo.rev_parse(c).is_ok())
+        .and_then(|c| repo.merge_base(&c, "HEAD").ok().flatten());
+    rev.map(|r| r.to_string())
+        .ok_or_else(|| format!("the base ref `{name}` has no merge-base with HEAD"))
+}
+
+// frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
+/// What the gate's verdict depends on besides the walked files: the base commit, or why there is none.
+/// A binding cached under one fingerprint must not serve another (a first commit changes it).
+#[must_use]
+pub fn base_fingerprint(root: &Path) -> String {
+    match gob_git::Repo::discover(root) {
+        Err(_) => "norepo".to_owned(),
+        Ok(repo) => match base_rev(&repo, root) {
+            Ok(rev) => format!("base {rev}"),
+            Err(why) => format!("unresolved {why}"),
+        },
+    }
+}
+
 /// The model of `files` as committed at the merge-base of the base ref and `HEAD` of the
 /// repository at `root`.
 #[must_use]
@@ -380,17 +406,13 @@ pub fn base_model(root: &Path, files: &ModelFiles) -> Base {
         tracing::info!("no git repository; the flow approval gate is off");
         return Base::NoRepo;
     };
-    let name = gob_review::base_name(root, None);
-    let rev = [format!("origin/{name}"), name.clone()]
-        .into_iter()
-        .find(|c| repo.rev_parse(c).is_ok())
-        .and_then(|c| repo.merge_base(&c, "HEAD").ok().flatten());
-    let Some(rev) = rev else {
-        let why = format!("the base ref `{name}` has no merge-base with HEAD");
-        tracing::warn!(%why, "flow approval fails closed: every flow is new");
-        return Base::Unresolved(why);
+    let rev = match base_rev(&repo, root) {
+        Ok(rev) => rev,
+        Err(why) => {
+            tracing::warn!(%why, "flow approval fails closed: every flow is new");
+            return Base::Unresolved(why);
+        }
     };
-    let rev = rev.to_string();
     let prefix = project_prefix(&repo, root);
     let mut at_base = files.clone();
     at_base.walk = None;

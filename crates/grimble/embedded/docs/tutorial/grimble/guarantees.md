@@ -20,7 +20,7 @@ node b : trusted { clearance Internal; kind component; owns "web/**"; }
 node d : trusted { clearance Internal; owns "design/**"; owns "grimble.toml"; owns ".gitignore"; }
 ```
 
-A flow new since the base ref is judged absent until approved (`grimble approve flows`), so commit the model first. A wire flow with no contract then fires:
+A flow new since the base ref is judged absent until approved (`grimble approve flows`), so commit the model first. A wire flow with no contract fires:
 
 ```grmb expect=fire rule=FLOW014
 grimble = "2";
