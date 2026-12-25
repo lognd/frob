@@ -1,0 +1,25 @@
+kind = "field"
+field = "body"
+old = """
+Of the 225 settings of today 74 stay and 42 move under the rule or the table that reads them. These move in this one change, because each move makes the file unreadable for the pinned checker. The 109 that go leave with the ticket that takes their feature away; 08-commands.md names it. What a looser value needs is F15.
+
+Rules: CFG001.
+
+Takes away: `[tickets] ref`, `[check] base`, `[land] train_max`, `[evidence] attesters, reviewer_agents`, `[review] reviewer, runner, timeout_secs`, `[lease] generated_files`, `[check] setup`, `[lease] shared_files`, `[check] size_cap`, `[check] process_spawners`, `[check] output_presenters`, `[coh] trivial, min_slice_statements`, `[coh] effect_calls`, `[coh] max_level_spread`, `[coh] vocab_min_cluster_words, vocab_stop_words`, `[coverage] threshold`, `[testing] threshold`, `[invariants] forbid_imports`, `[invariants] external_citations`, `[log] modules`, `[log] extra_crates`, `[log] exempt`, `[path] allowed`, `[perf] budget_ms, enforce`, `[grimble] accept_max_days`, `[grimble] dup_min_tokens, dup_min_occurrences`, `[grimble] dup_scan`, `[grimble] dup_owners, dup_min_fn_tokens`, `[grimble] large_lines`, `[grimble] modeled`, `[evidence] nextest_profile, timeout_secs`, `[evidence.dotnet] path`, `[evidence.unity] editor`, `[release] registry_setup`.
+
+Decided in FL31 (docs/design/shared/open-points-2026-12/04-frob.md#fl31). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F46.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+Of the 225 settings of today 74 stay and 42 move under the rule or the table that reads them. These move in this one change, because each move makes the file unreadable for the pinned checker. The 109 that go leave with the ticket that takes their feature away; 08-commands.md names it. What a looser value needs is F15 (~MW164ED).
+
+Rules: CFG001.
+
+Takes away: `[tickets] ref`, `[check] base`, `[land] train_max`, `[evidence] attesters, reviewer_agents`, `[review] reviewer, runner, timeout_secs`, `[lease] generated_files`, `[check] setup`, `[lease] shared_files`, `[check] size_cap`, `[check] process_spawners`, `[check] output_presenters`, `[coh] trivial, min_slice_statements`, `[coh] effect_calls`, `[coh] max_level_spread`, `[coh] vocab_min_cluster_words, vocab_stop_words`, `[coverage] threshold`, `[testing] threshold`, `[invariants] forbid_imports`, `[invariants] external_citations`, `[log] modules`, `[log] extra_crates`, `[log] exempt`, `[path] allowed`, `[perf] budget_ms, enforce`, `[grimble] accept_max_days`, `[grimble] dup_min_tokens, dup_min_occurrences`, `[grimble] dup_scan`, `[grimble] dup_owners, dup_min_fn_tokens`, `[grimble] large_lines`, `[grimble] modeled`, `[evidence] nextest_profile, timeout_secs`, `[evidence.dotnet] path`, `[evidence.unity] editor`, `[release] registry_setup`.
+
+Decided in FL31 (docs/design/shared/open-points-2026-12/04-frob.md#fl31). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F46.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:47Z"
+actor = "lognd"
+rev = 1

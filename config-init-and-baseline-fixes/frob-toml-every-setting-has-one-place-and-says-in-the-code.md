@@ -8,7 +8,7 @@ points = 8
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:34Z"
-updated = "2026-12-25T14:39:34Z"
+updated = "2026-12-25T14:40:47Z"
 idempotency_key = "open-2026-12-F46"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/frob-check/**", "crates/grimble-check/src/config.rs", "crates/crunk-spec/**", "crates/frob/src/init/**", "crates/frob/src/config_cmd.rs", "frob.toml", "docs/reference/config/**"]
@@ -70,7 +70,7 @@ text = "The names of tables that nothing reads (`[neat]`, `[vet]` and `[ci]` of 
 bound = false
 +++
 
-Of the 225 settings of today 74 stay and 42 move under the rule or the table that reads them. These move in this one change, because each move makes the file unreadable for the pinned checker. The 109 that go leave with the ticket that takes their feature away; 08-commands.md names it. What a looser value needs is F15.
+Of the 225 settings of today 74 stay and 42 move under the rule or the table that reads them. These move in this one change, because each move makes the file unreadable for the pinned checker. The 109 that go leave with the ticket that takes their feature away; 08-commands.md names it. What a looser value needs is F15 (~MW164ED).
 
 Rules: CFG001.
 
