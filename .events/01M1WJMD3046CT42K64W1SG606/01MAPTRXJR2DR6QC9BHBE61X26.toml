@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Route handlers are the kind Entry and such checks are pack rules. Build as a pack rule over `Entry` of kind api, not in src/frob/gates. Decided in D52, D57 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d57)."
+at = "2026-12-25T14:48:10Z"
+actor = "lognd"
+rev = 1
