@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: yes, an Error. It is the same idea as WORK002 (built, but still called planned) and CAP009 (an exception that nothing needs): what is over takes its line out. (Language review of December 2026: D41, D44.)"
+at = "2026-12-25T01:36:42Z"
+actor = "lognd"
+rev = 1
