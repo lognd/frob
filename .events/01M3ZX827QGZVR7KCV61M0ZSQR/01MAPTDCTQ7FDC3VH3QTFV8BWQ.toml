@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Each command has a `guesses` list for old and likely names. The command's `guesses` list answers first (exit 2 with the right line); spelling distance is only the fallback. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:41:52Z"
+actor = "lognd"
+rev = 1
