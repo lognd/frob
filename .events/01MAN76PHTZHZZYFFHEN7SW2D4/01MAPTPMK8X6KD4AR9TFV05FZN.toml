@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "`frob ticket fragment` becomes `frob changelog new` (F53 (~94S94DM)). With F08 (~AVBJXE0) a grant of `code.eval` needs a yes from two agents with different models, or from one person. `frob ticket fragment` is becoming `frob changelog new K` (F53 (~94S94DM)); two reviewers from different models for code.eval stays as decided. Decided in FL21 (docs/design/shared/open-points-2026-12/04-frob.md#fl21)."
+at = "2026-12-25T14:46:55Z"
+actor = "lognd"
+rev = 1
