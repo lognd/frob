@@ -2,13 +2,14 @@
 id = "01MA66WPWMZR9MR5T1GV8R4CDY"
 title = "Investigate low sccache hit rate across builder worktrees"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:52:52Z"
-updated = "2026-12-23T03:23:32Z"
+updated = "2026-12-25T02:36:58Z"
 labels = ["standalone"]
 
 [[acceptance]]

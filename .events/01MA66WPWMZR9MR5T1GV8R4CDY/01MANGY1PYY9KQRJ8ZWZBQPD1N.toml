@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Answered. On the PC the paths of each worktree are part of the cache key, so folders with fixed paths help (AERHPJW). On GitHub 84 to 96% hit when runs follow closely; the store is full and throws the rest out (FN09)."
+at = "2026-12-25T02:36:58Z"
+actor = "lognd"
+rev = 1
