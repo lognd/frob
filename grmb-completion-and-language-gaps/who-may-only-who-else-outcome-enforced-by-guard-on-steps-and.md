@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:33:55Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:57Z"
 labels = ["blocked-on-owner"]
 
 [[links]]
@@ -32,7 +32,7 @@ kind = "blocked-by"
 target = "01MA2YSX9H95CRRS2H5TRB622R"
 
 [[acceptance]]
-text = "If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"
+text = '`only WHO else OUTCOME enforced_by "guard"` parses, formats and stands in a corpus fixture'
 bound = false
 
 [[acceptance]]
@@ -56,4 +56,6 @@ text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 
-Source docs/design/grimble/platform/stress-findings.md finding F-04. Blocked on owner decision 01MA2YSX9H95CRRS2H5TRB622R.
+Source docs/design/grimble/platform/stress-findings.md finding F-04. Decided: the line is `only WHO else OUTCOME enforced_by "guard"`.
+
+Why this text is new: The owner's yes of 17 December stands (D-list of the review); nothing blocks it any more. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
