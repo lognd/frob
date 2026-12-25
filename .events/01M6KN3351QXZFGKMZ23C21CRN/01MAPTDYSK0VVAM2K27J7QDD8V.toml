@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Remainder of 2V265H6: only attestations are stamped. Nextest/command/other milestone captures and the frob-tests capture are not. Also design::stamp assigns rather than merges, so an attestation stamp can be overwritten by the ticket-level stamp on evidence add."
+new = """
+Results of a run and later stamps are kept side by side, so that one does not overwrite the other. Milestones collect no evidence of their own any more (FL27).
+
+Why this text is new: Milestone evidence goes with exit criteria. Decided in FL27, FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl27, #fl28). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:10Z"
+actor = "lognd"
+rev = 1

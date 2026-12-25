@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["milestone captures from every provider carry design digests", "frob-tests capture carries design digests", "design::stamp merges instead of overwriting"]
+new = ["A frob-tests capture carries design digests and a later stamp does not overwrite an attestation stamp. No milestone captures"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:42:10Z"
+actor = "lognd"
+rev = 1
