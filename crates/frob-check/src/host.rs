@@ -150,6 +150,29 @@ impl PmHost for FrobInputs {
         }
     }
 
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    fn evidence_shares(&self) -> Result<Option<frob_pm::ShareCounts>, String> {
+        let Some(state) = self.ledger.as_ref() else {
+            return Ok(None);
+        };
+        let window = self.evidence_config()?.share_window;
+        frob_evidence::shares::report(&state.ledger, window)
+            .map(|r| Some(r.counts()))
+            .map_err(|e| e.to_string())
+    }
+
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    fn evidence_config(&self) -> Result<frob_pm::config::PmEvidenceTable, String> {
+        let Some(state) = self.ledger.as_ref() else {
+            return self.pm_config().map(|c| c.evidence);
+        };
+        let r = &state.ledger.config().ref_name;
+        let base = r.strip_prefix("refs/heads/").unwrap_or(r);
+        PmConfig::load_repo_wide(&self.root, base)
+            .map(|c| c.evidence)
+            .map_err(|e| e.to_string())
+    }
+
     // frob:ticket 01MAHQJ0F6036KBJGMN4XKPXZ1
     fn milestone_findings(&self, ledger: &frob_ledger::Ledger) -> Result<Vec<Finding>, String> {
         self.milestone_eval

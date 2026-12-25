@@ -20,6 +20,8 @@ pub struct Newest {
     pub class: EvidenceClass,
     /// It is an attestation by a reviewer agent (`agent:NAME`), which never stands in for a measurement (rule A5).
     pub reviewer: bool,
+    /// It is a measured record that failed (rule M5): only a later measured pass replaces it.
+    pub failing: bool,
 }
 
 /// What `E-DONE-CLASS-LOW` needs to judge one ticket.
@@ -32,7 +34,10 @@ pub struct ClassFloors {
 
 // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
 /// The newest evidence per criterion (1-based, numbered now), read through the acceptance remap.
-fn newest_per_criterion(ledger: &Ledger, id: TicketId) -> EvResult<BTreeMap<usize, Newest>> {
+pub(crate) fn newest_per_criterion(
+    ledger: &Ledger,
+    id: TicketId,
+) -> EvResult<BTreeMap<usize, Newest>> {
     let mut latest = BTreeMap::new();
     for stored in crate::events::list(ledger, id)? {
         let event: EventId = stored
@@ -47,16 +52,26 @@ fn newest_per_criterion(ledger: &Ledger, id: TicketId) -> EvResult<BTreeMap<usiz
         let newest = Newest {
             class: r.class(),
             reviewer,
+            failing: r.class() == EvidenceClass::Measured && r.passed == Some(false),
         };
         for now in ledger
             .criteria_now(id, event, &r.accepts)?
             .into_iter()
             .flatten()
         {
-            latest.insert(now, newest);
+            if !holds_failure(latest.get(&now), &newest) {
+                latest.insert(now, newest);
+            }
         }
     }
     Ok(latest)
+}
+
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+/// Rule M5: a failing measured record stays the newest until a measured pass; a landed or attested one never overrides it.
+fn holds_failure(prev: Option<&Newest>, new: &Newest) -> bool {
+    let measured_pass = new.class == EvidenceClass::Measured && !new.failing;
+    prev.is_some_and(|p| p.failing) && !measured_pass && !new.failing
 }
 
 impl ClassFloors {
@@ -74,12 +89,20 @@ impl ClassFloors {
         })
     }
 
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Forget the evidence of `criteria` (1-based): deferred records bind nothing, so no class is judged for them yet.
+    pub fn skip(&mut self, criteria: &[usize]) {
+        for n in criteria {
+            self.newest.remove(n);
+        }
+    }
+
     // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
     /// The strictest type and points of the ticket, from its history or else its front matter.
     fn strict_of(&self, front: &frob_ledger::model::Frontmatter) -> Strictest {
         self.strictest.unwrap_or(Strictest {
             ty: front.ty,
-            points: front.points.map(|p| p.get()),
+            points: front.points.map(frob_ledger::model::Points::get),
         })
     }
 
@@ -120,6 +143,9 @@ impl ClassFloors {
     /// Rule A5: an attestation never meets a numeric criterion's `measured` floor; a reviewer agent's never stands in for `measured` at all; a human's (`by` not `agent:`) does on a non-numeric criterion (tickets.md section 6).
     fn effective(&self, n: usize, form: Form) -> Option<EvidenceClass> {
         let newest = self.newest.get(&n)?;
+        if newest.failing {
+            return Some(EvidenceClass::Waived);
+        }
         let human_attested = newest.class == EvidenceClass::Attested && !newest.reviewer;
         Some(
             if newest.reviewer && form == Form::Numeric && newest.class > EvidenceClass::Landed {
@@ -228,7 +254,14 @@ mod tests {
 
     fn floors(class: EvidenceClass, reviewer: bool) -> ClassFloors {
         ClassFloors {
-            newest: BTreeMap::from([(1, Newest { class, reviewer })]),
+            newest: BTreeMap::from([(
+                1,
+                Newest {
+                    class,
+                    reviewer,
+                    failing: false,
+                },
+            )]),
             strictest: None,
             landed_max_points: 2,
         }
@@ -256,6 +289,37 @@ mod tests {
         assert_eq!(agent.effective(1, Form::Gwt), Some(Attested));
         assert_eq!(agent.effective(1, Form::Numeric), Some(Landed));
         assert_eq!(agent.effective(2, Form::Free), None);
+    }
+
+    // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+    // frob:tests holds_failure
+    #[test]
+    fn a_failing_measured_record_holds_against_landed_and_attested_until_a_measured_pass() {
+        use EvidenceClass::{Attested, Landed, Measured};
+        let new = |class, failing| Newest {
+            class,
+            reviewer: false,
+            failing,
+        };
+        let failed = new(Measured, true);
+        assert!(holds_failure(Some(&failed), &new(Landed, false)));
+        assert!(holds_failure(Some(&failed), &new(Attested, false)));
+        assert!(!holds_failure(Some(&failed), &new(Measured, false)));
+        assert!(!holds_failure(Some(&failed), &new(Measured, true)));
+        assert!(!holds_failure(
+            Some(&new(Measured, false)),
+            &new(Landed, false)
+        ));
+        assert!(!holds_failure(None, &new(Landed, false)));
+    }
+
+    // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+    // frob:tests effective
+    #[test]
+    fn a_failing_measured_criterion_is_under_every_floor() {
+        let mut f = floors(EvidenceClass::Measured, false);
+        f.newest.get_mut(&1).expect("one").failing = true;
+        assert_eq!(f.effective(1, Form::Free), Some(EvidenceClass::Waived));
     }
 
     // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS

@@ -1,0 +1,1 @@
+Tutorial `regression` now covers `--defer`, `frob test prove --audit`, `E-DOCTOR-REGRESSION-UNPROVEN` and `ticket doctor --evidence`; the default `frob agent brief` rules state the evidence floor and the bug rule.

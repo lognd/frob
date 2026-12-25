@@ -127,10 +127,13 @@ mod tests {
     use super::*;
 
     fn log(commits: &[&[&str]]) -> String {
-        commits
-            .iter()
-            .map(|c| format!("\0\n\n{}\n", c.join("\n")))
-            .collect()
+        let mut out = String::new();
+        for c in commits {
+            out.push_str("\0\n\n");
+            out.push_str(&c.join("\n"));
+            out.push('\n');
+        }
+        out
     }
 
     // frob:tests crates/frob/src/refactor_cochange.rs::pairs

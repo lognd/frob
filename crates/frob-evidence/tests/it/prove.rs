@@ -122,7 +122,7 @@ fn rig(with_fix: bool) -> Rig {
 }
 
 impl Rig {
-    fn params(&self, repeat: u32, dry_run: bool) -> Params {
+    fn params(repeat: u32, dry_run: bool) -> Params {
         Params {
             test: TEST.to_owned(),
             provider: Provider::Nextest,
@@ -141,7 +141,7 @@ impl Rig {
             &self.ws,
             self.id,
             &self.handle,
-            &self.params(repeat, false),
+            &Self::params(repeat, false),
             fake,
         )
     }
@@ -351,8 +351,8 @@ fn a_test_that_does_not_pass_at_the_tip_is_refused() {
         }
     }
     let r = rig(true);
-    let e =
-        prove_with(&r.ws, r.id, &r.handle, &r.params(1, false), &Red).expect_err("red at the tip");
+    let e = prove_with(&r.ws, r.id, &r.handle, &Rig::params(1, false), &Red)
+        .expect_err("red at the tip");
     assert_eq!(code(&e), "E-EVIDENCE-REGRESSION-TIP", "{e}");
     r.assert_clean();
 }
@@ -362,10 +362,116 @@ fn a_dry_run_names_the_revert_and_runs_nothing() {
     // frob:tests crates/frob-evidence/src/commit/prove.rs::prove_with
     let r = rig(true);
     let fake = Fake::new(Behaviour::Fail);
-    let proved = prove_with(&r.ws, r.id, &r.handle, &r.params(1, true), &fake).expect("dry run");
+    let proved = prove_with(&r.ws, r.id, &r.handle, &Rig::params(1, true), &fake).expect("dry run");
     assert_eq!(proved.files, vec!["lib.rs".to_owned()]);
     assert!(proved.tier.is_none() && proved.record.is_none());
     assert!(fake.runs.borrow().is_empty());
     assert_eq!(r.records(), 0);
     assert!(!r.checkout().exists());
+}
+
+// frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+mod audit {
+    use super::*;
+    use frob_evidence::commit::audit::{
+        CODE_UNPROVEN, Candidate, Verdict, candidates, note, replay_with, unproven_issues,
+    };
+
+    fn candidate(r: &Rig) -> Candidate {
+        Candidate {
+            id: r.id,
+            handle: r.handle.clone(),
+            test: TEST.to_owned(),
+            provider: Provider::Nextest,
+            event: "01EVENT".to_owned(),
+        }
+    }
+
+    fn issues(r: &Rig) -> Vec<frob_ledger::doctor::Issue> {
+        let events = r.ws.ledger.events(r.id).expect("events");
+        unproven_issues(r.id, &events)
+    }
+
+    #[test]
+    fn a_test_that_still_fails_without_the_fix_is_confirmed_and_leaves_a_clean_checkout() {
+        let r = rig(true);
+        let replay =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Fail)).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Confirmed);
+        assert_eq!(replay.outcome, Some(BeforeOutcome::Failed));
+        assert!(note(&r.ws, &replay).expect("note"));
+        assert!(issues(&r).is_empty());
+        assert_eq!(r.records(), 0, "an audit writes no evidence record");
+        assert!(!r.dir.path().join(".git/frob/audit-checkout").exists());
+    }
+
+    #[test]
+    fn a_test_that_passes_without_the_fix_is_unproven_until_a_later_replay_confirms_it() {
+        let r = rig(true);
+        let replay =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Pass)).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Unproven);
+        assert!(note(&r.ws, &replay).expect("note"));
+        let found = issues(&r);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].code, CODE_UNPROVEN);
+        assert!(found[0].message.contains(TEST));
+        let again =
+            replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Fail)).expect("replay");
+        note(&r.ws, &again).expect("note");
+        assert!(issues(&r).is_empty(), "the newest replay decides");
+    }
+
+    fn closed_with_proof(r: &Rig) {
+        r.prove(&Fake::new(Behaviour::Fail), 1).expect("prove");
+        r.ws.ledger
+            .close(r.id, Some(frob_ledger::model::Outcome::Done), None, &[])
+            .expect("close");
+    }
+
+    #[test]
+    fn candidates_are_the_newest_fails_before_proofs_of_closed_tickets() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::candidates
+        let r = rig(true);
+        assert!(
+            candidates(&r.ws.ledger, 5).expect("open").is_empty(),
+            "an open ticket is not audited"
+        );
+        closed_with_proof(&r);
+        let found = candidates(&r.ws.ledger, 5).expect("closed");
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].id, found[0].test.as_str()), (r.id, TEST));
+        assert_eq!(found[0].provider, Provider::Nextest);
+        assert!(candidates(&r.ws.ledger, 0).expect("zero").is_empty());
+    }
+
+    #[test]
+    fn a_closed_ticket_without_a_fails_before_record_is_not_a_candidate() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::candidates
+        let r = rig(true);
+        r.ws.ledger
+            .close(r.id, Some(frob_ledger::model::Outcome::Done), None, &[])
+            .expect("close");
+        assert!(candidates(&r.ws.ledger, 5).expect("closed").is_empty());
+    }
+
+    #[test]
+    fn what_cannot_be_measured_claims_nothing() {
+        let r = rig(true);
+        for behaviour in [Behaviour::NoBuild, Behaviour::Missing] {
+            let replay = replay_with(&r.ws, &candidate(&r), &Fake::new(behaviour)).expect("replay");
+            assert_eq!(replay.verdict, Verdict::Inconclusive);
+            assert!(!note(&r.ws, &replay).expect("note"), "no note for it");
+        }
+        assert!(issues(&r).is_empty());
+    }
+
+    #[test]
+    fn a_ticket_with_no_fix_in_this_checkout_is_inconclusive() {
+        let r = rig(false);
+        let fake = Fake::new(Behaviour::Pass);
+        let replay = replay_with(&r.ws, &candidate(&r), &fake).expect("replay");
+        assert_eq!(replay.verdict, Verdict::Inconclusive);
+        assert!(fake.runs.borrow().is_empty(), "nothing ran");
+    }
 }

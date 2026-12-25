@@ -3,7 +3,7 @@ id: connect
 title: Connect a model to code
 status: built
 next: vmodel | Trace a need down to a design
-defs: d893e54534a60c69
+defs: 5d1563c072439b5d
 ---
 
 A model means something when it points at code. A node does it with `owns`, and the impl of a step does it with a handler clause. Both take a selector: a file glob such as "src/**" or one symbol such as "src/lib.rs::run". This node owns the one function that reads a file, plus the repository's own files, so the check is clean:

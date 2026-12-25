@@ -201,9 +201,8 @@ fn qualified_renamed(
     let (qualified, plain_text) = (spell(qualified), spell(plain.clone()));
     if source_done {
         return match (exists(inputs, &plain_text), exists(inputs, &qualified)) {
-            (true, false) => Ok(plain_text),
+            (true | false, false) => Ok(plain_text),
             (false, true) => Ok(qualified),
-            (false, false) => Ok(plain_text),
             (true, true) => Err(refuse(format!(
                 "both `{plain_text}` and `{qualified}` resolve, so which one is the renamed `{symref}` is a guess"
             ))),
@@ -298,16 +297,16 @@ fn check_symbols(
         new_symref.rsplit(['.', ':']).next().unwrap_or(new_symref),
     );
     let (old_there, new_there) = (exists(inputs, old), exists(inputs, new_symref));
-    if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old) {
-        if !old_there {
-            let names: Vec<String> = c.iter().map(ToString::to_string).collect();
-            return Err(usage(
-                "E-RENAME-AMBIGUOUS",
-                format!("`{old}` matches several symbols: {}", names.join(", ")),
-                "spell the full symref of the one to rename",
-                RemedyCommand::new("frob", "refactor list").arg(c[0].to_string()),
-            ));
-        }
+    if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old)
+        && !old_there
+    {
+        let names: Vec<String> = c.iter().map(ToString::to_string).collect();
+        return Err(usage(
+            "E-RENAME-AMBIGUOUS",
+            format!("`{old}` matches several symbols: {}", names.join(", ")),
+            "spell the full symref of the one to rename",
+            RemedyCommand::new("frob", "refactor list").arg(c[0].to_string()),
+        ));
     }
     if source_done {
         if old_there {
@@ -752,6 +751,7 @@ impl Command for RefactorRename {
     // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
     // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
     // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
+    #[allow(clippy::too_many_lines)] // one linear plan, judge and write flow
     fn run(&self, ctx: &Context) -> Outcome<RenameData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let example = || RemedyCommand::new("frob", "refactor list").arg("crates/a/src/lib.rs");

@@ -448,6 +448,15 @@ pub fn all(store: &BlobStore) -> Vec<Header> {
     found
 }
 
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// Seconds from the newest stored summary's `recorded_at` to `now_unix`; `None` when none is stored or its time does not parse.
+#[must_use]
+pub fn newest_age_secs(store: &BlobStore, now_unix: i64) -> Option<i64> {
+    let newest = all(store).pop()?;
+    let at = newest.recorded_at.parse::<jiff::Timestamp>().ok()?;
+    Some(now_unix - at.as_second())
+}
+
 /// The manifest a header names, or why it cannot be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Loaded {

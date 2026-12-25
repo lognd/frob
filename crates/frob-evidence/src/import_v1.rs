@@ -650,6 +650,7 @@ fn evidence_events(
             commit: None,
             summary: None,
             regression: None,
+            deferred: false,
         };
         out.push(evidence_text(id, at, &record)?);
     }

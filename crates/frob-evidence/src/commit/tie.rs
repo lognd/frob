@@ -77,21 +77,21 @@ impl Diff {
     /// Read `patch`, leaving out the files whose lines never count (lock files, generated files, `changelog.d/`, the ledger).
     pub(crate) fn parse(patch: &str) -> Self {
         let mut out = Self::default();
-        let mut path: Option<String> = None;
+        let mut file: Option<String> = None;
         let mut in_hunk = false;
         for line in patch.lines() {
             if line.starts_with("diff --git ") {
-                (path, in_hunk) = (None, false);
+                (file, in_hunk) = (None, false);
             } else if let Some(rest) = line.strip_prefix("@@") {
                 in_hunk = true;
-                if let (Some(p), Some((_, ctx))) = (&path, rest.split_once("@@")) {
+                if let (Some(p), Some((_, ctx))) = (&file, rest.split_once("@@")) {
                     out.headers
                         .entry(p.clone())
                         .or_default()
                         .push(ctx.trim().to_owned());
                 }
             } else if in_hunk {
-                let Some(p) = &path else { continue };
+                let Some(p) = &file else { continue };
                 if let Some(text) = line.strip_prefix('+') {
                     out.added
                         .entry(p.clone())
@@ -104,7 +104,7 @@ impl Diff {
                         .push(text.to_owned());
                 }
             } else if let Some(rest) = line.strip_prefix("+++ ") {
-                path = rest
+                file = rest
                     .strip_prefix("b/")
                     .map(str::to_owned)
                     .filter(|p| !super::checks::excluded(p));
@@ -615,7 +615,10 @@ pub fn judge(
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The newest record per criterion of ticket `id`, with the criteria (current numbering) it is newest for.
-fn newest_records(ledger: &Ledger, id: TicketId) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
+pub(super) fn newest_records(
+    ledger: &Ledger,
+    id: TicketId,
+) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
     let stored = crate::events::list(ledger, id)?;
     let mut newest: BTreeMap<usize, usize> = BTreeMap::new();
     for (i, s) in stored.iter().enumerate() {

@@ -67,7 +67,7 @@ fn the_model_loads_every_use_case_file() {
             "{product}.grmb is not part of frob_repo"
         );
         assert!(
-            text.contains(&format!("system {product}_product;")),
+            text.contains(&format!("system {product}_product {{")),
             "{product}.grmb declares no system"
         );
     }

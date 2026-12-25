@@ -152,6 +152,10 @@ impl Product for FrobProduct {
         let cli = frob_evidence::register(cli);
         let cli = frob_tests::register(cli);
         let cli = frob_ack::register(cli);
+        // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+        if !frob_land::train_tests::install(std::sync::Arc::new(crate::train_tests::TrainTests)) {
+            tracing::debug!("a train test runner was already installed");
+        }
         frob_land::register(cli)
             // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
             .with_groups(crate::groups::GROUPS)

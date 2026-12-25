@@ -25,6 +25,10 @@ pub mod pm040;
 pub mod pm047;
 /// Rule `PM051`.
 pub mod pm051;
+/// Rule `PM052`.
+pub mod pm052;
+/// Rule `PM053`.
+pub mod pm053;
 
 gob_rules::rule_set! {
     pm001 Pm001 Relay,
@@ -39,6 +43,8 @@ gob_rules::rule_set! {
     pm040 Pm040 Relay,
     pm047 Pm047 Relay,
     pm051 Pm051 Relay,
+    pm052 Pm052 Relay,
+    pm053 Pm053 Relay,
 }
 
 gob_rules::rule_crate!(&[], &[]);

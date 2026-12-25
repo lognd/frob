@@ -37,6 +37,11 @@ pub(crate) fn fixture() -> (tempfile::TempDir, String, String) {
 
 /// As [`fixture`], with the ticket's scope globs.
 fn fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String, String) {
+    fixture_with(scope, "first")
+}
+
+/// As [`fixture_scoped`], with the text of the ticket's one acceptance criterion.
+fn fixture_with(scope: &[&str], criterion: &str) -> (tempfile::TempDir, String, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
     git(p, &["init", "-q"]);
@@ -57,7 +62,7 @@ fn fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String, String) {
         std::sync::Arc::new(gob_time::SystemClock),
     );
     let mut req = NewTicket::new("Do the thing", TicketType::Task);
-    req.acceptance = vec!["first".into()];
+    req.acceptance = vec![criterion.into()];
     req.scope = scope.iter().map(|g| (*g).to_owned()).collect();
     let made = ledger.new_ticket(req).expect("ticket");
     drop(ledger);
@@ -321,4 +326,61 @@ fn a_reverted_commit_is_refused_naming_the_revert() {
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("E-EVIDENCE-COMMIT-REVERTED"), "{text}");
     assert!(text.contains(&revert), "{text}");
+}
+
+#[test]
+fn a_criterion_that_quotes_a_tracked_path_needs_that_file_in_the_diff() {
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::quoted_in_diff
+    let (dir, handle, ulid) =
+        fixture_with(&[], "`data.txt` carries the fix; `nowhere.rs` is no file");
+    let p = dir.path();
+    let msg = format!("Frob-Ticket: {ulid}");
+    let other = commit_file(p, "f.txt", "one\n", &["other file", &msg]);
+    let (code, _, text) = add(p, &handle, &["--commit", &other]);
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("E-EVIDENCE-COMMIT-OFF-SCOPE"), "{text}");
+    assert!(text.contains("data.txt"), "{text}");
+    assert!(
+        !text.contains("nowhere.rs"),
+        "an untracked name is not a path: {text}"
+    );
+    let right = commit_file(p, "data.txt", "hello\nfixed\n", &["the file", &msg]);
+    let (code, _, text) = add(p, &handle, &["--commit", &right]);
+    assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn close_runs_the_commit_checks_again_and_refuses_a_commit_reverted_since() {
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    // frob:tests crates/frob-evidence/src/commit.rs::close_failure
+    let (dir, handle, ulid) = fixture_scoped(&["f.txt"]);
+    let p = dir.path();
+    let sha = commit_file(
+        p,
+        "f.txt",
+        "one\n",
+        &["work", &format!("Frob-Ticket: {ulid}")],
+    );
+    let (code, _, text) = add(p, &handle, &["--commit", &sha]);
+    assert_eq!(code, 0, "{text}");
+    let open = || {
+        Ledger::open(
+            gob_git::Repo::discover(p).expect("repo"),
+            LedgerConfig::default(),
+            std::sync::Arc::new(gob_time::SystemClock),
+        )
+    };
+    let id = ulid.parse().expect("ulid");
+    assert!(
+        frob_evidence::commit::close_failure(&open(), id)
+            .expect("checks")
+            .is_none()
+    );
+    git(p, &["revert", "--no-edit", &sha]);
+    let failure = frob_evidence::commit::close_failure(&open(), id)
+        .expect("checks")
+        .expect("refused");
+    assert_eq!(failure.code, "E-EVIDENCE-COMMIT-REVERTED");
+    assert!(failure.remedy.is_some_and(|r| r.contains("--commit SHA")));
 }

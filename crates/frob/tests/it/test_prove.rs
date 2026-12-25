@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::common;
 
-fn git(dir: &Path, args: &[&str]) {
+pub(crate) fn git(dir: &Path, args: &[&str]) {
     let out = std::process::Command::new("git")
         .current_dir(dir)
         .args(args)
@@ -22,7 +22,7 @@ fn git(dir: &Path, args: &[&str]) {
     );
 }
 
-fn frob(dir: &Path, args: &[&str]) -> Output {
+pub(crate) fn frob(dir: &Path, args: &[&str]) -> Output {
     common::frob_command()
         .current_dir(dir)
         .env_remove("FROB_LOG")
@@ -32,13 +32,13 @@ fn frob(dir: &Path, args: &[&str]) -> Output {
         .expect("run frob")
 }
 
-fn json(out: &Output) -> Value {
+pub(crate) fn json(out: &Output) -> Value {
     serde_json::from_slice(&out.stdout)
         .unwrap_or_else(|e| panic!("not JSON ({e}): {}", String::from_utf8_lossy(&out.stdout)))
 }
 
 /// A trunk-mode repository with a buggy `lib.rs`, one bug ticket and the ticket's id.
-fn repo() -> (tempfile::TempDir, String) {
+pub(crate) fn repo() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
     git(p, &["init", "-q"]);
@@ -74,7 +74,7 @@ fn repo() -> (tempfile::TempDir, String) {
     (dir, id)
 }
 
-fn commit(dir: &Path, id: &str, files: &[(&str, &str)]) {
+pub(crate) fn commit(dir: &Path, id: &str, files: &[(&str, &str)]) {
     for (name, body) in files {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().expect("parent")).expect("dirs");

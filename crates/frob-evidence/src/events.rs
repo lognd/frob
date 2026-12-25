@@ -154,6 +154,45 @@ pub fn append_scoped_bypass(
         reason: reason.to_owned(),
         scope: scope.map(str::to_owned),
         waiver: kind.map(str::to_owned),
+        reviewer: None,
+        subject: None,
+        verdict: None,
+    });
+    let applied = ledger.append(id, body)?;
+    appended(&applied, KIND_BYPASS)
+}
+
+/// A reviewer agent's verdict on a waiver, as the `evidence-bypass` event that holds it.
+#[derive(Debug, Clone)]
+pub struct Review {
+    /// `regression-review` or `evidence-review`: never a scope a close counts as a waiver.
+    pub scope: String,
+    /// The `--no-regression` kind the waiver names.
+    pub kind: Option<String>,
+    /// The waiver's reason.
+    pub reason: String,
+    /// The reviewer, `agent:NAME`.
+    pub reviewer: String,
+    /// The digest of the claim the verdict covers.
+    pub subject: String,
+    /// The verdict document, ASCII-escaped.
+    pub verdict: String,
+}
+
+// frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+/// Record a reviewer's verdict on a waiver.
+///
+/// # Errors
+///
+/// As [`append`].
+pub fn append_review(ledger: &Ledger, id: TicketId, review: &Review) -> Result<Appended> {
+    let body = EventBody::EvidenceBypass(EvidenceBypassData {
+        reason: review.reason.clone(),
+        scope: Some(review.scope.clone()),
+        waiver: review.kind.clone(),
+        reviewer: Some(review.reviewer.clone()),
+        subject: Some(review.subject.clone()),
+        verdict: Some(review.verdict.clone()),
     });
     let applied = ledger.append(id, body)?;
     appended(&applied, KIND_BYPASS)

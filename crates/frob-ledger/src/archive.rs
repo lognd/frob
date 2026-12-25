@@ -31,6 +31,9 @@ use crate::error::{LedgerError, Result};
 use crate::event::{Event, EventBody};
 use crate::fold::fold;
 use crate::id::{EventId, TicketId};
+
+/// A done-report comment: event id, repository path and exact file text.
+type Report = (EventId, String, String);
 use crate::ledger::Ledger;
 
 /// Directory (below the ledger tree) holding the archive files.
@@ -326,10 +329,7 @@ impl Ledger {
     }
 
     /// Every done-report comment at `hex`, by ticket: event id, repository path and exact file text.
-    fn matching_reports(
-        &self,
-        hex: &str,
-    ) -> Result<BTreeMap<TicketId, Vec<(EventId, String, String)>>> {
+    fn matching_reports(&self, hex: &str) -> Result<BTreeMap<TicketId, Vec<Report>>> {
         let prefix = self.tree_prefix();
         let mut picked: Vec<(TicketId, EventId, String, gob_git::Oid)> = Vec::new();
         for (rel, oid) in self.list_blobs(&self.tree_spec(hex))? {

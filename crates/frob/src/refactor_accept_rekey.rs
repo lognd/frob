@@ -282,7 +282,9 @@ mod tests {
             "subject = \"{subject}\"\nclass = \"accept\"\nfingerprint = \"f\"\nclaim = \"c\"\ndecision = \"approved\"\ntier = \"review\"\napproved_by = \"human:a@b\"\nassurance = \"claimed\"\nat = \"t\"\n"
         );
         if let Some(s) = sig {
-            text.push_str(&format!("sig = \"{s}\"\n"));
+            text.push_str("sig = \"");
+            text.push_str(s);
+            text.push_str("\"\n");
         }
         toml::from_str(&text).expect("approval row")
     }

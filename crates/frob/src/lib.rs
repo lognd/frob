@@ -84,6 +84,7 @@ pub mod teach_cmd;
 mod text_view;
 pub mod ticket;
 pub mod tour_cmd;
+pub mod train_tests;
 pub mod trust_cmd;
 pub mod update;
 mod workspace;

@@ -257,6 +257,26 @@ pub struct PmEvidenceTable {
     /// What `frob test prove` does when the before tree cannot be measured (it does not build, a hunk does not revert, or the test is absent there): `added` (the shipped default) records the static tier `added` with the outcome kept, `none` leaves only the `--no-regression` waiver. A test that runs and passes on the before tree is always refused. Read from the base ref.
     #[config(default = "added".to_owned(), enforcement)]
     pub regression_fallback: String,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// Ticket types whose waivers (`--no-evidence` and `--no-regression`) need an independent verdict before the close: a listed reviewer agent, never an author of the ticket's files, judges the waiver through `frob ticket evidence waive` (`E-DONE-WAIVER-UNREVIEWED` otherwise). List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
+    #[config(default = vec![TicketType::Bug, TicketType::Incident, TicketType::Security], enforcement)]
+    pub waiver_review: Vec<TicketType>,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// `PM052`: the largest share (0 to 1) of the last `share_window` leased closes whose weakest criterion is `landed`; above it the rule fires. 0.3 keeps most closes on a test or a review.
+    #[config(default = 0.3, enforcement)]
+    pub max_landed_share: f64,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// `PM053`: the largest share (0 to 1) of the last `share_window` leased closes closed on a waiver (`--no-evidence`, `--no-regression`); above it the rule fires. 0.05 allows about one waiver in twenty.
+    #[config(default = 0.05, enforcement)]
+    pub max_waived_share: f64,
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// How many of the newest leased closes `PM052` and `PM053` and `frob ticket doctor --evidence` count; the rules stay silent until that many exist. 50 is a few weeks of work.
+    #[config(default = 50, enforcement)]
+    pub share_window: u32,
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    /// How many recent `fails-before` records one scheduled `frob test prove --audit` replays on a clean runner (is the named test still failing with the ticket's hunks reverted?); a replay that disagrees is `E-DOCTOR-REGRESSION-UNPROVEN` in `frob ticket doctor`. 0 turns the audit off.
+    #[config(default = 5, enforcement)]
+    pub audit_sample: u32,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

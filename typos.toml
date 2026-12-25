@@ -9,6 +9,8 @@ extend-exclude = [
   # Lockfiles hold hashes and crate names we do not control.
   "Cargo.lock",
   "frob.lock",
+  # Review verdict records are machine-written and quote page text truncated mid-word.
+  "frob.reviews/",
   # Corpora and fixtures contain deliberately broken or foreign text.
   "crates/*/tests/corpus/**",
   "crates/*/tests/mdtest/**",

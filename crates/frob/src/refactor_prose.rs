@@ -90,7 +90,7 @@ fn mentions(line: &str, needle: &str, shape: Shape) -> bool {
 
 /// The file kinds read: markdown and text pages, `.grmb` contract text and `.rs` doc comments.
 fn kind_of(path: &str) -> Option<&'static str> {
-    let ext = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    let ext = gob_path::exact_text(Path::new(path).extension()?)?.to_ascii_lowercase();
     match ext.as_str() {
         "md" | "markdown" | "txt" => Some("md"),
         "grmb" => Some("grmb"),

@@ -545,6 +545,8 @@
 | [PM040](PM040.md) | sorry-ticket | error | manual | P- | false | A `sorry` names no open work ticket, or names a closed or unknown one. |
 | [PM047](PM047.md) | implements-unverified | error | manual | P- | false | A ticket closed done while an entity it implements still owes its own evidence. |
 | [PM051](PM051.md) | critical-not-verified | error | manual | P- | false | A critical obligation counts a test, and frob has no passing recorded run of that test at the release commit. |
+| [PM052](PM052.md) | landed-share | error | manual | P- | false | More than the allowed share of the recent leased closes rest on `landed` evidence alone. |
+| [PM053](PM053.md) | waived-share | error | manual | P- | false | More than the allowed share of the recent leased closes were closed on a waiver. |
 
 ## PROC
 

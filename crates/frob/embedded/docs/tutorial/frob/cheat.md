@@ -3,7 +3,7 @@ id: cheat
 title: The commands on one page
 status: built
 next: first | Start again from the first run
-defs: c03185d622905a03
+defs: f31b4087fea3ef28
 ---
 
 The exit codes are 0 ok, 1 findings, 2 usage, 3 refused. Every verb takes `--json`. Put a slash after the dashes of any flag, as in --/json (or --/FLAG VALUE for a flag that takes a value), to switch it off: it is checked like the plain flag, then dropped as if never passed. This is the whole loop, in order:

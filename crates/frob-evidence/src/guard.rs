@@ -227,6 +227,14 @@ impl EvidenceGuard {
         Ok(Self::from_records(&records, store))
     }
 
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Count `n` deferred records as promised evidence: the merge train admits a member whose tests it will run itself.
+    #[must_use]
+    pub const fn admit_deferred(mut self, n: usize) -> Self {
+        self.measured += n;
+        self
+    }
+
     /// Let the close through without evidence (`--no-evidence --reason <why>`).
     #[must_use]
     pub fn allow_bypass(mut self, reason: impl Into<String>) -> Self {

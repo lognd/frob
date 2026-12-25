@@ -394,3 +394,17 @@ fn a_symlinked_pack_file_is_unavailable() {
     assert!(loaded.pins.is_empty());
     assert_eq!(loaded.unavailable, vec!["local/a".to_owned()]);
 }
+
+// frob:ticket 01MAPS0K92B0JKHPTZDZ0NBWHP
+// frob:tests crates/grimble-check/src/packs.rs::core_name_clash
+#[test]
+fn a_pack_atom_named_like_a_core_atom_is_refused() {
+    let pack = HOST_PACK.replace("name = \"fetch_url\"\ndoc", "name = \"process\"\ndoc");
+    let (_d, doc) = check(&pack, &model_with(""), &[("src/x.py", PY_IDLE)]);
+    let m = messages(&doc, "MDL004");
+    assert!(
+        m.iter().any(|x| x.contains("core atom name")),
+        "{}",
+        doc["findings"]
+    );
+}

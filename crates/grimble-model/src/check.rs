@@ -1944,6 +1944,20 @@ impl<'a> Checker<'a> {
             }
         }
         self.boundary_span(rec, direction, target.rec, from, to, anchor);
+        self.boundary_repeat(rec, direction, (flow, part), (from, to), target.rec, anchor);
+    }
+
+    /// A boundary repeats an earlier one declared on the same flow: same direction, part and pair.
+    // frob:ticket 01MA5F92GVH1B44K3XGR1RXK5R
+    fn boundary_repeat(
+        &mut self,
+        rec: &EntityRec<'_>,
+        direction: Direction,
+        (flow, part): (&RefPath, Option<&Ident>),
+        (from, to): (&Ident, &Ident),
+        target_rec: usize,
+        anchor: &str,
+    ) {
         let mut earlier = false;
         for i in 0..self.idx.entities.len() {
             let other = &self.idx.entities[i];
@@ -1965,7 +1979,7 @@ impl<'a> Checker<'a> {
                 && self
                     .idx
                     .resolve(&other.ctx, f)
-                    .is_some_and(|r| r.rec == target.rec)
+                    .is_some_and(|r| r.rec == target_rec)
             {
                 earlier = true;
                 break;

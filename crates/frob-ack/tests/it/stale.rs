@@ -141,13 +141,9 @@ fn age_row(fx: &Fixture, days: i64, config: &str) {
     std::fs::write(fx.root().join("frob.toml"), config).unwrap();
 }
 
-/// Rewrites every `acked_at` of `frob.lock` to `days` days ago.
-fn age_lock(fx: &Fixture, days: i64) {
-    let lock = fx.root().join("frob.lock");
-    let then = jiff::Timestamp::now().as_second() - days * 86_400;
-    let at = jiff::Timestamp::from_second(then).unwrap().to_string();
-    let text = std::fs::read_to_string(&lock).unwrap();
-    let text: Vec<String> = text
+/// `text` with every `acked_at` line set to `at`.
+fn with_acked_at(text: &str, at: &str) -> String {
+    let lines: Vec<String> = text
         .lines()
         .map(|l| {
             if l.starts_with("acked_at") {
@@ -157,7 +153,20 @@ fn age_lock(fx: &Fixture, days: i64) {
             }
         })
         .collect();
-    std::fs::write(&lock, text.join("\n") + "\n").unwrap();
+    lines.join("\n") + "\n"
+}
+
+/// The timestamp `days` days ago, as the lock writes it.
+fn days_ago(days: i64) -> String {
+    let then = gob_time::Clock::now(&gob_time::SystemClock).unix() - days * 86_400;
+    jiff::Timestamp::from_second(then).unwrap().to_string()
+}
+
+/// Rewrites every `acked_at` of `frob.lock` to `days` days ago.
+fn age_lock(fx: &Fixture, days: i64) {
+    let lock = fx.root().join("frob.lock");
+    let text = std::fs::read_to_string(&lock).unwrap();
+    std::fs::write(&lock, with_acked_at(&text, &days_ago(days))).unwrap();
 }
 
 // frob:ticket 01MA2Z3F7WRWH2M1699JHKQCT0

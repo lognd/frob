@@ -270,6 +270,7 @@ fn live_members(cx: &Cx<'_>, contract: &Entity) -> Result<Vec<PinMember>, (Reaso
 
 /// Why FLOW015 has no subject, or `None` when a wire flow names a contract with a `compat`.
 // frob:ticket 01MACSR191X642EF234Y9MBBMW
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
 pub fn flow015_inapplicable(model: &crate::model::Model) -> Option<&'static str> {
     let has = wire_flows(model).any(|(f, _, _)| {
         f.directions
@@ -278,7 +279,14 @@ pub fn flow015_inapplicable(model: &crate::model::Model) -> Option<&'static str>
             .filter_map(|c| model.entities.get(c))
             .any(|c| matches!(c.compat.as_deref(), Some(k) if k != "none"))
     });
-    (!has).then_some("no wire flow names a contract with a compat")
+    if has {
+        return None;
+    }
+    Some(if model.unapproved.is_empty() {
+        "no wire flow names a contract with a compat"
+    } else {
+        "no approved wire flow names a contract with a compat: a new or widened flow with no live `flow` approval is judged absent (run `grimble approve flows --review --reason \"...\"`)"
+    })
 }
 
 /// Evaluate FLOW015 over every direction of every wire flow; `lock` is the loaded `grimble.lock`.

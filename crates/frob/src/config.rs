@@ -40,10 +40,13 @@ pub struct AgentTable {
     #[config(default = 2048)]
     pub brief_max_bytes: u64,
     // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
+    // frob:ticket 01MAMTBVSQM1YMG06YVNHFBP7T
     /// Standing rules `frob agent brief` prints, one line each; a repository adds its own house rules here.
     #[config(default = vec![
         "Edit only files inside the lease scope; widen it with `frob lease widen`.".to_owned(),
         "Verify with `frob check --ticket` before landing.".to_owned(),
+        "A criterion closes on evidence of its floor class (`frob ticket evidence add --help` lists the class per provider); a presence-only commit record does not.".to_owned(),
+        "A bug or incident needs a regression test: `frob test prove TICKET --test ID`; `--no-regression KIND --reason TEXT` waives it only with a reason.".to_owned(),
     ])]
     pub brief_rules: Vec<String>,
     // frob:ticket 01M4P2N1D8ZJN8A3EDD9T7ZT21

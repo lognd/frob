@@ -252,7 +252,7 @@ pub const WINDOWS_FILTER_BYTES: usize = 24 * 1024;
 
 // frob:ticket 01M4X64ATCQ55PKCTX0HEVH0W5
 // frob:ticket 01MAMS77V33C5XM8MA4V0554N1
-/// Byte budget of one nextest invocation's filter arguments: under Linux's 128 KiB single-argument limit (so the `-E` expression never trips E2BIG), and under [`WINDOWS_FILTER_BYTES`] on Windows (so CreateProcess never fails with os error 206). A single target larger than the budget still gets its own chunk.
+/// Byte budget of one nextest invocation's filter arguments: under Linux's 128 KiB single-argument limit (so the `-E` expression never trips E2BIG), and under [`WINDOWS_FILTER_BYTES`] on Windows (so `CreateProcess` never fails with os error 206). A single target larger than the budget still gets its own chunk.
 pub const MAX_FILTER_BYTES: usize = if cfg!(windows) {
     WINDOWS_FILTER_BYTES
 } else {

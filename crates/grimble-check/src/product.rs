@@ -1527,11 +1527,17 @@ impl Product for Grimble {
     }
 
     // frob:ticket 01M6F306HX30VY7VB0CMR46QSC
+    // frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
     fn repo_digest(&self, snap: &Snapshot<Self>) -> Vec<u8> {
         // The vet report depends on the base ref's lockfile, which the walked files do not carry,
         // so the cached repo:vet group must be keyed on what the pass found.
         let mut key = b"grimble/model/1".to_vec();
         key.extend_from_slice(format!("{:?}", snap.inputs.vet).as_bytes());
+        // frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
+        // The flow approval gate judges new flows against the base commit, which the walk does not carry.
+        key.extend_from_slice(
+            grimble_bind::flow_approval::base_fingerprint(&snap.core.root).as_bytes(),
+        );
         key
     }
 

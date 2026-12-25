@@ -49,6 +49,8 @@ pub struct BackfillData {
     pub refused: Vec<BackfillRow>,
     /// Tickets that need a measured record before the close guard lets them through, with the command that records it.
     pub needs_record: Vec<BackfillRow>,
+    /// Candidate tests from the newest run summary for tickets that need measured evidence, as commands to run; nothing is applied.
+    pub suggestions: Vec<BackfillRow>,
     /// The groups above, each with its count and the command to run.
     pub groups: Vec<BackfillGroup>,
 }
@@ -140,7 +142,9 @@ impl Command for Backfill {
         let explicit = !self.tickets.is_empty();
         let planned =
             backfill::plan(&ws.ledger, &ws, found, explicit).map_err(CliError::internal)?;
-        let data = report(self, &ws.ledger, &base, &base_ref, planned, candidates)?;
+        let hints = backfill::hints(&ws, &planned).map_err(CliError::internal)?;
+        let mut data = report(self, &ws.ledger, &base, &base_ref, planned, candidates)?;
+        data.suggestions = hints.iter().map(hint_row).collect();
         tracing::info!(
             applied = data.applied,
             candidates,
@@ -161,6 +165,32 @@ fn next_step(applied: bool) -> RemedyCommand {
         RemedyCommand::new("frob", "ticket doctor")
     } else {
         RemedyCommand::new("frob", "ticket backfill").switch("apply")
+    }
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The report row of one ticket's hint: the commands that bind its candidate tests, or why none can be offered.
+fn hint_row((c, hint): &(backfill::Candidate, backfill::Hint)) -> BackfillRow {
+    let detail = match hint {
+        backfill::Hint::Tests { commands, omitted } => {
+            let more = if *omitted > 0 {
+                format!(" ({omitted} more matched; the cap trimmed them)")
+            } else {
+                String::new()
+            };
+            format!("run {}{more}", commands.join("; "))
+        }
+        backfill::Hint::NoTests => {
+            "the newest run summary lists no passing test its commits added or changed; write one yourself: frob ticket evidence add <ticket> --provider <test runner> --ref <filter> --accepts <n>".to_owned()
+        }
+        backfill::Hint::Refused { code, message, remedy } => {
+            format!("no candidate tests, {code}: {message} (fix: {remedy})")
+        }
+    };
+    BackfillRow {
+        handle: c.handle.clone(),
+        commit: c.commit.clone(),
+        detail,
     }
 }
 
@@ -253,6 +283,7 @@ fn report(
         needs: Vec::new(),
         refused: Vec::new(),
         needs_record: Vec::new(),
+        suggestions: Vec::new(),
         groups: Vec::new(),
     };
     for p in &planned {
@@ -322,6 +353,7 @@ fn text_rows(d: &BackfillData) -> Vec<String> {
         ("needs", &d.needs),
         ("needs-record", &d.needs_record),
         ("refused", &d.refused),
+        ("candidate-tests", &d.suggestions),
     ] {
         out.extend(
             rows.iter()

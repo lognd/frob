@@ -10,6 +10,7 @@
 // frob:ticket 01M4HEMAM737MTY3385G7VKXQ4
 // frob:ticket 01M61Y35AKW4QDRE70W6HFQAJ5
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+// frob:ticket 01MAPS0K92B0JKHPTZDZ0NBWHP
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -137,6 +138,22 @@ fn arg_kinds_of(rows: &[AtomRow]) -> Result<BTreeMap<String, ArgKind>, String> {
         }
     }
     Ok(out)
+}
+
+/// The first `[[atom]]` row that names a core registry atom (or an alias of one), as an error text.
+///
+/// A pack atom is judged by the pack's own `args` kind, and `own::NAME` skips the core argument
+/// check (MDL008), so a pack declaring a core name would loosen the grant `may NAME` refuses.
+// frob:ticket 01MAPS0K92B0JKHPTZDZ0NBWHP
+fn core_name_clash(rows: &[AtomRow]) -> Option<String> {
+    rows.iter()
+        .find(|r| gob_ir::registry::atom(&r.name).is_some())
+        .map(|r| {
+            format!(
+                "atom `{}` is a core atom name; a pack atom needs its own name",
+                r.name
+            )
+        })
 }
 
 /// Expand the detector rows of a pack file into one [`PackDetector`] per `(atom, language)`.
@@ -272,7 +289,9 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
         match parsed {
             Ok(file) => {
                 let atoms: BTreeSet<String> = file.atom.iter().map(|a| a.name.clone()).collect();
-                let arg_kinds = match arg_kinds_of(&file.atom) {
+                let arg_kinds = match core_name_clash(&file.atom)
+                    .map_or_else(|| arg_kinds_of(&file.atom), Err)
+                {
                     Ok(k) => k,
                     Err(why) => {
                         tracing::warn!(%id, path = %rel, %why, "pack atom declares a bad args kind");

@@ -185,6 +185,18 @@ fn tie_failure(
     }
 }
 
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// The verdict of L3 to L5 re-run on the ticket's `commit` records; a check that cannot run is logged and does not refuse.
+fn commit_recheck(ledger: &Ledger, id: TicketId) -> Option<GuardFailure> {
+    match crate::commit::close_failure(ledger, id) {
+        Ok(f) => f,
+        Err(e) => {
+            tracing::warn!(error = %e, "commit re-check could not run at close");
+            None
+        }
+    }
+}
+
 /// What the ticket's changelog fragment looks like on disk, judged by the compile's own validator.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum FragmentState {
@@ -200,6 +212,9 @@ enum FragmentState {
 #[derive(Debug, Clone)]
 pub struct DoneGuard {
     tie: Option<GuardFailure>,
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L3 to L5 re-run on the `commit` records that decide a criterion, when one no longer holds.
+    commit_recheck: Option<GuardFailure>,
     /// The bug rule's verdict (`E-DONE-REGRESSION-MISSING`), when the ticket's type is asked a regression test.
     regression: Option<GuardFailure>,
     /// `--no-regression KIND --reason TEXT` of this close.
@@ -216,6 +231,9 @@ pub struct DoneGuard {
     /// The ticket's type is in `[pm] changelog_tests_only_types` and its branch diff touches only tests (~11PE6E1).
     tests_only: bool,
     bypass: Option<String>,
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// W1 and W2: whether this ticket's waivers need a reviewer's verdict, and which verdicts stand.
+    waiver: crate::waiver::Policy,
     /// A `changelog-exempt` event already on the ticket.
     recorded_exemption: bool,
     /// The reason of this close's `--no-changelog --reason`.
@@ -293,9 +311,16 @@ impl DoneGuard {
             } else {
                 None
             };
+        // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+        let waiver =
+            crate::waiver::Policy::load(ledger, id, root, (ty, &view.summary.handle), &pm)?;
+        // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+        let commit_recheck = commit_recheck(ledger, id);
         Ok(Self {
             tie,
+            commit_recheck,
             regression,
+            waiver,
             no_regression: None,
             requires: pm.pm.done_requires,
             open_children,
@@ -308,6 +333,15 @@ impl DoneGuard {
             recorded_exemption,
             no_changelog: None,
         })
+    }
+
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Admit the criteria `promised` (1-based, numbered now) as waiting on the train's run: their tie and class are judged when it resolves them.
+    #[must_use]
+    pub fn admit_deferred(mut self, promised: &[usize]) -> Self {
+        self.tie = None;
+        self.floors.skip(promised);
+        self
     }
 
     /// Satisfy `changelog_fragment` without a fragment (`--no-changelog --reason <why>`); [`Self::record_exemption`] audits it.
@@ -447,7 +481,7 @@ impl DoneGuard {
             .map(|(i, a)| format!("{}. {}", i + 1, a.text))
             .collect();
         if unbound.is_empty() {
-            if let Some(failure) = &self.tie {
+            if let Some(failure) = self.tie.as_ref().or(self.commit_recheck.as_ref()) {
                 return Err(failure.clone());
             }
             return self.floors.check(cx);
@@ -632,6 +666,23 @@ impl CloseGuard for DoneGuard {
         if let (Some(f), None) = (&self.regression, &self.no_regression) {
             tracing::info!(code = %f.code, "regression rule refused");
             return Err(f.clone());
+        }
+        self.waivers_reviewed()
+    }
+}
+
+impl DoneGuard {
+    // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
+    /// W1 and W2: every waiver this close uses on a type in `waiver_review` has a substantive reason and a standing reviewer verdict.
+    fn waivers_reviewed(&self) -> Result<(), GuardFailure> {
+        use crate::waiver::{Claim, SCOPE_EVIDENCE, SCOPE_REGRESSION};
+        if let (Some((kind, reason)), Some(_)) = (&self.no_regression, &self.regression) {
+            let claim = Claim::new(SCOPE_REGRESSION, Some(kind), reason);
+            self.waiver.check_used(&claim)?;
+        }
+        if let Some(reason) = &self.bypass {
+            self.waiver
+                .check_used(&Claim::new(SCOPE_EVIDENCE, None, reason))?;
         }
         Ok(())
     }
@@ -946,7 +997,7 @@ mod tests {
         let p = dir.path();
         let (ledger, _) = repo_with(
             p,
-            "[pm]\ndone_requires = [\"criteria_evidenced\"]\n",
+            "[pm]\ndone_requires = [\"criteria_evidenced\"]\n[pm.evidence]\nwaiver_review = []\n",
             TicketType::Bug,
         );
         let mut req = NewTicket::new("Claims a behaviour", TicketType::Bug);

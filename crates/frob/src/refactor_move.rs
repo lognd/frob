@@ -116,7 +116,7 @@ struct Args {
     source_done: bool,
 }
 
-/// Use when you move a symbol (path::name) to another file, or a file or directory, and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`; a symbol move rewrites only `frob:tests` and accept-at text, lists lock rows to re-attest and owner, capability and Cargo changes as manual, and you move the code in your editor (then add `--source-done`).
+/// Use when you move a symbol (`path::name`) to another file, or a file or directory, and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`; a symbol move rewrites only `frob:tests` and accept-at text, lists lock rows to re-attest and owner, capability and Cargo changes as manual, and you move the code in your editor (then add `--source-done`).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor move",
@@ -564,6 +564,7 @@ impl Command for RefactorMove {
     // frob:ticket 01MAE08QD24HNS913A3J604SVY
     // frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
     // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+    #[allow(clippy::too_many_lines)] // one linear plan, judge and write flow
     fn run(&self, ctx: &Context) -> Outcome<PlanData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let mut froms = Vec::new();

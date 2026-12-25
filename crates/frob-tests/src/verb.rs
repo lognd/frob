@@ -297,6 +297,38 @@ struct TestArgs {
     record_failures: bool,
 }
 
+// frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+/// The outcome of a finished run: the data when every test passed, else the negative result naming what failed.
+fn finish(
+    report: &RunReport,
+    data: TestData,
+    warnings: Vec<String>,
+    summary_note: &str,
+) -> Outcome<TestData> {
+    if report.passed() {
+        let mut payload = Payload::new(data);
+        payload.warnings = warnings;
+        Ok(payload)
+    } else {
+        // frob:ticket 01M4CTTRCCJMVJDYVEJZWTT8J3
+        let cause = failure_cause(report);
+        Err(CliError::Negative(format!(
+            "tests failed ({} executed, exit {:?}): {}{}{summary_note}\n{cause}",
+            data.executed.len(),
+            report.exit_code(),
+            failed_names(&data.failed),
+            data.evidence.as_ref().map_or_else(
+                || "; not recorded as evidence (pass --record-failures to keep failing runs)"
+                    .to_owned(),
+                |e| format!(
+                    "; evidence {} recorded on {} (see `frob ticket evidence list {}`)",
+                    e.event, e.ticket, e.ticket
+                )
+            )
+        )))
+    }
+}
+
 impl Command for TestVerb {
     type Data = TestData;
 
@@ -413,28 +445,7 @@ impl Command for TestVerb {
             }
             Err(why) => warnings.push(why),
         }
-        if report.passed() {
-            let mut payload = Payload::new(data);
-            payload.warnings = warnings;
-            Ok(payload)
-        } else {
-            // frob:ticket 01M4CTTRCCJMVJDYVEJZWTT8J3
-            let cause = failure_cause(&report);
-            Err(CliError::Negative(format!(
-                "tests failed ({} executed, exit {:?}): {}{}{summary_note}\n{cause}",
-                data.executed.len(),
-                report.exit_code(),
-                failed_names(&data.failed),
-                data.evidence.as_ref().map_or_else(
-                    || "; not recorded as evidence (pass --record-failures to keep failing runs)"
-                        .to_owned(),
-                    |e| format!(
-                        "; evidence {} recorded on {} (see `frob ticket evidence list {}`)",
-                        e.event, e.ticket, e.ticket
-                    )
-                )
-            )))
-        }
+        finish(&report, data, warnings, &summary_note)
     }
 }
 

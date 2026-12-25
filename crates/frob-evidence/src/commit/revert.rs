@@ -10,6 +10,8 @@
 
 use std::collections::BTreeMap;
 
+use gob_symbols::is_test_path;
+
 use super::checks::excluded;
 
 /// One zero-context hunk of a file's patch.
@@ -39,9 +41,9 @@ pub(super) fn parse(patch: &str) -> Vec<FilePatch> {
     let mut lines = patch.lines().peekable();
     while let Some(line) = lines.next() {
         if let Some(rest) = line.strip_prefix("diff --git a/") {
-            let path = rest.split_once(" b/").map_or(rest, |(a, _)| a).to_owned();
+            let name = rest.split_once(" b/").map_or(rest, |(a, _)| a).to_owned();
             out.push(FilePatch {
-                path,
+                path: name,
                 created: false,
                 deleted: false,
                 binary: false,
@@ -98,25 +100,6 @@ fn range(text: &str) -> (usize, usize) {
         start.trim().parse().unwrap_or(0),
         count.trim().parse().unwrap_or(0),
     )
-}
-
-/// Whether the path itself is a test file.
-pub(super) fn is_test_path(path: &str) -> bool {
-    let mut parts: Vec<&str> = path.split('/').collect();
-    let name = parts.pop().unwrap_or(path);
-    parts
-        .iter()
-        .any(|d| matches!(*d, "tests" | "test" | "__tests__" | "spec" | "testing"))
-        || name.starts_with("test_")
-        || name == "conftest.py"
-        || name.contains(".test.")
-        || name.contains(".spec.")
-        || name.rsplit_once('.').is_some_and(|(stem, _)| {
-            stem.ends_with("_test")
-                || stem.ends_with("_tests")
-                || stem.ends_with("Tests")
-                || stem.ends_with("Test")
-        })
 }
 
 /// 1-based inclusive line ranges of the test items inside `lines` (Rust and Python).
@@ -295,7 +278,7 @@ pub(super) fn plan(patches: &[String], read: &dyn Fn(&str) -> Option<String>) ->
                 .entry(file.path.clone())
                 .or_insert_with(|| read(&file.path).map(|c| Text::of(&c)));
             let mut hunks = file.hunks.clone();
-            hunks.sort_by(|a, b| b.new_start.cmp(&a.new_start));
+            hunks.sort_by_key(|h| std::cmp::Reverse(h.new_start));
             for hunk in &hunks {
                 let text = entry.get_or_insert_with(Text::default);
                 let was_drifted = drifted.get(&file.path).copied().unwrap_or(false);
@@ -329,10 +312,14 @@ pub(super) fn plan(patches: &[String], read: &dyn Fn(&str) -> Option<String>) ->
                 }
                 plan.non_test_hunks += 1;
                 for l in &hunk.old {
-                    plan.fix_lines.push_str(&format!("-{l}\n"));
+                    plan.fix_lines.push('-');
+                    plan.fix_lines.push_str(l);
+                    plan.fix_lines.push('\n');
                 }
                 for l in &hunk.new {
-                    plan.fix_lines.push_str(&format!("+{l}\n"));
+                    plan.fix_lines.push('+');
+                    plan.fix_lines.push_str(l);
+                    plan.fix_lines.push('\n');
                 }
                 text.lines
                     .splice(at..at + hunk.new.len(), hunk.old.iter().cloned());

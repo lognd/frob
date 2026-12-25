@@ -309,7 +309,7 @@ pub fn stale_items(inputs: &Inputs, now: &str) -> Vec<StaleItem> {
     }
     for i in &mut out {
         if let Some(st) = crate::age::standing(inputs, i, now) {
-            i.severity = severity_word(st.severity).to_owned();
+            severity_word(st.severity).clone_into(&mut i.severity);
         }
     }
     out.sort_by(|a, b| (b.age_days, &a.id).cmp(&(a.age_days, &b.id)));

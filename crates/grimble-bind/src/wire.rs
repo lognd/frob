@@ -89,11 +89,33 @@ fn pairs(model: &Model) -> BTreeMap<(String, String), &Entity> {
 
 /// Why FLOW014 has no subject, or `None` when a flow ends at a node that owns no code.
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
 pub fn flow014_inapplicable(model: &Model) -> Option<&'static str> {
-    wire_flows(model)
-        .next()
-        .is_none()
-        .then_some("no flow ends at a store, queue, cache or external node")
+    if wire_flows(model).next().is_some() {
+        return None;
+    }
+    Some(if model.unapproved.is_empty() {
+        "no flow ends at a store, queue, cache or external node"
+    } else {
+        "no approved flow ends at a store, queue, cache or external node: a new or widened flow with no live `flow` approval is judged absent, so its wire is not read (run `grimble approve flows --review --reason \"...\"`)"
+    })
+}
+
+/// True when a flow between the two nodes is judged absent for want of a `flow` approval.
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
+fn is_unapproved(model: &Model, a: &str, b: &str) -> bool {
+    let key = |x: &str, y: &str| (x.to_owned(), y.to_owned());
+    model.unapproved.contains_key(&key(a, b)) || model.unapproved.contains_key(&key(b, a))
+}
+
+/// The tail of the FLOW008 message for a `ships with` pair that no flow joins.
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
+fn no_flow_tail(model: &Model, a: &str, b: &str) -> &'static str {
+    if is_unapproved(model, a, b) {
+        "a flow joins them but has no live `flow` approval, so it is judged absent (run `grimble approve flows --review --reason \"...\"`), and until then no wire is read for the word to remove"
+    } else {
+        "no flow joins them, so there is no wire for the word to remove: delete the `ships with`"
+    }
 }
 
 /// Why FLOW016 has no subject, or `None` when a node writes `ships with`.
@@ -285,9 +307,10 @@ fn pointless(model: &Model, pairs: &BTreeMap<(String, String), &Entity>, out: &m
                 "FLOW008",
                 Severity::Error,
                 format!(
-                    "`{}` ships with `{}` (ships), but no flow joins them, so there is no wire for the word to remove: delete the `ships with`",
+                    "`{}` ships with `{}` (ships), but {}",
                     name(a),
-                    name(b)
+                    name(b),
+                    no_flow_tail(model, a, b)
                 ),
                 &anchor,
                 site,

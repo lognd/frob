@@ -99,7 +99,7 @@ pub fn lookup<'a>(defs: &'a BTreeMap<String, String>, key: &str) -> Option<&'a S
     })
 }
 
-/// The `defs:` value for a topic that uses `keys`: the first [`DEFS_LEN`] hex characters of the
+/// The `defs:` value for a topic that uses `keys`: the first `DEFS_LEN` hex characters of the
 /// sha256 over each used name and its definition, sorted. `planned:` and `word:` names have no
 /// definition and are left out (a word's existence is lock b).
 pub fn defs_digest<'a>(

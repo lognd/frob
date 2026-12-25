@@ -367,32 +367,32 @@ mod tests {
     // frob:tests crates/gob-plan/src/exec/relations/edges.rs::ClosureUnion
     #[test]
     fn a_closure_union_keeps_sure_may_frontier_and_budget_verdicts() {
-        let n = ids();
-        let r = chain(&n, 2, Truth::Yes);
-        let mut u = ClosureUnion::new();
-        assert_eq!(u.decides(n[5]), Some(Truth::No));
-        Closure::of(&r, n[0], 4).join_into(&mut u);
-        assert_eq!(u.decides(n[2]), Some(Truth::Yes));
-        assert_eq!(u.decides(n[5]), Some(Truth::No));
+        let nodes = ids();
+        let rel = chain(&nodes, 2, Truth::Yes);
+        let mut union = ClosureUnion::new();
+        assert_eq!(union.decides(nodes[5]), Some(Truth::No));
+        Closure::of(&rel, nodes[0], 4).join_into(&mut union);
+        assert_eq!(union.decides(nodes[2]), Some(Truth::Yes));
+        assert_eq!(union.decides(nodes[5]), Some(Truth::No));
         // A may edge is possible but not sure: the union cannot decide it.
-        let mut m = chain(&n, 1, Truth::Yes);
-        m.insert(n[1], n[2], Truth::Unknown);
-        let mut mu = ClosureUnion::new();
-        Closure::of(&m, n[0], 4).join_into(&mut mu);
-        assert_eq!(mu.decides(n[1]), Some(Truth::Yes));
-        assert_eq!(mu.decides(n[2]), None);
+        let mut may = chain(&nodes, 1, Truth::Yes);
+        may.insert(nodes[1], nodes[2], Truth::Unknown);
+        let mut may_union = ClosureUnion::new();
+        Closure::of(&may, nodes[0], 4).join_into(&mut may_union);
+        assert_eq!(may_union.decides(nodes[1]), Some(Truth::Yes));
+        assert_eq!(may_union.decides(nodes[2]), None);
         // A frontier member blocks No.
-        let mut f = chain(&n, 1, Truth::Yes);
-        f.mark_unknown_out(n[1]);
-        let mut fu = ClosureUnion::new();
-        Closure::of(&f, n[0], 4).join_into(&mut fu);
-        assert_eq!(fu.decides(n[7]), None);
+        let mut front = chain(&nodes, 1, Truth::Yes);
+        front.mark_unknown_out(nodes[1]);
+        let mut front_union = ClosureUnion::new();
+        Closure::of(&front, nodes[0], 4).join_into(&mut front_union);
+        assert_eq!(front_union.decides(nodes[7]), None);
         // An unexhausted search blocks No (budget).
-        let long = chain(&n, 6, Truth::Yes);
-        let mut bu = ClosureUnion::new();
-        Closure::of(&long, n[0], 2).join_into(&mut bu);
-        assert_eq!(bu.decides(n[2]), Some(Truth::Yes));
-        assert_eq!(bu.decides(n[5]), None);
+        let long = chain(&nodes, 6, Truth::Yes);
+        let mut budget_union = ClosureUnion::new();
+        Closure::of(&long, nodes[0], 2).join_into(&mut budget_union);
+        assert_eq!(budget_union.decides(nodes[2]), Some(Truth::Yes));
+        assert_eq!(budget_union.decides(nodes[5]), None);
     }
 
     // frob:ticket 01M5CCZCTVBEHSFE93RRR0WAK8

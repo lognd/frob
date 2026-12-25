@@ -8,8 +8,25 @@
 
 /// Every `frob` tutorial topic (`docs/tutorial/frob/<id>.md`), embedded at build time.
 pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
-    "frob", "menu", "first", "tickets", "land", "ratchet", "ci", "agents", "release", "work",
-    "evidence", "gates", "config", "drift", "refactor", "cheat"
+    "frob",
+    "menu",
+    "first",
+    "tickets",
+    "land",
+    "ratchet",
+    "ci",
+    "agents",
+    "release",
+    "work",
+    "evidence",
+    "summaries",
+    "regression",
+    "waivers",
+    "gates",
+    "config",
+    "drift",
+    "refactor",
+    "cheat"
 );
 
 gob_cli::tutorial_verb!(Tutorial, "frob", TOPICS);

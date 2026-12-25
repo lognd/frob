@@ -34,6 +34,7 @@
 
 pub mod catalog;
 pub mod error;
+pub mod fetch_verb;
 pub mod heavy;
 pub mod host;
 pub mod lease;
@@ -70,6 +71,7 @@ pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
     cli.register::<verb::TestVerb>()
         .register::<summary_verb::RecordVerb>()
         .register::<summary_verb::ShowVerb>()
+        .register::<fetch_verb::FetchVerb>()
         .register::<prove_verb::ProveVerb>()
 }
 

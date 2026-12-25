@@ -146,6 +146,11 @@ args = ["ticket", "evidence", "add", "{ticket}", "--provider", "command", "--ref
 exit = [0, 2, 3]
 budget_ms = 500
 
+[scenario."frob ticket evidence waive"]
+args = ["ticket", "evidence", "waive", "{ticket}", "--scope", "evidence", "--reason", "profile probe of the waiver verb", "--review"]
+exit = [0, 2, 3]
+budget_ms = 500
+
 [scenario."frob ticket fragment"]
 args = ["ticket", "fragment", "{ticket}"]
 exit = [0, 2, 3]

@@ -1,0 +1,1 @@
+frob test fetch --commit SHA --from DIR admits the test manifest a CI run uploaded (artifact nextest-manifest-OS, downloaded with gh run download) as a run summary of source ci, refusing a missing artifact, an empty report or another sha (E-TESTS-FETCH-MISSING, E-TESTS-FETCH-SHA); the CI nextest job now uploads that manifest on every run without ever failing.

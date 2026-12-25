@@ -64,6 +64,10 @@ pub struct DoctorData {
     // frob:ticket 01M4P1YV1XW7SSAX0RGESD8FAR
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archive: Option<ArchiveView>,
+    /// With `--evidence`: what the last `[pm.evidence] share_window` leased closes rest on (PM052, PM053).
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<frob_evidence::shares::ShareReport>,
 }
 
 /// What `ticket doctor --archive` moved, or would move, out of the live ledger tree.
@@ -122,6 +126,7 @@ impl From<PmIssue> for PmIssueView {
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
+#[allow(clippy::struct_excessive_bools)] // one bool per command-line flag
 pub struct TicketDoctor {
     fix: bool,
     ratchet: bool,
@@ -129,11 +134,13 @@ pub struct TicketDoctor {
     only: Vec<String>,
     plan: Option<std::path::PathBuf>,
     archive: bool,
+    evidence: bool,
 }
 
 /// The flags of `ticket doctor`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
+#[allow(clippy::struct_excessive_bools)] // one bool per command-line flag
 struct DoctorArgs {
     #[arg(
         long,
@@ -168,6 +175,11 @@ struct DoctorArgs {
         help = "Report the v1-imported done-report comments that can move into the compressed `.archive/` of the ledger; with --fix, move them in one commit (`ticket show --events` still reads them)"
     )]
     archive: bool,
+    #[arg(
+        long,
+        help = "Report what the last [pm.evidence] share_window leased closes rest on: shares by weakest evidence class and type, waivers, backfilled closes apart, commits shared by several tickets and tests cited by more than five. PM052 and PM053 fire on the same counts at the release gate; `frob explain PM052` says how to read them"
+    )]
+    evidence: bool,
 }
 
 impl Command for TicketDoctor {
@@ -186,10 +198,12 @@ impl Command for TicketDoctor {
             only: a.only,
             plan: a.plan,
             archive: a.archive,
+            evidence: a.evidence,
         })
     }
 
     // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+    #[allow(clippy::too_many_lines)] // one linear scan, fix and report flow
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
         let ticket_branch_created = Self::ensure_branch(ctx, self.fix)?;
         let ledger = open(ctx)?;
@@ -197,7 +211,12 @@ impl Command for TicketDoctor {
         // The doctor's own event read feeds the attestation re-verification: no second read of every event.
         let mut report = ledger
             .doctor_visiting(self.fix, &mut |id, events| {
-                frob_evidence::attestation::attestation_issues(id, events, &attesters, &reviewers)
+                let mut issues = frob_evidence::attestation::attestation_issues(
+                    id, events, &attesters, &reviewers,
+                );
+                // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+                issues.extend(frob_evidence::commit::audit::unproven_issues(id, events));
+                issues
             })
             .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
@@ -246,6 +265,11 @@ impl Command for TicketDoctor {
                     .collect(),
                 commit: r.commit,
             })
+        } else {
+            None
+        };
+        let evidence = if self.evidence {
+            Some(evidence_report(ctx, &ledger)?)
         } else {
             None
         };
@@ -300,8 +324,41 @@ impl Command for TicketDoctor {
             reaped_leases,
             ticket_branch_created,
             archive,
+            evidence,
         };
         Ok(Payload::new(data).with_findings(findings))
+    }
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// The shares of the last `[pm.evidence] share_window` leased closes, with the window read from the base ref like the other repository-wide `[pm]` tables.
+fn evidence_report(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+) -> Result<frob_evidence::shares::ShareReport, CliError> {
+    let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let base = frob_worktree::work::base_branch(ledger);
+    let cfg = frob_pm::PmConfig::load_repo_wide(&root, &base)
+        .map_err(|e| config_refusal(&e))?
+        .evidence;
+    let mut report = frob_evidence::shares::report(ledger, cfg.share_window).map_err(|e| -> CliError {
+        Refusal::new("E-DOCTOR-EVIDENCE", RefusalClass::GuardNeedsAction, e.to_string())
+            .with_remedy("run `frob ticket doctor` to repair the ledger, then rerun `frob ticket doctor --evidence`")
+            .into()
+    })?;
+    report.newest_summary_age_secs = summary_age(ctx);
+    Ok(report)
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// Seconds since the newest stored run summary, `None` when the store cannot be opened or holds none.
+fn summary_age(ctx: &Context) -> Option<i64> {
+    match frob_evidence::Workspace::open(&ctx.cwd, ctx.clock.clone()) {
+        Ok(ws) => frob_evidence::summary::newest_age_secs(&ws.store, ctx.clock.now().unix()),
+        Err(err) => {
+            tracing::debug!(%err, "no evidence workspace; summary age left out");
+            None
+        }
     }
 }
 

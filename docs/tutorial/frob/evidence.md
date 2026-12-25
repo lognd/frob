@@ -2,7 +2,7 @@
 id: evidence
 title: Record the evidence a land needs
 status: built
-next: gates | Hold the line on findings
+next: summaries | Bind evidence from a stored run summary
 defs: be2967d34d36f6aa
 ---
 
@@ -20,4 +20,4 @@ frob ticket evidence list notes --text
 
 `frob ticket evidence list TICKET` shows each record with its effective status, so you can see a record gone stale before the land does. An attestation is a person's statement: it needs a terminal, a listed attester, `--statement TEXT` and at least one `--fact` (an https URL, commit id or ticket handle). An agent cannot attest. For work already on the base branch, `--provider commit --commit SHA` records that a commit naming the ticket (a `Frob-Ticket:` trailer or `ticket ULID` in its message) is on the base; that proves presence, not behaviour, and is shown as the lowest evidence class.
 
-fails closed: a failing run is not recorded as proof, a ticket with no evidence does not land, and a statement with no fact is refused. Next, hold the line on findings.
+fails closed: a failing run is not recorded as proof, a ticket with no evidence does not land, and a statement with no fact is refused. Next, bind evidence from a stored run summary.

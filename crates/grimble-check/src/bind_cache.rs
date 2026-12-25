@@ -288,6 +288,10 @@ pub fn digest(root: &Path, entries: &[FileEntry], table: &GrimbleTable) -> Strin
         grimble_bind::tickets::Tickets::fingerprint(root, &crate::config::ledger_dir(root))
             .as_bytes(),
     );
+    // frob:ticket 01MAP8ZKC0SYBHRRCYCEK7SKWA
+    // The flow approval gate judges new flows against the base commit: a first commit moves it.
+    h.update(b"\0base ");
+    h.update(grimble_bind::flow_approval::base_fingerprint(root).as_bytes());
     h.update(b"\0today ");
     h.update(
         gob_time::Clock::today(&gob_time::SystemClock::pin())

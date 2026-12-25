@@ -51,6 +51,26 @@ pub trait PmHost: LedgerHost {
             .map_err(|e| e.to_string())
     }
 
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// `[pm.evidence]` as `PM052` and `PM053` judge it: a host with a base ref reads it from there so a branch cannot loosen its own thresholds; the default is the working copy's table.
+    ///
+    /// # Errors
+    ///
+    /// The config load failure rendered as text.
+    fn evidence_config(&self) -> Result<crate::config::PmEvidenceTable, String> {
+        self.pm_config().map(|c| c.evidence)
+    }
+
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    /// What the last `[pm.evidence] share_window` leased closes rest on, which `PM052` and `PM053` judge; `Ok(None)` when the host has no ledger.
+    ///
+    /// # Errors
+    ///
+    /// The ledger read failure rendered as text; the rules then report Unresolved.
+    fn evidence_shares(&self) -> Result<Option<crate::eval::shares::ShareCounts>, String> {
+        Ok(None)
+    }
+
     /// The design facts of tickets closed `done` that `PM039` judges; `None` when the product cannot read bindings or landed diffs.
     fn landed_design(&self) -> Option<Vec<crate::eval::design::LandedDesign>> {
         None

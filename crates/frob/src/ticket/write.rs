@@ -1173,6 +1173,7 @@ impl Command for Close {
         })
     }
 
+    #[allow(clippy::too_many_lines)] // one linear validate, apply and report flow
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
         if self.no_regression.is_some()

@@ -18,7 +18,7 @@ const SHOWN: usize = 20;
 /// The largest junit report `frob test record` reads.
 const MAX_JUNIT_BYTES: u64 = 64 * 1024 * 1024;
 
-fn refuse(code: &'static str, message: String, remedy: String) -> CliError {
+pub(crate) fn refuse(code: &'static str, message: String, remedy: String) -> CliError {
     EvidenceError::Summary {
         code,
         message,
@@ -29,7 +29,10 @@ fn refuse(code: &'static str, message: String, remedy: String) -> CliError {
 
 // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
 /// The full commit and tree of `rev` in `repo`.
-fn commit_and_tree(repo: &gob_git::Repo, rev: &str) -> Result<(String, String), CliError> {
+pub(crate) fn commit_and_tree(
+    repo: &gob_git::Repo,
+    rev: &str,
+) -> Result<(String, String), CliError> {
     let commit = repo.rev_parse(&format!("{rev}^{{commit}}")).map_err(|e| {
         refuse(
             "E-TESTS-SUMMARY-COMMIT",
@@ -55,7 +58,7 @@ fn tracked_changes(repo: &gob_git::Repo) -> bool {
 
 // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
 /// The identity of a summary of the tests that ran at `commit`.
-fn identity(
+pub(crate) fn identity(
     ws: &Workspace,
     (commit, tree): (String, String),
     suite: String,
@@ -80,6 +83,10 @@ fn identity(
 /// Returns the header, or the reason none was written (a dirty tree would make the manifest claim a
 /// commit it was not measured on; a `https://` store cannot hold it). The run itself never fails
 /// because of it.
+///
+/// # Errors
+///
+/// The reason no summary was written, as text.
 pub fn write_run_summary(ws: &Workspace, report: &RunReport, all: bool) -> Result<Header, String> {
     let repo = ws.ledger.repo();
     if tracked_changes(repo) {
@@ -113,7 +120,7 @@ pub fn written_note(header: &Header) -> String {
     )
 }
 
-fn short(text: &str) -> String {
+pub(crate) fn short(text: &str) -> String {
     text.chars().take(12).collect()
 }
 
@@ -231,21 +238,16 @@ impl Command for RecordVerb {
                     .to_owned(),
             ));
         }
-        let at = match &self.commit {
-            Some(rev) => commit_and_tree(repo, rev)?,
-            None => {
-                if tracked_changes(repo) {
-                    return Err(refuse(
-                        "E-TESTS-SUMMARY-DIRTY",
-                        "E-TESTS-SUMMARY-DIRTY: tracked files differ from HEAD, so the report cannot be recorded at HEAD"
-                            .to_owned(),
-                        "commit the change and rerun, or name the commit the report was measured on: frob test record --junit PATH --commit <sha>"
-                            .to_owned(),
-                    ));
-                }
-                commit_and_tree(repo, "HEAD")?
-            }
-        };
+        if self.commit.is_none() && tracked_changes(repo) {
+            return Err(refuse(
+                "E-TESTS-SUMMARY-DIRTY",
+                "E-TESTS-SUMMARY-DIRTY: tracked files differ from HEAD, so the report cannot be recorded at HEAD"
+                    .to_owned(),
+                "commit the change and rerun, or name the commit the report was measured on: frob test record --junit PATH --commit <sha>"
+                    .to_owned(),
+            ));
+        }
+        let at = commit_and_tree(repo, self.commit.as_deref().unwrap_or("HEAD"))?;
         let counts = manifest.counts();
         let digest = manifest.digest();
         let commit = at.0.clone();
@@ -279,7 +281,7 @@ impl Command for RecordVerb {
 }
 
 /// The text of the junit report at `path` (relative to the working directory).
-fn read_junit(cwd: &std::path::Path, path: &str) -> Result<String, CliError> {
+pub(crate) fn read_junit(cwd: &std::path::Path, path: &str) -> Result<String, CliError> {
     let full = cwd.join(path);
     let meta = std::fs::metadata(&full).map_err(|e| {
         refuse(

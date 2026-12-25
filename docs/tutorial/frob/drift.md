@@ -3,7 +3,7 @@ id: drift
 title: Keep docs and code in step
 status: built
 next: ratchet | Hold the line on findings
-defs: 1f5a5f5e704253f0
+defs: 9dbc56aa7f853d3e
 ---
 
 A doc that describes code goes wrong the day the code moves. Bind them: a comment `// frob:doc README.md#install` above a function names the markdown section that describes it (`path#heading-slug`). `frob ack SYMBOL --reason TEXT` records the pair's digests in frob.lock and commits it, saying you read both. Edit either side alone and `frob check` fails with DRIFT001 naming the facet; a link to a file or heading that does not exist is DRIFT002:

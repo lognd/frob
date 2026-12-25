@@ -3,7 +3,7 @@ id: vmodel
 title: Trace a need down to a design
 status: built
 next: loop | Read a finding and fix it
-defs: 476bc789d76bc617
+defs: ac88b9184e59246c
 ---
 
 The V-model joins what is wanted to what is built. A need is an artifact at the requirements level, a design is an artifact at a design level, and `satisfies` joins them: the design satisfies the need. Each artifact carries a `ref` to the document or code it stands for (without one it is MDL014). A need that no design satisfies is a promise with nothing behind it, and the error is VMOD001:

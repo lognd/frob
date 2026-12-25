@@ -3,7 +3,7 @@
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 
 use frob_evidence::commit::tie::{NoGraph, Reach, Subject, judge};
-use frob_evidence::commit::{SummaryRequest, summary_record};
+use frob_evidence::commit::{SummaryRequest, suggest, summary_record};
 use frob_evidence::record::{EvidenceRecord, Provider};
 use frob_evidence::summary::{self, Identity, Manifest, Outcome, Source};
 use frob_evidence::{EvidenceError, Workspace};
@@ -333,4 +333,125 @@ fn a_green_summary_at_a_newer_commit_is_used_when_an_older_one_is_red() {
         .ok("test(=it::feature_x_works)")
         .expect("newer green summary");
     assert_eq!(rec.head.as_deref(), Some(later.as_str()));
+}
+
+impl Rig {
+    fn suggest(
+        &self,
+        max: usize,
+        sources: &[String],
+        graph: &dyn Reach,
+    ) -> Result<Option<frob_evidence::commit::Suggestion>, EvidenceError> {
+        suggest(&self.ws, self.id, &self.handle, max, sources, graph)
+    }
+}
+
+#[test]
+fn suggest_fails_closed_without_a_summary_and_says_how_to_write_one() {
+    // frob:tests crates/frob-evidence/src/commit/suggest.rs::suggest
+    let r = rig();
+    r.land();
+    let e = r
+        .suggest(50, &all_sources(), &NoGraph)
+        .expect_err("no summary");
+    assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-MISSING", "{e}");
+    assert!(format!("{:?}", e.into_cli()).contains("frob test run"));
+}
+
+#[test]
+fn suggest_offers_only_the_passing_tests_the_work_defined() {
+    // frob:tests crates/frob-evidence/src/commit/suggest.rs::suggest
+    let r = rig();
+    let sha = r.land();
+    r.store(
+        &sha,
+        Source::Local,
+        &[
+            ("pkg it::feature_x_works", Outcome::Pass),
+            ("pkg it::other", Outcome::Pass),
+        ],
+    );
+    let found = r
+        .suggest(50, &all_sources(), &NoGraph)
+        .expect("suggests")
+        .expect("one test");
+    assert_eq!(found.tests, ["pkg it::feature_x_works"]);
+    assert_eq!(found.commit, sha);
+    assert_eq!(found.source, "local");
+    assert_eq!(found.provider, Provider::Nextest);
+    assert_eq!(found.omitted, 0);
+    // The suggestion binds when the author confirms it.
+    r.ok("test(=pkg it::feature_x_works)").expect("binds");
+}
+
+#[test]
+fn suggest_skips_a_skipped_test_and_answers_none_when_nothing_binds() {
+    // frob:tests crates/frob-evidence/src/commit/suggest.rs::suggest
+    let r = rig();
+    let sha = r.land();
+    r.store(
+        &sha,
+        Source::Local,
+        &[
+            ("pkg it::feature_x_works", Outcome::Skip),
+            ("pkg it::other", Outcome::Pass),
+        ],
+    );
+    let none = r.suggest(50, &all_sources(), &NoGraph).expect("suggests");
+    assert_eq!(none, None);
+}
+
+#[test]
+fn suggest_caps_the_list_and_counts_what_it_left_out() {
+    // frob:tests crates/frob-evidence/src/commit/suggest.rs::suggest
+    let r = rig();
+    let sha = commit_file(
+        r.dir.path(),
+        "many.rs",
+        "#[test]\nfn many_a() {}\n#[test]\nfn many_b() {}\n#[test]\nfn many_c() {}\n",
+        &["many", &format!("Frob-Ticket: {}", r.ulid)],
+    );
+    r.store(
+        &sha,
+        Source::Local,
+        &[
+            ("pkg it::many_a", Outcome::Pass),
+            ("pkg it::many_b", Outcome::Pass),
+            ("pkg it::many_c", Outcome::Pass),
+        ],
+    );
+    let found = r
+        .suggest(2, &all_sources(), &NoGraph)
+        .expect("suggests")
+        .expect("tests");
+    assert_eq!(found.tests.len(), 2);
+    assert_eq!(found.omitted, 1);
+}
+
+#[test]
+fn suggest_refuses_a_red_run_an_unlisted_source_and_a_summary_before_the_work() {
+    // frob:tests crates/frob-evidence/src/commit/suggest.rs::suggest
+    let r = rig();
+    let before = git(r.dir.path(), &["rev-parse", "HEAD"]);
+    let sha = r.land();
+    r.store(&before, Source::Local, GOOD);
+    let e = r.suggest(50, &all_sources(), &NoGraph).expect_err("stale");
+    assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-STALE", "{e}");
+    let red: Vec<(&str, Outcome)> = GOOD
+        .iter()
+        .copied()
+        .chain([("pkg it::elsewhere_fails", Outcome::Fail)])
+        .collect();
+    r.store(&sha, Source::Ci, &red);
+    let e = r
+        .suggest(50, &["local".to_owned()], &NoGraph)
+        .expect_err("ci not listed");
+    assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-SOURCE", "{e}");
+    let e = r.suggest(50, &all_sources(), &NoGraph).expect_err("red");
+    assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-RED", "{e}");
+    let found = r
+        .suggest(50, &all_sources(), &Stub(Some(false)))
+        .expect("unrelated failure admitted")
+        .expect("test");
+    assert_eq!(found.tests, ["pkg it::feature_x_works"]);
 }

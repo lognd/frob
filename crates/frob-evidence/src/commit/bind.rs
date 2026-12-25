@@ -55,7 +55,7 @@ fn refuse(code: &'static str, message: String, remedy: String) -> EvidenceError 
 }
 
 /// The first 12 characters of a commit id.
-fn short(commit: &str) -> String {
+pub(super) fn short(commit: &str) -> String {
     commit.chars().take(12).collect()
 }
 
@@ -303,6 +303,57 @@ fn holds_work(ctx: &Ctx<'_>, commit: &str, ticket_commits: &[String]) -> Option<
 }
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// S5 for one stored summary: its manifest, when its source is listed in `sources` and its blob matches the digest.
+pub(super) fn trusted_manifest(
+    ws: &Workspace,
+    ctx: &Ctx<'_>,
+    header: &Header,
+    sources: &[String],
+) -> Result<Manifest> {
+    let source = header.source.as_str();
+    let commit = &header.commit;
+    if !sources.iter().any(|s| s == source) {
+        return Err(refuse(
+            "E-EVIDENCE-SUMMARY-SOURCE",
+            format!(
+                "the run summary at {} was written by source `{source}`, which [pm.evidence] summary_sources ({}) does not list",
+                short(commit),
+                sources.join(", ")
+            ),
+            format!(
+                "bind from a summary of a listed source, or add `{source}` to summary_sources in frob.toml on {} (a branch cannot widen it for itself)",
+                ctx.base
+            ),
+        ));
+    }
+    match summary::load(&ws.store, header) {
+        Loaded::Manifest(m) => Ok(m),
+        Loaded::Unmeasured(reason) => Err(refuse(
+            "E-EVIDENCE-SUMMARY-SOURCE",
+            format!(
+                "the manifest of the {source} run summary at {} cannot be read or does not match its digest ({reason}), so nothing can be bound from it",
+                short(commit)
+            ),
+            format!(
+                "write the summary again: frob test run --all, or frob test record --junit PATH --commit {}",
+                short(commit)
+            ),
+        )),
+    }
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+/// The ids `manifest` lists as failed.
+pub(super) fn failed_ids(manifest: &Manifest) -> Vec<String> {
+    manifest
+        .iter()
+        .filter(|(_, o)| *o == Outcome::Fail)
+        .map(|(id, _)| id.to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// S5, S2 and S4 for one stored summary: the selection it binds, or the refusal.
 fn attempt(
     ws: &Workspace,
@@ -313,44 +364,10 @@ fn attempt(
     ticket_commits: &super::tie::Landed,
     graph: &dyn Reach,
 ) -> Result<Selected> {
-    let source = header.source.as_str();
     let commit = &header.commit;
-    if !req.sources.iter().any(|s| s == source) {
-        return Err(refuse(
-            "E-EVIDENCE-SUMMARY-SOURCE",
-            format!(
-                "the run summary at {} was written by source `{source}`, which [pm.evidence] summary_sources ({}) does not list",
-                short(commit),
-                req.sources.join(", ")
-            ),
-            format!(
-                "bind from a summary of a listed source, or add `{source}` to summary_sources in frob.toml on {} (a branch cannot widen it for itself)",
-                ctx.base
-            ),
-        ));
-    }
-    let manifest = match summary::load(&ws.store, header) {
-        Loaded::Manifest(m) => m,
-        Loaded::Unmeasured(reason) => {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-SOURCE",
-                format!(
-                    "the manifest of the {source} run summary at {} cannot be read or does not match its digest ({reason}), so nothing can be bound from it",
-                    short(commit)
-                ),
-                format!(
-                    "write the summary again: frob test run --all, or frob test record --junit PATH --commit {}",
-                    short(commit)
-                ),
-            ));
-        }
-    };
+    let manifest = trusted_manifest(ws, ctx, header, req.sources)?;
     let selected = select(&manifest, req, handle, commit)?;
-    let failed: Vec<String> = manifest
-        .iter()
-        .filter(|(_, o)| *o == Outcome::Fail)
-        .map(|(id, _)| id.to_owned())
-        .collect();
+    let failed = failed_ids(&manifest);
     let reaching = failed_reaching(ctx, commit, ticket_commits, &failed, graph)?;
     if !reaching.is_empty() {
         return Err(refuse(
@@ -368,6 +385,73 @@ fn attempt(
         ));
     }
     Ok(selected)
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// The commits whose run summaries may be bound, best first: the one `req.from` names, or every stored one that holds the work.
+pub(super) fn candidate_commits(
+    ws: &Workspace,
+    ctx: &Ctx<'_>,
+    handle: &str,
+    req: &Request<'_>,
+    ticket_commits: &[String],
+) -> Result<Vec<String>> {
+    let base = &ctx.base;
+    let named = req.from.map(str::trim).filter(|f| !f.is_empty());
+    if let Some(oid) = named {
+        let commit = resolve(ws.ledger.repo(), oid).map_err(|_| {
+            refuse(
+                "E-EVIDENCE-SUMMARY-MISSING",
+                format!("`{oid}` is not a commit in this repository, so no run summary is stored for it"),
+                "name a commit from `git log --oneline` on the base branch, or leave the OID out for the newest summary that holds the work".to_owned(),
+            )
+        })?;
+        if let Some(why) = holds_work(ctx, &commit, ticket_commits) {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-STALE",
+                format!("the commit {} {why}", short(&commit)),
+                format!(
+                    "bind from a summary of a commit on {base} that holds the work: frob ticket evidence add {handle} --provider {} --ref <filter> --accepts N --from-summary (the newest one), or write one at the base tip with frob test run --all",
+                    req.provider.as_str()
+                ),
+            ));
+        }
+        Ok(vec![commit])
+    } else {
+        let all = summary::all(&ws.store);
+        let stored: BTreeSet<String> = all.iter().map(|h| h.commit.clone()).collect();
+        if stored.is_empty() {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-MISSING",
+                "no run summary is stored in this clone".to_owned(),
+                "write one: frob test run --all (the whole suite at HEAD), or frob test record --junit PATH; a train or CI summary arrives with frob test fetch".to_owned(),
+            ));
+        }
+        let holding: Vec<String> = stored
+            .iter()
+            .filter(|c| holds_work(ctx, c, ticket_commits).is_none())
+            .cloned()
+            .collect();
+        if holding.is_empty() {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-STALE",
+                format!(
+                    "{} run summar{} stored, none at a commit on {base} that holds {handle}'s commit(s) {}",
+                    stored.len(),
+                    if stored.len() == 1 { "y is" } else { "ies are" },
+                    ticket_commits
+                        .iter()
+                        .map(|c| short(c))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                format!(
+                    "write one at or after the landed work: frob test run --all from a checkout of {base}"
+                ),
+            ));
+        }
+        Ok(newest_first(ctx, holding))
+    }
 }
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
@@ -398,62 +482,7 @@ pub fn summary_record(
             ),
         ));
     }
-    let named = req.from.map(str::trim).filter(|f| !f.is_empty());
-    let candidates: Vec<String> = if let Some(oid) = named {
-        let commit = resolve(ws.ledger.repo(), oid).map_err(|_| {
-            refuse(
-                "E-EVIDENCE-SUMMARY-MISSING",
-                format!("`{oid}` is not a commit in this repository, so no run summary is stored for it"),
-                "name a commit from `git log --oneline` on the base branch, or leave the OID out for the newest summary that holds the work".to_owned(),
-            )
-        })?;
-        if let Some(why) = holds_work(&ctx, &commit, &ticket_commits.commits) {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-STALE",
-                format!("the commit {} {why}", short(&commit)),
-                format!(
-                    "bind from a summary of a commit on {base} that holds the work: frob ticket evidence add {handle} --provider {} --ref <filter> --accepts N --from-summary (the newest one), or write one at the base tip with frob test run --all",
-                    req.provider.as_str()
-                ),
-            ));
-        }
-        vec![commit]
-    } else {
-        let all = summary::all(&ws.store);
-        let stored: BTreeSet<String> = all.iter().map(|h| h.commit.clone()).collect();
-        if stored.is_empty() {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-MISSING",
-                "no run summary is stored in this clone".to_owned(),
-                "write one: frob test run --all (the whole suite at HEAD), or frob test record --junit PATH; a train or CI summary arrives with frob test fetch".to_owned(),
-            ));
-        }
-        let holding: Vec<String> = stored
-            .iter()
-            .filter(|c| holds_work(&ctx, c, &ticket_commits.commits).is_none())
-            .cloned()
-            .collect();
-        if holding.is_empty() {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-STALE",
-                format!(
-                    "{} run summar{} stored, none at a commit on {base} that holds {handle}'s commit(s) {}",
-                    stored.len(),
-                    if stored.len() == 1 { "y is" } else { "ies are" },
-                    ticket_commits
-                        .commits
-                        .iter()
-                        .map(|c| short(c))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-                format!(
-                    "write one at or after the landed work: frob test run --all from a checkout of {base}"
-                ),
-            ));
-        }
-        newest_first(&ctx, holding)
-    };
+    let candidates = candidate_commits(ws, &ctx, handle, req, &ticket_commits.commits)?;
     let mut first: Option<EvidenceError> = None;
     for commit in &candidates {
         let mut headers = summary::find(&ws.store, commit);
@@ -551,6 +580,109 @@ fn build(
         "evidence bound from a run summary"
     );
     Ok(record)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// S2 and the record for `req` against one run's `manifest` (the train's own run, EC14): no ticket-commit check, since the
+/// caller has just run the tests on the candidate that holds the work.
+///
+/// # Errors
+///
+/// [`EvidenceError::Summary`] with `E-EVIDENCE-SUMMARY-TEST` when the filter does not resolve to passing tests.
+pub(super) fn bind_manifest(
+    ws: &Workspace,
+    header: &Header,
+    manifest: &Manifest,
+    req: &Request<'_>,
+    handle: &str,
+) -> Result<EvidenceRecord> {
+    let selected = select(manifest, req, handle, &header.commit)?;
+    build(ws, header, req, &selected)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Refuse `filter` at `--defer` time when [`parse_filter`] cannot read it: a term the binder could not resolve would bind nothing later.
+pub(super) fn check_filter(filter: &str, handle: &str) -> Result<()> {
+    parse_filter(filter).map(|_| ()).map_err(|why| {
+        refuse(
+            "E-EVIDENCE-SUMMARY-TEST",
+            format!("the filter `{filter}` cannot be deferred: {why}"),
+            format!(
+                "name tests exactly so the train can resolve them: frob ticket evidence add {handle} --provider nextest --ref 'test(=ID)' --accepts N --defer"
+            ),
+        )
+    })
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// One nextest filterset (`-E`) that selects everything `filters` name, for the train's own run.
+///
+/// A bare word selects by containment (a superset of what the binder takes), so the run always covers it.
+///
+/// # Errors
+///
+/// The reason a filter cannot be read.
+pub(super) fn nextest_expression(filters: &[String]) -> std::result::Result<String, String> {
+    let mut parts = Vec::new();
+    for filter in filters {
+        for term in parse_filter(filter)? {
+            parts.push(match term {
+                Term::Exact(x) => format!("test(={x})"),
+                Term::Contains(x) | Term::Bare(x) => format!("test(~{x})"),
+            });
+        }
+    }
+    parts.dedup();
+    Ok(parts.join(" | "))
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Tests of `manifest` that failed and that no filter of `filters` names.
+///
+/// An unreadable filter names nothing, so what it would have covered counts as unnamed: unknown fails closed.
+pub(super) fn unnamed_failures(manifest: &Manifest, filters: &[String]) -> Vec<String> {
+    let mut named = BTreeSet::new();
+    for filter in filters {
+        for term in parse_filter(filter).unwrap_or_default() {
+            named.extend(matches(manifest, &term));
+        }
+    }
+    manifest
+        .iter()
+        .filter(|(id, outcome)| outcome == &Outcome::Fail && !named.contains(*id))
+        .map(|(id, _)| id.to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The names `filter` selected in `manifest` that do not bind: a term matching no listed test, or a test that did not pass.
+///
+/// An unreadable filter is one entry saying so: unknown fails closed.
+pub(super) fn shortfall(manifest: &Manifest, filter: &str) -> Vec<String> {
+    let terms = match parse_filter(filter) {
+        Ok(t) => t,
+        Err(why) => return vec![format!("`{filter}` ({why})")],
+    };
+    let mut out = BTreeSet::new();
+    for term in &terms {
+        let found = matches(manifest, term);
+        if found.is_empty() {
+            let (Term::Exact(x) | Term::Contains(x) | Term::Bare(x)) = term;
+            out.insert(format!("{x} (did not run)"));
+        }
+        for id in found {
+            match manifest.get(&id) {
+                Some(Outcome::Pass | Outcome::Flaky) => {}
+                Some(other) => {
+                    out.insert(format!("{id} ({})", other.as_str()));
+                }
+                None => {
+                    out.insert(format!("{id} (not listed)"));
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// The registry entries of the `E-EVIDENCE-SUMMARY-*` refusals: `frob explain CODE` prints them.
