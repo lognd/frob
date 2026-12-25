@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["`use small;` gives a node what `policy small` lists; a line of a policy is unused only when no node that takes it needs it, and the finding stands at the policy", "`grimble init` writes the policy from what the code uses", "In this repository the uses that turn red go into the baseline under L24", "An effect of a pack without a permission is an Error like one of the program; `verify` and `entry.api` are no effects and need none", "A program or an extension that asks for `db.admin` needs its own line, also where files are opened as a database (D63)", "`use small;` that comes or goes is one change of the node: its yes is `node:NAME`"]
+new = ["`use small;` gives a node what `policy small` lists; a line of a policy is unused only when no node that takes it needs it, and the finding stands at the policy", "`grimble init` writes the policy from what the code uses", "In this repository the uses that turn red go into the baseline under L24 (~BG9JG8Y)", "An effect of a pack without a permission is an Error like one of the program; `verify` and `entry.api` are no effects and need none", "A program or an extension that asks for `db.admin` needs its own line, also where files are opened as a database (D63)", "`use small;` that comes or goes is one change of the node: its yes is `node:NAME`"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:41:02Z"
+actor = "lognd"
+rev = 1

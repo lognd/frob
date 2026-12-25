@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T14:40:25Z"
-updated = "2026-12-25T14:40:25Z"
+updated = "2026-12-25T14:41:02Z"
 idempotency_key = "open-2026-12-L16"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble-bind/**", "crates/gob-caps/**", "crates/grimble-model/**", "crates/grimble/src/init.rs", "design/model.grmb"]
@@ -26,7 +26,7 @@ text = "`grimble init` writes the policy from what the code uses"
 bound = false
 
 [[acceptance]]
-text = "In this repository the uses that turn red go into the baseline under L24"
+text = "In this repository the uses that turn red go into the baseline under L24 (~BG9JG8Y)"
 bound = false
 
 [[acceptance]]
