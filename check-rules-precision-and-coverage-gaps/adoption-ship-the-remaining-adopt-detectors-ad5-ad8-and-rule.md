@@ -2,13 +2,14 @@
 id = "01MA51K4DADE0MDE59KV7BYHH7"
 title = "Adoption: ship the remaining ADOPT detectors (AD5/AD8) and rule pages"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-18T17:01:01Z"
-updated = "2026-12-25T10:06:45Z"
+updated = "2026-12-25T10:05:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
