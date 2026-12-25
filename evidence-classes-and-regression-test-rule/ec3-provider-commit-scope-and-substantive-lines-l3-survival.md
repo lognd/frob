@@ -8,7 +8,7 @@ points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:23Z"
-updated = "2026-12-24T20:02:23Z"
+updated = "2026-12-25T12:27:12Z"
 idempotency_key = "ec-3"
 
 [[links]]
@@ -17,11 +17,11 @@ target = "01MAMTBGK3DYJY0179CC5P70VP"
 
 [[acceptance]]
 text = "The behavior in the EC3 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names."
-bound = false
+bound = true
 
 [[acceptance]]
 text = "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."
-bound = false
+bound = true
 +++
 
 Provider `commit`: scope and substantive lines (L3), survival and revert detection (L4), re-run at close and land

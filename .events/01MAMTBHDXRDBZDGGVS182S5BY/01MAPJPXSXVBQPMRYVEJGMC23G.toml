@@ -1,0 +1,35 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:12Z"
+digest = "34dd659a46a4547e55f62469d274a13cb413f56089fccac72097b1cd5e91c634"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 11 tests
+test commit_provider::commit_is_a_registered_provider_and_its_flag_belongs_to_it_alone ... ok
+test commit_provider::an_unknown_commit_is_a_reference_error_naming_how_to_find_one ... ok
+test commit_provider::a_commit_that_does_not_name_the_ticket_is_refused_with_a_remedy ... ok
+test commit_provider::a_reverted_commit_is_refused_naming_the_revert ... ok
+test commit_provider::a_commit_whose_lines_were_rewritten_away_is_gone ... ok
+test commit_provider::a_base_commit_naming_the_ticket_is_recorded_as_landed_with_its_commit_block ... ok
+test commit_provider::a_ticket_without_scope_is_admitted_and_marked_unscoped ... ok
+test commit_provider::survival_follows_a_rename_and_a_half_surviving_commit_passes ... ok
+test commit_provider::with_no_commit_given_the_newest_base_commit_naming_the_ticket_is_used ... ok
+test commit_provider::a_commit_with_no_substantive_line_in_scope_is_off_scope ... ok
+test commit_provider::a_commit_off_the_base_is_refused_until_a_patch_equal_base_commit_names_the_ticket ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 237 filtered out; finished in 2.68s
+
+    Finished `test` profile [unoptimized] target(s) in 0.57s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it commit_provider"
+size = 1262
+status = "measured"
+at = "2026-12-25T12:27:12Z"
+actor = "lognd"
+rev = 1
