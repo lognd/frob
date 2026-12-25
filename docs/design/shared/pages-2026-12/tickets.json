@@ -1,10 +1,11 @@
 {
- "about": "Tickets of the page plan, December 2026. README.md of this folder prints its tables from this file. Order: create, change, close, because the closings name the new tickets. The owner said yes to all six questions on 24 December 2026: no ticket waits for an answer. The file goes when the last of its tickets is closed.",
+ "about": "Tickets of the page plan, December 2026. README.md of this folder prints its tables from this file. All of it was entered in the ledger on 24 December 2026, except the closing of A8S2DC5 and 77481EF, which the tool refuses (bug 79RCDVV), and `close_later`. Enter nothing twice: `created_as` is the id of a new ticket, `entered` marks a change or a closing that is done. The owner said yes to all six questions: no ticket waits for an answer. The file goes when the last of its tickets is closed.",
  "repository": "lognd/frob",
  "read_at_commit": "a4f96d1379b",
  "create": [
   {
    "key": "PN01",
+   "created_as": "01MANM4QMKTSESMQNRHGB57GZF",
    "op": "create",
    "wave": 1,
    "type": "docs",
@@ -34,6 +35,7 @@
   },
   {
    "key": "PN02",
+   "created_as": "01MANM4R9PYYGRGBSWP7MPZHCB",
    "op": "create",
    "wave": 1,
    "type": "docs",
@@ -83,6 +85,7 @@
   },
   {
    "key": "PN03",
+   "created_as": "01MANM4S3SCTH92VYRT0NHCK03",
    "op": "create",
    "wave": 1,
    "type": "chore",
@@ -123,6 +126,7 @@
   },
   {
    "key": "PN04",
+   "created_as": "01MANM4SV87QQZW0BZKPCD35WG",
    "op": "create",
    "wave": 1,
    "type": "chore",
@@ -188,6 +192,7 @@
   },
   {
    "key": "PN05",
+   "created_as": "01MANM4TY3BVTGP0YKYYD5R45T",
    "op": "create",
    "wave": 1,
    "type": "docs",
@@ -248,6 +253,7 @@
   },
   {
    "key": "PN06",
+   "created_as": "01MANM4W25PV20VG55SKK687GA",
    "op": "create",
    "wave": 1,
    "type": "docs",
@@ -317,6 +323,7 @@
   },
   {
    "key": "PN07",
+   "created_as": "01MANM4X9Z82J0F8AG3Q0NMM9H",
    "op": "create",
    "wave": 1,
    "type": "docs",
@@ -375,6 +382,7 @@
   },
   {
    "key": "PN08",
+   "created_as": "01MANM4YCYM1TB6DTGD9JMXJVP",
    "op": "create",
    "wave": 2,
    "type": "task",
@@ -414,6 +422,7 @@
   },
   {
    "key": "PN09",
+   "created_as": "01MANM4Z1BVN60WJE8DVD1HRXM",
    "op": "create",
    "wave": 2,
    "type": "task",
@@ -452,6 +461,7 @@
   },
   {
    "key": "PN10",
+   "created_as": "01MANM4ZMH7BNYKN00MRNBB30B",
    "op": "create",
    "wave": 2,
    "type": "task",
@@ -489,6 +499,7 @@
   },
   {
    "key": "PN11",
+   "created_as": "01MANM507T7YPNC9EMS87NBWGN",
    "op": "create",
    "wave": 2,
    "type": "docs",
@@ -519,6 +530,7 @@
   },
   {
    "key": "PN12",
+   "created_as": "01MANM50TF83X91YAG6BVD1ERV",
    "op": "create",
    "wave": 3,
    "type": "task",
@@ -556,6 +568,7 @@
   },
   {
    "key": "PN13",
+   "created_as": "01MANM51EN0BSBN04R0W9Y6AKV",
    "op": "create",
    "wave": 3,
    "type": "task",
@@ -587,6 +600,7 @@
   },
   {
    "key": "PN14",
+   "created_as": "01MANM521RNKP7PGDF2HP0P1YH",
    "op": "create",
    "wave": 3,
    "type": "task",
@@ -627,6 +641,7 @@
   },
   {
    "key": "PN15",
+   "created_as": "01MANM53YJV01ZWW3N7CPF91BP",
    "op": "create",
    "wave": 5,
    "type": "docs",
@@ -670,6 +685,7 @@
   },
   {
    "key": "PN16",
+   "created_as": "01MANM52NXE6A4PHTDN9GDNX2C",
    "op": "create",
    "wave": 4,
    "type": "task",
@@ -711,6 +727,7 @@
   },
   {
    "key": "PN17",
+   "created_as": "01MANM53A10ZE8PW71DFZAY2B0",
    "op": "create",
    "wave": 4,
    "type": "task",
@@ -748,6 +765,7 @@
   },
   {
    "key": "PN18",
+   "created_as": "01MANM54J41GP8EMAZBMZ4RDJK",
    "op": "create",
    "wave": 4,
    "type": "task",
@@ -780,6 +798,7 @@
   },
   {
    "key": "PN19",
+   "created_as": "01MANM5551P26BHYV5JRR97YFM",
    "op": "create",
    "wave": 1,
    "type": "task",
@@ -826,70 +845,80 @@
    "op": "revise",
    "ulid": "01M4H0WWHV461NXWVCCNKAH3YP",
    "points": null,
-   "comment": "The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them."
+   "comment": "The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them.",
+   "entered": true
   },
   {
    "key": "PX02",
    "op": "revise",
    "ulid": "01M7EXQTRCCBQ63H9ZMY7JQN8N",
    "points": 2,
-   "comment": "The DOC007 half is part of PN08. What is left: PM037 and the timeout in design.rs."
+   "comment": "The DOC007 half is part of PN08. What is left: PM037 and the timeout in design.rs.",
+   "entered": true
   },
   {
    "key": "PX03",
    "op": "revise",
    "ulid": "01M9NPRJ3Y00TK1NKGQGWVT437",
    "points": null,
-   "comment": "Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 does. For the others: write the rule or take the name off the pages."
+   "comment": "Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 does. For the others: write the rule or take the name off the pages.",
+   "entered": true
   },
   {
    "key": "PX04",
    "op": "revise",
    "ulid": "01M97379Y0P1RXB55168ZT0R4Z",
    "points": 1,
-   "comment": "Marking the verbs is PN11. What is left: the page that was never built and the flag names of crunk."
+   "comment": "Marking the verbs is PN11. What is left: the page that was never built and the flag names of crunk.",
+   "entered": true
   },
   {
    "key": "PX05",
    "op": "revise",
    "ulid": "01M625YJ7HSYVD0SBKMZ3H5THZ",
    "points": null,
-   "comment": "Wait for PN04 to PN07: up to 74 pages less to move. When the model and the code name the page, its folder matters less: ask the owner then whether this is still wanted."
+   "comment": "Wait for PN04 to PN07: up to 74 pages less to move. When the model and the code name the page, its folder matters less: ask the owner then whether this is still wanted.",
+   "entered": true
   },
   {
    "key": "PX06",
    "op": "revise",
    "ulid": "01M625YJASWFRAKZ88YZ5Q6808",
    "points": null,
-   "comment": "The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines."
+   "comment": "The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines.",
+   "entered": true
   },
   {
    "key": "PX07",
    "op": "revise",
    "ulid": "01MA4Z976JVZTWG66JETDH9PBC",
    "points": null,
-   "comment": "The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed."
+   "comment": "The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed.",
+   "entered": true
   },
   {
    "key": "PX08",
    "op": "revise",
    "ulid": "01MA66P51DS0M8GDRG18E4NFRH",
    "points": null,
-   "comment": "Falls away when PN14 lands first: then no build needs a generated page."
+   "comment": "Falls away when PN14 lands first: then no build needs a generated page.",
+   "entered": true
   },
   {
    "key": "PX09",
    "op": "revise",
    "ulid": "01MANDE06G845K2P44V9EDE64N",
    "points": null,
-   "comment": "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08)."
+   "comment": "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08).",
+   "entered": true
   },
   {
    "key": "PX10",
    "op": "revise",
    "ulid": "01MAN76N6JSYMW380WY29SBPRD",
    "points": null,
-   "comment": "Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 (\"the only optional keys\": there are six, not three). The last two are done in PN12."
+   "comment": "Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 (\"the only optional keys\": there are six, not three). The last two are done in PN12.",
+   "entered": true
   }
  ],
  "close": [
@@ -906,27 +935,32 @@
   {
    "op": "drop",
    "ulid": "01MA2Z2FZ99803KCAQDP725CSA",
-   "reason": "An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review."
+   "reason": "An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review.",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01M7EXVMKCA66CSDE6H315STRP",
-   "reason": "No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10)."
+   "reason": "No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10).",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01MA57MR6CG7JMT33JF374814W",
-   "reason": "The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC)."
+   "reason": "The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC).",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01M5XEHTWZCVB76SEMR4ZWVCR7",
-   "reason": "Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it)."
+   "reason": "Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it).",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01MA2YV2KYV6CKRW6C02CDC8XS",
-   "reason": "Replaced by PN10 and PN11."
+   "reason": "Replaced by PN10 and PN11.",
+   "entered": true
   }
  ],
  "close_later": [

@@ -2,7 +2,7 @@
 
 > **Status:** draft | **Owner:** frob | **Decisions:** the owner said yes to all six questions, 24 December 2026 | **Audience:** contributor | **Implementation:** planned
 
-**Agreed, not built yet.** The owner said yes to [all six questions](#what-the-owner-decided) on 24 December 2026. Six decisions with a snippet each, 19 tickets, and a list of pages that go. [tickets.json](tickets.json) holds the tickets and lists in full.
+**Agreed, not built yet.** The owner said yes to [all six questions](#what-the-owner-decided) on 24 December 2026, and the tickets were entered in the ledger the same day. Six decisions with a snippet each, 19 tickets, and a list of pages that go. [tickets.json](tickets.json) holds the tickets and lists in full.
 The numbers were measured on 24 December 2026. This folder goes when the last ticket of its list is closed.
 
 ## The three questions
@@ -340,53 +340,56 @@ One page needs care: `docs/design/grimble/language-audit.md` is where `LANGUAGE.
 
 ## Tickets
 
-19 new ones, 60 points. Bodies, acceptance and files are in [tickets.json](tickets.json). Create the new ones first, then change, then close: the closings name the new ones.
+All of this was entered in the ledger on 24 December 2026. **Do not enter it a second time.** 19 new tickets, 60 points; [tickets.json](tickets.json) has the full id of each, with body, acceptance and files.
+
+Five tickets are left to close. `A8S2DC5` and `77481EF` are built, but the tool closes no task without a measured record (bug `79RCDVV`). The other three wait for PN08 and PN14.
+
 These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN19 in step 1; PN09 and PN10 in step 2, then PN08, which changes the same crates as PN09. PN14 touches rule declarations in many crates and runs alone. So does PN15 at the very end, because it changes nearly every page.
 
 <!-- gen:tickets:start -->
-| | Ticket | Points | Needs |
-|---|---|---|---|
-| | **1. Clean up** | 20 | |
-| PN01 | Put the page plan of December 2026 into the repository | 1 | - |
-| PN02 | One page says where each fact lives: documentation.md gets shorter | 3 | PN01 |
-| PN03 | Twelve pages that stay: the code names them | 2 | PN01 |
-| PN04 | Delete 31 finished audits and drafts that nothing points at | 3 | PN01 |
-| PN05 | Move the reasons out of notes/v1 and notes/review, then delete those pages | 3 | PN01 |
-| PN06 | Move the reasons out of notes/research, then delete those pages | 3 | PN05 |
-| PN07 | Move the reasons out of the finished reviews under docs/, then delete those pages | 3 | PN01 |
-| PN19 | Generated files stop carrying the version number | 2 | - |
-| | **2. Checks, so that nothing piles up again** | 14 | |
-| PN08 | DOC007: a page that nothing needs is an error | 3 | PN03 |
-| PN09 | docs/scratch: research and proposals leave with their ticket (DOC009) | 3 | PN01 |
-| PN10 | The name check reads the design pages too, knows `(planned)`, and parses the examples | 5 | PN01 |
-| PN11 | Sort what counts as planned: an open ticket, or off the page | 3 | PN10 |
-| | **3. Print instead of type** | 11 | |
-| PN12 | Printed blocks on any written page: rules, fields, scenarios | 3 | PN01 |
-| PN13 | The copy check: no typed table row about a built rule | 3 | PN12 |
-| PN14 | `explain` prints a rule from its declaration; the 313 copied pages go | 5 | PN01 |
-| | **4. The model** | 10 | |
-| PN16 | `documented_by`: an item of the model names the section that explains it | 5 | TTZWGSZ |
-| PN17 | Ask for a second look at a page only when the design of its item changed | 3 | PN16, 6P66K5V |
-| PN18 | `frob agent brief` names at most three sections to read first | 2 | PN16 |
-| | **5. Last** | 5 | |
-| PN15 | The typed page header goes, and a page that calls itself a proposal is decided or moved | 5 | PN02, PN04, PN06, PN07, PN08, PN09, PN11, PN13, PN17 |
+| Key | Id | Ticket | Points | Needs |
+|---|---|---|---|---|
+| | | **1. Clean up** | 20 | |
+| PN01 | `GB57GZF` | Put the page plan of December 2026 into the repository | 1 | - |
+| PN02 | `7MPZHCB` | One page says where each fact lives: documentation.md gets shorter | 3 | PN01 |
+| PN03 | `0NHCK03` | Twelve pages that stay: the code names them | 2 | PN01 |
+| PN04 | `PCD35WG` | Delete 31 finished audits and drafts that nothing points at | 3 | PN01 |
+| PN05 | `YD5R45T` | Move the reasons out of notes/v1 and notes/review, then delete those pages | 3 | PN01 |
+| PN06 | `KK687GA` | Move the reasons out of notes/research, then delete those pages | 3 | PN05 |
+| PN07 | `Q0NMM9H` | Move the reasons out of the finished reviews under docs/, then delete those pages | 3 | PN01 |
+| PN19 | `RR97YFM` | Generated files stop carrying the version number | 2 | - |
+| | | **2. Checks, so that nothing piles up again** | 14 | |
+| PN08 | `9JMXJVP` | DOC007: a page that nothing needs is an error | 3 | PN03 |
+| PN09 | `VD1HRXM` | docs/scratch: research and proposals leave with their ticket (DOC009) | 3 | PN01 |
+| PN10 | `RNBB30B` | The name check reads the design pages too, knows `(planned)`, and parses the examples | 5 | PN01 |
+| PN11 | `87NBWGN` | Sort what counts as planned: an open ticket, or off the page | 3 | PN10 |
+| | | **3. Print instead of type** | 11 | |
+| PN12 | `BVD1ERV` | Printed blocks on any written page: rules, fields, scenarios | 3 | PN01 |
+| PN13 | `W9Y6AKV` | The copy check: no typed table row about a built rule | 3 | PN12 |
+| PN14 | `HP0P1YH` | `explain` prints a rule from its declaration; the 313 copied pages go | 5 | PN01 |
+| | | **4. The model** | 10 | |
+| PN16 | `9GDNX2C` | `documented_by`: an item of the model names the section that explains it | 5 | TTZWGSZ |
+| PN17 | `FZAY2B0` | Ask for a second look at a page only when the design of its item changed | 3 | PN16, 6P66K5V |
+| PN18 | `MZ4RDJK` | `frob agent brief` names at most three sections to read first | 2 | PN16 |
+| | | **5. Last** | 5 | |
+| PN15 | `CPF91BP` | The typed page header goes, and a page that calls itself a proposal is decided or moved | 5 | PN02, PN04, PN06, PN07, PN08, PN09, PN11, PN13, PN17 |
 <!-- gen:tickets:end -->
 
 **Close**
 
 <!-- gen:close:start -->
-| Ticket | Why |
-|---|---|
-| `A8S2DC5` | Built in fd7597764a3. PN08 takes it out again: a rule that computes replaces the list. |
-| `77481EF` | Done in 1fdca4a0b80 and add79f55a19. |
-| `P725CSA` | An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review. |
-| `315STRP` | No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10). |
-| `374814W` | The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC). |
-| `4ZWVCR7` | Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it). |
-| `2CDC8XS` | Replaced by PN10 and PN11. |
-| `B8YH8ND`, when PN08 lands | DOC007 gets a new text; nobody waives it any more. |
-| `TMEBGBG`, when PN08 lands | The same. |
-| `VRXKEBH`, when PN14 lands | No embedded copy of a rule page is left. |
+| Ticket | State | Why |
+|---|---|---|
+| `A8S2DC5` | built, still open | Built in fd7597764a3. PN08 takes it out again: a rule that computes replaces the list. |
+| `77481EF` | built, still open | Done in 1fdca4a0b80 and add79f55a19. |
+| `P725CSA` | closed | An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review. |
+| `315STRP` | closed | No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10). |
+| `374814W` | closed | The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC). |
+| `4ZWVCR7` | closed | Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it). |
+| `2CDC8XS` | closed | Replaced by PN10 and PN11. |
+| `B8YH8ND` | open until PN08 lands | DOC007 gets a new text; nobody waives it any more. |
+| `TMEBGBG` | open until PN08 lands | The same. |
+| `VRXKEBH` | open until PN14 lands | No embedded copy of a rule page is left. |
 <!-- gen:close:end -->
 
 **Change**
