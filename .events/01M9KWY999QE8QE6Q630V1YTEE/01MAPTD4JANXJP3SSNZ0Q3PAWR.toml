@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL14 changes these build scripts. build.rs no longer asks for a tag, so do the head-watch dedupe after or with that change. Decided in FL14 (docs/design/shared/open-points-2026-12/04-frob.md#fl14)."
+at = "2026-12-25T14:41:44Z"
+actor = "lognd"
+rev = 1
