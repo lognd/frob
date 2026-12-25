@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Research: ~/projects/frob-research-lifecycle.md rec 1, part 3 of 3. Routes in the shape schema must match route waypoints and vice versa."
+new = """
+An OpenAPI file that a `shape` names and the ways in of the same node must agree.
+
+Why this text is new: Waypoints are gone. A way in is an `Entry` (D52), and a schema file is a `shape` (D41), so both sides can be compared. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:19Z"
+actor = "lognd"
+rev = 1

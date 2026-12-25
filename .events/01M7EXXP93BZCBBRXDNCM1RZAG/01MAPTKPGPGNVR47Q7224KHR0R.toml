@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A schema route with no waypoint and a waypoint with no route each raise a finding"]
+new = ["A route in the file that no code serves is an Error at the route", "A way in that the file does not name is an Error at the code", "Where the ways in cannot be read it is one `no-route-table`", "For a file that the program itself writes nothing is reported twice (GEN001). The number of the rule comes from `cargo dev new-rule ROUTE`"]
+moved = [0]
+at = "2026-12-25T14:45:19Z"
+actor = "lognd"
+rev = 1
