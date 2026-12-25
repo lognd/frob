@@ -8,14 +8,20 @@ points = 5
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:39Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:33Z"
 idempotency_key = "org-L4"
 labels = ["no-story"]
 scope = ["crates/frob-pm/**"]
 
 [[acceptance]]
-text = "closed label vocabulary enforced by a PM rule; retired labels and title prefixes removed"
+text = "No retired label remains"
+bound = false
+
+[[acceptance]]
+text = "Adding one is refused with the right command"
 bound = false
 +++
 
-Mirror churn: back up frob-tickets ref and pause or batch mirror first. After L2. Org audit section 4.7 (scratchpad org-audit.md). Deferred and sequenced, not dropped.
+Labels stay free; a new one needs `--new-label`; tools keep `creates:GLOB` and `release:VERSION`. No PM vocabulary rule.
+
+Why this text is new: FL27: free labels, no planning rule, `creates:` stays. Decided in FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl27). The old text stands in the history of this ticket.

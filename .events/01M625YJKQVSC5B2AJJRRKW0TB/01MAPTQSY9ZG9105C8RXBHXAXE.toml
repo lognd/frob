@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["closed label vocabulary enforced by a PM rule; retired labels and title prefixes removed"]
+new = ["No retired label remains", "Adding one is refused with the right command"]
+moved = [0]
+at = "2026-12-25T14:47:33Z"
+actor = "lognd"
+rev = 1
