@@ -8,18 +8,18 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-24T23:46:55Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T10:06:58Z"
 idempotency_key = "review-2026-12-N03"
 labels = ["no-story"]
 scope = ["docs/design/shared/**"]
 
 [[acceptance]]
 text = "Every row marked N03 that names no decision is done, and each one that was left is named in a comment on R26"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "The year, the doi and the date in the three literature rows are the ones in the table"
-bound = false
+bound = true
 +++
 
 The rows marked N03 in 07-repairs.md. Add one sentence to the surface-syntax page: a rule says what to report (`forbid`, `require`), a model says what must be true (`never`). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D16). No story: a slice of the language design.

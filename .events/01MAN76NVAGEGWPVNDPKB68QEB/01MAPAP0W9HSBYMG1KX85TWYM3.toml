@@ -1,0 +1,19 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T10:06:58Z"
+digest = "87c8913bd2c38d1352c6405f4d9d8ea5b2a5a2684fa4052ef1755705019e3dc6"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "a639c8dcfd36a53a2d5807ecb76cf9bb2db18c96"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:58Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["docs/design/shared/grl-spec.md", "docs/design/shared/grl-v2/01-foundations.md", "docs/design/shared/grl-v2/02-prior-art.md", "docs/design/shared/grl-v2/04-surface-syntax.md", "docs/design/shared/grl-v2/05-grimble-unification.md", "docs/design/shared/grl-v2/08-migration.md"]
+scope_lines = 14
+surviving = 14
