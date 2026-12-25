@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A node named tests parses or the error carries a suggestion", "SPEC 2.6 matches"]
+new = ["`node tests`, `step system { retry : { .. } }` and `flow tests -> db` parse, and `fmt` keeps them", "The message for `only` at the start of a line prints `r#only`", "A field of the code that is called `offers` is written `r#offers` in its contract"]
+moved = [0, 0]
+at = "2026-12-25T14:42:37Z"
+actor = "lognd"
+rev = 1

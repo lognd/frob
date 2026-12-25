@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Audit: ~/projects/frob-audit2-grimble.md L4. node tests gives MDL000 reserved word (SPEC 2.6 line 244). Remedy: suggest an alternate name or un-reserve in entity-name position."
+new = """
+Any word is a name behind a word that opens an item, behind a dot, in a reference, and in front of a colon. Where a name opens a line, a word that can open a line there is written `r#only`. `may`, `offers`, `never`, `accept` and `exempt` are never names, because a search has to find each place that gives rights or takes them.
+
+Why this text is new: Small point 17 of page 03. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:37Z"
+actor = "lognd"
+rev = 1
