@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["An entity with attr infer binds via a pack rule in a fixture", "inference-unavailable is only raised when the pack lacks the rule"]
+new = ["The key, PACK007 and the paragraphs in `binding-sources.md` 2.3 and `packs-and-plugins.md` are gone", "An `owns` line that fits no file is an Error again"]
+moved = [0, 0]
+at = "2026-12-25T14:45:34Z"
+actor = "lognd"
+rev = 1

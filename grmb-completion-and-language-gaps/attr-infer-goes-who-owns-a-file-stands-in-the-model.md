@@ -8,16 +8,18 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:21Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:34Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "An entity with attr infer binds via a pack rule in a fixture"
+text = "The key, PACK007 and the paragraphs in `binding-sources.md` 2.3 and `packs-and-plugins.md` are gone"
 bound = false
 
 [[acceptance]]
-text = "inference-unavailable is only raised when the pack lacks the rule"
+text = "An `owns` line that fits no file is an Error again"
 bound = false
 +++
 
-Audit: ~/projects/frob-audit-grimble-crunk.md L4. crates/grimble-bind/src/lib.rs:9,17-26; crates/grimble-check/src/packs.rs:1-7; binding.md:282-325. Every attr infer entity gets SYS004 inference-unavailable. Remedy: implement [[infer]].
+Nothing reads the rules of `attr infer`, no model uses it, and it turns an `owns` line that fits nothing from an Error into `cannot tell`.
+
+Why this text is new: Small point 12 of page 03. Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57). The old text stands in the history of this ticket.
