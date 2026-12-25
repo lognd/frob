@@ -8,7 +8,7 @@ points = 3
 parent = "01M4D8X558Q07HCMEBP224NQP4"
 reporter = "lognd"
 created = "2026-10-08T13:38:06Z"
-updated = "2026-10-08T13:38:06Z"
+updated = "2026-12-25T14:48:40Z"
 scope = ["changelog.d/**", "notes/research/**"]
 
 [[acceptance]]
@@ -16,4 +16,6 @@ text = "Given 1000 call sites in hullbreach platform and a TS corpus, when queri
 bound = false
 +++
 
-docs/design/tool-binding.md section 4; D119. Measure cold and warm latency, memory, failure modes; decide adoption.
+docs/design/shared/rules.md section 13.4; D119. Measure cold and warm latency, memory, failure modes; decide adoption.
+
+Why this text is new: docs/design/tool-binding.md is not on origin/dev-next. It was folded into docs/design/shared/rules.md section 13, and type facts per site are 13.4. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
