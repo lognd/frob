@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: no following of values for this. A row beside SQL101 to SQL104: a name in the text of a query is a constant or is checked against a closed list, whoever supplied it. (Language review of December 2026: D47, D36.)"
+at = "2026-12-25T01:40:22Z"
+actor = "lognd"
+rev = 1
