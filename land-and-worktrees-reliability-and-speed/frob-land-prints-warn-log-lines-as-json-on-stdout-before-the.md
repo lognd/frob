@@ -8,5 +8,9 @@ points = 2
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-12T21:59:32Z"
-updated = "2026-12-25T14:26:33Z"
+updated = "2026-12-25T14:48:02Z"
+
+[[acceptance]]
+text = "This holds for every command: `frob work` prints no log line before its answer either"
+bound = false
 +++

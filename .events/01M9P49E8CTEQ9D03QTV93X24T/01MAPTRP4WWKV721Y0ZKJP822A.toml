@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["This holds for every command: `frob work` prints no log line before its answer either"]
+moved = []
+at = "2026-12-25T14:48:02Z"
+actor = "lognd"
+rev = 1
