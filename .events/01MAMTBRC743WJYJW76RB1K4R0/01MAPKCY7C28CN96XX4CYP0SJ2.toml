@@ -1,0 +1,33 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:39:06Z"
+digest = "67f32d7f8a2e78cdac4c808f3c5e392caf0c02db560d2e434774b3b789d5407e"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 9 tests
+test waiver_review::the_waiver_class_asks_the_kind_and_the_alternative ... ok
+test waiver_review::waive_needs_review_and_a_kind_exactly_for_the_regression_scope ... ok
+test waiver_review::a_type_outside_waiver_review_closes_under_a_waiver_without_a_verdict ... ok
+test waiver_review::a_verdict_covers_only_the_scope_kind_and_reason_it_judged ... ok
+test waiver_review::a_verdict_stops_standing_when_its_reviewer_is_no_longer_listed_at_the_base ... ok
+test waiver_review::a_waiver_on_a_bug_without_a_verdict_is_refused_with_the_command_that_reviews_it ... ok
+test waiver_review::a_thin_reason_is_refused_by_the_verb_and_by_the_close ... ok
+test waiver_review::a_reviewed_waiver_lets_the_bug_close_and_the_verdict_is_audited ... ok
+test waiver_review::an_unlisted_reviewer_a_self_reviewer_and_a_rejection_write_nothing ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 656 filtered out; finished in 9.81s
+
+    Finished `test` profile [unoptimized] target(s) in 0.81s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-082226dd8e288628.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-cli --test it waiver_review"
+size = 1078
+status = "measured"
+at = "2026-12-25T12:39:06Z"
+actor = "lognd"
+rev = 1
