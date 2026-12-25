@@ -231,7 +231,7 @@ jobs:
       # same code with the same flags for x86_64-pc-windows-gnu. crates/gob-dev/tests/it/ci_parity.rs
       # (CI_WINDOWS_EXEMPT) names this exemption; a local `cargo dev ci` still runs clippy anywhere.
       - name: clippy
-        if: runner.os == 'Linux'
+        if: ${{ runner.os == 'Linux' && (!matrix.shard || matrix.shard == '1') }}
         run: cargo dev ci --step clippy
       - name: clippy for the Windows target
         if: runner.os == 'Linux'
