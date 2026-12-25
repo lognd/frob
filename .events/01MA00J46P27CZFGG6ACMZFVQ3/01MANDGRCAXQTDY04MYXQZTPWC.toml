@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "never ATOM claim fails closed on an unresolved call edge in scope unless resolved, candidate-bounded or site-vouched by accept (unknown-callee B12/B13, owner decision A)"
+new = "`never N uses A` means everything that runs; `never N itself uses A` means its own code"
+at = "2026-12-25T01:37:16Z"
+actor = "lognd"
+rev = 1

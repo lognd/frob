@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The Python snippet of D43: `quiet` is broken and the message names the line in `api`; `own` holds", "Where an assumption stands in the chain, the claim prints `holds, assuming ...`", "Code built at run time and native code from outside cannot be vouched for, in tests neither", "The word list, the one-page sheet and the formatter know the new words"]
+moved = []
+at = "2026-12-25T01:37:16Z"
+actor = "lognd"
+rev = 1
