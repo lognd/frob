@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL22: on a page the line is a comment, `<!-- frob:accept DOC007 owner= until= because= -->`, above the first heading for the page and above another heading for that section. The message of DOC007 prints it. The remedy must not name `frob:waive`; 9JMXJVP rewrites DOC007 and closes this. Decided in FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:45:08Z"
+actor = "lognd"
+rev = 1
