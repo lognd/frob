@@ -117,7 +117,10 @@ fn a_declassify_for_one_direction_lowers_only_that_direction() {
     // The same boundary written for the direction the flow does not send does not lower it.
     let returns = format!("{flow}boundary b declassify f for returns : Pii -> Public;\n{SCENARIO}");
     let b = bind(&model(DB, &returns));
-    assert!(!flow013(&b).is_empty(), "the `returns` boundary must not lower a sent label");
+    assert!(
+        !flow013(&b).is_empty(),
+        "the `returns` boundary must not lower a sent label"
+    );
 }
 
 // frob:tests crates/grimble-bind/src/rest.rs::closure

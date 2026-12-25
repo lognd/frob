@@ -1,1 +1,0 @@
-gob-cli: `--/flag [VALUE]` negates a flag: it is checked exactly like `--flag [VALUE]` (a bad value still errors), then dropped as if never passed; `--/help` and `--/version` are accepted no-ops. The root `--help` and the cheat tutorial page say so.

@@ -44,8 +44,8 @@ pub mod rules;
 pub mod store;
 
 pub use config::{
-    DoneRequirement, PmClassesTable, PmConfig, PmEvidenceTable, PmMaxAgeTable, PmTable, PmWipTable, Pull,
-    ReadyRequirement,
+    DoneRequirement, PmClassesTable, PmConfig, PmEvidenceTable, PmMaxAgeTable, PmTable, PmWipTable,
+    Pull, ReadyRequirement,
 };
 pub use error::{PmError, Result};
 pub use eval::critical::PassingRuns;

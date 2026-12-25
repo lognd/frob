@@ -161,7 +161,10 @@ fn a_slot_value_naming_a_node_by_its_key_fires_and_an_unrelated_value_is_clean()
             &format!("may process.spawn(program=\"{prog}\") because=\"x\"; "),
             "flow f : a calls b { sends Public; }",
         )
-        .replace("node b : trusted { ", &format!("node b : trusted {{ {extra}"));
+        .replace(
+            "node b : trusted { ",
+            &format!("node b : trusted {{ {extra}"),
+        );
         bind(&repo(&text))
     };
     let f = m("key \"b-bin\"; ", "b-bin");

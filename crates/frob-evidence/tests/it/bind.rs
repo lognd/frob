@@ -23,7 +23,13 @@ fn rig() -> Rig {
     let (dir, handle, ulid) = fixture();
     let ws = Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("ws");
     let id: TicketId = ulid.parse().expect("id");
-    Rig { dir, ws, id, handle, ulid }
+    Rig {
+        dir,
+        ws,
+        id,
+        handle,
+        ulid,
+    }
 }
 
 /// A graph that answers the same for every selection.
@@ -36,7 +42,10 @@ impl Reach for Stub {
 }
 
 fn all_sources() -> Vec<String> {
-    ["local", "train", "ci"].iter().map(|s| (*s).to_owned()).collect()
+    ["local", "train", "ci"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect()
 }
 
 impl Rig {
@@ -56,7 +65,10 @@ impl Rig {
         }
         let identity = Identity {
             commit: commit.to_owned(),
-            tree: git(self.dir.path(), &["rev-parse", &format!("{commit}^{{tree}}")]),
+            tree: git(
+                self.dir.path(),
+                &["rev-parse", &format!("{commit}^{{tree}}")],
+            ),
             suite: "nextest".to_owned(),
             platform: "x86_64-test".to_owned(),
             toolchain: "unknown".to_owned(),
@@ -145,18 +157,37 @@ fn s1_a_summary_before_the_work_or_an_unknown_oid_is_refused_and_the_landed_one_
     let e = r.ok("test(=it::feature_x_works)").expect_err("stale");
     assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-STALE", "{e}");
     let e = r
-        .bind("test(=it::feature_x_works)", Some(&before), 50, &all_sources(), &NoGraph)
+        .bind(
+            "test(=it::feature_x_works)",
+            Some(&before),
+            50,
+            &all_sources(),
+            &NoGraph,
+        )
         .expect_err("explicit stale");
     assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-STALE", "{e}");
     let e = r
-        .bind("test(=x)", Some("not-a-commit"), 50, &all_sources(), &NoGraph)
+        .bind(
+            "test(=x)",
+            Some("not-a-commit"),
+            50,
+            &all_sources(),
+            &NoGraph,
+        )
         .expect_err("not a commit");
     assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-MISSING", "{e}");
     // Silent: a summary at the landed commit wins over the stale one, named or not.
     r.store(&sha, Source::Local, GOOD);
     let rec = r.ok("test(=it::feature_x_works)").expect("landed summary");
     assert_eq!(rec.head.as_deref(), Some(sha.as_str()));
-    r.bind("test(=it::feature_x_works)", Some(&sha), 50, &all_sources(), &NoGraph).expect("named");
+    r.bind(
+        "test(=it::feature_x_works)",
+        Some(&sha),
+        50,
+        &all_sources(),
+        &NoGraph,
+    )
+    .expect("named");
 }
 
 #[test]
@@ -177,7 +208,10 @@ fn s2_a_selection_binds_only_passing_tests_the_run_listed_within_the_cap() {
     for (filter, why) in [
         ("test(=it::missing)", "unlisted"),
         ("test(=it::feature_x_skipped)", "skip never binds"),
-        ("test(=it::feature_x_works) | test(=it::feature_x_broken)", "a fail in the selection"),
+        (
+            "test(=it::feature_x_works) | test(=it::feature_x_broken)",
+            "a fail in the selection",
+        ),
         ("test(/feature/)", "regex"),
         ("test(=a) & test(=b)", "operators"),
         ("package(pkg)", "unsupported term"),
@@ -198,7 +232,10 @@ fn s2_a_selection_binds_only_passing_tests_the_run_listed_within_the_cap() {
     let go = |f: &str| r.bind(f, None, 50, &all_sources(), &unrelated);
     go("it::feature_x_works").expect("bare id");
     let rec = go("test(=it::feature_x_works) | test(=it::feature_x_shaky)").expect("flaky binds");
-    assert_eq!(rec.summary.expect("block").flaky, ["pkg it::feature_x_shaky"]);
+    assert_eq!(
+        rec.summary.expect("block").flaky,
+        ["pkg it::feature_x_shaky"]
+    );
 }
 
 #[test]
@@ -209,7 +246,12 @@ fn s3_a_passing_test_unrelated_to_the_change_is_refused_by_the_tie_check() {
     r.store(&sha, Source::Local, GOOD);
     let rel = r.ok("test(=it::feature_x_works)").expect("bind");
     let tied = |rec: &EvidenceRecord| {
-        let subject = Subject { handle: &r.handle, record: rec, criteria: &[1], max_tests: 50 };
+        let subject = Subject {
+            handle: &r.handle,
+            record: rec,
+            criteria: &[1],
+            max_tests: 50,
+        };
         judge(&r.ws.ledger, &r.ws.store, r.id, &subject, &NoGraph)
     };
     tied(&rel).expect("related test is tied");
@@ -234,8 +276,14 @@ fn s4_a_failed_test_that_may_reach_the_diff_refuses_and_a_green_run_does_not() {
     assert!(e.to_string().contains("it::elsewhere_fails"));
     assert!(format!("{:?}", e.into_cli()).contains("frob test run"));
     // The graph says the failure does not reach the diff: the run may be red elsewhere.
-    r.bind("test(=it::feature_x_works)", None, 50, &all_sources(), &Stub(Some(false)))
-        .expect("unrelated failure admitted");
+    r.bind(
+        "test(=it::feature_x_works)",
+        None,
+        50,
+        &all_sources(),
+        &Stub(Some(false)),
+    )
+    .expect("unrelated failure admitted");
 }
 
 #[test]
@@ -246,17 +294,26 @@ fn s5_a_source_outside_summary_sources_or_an_altered_blob_is_refused() {
     let header = r.store(&sha, Source::Ci, GOOD);
     let local_only = vec!["local".to_owned()];
     let e = r
-        .bind("test(=it::feature_x_works)", None, 50, &local_only, &NoGraph)
+        .bind(
+            "test(=it::feature_x_works)",
+            None,
+            50,
+            &local_only,
+            &NoGraph,
+        )
         .expect_err("ci not listed");
     assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-SOURCE", "{e}");
-    r.ok("test(=it::feature_x_works)").expect("listed source binds");
+    r.ok("test(=it::feature_x_works)")
+        .expect("listed source binds");
     let blob = r
         .dir
         .path()
         .join(".git/frob/artifacts")
         .join(header.uri.rsplit('/').next().expect("name"));
     std::fs::write(&blob, "pass\tpkg it::feature_x_works\npass\tevil\n").expect("alter");
-    let e = r.ok("test(=it::feature_x_works)").expect_err("digest mismatch");
+    let e = r
+        .ok("test(=it::feature_x_works)")
+        .expect_err("digest mismatch");
     assert_eq!(code(&e), "E-EVIDENCE-SUMMARY-SOURCE", "{e}");
 }
 
@@ -265,9 +322,15 @@ fn a_green_summary_at_a_newer_commit_is_used_when_an_older_one_is_red() {
     // frob:tests crates/frob-evidence/src/commit/bind.rs::summary_record
     let r = rig();
     let sha = r.land();
-    r.store(&sha, Source::Local, &[("pkg it::feature_x_works", Outcome::Fail)]);
+    r.store(
+        &sha,
+        Source::Local,
+        &[("pkg it::feature_x_works", Outcome::Fail)],
+    );
     let later = commit_file(r.dir.path(), "later.txt", "x\n", &["later"]);
     r.store(&later, Source::Local, GOOD);
-    let rec = r.ok("test(=it::feature_x_works)").expect("newer green summary");
+    let rec = r
+        .ok("test(=it::feature_x_works)")
+        .expect("newer green summary");
     assert_eq!(rec.head.as_deref(), Some(later.as_str()));
 }

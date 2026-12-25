@@ -1,1 +1,0 @@
-FLOW017 flow-double-drift gains the reason `shape`: a double whose unit takes or returns its own copy of a flow contract's shape type with a member the contract lacks, or without a required member, is an Error; unreadable members are a required Unresolved.

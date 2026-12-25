@@ -1,5 +1,7 @@
 # Install from source
 
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** users
+
 macOS binaries (the archives on a GitHub release and the PyPI wheels for
 `aarch64-apple-darwin` and `x86_64-apple-darwin`) are built on a separate
 best-effort path, because Apple runners can wait a long time for a machine.

@@ -898,6 +898,31 @@ remedy; editor discovery and license refusal come from ~7TYPNJQ.
 test reaches selects nothing and the run says so (`no tests reach the
 touched set; nothing was run`).
 
+### CI and CD speed (~ci-cd-speed)
+
+Measured on ci run 51599263547 (experimental) and release run 51522151125. The same code was compiled three
+times per target, in series: ci (Windows nextest 31 min, `frob check` 25, `profile` 32), then `dev-artifacts`
+after `ci required` (Windows dist build 39 min, Linux 18, no compile cache), then on the tag `release.yml`
+rebuilt the archives (Windows 39) and the wheels from source (Windows 37, manylinux 18-19), then smoke and
+`crates-verify` (13), then the manual gates: about 2.2 h with no hiccups. macOS never ran (the runner is not
+allocated), so those jobs ended "Cancelled after 15m", which marks the commit red although nothing waits for
+them (`continue-on-error` is ignored on a job that calls a reusable workflow).
+
+| Change | Ticket | Effect (expected, unverified until a run) |
+|---|---|---|
+| macOS builds move to `macos.yml`, a `workflow_run` of `ci` and `release`; `ci.yml` and `release.yml` have no macOS job | ~HWHVEGK | no red or cancelled macOS check on a tested or tagged commit; the release no longer waits on Apple runners |
+| `build-smoke.yml` build and wheel jobs compile through sccache | ~HWP86MJ | warm dependency builds: Windows about 39 to 15-20 min, Linux about 18 to 8 min per build |
+| `dev-artifacts` and `dev-gate` need only `changes`; `dev-publish` still needs every test job | ~REMPX | the dev build overlaps the tests: about 40 min off the commit-to-dev-channel path; `frob-self` and `profile` (25 and 32 min) leave that path, `dev-publish` waits for the slowest test job only |
+| Windows `rust` leg is three nextest partitions (`GOB_NEXTEST_PARTITION=count:i/n`) | ~WTQN6P | the Windows test job from about 31 min to about 15 (each shard still builds the tests; shard 1 also runs clippy, docs and gen) |
+| Reuse the commit's dev artifacts in `release.yml`, wheels from prebuilt binaries | ~WGX2RK8 (design only: docs/design/shared/release-reuse-dev-artifacts.md) | removes the 39 + 37 min release rebuilds when it lands |
+
+`macos.yml` fires from the default branch copy only (GitHub reads a `workflow_run` workflow from `main`), and its
+checks attach to the default branch tip, not the tested commit; it publishes nothing to PyPI (the macOS wheels are built and
+smoked only). The remaining critical
+path after these changes is the slowest of the test jobs (Linux `rust` about 11 min plus `frob-self` 25 min),
+`profile` (32 min, now only gating `dev-publish`), then the release builds and the manual gates until the
+reuse design lands.
+
 ## 6. Release and CI across the three products
 
 - One lockstep version for every crate and binary (pm-and-releases.md 16, D83);

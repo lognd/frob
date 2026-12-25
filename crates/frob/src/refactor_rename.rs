@@ -22,7 +22,8 @@ use crate::pretty::PrettyExt;
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather;
 use crate::refactor_move::{
-    Planned, Step, TEXT_KINDS, deferred, prose_rewritten, refusal, reverted, rewrite_lines, write_edits,
+    Planned, Step, TEXT_KINDS, deferred, prose_rewritten, refusal, reverted, rewrite_lines,
+    write_edits,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
 use crate::refactor_rekey::{Rekey, baseline_moves, live_subjects, rekeyed_baseline};
@@ -166,8 +167,8 @@ fn qualified_renamed(
     source_done: bool,
 ) -> Result<String, CliError> {
     let refuse = |why: String| qualified_refusal(why, symref, new);
-    let sym = Symref::parse(symref)
-        .map_err(|e| refuse(format!("`{symref}` is not a symref: {e}")))?;
+    let sym =
+        Symref::parse(symref).map_err(|e| refuse(format!("`{symref}` is not a symref: {e}")))?;
     let segs = sym.segments();
     let n = segs.len();
     let owner_bracketed = n >= 2 && segs[n - 2].contains('[');
@@ -451,7 +452,10 @@ pub(crate) fn digest(old: &str, new: &str, edits: &[Planned], pins: &[Pin]) -> S
         h.update(p.key.as_bytes());
         h.update(&[0]);
     }
-    for p in pins.iter().filter(|p| p.kind == crate::refactor_prose::KIND) {
+    for p in pins
+        .iter()
+        .filter(|p| p.kind == crate::refactor_prose::KIND)
+    {
         h.update(format!("{}:{:?}:{}", p.file, p.line, p.key).as_bytes());
         h.update(&[0]);
     }
@@ -704,7 +708,9 @@ fn apply(
     };
     let mut locks: Vec<gob_fs::Edit> = Vec::new();
     if data.source || data.source_done {
-        locks.extend(accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?);
+        locks.extend(
+            accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?,
+        );
         let reason = format!("frob refactor rename {} {}", data.symbol, data.new_symbol);
         match symlock::commit(root, lock_rows, true, &reason, &mut data.steps) {
             Ok(edit) => locks.extend(edit),
@@ -815,7 +821,8 @@ impl Command for RefactorRename {
             self.source_done,
         );
         let pin_edits = plan_edits(&root, &pins, &target.text, &new_symref);
-        let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(&root)).unwrap_or_default();
+        let lock =
+            gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(&root)).unwrap_or_default();
         let ap = accept::collect(&inputs, &lock, (&target.text, &new_symref), true);
         let lock_rows = symlock::plan_rows(&lock, &target.text, &new_symref, true);
         let verifiable = self.source || self.source_done;

@@ -1,1 +1,0 @@
-grimble-bind reads C and C++ error and panic facts for waypoints: a throw is a raise fact, errno and return codes name members, abort/exit/assert/std::terminate are panics, noexcept is an unproven claim (Unknown), and nothing is ever Exact; unresolved constructs stay open.

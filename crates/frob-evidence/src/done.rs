@@ -158,10 +158,25 @@ pub(crate) fn summary_sources(root: &Path, base: &str, local: &PmConfig) -> Vec<
 /// The close-time tie verdict (M2 to M4): the first criterion-bound `measured` record that is unrelated to the change or stale.
 ///
 /// A store or git failure reading the evidence is logged and judged as no failure: the floors still apply.
-fn tie_failure(ledger: &Ledger, id: TicketId, root: &Path, handle: &str, max: usize) -> Option<GuardFailure> {
-    let cfg = gob_config::load::<crate::config::EvidenceTable>(root, "frob").ok()?.value;
+fn tie_failure(
+    ledger: &Ledger,
+    id: TicketId,
+    root: &Path,
+    handle: &str,
+    max: usize,
+) -> Option<GuardFailure> {
+    let cfg = gob_config::load::<crate::config::EvidenceTable>(root, "frob")
+        .ok()?
+        .value;
     let store = crate::store::BlobStore::open(&cfg, ledger.repo()).ok()?;
-    match crate::commit::tie::close_failure(ledger, &store, id, handle, max, &crate::commit::tie::NoGraph) {
+    match crate::commit::tie::close_failure(
+        ledger,
+        &store,
+        id,
+        handle,
+        max,
+        &crate::commit::tie::NoGraph,
+    ) {
         Ok(f) => f,
         Err(e) => {
             tracing::warn!(error = %e, "tie checks could not run at close");
@@ -248,32 +263,36 @@ impl DoneGuard {
                 branch_is_tests_only(ledger.repo(), base, &view.summary.handle)
             };
         tracing::debug!(requires = ?pm.pm.done_requires, exempt = ?pm.pm.changelog_exempt_types, ?fragment, recorded_exemption, "done guard loaded");
-        let tie = if pm.pm.done_requires.contains(&DoneRequirement::CriteriaEvidenced) {
+        let tie = if pm
+            .pm
+            .done_requires
+            .contains(&DoneRequirement::CriteriaEvidenced)
+        {
             let max = max_tests_per_criterion(root, &ledger.config().ref_name, &pm);
             tie_failure(ledger, id, root, &view.summary.handle, max)
         } else {
             None
         };
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
-        let (regression_types, ask, fallback) = regression_policy(root, &ledger.config().ref_name, &pm);
-        let regression = if ask != crate::commit::regression::Ask::Off
-            && regression_types.contains(&ty)
-        {
-            let store = gob_config::load::<crate::config::EvidenceTable>(root, "frob")
-                .ok()
-                .and_then(|c| crate::store::BlobStore::open(&c.value, ledger.repo()).ok());
-            crate::commit::regression::close_failure_with(
-                ledger,
-                store.as_ref(),
-                id,
-                &view.summary.handle,
-                ty.as_str(),
-                ask,
-                fallback,
-            )
-        } else {
-            None
-        };
+        let (regression_types, ask, fallback) =
+            regression_policy(root, &ledger.config().ref_name, &pm);
+        let regression =
+            if ask != crate::commit::regression::Ask::Off && regression_types.contains(&ty) {
+                let store = gob_config::load::<crate::config::EvidenceTable>(root, "frob")
+                    .ok()
+                    .and_then(|c| crate::store::BlobStore::open(&c.value, ledger.repo()).ok());
+                crate::commit::regression::close_failure_with(
+                    ledger,
+                    store.as_ref(),
+                    id,
+                    &view.summary.handle,
+                    ty.as_str(),
+                    ask,
+                    fallback,
+                )
+            } else {
+                None
+            };
         Ok(Self {
             tie,
             regression,
@@ -335,7 +354,11 @@ impl DoneGuard {
     // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
     /// Waive the bug rule (`--no-regression KIND --reason TEXT`); [`Self::record_regression_waiver`] audits it.
     #[must_use]
-    pub fn allow_no_regression(mut self, kind: impl Into<String>, reason: impl Into<String>) -> Self {
+    pub fn allow_no_regression(
+        mut self,
+        kind: impl Into<String>,
+        reason: impl Into<String>,
+    ) -> Self {
         let (kind, reason) = (kind.into(), reason.into());
         tracing::warn!(%kind, %reason, "regression waiver requested");
         self.no_regression = Some((kind, reason));
@@ -348,11 +371,16 @@ impl DoneGuard {
     /// # Errors
     ///
     /// Ledger, git or format failures.
-    pub fn record_regression_waiver(&self, ledger: &Ledger, id: TicketId) -> EvResult<Option<EventId>> {
+    pub fn record_regression_waiver(
+        &self,
+        ledger: &Ledger,
+        id: TicketId,
+    ) -> EvResult<Option<EventId>> {
         let (Some((kind, reason)), Some(_)) = (&self.no_regression, &self.regression) else {
             return Ok(None);
         };
-        crate::events::append_scoped_bypass(ledger, id, reason, Some("regression"), Some(kind)).map(|a| Some(a.event))
+        crate::events::append_scoped_bypass(ledger, id, reason, Some("regression"), Some(kind))
+            .map(|a| Some(a.event))
     }
 
     /// Let `criteria_evidenced` through (`--no-evidence --reason <why>`); no other requirement has a bypass.
@@ -935,7 +963,10 @@ mod tests {
         let guard = guard.allow_bypass("verified by hand");
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
         // A bug also needs a regression test, and `--no-evidence` does not excuse that.
-        assert_eq!(guard.check(&cx).expect_err("bug rule").code, CODE_REGRESSION);
+        assert_eq!(
+            guard.check(&cx).expect_err("bug rule").code,
+            CODE_REGRESSION
+        );
         let guard = guard.allow_no_regression("environment", "needs the vendor board");
         assert!(guard.check(&cx).is_ok());
         let guard = guard.allow_no_changelog("tests only");

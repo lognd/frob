@@ -1396,12 +1396,7 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01MAJ03CS6HNK6JBC1NFRGBDSB
-    fn atom(
-        &mut self,
-        rec: &EntityRec<'_>,
-        atom: &crate::ast::Atom,
-        anchor: &str,
-    ) {
+    fn atom(&mut self, rec: &EntityRec<'_>, atom: &crate::ast::Atom, anchor: &str) {
         let known = match &atom.pack {
             None => {
                 gob_ir::registry::atom(&atom.name).is_some()

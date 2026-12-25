@@ -1,1 +1,0 @@
-The ticket ledger front door (`README.md`) is now a dashboard: a summary with weekly velocity and weeks to clear, one epics table, collapsed open-ticket lists per epic, open unfiled tickets with the `frob ticket doctor` remedy (full list in `indexes/unfiled.md`), and a closed-by-month summary; closed tickets are no longer listed there.

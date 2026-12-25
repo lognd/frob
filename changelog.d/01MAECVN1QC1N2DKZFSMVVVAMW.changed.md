@@ -1,1 +1,0 @@
-`frob refactor move --apply` now also re-keys `grimble.lock` rows and unsigned `accept:PATH:RULE` approvals that name the moved path (digests, fingerprints, approver and time unchanged; refused with `E-REKEY-DIGEST` and undone if one would change), and `frob explain` has pages for the `E-REFACTOR-*`, `E-MOVE-*` and `E-REKEY-*` codes.

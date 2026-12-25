@@ -23,13 +23,24 @@ fn rig() -> Rig {
     let (dir, handle, ulid) = fixture();
     let ws = Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("ws");
     let id: TicketId = ulid.parse().expect("id");
-    Rig { dir, ws, id, handle, ulid }
+    Rig {
+        dir,
+        ws,
+        id,
+        handle,
+        ulid,
+    }
 }
 
 impl Rig {
     /// A test that existed before the ticket, in a file the ticket does not touch.
     fn old_test(&self) {
-        commit_file(self.dir.path(), "old.rs", "#[test]\nfn old_test() {}\n", &["old work"]);
+        commit_file(
+            self.dir.path(),
+            "old.rs",
+            "#[test]\nfn old_test() {}\n",
+            &["old work"],
+        );
     }
 
     /// The ticket's change: a function and the test that covers it.
@@ -42,7 +53,12 @@ impl Rig {
         )
     }
 
-    fn record(&self, tests: &[&str], head: Option<&str>, block: Option<(&str, RegressionTier)>) -> EvidenceRecord {
+    fn record(
+        &self,
+        tests: &[&str],
+        head: Option<&str>,
+        block: Option<(&str, RegressionTier)>,
+    ) -> EvidenceRecord {
         let cap = Capture {
             exit_code: Some(0),
             passed: true,
@@ -63,21 +79,44 @@ impl Rig {
         )
         .expect("record");
         r.head = head.map(str::to_owned);
-        r.regression = block.map(|(test, tier)| RegressionBlock { test: test.to_owned(), tier, patch: None, before: None });
+        r.regression = block.map(|(test, tier)| RegressionBlock {
+            test: test.to_owned(),
+            tier,
+            patch: None,
+            before: None,
+        });
         r
     }
 
     fn check(&self, r: &EvidenceRecord, test: &str) -> Result<(), EvidenceError> {
-        check_added(&self.ws.ledger, &self.ws.store, self.id, &self.handle, r, test)
+        check_added(
+            &self.ws.ledger,
+            &self.ws.store,
+            self.id,
+            &self.handle,
+            r,
+            test,
+        )
     }
 
     fn verdict(&self, ask: Ask) -> Option<frob_ledger::guards::GuardFailure> {
-        close_failure(&self.ws.ledger, Some(&self.ws.store), self.id, &self.handle, "bug", ask)
+        close_failure(
+            &self.ws.ledger,
+            Some(&self.ws.store),
+            self.id,
+            &self.handle,
+            "bug",
+            ask,
+        )
     }
 }
 
 fn code(e: &EvidenceError) -> String {
-    e.to_string().split(':').next().unwrap_or_default().to_owned()
+    e.to_string()
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 #[test]
@@ -87,7 +126,8 @@ fn added_a_test_the_ticket_adds_is_accepted() {
     r.old_test();
     let sha = r.land();
     let rec = r.record(&["it::feature_x_works", "it::old_test"], Some(&sha), None);
-    r.check(&rec, "it::feature_x_works").expect("the diff adds it");
+    r.check(&rec, "it::feature_x_works")
+        .expect("the diff adds it");
 }
 
 #[test]
@@ -107,11 +147,15 @@ fn added_a_name_the_run_did_not_execute_and_an_empty_diff_are_refused() {
     // frob:tests crates/frob-evidence/src/commit/regression.rs::check_added
     let r = rig();
     let nothing = r.record(&["it::feature_x_works"], None, None);
-    let e = r.check(&nothing, "it::feature_x_works").expect_err("no diff");
+    let e = r
+        .check(&nothing, "it::feature_x_works")
+        .expect_err("no diff");
     assert_eq!(code(&e), "E-EVIDENCE-REGRESSION-NOT-IN-DIFF", "{e}");
     let sha = r.land();
     let rec = r.record(&["it::feature_x_works"], Some(&sha), None);
-    let e = r.check(&rec, "it::feature_x").expect_err("not an executed test");
+    let e = r
+        .check(&rec, "it::feature_x")
+        .expect_err("not an executed test");
     assert_eq!(code(&e), "E-EVIDENCE-REGRESSION-NOT-IN-DIFF", "{e}");
     assert!(e.to_string().contains("executed"), "{e}");
 }
@@ -128,9 +172,16 @@ fn close_without_a_block_is_refused_and_a_holding_block_is_silent() {
     let remedy = f.remedy.expect("remedy");
     assert!(remedy.contains("--regression-test"), "{remedy}");
     assert!(remedy.contains("--no-regression"), "{remedy}");
-    let named = r.record(&["it::feature_x_works"], Some(&sha), Some(("it::feature_x_works", RegressionTier::Added)));
+    let named = r.record(
+        &["it::feature_x_works"],
+        Some(&sha),
+        Some(("it::feature_x_works", RegressionTier::Added)),
+    );
     frob_evidence::events::append(&r.ws.ledger, r.id, &named).expect("append");
-    assert!(r.verdict(Ask::Added).is_none(), "a block that holds is silent");
+    assert!(
+        r.verdict(Ask::Added).is_none(),
+        "a block that holds is silent"
+    );
 }
 
 #[test]
@@ -139,14 +190,28 @@ fn close_rechecks_the_diff_and_the_asked_tier() {
     let r = rig();
     r.old_test();
     let sha = r.land();
-    let stale = r.record(&["it::old_test"], Some(&sha), Some(("it::old_test", RegressionTier::Added)));
+    let stale = r.record(
+        &["it::old_test"],
+        Some(&sha),
+        Some(("it::old_test", RegressionTier::Added)),
+    );
     frob_evidence::events::append(&r.ws.ledger, r.id, &stale).expect("append");
     let f = r.verdict(Ask::Added).expect("test not in the diff");
-    assert!(f.message.contains("neither adds nor changes"), "{}", f.message);
-    let good = r.record(&["it::feature_x_works"], Some(&sha), Some(("it::feature_x_works", RegressionTier::Added)));
+    assert!(
+        f.message.contains("neither adds nor changes"),
+        "{}",
+        f.message
+    );
+    let good = r.record(
+        &["it::feature_x_works"],
+        Some(&sha),
+        Some(("it::feature_x_works", RegressionTier::Added)),
+    );
     frob_evidence::events::append(&r.ws.ledger, r.id, &good).expect("append");
     assert!(r.verdict(Ask::Added).is_none());
-    let f = r.verdict(Ask::FailsBefore).expect("added is below fails-before");
+    let f = r
+        .verdict(Ask::FailsBefore)
+        .expect("added is below fails-before");
     assert!(f.message.contains("fails-before"), "{}", f.message);
 }
 

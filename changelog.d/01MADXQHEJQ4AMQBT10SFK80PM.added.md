@@ -1,1 +1,0 @@
-FLOW017 now reads the errors a Rust double returns: a fake that returns `Err(Kind)` where the real callee's closed body never does fires `error-invented`, and a fake that omits an `Err` the real callee returns fires `error-missing`. A `?`, a macro or any call other than a constructor opens the real set, so an unknown set stays silent.

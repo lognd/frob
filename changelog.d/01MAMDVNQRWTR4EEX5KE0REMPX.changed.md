@@ -1,0 +1,1 @@
+frob: the dev-channel archives now build in parallel with the tests instead of after them; only the publish step still waits for every test job, so a failing commit publishes nothing (ticket ~REMPX, 01MAMDVNQRWTR4EEX5KE0REMPX).

@@ -1,1 +1,0 @@
-GRL side relations `model.units`, `model.artifacts`, `model.flows`, `model.requirements`, `model.traces` and `model.evidence` join `model.nodes` and `model.selectors` in the catalog (all under `reads model`), so rules can quantify and count over the grimble model; columns are listed on the generated catalog page.

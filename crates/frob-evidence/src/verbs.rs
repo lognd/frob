@@ -109,8 +109,15 @@ impl EvidenceAdd {
         tie_check(&ws, id, &view.summary.handle, &record).map_err(cli)?;
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
         if let Some(test) = &self.regression_test {
-            crate::commit::regression::check_added(&ws.ledger, &ws.store, id, &view.summary.handle, &record, test)
-                .map_err(cli)?;
+            crate::commit::regression::check_added(
+                &ws.ledger,
+                &ws.store,
+                id,
+                &view.summary.handle,
+                &record,
+                test,
+            )
+            .map_err(cli)?;
             record.regression = Some(crate::record::RegressionBlock {
                 test: test.clone(),
                 tier: crate::record::RegressionTier::Added,
@@ -135,7 +142,12 @@ impl EvidenceAdd {
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// M2 to M4 at add: refuse a `measured` record offered for criteria when it is unrelated to the ticket's change or its head is stale.
-pub(crate) fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &EvidenceRecord) -> crate::error::Result<()> {
+pub(crate) fn tie_check(
+    ws: &Workspace,
+    id: TicketId,
+    handle: &str,
+    record: &EvidenceRecord,
+) -> crate::error::Result<()> {
     if record.accepts.is_empty() {
         return Ok(());
     }
@@ -149,7 +161,13 @@ pub(crate) fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &Evi
         criteria: &record.accepts,
         max_tests: max,
     };
-    crate::commit::tie::judge(&ws.ledger, &ws.store, id, &subject, &crate::commit::tie::NoGraph)
+    crate::commit::tie::judge(
+        &ws.ledger,
+        &ws.store,
+        id,
+        &subject,
+        &crate::commit::tie::NoGraph,
+    )
 }
 
 impl EvidenceAdd {
@@ -168,7 +186,10 @@ impl EvidenceAdd {
                 crate::done::max_tests_per_criterion(&ws.root, &base, &pm),
                 crate::done::summary_sources(&ws.root, &base, &pm),
             ),
-            Err(_) => (50, vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()]),
+            Err(_) => (
+                50,
+                vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()],
+            ),
         };
         let req = crate::commit::SummaryRequest {
             provider: args.provider,

@@ -1,1 +1,0 @@
-New rule PM047 `implements-unverified` gates a release: a ticket closed done while an entity it implements still owes a PLAN005 or PLAN006 obligation, or carries a written sorry, is an Error. Give the entity its evidence (bind and verify it) or reopen the ticket, then check again; `frob explain PM047` shows the rule.

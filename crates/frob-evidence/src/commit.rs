@@ -9,7 +9,7 @@
 //! - **L2 names the ticket**: the commit message, an added `changelog.d` fragment or the ticket's
 //!   `land` event names it.
 //!
-//! - **L3 to L5** (scope, substance, survival, revert): see [`checks`].
+//! - **L3 to L5** (scope, substance, survival, revert): see the private `checks` module.
 
 use std::path::Path;
 

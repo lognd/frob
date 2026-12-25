@@ -21,10 +21,10 @@ use crate::refactor_move::{
     PlanData, Planned, SCHEMA_ID, Step, SymbolMove, refusal, reverted, write_edits,
 };
 use crate::refactor_pins::Pin;
+use crate::refactor_rekey::{LockPlan, Rekey};
 use crate::refactor_rename::{
     compressed, exists, plan_edits_over, plan_steps, rekey_baseline, settle_pins,
 };
-use crate::refactor_rekey::{LockPlan, Rekey};
 use crate::refactor_symbol_lock as symlock;
 use crate::refactor_target::Target;
 
@@ -65,7 +65,10 @@ fn overlaps(a: &str, b: &str) -> bool {
 // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
 /// The refusal for a member (`path::Type.name`) the index cannot show to be a method of an inherent impl.
 fn check_member(inputs: &Inputs, symref: &str, again: &RemedyCommand) -> Result<(), CliError> {
-    if !symref.split_once("::").is_some_and(|(_, q)| q.contains('.')) {
+    if !symref
+        .split_once("::")
+        .is_some_and(|(_, q)| q.contains('.'))
+    {
         return Ok(());
     }
     let Some(rec) = Symref::parse(symref)
@@ -146,7 +149,11 @@ fn impl_block_moves(
     if (!source_done && inputs.graph.get(&there).is_some()) || inputs.graph.get(&here).is_none() {
         return Ok(vec![block]); // the plain checks name the missing or existing symbol
     }
-    if inputs.graph.get(&here).is_some_and(|r| r.kind != SymbolKind::Impl) {
+    if inputs
+        .graph
+        .get(&here)
+        .is_some_and(|r| r.kind != SymbolKind::Impl)
+    {
         return Err(refuse(format!("`{here}` is not an impl block")));
     }
     if !source_done {
@@ -183,9 +190,10 @@ fn impl_block_moves(
         };
         if !source_done && !exists(inputs, &new) {
             let plain = compressed(ms);
-            let sibling = inputs.graph.records().find(|d| {
-                d.symref.path() == to_file && compressed(d.symref.segments()) == plain
-            });
+            let sibling = inputs
+                .graph
+                .records()
+                .find(|d| d.symref.path() == to_file && compressed(d.symref.segments()) == plain);
             if let Some(d) = sibling {
                 return Err(refuse(format!(
                     "`{}` is in the destination and has the name of `{old}`, so the moved member would respell it",
@@ -359,7 +367,9 @@ fn apply(
     };
     if source_done {
         let mut locks: Vec<gob_fs::Edit> = Vec::new();
-        locks.extend(accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?);
+        locks.extend(
+            accept::commit(root, ap, &mut data.steps).map_err(|why| fail(why, Vec::new()))?,
+        );
         let reason = format!("frob refactor move {} {}", data.from, data.to);
         match symlock::commit(root, lock_rows, false, &reason, &mut data.steps) {
             Ok(edit) => locks.extend(edit),
@@ -424,7 +434,10 @@ fn deduped(steps: Vec<Step>) -> Vec<Step> {
 
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
 /// The refusal for sources that cannot be one plan: the same symbol twice, a symbol with one of its members, or two that would land on one name.
-fn clashes(pairs: &[(&Target, String)], target_help: &dyn Fn(String) -> CliError) -> Result<(), CliError> {
+fn clashes(
+    pairs: &[(&Target, String)],
+    target_help: &dyn Fn(String) -> CliError,
+) -> Result<(), CliError> {
     for (i, (a, an)) in pairs.iter().enumerate() {
         for (b, bn) in &pairs[i + 1..] {
             if overlaps(&a.text, &b.text) || overlaps(an, bn) {
@@ -500,7 +513,8 @@ pub(crate) fn run(
         let whole_impl = whole.contains(&from.text);
         check_symbols(&inputs, (&from.text, new), &full, source_done, whole_impl)?;
     }
-    let lock = gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(root)).unwrap_or_default();
+    let lock =
+        gob_lock::LockFile::load(&crate::refactor_rekey::lock_path(root)).unwrap_or_default();
     let mut source: BTreeMap<String, String> = BTreeMap::new();
     let mut merged: BTreeMap<String, Planned> = BTreeMap::new();
     let mut parts: Vec<Part> = Vec::new();
@@ -535,8 +549,16 @@ pub(crate) fn run(
     let edits: Vec<Planned> = merged.into_values().collect();
     let all_pins: Vec<Pin> = parts.iter().flat_map(|p| p.pins.iter().cloned()).collect();
     let (from_text, to_text) = (
-        parts.iter().map(|p| p.from.as_str()).collect::<Vec<_>>().join(", "),
-        parts.iter().map(|p| p.new.as_str()).collect::<Vec<_>>().join(", "),
+        parts
+            .iter()
+            .map(|p| p.from.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
+        parts
+            .iter()
+            .map(|p| p.new.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
     );
     let plan_digest = crate::refactor_rename::digest(&from_text, &to_text, &edits, &all_pins);
     if want_digest.is_some_and(|d| d != plan_digest) {
@@ -627,7 +649,14 @@ pub(crate) fn run(
             })
             .collect::<Vec<_>>(),
     )?;
-    apply(ctx, root, (&edits, &approvals, &lock_rows), data, &again, source_done)
+    apply(
+        ctx,
+        root,
+        (&edits, &approvals, &lock_rows),
+        data,
+        &again,
+        source_done,
+    )
 }
 
 #[cfg(test)]

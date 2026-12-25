@@ -1,1 +1,0 @@
-GRL host relations `fs.files`, `digest.files`, `stage.facts`, `tool.results`, `diff.removed` and `diff.renamed` under the new `reads` roots `fs`, `digest`, `stage` and `tool`; a relation whose source is unavailable is one all-Unknown row, so a rule over it is Unresolved rather than Clean.

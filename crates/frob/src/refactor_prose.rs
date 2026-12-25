@@ -36,7 +36,11 @@ enum Shape {
 /// The needles of `target` and how each one is bounded. `short_name` adds the symbol's bare name (a rename; a move keeps it).
 fn needles(target: &Target, short_name: bool) -> Vec<(String, Shape)> {
     if !target.is_symref {
-        let shape = if target.is_dir { Shape::Dir } else { Shape::Path };
+        let shape = if target.is_dir {
+            Shape::Dir
+        } else {
+            Shape::Path
+        };
         return vec![(target.path.clone(), shape)];
     }
     let mut out = vec![(target.text.clone(), Shape::Name)];
@@ -66,7 +70,11 @@ fn mentions(line: &str, needle: &str, shape: Shape) -> bool {
         let rest = &line[at + needle.len()..];
         // `src/a.rs.bak` continues the path; `src/a.rs.` ends a sentence.
         let dotted = rest.starts_with('.') && rest[1..].chars().next().is_some_and(ident);
-        let after = if dotted { Some('.') } else { rest.chars().next() };
+        let after = if dotted {
+            Some('.')
+        } else {
+            rest.chars().next()
+        };
         let before_ok = before.is_none_or(|c| match shape {
             Shape::Name => !ident(c),
             _ => !(ident(c) || c == '-' || c == '/'),

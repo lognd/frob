@@ -1,1 +1,0 @@
-frob check now runs the repository's own `.grl` rules (the files under `[grl] paths`, default `rules/`) over the repository and reports their findings like native rules, naming `frob rule why` and `frob rule test`. `[grl]` has `enabled`, `paths`, `disable` and `only` to select or switch them off; `GRL016` still judges the rule files' examples.

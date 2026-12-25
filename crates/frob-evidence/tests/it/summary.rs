@@ -42,7 +42,8 @@ fn a_written_summary_is_found_by_commit_and_loads_verified() {
     let (_dir, ws) = ws();
     let commit = "a".repeat(40);
     let m = manifest(&[("a", Outcome::Pass), ("b", Outcome::Fail)]);
-    let header = summary::write(&ws.store, &identity(&commit, "nextest", false), &m).expect("write");
+    let header =
+        summary::write(&ws.store, &identity(&commit, "nextest", false), &m).expect("write");
     assert_eq!(header.digest, m.digest());
     assert_eq!(header.counts.total(), 2);
     let found = summary::find(&ws.store, &commit);
@@ -73,7 +74,10 @@ fn a_missing_or_altered_blob_reads_unmeasured_never_failed() {
         Loaded::Unmeasured(reason) if reason.contains("digest")
     ));
     std::fs::remove_file(&blob).expect("remove");
-    assert!(matches!(summary::load(&ws.store, &header), Loaded::Unmeasured(_)));
+    assert!(matches!(
+        summary::load(&ws.store, &header),
+        Loaded::Unmeasured(_)
+    ));
 }
 
 // frob:tests crates/frob-evidence/src/summary.rs::write
@@ -82,12 +86,32 @@ fn a_partial_run_is_added_to_the_partial_summary_of_the_same_identity_and_a_full
     let (_dir, ws) = ws();
     let commit = "d".repeat(40);
     let id = identity(&commit, "nextest", true);
-    summary::write(&ws.store, &id, &manifest(&[("a", Outcome::Pass), ("b", Outcome::Fail)])).expect("one");
-    let header = summary::write(&ws.store, &id, &manifest(&[("b", Outcome::Pass), ("c", Outcome::Pass)])).expect("two");
+    summary::write(
+        &ws.store,
+        &id,
+        &manifest(&[("a", Outcome::Pass), ("b", Outcome::Fail)]),
+    )
+    .expect("one");
+    let header = summary::write(
+        &ws.store,
+        &id,
+        &manifest(&[("b", Outcome::Pass), ("c", Outcome::Pass)]),
+    )
+    .expect("two");
     assert_eq!(header.counts.pass, 3);
     assert_eq!(header.counts.fail, 0);
     // A different suite is a different summary; so is the whole-suite run beside the partial one.
-    summary::write(&ws.store, &identity(&commit, "pytest", true), &manifest(&[("p", Outcome::Pass)])).expect("py");
-    summary::write(&ws.store, &identity(&commit, "nextest", false), &manifest(&[("z", Outcome::Pass)])).expect("all");
+    summary::write(
+        &ws.store,
+        &identity(&commit, "pytest", true),
+        &manifest(&[("p", Outcome::Pass)]),
+    )
+    .expect("py");
+    summary::write(
+        &ws.store,
+        &identity(&commit, "nextest", false),
+        &manifest(&[("z", Outcome::Pass)]),
+    )
+    .expect("all");
     assert_eq!(summary::find(&ws.store, &commit).len(), 3);
 }

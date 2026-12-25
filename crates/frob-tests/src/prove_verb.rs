@@ -43,7 +43,11 @@ pub struct ProveVerb {
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct ProveArgs {
-    #[arg(required = true, value_name = "TICKET", help = "Full ULID, ~handle or alias of the ticket")]
+    #[arg(
+        required = true,
+        value_name = "TICKET",
+        help = "Full ULID, ~handle or alias of the ticket"
+    )]
     ticket: String,
     #[arg(
         long,
@@ -118,25 +122,45 @@ impl Command for ProveVerb {
         if a.repeat == 0 || a.repeat > MAX_REPEAT {
             return Err(CliError::Usage(format!("--repeat is 1 to {MAX_REPEAT}")));
         }
-        Ok(Self { ticket: a.ticket, test: a.test, provider: a.provider, accepts: a.accepts, repeat: a.repeat })
+        Ok(Self {
+            ticket: a.ticket,
+            test: a.test,
+            provider: a.provider,
+            accepts: a.accepts,
+            repeat: a.repeat,
+        })
     }
 
     // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
     fn run(&self, ctx: &Context) -> Outcome<ProveData> {
         let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
-        let id = ws.ledger.resolve(&self.ticket).map_err(|e| EvidenceError::from(e).into_cli())?;
-        let view = ws.ledger.show(id).map_err(|e| EvidenceError::from(e).into_cli())?;
+        let id = ws
+            .ledger
+            .resolve(&self.ticket)
+            .map_err(|e| EvidenceError::from(e).into_cli())?;
+        let view = ws
+            .ledger
+            .show(id)
+            .map_err(|e| EvidenceError::from(e).into_cli())?;
         let handle = view.summary.handle.clone();
         let criteria = view.ticket.front.acceptance.len();
-        let accepts = if self.accepts.is_empty() { (1..=criteria).collect() } else { self.accepts.clone() };
+        let accepts = if self.accepts.is_empty() {
+            (1..=criteria).collect()
+        } else {
+            self.accepts.clone()
+        };
         if let Some(bad) = accepts.iter().find(|n| **n == 0 || **n > criteria) {
             return Err(EvidenceError::BadAccepts(format!(
                 "--accepts {bad} but {handle} has {criteria} acceptance criteria (1-based)"
             ))
             .into_cli());
         }
-        let provider = if self.provider == "pytest" { Provider::Pytest } else { Provider::Nextest };
+        let provider = if self.provider == "pytest" {
+            Provider::Pytest
+        } else {
+            Provider::Nextest
+        };
         let params = Params {
             test: self.test.clone(),
             provider,
@@ -168,7 +192,9 @@ impl Command for ProveVerb {
             ));
         }
         let next = if ctx.dry_run {
-            RemedyCommand::new("frob", "test prove").arg(&handle).flag("test", &self.test)
+            RemedyCommand::new("frob", "test prove")
+                .arg(&handle)
+                .flag("test", &self.test)
         } else {
             RemedyCommand::new("frob", "ticket close").arg(&handle)
         };

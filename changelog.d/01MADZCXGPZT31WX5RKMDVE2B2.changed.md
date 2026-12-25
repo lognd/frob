@@ -1,1 +1,0 @@
-Renamed four frob verbs to the noun verb grammar with no aliases: `find` is `symbol list`, `graph affects` is `graph list`, `update` is `self update`, and `plan` is `ticket plan`. Run `frob self update --check`, `frob symbol list WORDS`, `frob graph list SYMREF` and `frob ticket plan --from-design` instead.

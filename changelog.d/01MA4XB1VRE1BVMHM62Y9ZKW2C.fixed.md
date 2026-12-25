@@ -1,1 +1,0 @@
-CAP001: `write!`/`writeln!` are resolved by the type of their first argument. A `Formatter`, `String` or `fmt::Write` receiver adds no `fs.write`, a `std::fs::File` adds it, an unknown receiver stays unresolved, and a glob import no longer reads the macro name as a free `write` call.

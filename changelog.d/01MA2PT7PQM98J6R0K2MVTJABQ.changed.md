@@ -1,1 +1,0 @@
-Docs wiring for the tutorial verb (T10): the docs index start-here table gains a row for `frob tutorial`, `grimble tutorial` and `crunk tutorial`, the frob, grimble and crunk quickstart guides point at them, and the language v2 build order says a slice that builds a production flips its tutorial topic.
