@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason"]
+new = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason", "A test that only shows the good way does not count for `atomic`"]
+moved = [1]
+at = "2026-12-25T01:40:25Z"
+actor = "lognd"
+rev = 1

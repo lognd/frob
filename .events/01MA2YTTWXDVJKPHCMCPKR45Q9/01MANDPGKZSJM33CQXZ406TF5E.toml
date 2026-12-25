@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "best-practices gap: compensation and atomicity: multi-step flows declare compensation or atomicity and the check verifies it"
+new = "`atomic` and `compensate` owe a test in which something fails"
+at = "2026-12-25T01:40:25Z"
+actor = "lognd"
+rev = 1
