@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:45:40Z"
+updated = "2026-12-25T14:49:02Z"
 aliases = ["T-6456"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/vet/_capability_registry/_kinds.py", "src/frob/vet/_capability_registry/_matrix.py", "src/frob/vet/_capability_registry/_store_clients.py"]
@@ -16,6 +16,10 @@ scope = ["src/frob/vet/_capability_registry/_kinds.py", "src/frob/vet/_capabilit
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD7YZNPPSYE1DAZ2MT42"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTANRYY3ZMZ7HN3DTYVWEB"
 
 [[acceptance]]
 text = "Each of the six clients has a fixture that shows effect, `op` and `table`"
