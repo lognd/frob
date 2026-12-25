@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Edge rows are pack comparisons. Edge and network rules are pack rows comparing files with the model (GUAR010), named by family and slug; no grammar or per-surface parser leaves. Decided in D28,D47,D51 (docs/design/grimble/review-2026-12/01-decisions.md#d28, #d47; docs/design/shared/open-points-2026-12/03-language.md#d51)."
+at = "2026-12-25T14:46:44Z"
+actor = "lognd"
+rev = 1
