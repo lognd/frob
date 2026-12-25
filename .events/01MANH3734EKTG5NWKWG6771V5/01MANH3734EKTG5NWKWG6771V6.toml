@@ -1,0 +1,22 @@
+kind = "create"
+title = "Slow lane: command timing, fuzz, cone comparison, binaries, macOS"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAGAR54YDQTVZHSXT30KA66Z"
+idempotency_key = "throughput-2026-12-FN08"
+labels = ["no-story"]
+scope = [".github/workflows/**", "crates/frob-release/**"]
+acceptance = ["No new tested commit: nothing runs", "At most 6 jobs at the same time", "Red opens one ticket with an owner and a due date 72 hours later. The same check red again adds a comment, not a second ticket", "A release is refused while such a ticket is open, and the message names it", "No machine from GitHub for macOS is reported and is never red"]
+body = """
+A workflow of its own, every 3 hours on the newest tested commit, and by hand before a release. Takes over 8H64S4D. The check that every command has a timing scenario stays before landing: it is one of the structural tests. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL13).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL13) and 02-tickets.md, key FN08."""
+at = "2026-12-25T02:39:47Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MANH36FEW42SNTQT7R82EFWD"
