@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The fact sources are decided. Config facts are `Key`s and handlers are `Entry`; add no new kinds. Decided in D52 (docs/design/shared/open-points-2026-12/03-language.md#d52)."
+at = "2026-12-25T14:45:17Z"
+actor = "lognd"
+rev = 1
