@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Many planned names were decided away on 25 December. A command, rule or setting that D49-D60, FL14-FL28 or CK1-CK24 removed comes off the page and gets no ticket; 08-commands.md lists the commands. Decided in FL23, CK15, D57 (docs/design/shared/open-points-2026-12/04-frob.md#fl23; docs/design/shared/open-points-2026-12/01-crunk.md#ck15; docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:44:24Z"
+actor = "lognd"
+rev = 1
