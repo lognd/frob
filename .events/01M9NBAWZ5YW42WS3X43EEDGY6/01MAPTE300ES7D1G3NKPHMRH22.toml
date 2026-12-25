@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = 'Repro: javax.script.ScriptEngine e=null; e.eval("1"); and Object o=Runtime.getRuntime(); ((Runtime) o).exec("ls"). Neither yields CAP001 (var r=Runtime.getRuntime(); r.exec is caught). Source: docs/audits/grimble-redteam-2026-12d.md'
+new = """
+Repro:  Object o=Runtime.getRuntime(); ((Runtime) o).exec("ls"). Neither yields CAP001 (var r=Runtime.getRuntime(); r.exec is caught). Source: docs/audits/grimble-redteam-2026-12d.md
+
+Why this text is new: ScriptEngine.eval is built (caps_java.rs, a_script_engine_eval_is_code_evaluation). The cast is still missed: java_uses.rs resolves a cast to its value, not to the cast type. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:15Z"
+actor = "lognd"
+rev = 1
