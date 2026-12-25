@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D58 and FL21 remove both messages. The two step-5 warnings (severity off, CAP005 approval ledger) disappear with severities and the grants file, so write the guide text against the new output. Decided in D58, FL21 (docs/design/shared/open-points-2026-12/03-language.md#d58; docs/design/shared/open-points-2026-12/04-frob.md#fl21)."
+at = "2026-12-25T14:46:36Z"
+actor = "lognd"
+rev = 1
