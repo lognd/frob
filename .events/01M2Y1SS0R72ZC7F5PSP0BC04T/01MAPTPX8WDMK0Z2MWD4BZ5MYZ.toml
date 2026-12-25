@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Row level security that is missing is SEC141 of D59: CREATE TABLE without ENABLE ROW LEVEL SECURITY in any later file, in the pack `websec`, for a project where the browser asks the database. Admin-route and webhook rules read `Entry` and `Effect` (D52); rate limits are the step's `limit` (D40); guard functions come from `verify` rows (D55). Decided in D52, D40, D55 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d55; docs/design/grimble/review-2026-12/01-decisions.md#d40)."
+at = "2026-12-25T14:47:04Z"
+actor = "lognd"
+rev = 1
