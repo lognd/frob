@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The refund after a timeout in step-properties.md:245 is one finding, not two, and the page's example asks first", "The tool inserts `compensate S` on failing paths, but never while the last word from that node is a `timeout`, also when all retries are used up; `explain plan` says why it did not", "Every `timeout` arm in the scenarios `pay` and `settle` of the worked example is clean", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+new = ["The refund after a timeout in step-properties.md:245 is one finding, not two, and the page's example asks first", "The tool inserts `compensate S` on failing paths, but never while the last word from that node is a `timeout`, also when all retries are used up; `explain plan` says why it did not", "Every `timeout` arm in the scenarios `pay` and `settle` of the worked example is clean", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "A message sent after the commit is PLAN060, also when the thing has a state table. It is silent when the message is a row of the same commit, or when the arm says `f_put fails => ok because=.. verified_by ..;`", "`compensate S;` parses and formats in a step body, and an S that the system does not have is a finding", "S must be a system step of the same system, `idempotent`, without a `compensate` of its own and with the outcome `{ ok }`; anything else is PLAN061", "PLAN063: it is a finding when the code of S writes nothing to a store that the undone step writes"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:47:26Z"
+actor = "lognd"
+rev = 1
