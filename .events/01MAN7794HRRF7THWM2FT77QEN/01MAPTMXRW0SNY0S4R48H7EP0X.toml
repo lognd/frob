@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = 'Model the jobs of .github/workflows/release.yml that check or publish, and the claim its comment makes (`:19-20`). Replace the 88 rows of design/model.grmb that say `net.connect("*")` for workflow files with the hosts they use. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D19, D27). No story: a slice of the language design.'
+new = """
+Model the jobs of `.github/workflows/release.yml` that check or publish, and the claim its comment makes. The two `curl` lines name their host. The 86 lines for actions go with `8VGYP6H`. See D19, D27 and D62.
+
+Why this text is new: D62 takes the lines for actions out. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:59Z"
+actor = "lognd"
+rev = 1

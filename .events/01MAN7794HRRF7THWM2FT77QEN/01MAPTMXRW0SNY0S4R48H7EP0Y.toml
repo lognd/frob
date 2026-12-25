@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["`nothing_unchecked_is_published` covers every publishing job", 'No workflow row in design/model.grmb says `net.connect("*")`, except where the step reads the host at run time, and then the reason says from where']
+new = ["`nothing_unchecked_is_published` covers every publishing job", 'No line of `design/model.grmb` for a workflow says `net.connect("*")`, except where the step reads the host at run time, and then the reason says from where']
+moved = [0, 0]
+at = "2026-12-25T14:45:59Z"
+actor = "lognd"
+rev = 1
