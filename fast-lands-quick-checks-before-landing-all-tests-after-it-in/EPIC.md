@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-10-09T16:44:21Z"
-updated = "2026-12-25T02:39:21Z"
+updated = "2026-12-25T10:05:15Z"
 
 [[acceptance]]
 text = "Given a code ticket touching one crate, when it lands, then only the affected cone is checked (rules, scoped cargo stages, gated gen check, scoped siblings) and the land takes under 60 s on this repository; the full check runs on CI for the land commit"
