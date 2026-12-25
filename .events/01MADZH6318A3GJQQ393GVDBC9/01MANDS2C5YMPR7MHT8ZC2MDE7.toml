@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Close-out pending (language review of December 2026, 02-tickets.md section 4): the work is done. The measurement it asks for exists (06-parity.md:138): 0.03x for the plan, 3.58x with building the model. No native rule is replaced. Look again if a shared model build changes the number. Closing needs a measured evidence record, which the clerk could not bind (see bug 79RCDVV)."
+at = "2026-12-25T01:41:49Z"
+actor = "lognd"
+rev = 1
