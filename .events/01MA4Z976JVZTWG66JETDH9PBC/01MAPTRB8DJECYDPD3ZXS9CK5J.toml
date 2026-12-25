@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The probes read `delivers` on the design rows, not the header of a page"]
+moved = []
+at = "2026-12-25T14:47:51Z"
+actor = "lognd"
+rev = 1
