@@ -1,0 +1,252 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Old tickets that this design answers, part 2 of 3: 526 in all. Nothing is closed before the owner has said yes to the list.
+
+- ~EN6Q5YS close: D51: tier-1 is a word that no file shows. A promise about being reachable is a `bound availability` with `monitored_by`
+- ~ERZ34KK close: A search of README, docs and crates on dev-next finds no `ticket label` command. The one hit (docs/design/frob/tickets.md:787) means a label named `no-criteria`. Proof: origin/dev-next docs.
+- ~EVJSH7C close: main only moves to a tagged release and macOS is in the slow lane, so no land to main waits on a macOS check.
+- ~EVTXSRY into ~GNZ9G03: Mostly built or decided; what is left is a criterion there
+- ~EZC1FTE close: No file shows this (D51): it stays an idea until something names the fact
+- ~F0631DG close: A rule number is taken only when its file is written, so there are no reserved ids to fill or retire.
+- ~F1K8G1Z into ~2NJJ9RN: A blanket reduced-motion gate has no standard at level AA; large movement is the question `otherwise` (CK9, rules page section 1), and self-running motion is A11Y138.
+- ~F1MVNZW close: Replacing native rules by the compiled evaluator is dropped; the hand-written COV001 stays.
+- ~F40S713 into ~D68TRGQ: Same BASE002 defect; FL22's close refusal and hand-on chain repair it.
+- ~F7RBEX4 close: FL29: evidence by a command goes. Old records stay readable and count as "landed"; nothing runs them again
+- ~F8CXR6Q into ~AC37SN4: The landmark and name checks are A11Y122 and A11Y123 in page 02, section 2 (CK9).
+- ~FN71FWM close: Screens and their scene files are replaced by pages and drawings (CK1, CK2).
+- ~FPERYX5 into ~TTZWGSZ: Mostly built or decided; what is left is a criterion there
+- ~FPYS7N3 close: Tokens are written only in TOML with the reason beside the value, and no use or avoid notes are planned (CK5, CK6.1).
+- ~FQBFRBX close: No approval needs a person or a terminal any more, so the check guards nothing there. What is left is `frob trust`; that this stops scripts and obedient agents, but no process of the same user, is an accepted limit and written down (security.md 2.3)
+- ~FQDF1R7 into ~XS0PBK4: Each replayed step names the rule it expects; Python is no longer asked
+- ~FRA675W close: status ready, handoff ready and the lock rows are removed (CK8, CK10).
+- ~FRFVJVQ into ~5D7YEEB: A pack is one folder with one loader; tiers go and code in packs only returns facts.
+- ~FRZVS3D close: 'rename --source' rewrites the definition and the resolved call sites (crates/frob/src/refactor_source.rs), with tests and docs. Proof: be607e06e2d.
+- ~FWRXBJY close: D19 (doors) says a caller opts in with `may ATOM via U` and the door's effects show at every caller; the ticket wants callers not charged. R17 carries the doors, and the walk already stops at a provider (crates/grimble-bind/src/caps.rs expand_target).
+- ~G0ADCGG into ~ZFPG874: The same complaint: a correct permission for a file and still a finding, because the library was not known
+- ~G0QW1YH close: Commit 092025b673b, "test: cover gob-cli tutorial and grimble-model scenario_errors", adds the tests. `crates/grimble-model/tests/it/critical.rs` carries `frob:tests ...::scenario_errors`. Proof: 092025b673b.
+- ~G2X6W6B into ~YBCD8HT: D52 has framework rows filling `Entry` and one `no-route-table` Unresolved for unsupported frameworks.
+- ~G5QNKFZ close: crunk critique is removed (CK15).
+- ~G6H0ETB close: FL22: a baseline line is `PLACE = N` under a ticket and only goes down; dated exceptions are `accept until=`.
+- ~G6YQBDT into ~WD6A4FA: D49: the gate asks each rule for a case that fires and one that is clean, and for `unresolved` only where the rule can say it
+- ~G762T83 close: The runners were rewritten in Rust; `frob test run` finds vitest and jest by package.json, and a test is named by its file and name (F39 (~ETW1G9M))
+- ~G8D4F4K into ~2NJJ9RN: CK10 replaces the review lock and `ack` with a frob approval of class `look`.
+- ~G8W5PAB into ~2NJJ9RN: Boxes carry numbers on the packet pictures (CK9).
+- ~G9Z8DWV close: D64: each rule brings its own source, or it does not load. R02 (~P8DVYRX) does it for the rules that ship
+- ~GAT7S84 into ~6796F8V: The 25 percent goal goes; move programs together and work on the slowest tests.
+- ~GB57GZF close: docs/design/shared/pages-2026-12/ holds README.md and tickets.json on dev-next. The ledger note says it landed but was not closed (E-EVIDENCE-COMMIT-OFF-SCOPE). Proof: 95515cfb738.
+- ~GCQZ6H4 close: A list of gaps is not work; what pages still need stands in the decisions on pages (docs/design/grimble/review-2026-12)
+- ~GEP7VM1 into ~VAGHTAV: `status --view quality` counts tickets that broke the full run or were reopened.
+- ~GK2C4T9 into ~5B25CD6: frob's runner, `[grl]` and `rules/*.grl.toml` go in one step, with no deprecation or migration path.
+- ~GM7XVER into ~XQQ2X31: `may C via S` is the caller side of a door (D19).
+- ~GM92SVF into ~5B25CD6: A rule file that does not load is an Error (GRL016); project rules have one runner.
+- ~GN58D6Y close: No standard or project file stands behind these style habits, page 02 plans no rule for them, and crunk query is removed (CK9, CK15).
+- ~GPGEHYN into ~EETW9ET: crunk.md is rewritten from the decisions.
+- ~GVGDB1W close: No daemon: the pinned checker brings its filled cache (FL3)
+- ~GW7PKGJ into ~3YQ4DRA: The same two paragraphs
+- ~GX02TY9 into ~09TZS3N: The full name of a call, with its alias and the type of its variable, is that ticket
+- ~GXBA9WG into ~TTT7E5Z: The candidate built by merge and reset is replaced by a cherry-picked batch branch; keep the fail-closed test there.
+- ~GXBEQTV close: The review dropped its version 1 grammar proposals; no new words for these wishes.
+- ~GXQTWXH into ~33F4FG3: `ticket plan` reads the model: goal is epic, scenario story, step task; files and order come from it. `--from-design` goes.
+- ~GZMCE91 close: crates/gob-dev/tests/it/readme_status.rs fails when the README table differs from `[release] preview` in frob.toml or names a version. Proof: 51ef3e39503.
+- ~H387ZSP close: D33: the test of a limit comes in by asking too often; a test that sets the counter itself is VMOD018
+- ~H8RZ5FM into ~YAM0YXR: CK6 defines the sections of `design/brief.toml` and its loader.
+- ~H9G3HAK close: Read on 25 December: `script_fields` runs only for the hits that come back, so the reason of this rule does not hold (D64)
+- ~H9PHX4R into ~AC37SN4: The missing accessibility checks are the A11Y120 to A11Y140 and LAYOUT006 rules or look questions (page 02, CK9).
+- ~HAGTHS2 close: Crunk starts no program and reads the shots of the project's tests, and tiers go (CK2.4, CK16).
+- ~HFE142N close: chain and PLAN030-034 are cut and JJEG95V strikes their rows; R70 retires PLAN040 and builds PLAN011.
+- ~HGGVNZ8 into ~YHZ568C: `storage.write`/`storage.read` include cookies set by a script, as core effects.
+- ~HH3WNMF into ~7Z3BNBX: The same rule: which calls through a function value SYS013 can decide. The criterion stands there
+- ~HJB23XZ into ~N4YHAN3: Mostly built or decided; what is left is a criterion there
+- ~HP35SPH into ~VAJA1F5: CK2 and CK15 define one `crunk diff` for drawing against build and old against new.
+- ~HRJ7SKG close: Tone rules as files are not built; words stand in the brief (CK7).
+- ~HV4VJWH into ~CPFSV1Y: Patching by address goes (CK15), so the unused patch tool is removed with the commands.
+- ~J2N5090 into ~8R96SGE: The same work
+- ~J3PQ36E close: Commit 71c564158ec (2026-12-17) names the "web fixture test node" among its fixes. The test is not ignored and runs in CI, which was green for 0.533.12. Proof: 71c564158ec.
+- ~J83C68P close: UX008 to UX012 go: there are no research pages or experiment files to check (CK12, page 02 section 3).
+- ~J8C1AXW close: `[workspace] members` goes (FL34)
+- ~JDNWN5E close: All seven items have their answer: 1 is small point 18 of page 04, 2 is built (RES001, PAIR001), 3 is the link `name:`, 4 is `S24T511` and the line `read:`, 5 and 7 fall, 6 is `states` of D01
+- ~JDTSV9J close: Its two dropped rows are already closed as wont-fix, and the research file whose gaps it closes (sysdesign-research.md) is not on origin/dev-next. D64 now asks each shipped rule to name a page somebody read (R01 (~3YWG79Y), R02 (~P8DVYRX)), and the remaining child G9Z8DWV only fills gaps in that absent file.
+- ~JE5NV8X close: The phase key is removed (CK8).
+- ~JENQFNB into ~R67PVHD: D45 cuts the words; the ticket's note says to close it with the cut of `when`.
+- ~JF41NMA close: D64: each rule brings its own source, or it does not load. R02 (~P8DVYRX) does it for the rules that ship
+- ~JFG1VCJ into ~AC37SN4: The form rules are A11Y123, A11Y124 and A11Y130 and the question `serious` (rules page, sections 1 and 2).
+- ~JGEK1XJ into ~AC37SN4: The A11Y rules are the crunk rule list; the accessibility statement is a duty row; there are no optional tools.
+- ~JGVAYR1 close: Commit 2435d0830a6: "carry the capability matrix through bind_cache into check --summary" (`summary.rs` prints `capabilities.matrix`). Page 08 also removes `grimble check --summary`. Proof: 2435d0830a6.
+- ~JHVKZ9W close: FL30: coverage speaks only at a release and about folders with a number. The lines of one change are judged by nobody, so there is no small change to excuse
+- ~JQRMBQX close: The `extract-token` command goes (CK15).
+- ~JV1MBXB close: Milestones have no exit criteria and the 0.532.0 record is history; a release starts every built file.
+- ~JX1TS9T close: The supply pack is not crunk's and is not built (CK16).
+- ~K0RBZN2 close: CK7: a text with other places than the same text in another language is CONTENT003 (C05 (~J9EP0HC)). The files of messages hold no descriptions of ours
+- ~K257DSA close: Decided in D36; nothing is left to build
+- ~K3DCHRZ into ~A2EVEBQ: `shows page` and PLAN075 make every end of a person's step on a page owe a view; waypoints and outcome maps go.
+- ~K6C7GRP into ~TTT7E5Z: Landed. The queue files and the program that drives the train go
+- ~K9BJ1B7 close: Approvals record who, `--all` goes, and agents and persons count alike.
+- ~KA4XAEQ close: `crates/frob-ledger/tests/it/persisted_paths.rs` is not ignored, has an empty allow list and runs in CI. 0.533.12 was cut and tagged after the ticket was filed, and a cut needs a green `ci required`. Proof: 0.533.12 release (f48930782bd).
+- ~KB68QEB into ~N1TZ5F3: The GRL pages are merged into one page around 07-rule-language.md instead of being repaired one by one.
+- ~KFNZ4W8 close: `[generated]` with GEN001 covers stale types; the hand-written-type ban is a project's own rule.
+- ~KFW0FJ8 into ~HGEKVVD: Found in that burn-down and part of it
+- ~KR8M2D4 close: FL23: a name goes with the ticket that brings its replacement (the column *goes with* in 08-commands.md). Nothing of the branch lands separately
+- ~KVHJ87C close: The whole node is often what the caller needs, so the finding would mostly be wrong (D64)
+- ~KW1JD5F into ~7NNQ0GC: D33 (tickets 7NNQ0GC, R54) makes a scenario's end test come in at the first step's entrance; otherwise VMOD018, not 'stays bound'.
+- ~KW2H3XC close: FL4: the commit that lands is the commit that was checked; FL1 says which checks run before and after.
+- ~M0AG6FT into ~DTYVWEB: GUAR016 `more-connections-than-the-store-takes` is exactly this rule, read from config files.
+- ~M7XBF7P close: It asks for a dispatcher in src/frob (`detect_project_type`, `_DISPATCH_BY_TYPE`, `[[test.runner]]`), which the Rust rewrite replaced. `frob check` has no project types, and C# and Unity tests run through `frob test run`.
+- ~M80FFM1 into ~C7ER33C: Landed. The baseline of the doctor goes; a ticket without a parent is a line in `frob next` (FL27)
+- ~M8R8J20 into ~A4ARQGS: The claim is rewritten as a commit pushed to try/; its timeout belongs there.
+- ~MATNJYX into ~CGZAPZP: The product comes from the client row, not from a declaration.
+- ~MFFK9XN close: Profiles and positive requirements do not exist; the signature stands in the brief (CK6).
+- ~MKPGQP2 into ~B9QNN5K: Landed in the old form. Kinds and words stand in one list, `words.toml`, from which catalog, sheet and `explain` are made (D50, D51)
+- ~MNCEFT7 into ~0HNEAVT: The guide and the tutorial of crunk are written once, for the new files
+- ~MP4BYVK into ~TT8H9ZD: Keyboard and focus are judged by A11Y131 to A11Y135 on shots from the project's tests, and crunk starts no program (CK2.4).
+- ~MP8JCYS close: FL17 keeps the ledger in one place, its own branch: page 08 removes `[tickets] ref_mode` with F12 (~C7ER33C). The warning about trunk ref_mode and the ledger event files in a ticket worktree both come from the trunk layout that goes.
+- ~MPGA3CB into ~CTBW2QM: `[generated.NAME]` declares command, inputs and writes.
+- ~MQY6059 close: The check compares with the base; a permission or edit already on the base asks nothing.
+- ~MR40VBB into ~XQQ2X31: D19 answers this case (the gob-exec runner): the library declares once what a function does; no propagation of every effect to per-symbol grants.
+- ~MS2NSS1 into ~XS0PBK4: WEBPERF106 and WEBPERF107 are both removed (CK9, page 02 section 3).
+- ~MTHZXYJ close: D34, D35: `shape` compares the codes of server and client, and each outcome owes its test
+- ~MWWB5QE close: `ticket reindex` goes (into `ticket repair`).
+- ~MZX27BF close: `check*` naming is one consumer's convention; only checks any repository can switch on ship, others are project rules.
+- ~N3R3DHS close: Commit 84c14467ceb of 24 December names this ticket: tier `added`, `E-DONE-REGRESSION-MISSING` and `--no-regression KIND` are in crates/frob-evidence/src/commit/regression.rs. The setting is `[pm.evidence] regression`, and FL29 now ships `fails-before`, so shipping `added` is no longer wanted. Proof: 84c14467ceb.
+- ~N5ERSPK close: Page 02 keeps the built LAYOUT005 and A11Y102, which already cover target size and missing language.
+- ~N6J4SDG close: The commit reports a computed `getattr` on a non-module object as an unresolved use and names this ticket. The test `python_computed_getattr_on_a_non_module_is_an_unresolved_use` is in crates/gob-symbols/src/canon.rs. Proof: f7f6cbbda87.
+- ~N7PFN4Q into ~HWZXYC7: Batches of green tries take its place (FL4, FL30); `train run`, `train drain` and the bisection go
+- ~N87B0DN into ~4QSVN62: The export writes light-dark() and attribute blocks, and this ticket takes that text (CK5).
+- ~N98XX5Q close: Signed acks and `require_signed` go (CK10.8).
+- ~NA31YR6 into ~D8DC773: The built design/game files are the only home; glance is kept and presentation and priority are cut (CK14).
+- ~NCGNQTB into ~YEFSNYC: The material kind goes because it was `surface` in other words (CK5.1).
+- ~NGWJJ4E into ~Z2Y4DFP: The goal of 1.5 times hand-written speed goes, with its races.
+- ~NH163QX into ~CGZAPZP: Manifests are YAML documents, which `Key` covers; the review already feeds this ticket into the deployment pack R21.
+- ~NJ6WT20 close: crunk judges accessibility on the measured page; D12 keeps a closed list of evidence kinds without a11y.
+- ~NM42NAB into ~RBWCFS7: Mostly built or decided; what is left is a criterion there
+- ~NN879KK close: Landed
+- ~NQX43GT into ~1PJ77XK: Diverged local ledgers are solved by rerunning unsent commands on GitHub's state.
+- ~NXAQ460 into ~2GE981V: The key moves to `[rules.PROC002] allow`, an unknown key stops `check` and nothing else, and `lease widen` goes
+- ~NXB33HB close: No words for purity, fuel and capacity (small point 6 of page 03)
+- ~NYR4ZD1 into ~4QSVN62: All exports are written from the one token home with every axis (CK5.3).
+- ~NYW4RMJ close: Tools come from the lock file through the package manager; no own download recipe.
+- ~P05K2EE into ~7R6ZJDE: Mostly built or decided; what is left is a criterion there
+- ~P0BQRA2 into ~DTYVWEB: No `engine` attribute or new capability kinds per library: the client row names the product, `[[engine]]` its paradigm.
+- ~P5D84WD into ~VPRDXWY: Mostly built or decided; what is left is a criterion there
+- ~P7FCSQH close: D58: effects and rules have no severity, so there is no [rules.CAP001] severity layer to read.
+- ~P9DP6YB close: There is no undo; refactor prints the git restore line.
+- ~PE1ZYMW into ~TTT7E5Z: FL4: tickets land in batches checked once, not one gate run per concurrent land.
+- ~PJXA2E1 close: D57 lists what a pack may bring (rules, lets, effects, rows, duties); anything else, unit aliases included, is PACK005.
+- ~PJYN7BG close: In part6 only the tail of this ticket shows ('Start here', after Q7Z90ZA). term_cache.rs now reads warm.adapter_folds(), a count per code build, so other tests' folds cannot be seen. Proof: cb34b1a6e04 (ticket Q4FX42H).
+- ~PMMB8PC into ~3CG90M7: The same work
+- ~PNKF7JD close: D17: no severities and no advisory level; nothing to reconcile.
+- ~PNNE3YY into ~VPRDXWY: A criterion of that ticket
+- ~PNNHA7F close: No file shows this (D51): it stays an idea until something names the fact
+- ~PP5A0CS into ~GGB94G1: The supply pack and networked tier are not built and the law table replaces this epic (CK16.2).
+- ~PRY0QB5 close: FL17: the merge driver and ledger merge go; there are no users whose old driver needs a fix flag.
+- ~PXWZ4R5 close: frob.lock holds only unlanded looks and pack pins; there are no symbol lock rows to carry.
+- ~PYGY7BT close: FL18: no `frob feedback`. An issue, or one growing file in the form of `ticket import`
+- ~PYM5S6B close: No compiled replacement of native rules and no speed race for GRL.
+- ~Q3Q9DCA close: Nothing is entered by hand any more: closing reads the tests of the commits (FL29, F39 (~ETW1G9M))
+- ~Q576RV4 close: D47 keeps promises in comments outside; at most a closed-list pack rule for functions the model names.
+- ~Q6B9F49 into ~YWJN5RY: STORE302 is the hint SQL108 of that ticket
+- ~Q7KZZT6 into ~1DR1HHS: The same work
+- ~QBD8818 close: CK5.1 fixes the token kinds, both child tickets close, and the drawing language is left as it is.
+- ~QE2CXTJ close: FL18: no `frob feedback`. An issue, or one growing file in the form of `ticket import`
+- ~QGMN5WS close: D35 (2RH1A9P): `handler "a", "b"` and `shape "a", "b"` hold two places together
+- ~QHXNDXR close: The frame kind goes because it is surface in other words (CK5).
+- ~QR9QEAD close: No language change: age class is an outcome, consent an entity state; consent duties are now D60's law rows.
+- ~QWT40ZY close: 08-commands.md keeps `export css`, `export tailwind` and the others as the one way to write tokens for a target. `tokens --target` goes with C25 (~CPFSV1Y)
+- ~QZK7WFD close: No file leases and no queued mark.
+- ~R12QXT1 close: Page 02, section 4 already says where every planned rule id went (CK9).
+- ~R23NRVT close: A missing consistency offer is already GUAR001's unknown case (distributed-stacks.md section 6); no `consistency` store_prop.
+- ~R2YW0RN into ~BG2FRTQ: `~` with a glob in quotes or `/regex/`, and GRL107, come with the grammar. GRL106 is `vacuous` in D56 (L12 (~5B25CD6))
+- ~R4QF44G into ~XS0PBK4: Page 02 has CONTRAST002 judge drawings and built pages, A11Y123 judge field names, and keeps LAYOUT005.
+- ~R4RSVWB close: D65 answers it with a count, not a fingerprint: L26 (~WCA7JE9) has `calls=N`, and one call more is a new finding. L26 (~WCA7JE9) criterion 5 also says a `never` takes no accepted gap, so there is no never-claim vouch left to pin.
+- ~R645SKF close: crunk ack and HUMAN001 are removed; a yes is a frob approval file (CK10).
+- ~R68N0W4 close: That commit added docs/design/grimble/README.md 'with implementation status', and LANGUAGE.md lists every word and rule with planned/adopted marks. PG3 ('Nobody types a state') also speaks against a second typed table. Proof: 45287f3422a.
+- ~R8M2ET6 close: Pictures come from `crunk show` in a browser, and `render` only returns layout (CK15, CK16).
+- ~RB1K4R0 close: Built: the reviewed waiver works. What FL29 changes in it (one thing per waiver, every waiver needs a yes) stands in F39 (~ETW1G9M) and F40 (~EW7FRMM)
+- ~RBJH1HJ close: There is no folder of directions and no direction command (CK6, CK15).
+- ~RE64WQS close: 'Not now': `ordering per KEY` covers one half; reopen when a real system needs fan-out.
+- ~RF2CFQZ into ~Y418002: FL30: a cancelled run says nothing, one that is over and unreadable counts as not green
+- ~RG8GTGX close: Small point 18 of page 03: one table with two required answers per code; a missing one does not compile
+- ~RNBVXSG close: CRAFT002 goes; the forms of a part are the ones drawn or captured (CK4).
+- ~RPXGRP0 close: crunk new, status ready and the content hash that used the copied setter are removed (CK8, CK15).
+- ~RR0WAK8 into ~Z2Y4DFP: The speed ratio target against hand-written rules goes; only command time budgets guard speed.
+- ~RXSBM8Q close: `no fact: many paths` (D51): no file says how many different paths are asked for. A migrated database's own linter names a missing index (D59)
+- ~S3ECPQF into ~614SC7T: FL27: the planning rules and the fields persona, capability and `outcome_text` go; what is left of the list has no subject any more
+- ~S5BNBE8 into ~0HNEAVT: The guide and the tutorial of crunk are written once, for the new files
+- ~S6KHXYZ into ~Q9AET8E: Outcomes are per language and unmeasured ones are named, not an all-or-nothing refusal.
+- ~S6ZZMBP into ~XS0PBK4: SPACE001, SIZE001 and RADIUS001 now read drawings too (CK9, page 02 section 3).
+- ~S85YXVC into ~YWJN5RY: The rule about a request without LIMIT gets rows for document and graph stores
+- ~SD0M99M into ~CTBW2QM: `[generated.NAME] tracked = false` with `because`, looked for in a release, is the required-file declaration.
+- ~SDFS36Z close: `frob test run` selects C# tests and runs them through the dotnet and unity providers, and `ticket evidence add` knows both providers. The src/frob files the ticket names are gone. Proof: crates/frob-tests/src/run.rs (dotnet_groups, unity_assemblies).
+- ~SECH7YK close: No file shows this (D51): it stays an idea until something names the fact
+- ~SHM3Q68 into ~N0YNJ7H: GUAR011 looks at computed imports with a known front as well (D63)
+- ~SJCNR5X into ~XS0PBK4: Bindings go (CK4.6), and TOKEN007 now says that a value used for another kind fails.
+- ~SVSH6NS close: Built (5d99c904e6b) per throughput plan section 4.
+- ~SXQ0GT9 close: A picture needs a reader first (small point 5 of page 03)
+- ~T59TP30 into ~TTT7E5Z: Builders push try branches; the batch cherry-picks, ejects a conflicting ticket and keeps both blocks in shared files.
+- ~T8FKH30 into ~TB9KYPH: `design/fonts.toml` goes, but a font of the project still has to be what the solver measures with
+- ~T8JE20M into ~0NJDCMP: Rules carry needs = in place of tiers, and grades and relaxable profiles have no role (CK8, CK16).
+- ~T93CRQE close: Builds go to GitHub (FL2); a helper computer that is down stops nobody
+- ~T9PCATG close: Firewall and NAT rules stand in Terraform files, and these are read later (D52). REPG8H8 carries the sentence: when they are, GUAR010 compares the hosts in `net.connect` with them as well
+- ~TB35PZ0 close: Text written into a drawing is example data, texts come from message files, and a view promises a text with `A says KEY` (CK3, CK7.1).
+- ~TC76ZHE close: Page 08 removes `--statement` and `--provider` from `ticket evidence add`, and FL29 ends evidence by a command. The split the ticket complains about goes away.
+- ~TFT4Q69 into ~4QSVN62: Dark values are exported with light-dark() and attribute blocks (CK5).
+- ~THC05AJ close: Shell is read already (`_walk_bash`, now the Bash adapter). Mistakes in scripts are found by shellcheck, bound like every tool (F07 (~G9GAAN5), DHZ6KRV); what a script may do is D62 (3PHH2JG). The password in the arguments of `pg_dump` is a case of 99361HW. That a dry run deletes nothing is a promise of one project and a test there
+- ~TMJKXNE close: No stored per-symbol lock rows or self-ack rows remain whose sig could be recomputed.
+- ~TMPRGZ4 close: `check --format sarif` (F24 (~79JRKBW)) does it
+- ~TMWW7HC close: docs/design/grimble/system-requirements.md exists on dev-next; it came with the V-model requirements on 6 December, hours after the ticket was filed. Proof: 2c4ef83858e.
+- ~TPS0A58 close: Profiles do not exist; the brief holds what the product is like (CK6).
+- ~TQCCSZX close: The closed list of token kinds in CK5.1 has no gradient, angle or string.
+- ~TR9J883 close: gob-frameworks gets its consumer: the framework rows that ZTYHK91 and `Entry` read.
+- ~TTGSYRC into ~4FA4PC8: Mostly built or decided; what is left is a criterion there
+- ~TTQYWR4 into ~N0YNJ7H: GUAR012 reads the commands on pages (D47)
+- ~TX3DG2D close: Small point 19 of page 04: the comment `frob:invariant` goes. A loop that goes on although a subscriber throws is an ordinary test, named by the criterion or by the model
+- ~TYVYHHX close: The critique loop with rounds is not built (CK6.2, CK9.4, CK15).
+- ~TZ11GQA close: PLAN057 is N32's work and the other PLAN050-058 rules retire.
+- ~TZZGJVR close: Component spec files go, and a part states its widths with `data-width` (CK4.5, CK4.6).
+- ~V01439A close: A sameness measure is not built (CK9).
+- ~V0554N1 close: crates/frob-tests/src/run.rs now has WINDOWS_FILTER_BYTES = 24 * 1024, and MAX_FILTER_BYTES uses it under cfg(windows), with a chunking test. The commit names this ticket. Proof: 6651dfdfcc9.
+- ~V2F3AGK into ~44V7XH8: FL30 says what a repair is, on every branch: it fails twice on the tip and passes on the try. Nobody needs a way around a red base any more
+- ~V9E6M2A into ~DTYVWEB: An engine without transactions refuses `atomic` over two writes.
+- ~VAKG1VN close: 'frob refactor move path::name TO_FILE' is in crates/frob/src/refactor_move_symbol.rs: it rewrites pins, marks owns and Cargo changes manual, with tests and docs. Proof: 92c004a5c69.
+- ~VAN56Z5 close: A guess; places that must agree are listed (D35)
+- ~VBQ5YJ5 close: `explain FINGERPRINT` answers each finding and `check` ends with that `next:` line; no `--explain` flag is listed.
+- ~VBQGDPD close: One settings file at the top (FL34): a nested file is CFG003
+- ~VFP4XR8 close: Small point 8: a pack row names a call and its effect; sentences stand in the rule.
+- ~VGWCB0T close: A constant source given to eval or exec is parsed and its effects are charged to the caller (os.system gives process.spawn), and one that does not parse is Unresolved. The test audit_p08_a_constant_source_is_resolved_and_a_shadowing_eval_is_not_the_builtin expects no code.eval, so the criterion's `code.eval` contradicts the built behaviour. Proof: crates/gob-symbols/src/canon.rs emit_dynamic_code.
+- ~VHNS5D8 into ~XS0PBK4: LAYOUT003 now fails when something reaches past the edge of the view (rules page, section 3).
+- ~VJ24QYR close: Built (a1ff139eab3) per throughput plan section 4.
+- ~VMW9A1J into ~2NJJ9RN: The review digest is replaced by the look fingerprint over inputs and pictures (CK10).
+- ~VQKQPD1 close: D58: no warn-level effects, so no advisory reason for warn-level CAP001.
+- ~VRKXQ36 close: D35 (2RH1A9P): `handler "a", "b"` and `shape "a", "b"` hold two places together
+- ~VXKMGDY close: Which path a command sees inside a container stands in no file the program reads: mounts, `cd` and the working folder decide it at run time. GUAR012 reports what does not exist at all
+- ~VZBDJTE into ~Y0Y36YX: Mostly built or decided; what is left is a criterion there
+- ~W0YFWC5 close: `crunk ack` goes (CK10.8).
+- ~W1YKCKD into ~5D7YEEB: D57 builds one loader, pins in frob.lock and removes PACK003, PACK008, PACK010 and required packs.
+- ~W2K6MAM close: FL26 keeps the story type: a scenario is a story, so `ticket new --type story` cannot be refused.
+- ~W3A8EBX into ~7R880N0: `[grimble] strict` goes: one behaviour for everybody. The guide loses the sentence with it
+- ~W4H2Z2Y into ~3YWG79Y: D64 holds for all three programs: every rule names what it rests on
+- ~W6KPSAY close: The note is the one `frob land --override-base-ci` records. Page 08 removes that flag and `require_base_green` / `block_on_unknown_ci`, because landing goes on when the last run was red (FL7, TTT7E5Z).
+- ~W6YP80B close: FL30: there is no override any more, so no reason to record on each ticket
+- ~W8AZ0F9 close: `impl` and `chain` are cut forms; there are no impl waypoint chains left to count.
+- ~WANHZF2 close: `ack --all` goes in all programs.
+- ~WAP6859 close: Read on 25 December: a list call on S3 is no slower without a prefix, so the reason of this rule does not hold (D64)
+- ~WBN4AQ5 into ~AC37SN4: Of this family some are new rules such as A11Y127 and RESP003, and the rest are questions or gone (CK9, page 02 section 4).
+- ~WBY8WZP into ~WCDWA64: One half is H0PC8D0, the other half a criterion here
+- ~WE66NKK into ~70AFY9M: `crunk import css` reads the variables a project has (CK5.5).
+- ~WGDSH79 into ~BG2FRTQ: Model tables belong to the catalog ticket; quantifiers are exists, no and count.
+- ~WGX2RK8 close: FL14 ends this design page and its ticket: dev-release files never become a release.
+- ~WHC9ARK close: A grant that stands on the base is old and asks for no approval; only new or wider grants do.
+- ~WJWKZEE close: No words for purity, fuel and capacity (small point 6 of page 03)
+- ~WKG0SQ7 close: The grimble review is the version 3 decision; its owner-decision ticket (R31) is done.
+- ~WNQ6NF3 into ~VAJA1F5: crunk show makes the pictures and crunk diff compares them (CK15).
+- ~WSG59F5 close: Structure of the code, no gain for a user; nobody asked for it since
+- ~WY3F8EW close: No waves; `frob ticket plan` makes one ticket per thing the model owes.
+- ~X1CH4QH close: Its rules wait for grammar (shards, consistency, RTO, regions) that will not come; file comparisons are pack rows elsewhere.
+- ~X1JVQD0 into ~533EG33: EXC013 also reads the model, and CAP009 goes
+- ~X2VZ36V close: Built with 64DVW47
+- ~X6GT87C close: Already built (evidence-strength.md, status of slice 10), and D12 renames `critical` to `evidence 2 kinds`.
+- ~X70TMP5 into ~0HNEAVT: The guide and the tutorial of crunk are written once, for the new files
+- ~X8NGY6Z into ~7NY6AGA: D55 decides how the enforcer is found and when `via` is written."""
+at = "2026-12-25T14:49:16Z"
+actor = "lognd"
+rev = 1
