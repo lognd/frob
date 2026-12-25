@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Eight of the ten are gone already (keywords.rs). `when` goes with N07. `surface` stays: SYS014 reads it, and for a library it is where a program starts (D32). Close this one together with N07. (Language review of December 2026: D45, D24.)"
+at = "2026-12-25T01:39:41Z"
+actor = "lognd"
+rev = 1

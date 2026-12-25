@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-15T15:40:57Z"
-updated = "2026-12-23T09:08:50Z"
+updated = "2026-12-25T01:39:41Z"
 +++
 
 Reserved words with no reader: remove or give each a rule.
