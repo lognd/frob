@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The model and the output of D62 are a test", "A row answers only for the functions it names, and the other calls of that package stay one `unknown-dep` that lists them", "`grimble init` writes the packages of the first day into the baseline, one line each (`package.json::zx = 14 calls`), and one call more is a finding at that call", "A package that our code imports and no manifest names is reported at its first import", "A new version asks for `vet:` again and shows the `exempt` line beside it", "The 31 rows `[[pure_dependency]]` become `exempt` lines of this repository", "`duct::cmd(..).run()` no longer passes in silence"]
+moved = []
+at = "2026-12-25T14:42:26Z"
+actor = "lognd"
+rev = 1
