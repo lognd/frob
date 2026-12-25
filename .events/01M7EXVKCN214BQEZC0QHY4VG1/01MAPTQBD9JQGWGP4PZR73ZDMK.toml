@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["grimble explain PLAN lists every PLAN rule with one line each", "unknown name still errors with a hint"]
+new = ["`grimble explain PLAN` lists every PLAN rule with one line each and an unknown name errors with a hint"]
+moved = [0, 0]
+at = "2026-12-25T14:47:18Z"
+actor = "lognd"
+rev = 1
