@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "COH001 stays an Error for product code (FL12, D54); the exemption for tests is all this ticket does. If COH001 counts as a guessing rule (D54) it prints a hint, not an Error; the test exemption holds either way. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:44:03Z"
+actor = "lognd"
+rev = 1
