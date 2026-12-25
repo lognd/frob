@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The owner has said yes to the list", "Every ticket on it is merged or closed with its sentence, and none of them is open any more", "A merged ticket is a duplicate of the one that does its work, and what waited for it now waits for that one"]
+moved = []
+at = "2026-12-25T14:41:43Z"
+actor = "lognd"
+rev = 1
