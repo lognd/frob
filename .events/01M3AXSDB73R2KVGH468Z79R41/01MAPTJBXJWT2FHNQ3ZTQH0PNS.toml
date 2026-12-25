@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A pack rule reads a directive from each, unknown syntax is Unresolved"]
+moved = []
+at = "2026-12-25T14:44:35Z"
+actor = "lognd"
+rev = 1
