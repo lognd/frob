@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Severity settings go; a rule is switched off with enabled=false. Property tests (a) and (b) already exist in adoption_fixtures.rs. Property (a) and (b) tests exist in adoption_fixtures.rs; switch ADOPT rules off with `enabled = false`, not `severity = "off"`, and add only the missing fixtures. Decided in D17, D56 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/03-language.md#d56).'
+at = "2026-12-25T14:45:01Z"
+actor = "lognd"
+rev = 1
