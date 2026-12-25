@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Decision doc: docs/audits/rules-gate-decision-2026-12.md (M55; pass 1 I53, the measurement half of I04, pass 3 K15 input). Changes no verdict. It is in wave 1 only because the data cannot be collected afterwards and the exit criteria of waves 2 to 4 read it. Append with the gob-fs atomic or append primitives, not the plain rewrite the precision history uses (rules.md section 6 notes that file loses updates). Keep the record small: fingerprints, not messages."
+new = """
+New or old against the base, per rule and place (FL28). `status --view quality` reads them. Needs F29 (~JNJ6GVN).
+
+Why this text is new: Decided on 25 December 2026. Decided in FL16, FL2, FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl27; docs/design/shared/throughput-2026-12/01-design.md#fl2). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:30Z"
+actor = "lognd"
+rev = 1

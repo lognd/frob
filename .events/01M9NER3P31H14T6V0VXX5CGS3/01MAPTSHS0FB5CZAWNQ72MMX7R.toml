@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a frob check --ticket run in a leased worktree When it finishes Then one record is appended for the ticket with the tree digest, the time and the fingerprints of the findings that are new against the base", "Given a later run in which an earlier fingerprint is absent When the record is written Then the fingerprint is listed as cleared together with whether the body digest of its symbol changed and whether an exception now covers it", "Given the check envelope of a ticket-scoped run When data.history is read Then it gives the number of rounds, the findings introduced so far and the cleared count by kind", "Given a run with skip_telemetry When it finishes Then no record is written", "Given two overlapping runs in one worktree When both append Then no record is lost or torn"]
+new = ["The uploaded result of a run holds each finding with rule, place and whether it is new against the base", "`status --view quality` prints them without running a check"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:48:30Z"
+actor = "lognd"
+rev = 1
