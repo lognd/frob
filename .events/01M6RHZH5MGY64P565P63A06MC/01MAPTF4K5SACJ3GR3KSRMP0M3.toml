@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A date more than 90 days ahead is refused, a past date is an Error, and accept with neither until= nor ticket= is refused"]
+moved = []
+at = "2026-12-25T14:42:49Z"
+actor = "lognd"
+rev = 1
