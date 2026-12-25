@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "See docs/design/grimble/distributed-stacks.md."
+new = """
+Add `offers` on stores and channels, `expects ordering per KEY` on the relying step, and the file comparison (R21).
+
+Why this text is new: `dimension` and `always` are cut and `needs` is gone, as the ticket's note says. Decided in D02, D24, D28 (docs/design/grimble/review-2026-12/01-decisions.md#d02, #d24, #d28). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:15Z"
+actor = "lognd"
+rev = 1

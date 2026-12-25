@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["An unmet expectation is an Error and each new form has firing and clean examples"]
+moved = []
+at = "2026-12-25T14:46:15Z"
+actor = "lognd"
+rev = 1
