@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "A risk is a harm on the list of an adversary, with a scenario that blocks it. A word is explained in the `///` line of the thing it names."
+at = "2026-12-25T01:23:25Z"
+actor = "lognd"
+rev = 1

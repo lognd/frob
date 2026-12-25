@@ -2,13 +2,14 @@
 id = "01M7EXWGR5NHZKQFB545ZX9ZKC"
 title = "grimble packs: risk and glossary as packs of typed attrs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:33Z"
-updated = "2026-11-15T06:21:47Z"
+updated = "2026-12-25T01:23:25Z"
 labels = ["no-story"]
 
 [[acceptance]]
