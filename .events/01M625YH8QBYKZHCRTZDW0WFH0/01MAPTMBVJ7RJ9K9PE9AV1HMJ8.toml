@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL16 never locks files; FL21 renames ask nothing. There are no file leases to wait for, and a moved symbol asks for no `ack`. Decided in FL16, FL21 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl21)."
+at = "2026-12-25T14:45:41Z"
+actor = "lognd"
+rev = 1
