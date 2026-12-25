@@ -279,6 +279,10 @@ fn build_guards(
     if let Some(reason) = &opts.no_changelog_reason {
         done = done.allow_no_changelog(reason.clone());
     }
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    if let Some((kind, reason)) = &opts.no_regression {
+        done = done.allow_no_regression(kind.clone(), reason.clone());
+    }
     Ok((evidence, done))
 }
 
@@ -2156,10 +2160,13 @@ fn ledger_step(
         opts.reason
             .clone()
             .or_else(|| opts.no_evidence_reason.clone())
-            .or_else(|| opts.no_changelog_reason.clone()),
+            .or_else(|| opts.no_changelog_reason.clone())
+            .or_else(|| opts.no_regression.as_ref().map(|(_, r)| r.clone())),
         &guards,
     )?;
     if !applied.already {
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        done.record_regression_waiver(ledger, id)?;
         let recorded = evidence.record_bypass(ledger, id)?;
         tracing::info!(ticket = %id, bypass = recorded.is_some(), "land closed the ticket");
     }

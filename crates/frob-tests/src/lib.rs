@@ -38,6 +38,7 @@ pub mod heavy;
 pub mod host;
 pub mod lease;
 pub mod node;
+pub mod prove_verb;
 pub mod reach;
 pub mod rule;
 pub mod rules;
@@ -69,6 +70,7 @@ pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
     cli.register::<verb::TestVerb>()
         .register::<summary_verb::RecordVerb>()
         .register::<summary_verb::ShowVerb>()
+        .register::<prove_verb::ProveVerb>()
 }
 
 /// In-place form of [`register`] for callers that hold `&mut Cli`.

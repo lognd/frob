@@ -1110,6 +1110,8 @@ pub struct Close {
     no_evidence: bool,
     no_changelog: bool,
     no_land: bool,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    no_regression: Option<String>,
 }
 
 /// The flags of `ticket close`, declared once.
@@ -1141,6 +1143,14 @@ struct CloseArgs {
         help = "Close without a changelog fragment; needs --reason and is audited"
     )]
     no_changelog: bool,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    #[arg(
+        long,
+        value_name = "KIND",
+        value_parser = choices(&frob_evidence::commit::regression::WAIVER_KINDS),
+        help = "Close a bug or incident without a regression test (E-DONE-REGRESSION-MISSING) because none is feasible; KIND says why (ci, infra, docs, flaky, environment, external, not-reproducible); needs --reason and is audited as an evidence-bypass event with scope regression"
+    )]
+    no_regression: Option<String>,
 }
 
 impl Command for Close {
@@ -1159,10 +1169,20 @@ impl Command for Close {
             no_evidence: a.no_evidence,
             no_changelog: a.no_changelog,
             no_land: a.no_land,
+            no_regression: a.no_regression,
         })
     }
 
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        if self.no_regression.is_some()
+            && self.reason.as_deref().is_none_or(|r| r.trim().is_empty())
+        {
+            return Err(CliError::Usage(
+                "--no-regression needs --reason <text> saying why no automated regression test is feasible"
+                    .to_owned(),
+            ));
+        }
         if self.no_evidence && self.reason.as_deref().is_none_or(|r| r.trim().is_empty()) {
             return Err(CliError::Usage(
                 "--no-evidence needs --reason <text> saying why no evidence is recorded".to_owned(),
@@ -1202,6 +1222,10 @@ impl Command for Close {
         }
         if self.no_changelog {
             done = done.allow_no_changelog(self.reason.clone().unwrap_or_default());
+        }
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        if let Some(kind) = &self.no_regression {
+            done = done.allow_no_regression(kind.clone(), self.reason.clone().unwrap_or_default());
         }
         // frob:ticket 01M42M1KBKRWKN4D3A1CKZS2R3
         let view = ledger.show(id).map_err(cli_err)?;
@@ -1247,6 +1271,9 @@ impl Command for Close {
                 .record_bypass(&ledger, id)
                 .map_err(CliError::internal)?;
             tracing::info!(ticket = %id, bypass = recorded.is_some(), "evidence bypass audited");
+            // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+            done.record_regression_waiver(&ledger, id)
+                .map_err(CliError::internal)?;
         }
         tracing::info!(ticket = %id, already = applied.already, "ticket close");
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
@@ -1334,6 +1361,7 @@ impl Command for Closeout {
             no_evidence: false,
             no_changelog: false,
             no_land: false,
+            no_regression: None,
         }
         .run(ctx)
     }

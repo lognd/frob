@@ -221,7 +221,7 @@ pub const GROUPS: &[GroupDoc] = &[
     // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
     GroupDoc::new(
         "test",
-        "Use when you need evidence for a ticket: `test run --base BASE` runs only the tests the diff reaches and records the result on the ticket; `test record --junit PATH` and `test show` write and print the run summary of a commit.",
+        "Use when you need evidence for a ticket: `test run --base BASE` runs only the tests the diff reaches and records the result on the ticket; `test record --junit PATH` and `test show` write and print the run summary of a commit; `test prove TICKET --test ID` proves a bug's regression test fails on the before tree (the fix reverted) and passes at the tip.",
         "land <ticket>",
         "tickets",
         "test run --base main",

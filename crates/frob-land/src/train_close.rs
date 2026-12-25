@@ -460,7 +460,8 @@ impl TrainCloser<'_> {
                     .reason
                     .clone()
                     .or_else(|| m.bypass.no_evidence_reason.clone())
-                    .or_else(|| m.bypass.no_changelog_reason.clone()),
+                    .or_else(|| m.bypass.no_changelog_reason.clone())
+                    .or_else(|| m.bypass.no_regression.as_ref().map(|(_, r)| r.clone())),
                 guards,
             });
         }
@@ -470,6 +471,8 @@ impl TrainCloser<'_> {
     /// Mark `m` landed, audit an evidence bypass when it was newly closed, and save the run.
     fn landed(&self, run: &mut TrainRun, m: &CloseMember, already: bool) -> Result<(), LandError> {
         if !already {
+            // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+            m.done.record_regression_waiver(self.ledger, m.id)?;
             let recorded = m.evidence.record_bypass(self.ledger, m.id)?;
             tracing::info!(ticket = %m.id, bypass = recorded.is_some(), "train closed the ticket");
         }

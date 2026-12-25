@@ -1014,6 +1014,8 @@ fn append_writes_land_and_bypass_and_refuses_create(layout: Layout) {
             id,
             EventBody::EvidenceBypass(EvidenceBypassData {
                 reason: "by hand".into(),
+                scope: None,
+                waiver: None,
             }),
         )
         .expect("bypass");

@@ -72,6 +72,9 @@ pub struct LandOptions {
     pub no_evidence_reason: Option<String>,
     /// Close without a changelog fragment, saying why (`--no-changelog --reason`).
     pub no_changelog_reason: Option<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Close a bug without a regression test: the waiver kind and the reason (`--no-regression KIND --reason`).
+    pub no_regression: Option<(String, String)>,
     /// Why the ticket is closed, required for `invalid`, `duplicate` and `wont-fix`.
     pub reason: Option<String>,
     /// The outcome the ticket is closed with.
@@ -99,6 +102,7 @@ impl Default for LandOptions {
             profile: false,
             no_evidence_reason: None,
             no_changelog_reason: None,
+            no_regression: None,
             reason: None,
             outcome: Outcome::Done,
             retry: RetryPolicy::default(),

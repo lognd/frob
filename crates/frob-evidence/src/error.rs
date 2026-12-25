@@ -276,6 +276,17 @@ pub enum EvidenceError {
         /// What is wrong with the head.
         why: String,
     },
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// `frob test prove` refused or could not run (`evidence-classes.md` section 4).
+    #[error("{code}: {message}")]
+    Regression {
+        /// The stable code (`E-EVIDENCE-REGRESSION-PASSES-BEFORE`, `E-EVIDENCE-REGRESSION-NO-FIX`, ...).
+        code: &'static str,
+        /// What went wrong.
+        message: String,
+        /// The exact command or edit that fixes it.
+        remedy: String,
+    },
     // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
     /// A run summary (`evidence-classes.md` section 5) could not be read, written or found.
     #[error("{code}: {message}")]
@@ -286,6 +297,19 @@ pub enum EvidenceError {
         message: String,
         /// The exact command or edit that fixes it.
         remedy: String,
+    },
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// The regression test a record names is not shown by the ticket's diff (tier `added`).
+    #[error(
+        "E-EVIDENCE-REGRESSION-NOT-IN-DIFF: {handle} cannot name `{test}` as its regression test: {why}"
+    )]
+    RegressionNotInDiff {
+        /// The ticket handle.
+        handle: String,
+        /// The test id given.
+        test: String,
+        /// What does not hold.
+        why: String,
     },
     /// A provider name is not in the provider registry ([`crate::record::Provider::ALL`]).
     #[error(
@@ -484,6 +508,10 @@ impl EvidenceError {
                         "the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"
                     )),
             ),
+            // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+            Self::Regression { code, remedy, .. } => Some(
+                Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
+            ),
             // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
             Self::Summary { code, remedy, .. } => Some(
                 Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
@@ -497,6 +525,17 @@ impl EvidenceError {
             Self::StaleHead { .. } => Some(
                 Refusal::new("E-EVIDENCE-STALE-HEAD", GuardNeedsAction, self.to_string())
                     .with_remedy(self.tie_remedy()),
+            ),
+            // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+            Self::RegressionNotInDiff { handle, .. } => Some(
+                Refusal::new(
+                    "E-EVIDENCE-REGRESSION-NOT-IN-DIFF",
+                    GuardNeedsAction,
+                    self.to_string(),
+                )
+                .with_remedy(format!(
+                    "add or change a test in the ticket's diff that covers the bug, run it, and name it: frob ticket evidence add {handle} --provider nextest --ref 'test(=<exact test id>)' --accepts N --regression-test <exact test id>; or, audited, frob ticket close {handle} --outcome fixed --no-regression KIND --reason TEXT"
+                )),
             ),
             Self::BadReference(_) | Self::BadProvider(_) | Self::BadAccepts(_) => {
                 Some(Refusal::new(code_of(&self), UsageError, self.to_string()))

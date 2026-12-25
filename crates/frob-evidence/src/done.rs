@@ -22,6 +22,8 @@ pub const CODE_CHILDREN: &str = "E-DONE-OPEN-CHILDREN";
 pub const CODE_BLOCKERS: &str = "E-DONE-OPEN-BLOCKERS";
 /// Stable code of a requirement that cannot be evaluated yet (Unresolved, never a silent pass).
 pub const CODE_UNRESOLVED: &str = "E-DONE-UNRESOLVED";
+/// Stable code of a bug or incident closed without a named regression test.
+pub const CODE_REGRESSION: &str = crate::commit::regression::CODE_REGRESSION_MISSING;
 /// Stable code of a missing changelog fragment (REL003).
 pub const CODE_FRAGMENT: &str = "E-DONE-CHANGELOG-FRAGMENT";
 
@@ -119,6 +121,27 @@ pub(crate) fn max_tests_per_criterion(root: &Path, base: &str, local: &PmConfig)
     n as usize
 }
 
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+/// `[pm.evidence] regression_types` and `regression` from the base ref's `frob.toml`, else the working copy's.
+pub(crate) fn regression_policy(
+    root: &Path,
+    base: &str,
+    local: &PmConfig,
+) -> (Vec<TicketType>, crate::commit::regression::Ask, bool) {
+    let table = match PmConfig::load_repo_wide(root, base) {
+        Ok(wide) => wide.evidence,
+        Err(e) => {
+            tracing::debug!(error = %e, "base-ref [pm.evidence] unreadable; using the working copy");
+            local.evidence.clone()
+        }
+    };
+    (
+        table.regression_types,
+        crate::commit::regression::Ask::parse(&table.regression),
+        table.regression_fallback.trim() != "none",
+    )
+}
+
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// `[pm.evidence] summary_sources` from the base ref's `frob.toml`, else the working copy's.
 pub(crate) fn summary_sources(root: &Path, base: &str, local: &PmConfig) -> Vec<String> {
@@ -162,6 +185,10 @@ enum FragmentState {
 #[derive(Debug, Clone)]
 pub struct DoneGuard {
     tie: Option<GuardFailure>,
+    /// The bug rule's verdict (`E-DONE-REGRESSION-MISSING`), when the ticket's type is asked a regression test.
+    regression: Option<GuardFailure>,
+    /// `--no-regression KIND --reason TEXT` of this close.
+    no_regression: Option<(String, String)>,
     requires: Vec<DoneRequirement>,
     open_children: Vec<String>,
     /// Blockers (`handle (title)`) whose category is not `done`.
@@ -227,8 +254,30 @@ impl DoneGuard {
         } else {
             None
         };
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        let (regression_types, ask, fallback) = regression_policy(root, &ledger.config().ref_name, &pm);
+        let regression = if ask != crate::commit::regression::Ask::Off
+            && regression_types.contains(&ty)
+        {
+            let store = gob_config::load::<crate::config::EvidenceTable>(root, "frob")
+                .ok()
+                .and_then(|c| crate::store::BlobStore::open(&c.value, ledger.repo()).ok());
+            crate::commit::regression::close_failure_with(
+                ledger,
+                store.as_ref(),
+                id,
+                &view.summary.handle,
+                ty.as_str(),
+                ask,
+                fallback,
+            )
+        } else {
+            None
+        };
         Ok(Self {
             tie,
+            regression,
+            no_regression: None,
             requires: pm.pm.done_requires,
             open_children,
             open_blockers,
@@ -281,6 +330,29 @@ impl DoneGuard {
         })?;
         tracing::info!(ticket = %id, event = %event, "changelog exemption audited");
         Ok(Some(event))
+    }
+
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Waive the bug rule (`--no-regression KIND --reason TEXT`); [`Self::record_regression_waiver`] audits it.
+    #[must_use]
+    pub fn allow_no_regression(mut self, kind: impl Into<String>, reason: impl Into<String>) -> Self {
+        let (kind, reason) = (kind.into(), reason.into());
+        tracing::warn!(%kind, %reason, "regression waiver requested");
+        self.no_regression = Some((kind, reason));
+        self
+    }
+
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Write the waiver as a scoped `evidence-bypass` event on `id` when the bug rule would have refused and `--no-regression` excused it; call it after the close succeeded.
+    ///
+    /// # Errors
+    ///
+    /// Ledger, git or format failures.
+    pub fn record_regression_waiver(&self, ledger: &Ledger, id: TicketId) -> EvResult<Option<EventId>> {
+        let (Some((kind, reason)), Some(_)) = (&self.no_regression, &self.regression) else {
+            return Ok(None);
+        };
+        crate::events::append_scoped_bypass(ledger, id, reason, Some("regression"), Some(kind)).map(|a| Some(a.event))
     }
 
     /// Let `criteria_evidenced` through (`--no-evidence --reason <why>`); no other requirement has a bypass.
@@ -526,6 +598,12 @@ impl CloseGuard for DoneGuard {
                 tracing::info!(requirement = ?req, code = %f.code, "done requirement refused");
             }
             verdict?;
+        }
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        // Not excused by `--no-evidence`: only `--no-regression` waives the bug rule.
+        if let (Some(f), None) = (&self.regression, &self.no_regression) {
+            tracing::info!(code = %f.code, "regression rule refused");
+            return Err(f.clone());
         }
         Ok(())
     }
@@ -855,6 +933,10 @@ mod tests {
         assert_eq!(guard.exemption_reason(), None);
         assert_eq!(guard.check(&cx).expect_err("unbound").code, CODE_CRITERIA);
         let guard = guard.allow_bypass("verified by hand");
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        // A bug also needs a regression test, and `--no-evidence` does not excuse that.
+        assert_eq!(guard.check(&cx).expect_err("bug rule").code, CODE_REGRESSION);
+        let guard = guard.allow_no_regression("environment", "needs the vendor board");
         assert!(guard.check(&cx).is_ok());
         let guard = guard.allow_no_changelog("tests only");
         assert_eq!(guard.exemption_reason(), Some("tests only"));

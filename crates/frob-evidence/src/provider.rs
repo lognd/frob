@@ -1780,6 +1780,7 @@ pub fn build_record(
         design: Vec::new(),
         commit: None,
         summary: None,
+        regression: None,
     })
 }
 
@@ -1892,6 +1893,7 @@ fn file_record(path: &str, bytes: &[u8], accepts: &[usize], at: Stamp) -> Eviden
         design: Vec::new(),
         commit: None,
         summary: None,
+        regression: None,
     }
 }
 

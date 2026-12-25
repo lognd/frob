@@ -244,6 +244,19 @@ pub struct PmEvidenceTable {
     /// Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself.
     #[config(default = vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()], enforcement)]
     pub summary_sources: Vec<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Ticket types that must name a regression test to close `fixed` or `done`: a measured record offered for one of their criteria has to carry a `[regression]` block (`E-DONE-REGRESSION-MISSING` otherwise), unless the close is waived with `--no-regression KIND --reason TEXT`. List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
+    #[config(default = vec![TicketType::Bug, TicketType::Incident], enforcement)]
+    pub regression_types: Vec<TicketType>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// Tier of regression evidence those types need: `fails-before` (the shipped default: the named test also fails on the before tree, the tip with the ticket's non-test hunks reverted, proven by `frob test prove`), `added` (the named test is added or changed by the ticket's diff and passes; static) or `off`. An unrecognised value is read as `fails-before`: unknown fails closed.
+    #[config(default = "fails-before".to_owned(), enforcement)]
+    pub regression: String,
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// What `frob test prove` does when the before tree cannot be measured (it does not build, a hunk does not revert, or the test is absent there): `added` (the shipped default) records the static tier `added` with the outcome kept, `none` leaves only the `--no-regression` waiver. A test that runs and passes on the before tree is always refused. Read from the base ref.
+    #[config(default = "added".to_owned(), enforcement)]
+    pub regression_fallback: String,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

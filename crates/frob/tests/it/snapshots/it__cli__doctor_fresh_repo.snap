@@ -18,7 +18,7 @@ expression: v
       "state": "ok"
     },
     "config": {
-      "missing_knobs": 49,
+      "missing_knobs": 52,
       "path": "[path]",
       "present": false
     },
@@ -1485,6 +1485,45 @@ expression: v
       "fix": null,
       "line": null,
       "message": "missing materialized knob `pm.evidence.summary_sources` in frob.toml (default [\"local\", \"train\", \"ci\"]); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "64f979f295cff1a82a06a3aff0123bf03c21f47146691939429b54c4b9f5f515",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.regression_types` in frob.toml (default [\"bug\", \"incident\"]); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "679c9c4cdc583314de3af7539afcd7910606b694b84cee0b53624d7cd04363f6",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.regression` in frob.toml (default \"fails-before\"); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "ebca6130b51384c37c6561f59b61ee550a8be70e289c80510642e3b8fc829aad",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.regression_fallback` in frob.toml (default \"added\"); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",

@@ -25,6 +25,9 @@ use crate::workspace::Workspace;
 mod bind;
 mod changes;
 mod checks;
+pub mod prove;
+pub mod regression;
+mod revert;
 pub mod tie;
 
 pub use bind::{Request as SummaryRequest, summary_record};
@@ -442,5 +445,6 @@ fn commit_record(
         design: Vec::new(),
         commit: Some(block),
         summary: None,
+        regression: None,
     }
 }
