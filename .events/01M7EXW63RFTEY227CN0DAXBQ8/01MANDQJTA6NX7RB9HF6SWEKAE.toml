@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Decided: yes, a store owns its schema and its migrations (`owns "migrations/**"`), and SYS004 is not raised for it. It is not a writer of its entities. (Language review of December 2026: D01.)'
+at = "2026-12-25T01:41:00Z"
+actor = "lognd"
+rev = 1
