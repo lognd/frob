@@ -1,0 +1,17 @@
+kind = "field"
+field = "body"
+old = """
+After TTZWGSZ, because both rewrite the same parser files and the files under design/. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).
+
+Plan: docs/design/shared/pages-2026-12/README.md, key PN16. The file tickets.json beside it names the ticket behind each key.
+No story: upkeep of this repository's own pages and checks."""
+new = """
+After TTZWGSZ, because both rewrite the same parser files and the files under design/. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).
+
+Plan: docs/design/shared/pages-2026-12/README.md, key PN16. The file tickets.json beside it names the ticket behind each key.
+No story: upkeep of this repository's own pages and checks.
+
+Why this text is new: `frob doc remap` joins `frob refactor move`. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:46Z"
+actor = "lognd"
+rev = 1

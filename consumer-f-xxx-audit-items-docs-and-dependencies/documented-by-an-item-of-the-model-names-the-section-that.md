@@ -8,7 +8,7 @@ points = 5
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T03:33:14Z"
-updated = "2026-12-25T03:33:14Z"
+updated = "2026-12-25T14:44:46Z"
 idempotency_key = "pages-2026-12-PN16"
 labels = ["no-story"]
 scope = ["docs/design/grimble/**", "crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble/**", "crates/frob-doc/**", "design/**"]
@@ -46,11 +46,15 @@ text = "`grimble status --view docs` lists the items with their section and the 
 bound = false
 
 [[acceptance]]
-text = "`frob doc remap` rewrites the lines when a page moves (design/ is outside its reach today, crates/frob-doc/src/rewrite.rs:25)"
+text = "`frob refactor move` rewrites the lines when a page moves (design/ is outside the reach of `frob doc remap` today, crates/frob-doc/src/rewrite.rs:25)"
 bound = false
 
 [[acceptance]]
 text = "The word list, the one-page sheet (docs/design/grimble/review-2026-12/06-cheat-sheet.md, or where it stands by then) and the formatter know the word"
+bound = false
+
+[[acceptance]]
+text = "For a requirement the section behind `documented_by` belongs to the promise: a change of it asks for the yes of D61"
 bound = false
 +++
 
@@ -58,3 +62,5 @@ After TTZWGSZ, because both rewrite the same parser files and the files under de
 
 Plan: docs/design/shared/pages-2026-12/README.md, key PN16. The file tickets.json beside it names the ticket behind each key.
 No story: upkeep of this repository's own pages and checks.
+
+Why this text is new: `frob doc remap` joins `frob refactor move`. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket.
