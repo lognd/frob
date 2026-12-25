@@ -8,7 +8,15 @@ points = 2
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-12T21:03:53Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:37Z"
+
+[[acceptance]]
+text = "The message prints names as written, and a stack that keeps the order of a declared one and ends in its generic family passes (test)"
+bound = false
 +++
 
-crunk init then a stylesheet using font-family Inter: SLOP010 'font inter is a default nobody chose', TYPE002 prints stack [inter, sans-serif] vs declared [Inter, system-ui, sans-serif]. The init preset contradicts its own slop rule and the lowercase name hides the match. Also TYPE002 requires the full declared stack prefix, which a plain 'Inter, sans-serif' fails.
+With a declared stack `Inter, system-ui, sans-serif`, TYPE002 prints the used stack as `[inter, sans-serif]`, so the match is hard to see. A plain `Inter, sans-serif` also fails, because the value must be a prefix of a declared stack.
+
+Files: crates/crunk-rules/src/rules/type002.rs and type002.md.
+
+Why this text is new: SLOP010 becomes part of a question and init writes no font, while TYPE002 stays (CK6, CK9). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.

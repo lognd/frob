@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The message prints names as written, and a stack that keeps the order of a declared one and ends in its generic family passes (test)"]
+moved = []
+at = "2026-12-25T14:48:37Z"
+actor = "lognd"
+rev = 1
