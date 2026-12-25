@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["An entity that only Elasticsearch holds fires; one that also stands in a database is clean"]
+moved = []
+at = "2026-12-25T14:47:08Z"
+actor = "lognd"
+rev = 1
