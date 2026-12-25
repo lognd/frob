@@ -7,13 +7,15 @@ priority = "medium"
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-10-09T04:04:11Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:57Z"
 labels = ["grimble"]
 scope = ["docs/design/grmb-planning.md"]
 
 [[acceptance]]
-text = "Given the six milestone children P1-P6, when each lands with its evidence, then both worked examples of grmb-planning.md 12 and 13 load, report exactly the documented findings, and frob plan --from-design is idempotent on the web example"
+text = "Both worked examples load with the documented findings, and a second `ticket plan` creates nothing"
 bound = false
 +++
 
-Implements docs/design/grmb-planning.md (design ticket ~83H49E3, decisions D124-D133). Milestone cut in section 15: P1 grammar and well-formedness, P2 binding and status, P3 frob join, P4 verification and coverage, P5 renderings, P6 behaviour-to-architecture flow check. Children carry the sizes (13+8+8+5+3+3).
+No impl blocks, chain or one_of; realization stands in the step body. Tickets come from `frob ticket plan`.
+
+Why this text is new: D45 cuts impl, chain and one_of; FL26 replaces `plan --from-design`. Decided in D45, D24, FL26 (docs/design/grimble/review-2026-12/01-decisions.md#d45, #d24; docs/design/shared/open-points-2026-12/04-frob.md#fl26). The old text stands in the history of this ticket.

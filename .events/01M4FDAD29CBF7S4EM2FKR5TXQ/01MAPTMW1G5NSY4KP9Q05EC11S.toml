@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given the six milestone children P1-P6, when each lands with its evidence, then both worked examples of grmb-planning.md 12 and 13 load, report exactly the documented findings, and frob plan --from-design is idempotent on the web example"]
+new = ["Both worked examples load with the documented findings, and a second `ticket plan` creates nothing"]
+moved = [0]
+at = "2026-12-25T14:45:57Z"
+actor = "lognd"
+rev = 1
