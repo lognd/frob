@@ -72,7 +72,7 @@ goal customer {
 }
 goal support    { refunds_a_failed_payout; }
 goal clock      { settles_what_is_in_doubt; }
-goal thief      { is_paid_twice;  takes_a_refund;  spends_anothers_money; }            // D07: each needs a scenario that blocks it
+goal thief      { is_paid_twice;  takes_a_refund;  spends_others_money; }              // D07: each needs a scenario that blocks it
 
 // ================================================================ 3. WHAT EXISTS
 
@@ -330,7 +330,7 @@ scenario replay blocks thief.is_paid_twice {                                    
   }
 }
 /// The commonest hole of all: put the number of somebody else's account into the request.
-scenario other_account blocks thief.spends_anothers_money {
+scenario other_account blocks thief.spends_others_money {
   customer.asks_payout -> system.records_payout => {
     forbidden               => end ok verified_by "tests/abuse/test_owner.py::another_account_is_refused";
     ok, already, too_little => end err(money_spent);

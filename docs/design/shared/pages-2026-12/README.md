@@ -380,16 +380,16 @@ These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN
 <!-- gen:close:start -->
 | Ticket | State | Why |
 |---|---|---|
-| `A8S2DC5` | built, still open | Built in fd7597764a3. PN08 takes it out again: a rule that computes replaces the list. |
-| `77481EF` | built, still open | Done in 1fdca4a0b80 and add79f55a19. |
-| `P725CSA` | closed | An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review. |
-| `315STRP` | closed | No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10). |
-| `374814W` | closed | The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC). |
-| `4ZWVCR7` | closed | Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it). |
-| `2CDC8XS` | closed | Replaced by PN10 and PN11. |
-| `B8YH8ND` | open until PN08 lands | DOC007 gets a new text; nobody waives it any more. |
-| `TMEBGBG` | open until PN08 lands | The same. |
-| `VRXKEBH` | open until PN14 lands | No embedded copy of a rule page is left. |
+| `01MA4C4TRWFJAX0SK67A8S2DC5` | built, still open | Built in fd7597764a3. PN08 takes it out again: a rule that computes replaces the list. |
+| `01MAG7PY3WA8GQ114WQ77481EF` | built, still open | Done in 1fdca4a0b80 and add79f55a19. |
+| `01MA2Z2FZ99803KCAQDP725CSA` | closed | An audit is a page in the folder of its ticket below docs/scratch (PN09); that needs no command. WORK031 moves to PN09. This replaces the change R80 of the language review. |
+| `01M7EXVMKCA66CSDE6H315STRP` | closed | No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10). |
+| `01MA57MR6CG7JMT33JF374814W` | closed | The claim in the page header goes (PN15). The probes come from the design rows (TDH9PBC). |
+| `01M5XEHTWZCVB76SEMR4ZWVCR7` | closed | Replaced by PN10 (paths in backticks exist) and PN08 (every page has somebody who needs it). |
+| `01MA2YV2KYV6CKRW6C02CDC8XS` | closed | Replaced by PN10 and PN11. |
+| `01M9TYAR6KTMXQQHV9WB8YH8ND` | open until PN08 lands | DOC007 gets a new text; nobody waives it any more. |
+| `01MA726D4Z6ZWE1D19JTMEBGBG` | open until PN08 lands | The same. |
+| `01MAHBMP1N5CZP04YEMVRXKEBH` | open until PN14 lands | No embedded copy of a rule page is left. |
 <!-- gen:close:end -->
 
 **Change**
@@ -397,16 +397,16 @@ These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN
 <!-- gen:change:start -->
 | Ticket | Points | What changes |
 |---|---|---|
-| `NKAH3YP` | as they are | The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them. |
-| `Y7JQN8N` | 2 | The DOC007 half is part of PN08. What is left: PM037 and the timeout in design.rs. |
-| `GWVT437` | as they are | Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 does. For the others: write the rule or take the name off the pages. |
-| `8ZT0R4Z` | 1 | Marking the verbs is PN11. What is left: the page that was never built and the flag names of crunk. |
-| `Z3H5THZ` | as they are | Wait for PN04 to PN07: up to 74 pages less to move. When the model and the code name the page, its folder matters less: ask the owner then whether this is still wanted. |
-| `Z5Q6808` | as they are | The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines. |
-| `TDH9PBC` | as they are | The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed. |
-| `8E4NFRH` | as they are | Falls away when PN14 lands first: then no build needs a generated page. |
-| `9EDE64N` | as they are | The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08). |
-| `29SBPRD` | as they are | Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 ("the only optional keys": there are six, not three). The last two are done in PN12. |
+| `01M4H0WWHV461NXWVCCNKAH3YP` | as they are | The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them. |
+| `01M7EXQTRCCBQ63H9ZMY7JQN8N` | 2 | The DOC007 half is part of PN08. What is left: PM037 and the timeout in design.rs. |
+| `01M9NPRJ3Y00TK1NKGQGWVT437` | as they are | Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 does. For the others: write the rule or take the name off the pages. |
+| `01M97379Y0P1RXB55168ZT0R4Z` | 1 | Marking the verbs is PN11. What is left: the page that was never built and the flag names of crunk. |
+| `01M625YJ7HSYVD0SBKMZ3H5THZ` | as they are | Wait for PN04 to PN07: up to 74 pages less to move. When the model and the code name the page, its folder matters less: ask the owner then whether this is still wanted. |
+| `01M625YJASWFRAKZ88YZ5Q6808` | as they are | The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines. |
+| `01MA4Z976JVZTWG66JETDH9PBC` | as they are | The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed. |
+| `01MA66P51DS0M8GDRG18E4NFRH` | as they are | Falls away when PN14 lands first: then no build needs a generated page. |
+| `01MANDE06G845K2P44V9EDE64N` | as they are | The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08). |
+| `01MAN76N6JSYMW380WY29SBPRD` | as they are | Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 ("the only optional keys": there are six, not three). The last two are done in PN12. |
 <!-- gen:change:end -->
 
 ## What the owner decided

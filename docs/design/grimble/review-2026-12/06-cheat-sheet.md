@@ -35,7 +35,7 @@ actor crook    : human { adversary; }                   // wants to do harm: its
 goal customer  { buys { bound latency <= 10 s monitored_by "ops/alerts.yml::buying_is_slow"; }  closes_account; }
 goal clerk     { gives_refund; }
 goal night     { settles_doubt; }
-goal crook     { buys_on_anothers_account;  gets_two_for_one; }                    // every harm needs a scenario that `blocks` it
+goal crook     { buys_on_others_account;  gets_two_for_one; }                      // every harm needs a scenario that `blocks` it
 system shop { non_goal gift_cards;                      // deliberately not built
   on_fault restart max 1 within 60 s else propagate { verified_by "tests/test_crash.py::nothing_is_lost"; } }
 
@@ -154,7 +154,7 @@ scenario refund satisfies clerk.gives_refund fails only with { forbidden } {
     forbidden => end err(forbidden);
   }
 }
-scenario other_account blocks crook.buys_on_anothers_account {                     // here the crook does every actor's step
+scenario other_account blocks crook.buys_on_others_account {                       // here the crook does every actor's step
   customer.presses_buy -> system.places_order => {
     forbidden   => end ok verified_by "tests/abuse.py::another_account";           // `end ok`: the defence held
     ok, already => end err(bought);                                                // `end err`: the harm, if it does not hold
