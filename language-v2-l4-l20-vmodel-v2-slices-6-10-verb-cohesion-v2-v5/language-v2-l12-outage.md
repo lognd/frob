@@ -11,10 +11,6 @@ created = "2026-12-17T19:14:44Z"
 updated = "2026-12-25T01:29:37Z"
 idempotency_key = "e0-slice-L12"
 
-[[links]]
-kind = "blocked-by"
-target = "01MA2PV3SK8MQZ4YKG9N9YHNBZ"
-
 [[acceptance]]
 text = "DG bank rows 1 to 3 (snapshot)"
 bound = false
