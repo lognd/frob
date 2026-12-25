@@ -8,35 +8,20 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:15Z"
 aliases = ["T-6403"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store104-redis-check-then-set/**"]
+
+[[acceptance]]
+text = "Fires on the two-call shape"
+bound = false
+
+[[acceptance]]
+text = "`set(nx=True)` is clean"
+bound = false
 +++
 
-Rule id: STORE104.
+Pack rule over `cache.read` get then conditional `cache.write` set on one key in one function, without NX.
 
-Authority (Redis docs, "SET"): documents `NX`/`XX`/`GET` options as the
-atomic alternative to separate GET+SET --
-https://redis.io/docs/latest/commands/set/ (NX/XX option documentation
-present in the command reference).
-
-Call shapes:
-- Python: `if not r.get(key): r.set(key, value)` (two separate calls,
-  no lock)
-- TS/JS: `if (!(await redis.get(key))) { await redis.set(key, value) }`
-
-Detection: reuse `_orm_rules._function_defs`/`_iter_nodes` to find a
-`GET` call immediately followed by a conditional `SET` on the same key
-literal within the same function body, without `NX` present in the `SET`
-call's arguments.
-
-Positive-control fixture:
-`tests/fixtures/store/store104-redis-check-then-set/`.
-
-Relevance gate: redis client detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: `Effect` carries op and key from the client row; the detector is a GRL rule. Decided in D52,D53 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d53). The old text stands in the history of this ticket.
