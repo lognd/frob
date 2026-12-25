@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["all 22 contradictions in SOURCE-OF-TRUTH-CHECKLIST.md fixed or ticketed; untracked grimble design pages committed or removed"]
+new = ["Every row of section 2 of SOURCE-OF-TRUTH-CHECKLIST.md is fixed, answered by a named decision, or named in a ticket"]
+moved = [0]
+at = "2026-12-25T14:46:11Z"
+actor = "lognd"
+rev = 1
