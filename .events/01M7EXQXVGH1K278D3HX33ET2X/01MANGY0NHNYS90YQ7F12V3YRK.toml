@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "EC15 (A9JS95F) does this: a record waits as `unmeasured` until CI's results fill it."
+at = "2026-12-25T02:36:57Z"
+actor = "lognd"
+rev = 1
