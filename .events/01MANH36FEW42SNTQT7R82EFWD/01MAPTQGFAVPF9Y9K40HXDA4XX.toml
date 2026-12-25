@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given three landings during a run, when it ends, then exactly one run starts, on the newest commit", "Given a red step, when the job goes on, then the later steps still run and the test results of both systems are uploaded", "Given all tests green on both systems, when the run ends, then the commit has the mark. Given one red test, it has not", "Given a tested commit on `main`, when it is pushed, then the tests do not run again", "A landing that changes only documentation starts no full run", "A ticket that touches a path of FL9 lands only after a green full run on its own branch"]
+new = ["Given three landings during a run, when it ends, then exactly one run starts, on the newest commit", "Given a red step, when the job goes on, then the later steps still run and the test results of both systems are uploaded", 'Given all tests green on both systems, when the run ends, then the commit has the mark "all tests" with the address of its run, and the uploaded result names the commit. Given one red test, it has not', "Given a tested commit on `main`, when it is pushed, then the tests do not run again", "A landing that changes only documentation starts no full run", "A ticket that touches a path of FL9 lands only after a green full run on its own branch", "Each uploaded list says which part of how many it is, and how many tests were listed before the split", "A run that a newer landing replaced says nothing: neither green nor red"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:47:23Z"
+actor = "lognd"
+rev = 1
