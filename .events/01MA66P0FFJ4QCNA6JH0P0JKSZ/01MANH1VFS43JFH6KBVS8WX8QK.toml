@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["nextest ci profile has retries=1 and flaky tests are listed in the junit report and CI summary"]
+new = ["nextest ci profile has retries=1 and flaky tests are listed in the junit report and CI summary", "A test that passed only on the second try gets one ticket with an owner, not one per run"]
+moved = [1]
+at = "2026-12-25T02:39:02Z"
+actor = "lognd"
+rev = 1
