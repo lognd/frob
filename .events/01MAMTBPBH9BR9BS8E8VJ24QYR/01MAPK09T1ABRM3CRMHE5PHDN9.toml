@@ -1,0 +1,29 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:32:21Z"
+digest = "3652cbcf1efa4a3d7d0e480feafa3c4d70e5e93f3f8f37d8e7b7d067f1e554bc"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 5 tests
+test land::backfill_lists_a_ticket_needing_measured_and_writes_nothing_for_it ... ok
+test land::backfill_plans_without_writing_and_lists_what_a_ticket_still_needs ... ok
+test land::backfill_lists_a_bug_no_commit_record_can_bind_as_needing_a_measured_record_and_apply_agrees ... ok
+test land::backfill_keeps_a_small_task_closable_because_its_commit_record_binds_its_criterion ... ok
+test land::backfill_apply_closes_a_docs_ticket_through_the_commit_record ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 113 filtered out; finished in 1.43s
+
+    Finished `test` profile [unoptimized] target(s) in 0.66s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-f4a3c77ff79dfef8.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-land --test it backfill"
+size = 716
+status = "measured"
+at = "2026-12-25T12:32:21Z"
+actor = "lognd"
+rev = 1
