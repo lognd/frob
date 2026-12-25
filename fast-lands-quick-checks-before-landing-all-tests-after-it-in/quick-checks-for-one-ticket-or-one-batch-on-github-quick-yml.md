@@ -8,9 +8,9 @@ points = 5
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T02:39:46Z"
-updated = "2026-12-25T02:39:46Z"
+updated = "2026-12-25T02:39:56Z"
 idempotency_key = "throughput-2026-12-FN04"
-labels = ["no-story"]
+labels = ["no-story", "creates:.github/workflows/quick.yml"]
 scope = [".github/workflows/quick.yml", ".github/scripts/**", "crates/gob-dev/**"]
 
 [[links]]
