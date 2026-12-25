@@ -8,9 +8,13 @@ points = 3
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-11-15T06:20:52Z"
-updated = "2026-12-25T14:43:59Z"
+updated = "2026-12-25T14:48:54Z"
 idempotency_key = "static-research-k9"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT9VS49FW8N8427AMTS5B7"
 
 [[acceptance]]
 text = "A Cobertura XML fixture and a JaCoCo XML fixture normalise to the same model as an equivalent lcov fixture"
