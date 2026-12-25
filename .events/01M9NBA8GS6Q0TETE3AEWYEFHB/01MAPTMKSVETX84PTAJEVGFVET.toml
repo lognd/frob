@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Repro: async function c(){ const m = await import('fs'); m.writeFileSync('a','b'); } and with const n='fs'; await import(n). Neither yields CAP001 nor Unresolved. Source: docs/audits/grimble-redteam-2026-12d.md"
+new = """
+`import(x)`, `require(x)` and `importlib.import_module(x)`: a fixed text is an import; a fixed folder with a fixed ending is an import of every file that fits; everything else is one `opaque-value`, no longer a certain `code.eval`. See D63.
+
+Why this text is new: D63. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:48Z"
+actor = "lognd"
+rev = 1
