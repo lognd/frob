@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:47:08Z"
+updated = "2026-12-25T14:49:06Z"
 aliases = ["T-6447"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_strata_mismatch.py", "tests/fixtures/store/store305-search-as-source-of-truth/**"]
@@ -20,6 +20,10 @@ target = "01M3AXSD8EJE4SFMVFJJF41NMA"
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD9RZ5GY6YQ2MDV558BD"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTANRYY3ZMZ7HN3DTYVWEB"
 
 [[acceptance]]
 text = "An entity that only Elasticsearch holds fires; one that also stands in a database is clean"
