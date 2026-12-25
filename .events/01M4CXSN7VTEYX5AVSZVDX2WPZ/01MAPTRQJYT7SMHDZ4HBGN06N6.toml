@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D54: only COH004 rests on a likeness and becomes a hint; COH001 to COH003 prove what they say and stay as they are. COH004 rests on a likeness and becomes a hint. COH001 to COH003 stay Errors and only count what they cannot judge (D65). Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:48:04Z"
+actor = "lognd"
+rev = 1
