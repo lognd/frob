@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Decided: `at "FILE::NAME"` without a pattern, or `on ITEM`; a date at most 90 days away, or a ticket. A backlog goes into the `baseline`, which never gains a key. A reason that waits for something names that thing as its ticket. (Language review of December 2026: D44.)'
+at = "2026-12-25T01:38:06Z"
+actor = "lognd"
+rev = 1
