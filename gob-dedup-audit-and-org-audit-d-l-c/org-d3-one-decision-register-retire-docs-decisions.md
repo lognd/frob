@@ -8,7 +8,7 @@ points = 3
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:39Z"
-updated = "2026-10-28T21:16:39Z"
+updated = "2026-12-25T03:33:33Z"
 idempotency_key = "org-D3"
 scope = ["docs/decisions/**"]
 
