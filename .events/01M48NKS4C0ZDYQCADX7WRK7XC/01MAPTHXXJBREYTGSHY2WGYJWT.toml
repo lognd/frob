@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["a config naming an unknown rule id fails the test naming the file and key", "a renamed rule id named in config resolves through the redirect table and passes", "frob doctor reports an unknown rule id in a user repository's config"]
+new = ["An unknown id fails naming file and key"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:44:21Z"
+actor = "lognd"
+rev = 1
