@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The CLAIM003 message names a test bound to the place and prints the `verified_by` line"]
+moved = []
+at = "2026-12-25T14:47:03Z"
+actor = "lognd"
+rev = 1

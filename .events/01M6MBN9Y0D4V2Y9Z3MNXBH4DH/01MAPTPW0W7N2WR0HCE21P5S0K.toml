@@ -1,0 +1,9 @@
+kind = "field"
+field = "body"
+new = """
+Decided: a `frob:tests` comment does not prove a model sentence; only `verified_by` does.
+
+Why this text is new: D33 decides against the binding the title asks for. Decided in D33 (docs/design/grimble/review-2026-12/01-decisions.md#d33). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:47:03Z"
+actor = "lognd"
+rev = 1
