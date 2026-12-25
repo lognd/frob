@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`frob explain` prints every code the loader can emit"]
+moved = []
+at = "2026-12-25T14:46:12Z"
+actor = "lognd"
+rev = 1
