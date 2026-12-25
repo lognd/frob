@@ -8,7 +8,7 @@ points = 2
 parent = "01M1T07NZ7QPBX3WD3ZVWSJX8H"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-25T14:47:36Z"
+updated = "2026-12-25T14:49:07Z"
 aliases = ["T-4076"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_refs_schema.py"]
@@ -16,6 +16,10 @@ scope = ["src/frob/gates/_refs_schema.py"]
 [[links]]
 kind = "blocked-by"
 target = "01M1T07NW8K8QP6PXTM4RBRQHB"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA5HNWHP5M4QYD5B25CD6"
 
 [[acceptance]]
 text = "The rule of the text finds a file in `public/` that the project did not name"
