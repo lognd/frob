@@ -2,13 +2,14 @@
 id = "01M7EXWG336G71CXW56E0NX9NP"
 title = "grimble-model: contract with inline typed fields and structural flow-end compare"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:32Z"
-updated = "2026-11-15T06:21:52Z"
+updated = "2026-12-25T01:23:24Z"
 labels = ["no-story"]
 
 [[links]]
