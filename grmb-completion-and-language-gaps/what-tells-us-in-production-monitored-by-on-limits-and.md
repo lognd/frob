@@ -1,6 +1,6 @@
 +++
 id = "01MAN776H38GHKDEKMS1PNTKWX"
-title = "What tells us in production: `monitored_by` on limits and invariants"
+title = "What tells us in production: `monitored_by` on limits, invariants and requirement rows"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:12Z"
-updated = "2026-12-25T01:19:59Z"
+updated = "2026-12-25T01:20:00Z"
 idempotency_key = "review-2026-12-N23"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "packs/grimble-sysdesign/**", "docs/design/grimble/**"]
