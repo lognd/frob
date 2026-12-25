@@ -8,7 +8,7 @@ points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:10Z"
-updated = "2026-12-25T14:40:10Z"
+updated = "2026-12-25T14:40:56Z"
 idempotency_key = "open-2026-12-L28"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-symbols/**", "crates/gob-caps/**", "crates/grimble-bind/src/caps/**", "crates/gob-plan/**", "packs/**"]
@@ -42,7 +42,7 @@ text = "SEC101 names its functions of requests and httpx, and its examples impor
 bound = false
 +++
 
-`c.function` is the full name a call resolves to (`redis.Redis.set`). Cut off from L08, because the missing arguments of L03 need it first. The lists that stand in the code today (`receiver_family` in atoms.toml, `DRIVERS` in caps/db.rs) become rows. GX02TY9 is part of this.
+`c.function` is the full name a call resolves to (`redis.Redis.set`). Cut off from L08 (~KZ89MH0), because the missing arguments of L03 (~BEFMYXZ) need it first. The lists that stand in the code today (`receiver_family` in atoms.toml, `DRIVERS` in caps/db.rs) become rows. GX02TY9 is part of this.
 
 Words: function, signature, gives.
 

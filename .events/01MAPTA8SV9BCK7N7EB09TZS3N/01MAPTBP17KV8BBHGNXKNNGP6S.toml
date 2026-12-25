@@ -1,0 +1,21 @@
+kind = "field"
+field = "body"
+old = """
+`c.function` is the full name a call resolves to (`redis.Redis.set`). Cut off from L08, because the missing arguments of L03 need it first. The lists that stand in the code today (`receiver_family` in atoms.toml, `DRIVERS` in caps/db.rs) become rows. GX02TY9 is part of this.
+
+Words: function, signature, gives.
+
+Decided in D50, D52 (docs/design/shared/open-points-2026-12/03-language.md#d50, #d52). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L28.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+`c.function` is the full name a call resolves to (`redis.Redis.set`). Cut off from L08 (~KZ89MH0), because the missing arguments of L03 (~BEFMYXZ) need it first. The lists that stand in the code today (`receiver_family` in atoms.toml, `DRIVERS` in caps/db.rs) become rows. GX02TY9 is part of this.
+
+Words: function, signature, gives.
+
+Decided in D50, D52 (docs/design/shared/open-points-2026-12/03-language.md#d50, #d52). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L28.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:56Z"
+actor = "lognd"
+rev = 1
