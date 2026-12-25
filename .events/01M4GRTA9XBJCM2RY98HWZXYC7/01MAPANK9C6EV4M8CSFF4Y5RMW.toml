@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at a4f96d1379b5a3ca99625369d48de079a765c8e7 but not closed: E-DONE-OPEN-CHILDREN: closing ~HWZXYC7 needs every child closed (no_open_children); open: ~NN879KK (Put the landing plan of December 2026 into the repository); ~4KRT5SF (Settings and contributor pages for the new way to land); ~M3C4TJB (Quick checks for one ticket or one batch on GitHub: quick.yml); ~R82EFWD (Full test run after every landing, and a mark on the commit that passed); ~53BEMST (A test that vanished needs a line in its ticket); ~Y418002 (Untested limit, and a status that says landed, tested and red); ~6KZVN3F (COH001 does not judge test functions) (remedy: close or drop each open child, then retry); the change is landed, so record the stronger evidence with `frob ticket evidence add ~HWZXYC7 ...` (a `--no-evidence` waiver is not applied for you), then `frob ticket close ~HWZXYC7 --outcome done`"
+at = "2026-12-25T10:05:15Z"
+actor = "lognd"
+rev = 1
