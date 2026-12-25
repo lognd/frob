@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Fires on liveness only"]
+moved = []
+at = "2026-12-25T14:47:49Z"
+actor = "lognd"
+rev = 1
