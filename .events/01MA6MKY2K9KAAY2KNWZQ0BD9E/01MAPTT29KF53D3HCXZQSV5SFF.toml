@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the loop lines of these pages are gone from crates/gob-cli/walk-allowlist.txt and the three breadcrumb walk tests pass"]
+new = ["No sibling-loop line is left in walk-allowlist.txt and the walk tests pass"]
+moved = [0]
+at = "2026-12-25T14:48:47Z"
+actor = "lognd"
+rev = 1

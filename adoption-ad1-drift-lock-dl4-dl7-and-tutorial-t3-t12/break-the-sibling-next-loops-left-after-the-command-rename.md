@@ -8,14 +8,14 @@ points = 1
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T07:52:44Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:47Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "the loop lines of these pages are gone from crates/gob-cli/walk-allowlist.txt and the three breadcrumb walk tests pass"
+text = "No sibling-loop line is left in walk-allowlist.txt and the walk tests pass"
 bound = false
 +++
 
-The DS8 breadcrumb walk (crates/gob-cli/walk-allowlist.txt) finds help Next: cycles between sibling verbs that never reach `next`: crunk approve/review, cache ls/prune, gallery render/triage/check, status/handoff ready; frob agent status/sync, claim notices/touch, config show/sync, rule test/check, train status/run; grimble rule test/check, vet/vet refresh. Repoint the step that ends each flow (approve, cache prune, gallery check, handoff ready, agent sync, claim touch, config sync, rule check, train run, vet refresh) at `check` or `next`, then delete its allowlist lines.
+After the renaming (F20 (~HQNBX4F), F41 (~TQ11TP4), C25 (~CPFSV1Y)), point the loops that are left (`config show` and `config sync`, `vet` and its list, `rule test`) at `check` or `next`.
 
-Standalone: Discoverability follow-up to DS8 (docs/design/shared/discoverability.md section 5); the slices are standalone
+Why this text is new: After the renaming fewer commands are left. Decided in FL23,FL30 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl30). The old text stands in the history of this ticket.
