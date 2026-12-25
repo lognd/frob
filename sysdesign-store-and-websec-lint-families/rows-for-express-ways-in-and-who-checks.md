@@ -8,13 +8,17 @@ points = 3
 parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "human"
 created = "2026-09-23T00:00:00Z"
-updated = "2026-12-25T14:48:57Z"
+updated = "2026-12-25T14:48:58Z"
 aliases = ["T-5402"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 
 [[links]]
 kind = "blocked-by"
 target = "01MAPTA3Z251ASGVCMYYBCD8HT"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAPEFK9P90GK5P7NY6AGA"
 
 [[acceptance]]
 text = "`app.get`, `router.post` and a mounted router are ways in with their full path"
