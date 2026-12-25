@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Effect levels go and capabilities.md is rewritten where it speaks of them. Write the text without permission levels: a use without `may` is CAP001 and an unused `may` is CAP002, both Errors. Decided in D58, D49 (docs/design/shared/open-points-2026-12/03-language.md#d58, #d49)."
+at = "2026-12-25T14:44:10Z"
+actor = "lognd"
+rev = 1
