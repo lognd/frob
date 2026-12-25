@@ -8,7 +8,11 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-19T00:33:04Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-25T01:28:00Z"
+
+[[links]]
+kind = "blocks"
+target = "01MA5Q7EBJYZKEX23T5HQDM8HT"
 
 [[acceptance]]
 text = "fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"
