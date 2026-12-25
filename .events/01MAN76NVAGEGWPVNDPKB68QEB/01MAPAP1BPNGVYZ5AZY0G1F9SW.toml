@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at a639c8dcfd36a53a2d5807ecb76cf9bb2db18c96 but not closed: E-DONE-OPEN-BLOCKERS: closing ~KB68QEB needs every blocker closed (no_open_blockers); open: ~CFVMWWM (Put the language review of December 2026 into the repository) (remedy: close each blocker, or remove the link with frob ticket unlink, then retry); the change is landed, so record the stronger evidence with `frob ticket evidence add ~KB68QEB ...` (a `--no-evidence` waiver is not applied for you), then `frob ticket close ~KB68QEB --outcome done`"
+at = "2026-12-25T10:05:15Z"
+actor = "lognd"
+rev = 1
