@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["DRIFT007 fires for a missing or closed ticket on a review-class row and --revoke appends a revoked row"]
+new = ["DRIFT007 fires for a missing or closed ticket on a review-class row and --revoke appends a revoked row", "Given 12 reviewed symbols of a ticket, when the ack runs once, then there is one commit and it names the reviewed list"]
+moved = [1]
+at = "2026-12-25T02:39:03Z"
+actor = "lognd"
+rev = 1
