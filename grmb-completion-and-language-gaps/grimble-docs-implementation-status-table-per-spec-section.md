@@ -2,13 +2,14 @@
 id = "01M7EXVMKCA66CSDE6H315STRP"
 title = "grimble docs: implementation-status table per SPEC section; fix 4.10 EBNF for vmodel verified_by"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:04Z"
-updated = "2026-12-23T08:09:43Z"
+updated = "2026-12-25T03:33:37Z"
 labels = ["no-story"]
 
 [[acceptance]]

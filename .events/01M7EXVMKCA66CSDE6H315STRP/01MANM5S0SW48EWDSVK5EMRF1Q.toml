@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "No typed table of states. The grammar is printed (TTZWGSZ), and what is missing says `(planned)` (PN10 (~RNBB30B))."
+at = "2026-12-25T03:33:37Z"
+actor = "lognd"
+rev = 1
