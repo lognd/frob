@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Three of the epic's mechanisms are replaced. The mirror key and signatures go, tools come from the lock file, and pack trust is approve pack:NAME. Decided in FL18, FL20, D57 (docs/design/shared/open-points-2026-12/04-frob.md#fl18, #fl20; docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:44:10Z"
+actor = "lognd"
+rev = 1
