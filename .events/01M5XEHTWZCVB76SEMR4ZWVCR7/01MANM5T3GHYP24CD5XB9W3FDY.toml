@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Replaced by PN10 (~RNBB30B) (paths in backticks exist) and PN08 (~9JMXJVP) (every page has somebody who needs it)."
+at = "2026-12-25T03:33:38Z"
+actor = "lognd"
+rev = 1

@@ -2,13 +2,14 @@
 id = "01M5XEHTWZCVB76SEMR4ZWVCR7"
 title = "Docs must be bound and their backticked paths must exist (error rules)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 5
 parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-10-27T01:10:47Z"
-updated = "2026-12-23T03:42:19Z"
+updated = "2026-12-25T03:33:38Z"
 labels = ["no-story"]
 scope = ["crates/frob-check/**", "docs/design/**", "crates/frob-rules/**", "README.md", "CONTRIBUTING.md", "docs/**", "**/*.md"]
 
