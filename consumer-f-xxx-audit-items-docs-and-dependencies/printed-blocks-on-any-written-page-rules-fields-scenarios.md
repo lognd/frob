@@ -8,7 +8,7 @@ points = 3
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T03:33:12Z"
-updated = "2026-12-25T14:45:13Z"
+updated = "2026-12-25T14:48:58Z"
 idempotency_key = "pages-2026-12-PN12"
 labels = ["no-story"]
 scope = ["crates/gob-dev/src/**", "crates/gob-check/src/sibling_doc.rs", "docs/schemas/sibling.json", "docs/design/shared/sibling-contract.md", "docs/design/grimble/LANGUAGE.md"]
@@ -16,6 +16,10 @@ scope = ["crates/gob-dev/src/**", "crates/gob-check/src/sibling_doc.rs", "docs/s
 [[links]]
 kind = "blocked-by"
 target = "01MANM4QMKTSESMQNRHGB57GZF"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT93DJVK929RATQVPRDXWY"
 
 [[acceptance]]
 text = "`gen:rules:FLOW` prints the rules of a family with name and first sentence; `gen:fields:sibling_document` prints the fields of the contract's shape with type, needed or not, and their doc comment; `gen:scenario:NAME` prints what `grimble scenario show` prints"
