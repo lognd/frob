@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A notebook or .pyw owned by a no-grant node containing os.system fails the gate or at least gets a required unresolved", "Notebook code cells are scanned as Python"]
+new = ["A notebook and a `.pyw` file under a node without permissions that call `os.system` are CAP001, at the cell and its line (`report.ipynb::3:2`)", "A line that starts with `!` counts as starting that program; one that starts with `%` is left out, and `%%bash` makes its cell a shell script", "A notebook that is no valid JSON is `parse-error`; outputs of cells are never read"]
+moved = [0, 0]
+at = "2026-12-25T14:46:57Z"
+actor = "lognd"
+rev = 1
