@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL22: two words for exceptions. The recorded reason is a `frob:exempt` or `frob:accept` line with owner= and because=, not a new form of its own. Decided in FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:47:10Z"
+actor = "lognd"
+rev = 1
