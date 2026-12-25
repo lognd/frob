@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Fast lands: testmon-style affected-cone checks at land, full check and suite on CI, red CI stops the line, automatic culprit finding"
+new = "Fast lands: quick checks before landing, all tests after it in batches; red has an owner, a deadline and a limit"
+at = "2026-12-25T02:39:12Z"
+actor = "lognd"
+rev = 1
