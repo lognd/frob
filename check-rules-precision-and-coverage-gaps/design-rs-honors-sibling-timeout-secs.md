@@ -8,16 +8,14 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-15T06:18:59Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:37Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "A skipped PM037 yields Unresolved (test)"
-bound = false
-
-[[acceptance]]
-text = "design.rs uses sibling_timeout_secs (test)"
+text = "A test shows the setting is used"
 bound = false
 +++
 
-Source: frob-audit-meta.md M6. Evidence: skipped checks report clean; crates/frob-ledger/src/design.rs:243 ignores sibling_timeout_secs. Remedy: emit Unresolved on skip and pass the configured timeout. Files: PM037/DOC007 rule crates, design.rs.
+Pass the configured timeout; a skipped sibling read is Unresolved.
+
+Why this text is new: PM037 goes. Decided in FL26,FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl26, #fl27). The old text stands in the history of this ticket.
