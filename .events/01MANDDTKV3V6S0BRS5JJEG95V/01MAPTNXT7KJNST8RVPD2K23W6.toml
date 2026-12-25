@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each removed form is MDL000 with the new line", "`fmt` rewrites `-!>`, `handle` and `impl` by itself", "The examples in the pages use the new forms", "The rows of the removed rules are struck from grmb-rules.md 14 and 16"]
+new = ["Each removed form is MDL000 with the new line", "`fmt` rewrites `-!>`, `handle` and `impl` by itself", "The examples in the pages use the new forms", "The rows of the removed rules are struck from grmb-rules.md 14 and 16", "`pack` as an item of a model is MDL000, and its message prints the table `[packs.NAME]` for frob.toml"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:46:32Z"
+actor = "lognd"
+rev = 1
