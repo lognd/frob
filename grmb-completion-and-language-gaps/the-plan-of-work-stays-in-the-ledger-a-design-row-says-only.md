@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T01:35:46Z"
-updated = "2026-12-25T03:33:34Z"
+updated = "2026-12-25T14:44:44Z"
 idempotency_key = "review-2026-12-N48"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "design/**", "docs/design/grimble/**"]
@@ -44,6 +44,20 @@ bound = false
 [[acceptance]]
 text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
+
+[[acceptance]]
+text = "`frob owner` lists each `sorry` whose `owner=` is a person, with its item, its reason and its date"
+bound = false
+
+[[acceptance]]
+text = "A `planned` or a `sorry` without `ticket=` belongs to the open ticket that `implements` the item, and `ticket show` lists it there"
+bound = false
+
+[[acceptance]]
+text = "`ticket=` goes from `sorry` and `planned`; `because`, `owner` and `until` stay"
+bound = false
 +++
 
 Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D48). No story: a slice of the language design.
+
+Why this text is new: FL26: who owns a `sorry`, and where the open questions stand. Decided in D48,FL26 (docs/design/grimble/review-2026-12/01-decisions.md#d48; docs/design/shared/open-points-2026-12/04-frob.md#fl26). Takes away: `[vmodel] task_id_pattern`. The old text stands in the history of this ticket.

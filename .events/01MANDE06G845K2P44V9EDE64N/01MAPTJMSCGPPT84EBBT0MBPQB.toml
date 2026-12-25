@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D48). No story: a slice of the language design."
+new = """
+Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D48). No story: a slice of the language design.
+
+Why this text is new: FL26: who owns a `sorry`, and where the open questions stand. Decided in D48,FL26 (docs/design/grimble/review-2026-12/01-decisions.md#d48; docs/design/shared/open-points-2026-12/04-frob.md#fl26). Takes away: `[vmodel] task_id_pattern`. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:44Z"
+actor = "lognd"
+rev = 1
