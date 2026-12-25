@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The plan of this epic is now docs/design/shared/pages-2026-12/README.md. The file it cites (notes/review/docs-consolidation-2026-10-09.md) is not in the tree. No frozen archive of notes: git keeps them."
+at = "2026-12-25T03:33:30Z"
+actor = "lognd"
+rev = 1
