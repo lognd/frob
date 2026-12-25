@@ -2,13 +2,14 @@
 id = "01MA66P43GP7WG3Q2AQV8N7WE0"
 title = "CI: shard Windows nextest from one archive (throughput b4)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01MAGAQZFNWGHSB59THDR503PW"
 reporter = "lognd"
 created = "2026-12-19T03:49:16Z"
-updated = "2026-12-23T04:00:23Z"
+updated = "2026-12-25T02:36:58Z"
 labels = ["standalone"]
 
 [[acceptance]]
