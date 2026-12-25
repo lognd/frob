@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+One build without the changes of all bug tickets that have no proof yet; only their regression tests run. Uses the step of EC12 that takes a ticket's non-test changes out. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL10).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL10) and 02-tickets.md, key FN10."""
+new = """
+One build of the tested commit without the changes of all bug tickets that landed since the last complete list `before`; only their regression tests run. `frob test prove --batch` does it and writes the list `before`. Uses the step of EC12 that takes a ticket's non-test changes out. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL10).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL10) and 02-tickets.md, key FN10.
+
+Why this text is new: FL28 says which bugs the job takes, and what it does when that tree does not build. Decided in FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl28). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:38Z"
+actor = "lognd"
+rev = 1

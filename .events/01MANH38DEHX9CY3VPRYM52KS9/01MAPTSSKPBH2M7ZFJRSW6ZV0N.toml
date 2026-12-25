@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given three bug tickets in one run, when the job runs, then it builds once and runs three tests", "Given a test that passes without the fix, when the job ends, then its ticket stays open and says so", "Given a tree that does not build, or two tickets on the same lines, then those tickets fall back to the tier `added`", "The job cannot turn the full run red"]
+new = ["Given three bug tickets in one run, when the job runs, then it builds once and runs three tests", "Given a test that passes without the fix, when the job ends, then its ticket stays open and says so", "Given a tree that does not build, then the tickets whose files the compiler names get their fix back and it is built once more. These, and a bug whose test this system does not run, fall back to the tier `added`", "The job cannot turn the full run red", "A run that breaks off loses nothing: the next one asks for its bugs again"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:38Z"
+actor = "lognd"
+rev = 1
