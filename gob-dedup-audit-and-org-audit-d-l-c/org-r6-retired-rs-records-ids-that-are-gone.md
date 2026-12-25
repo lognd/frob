@@ -8,14 +8,20 @@ points = 5
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:38Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:06Z"
 idempotency_key = "org-R6"
 labels = ["no-story"]
 scope = ["crates/frob-check/**"]
 
 [[acceptance]]
-text = "retired ids recorded in retired.rs and cannot be reused; GRL compiler codes are E-GRL-NNN and docs regenerate clean"
+text = "A retired id cannot be reused"
+bound = false
+
+[[acceptance]]
+text = "Docs regenerate clean"
 bound = false
 +++
 
-Breaks tests/docs matching GRL0NN strings. Org audit section 4.7 (scratchpad org-audit.md). Deferred and sequenced, not dropped.
+Record CAP003, v1 FMT001/002 and the GRL codes D49 removes; GRL codes keep the form GRLnnn.
+
+Why this text is new: D49, D51 and D56 name GRL0NN and GRL1NN codes; no E-GRL rename. Decided in D49, D51, D56 (docs/design/shared/open-points-2026-12/03-language.md#d49, #d51, #d56). The old text stands in the history of this ticket.
