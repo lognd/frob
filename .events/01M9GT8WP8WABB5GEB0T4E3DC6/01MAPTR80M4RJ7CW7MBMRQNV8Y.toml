@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`child_dirs` in coverage/js.rs (packages of a JS workspace) goes through gob-walk or the shared workspace expander, and no coverage provider's skip list repeats .git, .frob, node_modules or target"]
+moved = []
+at = "2026-12-25T14:47:48Z"
+actor = "lognd"
+rev = 1
