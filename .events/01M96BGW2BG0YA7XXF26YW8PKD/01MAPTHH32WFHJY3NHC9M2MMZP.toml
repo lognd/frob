@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`", "r_perf_1 is met by a measured bound", "r_res_1 and r_res_2 carry a dated `sorry` with a ticket", "No `///` line in the file says enforced by"]
+new = ["r_herm_1 is met by `claim grimble_has_no_network { ... satisfies r_herm_1; }`", "r_perf_1 is met by a measured bound", "r_res_1 and r_res_2 carry a dated `sorry` with a ticket", "No `///` line in the file says enforced by", "The eight rows without evidence in design/requirements.grmb name what holds them (D09, D10)"]
+moved = [1, 2, 3, 4]
+at = "2026-12-25T14:44:08Z"
+actor = "lognd"
+rev = 1
