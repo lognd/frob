@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Four steps in design/usecases/frob.grmb:307-337 move a ticket, bound to `State` in crates/frob-pm/src/model.rs:97 (that enum holds two life cycles, so two entities cover it). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design."
+new = """
+Four steps in design/usecases/frob.grmb:307-337 move a ticket, bound to `State` in crates/frob-pm/src/model.rs:97 (that enum holds two life cycles, so two entities cover it). The ledger stores `triage`, `todo`, `in-progress` and `done`; landed and reverted are read from git and are no states here. Start after F05 (~C27RA6M), which changes the enum. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01). No story: a slice of the language design.
+
+Why this text is new: FL15: only four states are stored. Decided in FL15 (docs/design/shared/open-points-2026-12/04-frob.md#fl15). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:50Z"
+actor = "lognd"
+rev = 1
