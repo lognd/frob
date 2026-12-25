@@ -2,13 +2,14 @@
 id = "01M7ETJNM5EZW925DVAHGEE3ZD"
 title = "grimble: stage alpha/beta/stable clause with graduation thresholds"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-11-15T05:23:44Z"
-updated = "2026-12-23T09:10:34Z"
+updated = "2026-12-25T01:23:40Z"
 labels = ["no-story"]
 +++
 

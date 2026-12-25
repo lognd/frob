@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "No stages, same decision as for 01M7EXXQ63F32CYZQGTFAQA71N."
+at = "2026-12-25T01:23:40Z"
+actor = "lognd"
+rev = 1
