@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "WORK012 looks for a `ticket` on the plan row (crates/frob/src/ticket/doctor_gate.rs:271). No row has one, so it cannot fire today. Take the tickets whose `implements` names the row. (Language review of December 2026: D48.)"
+at = "2026-12-25T01:41:58Z"
+actor = "lognd"
+rev = 1
