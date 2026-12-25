@@ -15,6 +15,10 @@ idempotency_key = "e0-slice-L5"
 kind = "blocks"
 target = "01MA5Q7EBJYZKEX23T5HQDM8HT"
 
+[[links]]
+kind = "blocks"
+target = "01MA5VEXCR9BQPCNGZMXKKZE1B"
+
 [[acceptance]]
 text = "FV bank row 1 (snapshot)"
 bound = false
