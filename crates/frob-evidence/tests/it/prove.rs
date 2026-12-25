@@ -122,7 +122,7 @@ fn rig(with_fix: bool) -> Rig {
 }
 
 impl Rig {
-    fn params(&self, repeat: u32, dry_run: bool) -> Params {
+    fn params(repeat: u32, dry_run: bool) -> Params {
         Params {
             test: TEST.to_owned(),
             provider: Provider::Nextest,
@@ -141,7 +141,7 @@ impl Rig {
             &self.ws,
             self.id,
             &self.handle,
-            &self.params(repeat, false),
+            &Self::params(repeat, false),
             fake,
         )
     }
@@ -351,8 +351,8 @@ fn a_test_that_does_not_pass_at_the_tip_is_refused() {
         }
     }
     let r = rig(true);
-    let e =
-        prove_with(&r.ws, r.id, &r.handle, &r.params(1, false), &Red).expect_err("red at the tip");
+    let e = prove_with(&r.ws, r.id, &r.handle, &Rig::params(1, false), &Red)
+        .expect_err("red at the tip");
     assert_eq!(code(&e), "E-EVIDENCE-REGRESSION-TIP", "{e}");
     r.assert_clean();
 }
@@ -362,7 +362,7 @@ fn a_dry_run_names_the_revert_and_runs_nothing() {
     // frob:tests crates/frob-evidence/src/commit/prove.rs::prove_with
     let r = rig(true);
     let fake = Fake::new(Behaviour::Fail);
-    let proved = prove_with(&r.ws, r.id, &r.handle, &r.params(1, true), &fake).expect("dry run");
+    let proved = prove_with(&r.ws, r.id, &r.handle, &Rig::params(1, true), &fake).expect("dry run");
     assert_eq!(proved.files, vec!["lib.rs".to_owned()]);
     assert!(proved.tier.is_none() && proved.record.is_none());
     assert!(fake.runs.borrow().is_empty());

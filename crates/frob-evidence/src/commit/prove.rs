@@ -231,7 +231,7 @@ impl<'a> Checkout<'a> {
             std::fs::create_dir_all(parent).map_err(|e| {
                 refuse(
                     CODE_CHECKOUT,
-                    format!("cannot create {}: {e}", parent.display()),
+                    format!("cannot create {}: {e}", crate::pathtext::text(parent)),
                     "check the disk and permissions",
                 )
             })?;
@@ -255,16 +255,16 @@ impl Drop for Checkout<'_> {
 /// The patches of the ticket's work, newest first, at zero context.
 fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
     let mut shas: Vec<String> = Vec::new();
-    if !ctx.on_base(tip) {
-        if let Some(mb) = ctx.probe.repo.merge_base(tip, &ctx.base).ok().flatten() {
-            let listed = ctx.probe.out(&[
-                "log",
-                "--first-parent",
-                "--format=%H",
-                &format!("{mb}..{tip}"),
-            ])?;
-            shas.extend(listed.lines().map(|l| l.trim().to_owned()));
-        }
+    if !ctx.on_base(tip)
+        && let Some(mb) = ctx.probe.repo.merge_base(tip, &ctx.base).ok().flatten()
+    {
+        let listed = ctx.probe.out(&[
+            "log",
+            "--first-parent",
+            "--format=%H",
+            &format!("{mb}..{tip}"),
+        ])?;
+        shas.extend(listed.lines().map(|l| l.trim().to_owned()));
     }
     for sha in super::changes::commits_of(ctx)? {
         if !shas.contains(&sha) && is_ancestor(ctx, &sha, tip) {
@@ -306,28 +306,53 @@ pub fn prove(ws: &Workspace, id: TicketId, handle: &str, params: &Params) -> Res
     prove_with(ws, id, handle, params, &runner)
 }
 
+/// A file to write: its directory, its path and its text.
+type Write<'a> = (std::path::PathBuf, std::path::PathBuf, &'a str);
+
+// frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+/// What to do to the checkout at `root` for the reverted `files`: the writes (directory, file, text) and the removals.
+fn before_tree_plan<'a>(
+    root: &Path,
+    files: &'a std::collections::BTreeMap<String, Option<String>>,
+) -> (Vec<Write<'a>>, Vec<(String, std::path::PathBuf)>) {
+    let mut writes = Vec::new();
+    let mut removes = Vec::new();
+    for (path, content) in files {
+        let target = root.join(path);
+        match content {
+            Some(text) => {
+                let dir = target.parent().unwrap_or(root).to_path_buf();
+                writes.push((dir, target, text.as_str()));
+            }
+            None => removes.push((path.clone(), target)),
+        }
+    }
+    (writes, removes)
+}
+
+/// The refusal for a failed write or removal of `path`.
+fn checkout_refusal(path: &str, e: &std::io::Error) -> EvidenceError {
+    refuse(
+        CODE_CHECKOUT,
+        format!("cannot write {path} in the prove checkout: {e}"),
+        "check the disk and permissions",
+    )
+}
+
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
 /// Write the reverted `files` into the checkout at `root`: a `Some` is the file's before text, a `None` a file the fix created.
 fn write_before_tree(
     root: &Path,
     files: &std::collections::BTreeMap<String, Option<String>>,
 ) -> Result<()> {
-    for (path, content) in files {
-        let target = root.join(path);
-        let done = match content {
-            Some(text) => target
-                .parent()
-                .map_or(Ok(()), std::fs::create_dir_all)
-                .and_then(|()| std::fs::write(&target, text)),
-            None => std::fs::remove_file(&target),
-        };
-        done.map_err(|e| {
-            refuse(
-                CODE_CHECKOUT,
-                format!("cannot write {path} in the prove checkout: {e}"),
-                "check the disk and permissions",
-            )
-        })?;
+    let (writes, removes) = before_tree_plan(root, files);
+    for (dir, target, text) in writes {
+        std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::write(&target, text))
+            .map_err(|e| checkout_refusal(&crate::pathtext::text(&target), &e))?;
+    }
+    for (path, target) in removes {
+        std::fs::remove_file(&target).map_err(|e| checkout_refusal(&path, &e))?;
     }
     Ok(())
 }
@@ -381,10 +406,60 @@ pub fn prove_with(
     let common = ws.ledger.repo().common_dir().join("frob");
     let checkout = Checkout::create(&ctx, common.join("prove-checkout"), &tip)?;
 
-    // The tip first: a test that does not pass there proves nothing.
+    let tip_capture = run_at_tip(&checkout.path, measure, params, handle, &tip)?;
+
+    // The before tree.
+    let tip_tree = checkout
+        .git(&checkout.path, &["rev-parse", &format!("{tip}^{{tree}}")])?
+        .trim()
+        .to_owned();
+    let before = run_before(ws, &checkout, measure, params, &plan, tip_tree, &mut proved)?;
+    drop(checkout);
+    proved.before_runs = (before.runs, before.failed);
+    proved.outcome = Some(before.outcome);
+
+    let reference = reference(params.provider, &params.test);
+    let mut record = build_record(
+        &ws.store,
+        &ws.scrub(),
+        params.provider,
+        &reference,
+        &tip_capture,
+        &params.accepts,
+        ws.ledger.clock().now(),
+    )?;
+    record.head = Some(tip.clone());
+    let tier = tier_of(ws, id, handle, params, &before, &proved.detail, &record)?;
+    record.regression = Some(RegressionBlock {
+        test: params.test.clone(),
+        tier,
+        patch: (tier == RegressionTier::FailsBefore)
+            .then(|| patch_fingerprint(&plan.fix_lines).map(|h| h.to_hex().to_string()))
+            .flatten(),
+        before: Some(before),
+    });
+    crate::design::stamp(ws, id, &mut record);
+    crate::verbs::tie_check(ws, id, handle, &record)?;
+    let appended = crate::events::append(&ws.ledger, id, &record)?;
+    tracing::info!(handle, test = %params.test, tier = tier.as_str(), "regression proof recorded");
+    proved.tier = Some(tier);
+    proved.event = Some(appended.event.to_string());
+    proved.record = Some(record);
+    Ok(proved)
+}
+
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// Run the test `params.repeat` times at the tip, which must pass every time: a test that does not pass there proves nothing.
+fn run_at_tip(
+    dir: &Path,
+    measure: &dyn Measure,
+    params: &Params,
+    handle: &str,
+    tip: &str,
+) -> Result<Capture> {
     let mut tip_capture = None;
     for run in 1..=params.repeat {
-        let cap = measure.run(&checkout.path, &params.test)?;
+        let cap = measure.run(dir, &params.test)?;
         match classify(&cap, &params.test, params.provider) {
             Seen::Passed => tip_capture = Some(cap),
             other => {
@@ -393,7 +468,7 @@ pub fn prove_with(
                     format!(
                         "`{}` did not run and pass at {} (run {run} of {}: {})",
                         params.test,
-                        short(&tip),
+                        short(tip),
                         params.repeat,
                         describe(other)
                     ),
@@ -404,19 +479,26 @@ pub fn prove_with(
             }
         }
     }
-    let tip_capture = tip_capture.ok_or_else(|| {
+    tip_capture.ok_or_else(|| {
         refuse(
             CODE_TIP,
             "the test was not run".to_owned(),
             "run: frob test prove <ticket> --test ID",
         )
-    })?;
+    })
+}
 
-    // The before tree.
-    let tip_tree = checkout
-        .git(&checkout.path, &["rev-parse", &format!("{tip}^{{tree}}")])?
-        .trim()
-        .to_owned();
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// Revert the fix in the checkout and run the test there: how the before tree behaves (`proved.detail` says why when it could not be measured).
+fn run_before(
+    ws: &Workspace,
+    checkout: &Checkout<'_>,
+    measure: &dyn Measure,
+    params: &Params,
+    plan: &super::revert::Plan,
+    tip_tree: String,
+    proved: &mut Proved,
+) -> Result<BeforeRun> {
     let mut before = BeforeRun {
         outcome: BeforeOutcome::TestMissing,
         tree: tip_tree,
@@ -431,10 +513,10 @@ pub fn prove_with(
     } else {
         write_before_tree(&checkout.path, &plan.files)?;
         checkout.git(&checkout.path, &["add", "-A"])?;
-        before.tree = checkout
+        checkout
             .git(&checkout.path, &["write-tree"])?
             .trim()
-            .to_owned();
+            .clone_into(&mut before.tree);
         before.outcome = BeforeOutcome::Passed;
         for _ in 0..params.repeat {
             let cap = measure.run(&checkout.path, &params.test)?;
@@ -463,35 +545,32 @@ pub fn prove_with(
             }
         }
     }
-    drop(checkout);
-    proved.before_runs = (before.runs, before.failed);
-    proved.outcome = Some(before.outcome);
+    Ok(before)
+}
 
-    let reference = reference(params.provider, &params.test);
-    let mut record = build_record(
-        &ws.store,
-        &ws.scrub(),
-        params.provider,
-        &reference,
-        &tip_capture,
-        &params.accepts,
-        ws.ledger.clock().now(),
-    )?;
-    record.head = Some(tip.clone());
-    let tier = match before.outcome {
-        BeforeOutcome::Failed => RegressionTier::FailsBefore,
-        BeforeOutcome::Passed => {
-            return Err(refuse(
-                CODE_PASSES_BEFORE,
-                format!(
-                    "`{}` passes on the before tree of {handle} ({} run(s)): it does not detect the bug the fix removes",
-                    params.test, before.runs
-                ),
-                &format!(
-                    "write a test that fails without the fix (add it in the ticket's commits), then run: frob test prove {handle} --test <ID>; for a test that cannot fail, close with --no-regression KIND --reason TEXT"
-                ),
-            ));
-        }
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// The tier the proof earns from how the before tree behaved, or the refusal when it passes there or cannot be measured and the policy has no fallback.
+fn tier_of(
+    ws: &Workspace,
+    id: TicketId,
+    handle: &str,
+    params: &Params,
+    before: &BeforeRun,
+    detail: &str,
+    record: &EvidenceRecord,
+) -> Result<RegressionTier> {
+    match before.outcome {
+        BeforeOutcome::Failed => Ok(RegressionTier::FailsBefore),
+        BeforeOutcome::Passed => Err(refuse(
+            CODE_PASSES_BEFORE,
+            format!(
+                "`{}` passes on the before tree of {handle} ({} run(s)): it does not detect the bug the fix removes",
+                params.test, before.runs
+            ),
+            &format!(
+                "write a test that fails without the fix (add it in the ticket's commits), then run: frob test prove {handle} --test <ID>; for a test that cannot fail, close with --no-regression KIND --reason TEXT"
+            ),
+        )),
         other => {
             let fallback = frob_pm::PmConfig::load(&ws.root).map_or(true, |pm| {
                 crate::done::regression_policy(&ws.root, &ws.ledger.config().ref_name, &pm).2
@@ -502,7 +581,7 @@ pub fn prove_with(
                     format!(
                         "the before tree of {handle} could not be measured ({}: {}) and [pm.evidence] regression_fallback is `none`",
                         other.as_str(),
-                        proved.detail
+                        detail
                     ),
                     &format!(
                         "fix the cause named above and rerun frob test prove {handle} --test <ID>, or close with --no-regression KIND --reason TEXT"
@@ -514,28 +593,12 @@ pub fn prove_with(
                 &ws.store,
                 id,
                 handle,
-                &record,
+                record,
                 &params.test,
             )?;
-            RegressionTier::Added
+            Ok(RegressionTier::Added)
         }
-    };
-    record.regression = Some(RegressionBlock {
-        test: params.test.clone(),
-        tier,
-        patch: (tier == RegressionTier::FailsBefore)
-            .then(|| patch_fingerprint(&plan.fix_lines).map(|h| h.to_hex().to_string()))
-            .flatten(),
-        before: Some(before),
-    });
-    crate::design::stamp(ws, id, &mut record);
-    crate::verbs::tie_check(ws, id, handle, &record)?;
-    let appended = crate::events::append(&ws.ledger, id, &record)?;
-    tracing::info!(handle, test = %params.test, tier = tier.as_str(), "regression proof recorded");
-    proved.tier = Some(tier);
-    proved.event = Some(appended.event.to_string());
-    proved.record = Some(record);
-    Ok(proved)
+    }
 }
 
 fn short(sha: &str) -> String {
