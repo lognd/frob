@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob next on an adoption fixture reaches the grimble steps: the --ci step is marked human-only or ranked below ADOPT001/ADOPT003, and the journey test walks past it"]
+new = ["On an adoption fixture, following next_command reaches the grimble steps"]
+moved = [0]
+at = "2026-12-25T14:45:16Z"
+actor = "lognd"
+rev = 1
