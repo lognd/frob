@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D54, D65: COH004 is a hint. COH001 to COH003 only count what they cannot judge, so a language they do not read is a number in the last line and no finding. Emit no Unresolved for the COH rules: a file in a language they do not read counts in `not_judged=` (D65). The check that PATH, ERR and TIME use `script_family` stays. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:44:49Z"
+actor = "lognd"
+rev = 1
