@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-24T06:02:08Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T10:06:52Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob tutorial refactor exists and is linked from refactor --help, next and refactor error messages, with a test"
-bound = false
+bound = true
 +++
 
 Follow-up to the frob refactor rename first slice on dev-next (df3ee396d60); see docs/design/shared/refactoring.md.

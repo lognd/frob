@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-25T10:06:52Z"
+digest = "a16f80ef20c9c45c44ec3bb7d4149e74eaa48efc76eef3069ebf1bd22b301309"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "8a1df5eb42da0f678043febc72f9c82f370041f3"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:52Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["crates/frob/embedded/docs/tutorial/frob/refactor.md", "docs/tutorial/frob/refactor.md"]
+scope_lines = 8
+surviving = 4
+unscoped = true
