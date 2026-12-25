@@ -48,6 +48,9 @@ struct EvidenceAdd {
     // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
     /// `--review`, `--reviewer`, `--verdict`: a reviewer agent attests.
     review: ReviewFlags,
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    /// `--from-summary [OID]`: bind the tests from a stored run summary instead of running them (`Some("")` takes the newest that holds the work).
+    from_summary: Option<String>,
 }
 
 // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
@@ -85,6 +88,10 @@ impl EvidenceAdd {
         }
         let (mut record, reused) = if self.review.on {
             (self.reviewed(&ws, id, &view, &args).map_err(cli)?, false)
+        } else if let Some(from) = &self.from_summary {
+            // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+            let record = Self::bound_from_summary(&ws, id, &view.summary.handle, &args, from);
+            (record.map_err(cli)?, false)
         } else if args.provider == Provider::Commit {
             // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
             let handle = &view.summary.handle;
@@ -132,6 +139,34 @@ fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &EvidenceRecord
 }
 
 impl EvidenceAdd {
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    /// The `measured` record of the selected tests of a stored run summary (checks S1, S2, S4, S5; the tie check follows).
+    fn bound_from_summary(
+        ws: &Workspace,
+        id: TicketId,
+        handle: &str,
+        args: &CaptureArgs,
+        from: &str,
+    ) -> crate::error::Result<EvidenceRecord> {
+        let base = ws.ledger.config().ref_name.clone();
+        let (max_tests, sources) = match frob_pm::PmConfig::load(&ws.root) {
+            Ok(pm) => (
+                crate::done::max_tests_per_criterion(&ws.root, &base, &pm),
+                crate::done::summary_sources(&ws.root, &base, &pm),
+            ),
+            Err(_) => (50, vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()]),
+        };
+        let req = crate::commit::SummaryRequest {
+            provider: args.provider,
+            filter: &args.reference,
+            accepts: &args.accepts,
+            from: Some(from),
+            max_tests,
+            sources: &sources,
+        };
+        crate::commit::summary_record(ws, id, handle, &req, &crate::commit::tie::NoGraph)
+    }
+
     // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
     /// The attestation of the reviewer agent: `--review` is for `--provider attestation` alone.
     fn reviewed(
@@ -205,6 +240,14 @@ pub fn with_record_warnings<T>(mut payload: Payload<T>, record: &EvidenceRecord)
         payload = payload.with_warning(format!(
             "this ref matched {} tests (more than {WIDE_REF_TESTS}); bind the criterion to an exact test name, e.g. -E 'test(=EXACT_TEST_NAME)'",
             record.tests_executed()
+        ));
+    }
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    if let Some(block) = record.summary.as_ref().filter(|b| !b.flaky.is_empty()) {
+        payload = payload.with_warning(format!(
+            "{} selected test(s) are flaky in the run summary ({}); they bound, but rerun them green with `frob test run` before relying on this record",
+            block.flaky.len(),
+            block.flaky.join(", ")
         ));
     }
     if record.status == Status::Unmeasured {
@@ -693,6 +736,16 @@ struct AddFlags {
         help = "With --review: read one verdict document from FILE instead of launching the runner (one criterion only)"
     )]
     verdict: Option<std::path::PathBuf>,
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    #[arg(
+        long = "from-summary",
+        value_name = "OID",
+        num_args = 0..=1,
+        default_missing_value = "",
+        conflicts_with_all = ["review", "coverage", "fresh"],
+        help = "Test providers only: bind the tests --ref selects from a stored run summary (no test runs) instead of measuring them. OID is the summary's commit; omitted, the newest summary whose commit is on the base and holds the ticket's work. Refused when the summary is stale (E-EVIDENCE-SUMMARY-STALE), a selected test did not pass (E-EVIDENCE-SUMMARY-TEST), a failed test reaches the diff (E-EVIDENCE-SUMMARY-RED) or its source is not in [pm.evidence] summary_sources (E-EVIDENCE-SUMMARY-SOURCE). --ref is test(=ID), test(~PART) or ids joined by `|`"
+    )]
+    from_summary: Option<String>,
 }
 
 /// The flags of `ticket evidence fetch`.
@@ -714,6 +767,9 @@ struct FetchFlags {
 /// For work that is already landed and has no test to run, `--provider commit [--commit SHA]` records
 /// that a commit naming the ticket is on the base branch (evidence class `landed`: presence, not behaviour).
 /// A commit off the base counts when a base commit that names the ticket has the same patch.
+///
+/// For landed work whose tests already ran, `--provider nextest --ref 'test(=ID)' --accepts N --from-summary [OID]` binds
+/// the named passing tests from a stored run summary without running them (see `frob test show`).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence add",
@@ -734,9 +790,27 @@ impl Command for AddVerb {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<AddFlags>(m)?;
+        let args = CaptureArgs::from_flags(a.capture)?;
+        // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+        if a.from_summary.is_some()
+            && !matches!(
+                args.provider,
+                Provider::Nextest
+                    | Provider::Pytest
+                    | Provider::Vitest
+                    | Provider::Jest
+                    | Provider::Dotnet
+                    | Provider::Unity
+            )
+        {
+            return Err(CliError::Usage(
+                "--from-summary binds tests from a run summary, so it belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity); other evidence is measured with `ticket evidence add` without it".to_owned(),
+            ));
+        }
         Ok(Self(EvidenceAdd {
             ticket: a.ticket.ticket,
-            args: CaptureArgs::from_flags(a.capture)?,
+            args,
+            from_summary: a.from_summary,
             accepts_all: a.accepts_all,
             review: ReviewFlags {
                 on: a.review,

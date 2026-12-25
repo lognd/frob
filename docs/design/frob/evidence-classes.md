@@ -317,6 +317,15 @@ test. OID defaults to the newest summary whose commit holds the ticket's work.
 | S4 | no test that failed in the manifest reaches the ticket's diff. The run may be red elsewhere | `E-EVIDENCE-SUMMARY-RED` |
 | S5 | the source is in `summary_sources` and the blob matches the digest | `E-EVIDENCE-SUMMARY-SOURCE` |
 
+EC9 built this (`crates/frob-evidence/src/commit/bind.rs`). Choices the table leaves open:
+
+- **FILTER grammar.** `test(=ID)` (exact; a nextest id also matches after its `binary-id `), `test(~PART)` and `test(PART)` (contains), a bare id (exact when the run lists it, else contains), joined by `|`, `or` or spaces. A regex, `&`, `and`, `not`, `package(..)` or any other function refuses with `E-EVIDENCE-SUMMARY-TEST`: a term the binder cannot resolve to names would guess, and unknown fails closed.
+- **Candidate order.** With no OID the candidates are the stored summaries whose commit is on the base and holds the ticket's commits, newest commit first; within a commit the newest `recorded_at` first. The first that passes S5, S2 and S4 binds, so an older green summary is used when the newest is red or lacks the test; the refusal shown is the first one met.
+- **S1** is strict: the summary's commit must descend from every commit naming the ticket (no patch-equal exception, unlike `--provider commit`). A ticket with no commit on the base cannot bind (`STALE`).
+- **S4** at add time has no selection graph (`NoGraph`), so a failed test counts as reaching the diff unless it is shown unrelated: any failed test in the manifest refuses. A run red elsewhere binds from another green summary (`--from-summary OID`) or after the failure is fixed. Where a graph answers `false` the failure is admitted.
+- **Record.** provider is the runner, ref the FILTER, `head` the summary's commit, tests the selected ids. The `[summary]` block holds `digest`, `at = {commit, tree, suite, platform}`, `source`, and `flaky` (the selected tests the run marked flaky; `evidence add` warns on them). `frob test show` lists a ticket bound by that block.
+- **S3** is the existing tie check run on the record after it is built; `summary_sources` is read from the base ref's `frob.toml` (`[pm.evidence]`, default `local`, `train`, `ci`).
+
 ### 5.5 The train: one run for n tickets
 
 1. The author declares instead of running: `ticket evidence add ... --defer` writes the record with

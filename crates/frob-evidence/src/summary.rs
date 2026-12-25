@@ -437,6 +437,20 @@ pub fn find(store: &BlobStore, commit: &str) -> Vec<Header> {
     found
 }
 
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// Every summary stored, oldest first; a header file that does not parse is skipped.
+#[must_use]
+pub fn all(store: &BlobStore) -> Vec<Header> {
+    let mut found: Vec<Header> = store
+        .list_named("summary.")
+        .iter()
+        .filter_map(|name| store.read_named(name))
+        .filter_map(|text| toml::from_str::<Header>(&text).ok())
+        .collect();
+    found.sort_by(|a, b| a.recorded_at.cmp(&b.recorded_at));
+    found
+}
+
 /// The manifest a header names, or why it cannot be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Loaded {

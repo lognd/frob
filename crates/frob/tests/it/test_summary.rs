@@ -182,3 +182,21 @@ fn the_summary_verbs_are_in_the_test_group_and_print_their_schemas() {
         assert!(text.contains(word), "`frob test --help` lists {word}: {text}");
     }
 }
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+// frob:tests crates/frob-evidence/src/verbs.rs::AddVerb
+#[test]
+fn from_summary_belongs_to_test_providers_and_is_documented_in_help() {
+    let (repo, _junit, _path) = rig();
+    let out = frob(
+        repo.path(),
+        &["ticket", "evidence", "add", "t", "--provider", "command", "--ref", "true", "--accepts", "1", "--from-summary"],
+    );
+    assert_eq!(out.status.code(), Some(2), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("test provider"), "usage names the test providers");
+    // Silent: the flag is in --help with the refusals it can end in.
+    let help = frob(repo.path(), &["ticket", "evidence", "add", "--help"]);
+    let text = String::from_utf8_lossy(&help.stdout).into_owned() + &String::from_utf8_lossy(&help.stderr);
+    assert!(text.contains("--from-summary"), "{text}");
+    assert!(text.contains("E-EVIDENCE-SUMMARY-STALE"), "{text}");
+}

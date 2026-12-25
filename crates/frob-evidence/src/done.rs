@@ -119,6 +119,18 @@ pub(crate) fn max_tests_per_criterion(root: &Path, base: &str, local: &PmConfig)
     n as usize
 }
 
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// `[pm.evidence] summary_sources` from the base ref's `frob.toml`, else the working copy's.
+pub(crate) fn summary_sources(root: &Path, base: &str, local: &PmConfig) -> Vec<String> {
+    match PmConfig::load_repo_wide(root, base) {
+        Ok(wide) => wide.evidence.summary_sources,
+        Err(e) => {
+            tracing::debug!(error = %e, "base-ref [pm.evidence] unreadable; using the working copy");
+            local.evidence.summary_sources.clone()
+        }
+    }
+}
+
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The close-time tie verdict (M2 to M4): the first criterion-bound `measured` record that is unrelated to the change or stale.
 ///

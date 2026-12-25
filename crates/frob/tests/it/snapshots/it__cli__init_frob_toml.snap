@@ -103,6 +103,8 @@ intangible_share = 0.2
 landed_max_points = 2
 # Most tests a record may offer for a criterion and still be tied to the change through the selection graph; a record over more tests meets the tie check (M3) only through a test defined in the ticket's own diff or carrying a `frob:tests` directive naming what the diff touched. 50 keeps a whole-suite run from standing in for the change.
 max_tests_per_criterion = 50
+# Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself.
+summary_sources = ["local", "train", "ci"]
 
 [pm.max_age_days]
 # Days a ticket may stay in progress before PM008 fires; 3 keeps work from lingering, 0 is off.

@@ -240,6 +240,10 @@ pub struct PmEvidenceTable {
     /// Most tests a record may offer for a criterion and still be tied to the change through the selection graph; a record over more tests meets the tie check (M3) only through a test defined in the ticket's own diff or carrying a `frob:tests` directive naming what the diff touched. 50 keeps a whole-suite run from standing in for the change.
     #[config(default = 50, enforcement)]
     pub max_tests_per_criterion: u32,
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    /// Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself.
+    #[config(default = vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()], enforcement)]
+    pub summary_sources: Vec<String>,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

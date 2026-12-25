@@ -463,7 +463,13 @@ fn bound_tickets(ws: &Workspace, commit: &str) -> Vec<BoundTicket> {
         for e in stored {
             let r = &e.record;
             let measured = r.status == frob_evidence::Status::Measured;
-            if measured && r.head.as_deref() == Some(commit) && !r.tests.is_empty() {
+            // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+            // A `--from-summary` record names its summary in a `[summary]` block: it is bound by that commit even when
+            // its test names live in a digest-addressed blob.
+            let by_block = r.summary.as_ref().is_some_and(|b| b.at.commit == commit);
+            if measured
+                && (by_block || (r.head.as_deref() == Some(commit) && r.tests_executed() > 0))
+            {
                 out.push(BoundTicket {
                     ticket: s.handle.clone(),
                     event: e.event.clone(),

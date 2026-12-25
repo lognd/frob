@@ -22,9 +22,12 @@ use crate::naming::{fragment_id, ids_in_message};
 use crate::record::{CommitBlock, EvidenceRecord, NonPassingCounts, Provider, Status};
 use crate::workspace::Workspace;
 
+mod bind;
 mod changes;
 mod checks;
 pub mod tie;
+
+pub use bind::{Request as SummaryRequest, summary_record};
 
 pub(crate) use changes::{Changes, of_ticket};
 
@@ -438,5 +441,6 @@ fn commit_record(
         coverage: None,
         design: Vec::new(),
         commit: Some(block),
+        summary: None,
     }
 }

@@ -333,7 +333,7 @@ fn tied(
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// Whether `a` is an ancestor of (or the same commit as) `b`.
-fn is_ancestor(ctx: &Ctx<'_>, a: &str, b: &str) -> bool {
+pub(super) fn is_ancestor(ctx: &Ctx<'_>, a: &str, b: &str) -> bool {
     let repo = ctx.probe.repo;
     let Ok(oid) = repo.rev_parse(a) else {
         return false;
@@ -342,14 +342,14 @@ fn is_ancestor(ctx: &Ctx<'_>, a: &str, b: &str) -> bool {
 }
 
 /// The ticket's commits on the base, oldest first, and their patches read as one diff.
-struct Landed {
-    commits: Vec<String>,
-    patches: Vec<String>,
+pub(super) struct Landed {
+    pub(super) commits: Vec<String>,
+    pub(super) patches: Vec<String>,
 }
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The ticket's commits on the base with their patches.
-fn landed(ctx: &Ctx<'_>) -> Result<Landed> {
+pub(super) fn landed(ctx: &Ctx<'_>) -> Result<Landed> {
     let mut commits = commits_of(ctx)?;
     commits.reverse();
     let patches = commits
@@ -426,6 +426,32 @@ fn stale_head(ctx: &Ctx<'_>, record: &EvidenceRecord, landed: &Landed) -> Result
         v
     };
     Ok((per_commit(&each) != per_commit(&landed.patches)).then_some(off_base))
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// S4: the failed tests of a run summary that may reach the ticket's diff; empty when none is shown to.
+///
+/// A failed test reaches the diff when it is defined in a line the diff added, carries a `frob:tests` directive naming
+/// what the diff touched, or the selection graph reaches a touched symbol from it. Where the graph has no answer the
+/// test is not shown unrelated, so it counts as reaching: unknown fails closed. Nothing in the diff, nothing to reach.
+pub(super) fn failed_reaching(
+    ctx: &Ctx<'_>,
+    tree: &str,
+    landed: &Landed,
+    failed: &[String],
+    graph: &dyn Reach,
+) -> Result<Vec<String>> {
+    let diff = Diff::parse(&landed.patches.concat());
+    if failed.is_empty() || diff.is_empty() {
+        return Ok(Vec::new());
+    }
+    if tied(ctx, tree, &diff, failed, usize::MAX, graph)?.is_some() {
+        return Ok(failed.to_vec());
+    }
+    Ok(match graph.reaches(failed, &diff.files()) {
+        Some(false) => Vec::new(),
+        _ => failed.to_vec(),
+    })
 }
 
 /// What one record is judged against.
