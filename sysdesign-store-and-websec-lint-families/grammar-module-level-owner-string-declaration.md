@@ -2,13 +2,14 @@
 id = "01M3AXSD9QFDKZBDV1NX4J7K69"
 title = "GRAMMAR: module-level `owner STRING` declaration"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "low"
 points = 3
 parent = "01M3AXSDBEQGV8V5VHYGXBEQTV"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:39Z"
+updated = "2026-12-25T01:23:38Z"
 aliases = ["T-6455"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["strata-core/src/parse/grammar_module.rs", "src/frob/strata/_models.py", "docs/design/grmb-spec.md"]
