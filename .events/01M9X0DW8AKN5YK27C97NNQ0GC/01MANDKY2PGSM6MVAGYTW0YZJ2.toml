@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided. A test on the outcome of a step may call the function. A test on `end ok` uses the real entrance of the first step. (Language review of December 2026: D33.)"
+at = "2026-12-25T01:39:00Z"
+actor = "lognd"
+rev = 1

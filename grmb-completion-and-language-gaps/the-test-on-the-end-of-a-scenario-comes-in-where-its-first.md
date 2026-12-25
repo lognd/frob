@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-15T14:06:44Z"
-updated = "2026-12-25T01:38:50Z"
+updated = "2026-12-25T01:39:00Z"
 
 [[acceptance]]
 text = "`api`: an app that the test puts together itself does not count, the app of the program does"
