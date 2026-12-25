@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Write them with `by_hand` as soon as R45 is in. `re-ack after an edit` is a command, so it is a normal `cli` step. (Language review of December 2026: D42.)"
+at = "2026-12-25T01:37:13Z"
+actor = "lognd"
+rev = 1
