@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A [ci] table in grimble.toml changes CiConfig", "DK002 fires in a fixture", "Config reference and architecture.md state the code default"]
+new = ["`max_timeout` set there changes the finding, DK002 fires in a fixture, and the page states the code default"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:46:39Z"
+actor = "lognd"
+rev = 1
