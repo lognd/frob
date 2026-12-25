@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = '`queued -> requested by "migrations/0043.sql";` may name a state that only the last release had. Such a past state is left out of ENT003 to ENT007. The file must be seen to write the table of the entity, otherwise Unresolved. After the next release the line is reported as left over. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D26). No story: a slice of the language design.'
+new = """
+`queued -> requested by "migrations/0043.sql";` may name a state that only the last release had. Such a past state is left out of ENT003 to ENT007. The file must be seen to write the table of the entity, otherwise Unresolved. After the next release the line is reported as left over. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D26). No story: a slice of the language design.
+
+Why this text is new: Nothing is stored for this: git holds the last release. Decided in FL21 (docs/design/shared/open-points-2026-12/04-frob.md#fl21). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:21Z"
+actor = "lognd"
+rev = 1
