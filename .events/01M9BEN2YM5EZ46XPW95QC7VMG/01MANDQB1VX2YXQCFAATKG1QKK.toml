@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Triage. Build EXC002, EXC008 and EXC013 (N44; an Error). EXC003, EXC007 and EXC015 become checks on any `ticket=`. EXC014 is any dated exception in code. Retire EXC004 and EXC011, and EXC009: an exception with a pattern can no longer be written. EXC006, EXC010 and EXC012 are retired already. SYS014 is built. (Language review of December 2026: D44.)"
+at = "2026-12-25T01:40:52Z"
+actor = "lognd"
+rev = 1
