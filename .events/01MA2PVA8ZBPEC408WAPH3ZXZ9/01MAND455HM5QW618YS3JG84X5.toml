@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "duplicate"
+reason = "Duplicate of the slice ticket ~2VK0NDP (L13), which carries the code. Its acceptance criteria and its blocker links were merged into that ticket first (language review of December 2026, 02-tickets.md section 4)."
+at = "2026-12-25T01:30:23Z"
+actor = "lognd"
+rev = 1
