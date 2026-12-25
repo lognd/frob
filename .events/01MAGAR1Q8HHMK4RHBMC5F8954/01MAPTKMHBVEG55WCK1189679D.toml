@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Old lease and train words in the epic. Files are never leased and there is no requeue; lands are batches from try branches. Decided in FL16, FL4 (docs/design/shared/open-points-2026-12/04-frob.md#fl16; docs/design/shared/throughput-2026-12/01-design.md#fl4)."
+at = "2026-12-25T14:45:17Z"
+actor = "lognd"
+rev = 1

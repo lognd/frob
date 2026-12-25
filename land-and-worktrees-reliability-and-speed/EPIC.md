@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-23T02:12:37Z"
-updated = "2026-12-23T04:06:16Z"
+updated = "2026-12-25T14:45:17Z"
 
 [[acceptance]]
 text = "Land, the merge train, leases and worktrees fail closed with clear messages, and the listed land-cost problems are fixed."
