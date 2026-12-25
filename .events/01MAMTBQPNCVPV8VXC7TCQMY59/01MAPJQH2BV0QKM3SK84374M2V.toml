@@ -1,0 +1,38 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:28Z"
+digest = "0cd4b2201ce5a6a62aba6656895ee3ad8f5b6bf652b9a67c20cca294eceba0f8"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 14 tests
+test prove::audit::a_ticket_with_no_fix_in_this_checkout_is_inconclusive ... ok
+test prove::a_ticket_with_no_non_test_hunk_has_no_fix ... ok
+test prove::a_dry_run_names_the_revert_and_runs_nothing ... ok
+test prove::repeat_runs_a_before_tree_that_never_fails_on_every_repeat ... ok
+test prove::a_test_that_does_not_pass_at_the_tip_is_refused ... ok
+test prove::a_test_that_passes_on_the_before_tree_is_refused_without_a_fallback ... ok
+test prove::audit::a_test_that_still_fails_without_the_fix_is_confirmed_and_leaves_a_clean_checkout ... ok
+test prove::a_test_that_fails_on_the_before_tree_writes_a_fails_before_record ... ok
+test prove::a_hunk_that_does_not_revert_is_a_conflict_and_falls_back ... ok
+test prove::audit::what_cannot_be_measured_claims_nothing ... ok
+test prove::audit::a_test_that_passes_without_the_fix_is_unproven_until_a_later_replay_confirms_it ... ok
+test prove::the_checkout_is_removed_when_the_runner_fails ... ok
+test prove::repeat_runs_the_tip_every_time_and_stops_a_failing_before_tree_at_its_first_failure ... ok
+test prove::an_unbuildable_or_missing_before_tree_falls_back_to_added_with_the_outcome_kept ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 234 filtered out; finished in 6.23s
+
+    Finished `test` profile [unoptimized] target(s) in 0.59s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it prove"
+size = 1398
+status = "measured"
+at = "2026-12-25T12:27:28Z"
+actor = "lognd"
+rev = 1

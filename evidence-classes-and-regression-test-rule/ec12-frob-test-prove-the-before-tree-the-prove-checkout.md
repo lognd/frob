@@ -8,7 +8,7 @@ points = 5
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:29Z"
-updated = "2026-12-24T20:02:29Z"
+updated = "2026-12-25T12:27:28Z"
 idempotency_key = "ec-12"
 
 [[links]]
@@ -17,11 +17,11 @@ target = "01MAMTBQ1PC6MBZYSX7N3R3DHS"
 
 [[acceptance]]
 text = "The behavior in the EC12 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names."
-bound = false
+bound = true
 
 [[acceptance]]
 text = "frob check and the existing test suite stay green; the slice adds no gate to the required CI path."
-bound = false
+bound = true
 +++
 
 `frob test prove`: the before tree, the prove checkout, outcomes, fallback, `--repeat`; `fails-before` becomes the default
