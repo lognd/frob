@@ -1,6 +1,6 @@
 # Grimble language review, December 2026
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 **This is a proposal, not the current language.** It was written from the design pages at commit `d115f8a6a39` of `lognd/frob`. No tool has parsed any snippet, and no build,
 test or `frob` command was run, except for the fix in N30. Four files it cites as `platform/...` exist only on the owner's local branch `design/platform-stress`.
@@ -96,12 +96,13 @@ blocks a rollback are in the language. Percentages, copies, health checks and re
 
 ## What only the owner can do
 
-- **Look at D48.** It keeps the plan of work in the ledger, and so it changes three of the owner's own rulings of 2026-12-17: rows 1 and 12 of `work-truth.md` section 10, and row 2 of
-  `authoring-surface.md` section 12. Nothing else in the plan waits for this answer.
 - **Answer the product questions** D1 to D5 and D7 to D9 in the findings of the product's own stress test. They are about the product. No language ticket waits for them.
 - **Push the branch** `design/platform-stress`, or say that its files stay private. Then the citations need one sentence.
 - **Look at two tickets marked OWNER-OWNED** (`01M3AXSD9CVW9D2MD43BSEV8PW`, `01M3AXSDAQKCZWGY6XWJFZHKS8`). They were closed on 24 December, because deployment files say the same (D28). Reopen them if that is
   wrong.
+
+**Settled:** the owner said yes to D48 on 25 December 2026. The plan of work stays in the ledger. That replaces three of the owner's rulings of 2026-12-17: rows 1 and 12 of `work-truth.md` section 10, and row 2 of
+`authoring-surface.md` section 12.
 
 ## Settled before, and not touched
 

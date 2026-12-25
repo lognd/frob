@@ -110,7 +110,7 @@ Seven agents searched, four others opened every page and checked the speaker and
   | Question | Fast | Safe | Decided |
   |---|---|---|---|
   | Land after quick checks, on exactly the commit that lands? | 70 | 25 | yes (FL1, FL4) |
-  | Go on landing while red, under a limit? | 65 | 40 | yes, if the owner agrees (FL7) |
+  | Go on landing while red, under a limit? | 65 | 40 | yes (FL7), and the owner agreed |
   | Close tickets on the results of CI? | 78 | 12 | yes (FL6) |
   | Build on GitHub instead of the PC? | 65 | 65 | yes, with `cargo check` left on the PC (FL2) |
   | Does every new error stop its own ticket? | 30 | 75 | yes: here the safe side won (FL8) |

@@ -5,7 +5,7 @@
 15 new tickets (47 points), 19 to change, 7 to close, 18 that are built and still open. [tickets.json](tickets.json) has the same content for a script; its fields are those of the language review.
 Compared with the ledger on 24 December 2026. Where the ledger or the code has moved on, they are right: adapt the ticket.
 
-**Sections 1 to 3 were entered in the ledger on 24 December 2026. Do not enter them a second time.** Left: FN14 and the text of section 5, which wait for the owner, and section 4, the 18 tickets that are built and still open.
+**Sections 1 to 3 are in the ledger since 24 December 2026, FN14 since the day after. Do not enter them a second time.** Left: section 4, the 18 tickets that are built and still open, and the text of section 5. The owner agreed to that text, but the two procedures are not changed yet.
 
 | Step | New tickets | Existing ones that belong to it |
 |---|---|---|
@@ -56,10 +56,10 @@ No new code. Switches on what is built, stops the runs from hiding results, and 
 
 Scope: `frob.toml`, `.github/workflows/ci.yml`, `docs/contributing/**`, `docs/design/shared/build-test-ci.md`, `docs/design/frob/evidence-classes.md`
 
-**FN14 - COH001 does not judge test functions**<br>
+**FN14 - COH001 does not judge test functions** `01MANVH2N5M7BRKCJKT6KZVN3F`<br>
 3 points - task - [FL12](01-design.md#fl12) - parent `01M4GRTA9XBJCM2RY98HWZXYC7`
 
-Waits for the owner (question 2 on the first page). 240 tests were cut into 628 pieces to satisfy the rule, and 43 `frob:tests` lines now stand at the wrong piece.
+The owner agreed on 25 December 2026 (question 2 on the first page). 240 tests were cut into 628 pieces to satisfy the rule, and 43 `frob:tests` lines now stand at the wrong piece. COH002, COH003 and COH004 already skip test files, COH002 and COH004 also test functions (`is_test_path` and `is_test_unit` in crates/grimble-check/src/coh_pass.rs). COH001 is the only one of the four that skips neither.
 
 - [ ] COH001 reports nothing for a function marked as a test and nothing under tests/, in every language that has the rule. Product code is judged as before
 - [ ] Its baseline rows and accepts for tests are gone
@@ -359,7 +359,7 @@ The commit is on the branch and names the ticket. Check the criteria, then close
 
 ## 5. Text for the procedures
 
-Two procedures outside the repository steer the coordinator and the builders. They belong to the owner, so this is a proposal.
+Two procedures outside the repository steer the coordinator and the builders. They belong to the owner, who agreed to this text on 25 December 2026. The two files are not changed yet.
 
 **Until the quick checks exist (step 2)** builders leave out the full suites. The coordinator runs three things on the batch before the push, on the PC: `cargo dev ci --step fmt`, `cargo dev ci --step typos` and `cargo clippy -p <touched crates>`. After the push to `dev-next` the same commit goes to `experimental`, as today, so that the present CI runs.
 **Until the full run is on `dev-next` (step 3)** there is no limit on untested tickets.

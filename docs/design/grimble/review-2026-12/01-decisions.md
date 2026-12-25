@@ -2012,7 +2012,7 @@ code imports or calls. **GUAR012:** a runbook or a script names a command, a pat
 ### D48 - The plan of work stays in the ledger
 
 **Adopt.** A design row says what it `delivers`. Order, size, lane and ticket stand on the ticket, an open question is a `sorry`, an audit is a file. This
-changes three rulings of 2026-12-17 (rows 1 and 12 in `work-truth.md` 10, row 2 in `authoring-surface.md` 12).
+changes three rulings of 2026-12-17 (rows 1 and 12 in `work-truth.md` 10, row 2 in `authoring-surface.md` 12). The owner agreed on 25 December 2026.
 
 **Question.** The plan file says for each piece of work what it `delivers`, but also `after slice_l1;  size S;  lane E;`. The adopted design adds `ticket ID`, a
 clause `open "question"` and three kinds of items: `page`, `audit` and `finding`. Does all of this belong into the model?
