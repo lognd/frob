@@ -8,11 +8,13 @@ points = 3
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-18T05:19:04Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:05Z"
 
 [[acceptance]]
-text = "EXC/PM age arithmetic that is ad hoc today uses the [[kind_op]] table where it can, with identical findings on the corpus"
+text = "Ad-hoc EXC age arithmetic uses [[kind_op]] with identical findings on the corpus"
 bound = false
 +++
 
-Split from units slice 5 (01MA302HQCVSXD6GHY40646PX3): commit 0343c6e508 shipped kinds, the date instant kind, the kind_op table and UNIT006 but did not touch the EXC/PM age arithmetic.
+Only the exception date rules (EXC) remain.
+
+Why this text is new: The PM age and planning rules go. Decided in FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl27). The old text stands in the history of this ticket.

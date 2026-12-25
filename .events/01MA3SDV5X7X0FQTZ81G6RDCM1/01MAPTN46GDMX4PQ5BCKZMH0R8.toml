@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["EXC/PM age arithmetic that is ad hoc today uses the [[kind_op]] table where it can, with identical findings on the corpus"]
+new = ["Ad-hoc EXC age arithmetic uses [[kind_op]] with identical findings on the corpus"]
+moved = [0]
+at = "2026-12-25T14:46:05Z"
+actor = "lognd"
+rev = 1
