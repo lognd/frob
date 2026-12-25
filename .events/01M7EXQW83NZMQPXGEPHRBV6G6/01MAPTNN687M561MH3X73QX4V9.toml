@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Forecast ignores closes outside the milestone (test)", "Zero-criteria closes are excluded (test)"]
+new = ["Forecast ignores closes outside the milestone (test)"]
+moved = [0, 0]
+at = "2026-12-25T14:46:23Z"
+actor = "lognd"
+rev = 1
