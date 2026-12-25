@@ -8,6 +8,6 @@ points = 2
 parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-02T06:16:49Z"
-updated = "2026-12-23T03:49:28Z"
+updated = "2026-12-25T14:42:39Z"
 scope = ["crates/frob-doc/**"]
 +++

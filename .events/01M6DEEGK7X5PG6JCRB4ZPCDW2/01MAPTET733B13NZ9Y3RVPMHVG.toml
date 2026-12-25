@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "doc remap becomes refactor move; the bug stays. The command becomes `frob refactor move`, which also rewrites links in pages; fix the rewriting there. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:42:39Z"
+actor = "lognd"
+rev = 1
