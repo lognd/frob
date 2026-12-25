@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:00Z"
-updated = "2026-12-24T23:47:24Z"
+updated = "2026-12-25T01:19:58Z"
 idempotency_key = "review-2026-12-N07"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
@@ -23,6 +23,10 @@ bound = false
 
 [[acceptance]]
 text = "The removed keywords are free as names"
+bound = false
+
+[[acceptance]]
+text = "In a step with several outcomes a `verified_by` that names none is refused, and the message lists them"
 bound = false
 
 [[acceptance]]

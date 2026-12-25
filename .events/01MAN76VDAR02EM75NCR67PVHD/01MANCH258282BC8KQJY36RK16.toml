@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each removed word is MDL000 with the form to write instead", "The removed keywords are free as names", "The page examples that used them (table in D24) are rewritten"]
+new = ["Each removed word is MDL000 with the form to write instead", "The removed keywords are free as names", "In a step with several outcomes a `verified_by` that names none is refused, and the message lists them", "The page examples that used them (table in D24) are rewritten"]
+moved = [0, 0, 0]
+at = "2026-12-25T01:19:58Z"
+actor = "lognd"
+rev = 1
