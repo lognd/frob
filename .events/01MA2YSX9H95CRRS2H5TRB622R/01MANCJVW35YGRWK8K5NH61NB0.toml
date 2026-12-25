@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Correction after the second look (D32 to D48): two answers changed. F-05: the plain sentence `never uses` also counts what callers hand in (D43). F-N7: a `limit ... per customer` (D40)."
+at = "2026-12-25T01:20:57Z"
+actor = "lognd"
+rev = 1

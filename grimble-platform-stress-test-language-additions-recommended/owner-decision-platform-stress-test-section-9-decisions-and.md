@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
 reporter = "lognd"
 created = "2026-12-17T21:33:48Z"
-updated = "2026-12-24T23:44:54Z"
+updated = "2026-12-25T01:20:57Z"
 labels = ["blocked-on-owner"]
 
 [[acceptance]]
