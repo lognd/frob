@@ -3993,6 +3993,14 @@ fn a_landed_todo_ticket_named_in_a_subject_is_closed_and_a_guarded_one_gets_one_
     assert_eq!(notes(guarded), 1, "the refusal is explained once");
 }
 
+/// Stage `src/h.rs`, the file a host squash carries.
+// frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
+fn stage_host_source(fx: &Fixture) {
+    std::fs::create_dir_all(fx.root.join("src")).expect("mkdir");
+    std::fs::write(fx.root.join("src/h.rs"), "fn h() {}\n").expect("write");
+    git(&fx.root, &["add", "-A"]);
+}
+
 /// A ticket of type `ty` with `acceptance`, scoped to `src/**`, landed by a host squash of `src/<name>` that carries its trailer.
 // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
 fn host_squashed(fx: &Fixture, ty: TicketType, acceptance: &[&str]) -> frob_ledger::TicketId {
@@ -4000,11 +4008,16 @@ fn host_squashed(fx: &Fixture, ty: TicketType, acceptance: &[&str]) -> frob_ledg
     req.scope = vec!["src/**".to_owned()];
     req.acceptance = acceptance.iter().map(|s| (*s).to_owned()).collect();
     let id = fx.ledger().new_ticket(req).expect("new").ticket.front.id;
-    std::fs::create_dir_all(fx.root.join("src")).expect("mkdir");
-    std::fs::write(fx.root.join("src/h.rs"), "fn h() {}\n").expect("write");
-    git(&fx.root, &["add", "-A"]);
-    let msg = format!("squash\n\nFrob-Ticket: {id}");
-    git(&fx.root, &["commit", "-q", "-m", &msg]);
+    stage_host_source(fx);
+    git(
+        &fx.root,
+        &[
+            "commit",
+            "-q",
+            "-m",
+            &format!("squash\n\nFrob-Ticket: {id}"),
+        ],
+    );
     id
 }
 

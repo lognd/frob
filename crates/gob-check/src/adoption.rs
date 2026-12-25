@@ -267,8 +267,7 @@ fn markdown_symbols(text: &str, out: &mut BTreeSet<String>) {
 
 /// The distinct code-like symbols the markdown files in `files` name.
 fn count_doc_symbols(root: &Path, files: &[String]) -> usize {
-    let has_code = !with_extension(files, CODE_EXTENSIONS).is_empty();
-    if !has_code {
+    if with_extension(files, CODE_EXTENSIONS).is_empty() {
         return 0;
     }
     let mut symbols = BTreeSet::new();
@@ -1132,13 +1131,19 @@ mod tests {
     // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
     // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
     #[test]
-    fn the_new_buckets_move_on_harness_names_and_symbol_doublings() {
+    fn the_harness_bucket_moves_on_harness_names() {
         let a = bucket_fingerprint("ADOPT006", &harness_facts(false));
         let only = Facts {
             harness: BTreeSet::from(["AGENTS.md".to_owned()]),
             ..Facts::default()
         };
         assert_ne!(a, bucket_fingerprint("ADOPT006", &only));
+    }
+
+    // frob:ticket 01MA51K4DADE0MDE59KV7BYHH7
+    // frob:tests crates/gob-check/src/adoption.rs::bucket_fingerprint
+    #[test]
+    fn the_symbol_bucket_moves_on_symbol_doublings() {
         let at = |n| {
             bucket_fingerprint(
                 "ADOPT009",
