@@ -432,7 +432,9 @@ mod tests {
         let by_agent = evidence_event(&attestation_text("agent:rev", &digest_hex(b"s")));
         let human = ["a@b.c".to_owned()];
         let agents = ["Rev".to_owned()];
-        assert!(attestation_issues(id, &[by_agent.clone()], &human, &agents).is_empty());
+        assert!(
+            attestation_issues(id, std::slice::from_ref(&by_agent), &human, &agents).is_empty()
+        );
         assert_eq!(attestation_issues(id, &[by_agent], &human, &[]).len(), 1);
     }
 

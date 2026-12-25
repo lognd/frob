@@ -227,10 +227,10 @@ impl Ctx<'_> {
             &self.base,
         ])?;
         for record in messages.split(RECORD_SEP) {
-            if let Some((sha, body)) = record.split_once('\n') {
-                if let Some(by) = named_in_message(body, &self.ulid) {
-                    by_sha.insert(sha.trim().to_owned(), by);
-                }
+            if let Some((sha, body)) = record.split_once('\n')
+                && let Some(by) = named_in_message(body, &self.ulid)
+            {
+                by_sha.insert(sha.trim().to_owned(), by);
             }
         }
         let added = self.probe.out(&[

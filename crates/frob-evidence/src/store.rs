@@ -265,7 +265,9 @@ impl BlobStore {
         };
         let mut names: Vec<String> = entries
             .into_iter()
-            .filter_map(|e| e.file_name().into_string().ok())
+            .filter_map(|e| {
+                gob_path::exact_text(std::path::Path::new(&e.file_name())).map(str::to_owned)
+            })
             .filter(|n| n.starts_with(prefix) && check_named(n).is_ok())
             .collect();
         names.sort();

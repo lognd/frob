@@ -736,9 +736,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn every_kind_round_trips() {
-        let bodies = [
+    /// The first half of the sample events, one of each kind.
+    fn bodies_ticket() -> Vec<EventBody> {
+        vec![
             EventBody::Create(Box::new(create())),
             EventBody::Field(FieldChange {
                 field: "points".into(),
@@ -795,6 +795,12 @@ mod tests {
             EventBody::LandExempt(LandExemptData {
                 reason: "work lives on another branch".into(),
             }),
+        ]
+    }
+
+    /// The second half of the sample events, one of each kind.
+    fn bodies_rest() -> Vec<EventBody> {
+        vec![
             EventBody::Land(LandData {
                 base_ref: "refs/heads/main".into(),
                 commit: "abc".into(),
@@ -835,7 +841,12 @@ mod tests {
                 tracker_event: "t4".into(),
                 reason: None,
             }),
-        ];
+        ]
+    }
+
+    #[test]
+    fn every_kind_round_trips() {
+        let bodies = bodies_ticket().into_iter().chain(bodies_rest());
         for body in bodies {
             let ev = Event::new(gob_time::Stamp::from_unix(1_800_000_000), "logan", body);
             let text = ev.to_toml().expect("render");

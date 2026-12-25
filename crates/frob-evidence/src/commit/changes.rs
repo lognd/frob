@@ -46,7 +46,9 @@ fn push_capped(diff: &mut String, sha: &str, patch: &str) {
     if diff.len() >= DIFF_CAP {
         return;
     }
-    diff.push_str(&format!("commit {sha}\n"));
+    diff.push_str("commit ");
+    diff.push_str(sha);
+    diff.push('\n');
     let room = DIFF_CAP.saturating_sub(diff.len());
     if patch.len() <= room {
         diff.push_str(patch);

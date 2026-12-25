@@ -35,9 +35,9 @@ fn setup(listed: &[&str], mode: Option<&str>) -> (tempfile::TempDir, String) {
     let mut toml =
         format!("[tickets]\nref_mode = \"trunk\"\n[evidence]\nreviewer_agents = [{names}]\n");
     if let Some(mode) = mode {
-        toml.push_str(&format!(
-            "[review]\nreviewer = \"independent-reviewer\"\nrunner = [\"python\", \"review.py\", \"{mode}\"]\n"
-        ));
+        toml = format!(
+            "{toml}[review]\nreviewer = \"independent-reviewer\"\nrunner = [\"python\", \"review.py\", \"{mode}\"]\n"
+        );
     }
     commit_file(p, "frob.toml", &toml, &["config"]);
     commit_file(

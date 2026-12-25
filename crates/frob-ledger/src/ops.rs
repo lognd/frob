@@ -1419,7 +1419,7 @@ impl Ledger {
         // The plan is a pure function of the tip tree, the version and the settings: a tip that was
         // already found current under the same inputs skips listing and reading ~47k blobs.
         let memo = self.reindex_memo(&tip);
-        if memo.as_ref().is_some_and(|m| m.is_current()) {
+        if memo.is_current() {
             return Ok(ReindexPlan::default());
         }
         let blobs = self.list_blobs(&format!("{tip}^{{tree}}"))?;
@@ -1450,10 +1450,8 @@ impl Ledger {
             }
         }
         changes.sort_by(|a, b| a.0.cmp(&b.0));
-        if changes.is_empty()
-            && let Some(m) = &memo
-        {
-            m.record_current();
+        if changes.is_empty() {
+            memo.record_current();
         }
         Ok(ReindexPlan {
             moves: out.moves,
@@ -1464,21 +1462,21 @@ impl Ledger {
 
     /// The local memo of "this tip is already reindexed", keyed on everything the plan depends on.
     // frob:ticket 01MAGHJP0293X049D36TJ8ACCK
-    fn reindex_memo(&self, tip: &Oid) -> Option<ReindexMemo> {
+    fn reindex_memo(&self, tip: &Oid) -> ReindexMemo {
         let mut h = blake3::Hasher::new();
         h.update(tip.to_string().as_bytes());
         h.update(env!("CARGO_PKG_VERSION").as_bytes());
         h.update(&self.config().handle_min_len.to_le_bytes());
         h.update(format!("{:?}", self.config().tour).as_bytes());
         h.update(&crate::r#gen::GENERATORS.len().to_le_bytes());
-        Some(ReindexMemo {
+        ReindexMemo {
             path: self
                 .repo()
                 .common_dir()
                 .join("frob")
                 .join("reindex-current"),
             key: h.finalize().to_hex().to_string(),
-        })
+        }
     }
 
     /// Write the reindex commit (`tickets(reindex): after <event>`, trailer `Frob-Reindex`), or return `None` when the tree is current.
@@ -1534,10 +1532,10 @@ impl ReindexMemo {
 
     /// Best effort: a read-only git dir only loses the speed-up.
     fn record_current(&self) {
-        if let Some(dir) = self.path.parent() {
-            if let Err(e) = std::fs::create_dir_all(dir) {
-                tracing::debug!(error = %e, "reindex memo directory not created");
-            }
+        if let Some(dir) = self.path.parent()
+            && let Err(e) = std::fs::create_dir_all(dir)
+        {
+            tracing::debug!(error = %e, "reindex memo directory not created");
         }
         if let Err(e) = std::fs::write(&self.path, &self.key) {
             tracing::debug!(error = %e, "reindex memo not written");

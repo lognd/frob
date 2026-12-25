@@ -79,7 +79,7 @@ impl ClassFloors {
     fn strict_of(&self, front: &frob_ledger::model::Frontmatter) -> Strictest {
         self.strictest.unwrap_or(Strictest {
             ty: front.ty,
-            points: front.points.map(|p| p.get()),
+            points: front.points.map(frob_ledger::model::Points::get),
         })
     }
 

@@ -32,7 +32,9 @@ pub(super) fn excluded(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     path.starts_with("changelog.d/")
         || path.starts_with(".frob/")
-        || name.ends_with(".lock")
+        || std::path::Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("lock"))
         || matches!(
             name,
             "package-lock.json" | "pnpm-lock.yaml" | "go.sum" | "poetry.lock"
@@ -73,19 +75,19 @@ fn substantive(path: &str, line: &str) -> bool {
 /// The added lines of a unified diff by file (`/dev/null` targets skipped), before any substance test.
 fn added_by_file(patch: &str) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut path: Option<String> = None;
+    let mut file: Option<String> = None;
     let mut in_hunk = false;
     for line in patch.lines() {
         if line.starts_with("diff --git ") {
-            (path, in_hunk) = (None, false);
+            (file, in_hunk) = (None, false);
         } else if line.starts_with("@@") {
             in_hunk = true;
         } else if in_hunk {
-            if let (Some(p), Some(text)) = (&path, line.strip_prefix('+')) {
+            if let (Some(p), Some(text)) = (&file, line.strip_prefix('+')) {
                 out.entry(p.clone()).or_default().push(text.to_owned());
             }
         } else if let Some(rest) = line.strip_prefix("+++ ") {
-            path = rest.strip_prefix("b/").map(str::to_owned);
+            file = rest.strip_prefix("b/").map(str::to_owned);
         }
     }
     out

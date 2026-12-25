@@ -371,6 +371,73 @@ fn attempt(
 }
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// The commits whose run summaries may be bound, best first: the one `req.from` names, or every stored one that holds the work.
+fn candidate_commits(
+    ws: &Workspace,
+    ctx: &Ctx<'_>,
+    handle: &str,
+    req: &Request<'_>,
+    ticket_commits: &[String],
+) -> Result<Vec<String>> {
+    let base = &ctx.base;
+    let named = req.from.map(str::trim).filter(|f| !f.is_empty());
+    if let Some(oid) = named {
+        let commit = resolve(ws.ledger.repo(), oid).map_err(|_| {
+            refuse(
+                "E-EVIDENCE-SUMMARY-MISSING",
+                format!("`{oid}` is not a commit in this repository, so no run summary is stored for it"),
+                "name a commit from `git log --oneline` on the base branch, or leave the OID out for the newest summary that holds the work".to_owned(),
+            )
+        })?;
+        if let Some(why) = holds_work(ctx, &commit, ticket_commits) {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-STALE",
+                format!("the commit {} {why}", short(&commit)),
+                format!(
+                    "bind from a summary of a commit on {base} that holds the work: frob ticket evidence add {handle} --provider {} --ref <filter> --accepts N --from-summary (the newest one), or write one at the base tip with frob test run --all",
+                    req.provider.as_str()
+                ),
+            ));
+        }
+        Ok(vec![commit])
+    } else {
+        let all = summary::all(&ws.store);
+        let stored: BTreeSet<String> = all.iter().map(|h| h.commit.clone()).collect();
+        if stored.is_empty() {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-MISSING",
+                "no run summary is stored in this clone".to_owned(),
+                "write one: frob test run --all (the whole suite at HEAD), or frob test record --junit PATH; a train or CI summary arrives with frob test fetch".to_owned(),
+            ));
+        }
+        let holding: Vec<String> = stored
+            .iter()
+            .filter(|c| holds_work(ctx, c, ticket_commits).is_none())
+            .cloned()
+            .collect();
+        if holding.is_empty() {
+            return Err(refuse(
+                "E-EVIDENCE-SUMMARY-STALE",
+                format!(
+                    "{} run summar{} stored, none at a commit on {base} that holds {handle}'s commit(s) {}",
+                    stored.len(),
+                    if stored.len() == 1 { "y is" } else { "ies are" },
+                    ticket_commits
+                        .iter()
+                        .map(|c| short(c))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                format!(
+                    "write one at or after the landed work: frob test run --all from a checkout of {base}"
+                ),
+            ));
+        }
+        Ok(newest_first(ctx, holding))
+    }
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// The `measured` record of ticket `id` bound from a run summary, after checks S1, S2, S4 and S5.
 ///
 /// The caller runs the tie checks (S3, M2 to M4) on the returned record, as it does for any measured record.
@@ -398,62 +465,7 @@ pub fn summary_record(
             ),
         ));
     }
-    let named = req.from.map(str::trim).filter(|f| !f.is_empty());
-    let candidates: Vec<String> = if let Some(oid) = named {
-        let commit = resolve(ws.ledger.repo(), oid).map_err(|_| {
-            refuse(
-                "E-EVIDENCE-SUMMARY-MISSING",
-                format!("`{oid}` is not a commit in this repository, so no run summary is stored for it"),
-                "name a commit from `git log --oneline` on the base branch, or leave the OID out for the newest summary that holds the work".to_owned(),
-            )
-        })?;
-        if let Some(why) = holds_work(&ctx, &commit, &ticket_commits.commits) {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-STALE",
-                format!("the commit {} {why}", short(&commit)),
-                format!(
-                    "bind from a summary of a commit on {base} that holds the work: frob ticket evidence add {handle} --provider {} --ref <filter> --accepts N --from-summary (the newest one), or write one at the base tip with frob test run --all",
-                    req.provider.as_str()
-                ),
-            ));
-        }
-        vec![commit]
-    } else {
-        let all = summary::all(&ws.store);
-        let stored: BTreeSet<String> = all.iter().map(|h| h.commit.clone()).collect();
-        if stored.is_empty() {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-MISSING",
-                "no run summary is stored in this clone".to_owned(),
-                "write one: frob test run --all (the whole suite at HEAD), or frob test record --junit PATH; a train or CI summary arrives with frob test fetch".to_owned(),
-            ));
-        }
-        let holding: Vec<String> = stored
-            .iter()
-            .filter(|c| holds_work(&ctx, c, &ticket_commits.commits).is_none())
-            .cloned()
-            .collect();
-        if holding.is_empty() {
-            return Err(refuse(
-                "E-EVIDENCE-SUMMARY-STALE",
-                format!(
-                    "{} run summar{} stored, none at a commit on {base} that holds {handle}'s commit(s) {}",
-                    stored.len(),
-                    if stored.len() == 1 { "y is" } else { "ies are" },
-                    ticket_commits
-                        .commits
-                        .iter()
-                        .map(|c| short(c))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-                format!(
-                    "write one at or after the landed work: frob test run --all from a checkout of {base}"
-                ),
-            ));
-        }
-        newest_first(&ctx, holding)
-    };
+    let candidates = candidate_commits(ws, &ctx, handle, req, &ticket_commits.commits)?;
     let mut first: Option<EvidenceError> = None;
     for commit in &candidates {
         let mut headers = summary::find(&ws.store, commit);

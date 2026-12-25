@@ -113,7 +113,7 @@ pub fn strictest_since_triage(events: &[frob_ledger::event::Event]) -> Option<St
     for event in events {
         match &event.body {
             EventBody::Create(c) => {
-                now = Some((c.ty, c.points.map(|p| p.get())));
+                now = Some((c.ty, c.points.map(frob_ledger::model::Points::get)));
                 open = c.category != Category::Triage;
             }
             EventBody::Transition(t) if t.from == Category::Triage => open = true,
@@ -128,14 +128,14 @@ pub fn strictest_since_triage(events: &[frob_ledger::event::Event]) -> Option<St
                             .as_ref()
                             .and_then(toml::Value::as_str)
                             .and_then(|s| s.parse().ok())
-                            .unwrap_or(*ty)
+                            .unwrap_or(*ty);
                     }
                     "points" => {
                         *pts = f
                             .new
                             .as_ref()
                             .and_then(toml::Value::as_integer)
-                            .and_then(|n| u8::try_from(n).ok())
+                            .and_then(|n| u8::try_from(n).ok());
                     }
                     _ => {}
                 }

@@ -509,11 +509,8 @@ impl EvidenceError {
                     )),
             ),
             // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
-            Self::Regression { code, remedy, .. } => Some(
-                Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
-            ),
             // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
-            Self::Summary { code, remedy, .. } => Some(
+            Self::Regression { code, remedy, .. } | Self::Summary { code, remedy, .. } => Some(
                 Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
             ),
             // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
