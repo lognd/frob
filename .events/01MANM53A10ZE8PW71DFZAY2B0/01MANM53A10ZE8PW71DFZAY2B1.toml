@@ -1,0 +1,27 @@
+kind = "create"
+title = "Ask for a second look at a page only when the design of its item changed"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M4H0WWHV461NXWVCCNKAH3YP"
+idempotency_key = "pages-2026-12-PN17"
+labels = ["no-story"]
+scope = ["crates/frob-ack/**", "crates/gob-lock/**", "crates/frob-check/**", "docs/design/shared/drift-lock-v2.md"]
+acceptance = ['Given a ticket that changes `current="1.0.0"` on `contract sibling_document` and leaves the section alone, then DRIFT001 names the item, the section and what changed', "Given the section was edited in the same ticket, then nothing is asked: the one ack at the end of the ticket (6P66K5V) writes the new row", "Given only `accept`, `may`, `verified_by`, `monitored_by`, `evidence N kinds`, `sorry`, comments or the order changed, then nothing is asked", "Given only the page changed, then nothing is asked", '`frob ack SECTION --reason "..."` takes one section per call; when the ticket has a reviewer, the reviewer gives it', "Run over the 1,370 commits from 10 to 24 December 2026, it asks 30 to 50 times"]
+body = """
+One more kind of link in docs/design/shared/drift-lock-v2.md 3: from a model item to a section. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).
+
+Plan: docs/design/shared/pages-2026-12/README.md, key PN17. The file tickets.json beside it names the ticket behind each key.
+No story: upkeep of this repository's own pages and checks."""
+at = "2026-12-25T03:33:14Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MA2Z3E50NFKXH6Y9Q6P66K5V"
+
+[[links]]
+kind = "blocked-by"
+target = "01MANM52NXE6A4PHTDN9GDNX2C"
