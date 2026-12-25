@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = 'The notes of 12 to 25 December were compared with all tickets, closed ones included, by subject. Most points up to 19 December had a ticket. New today: ~TXFF2PW, ~9M395BH, ~EMHEPPQ, ~FEE3M0T, ~98PDSE4, ~Y341BG9, ~QM081A0, ~20FWPJT. Three more points become criteria of tickets in the plan "open points", which is not entered yet: `work` no longer asks about the cycle (E-PM-CYCLE-OVERDUE goes), a repository that is not pushed on purpose, and `ticket list` finding a ticket by its alias.'
+at = "2026-12-25T14:26:34Z"
+actor = "lognd"
+rev = 1
