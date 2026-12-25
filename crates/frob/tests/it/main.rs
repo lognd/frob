@@ -79,6 +79,7 @@ mod success_crumbs;
 mod sync_policy;
 mod terminal_lease;
 mod test_prove;
+mod test_regression;
 mod test_summary;
 mod text_views;
 mod ticket;
