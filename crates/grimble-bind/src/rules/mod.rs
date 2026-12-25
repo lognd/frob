@@ -75,6 +75,8 @@ pub mod plan008;
 pub mod plan009;
 /// Rule `PLAN010`.
 pub mod plan010;
+/// Rule `PLAN046`.
+pub mod plan046;
 /// Rule `PLAN071`.
 pub mod plan071;
 /// Rule `PLAN072`.
@@ -156,6 +158,7 @@ gob_rules::rule_set! {
     plan008 Plan008 Repo,
     plan009 Plan009 Repo,
     plan010 Plan010 Repo,
+    plan046 Plan046 Repo,
     plan071 Plan071 Repo,
     plan072 Plan072 Repo,
     plan073 Plan073 Repo,

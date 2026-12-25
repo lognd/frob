@@ -183,6 +183,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "PLAN041",
     "PLAN042",
     "PLAN044",
+    "PLAN046",
     "PLAN071",
     "PLAN072",
     "PLAN073",

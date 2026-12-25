@@ -78,6 +78,7 @@ mod owner_levels;
 mod plan006;
 mod plan006_idempotent;
 mod plan015_whole_sorry;
+mod plan046;
 mod plan_collected;
 mod plan_reach;
 mod plan_vmodel_closure;

@@ -24,8 +24,11 @@ use crate::types::Role;
 
 mod oracle;
 mod reach;
+mod unreached;
 pub(crate) use reach::CallIndex;
 pub use reach::Component;
+pub(crate) use unreached::Inbound;
+pub use unreached::Reached;
 
 /// The symref texts of the units of `file` the universal model marks as tests.
 fn test_symrefs(file: &CodeFile) -> HashSet<String> {
@@ -814,9 +817,16 @@ fn shared_binding(sites: &[Site], body: &Body) -> Share {
 /// True when some planning clause is `verified_by ... for idempotent`, or a retry repeats an `idempotent` step whose
 /// impl is walked for writes, so the call graph is needed.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MANDD60S3YV5MGEMSADX2JZT
 pub fn needs_reach(model: &crate::model::Model) -> bool {
     model.plan.iter().any(|p| {
         (p.node.idempotent && p.node.repeated)
+            || p.node.kind == "impl"
+                && !p.node.whole_sorry
+                && p.node
+                    .clauses
+                    .iter()
+                    .any(|c| c.realization_kind.as_deref() == Some("handler"))
             || p.node.clauses.iter().any(|c| {
                 matches!(
                     c.pair,

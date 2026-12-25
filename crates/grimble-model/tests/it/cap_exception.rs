@@ -274,7 +274,7 @@ fn a_test_word_inside_a_production_name_is_not_a_test_path() {
 #[test]
 fn guard_rules_cannot_be_excepted_and_the_message_names_the_fix() {
     for rule in [
-        "CAP005", "CAP006", "CAP007", "MDL008", "MDL013", "MDL016", "SYS003",
+        "CAP005", "CAP006", "CAP007", "MDL008", "MDL013", "MDL016", "SYS003", "PLAN046",
     ] {
         let got = exception_findings(&format!("accept {rule} {FULL};"));
         let guard: Vec<_> = got.iter().filter(|m| m.contains("guard rule")).collect();

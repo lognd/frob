@@ -221,7 +221,7 @@ const ATOM_WIDE_REFUSED: [&str; 2] = ["process.spawn", "eval"];
 ///
 /// Each maps to the fix the reviewer should ask for instead (audit 16 F3).
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
-pub const GUARD_RULES: [(&str, &str); 8] = [
+pub const GUARD_RULES: [(&str, &str); 9] = [
     (
         "CAP005",
         "have a human attest the grant in grimble.grants.toml",
@@ -238,6 +238,10 @@ pub const GUARD_RULES: [(&str, &str); 8] = [
     ("MDL013", "fix the exception clause"),
     ("MDL016", "name a registered atom"),
     ("SYS003", "fix the binding the message names"),
+    (
+        "PLAN046",
+        "call the unit from a route, command or timer, or write `sorry ticket=\"...\"` in the impl until it is wired",
+    ),
     (
         "UNIT008",
         "rename the alias to a name that is not a table unit",

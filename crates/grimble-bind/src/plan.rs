@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 mod v3;
 
-use crate::evidence::{CallIndex, Component, Reach, Repeat, Writes};
+use crate::evidence::{CallIndex, Component, Inbound, Reach, Reached, Repeat, Writes};
 use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
 use crate::owner::Owners;
@@ -74,6 +74,9 @@ pub(crate) struct Cx<'a> {
     calls: std::cell::OnceCell<CallIndex>,
     /// Whether each differential runner's oracle is independent, by runner unit (`None`: undecided).
     oracle_memo: RefCell<BTreeMap<String, Option<bool>>>,
+    /// The callers of every unit of `reach`'s graph, built on the first PLAN046 question.
+    // frob:ticket 01MANDD60S3YV5MGEMSADX2JZT
+    inbound: std::cell::OnceCell<Inbound>,
     /// Every critical planning owner with why: written or inherited (evidence-strength.md 5).
     critical: BTreeMap<String, String>,
 }
@@ -136,6 +139,7 @@ impl<'a> Cx<'a> {
             reach: None,
             calls: std::cell::OnceCell::new(),
             oracle_memo: RefCell::new(BTreeMap::new()),
+            inbound: std::cell::OnceCell::new(),
             critical,
         }
     }
@@ -755,6 +759,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
             out.extend(idempotent_obs(cx, n));
             out.extend(component_obs(cx, n));
             out.extend(oracle_obs(cx, n));
+            out.extend(unreached_obs(cx, n));
             out.extend(waypoint_obs(cx, n));
         }
         out.extend(critical_obs(cx, n));
@@ -1240,6 +1245,71 @@ fn oracle_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         }
         let verdict = reach.oracle(index, &run.unit, oracle, compares);
         out.extend(oracle_ob(n, &run.unit, verdict));
+    }
+    out
+}
+
+/// PLAN046 for each unit a `handler` realization of impl `n` binds that no product unit calls (D32).
+///
+/// Decided only when the graph shows no caller, no spelled-alike unresolved call and no decorator; any of those
+/// is Unresolved. A whole-body `sorry` is the honest word for an impl that is not wired yet and is not judged.
+/// A realization of a file, or of another kind (`api`, `cli`, `ui`: their starts need framework tables), is
+/// not judged yet.
+// frob:ticket 01MANDD60S3YV5MGEMSADX2JZT
+fn unreached_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let Some(reach) = cx.reach else {
+        return Vec::new();
+    };
+    if n.whole_sorry {
+        return Vec::new();
+    }
+    let inbound = cx.inbound.get_or_init(|| Inbound::build(reach.graph));
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut out = Vec::new();
+    for c in n
+        .clauses
+        .iter()
+        .filter(|c| c.realization_kind.as_deref() == Some("handler"))
+        .filter(|c| c.sel.text.contains("::") && !c.sel.text.contains('*'))
+    {
+        let Some(r) = cx.results.get(c.anchor.as_str()) else {
+            continue;
+        };
+        for (h, _) in r
+            .matches
+            .iter()
+            .filter(|(h, _)| h.status == crate::types::Status::Must && h.symref.contains("::"))
+        {
+            if !seen.insert(h.symref.as_str()) {
+                continue;
+            }
+            let (why, undecided) = match inbound.reached(reach.graph, reach.code, &h.symref) {
+                Reached::Yes => continue,
+                Reached::No(0) => ("nothing calls it".to_owned(), false),
+                Reached::No(t) => (
+                    format!(
+                        "only tests call it ({t} test unit{})",
+                        if t == 1 { "" } else { "s" }
+                    ),
+                    false,
+                ),
+                Reached::Unknown(w) => (w, true),
+            };
+            let mut ob = Ob::new(
+                "PLAN046",
+                "unreached",
+                n,
+                format!(
+                    "{} binds {}, which {} reached by a route, command or timer: {why}. Call it from one, or write `sorry ticket=\"...\" because=\"not wired yet\";` in the impl until it is wired; an `accept` is refused",
+                    n.name,
+                    h.symref,
+                    if undecided { "may not be" } else { "is not" },
+                ),
+            );
+            ob.undecided = undecided;
+            ob.reason = undecided.then_some(Reason::UnresolvedEdge);
+            out.push(ob);
+        }
     }
     out
 }

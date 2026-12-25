@@ -200,6 +200,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     // frob:tests crates/grimble-bind/src/rules/vmod018.rs::Vmod018
+    // frob:tests crates/grimble-bind/src/rules/plan046.rs::Plan046
     // frob:tests crates/grimble-bind/src/rules/flow010.rs::Flow010
     // frob:tests crates/grimble-bind/src/rules/flow006.rs::Flow006
     // frob:tests crates/grimble-bind/src/rules/flow007.rs::Flow007

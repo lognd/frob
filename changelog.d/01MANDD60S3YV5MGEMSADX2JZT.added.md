@@ -1,0 +1,1 @@
+grimble check: PLAN046 (plan-unreached) flags a unit a `handler` realization binds that no product unit calls, only tests do; a decorated unit or a call spelled like it is Unresolved, an `accept` of it is refused, and the message says to call it from a route, command or timer or to write `sorry ticket=` until it is wired.
