@@ -8,10 +8,14 @@ points = 5
 parent = "01KZ7KGKHXGS6W2YAVRY27W0D5"
 reporter = "human"
 created = "2026-08-05T00:00:00Z"
-updated = "2026-10-27T02:57:35Z"
+updated = "2026-12-25T14:48:34Z"
 aliases = ["T-1607"]
 labels = ["v1-cluster:D2", "triage:accepted"]
 scope = ["tickets/T-1607/**"]
+
+[[acceptance]]
+text = "This ticket holds one batch; until the next release whose milestone names a language, no further one is started"
+bound = false
 +++
 
 Implement the remaining ranked languages from the research ticket's target list, in the batch order it recommends, after the five named languages have proven the contract.
@@ -32,3 +36,5 @@ ticket would be the exact mistake T-1598's deferral was meant to
 prevent, just one ticket downstream. Leaving this queued, untouched,
 until T-1598 actually produces its research output. No child tickets
 filed this round.
+
+Why this text is new: A list of 20 to 50 languages is no ticket. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.

@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["This ticket holds one batch; until the next release whose milestone names a language, no further one is started"]
+moved = []
+at = "2026-12-25T14:48:34Z"
+actor = "lognd"
+rev = 1
