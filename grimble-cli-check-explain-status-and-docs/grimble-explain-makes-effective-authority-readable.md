@@ -8,8 +8,14 @@ points = 2
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-11-30T00:57:55Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:19Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "On an allowed call reached through an alias and two policies, the output names each with file and line"
+bound = false
 +++
 
-Authority is scattered across use globs plus extend, chained policies and symbol carve-outs; grimble why on an allowed call prints only allowed; alias is silent. Needs a design decision on how effective authority is presented, so not fixed in the hardening pass. No story: internal hardening backlog from audit 16.
+`grimble explain PLACE` prints the permission, every `use`, `extend`, alias and policy it came through, also for an allowed call. No separate design decision is needed.
+
+Why this text is new: Small point 2 decided how authority is presented. Decided in small point 2 of docs/design/shared/open-points-2026-12/03-language.md#small. The old text stands in the history of this ticket.
