@@ -44,6 +44,7 @@ pub mod reuse;
 pub mod review;
 pub mod scrub;
 pub mod store;
+pub mod summary;
 pub mod verbs;
 pub mod workspace;
 
@@ -57,7 +58,7 @@ pub use guard::EvidenceGuard;
 pub use provider::NonPassing;
 pub use record::{
     CommitBlock, CoverageStatus, CoverageSummary, DesignDigest, EvidenceRecord, NonPassingCounts, Provider,
-    Status,
+    Status, SummaryAt, SummaryBlock,
 };
 pub use store::{BlobStore, Fetched, Stored};
 pub use workspace::Workspace;

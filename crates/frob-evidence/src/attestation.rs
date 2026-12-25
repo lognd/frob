@@ -281,6 +281,7 @@ pub(crate) fn record_of(
         coverage: None,
         design: Vec::new(),
         commit: None,
+        summary: None,
     };
     stamp_fact_designs(ws, &mut record);
     record

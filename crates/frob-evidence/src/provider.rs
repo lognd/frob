@@ -590,7 +590,7 @@ fn portable_file(file: &str) -> String {
 ///
 /// Needs the xunit1 `file` attribute; `classname` minus the module's dotted path gives the
 /// classes. Without `file` (collection errors) the classname and name are joined with `::`.
-fn node_id(tag: &str, prefix: &str) -> String {
+pub(crate) fn node_id(tag: &str, prefix: &str) -> String {
     let name = xml_attr(tag, "name").unwrap_or_default();
     let class = xml_attr(tag, "classname").unwrap_or_default();
     let Some(file) = xml_attr(tag, "file") else {
@@ -1779,6 +1779,7 @@ pub fn build_record(
         coverage: None,
         design: Vec::new(),
         commit: None,
+        summary: None,
     })
 }
 
@@ -1890,6 +1891,7 @@ fn file_record(path: &str, bytes: &[u8], accepts: &[usize], at: Stamp) -> Eviden
         coverage: None,
         design: Vec::new(),
         commit: None,
+        summary: None,
     }
 }
 

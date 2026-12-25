@@ -26,7 +26,7 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | Head | Layer | Header form | Status | Source |
 |---|---|---|---|---|
 | `node` | architecture | `node NAME : TRUST` | adopted | [grmb-entities 4.1](grmb-entities.md) |
-| `flow` | architecture | `flow NAME : A -> B` | adopted | [grmb-entities 4.2](grmb-entities.md) |
+| `flow` | architecture | `flow NAME : A calls B` (or `A reads B`, `A writes B`) | adopted | [grmb-entities 4.2](grmb-entities.md) |
 | `contract` | architecture | `contract NAME { shape ...; }` | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | architecture | `claim NAME { PROPOSITION; }` | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `artifact` | architecture | `artifact NAME : LEVEL;` or `artifact NAME : LEVEL { ref "S"; satisfies N; verified_by SEL; }` | adopted (replaces `vmodel`; the level is required) | [grmb-entities 4.5](grmb-entities.md), [ES 3](evidence-strength.md) |
@@ -78,7 +78,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `step` | `idempotent` | twice equals once | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
 | `step` | `atomic`, `compensate S;`, `within Q` | step keywords | planned | [SP 3](step-properties.md), [CP 8](code-proofs.md) |
 | `step` | `exclusive` | the read-to-write span is one critical section | planned (CC decision 1); LA asks to rename it: see section 10 | [CC 3.1](concurrency.md) |
-| `scenario` | `realizes`, `fails with`, chain (`->`, `-!>`, `=>`), `handle`, `retry`, `end ok`, `end err(V)` | the behaviour | adopted | [grmb-planning-grammar 11.6](grmb-planning-grammar.md), [planning-semantics](planning-semantics.md) |
+| `scenario` | `satisfies`, `fails with`, chain (`->`, `-!>`, `=>`), `handle`, `retry`, `end ok`, `end err(V)` | the behaviour | adopted | [grmb-planning-grammar 11.6](grmb-planning-grammar.md), [planning-semantics](planning-semantics.md) |
 | `impl` | realization clauses, `in node`, `on page`, `chain { waypoints }`; the target is `for SCENARIO` or `for *` today | a step bound to code | adopted; chain rules PLAN030 to PLAN034 planned; `impl S for *` is the current form, its planned replacement (step body as the impl, `in scenario NAME` override) is proposed only on branch `design/lang-explore` (language-v3-exploration.md), not decided | [grmb-planning-grammar 11.7](grmb-planning-grammar.md), [planning-binding-and-chains](planning-binding-and-chains.md) |
 | `page` | `entry`, `from` | navigation graph | adopted | [grmb-planning-grammar 11.8](grmb-planning-grammar.md) |
 | debt key set (D160) | `because=`, `until=`, `ticket=`, `owner=` | one type each, on every debt form | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
@@ -201,7 +201,6 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 
 | Word | Where | Status | Source |
 |---|---|---|---|
-| `forbid` | `forbid ATOM [except ...] [at ...];` | planned (deferred: no parser; respelled `never uses ATOM`; precondition: a CAP rule that reads it) | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
 | `ceiling`, `forbids` | `ceiling L forbids ATOM, ...;` | adopted (contextual); adding them to the table is open (LA 9 task 8) | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `uses` | `never N uses A` | adopted (contextual); as above | [grmb-entities 4.4](grmb-entities.md) |
 | `outside`, `lang` | contextual markers, not reserved and not in `KEYWORDS`: `outside` is eaten after a `use` path (and `as` mount), `lang` heads the selector predicate `lang(ident)`; both stay valid identifiers elsewhere | adopted (contextual) | [grmb-lexical 2.6](grmb-lexical.md), [grmb-selectors-exceptions](grmb-selectors-exceptions.md) |
@@ -290,10 +289,9 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 
 | Word or form | Meaning | Status | Source |
 |---|---|---|---|
-| `may ATOM[(args)] [at SEL] [via SEL] [profile= or until=] [because= ticket= owner=]`; args are positional strings or named slots `NAME="value"` (7.1) | grant | adopted | [CAP 2](capabilities.md) |
+| `may ATOM[(args)] [at SEL] [via SEL] [profile=] [because= ticket= owner=]`; args are positional strings or named slots `NAME="value"` (7.1) | grant | adopted | [CAP 2](capabilities.md) |
 | `at` | the calling symbol the grant is limited to | adopted | [CAP 5.1](capabilities.md) |
 | `via`, `provides ATOM via SEL` | sanctioned provider; the use must pass through it | adopted | [CAP 5.3](capabilities.md) |
-| `forbid ATOM` | deny, overrides grants | adopted (decided by CAP001) | [CAP 8.1](capabilities.md) |
 | `never N uses A` | negative guarantee (CLAIM004) | adopted | [CAP 8.2](capabilities.md) |
 | `ceiling L forbids ATOM` | nodes at or below L may not be granted the atom | adopted | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `policy NAME`, `use NAME` | a named bundle of grants | adopted | [CAP 7](capabilities.md) |
@@ -354,7 +352,7 @@ Header colons (`node n : trusted`, `flow f : a -> b`) and the path separator `::
 | `host="*.example.com"` | any subdomain at any depth; **not** the bare apex `example.com` |
 | `host="example.com", host="*.example.com"` | the apex and every subdomain: repeat the slot (alternatives) |
 | `host="example.com", port=80, port=443` | each listed port; a repeated slot is "any of these", different slots multiply |
-| `host="*"` | every host and port; explicit, needs `until=` and `because=`; takes no port |
+| `host="*"` | every host and port; explicit, takes no port, and a dated open host is an `accept` (a grant takes no `until=`) |
 | `host="127.0.0.1", port="*"` | loopback on a runtime port: `bind("127.0.0.1:0")`, `connect(("127.0.0.1", port))` |
 
 An omitted `port` is 443 (not every port); there is no bare `*`, the open host is written `host="*"`. Matching reads only a statically determined literal. A computed, parameter or otherwise non-literal host or URL stays Unresolved (CAP001) under a narrowed grant: it fails closed, and only an open slot or an `accept` passes it. The observed host is lowercased, one trailing dot is dropped, the host after the last `@` is the host (`https://api.example.com@evil.com/` is `evil.com`), and a host with a backslash, percent escape, `*`, empty label, whitespace or any non-ASCII character is Unresolved, never a match (write an internationalised host as its `xn--` form). A grant host is lowercase ASCII with no scheme, user, path, port, brackets (IPv6 is written bare, `host="::1"`) or trailing dot; the port is only ever the `port` slot (or the positional `host:port` string). `*.` needs two literal labels.
@@ -398,7 +396,6 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | FLOW001 `flow-label-closure`, FLOW002 `flow-unendorsed`, FLOW003 `flow-no-rate` | none: generated pages only; described in [LA 1](language-audit.md) | adopted; owning page open |
 | FLOW004, FLOW005 | [BD 7](boundaries.md) | planned |
 | CLAIM001 `claim-refuted`, CLAIM003 `claim-unresolved`, CLAIM004 `claim-never-refuted`, CLAIM005 `taint-secret-env` | [grmb-entities 4.4](grmb-entities.md) (prose, no table) | adopted |
-| CLAIM006 `always-refuted` | [DS 3.2](distributed-stacks.md) | open (with `always`) |
 | CAP001, CAP002, CAP005, CAP007 | [CAP 13](capabilities.md) | adopted |
 | CAP004 `cap-excuse-masks-use` | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) | adopted |
 | CAP006 | built as `cap-grant-exceeds-ceiling`; CAP 13 gives it another meaning | adopted; the design row is wrong (checklist) |
@@ -457,7 +454,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `include "path"`; `title "t";`; `evidence tests`, `evidence ref`; `step S -> { }`; arm `p -> c`; `requires page P;`; actor `node N;`; `goal P as K { }` | `use`; a `///` line; `verified_by`; `step S : { }`; `p => c`; `on page P;`; `in node N;`; `attr dimension = K` | adopted (the closed bridge list, MDL012) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | planning ERR002, ERR003, ERR005 | PLAN041, PLAN042, PLAN044 | adopted (D165) | [grmb-rules 16.2](grmb-rules.md) |
 
-Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires`, `verified_by`, `closed`, `open`, `never`, `noflow`, `sorry`, `terminate` ([KR 3](keyword-renames.md)); `exclusive` for the step keyword (CC decision 1); `critical`, `via`, `link`, `shared`, `within` ([CP 12](code-proofs.md)).
+Kept on purpose: `-!>`, `satisfies` (`realizes` was removed), `idempotent`, `requires`, `verified_by`, `closed`, `open`, `never`, `sorry`, `terminate` ([KR 3](keyword-renames.md)); `exclusive` for the step keyword (CC decision 1); `critical`, `via`, `link`, `shared`, `within` ([CP 12](code-proofs.md)).
 
 ## 10. Decided and open
 

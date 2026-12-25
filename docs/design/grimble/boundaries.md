@@ -47,7 +47,7 @@ Five bindings. "Unbound" is always a finding, never a silent pass, and **a bound
 |---|---|---|---|---|
 | 1 | flow | exactly one `flow` | the head's ref | MDL006 |
 | 2 | direction | the lattice of the keyword | `endorse`: `A`, `B` are trust levels and `A < B`. `declassify`: labels and `A > B` | MDL009 (S10) |
-| 3 | level pair | the flow's two ends | `endorse`: the boundaries of a flow form **one chain** from the source node's trust to the destination node's trust, each `from` equal to the previous `to`. `declassify`: `A` is the flow's `label` and `B` is at or below the destination's `clearance`, which is required on every node (ruling E: a node with none is MDL008; the fix line prints the highest label of its inbound flows and never applies it) | MDL009 `pair-not-on-flow`; a gap in the chain is FLOW002 naming the missing step; two boundaries with one `(kind, flow, A, B)` are MDL001 |
+| 3 | level pair | the flow's two ends | `endorse`: the boundaries of a flow form **one chain** from the source node's trust to the destination node's trust, each `from` equal to the previous `to`. `declassify`: `A` is the label the flow `sends` or `returns` and `B` is at or below the destination's `clearance`, which is required on every node (ruling E: a node with none is MDL008; the fix line prints the highest label of its inbound flows and never applies it) | MDL009 `pair-not-on-flow`; a gap in the chain is FLOW002 naming the missing step; two boundaries with one `(kind, flow, A, B)` are MDL001 |
 | 4 | enforcer | one unit (or a written set), owned by the node at the checking end | inference or `via` (section 4) | FLOW005 |
 | 5 | evidence | the enforcer, through an entry port | `verified_by` items judged by section 11 | PLAN005 (none cited), VMOD021 (cited, does not count) |
 
@@ -59,8 +59,8 @@ A **port** is LK 3.1's fact: a route registration, a queue subscription, an RPC 
 
 | Kind | The checking end | The boundary's ports |
 |---|---|---|
-| `endorse` | the **receiving** node: the check must run before the data is used | in ports of the destination node that the flow's `consumer` covers, plus any in port there that a derived or declared link from an out port of the source node reaches |
-| `declassify` | the **sending** node: a redaction done by the receiver means the data already arrived | out ports of the source node that the flow's `producer` covers or that link to the destination; when the destination has no LK mechanism (a log, a file, stdout) the use sites of the sink atoms (`stdio.write`, `log.*`, `fs.write`, `net.connect`) that `producer` covers |
+| `endorse` | the **receiving** node: the check must run before the data is used | in ports of the destination node that the flow's crossing reaches (the units its `sends` and `returns` pass through, flows-v2.md 3.1), plus any in port there that a derived or declared link from an out port of the source node reaches |
+| `declassify` | the **sending** node: a redaction done by the receiver means the data already arrived | out ports of the source node that the flow's crossing reaches or that link to the destination; when the destination has no LK mechanism (a log, a file, stdout) the use sites of the sink atoms (`stdio.write`, `log.*`, `fs.write`, `net.connect`) that the flow's crossing reaches |
 
 An enforcer `E` **covers** a port in one of three shapes, a closed list:
 

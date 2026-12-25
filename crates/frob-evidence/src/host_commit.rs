@@ -17,6 +17,15 @@ fn has_commit_record(ws: &Workspace, id: TicketId) -> Result<bool> {
         .any(|s| s.record.provider == Provider::Commit))
 }
 
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// The criteria a `commit` record written for ticket `id` now would be bound to: the one rule host land and the backfill plan share.
+fn landed_accepts(ws: &Workspace, id: TicketId) -> Result<Vec<usize>> {
+    let pm = PmConfig::load(&ws.root).map_err(|e| EvidenceError::Config(e.to_string()))?;
+    let max = crate::done::landed_max_points(&ws.root, &ws.ledger.config().ref_name, &pm);
+    let front = ws.ledger.show(id)?.ticket.front;
+    Ok(ClassFloors::read(&ws.ledger, id, max)?.landed_criteria(&front))
+}
+
 // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
 /// Write the `commit` record of ticket `id` at its `land` commit (checks L1 to L5), bound to every criterion `landed` may meet; `None` when it already has one or no criterion can be met that way.
 ///
@@ -29,10 +38,7 @@ pub fn write_for_land(ws: &Workspace, id: TicketId, handle: &str) -> Result<Opti
     if has_commit_record(ws, id)? {
         return Ok(None);
     }
-    let pm = PmConfig::load(&ws.root).map_err(|e| EvidenceError::Config(e.to_string()))?;
-    let max = crate::done::landed_max_points(&ws.root, &ws.ledger.config().ref_name, &pm);
-    let front = ws.ledger.show(id)?.ticket.front;
-    let accepts = ClassFloors::read(&ws.ledger, id, max)?.landed_criteria(&front);
+    let accepts = landed_accepts(ws, id)?;
     if accepts.is_empty() {
         tracing::info!(handle, "no criterion a commit can meet; no commit record");
         return Ok(None);
@@ -57,4 +63,31 @@ pub fn needs_more(
     let max = crate::done::landed_max_points(&ws.root, &ws.ledger.config().ref_name, &pm);
     let front = ws.ledger.show(id)?.ticket.front;
     Ok(ClassFloors::read(&ws.ledger, id, max)?.above_landed(&front))
+}
+
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// What the real close guard for measured evidence ([`crate::guard::EvidenceGuard`]) says about ticket `id` as it stands, with a `done` outcome: `None` when it would let the close through.
+///
+/// It is the very guard `ticket close` and host land run, so a dry run that asks it classifies what the close will do. The `commit` record host land writes first counts as a record for the criteria it is bound to (the guard's own rule, unchanged here), so a ticket the guard refuses now is a gap only when no `commit` record can be written for it either.
+///
+/// # Errors
+///
+/// Ledger and git failures reading the ticket and its evidence.
+pub fn measured_gap(
+    ws: &Workspace,
+    id: TicketId,
+) -> Result<Option<frob_ledger::guards::GuardFailure>> {
+    use frob_ledger::guards::{CloseContext, CloseGuard};
+    let shown = ws.ledger.show(id)?;
+    let guard = crate::guard::EvidenceGuard::for_ticket(&ws.ledger, &ws.store, id)?;
+    let cx = CloseContext {
+        ticket: &shown.ticket,
+        handle: &shown.summary.handle,
+        outcome: Some(frob_ledger::model::Outcome::Done),
+    };
+    let refused = guard.check(&cx).err();
+    if refused.is_some() && !has_commit_record(ws, id)? && !landed_accepts(ws, id)?.is_empty() {
+        return Ok(None);
+    }
+    Ok(refused)
 }

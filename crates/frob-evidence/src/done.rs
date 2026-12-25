@@ -106,6 +106,47 @@ pub(crate) fn landed_max_points(root: &Path, base: &str, local: &PmConfig) -> u3
     }
 }
 
+// frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+/// `[pm.evidence] max_tests_per_criterion` from the base ref's `frob.toml`, else the working copy's.
+pub(crate) fn max_tests_per_criterion(root: &Path, base: &str, local: &PmConfig) -> usize {
+    let n = match PmConfig::load_repo_wide(root, base) {
+        Ok(wide) => wide.evidence.max_tests_per_criterion,
+        Err(e) => {
+            tracing::debug!(error = %e, "base-ref [pm.evidence] unreadable; using the working copy");
+            local.evidence.max_tests_per_criterion
+        }
+    };
+    n as usize
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// `[pm.evidence] summary_sources` from the base ref's `frob.toml`, else the working copy's.
+pub(crate) fn summary_sources(root: &Path, base: &str, local: &PmConfig) -> Vec<String> {
+    match PmConfig::load_repo_wide(root, base) {
+        Ok(wide) => wide.evidence.summary_sources,
+        Err(e) => {
+            tracing::debug!(error = %e, "base-ref [pm.evidence] unreadable; using the working copy");
+            local.evidence.summary_sources.clone()
+        }
+    }
+}
+
+// frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+/// The close-time tie verdict (M2 to M4): the first criterion-bound `measured` record that is unrelated to the change or stale.
+///
+/// A store or git failure reading the evidence is logged and judged as no failure: the floors still apply.
+fn tie_failure(ledger: &Ledger, id: TicketId, root: &Path, handle: &str, max: usize) -> Option<GuardFailure> {
+    let cfg = gob_config::load::<crate::config::EvidenceTable>(root, "frob").ok()?.value;
+    let store = crate::store::BlobStore::open(&cfg, ledger.repo()).ok()?;
+    match crate::commit::tie::close_failure(ledger, &store, id, handle, max, &crate::commit::tie::NoGraph) {
+        Ok(f) => f,
+        Err(e) => {
+            tracing::warn!(error = %e, "tie checks could not run at close");
+            None
+        }
+    }
+}
+
 /// What the ticket's changelog fragment looks like on disk, judged by the compile's own validator.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum FragmentState {
@@ -120,6 +161,7 @@ enum FragmentState {
 /// Enforces `[pm] done_requires` when a ticket would be closed as completed work.
 #[derive(Debug, Clone)]
 pub struct DoneGuard {
+    tie: Option<GuardFailure>,
     requires: Vec<DoneRequirement>,
     open_children: Vec<String>,
     /// Blockers (`handle (title)`) whose category is not `done`.
@@ -179,7 +221,14 @@ impl DoneGuard {
                 branch_is_tests_only(ledger.repo(), base, &view.summary.handle)
             };
         tracing::debug!(requires = ?pm.pm.done_requires, exempt = ?pm.pm.changelog_exempt_types, ?fragment, recorded_exemption, "done guard loaded");
+        let tie = if pm.pm.done_requires.contains(&DoneRequirement::CriteriaEvidenced) {
+            let max = max_tests_per_criterion(root, &ledger.config().ref_name, &pm);
+            tie_failure(ledger, id, root, &view.summary.handle, max)
+        } else {
+            None
+        };
         Ok(Self {
+            tie,
             requires: pm.pm.done_requires,
             open_children,
             open_blockers,
@@ -298,6 +347,9 @@ impl DoneGuard {
             .map(|(i, a)| format!("{}. {}", i + 1, a.text))
             .collect();
         if unbound.is_empty() {
+            if let Some(failure) = &self.tie {
+                return Err(failure.clone());
+            }
             return self.floors.check(cx);
         }
         Err(GuardFailure {

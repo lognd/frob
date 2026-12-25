@@ -33,8 +33,8 @@ docs/design/shared/universal-model.md section 5 where one exists.
 | `symbols(a)` (Q04) | an artifact, giving its units | Exact or Bounds | SYS001, SYS005 subjects |
 | `kind(u)`, `visibility(u)` (Q06, Q07) | a unit | Exact; Yes, No, Unknown, NotApplicable | predicates, SYS005 |
 | `attributes(u)` (Q08) | a unit | Exact | `attr(...)` predicate; pack inference triggers |
-| `facet_digest(i, f)` (Q38) | an identity and a facet | Exact, Absent or Unknown | SYS006, SYS007 |
-| `contract(i)` (Q39) | an identity | Exact or Unknown | SYS006 |
+| `facet_digest(i, f)` (Q38) | an identity and a facet | Exact, Absent or Unknown | FLOW021, SYS007 |
+| `contract(i)` (Q39) | an identity | Exact or Unknown | FLOW015 |
 | `by_digest(f, d)` (Q42) | a facet and a digest | the identities | SYS008 |
 | `at_revision(rev)`, `diff_symbols(old, new)` (Q43) | two revisions | Exact lists of New, Gone, Sig, Body, Doc, Attr changes | SYS007, SYS008 |
 | `parse_status(a)`, `opaque_regions(a)` (Q02, Q17) | an artifact | Exact | unseen remainder, opaque cone |
@@ -115,11 +115,11 @@ producer at Must (a literal path), shape Must, consumer Must once
 `crates/frob-check/src/sibling/mod.rs` exists. Then `grimble ack flow/f_sibling`
 records two flow entries; the Contract facet of `SiblingDoc` (its normalized
 fields and types) is `shape_contract` in both. Adding a field to `SiblingDoc`
-changes `S_live`: SYS006 fires on both ends ("both behind"), naming the
-digests, and `compat=backward` is meant to lower it to Warn for the consumer
-end only if the consumer ack is the one behind the producer's (today it stays
-an Error). The body of `emit` changing
-without the shape changing is SYS007 (Body facet), not SYS006.
+changes `S_live`: FLOW015 judges the member change for the reader under
+`compat=backward` (an unsafe change is an Error; a safe one is clean), and
+FLOW021 reports an end whose signature digest no longer matches its pin. The
+body of `emit` changing without the shape changing is SYS007 (Body facet), not
+FLOW015.
 
 ### 9.2 A Python service calling a Rust library over FFI
 
@@ -171,7 +171,7 @@ never conflicts, 2.3 item 5). If the Rust file were later split so that `py_scor
 moved, the directive's symref operand would not resolve: SYS003 `dangling-operand`
 on the Python side (a symref operand; with SYS008 not applicable because the
 directive is not an ack entry). Contract skew works across languages because
-SYS006 compares the Contract facet of `ScoreRequest`, a language-neutral
+FLOW015 compares the Contract facet of `ScoreRequest`, a language-neutral
 normalization (docs/design/shared/code-model.md section 2), never the Python or Rust Sig digests.
 
 ### 9.3 A notebook: identities per cell, owner May
@@ -441,7 +441,7 @@ This file's ids and rules win. The edits that accompany it:
 | SYS003 SYS-UNMODELED | public or effectful symbol with no node | SYS005 | opt-in by `modeled` |
 | SYS004 SYS-UNDECLARED-FLOW | edge between owners with no flow | SYS013 | reserved, not in the ticket's twelve |
 | SYS005 SYS-UNIMPLEMENTED-FLOW | flow, empty producer or consumer | SYS004 (both ends) or SYS009 (one end) | |
-| SYS006 SYS-CONTRACT-SKEW | contract facet digests differ | SYS006 | now defined over three digests (6.6) |
+| SYS006 SYS-CONTRACT-SKEW | contract facet digests differ | retired | FLOW015 for members, FLOW021 for ends (binding-rules 6.6) |
 | SYS007 SYS-CHANGED | body digest changed since ack | SYS007 | adds kinds `gone`, `scheme` |
 | SYS008 SYS-RENAMED | vanished, same-digest appears | SYS008 | Advisory, May pairing |
 | SYS009 SYS-SURFACE | public symbol outside `surface` | SYS014 | reserved |

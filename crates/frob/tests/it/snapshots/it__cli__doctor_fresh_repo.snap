@@ -18,7 +18,7 @@ expression: v
       "state": "ok"
     },
     "config": {
-      "missing_knobs": 46,
+      "missing_knobs": 49,
       "path": "[path]",
       "present": false
     },
@@ -1446,6 +1446,45 @@ expression: v
       "fix": null,
       "line": null,
       "message": "missing materialized knob `pm.classes.intangible_share` in frob.toml (default 0.2); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "d5a53085cf64bc2be8ec0468b034a0699a5f26f536f5abd309f81bcacb4544ae",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.landed_max_points` in frob.toml (default 2); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "ca94df64b0b9f8bbb2f7c22a5e86e082df2d0a4ce694c4b58a6462329b067df0",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.max_tests_per_criterion` in frob.toml (default 50); run `frob init` (or `frob config sync`) to write it",
+      "message_origin": "std",
+      "required": null,
+      "rule": "CFG001",
+      "severity": "error",
+      "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "f183d445e54901f6b70db0cf9c4d300a42e7a6a231425f691c5f4ca322cf7145",
+      "fix": null,
+      "line": null,
+      "message": "missing materialized knob `pm.evidence.summary_sources` in frob.toml (default [\"local\", \"train\", \"ci\"]); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",

@@ -26,7 +26,7 @@ pub(crate) struct Changes {
 
 // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
 /// The commits of the ticket's `land` events that are on the base, else those naming it.
-fn commits_of(ctx: &Ctx<'_>) -> Result<Vec<String>> {
+pub(super) fn commits_of(ctx: &Ctx<'_>) -> Result<Vec<String>> {
     let mut shas: Vec<String> = ctx
         .named_on_base()?
         .into_iter()

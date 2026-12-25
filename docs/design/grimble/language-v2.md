@@ -240,9 +240,8 @@ A flow, a grant, an `only` operand, an `all but` entry and a `ships with` are al
 |---|---|
 | removing or narrowing anything | none |
 | a new flow, a changed verb, a wider `only` or `surface` facet; a wider `all but` list; a deleted `survives` claim; a new `ships with` | `review` |
-| a `may` with an `at` site and no open slot | `review` |
-| a `may` with no `at`, or with an open slot | `dual` |
-| `may process.spawn`, `eval`, or an open host | `human` |
+| a `may`, with or without an `at` site | `review` |
+| a `may` of `process.spawn`, `eval` or an open host, and any permission of a `trusted` node | `dual` (two distinct independent reviewers; there is no `human` tier for a permission: [l9-l12.md](l9-l12.md) D6) |
 | a `may` written on a flow | the higher of the flow's tier and the grant's |
 | `accept` of a finding | the tier of the permission it stands in for, never cheaper; `review` when it stands in for none |
 | `accept FLOW007` (a cycle); `accept` of FLOW013, or of FLOW015 on a `Pii` / `Secret` direction | `dual`, `until=` required |

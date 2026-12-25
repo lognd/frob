@@ -73,7 +73,7 @@ Belnap's four-valued logic adds a "both" value for contradictory sources. GRL ha
 (an adapter that disagrees with itself is a bug, reported as such), so four values are decorative.
 
 The well-founded semantics (Van Gelder, Ross, Schlipf, JACM 1991, doi 10.1145/116825.116838 [unverified]) and
-Fitting's three-valued fixpoint (1991 [unverified]) are the principled way to give meaning to programs with
+Fitting's three-valued fixpoint (Fitting 1985, "A Kripke-Kleene semantics for logic programs", Journal of Logic Programming 2(4)) are the principled way to give meaning to programs with
 negation through recursion. We do not need them because we forbid that recursion, but they are the fallback
 if user recursion is ever added: the well-founded model is three-valued, which lines up with Unknown.
 
@@ -130,8 +130,7 @@ width cap; a planner that orders joins by the greedy elimination order.
 A fix is a rewrite of source text. Term-rewriting theory (Baader and Nipkow 1998 [unverified]) gives the two
 properties we need: termination (no infinite chain of fixes) and confluence (order does not matter). Strategic
 rewriting (Visser, ICFP 1998, doi 10.1145/289423.289425 [unverified]) separates the rewrite rules from the
-traversal strategy; Coccinelle's semantic patches (Padioleau et al., EuroSys 2008, doi 10.1145/1352592.1352603
-[unverified]) are the closest prior art for "declarative patch tied to a pattern".
+traversal strategy; Coccinelle's semantic patches (Padioleau et al., EuroSys 2008, doi 10.1145/1352592.1352618) are the closest prior art for "declarative patch tied to a pattern".
 
 GRL's fixes are deliberately less than general rewriting: each fix is a **linear, guarded span rewrite** (the new
 text uses each captured part at most once; applies only where the rule fires). Overlap of two fix spans is

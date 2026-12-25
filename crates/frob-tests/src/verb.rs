@@ -14,6 +14,7 @@ use crate::lease::lease_ticket;
 // frob:ticket 01M4CTTRCCJMVJDYVEJZWTT8J3
 use crate::run::{RunOptions, RunReport, failure_cause, run};
 use crate::select::{Framework, TestTarget, select_tests};
+use crate::summary_verb::{write_run_summary, written_note};
 use crate::touched::{TouchedSet, build_repo_graph, bump_mtimes, touched_set};
 
 /// The evidence event a run appended to the leased ticket.
@@ -180,6 +181,10 @@ pub struct TestData {
     /// Every evidence event appended, one per runner that ran (nextest, then pytest).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence_all: Vec<EvidenceAdded>,
+    // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+    /// The run summary this run wrote at `HEAD` (absent when none could be written; a warning says why).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<frob_evidence::summary::Header>,
 }
 
 // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
@@ -345,6 +350,7 @@ impl Command for TestVerb {
             non_passing: frob_evidence::NonPassingCounts::default(),
             evidence: None,
             evidence_all: Vec::new(),
+            summary: None,
         };
         let mut warnings: Vec<String> = data
             .touched
@@ -398,6 +404,15 @@ impl Command for TestVerb {
         let recorded = record_runs(&ws, &report, self.record_failures, &mut warnings)?;
         data.evidence = recorded.first().cloned();
         data.evidence_all = recorded;
+        // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+        let mut summary_note = String::new();
+        match write_run_summary(&ws, &report, self.all) {
+            Ok(header) => {
+                summary_note = format!("; {}", written_note(&header));
+                data.summary = Some(header);
+            }
+            Err(why) => warnings.push(why),
+        }
         if report.passed() {
             let mut payload = Payload::new(data);
             payload.warnings = warnings;
@@ -406,7 +421,7 @@ impl Command for TestVerb {
             // frob:ticket 01M4CTTRCCJMVJDYVEJZWTT8J3
             let cause = failure_cause(&report);
             Err(CliError::Negative(format!(
-                "tests failed ({} executed, exit {:?}): {}{}\n{cause}",
+                "tests failed ({} executed, exit {:?}): {}{}{summary_note}\n{cause}",
                 data.executed.len(),
                 report.exit_code(),
                 failed_names(&data.failed),

@@ -47,6 +47,21 @@ pub struct BackfillData {
     pub needs: Vec<BackfillRow>,
     /// Tickets whose close was already refused at their commit; name them to try again.
     pub refused: Vec<BackfillRow>,
+    /// Tickets that need a measured record before the close guard lets them through, with the command that records it.
+    pub needs_record: Vec<BackfillRow>,
+    /// The groups above, each with its count and the command to run.
+    pub groups: Vec<BackfillGroup>,
+}
+
+/// One group of the report: how many tickets and what they need.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct BackfillGroup {
+    /// The group: `closable`, `needs-criterion-evidence`, `needs-measured-record` or `refused <code>`.
+    pub group: String,
+    /// Tickets in it.
+    pub count: usize,
+    /// What each needs, as a command.
+    pub run: String,
 }
 
 /// Record `commit` evidence for open tickets whose work is on the base and close those the floors allow; a dry run unless `--apply`; never waives a criterion.
@@ -174,7 +189,51 @@ fn needs_text(p: &Planned, needs: &[frob_land::backfill::Need]) -> String {
     list.join("; ")
 }
 
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// The `needs-record` text of a ticket: the close guard's own message and command.
+fn record_text(p: &Planned, n: &backfill::RecordNeed) -> String {
+    let run = n.remedy.clone().unwrap_or_else(|| {
+        format!(
+            "frob ticket evidence add {} --provider command --ref <test-command> --accepts-all",
+            p.candidate.handle
+        )
+    });
+    format!("{}: {} (run: {run})", n.code, n.message)
+}
+
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// The report's groups with counts and the command each needs; empty groups are left out.
+fn groups(planned: &[Planned]) -> Vec<BackfillGroup> {
+    let mut by: std::collections::BTreeMap<String, (usize, String)> =
+        std::collections::BTreeMap::new();
+    for p in planned {
+        let (group, run) = match &p.verdict {
+            Verdict::Closable => (
+                "closable".to_owned(),
+                "frob ticket backfill --apply".to_owned(),
+            ),
+            Verdict::Needs(_) => (
+                "needs-criterion-evidence".to_owned(),
+                "frob ticket evidence add <ticket> --provider <test runner> --accepts <n> ...".to_owned(),
+            ),
+            Verdict::NeedsRecord(_) => (
+                "needs-measured-record".to_owned(),
+                "frob work <ticket> then frob test run --base <ref>, or frob ticket evidence add <ticket> --provider command --ref <test-command> --accepts-all".to_owned(),
+            ),
+            Verdict::Refused(code) => (
+                format!("refused {code}"),
+                format!("frob explain {code}, then frob ticket backfill <ticket> --apply"),
+            ),
+        };
+        by.entry(group).or_insert((0, run)).0 += 1;
+    }
+    by.into_iter()
+        .map(|(group, (count, run))| BackfillGroup { group, count, run })
+        .collect()
+}
+
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
 /// Sort the plan into the report, and under `--apply` write the first `limit` actionable tickets.
 fn report(
     cmd: &Backfill,
@@ -193,17 +252,21 @@ fn report(
         left_open: Vec::new(),
         needs: Vec::new(),
         refused: Vec::new(),
+        needs_record: Vec::new(),
+        groups: Vec::new(),
     };
     for p in &planned {
         match &p.verdict {
             Verdict::Needs(n) => data.needs.push(row(p, needs_text(p, n))),
-            Verdict::Refused => data.refused.push(row(
+            Verdict::NeedsRecord(n) => data.needs_record.push(row(p, record_text(p, n))),
+            Verdict::Refused(code) => data.refused.push(row(
                 p,
-                format!("a close was refused at this commit; see its comment, or `frob ticket backfill {} --apply` to try again", p.candidate.handle),
+                format!("{code}: a close was refused at this commit; see its comment, or `frob ticket backfill {} --apply` to try again", p.candidate.handle),
             )),
             Verdict::Closable => {}
         }
     }
+    data.groups = groups(&planned);
     let actionable: Vec<Planned> = planned.into_iter().filter(backfill::actionable).collect();
     data.remaining = actionable.len().saturating_sub(cmd.limit);
     let batch: Vec<Planned> = actionable.into_iter().take(cmd.limit).collect();
@@ -239,14 +302,16 @@ fn report(
 }
 
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
 /// The text view: counts, then each ticket that is left and why.
 fn text_rows(d: &BackfillData) -> Vec<String> {
     let verb = if d.applied { "closed" } else { "would close" };
     let mut out = vec![format!(
-        "{} open ticket(s) have work on the base; {} {verb}, {} need stronger evidence, {} refused earlier, {} left open this run, {} not reached",
+        "{} open ticket(s) have work on the base; {} {verb}, {} need stronger evidence, {} need a measured record, {} refused earlier, {} left open this run, {} not reached",
         d.candidates,
         d.closed.len(),
         d.needs.len(),
+        d.needs_record.len(),
         d.refused.len(),
         d.left_open.len(),
         d.remaining
@@ -255,6 +320,7 @@ fn text_rows(d: &BackfillData) -> Vec<String> {
         ("closed", &d.closed),
         ("open", &d.left_open),
         ("needs", &d.needs),
+        ("needs-record", &d.needs_record),
         ("refused", &d.refused),
     ] {
         out.extend(
@@ -262,6 +328,11 @@ fn text_rows(d: &BackfillData) -> Vec<String> {
                 .map(|r| format!("{label}: {} at {}: {}", r.handle, r.commit, r.detail)),
         );
     }
+    out.extend(
+        d.groups
+            .iter()
+            .map(|g| format!("group {}: {} ticket(s); run {}", g.group, g.count, g.run)),
+    );
     if !d.applied && d.batch > 0 {
         out.push(
             "nothing written; run `frob ticket backfill --apply` to write this batch".to_owned(),

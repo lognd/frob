@@ -81,8 +81,7 @@ interleaving search has nothing to offer a finite fact base.
 
 ### Semgrep and Opengrep
 Steal: taint labels with `requires: A and not B` as the model for evidence polarity (a label set with conditions);
-metavariables with `...` for syntactic holes (GRL snippet patterns). Opengrep is the community fork from January
-2025 [unverified]; version numbers conflicted between sources, check releases before depending on either.
+metavariables with `...` for syntactic holes (GRL snippet patterns). Opengrep is the community fork (the repository dates from 2024-12-14); version numbers conflicted between sources, check releases before depending on either.
 Avoid: YAML as the host for logic (nested boolean trees are unreadable; our rules are text with conditions);
 evaluation order hidden in `patterns` lists.
 Source: https://github.com/opengrep/opengrep

@@ -250,6 +250,42 @@ pub struct EvidenceRecord {
     /// What the `commit` provider checked: how the commit names the ticket, and the commit cited when the base commit stands in for it; absent for every other provider.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<CommitBlock>,
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    /// The run summary a `--from-summary` record was bound from (`evidence-classes.md` 3.4); absent for a record from an own run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<SummaryBlock>,
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// The `[summary]` block of a record bound from a run summary: which manifest it was read from and who wrote it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SummaryBlock {
+    /// blake3 hex of the manifest the selection was read from.
+    pub digest: String,
+    /// Where the run was made.
+    pub at: SummaryAt,
+    /// Who wrote the summary: `local`, `train` or `ci`.
+    pub source: String,
+    /// The train run id, or the CI run id and job, when the summary names one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<String>,
+    /// Selected tests that were flaky in the run (passed on a retry); they bind, and are shown.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flaky: Vec<String>,
+}
+
+// frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+/// The identity of the run a record was bound from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SummaryAt {
+    /// The full commit the tests ran at.
+    pub commit: String,
+    /// Its tree.
+    pub tree: String,
+    /// The runner set or suite name.
+    pub suite: String,
+    /// `ARCH-OS` of the machine that ran it.
+    pub platform: String,
 }
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP

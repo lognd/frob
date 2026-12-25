@@ -648,6 +648,7 @@ fn evidence_events(
             coverage: None,
             design: Vec::new(),
             commit: None,
+            summary: None,
         };
         out.push(evidence_text(id, at, &record)?);
     }

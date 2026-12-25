@@ -43,8 +43,21 @@ pub enum Verdict {
     Closable,
     /// Some criteria need a stronger class; the commit record still binds the rest.
     Needs(Vec<Need>),
-    /// A close was already refused at this commit (a host-land comment says why); named explicitly it is tried again.
-    Refused,
+    /// Every criterion floor is within reach of `landed`, but the close guard still wants a measured record (the type-level rule for task, bug and security tickets): record one, then close.
+    NeedsRecord(RecordNeed),
+    /// A close was already refused at this commit (a host-land comment says why, under this code); named explicitly it is tried again.
+    Refused(String),
+}
+
+/// What the close guard asks for beyond the commit record.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordNeed {
+    /// The guard's stable code, such as `E-EVIDENCE-MISSING`.
+    pub code: String,
+    /// What the guard says is missing.
+    pub message: String,
+    /// The command it names, when it names one.
+    pub remedy: Option<String>,
 }
 
 /// A candidate with its verdict.
@@ -105,17 +118,27 @@ pub fn candidates(
 }
 
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
-/// Whether a host-land comment already says the close at `commit` was refused.
-fn refused_at(ledger: &Ledger, c: &Candidate) -> Result<bool, LandError> {
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// The code a host-land comment gives for the refusal of the close at `commit` (`unknown` when it names none), or `None` when none was refused.
+fn refused_at(ledger: &Ledger, c: &Candidate) -> Result<Option<String>, LandError> {
     let marker = format!("host-land: landed at {} but not closed", c.commit);
-    Ok(ledger.events(c.id)?.iter().any(|e| match &e.body {
-        EventBody::Comment(b) => b.body.starts_with(&marker),
-        _ => false,
+    Ok(ledger.events(c.id)?.iter().find_map(|e| match &e.body {
+        EventBody::Comment(b) if b.body.starts_with(&marker) => Some(refusal_code(&b.body)),
+        _ => None,
     }))
 }
 
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// The first `E-...` code in a refusal comment, or `unknown`.
+fn refusal_code(body: &str) -> String {
+    body.split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-'))
+        .find(|w| w.len() > 2 && w.starts_with("E-"))
+        .map_or_else(|| "unknown".to_owned(), str::to_owned)
+}
+
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
-/// Judge each candidate without writing anything.
+// frob:ticket 01MAN6PBDBVJNGR1JBVMR0AEGW
+/// Judge each candidate without writing anything: the per-criterion floors, then the measured-evidence close guard itself, then an earlier refusal.
 ///
 /// # Errors
 ///
@@ -135,8 +158,14 @@ pub fn plan(
                     .map(|(n, text, class)| Need { n, text, class })
                     .collect(),
             )
-        } else if !explicit && refused_at(ledger, &candidate)? {
-            Verdict::Refused
+        } else if let Some(gap) = frob_evidence::host_commit::measured_gap(ws, candidate.id)? {
+            Verdict::NeedsRecord(RecordNeed {
+                code: gap.code,
+                message: gap.message,
+                remedy: gap.remedy,
+            })
+        } else if let Some(code) = refused_at(ledger, &candidate)?.filter(|_| !explicit) {
+            Verdict::Refused(code)
         } else {
             Verdict::Closable
         };

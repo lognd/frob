@@ -25,6 +25,10 @@
 //! needs the unity provider, which does not exist yet, so a run that selects one refuses before
 //! running anything and prints the selection (`E-TESTS-UNITY-PROVIDER`).
 //!
+//! Every run also writes a run summary, a manifest of the tests that ran with their outcomes
+//! ([`summary_verb`], `frob_evidence::summary`), which `frob test show` prints and
+//! `frob test record --junit PATH` writes from a report.
+//!
 //! What counts as a test is a heuristic documented in [`catalog`]; `TEST001`
 //! ([`test001`]) flags `frob:tests` directives that name nothing.
 
@@ -39,6 +43,7 @@ pub mod rule;
 pub mod rules;
 pub mod run;
 pub mod select;
+pub mod summary_verb;
 pub mod touched;
 pub mod verb;
 
@@ -62,6 +67,8 @@ pub use touched::{
 #[must_use]
 pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
     cli.register::<verb::TestVerb>()
+        .register::<summary_verb::RecordVerb>()
+        .register::<summary_verb::ShowVerb>()
 }
 
 /// In-place form of [`register`] for callers that hold `&mut Cli`.

@@ -484,6 +484,8 @@ Materialized: yes.
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `landed_max_points` | `u32` | `2` | yes | Largest task or invariant, in points, whose free-form criteria may close on `landed` evidence (the change is on the base) and whose Given/When/Then criteria may close on an attestation; larger or unpointed ones need `attested` and `measured`; 0 lets none. The points counted are the largest the ticket has had since triage, so re-pointing lowers nothing. |
+| `max_tests_per_criterion` | `u32` | `50` | yes | Most tests a record may offer for a criterion and still be tied to the change through the selection graph; a record over more tests meets the tie check (M3) only through a test defined in the ticket's own diff or carrying a `frob:tests` directive naming what the diff touched. 50 keeps a whole-suite run from standing in for the change. |
+| `summary_sources` | `Vec<String>` | `["local", "train", "ci"]` | yes | Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself. |
 
 ## `[pm.max_age_days]`
 

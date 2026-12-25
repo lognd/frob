@@ -236,6 +236,14 @@ pub struct PmEvidenceTable {
     /// Largest task or invariant, in points, whose free-form criteria may close on `landed` evidence (the change is on the base) and whose Given/When/Then criteria may close on an attestation; larger or unpointed ones need `attested` and `measured`; 0 lets none. The points counted are the largest the ticket has had since triage, so re-pointing lowers nothing.
     #[config(default = 2, enforcement)]
     pub landed_max_points: u32,
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    /// Most tests a record may offer for a criterion and still be tied to the change through the selection graph; a record over more tests meets the tie check (M3) only through a test defined in the ticket's own diff or carrying a `frob:tests` directive naming what the diff touched. 50 keeps a whole-suite run from standing in for the change.
+    #[config(default = 50, enforcement)]
+    pub max_tests_per_criterion: u32,
+    // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
+    /// Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself.
+    #[config(default = vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()], enforcement)]
+    pub summary_sources: Vec<String>,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.
