@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D57: plugin host is built with the first pack that needs it. Code packs are PACK006 until the facts interface is built, so the acceptance test uses two rule packs, not a plugin. Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:41:48Z"
+actor = "lognd"
+rev = 1
