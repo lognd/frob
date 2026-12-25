@@ -8,7 +8,13 @@ points = 3
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-12T17:40:21Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:50Z"
+
+[[acceptance]]
+text = "In a fresh repo both exit 0 and the MCP server starts"
+bound = false
 +++
 
-After frob init --agent, frob agent sync and frob agent status both fail E-AGENT-NO-MANIFEST 'frob.toml has no [agent] items' with remedy 'add items = [hook:NAME = SRC] under [agent]', which a new user cannot write. init --agent also pre-approves 'Bash(frob agent status:*)' which can only fail. Separately init printed 'no frob on PATH' for the merge driver and used an absolute path, but .claude/settings.json mcpServers.frob.command is the bare string frob, so the MCP server will not start. Pilot 2026-12g finding 7.
+`agent sync` is now part of `agent install` and `agent status` part of `doctor`. After `frob init --agent` both must work without hand edits, pre-approve only commands that exist, and write a startable MCP command.
+
+Why this text is new: FL23 and the command list: agent sync and agent status joined other commands. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket.

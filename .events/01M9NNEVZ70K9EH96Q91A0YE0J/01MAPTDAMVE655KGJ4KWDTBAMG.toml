@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["In a fresh repo both exit 0 and the MCP server starts"]
+moved = []
+at = "2026-12-25T14:41:50Z"
+actor = "lognd"
+rev = 1
