@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL27: exit criteria go. The milestone is a version, one sentence and its epics; the smoke tests are criteria of this ticket. CK15 says which commands of the old program stay. Decided in docs/design/shared/open-points-2026-12/01-crunk.md."
+at = "2026-12-25T14:45:04Z"
+actor = "lognd"
+rev = 1
