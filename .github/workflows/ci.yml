@@ -227,9 +227,12 @@ jobs:
       - name: rustfmt
         if: runner.os == 'Linux'
         run: cargo dev ci --step fmt
+      # Linux only: the Windows leg's clippy would duplicate `clippy-windows` below, which lints the
+      # same code with the same flags for x86_64-pc-windows-gnu. crates/gob-dev/tests/it/ci_parity.rs
+      # (CI_WINDOWS_EXEMPT) names this exemption; a local `cargo dev ci` still runs clippy anywhere.
       - name: clippy
         if: runner.os == 'Linux'
-        run: cargo $DEV ci --step clippy
+        run: cargo dev ci --step clippy
       - name: clippy for the Windows target
         if: runner.os == 'Linux'
         run: cargo dev ci --step clippy-windows
