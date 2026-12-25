@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The close is now written by `frob sync`. The PM038 guard belongs in the one close function, which `frob sync` also uses when it writes the close. Decided in FL15, FL26 (docs/design/shared/open-points-2026-12/04-frob.md#fl15, #fl26)."
+at = "2026-12-25T14:45:06Z"
+actor = "lognd"
+rev = 1
