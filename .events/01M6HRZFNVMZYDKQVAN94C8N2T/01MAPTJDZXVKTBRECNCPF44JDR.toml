@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D54: a guess only hints. The guessing rules of DUP ship as hints until at most 2 of 40 random places are wrong. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:44:37Z"
+actor = "lognd"
+rev = 1

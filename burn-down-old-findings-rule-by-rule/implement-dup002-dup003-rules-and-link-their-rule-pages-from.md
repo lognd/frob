@@ -8,7 +8,7 @@ points = 5
 parent = "01M5XETK612GJ5QZZZXBA6CSGY"
 reporter = "lognd"
 created = "2026-11-03T22:37:49Z"
-updated = "2026-11-03T22:37:49Z"
+updated = "2026-12-25T14:44:37Z"
 +++
 
 ~107NYEF landed docs/design/dup.md but only DUP001 exists in code; DUP002/DUP003 are listed as reserved. Implement them, generate their rule pages, and link them from the design page.
