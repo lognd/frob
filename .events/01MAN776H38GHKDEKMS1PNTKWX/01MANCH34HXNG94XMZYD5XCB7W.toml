@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Stands on `bound` and `invariant` and nowhere else", "A row with only `monitored_by` still owes its evidence", "A Prometheus rule file that alerts at `> 3` seconds, against a limit of `<= 1 s`, is MON002", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+new = ["Stands on `bound`, `invariant` and requirement rows (D47) and nowhere else", "A row with only `monitored_by` still owes its evidence", "A Prometheus rule file that alerts at `> 3` seconds, against a limit of `<= 1 s`, is MON002", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", "The word list, the one-page sheet and the formatter know the new words"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T01:19:59Z"
+actor = "lognd"
+rev = 1
