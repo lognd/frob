@@ -112,7 +112,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "regression"
-tokens = 417
+tokens = 533
 status = "built"
 
 [[topic]]

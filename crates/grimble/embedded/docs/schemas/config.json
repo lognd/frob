@@ -698,7 +698,9 @@
         "brief_rules": {
           "default": [
             "Edit only files inside the lease scope; widen it with `frob lease widen`.",
-            "Verify with `frob check --ticket` before landing."
+            "Verify with `frob check --ticket` before landing.",
+            "A criterion closes on evidence of its floor class (`frob ticket evidence add --help` lists the class per provider); a presence-only commit record does not.",
+            "A bug or incident needs a regression test: `frob test prove TICKET --test ID`; `--no-regression KIND --reason TEXT` waives it only with a reason."
           ],
           "description": "Standing rules `frob agent brief` prints, one line each; a repository adds its own house rules here.",
           "items": {
