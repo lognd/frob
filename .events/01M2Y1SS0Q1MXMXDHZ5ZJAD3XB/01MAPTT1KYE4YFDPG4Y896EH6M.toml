@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Config files are read as Keys, limits have a model word, deployment files are compared by packs. Config rules read `Key` facts (also every YAML document); body and rate limits are compared with the model's `limit`; no new kinds or model words. Decided in D52, D40, D28 (docs/design/shared/open-points-2026-12/03-language.md#d52; docs/design/grimble/review-2026-12/01-decisions.md#d40, #d28)."
+at = "2026-12-25T14:48:47Z"
+actor = "lognd"
+rev = 1
