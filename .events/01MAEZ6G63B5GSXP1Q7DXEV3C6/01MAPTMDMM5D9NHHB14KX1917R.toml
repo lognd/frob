@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["E-REFACTOR-NOT-LEASED built; tutorial topic refactor written; refactor list covers grimble.lock row 5; breadcrumb walk covers each"]
+new = ["The topic exists and `refactor list` covers the lock row, with the breadcrumb walk"]
+moved = [0]
+at = "2026-12-25T14:45:42Z"
+actor = "lognd"
+rev = 1
