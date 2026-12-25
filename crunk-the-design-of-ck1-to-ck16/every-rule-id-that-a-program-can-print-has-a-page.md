@@ -8,11 +8,17 @@ points = 2
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-13T06:18:28Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:03Z"
 
 [[acceptance]]
-text = "crunk explain TW006 and frob explain GATE001 print a rule page; a test lists every emitted rule id against docs/reference/rules"
+text = "A test takes every rule id that a program can print, from the code and not from a list by hand, and compares it with `docs/reference/rules`"
+bound = false
+
+[[acceptance]]
+text = "`explain` prints the page of `GATE001`, `MDT001` and `MDT002`"
 bound = false
 +++
 
-Repro: cd into a crunk project; 'crunk explain TW006' -> E-USAGE 'no rule with the id TW006'. COLLISION_RULE = "TW006" in crates/crunk-ingest/src/tailwind/collisions.rs; docs/reference/rules has TW001-TW005 only and docs/guides/crunk.md mentions only data.collisions. Existing ticket S4H0Q9 covers pack rules (SEC1xx, GALLERY*...) but not TW006, MDT001/MDT002 or GATE001, which are also emitted yet have neither a page nor an explain entry (frob explain GATE001 -> 'no rule GATE001').
+`frob explain GATE001`, `MDT001` and `MDT002` answer "no rule", although the programs print these ids. `TW006` is no rule any more (C31 (~KDXNHWV)).
+
+Why this text is new: TW006 goes with C31 (~KDXNHWV); the rest of the finding stands. Decided in CK5,FL21 (docs/design/shared/open-points-2026-12/01-crunk.md#ck5; docs/design/shared/open-points-2026-12/04-frob.md#fl21). The old text stands in the history of this ticket.

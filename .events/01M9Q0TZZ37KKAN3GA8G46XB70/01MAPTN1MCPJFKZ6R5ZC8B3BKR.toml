@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = """Repro: cd into a crunk project; 'crunk explain TW006' -> E-USAGE 'no rule with the id TW006'. COLLISION_RULE = "TW006" in crates/crunk-ingest/src/tailwind/collisions.rs; docs/reference/rules has TW001-TW005 only and docs/guides/crunk.md mentions only data.collisions. Existing ticket S4H0Q9 covers pack rules (SEC1xx, GALLERY*...) but not TW006, MDT001/MDT002 or GATE001, which are also emitted yet have neither a page nor an explain entry (frob explain GATE001 -> 'no rule GATE001')."""
+new = """
+`frob explain GATE001`, `MDT001` and `MDT002` answer "no rule", although the programs print these ids. `TW006` is no rule any more (C31 (~KDXNHWV)).
+
+Why this text is new: TW006 goes with C31 (~KDXNHWV); the rest of the finding stands. Decided in CK5,FL21 (docs/design/shared/open-points-2026-12/01-crunk.md#ck5; docs/design/shared/open-points-2026-12/04-frob.md#fl21). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:03Z"
+actor = "lognd"
+rev = 1

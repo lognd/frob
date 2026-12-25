@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["crunk explain TW006 and frob explain GATE001 print a rule page; a test lists every emitted rule id against docs/reference/rules"]
+new = ["A test takes every rule id that a program can print, from the code and not from a list by hand, and compares it with `docs/reference/rules`", "`explain` prints the page of `GATE001`, `MDT001` and `MDT002`"]
+moved = [0]
+at = "2026-12-25T14:46:03Z"
+actor = "lognd"
+rev = 1
