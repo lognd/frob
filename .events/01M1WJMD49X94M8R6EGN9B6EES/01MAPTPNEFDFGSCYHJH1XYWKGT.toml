@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "One fixture value is a guess. This can only be a `hint`; it never fails a check until at most 2 of 40 drawn places are wrong. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:46:56Z"
+actor = "lognd"
+rev = 1
