@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Consumer F-326/M2-1: strata has vocabulary for a component's own explicit timeout obligation, but a bare may net.connect via <file> grant carries no obligation of its own, so a capability can be added with no timeout at all. A one-line model change with repo-wide reach. Fixture-testable: YES if frob's own design/frob.strata carries net.connect-shaped grants; otherwise partial.
+
+no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+GRL over `Grant` net.connect: `forbid no g.timeout`.
+
+Why this text is new: D50 writes this rule over `Grant` (NET001); strata and REL wording are old. Decided in D50,D20,D52 (docs/design/shared/open-points-2026-12/03-language.md#d50, #d52; docs/design/grimble/review-2026-12/01-decisions.md#d20). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:46Z"
+actor = "lognd"
+rev = 1

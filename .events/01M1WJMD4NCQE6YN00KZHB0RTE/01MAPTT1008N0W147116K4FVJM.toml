@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A grant without timeout fires, with one it is clean"]
+moved = []
+at = "2026-12-25T14:48:46Z"
+actor = "lognd"
+rev = 1
