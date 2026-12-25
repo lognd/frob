@@ -31,6 +31,8 @@ mod revert;
 pub mod tie;
 
 pub use bind::{Request as SummaryRequest, summary_record};
+pub mod defer;
+pub mod stale;
 
 pub(crate) use changes::{Changes, of_ticket};
 
@@ -446,5 +448,6 @@ fn commit_record(
         commit: Some(block),
         summary: None,
         regression: None,
+        deferred: false,
     }
 }

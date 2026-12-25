@@ -317,6 +317,15 @@ impl DoneGuard {
         })
     }
 
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Admit the criteria `promised` (1-based, numbered now) as waiting on the train's run: their tie and class are judged when it resolves them.
+    #[must_use]
+    pub fn admit_deferred(mut self, promised: &[usize]) -> Self {
+        self.tie = None;
+        self.floors.skip(promised);
+        self
+    }
+
     /// Satisfy `changelog_fragment` without a fragment (`--no-changelog --reason <why>`); [`Self::record_exemption`] audits it.
     #[must_use]
     pub fn allow_no_changelog(mut self, reason: impl Into<String>) -> Self {

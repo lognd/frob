@@ -258,6 +258,10 @@ pub struct EvidenceRecord {
     /// The regression test the author names on a measured record of a bug (`evidence-classes.md` section 4); absent on every other record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regression: Option<RegressionBlock>,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// True on a record `ticket evidence add --defer` wrote: the author named the tests (provider, `ref`, `accepts`) but ran none, and the merge train resolves it against its own run. Always `status = "unmeasured"`, so it binds nothing and never satisfies a close.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deferred: bool,
 }
 
 // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS

@@ -565,6 +565,69 @@ fn build(
     Ok(record)
 }
 
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// S2 and the record for `req` against one run's `manifest` (the train's own run, EC14): no ticket-commit check, since the
+/// caller has just run the tests on the candidate that holds the work.
+///
+/// # Errors
+///
+/// [`EvidenceError::Summary`] with `E-EVIDENCE-SUMMARY-TEST` when the filter does not resolve to passing tests.
+pub(super) fn bind_manifest(
+    ws: &Workspace,
+    header: &Header,
+    manifest: &Manifest,
+    req: &Request<'_>,
+    handle: &str,
+) -> Result<EvidenceRecord> {
+    let selected = select(manifest, req, handle, &header.commit)?;
+    build(ws, header, req, &selected)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Refuse `filter` at `--defer` time when [`parse_filter`] cannot read it: a term the binder could not resolve would bind nothing later.
+pub(super) fn check_filter(filter: &str, handle: &str) -> Result<()> {
+    parse_filter(filter).map(|_| ()).map_err(|why| {
+        refuse(
+            "E-EVIDENCE-SUMMARY-TEST",
+            format!("the filter `{filter}` cannot be deferred: {why}"),
+            format!(
+                "name tests exactly so the train can resolve them: frob ticket evidence add {handle} --provider nextest --ref 'test(=ID)' --accepts N --defer"
+            ),
+        )
+    })
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The names `filter` selected in `manifest` that do not bind: a term matching no listed test, or a test that did not pass.
+///
+/// An unreadable filter is one entry saying so: unknown fails closed.
+pub(super) fn shortfall(manifest: &Manifest, filter: &str) -> Vec<String> {
+    let terms = match parse_filter(filter) {
+        Ok(t) => t,
+        Err(why) => return vec![format!("`{filter}` ({why})")],
+    };
+    let mut out = BTreeSet::new();
+    for term in &terms {
+        let found = matches(manifest, term);
+        if found.is_empty() {
+            let (Term::Exact(x) | Term::Contains(x) | Term::Bare(x)) = term;
+            out.insert(format!("{x} (did not run)"));
+        }
+        for id in found {
+            match manifest.get(&id) {
+                Some(Outcome::Pass | Outcome::Flaky) => {}
+                Some(other) => {
+                    out.insert(format!("{id} ({})", other.as_str()));
+                }
+                None => {
+                    out.insert(format!("{id} (not listed)"));
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// The registry entries of the `E-EVIDENCE-SUMMARY-*` refusals: `frob explain CODE` prints them.
 mod docs {
     macro_rules! doc {

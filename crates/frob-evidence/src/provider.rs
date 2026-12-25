@@ -1781,6 +1781,7 @@ pub fn build_record(
         commit: None,
         summary: None,
         regression: None,
+        deferred: false,
     })
 }
 
@@ -1894,6 +1895,7 @@ fn file_record(path: &str, bytes: &[u8], accepts: &[usize], at: Stamp) -> Eviden
         commit: None,
         summary: None,
         regression: None,
+        deferred: false,
     }
 }
 

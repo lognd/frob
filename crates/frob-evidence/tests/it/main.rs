@@ -10,6 +10,7 @@ mod coverage_csharp;
 mod coverage_js;
 mod coverage_python;
 mod coverage_rust;
+mod defer;
 mod design;
 mod dotnet;
 mod evidence;

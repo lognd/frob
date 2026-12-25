@@ -74,6 +74,14 @@ impl ClassFloors {
         })
     }
 
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Forget the evidence of `criteria` (1-based): deferred records bind nothing, so no class is judged for them yet.
+    pub fn skip(&mut self, criteria: &[usize]) {
+        for n in criteria {
+            self.newest.remove(n);
+        }
+    }
+
     // frob:ticket 01MAMTBKKAD7FFY0ZH8SVSH6NS
     /// The strictest type and points of the ticket, from its history or else its front matter.
     fn strict_of(&self, front: &frob_ledger::model::Frontmatter) -> Strictest {

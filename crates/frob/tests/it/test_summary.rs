@@ -284,3 +284,55 @@ fn from_summary_belongs_to_test_providers_and_is_documented_in_help() {
     assert!(text.contains("--from-summary"), "{text}");
     assert!(text.contains("E-EVIDENCE-SUMMARY-STALE"), "{text}");
 }
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-evidence/src/verbs.rs::AddVerb
+#[test]
+fn defer_belongs_to_test_providers_conflicts_with_measuring_flags_and_is_documented_in_help() {
+    let (repo, _junit, _path) = rig();
+    let out = frob(
+        repo.path(),
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            "t",
+            "--provider",
+            "command",
+            "--ref",
+            "true",
+            "--accepts",
+            "1",
+            "--defer",
+        ],
+    );
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("test provider"));
+    let both = frob(
+        repo.path(),
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            "t",
+            "--provider",
+            "nextest",
+            "--ref",
+            "test(=a)",
+            "--accepts",
+            "1",
+            "--defer",
+            "--from-summary",
+        ],
+    );
+    assert_ne!(
+        both.status.code(),
+        Some(0),
+        "--defer and --from-summary conflict"
+    );
+    let help = frob(repo.path(), &["ticket", "evidence", "add", "--help"]);
+    let text =
+        String::from_utf8_lossy(&help.stdout).into_owned() + &String::from_utf8_lossy(&help.stderr);
+    assert!(text.contains("--defer"), "{text}");
+    assert!(text.contains("E-LAND-CHECK-RED"), "{text}");
+}

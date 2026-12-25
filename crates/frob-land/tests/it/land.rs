@@ -4420,3 +4420,68 @@ fn backfill_apply_closes_a_docs_ticket_through_the_commit_record() {
         "closed tickets are no longer candidates"
     );
 }
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// A started ticket whose only evidence is a `--defer` record naming criterion 1.
+fn deferred_ticket(fx: &Fixture) -> Started {
+    let s = fx.start_with("Deferred", &["d/**"], &["it works"]);
+    Fixture::commit_in(&s.wt, "d/d.rs", "fn d() {}\n");
+    let ws = frob_evidence::Workspace::open(&s.wt, Arc::new(gob_time::SystemClock)).expect("ws");
+    let rec = frob_evidence::commit::defer::deferred_record(
+        &ws,
+        &s.handle,
+        frob_evidence::record::Provider::Nextest,
+        "test(=d::works)",
+        &[1],
+    )
+    .expect("deferred record");
+    frob_evidence::events::append(&ws.ledger, s.id, &rec).expect("append");
+    s
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/land.rs::build_guards
+#[test]
+fn a_deferred_criterion_blocks_a_plain_land_but_the_train_admits_it_at_enqueue() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    let clock = Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>;
+    let err = land(&fx.root, &Fixture::opts(&s), &clock).expect_err("a promise binds nothing");
+    assert!(
+        refusal(&err).message.contains("unbound") || refusal(&err).message.contains("evidence"),
+        "{err}"
+    );
+    let queued = train_enqueue(&s).expect("the train admits a deferred criterion");
+    assert!(matches!(queued, frob_land::Enqueued::Queued { .. }));
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/train.rs::resolve_deferred
+#[test]
+fn a_train_with_no_stored_run_evicts_a_deferred_member_instead_of_landing_it() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    train_enqueue(&s).expect("enqueue");
+    let opts = frob_land::TrainOptions {
+        land: LandOptions::default(),
+        runner: None,
+        enqueue_only: false,
+    };
+    let report = frob_land::train_drain(&fx.root, &opts, &train_clock()).expect("drain");
+    let landed: usize = report.rounds.iter().map(|r| r.landed.len()).sum();
+    assert_eq!(landed, 0, "{report:?}");
+    let store = frob_land::train_state::TrainStore::new(fx.repo().common_dir());
+    let res = store.result(&s.id).expect("result").expect("recorded");
+    assert_eq!(
+        res.status,
+        frob_land::train_state::MemberStatus::Evicted,
+        "{res:?}"
+    );
+    assert!(res.reason.unwrap_or_default().contains("deferred evidence"));
+}

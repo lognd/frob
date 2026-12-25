@@ -263,13 +263,50 @@ fn merge_or_assume(
     Ok((base_merge, base_merged))
 }
 
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The criteria a deferred record promises to the train (empty unless the caller admits them): the guards treat them as bound.
+fn promised_criteria(
+    site: &Workspace,
+    id: TicketId,
+    opts: &LandOptions,
+) -> Result<Vec<usize>, LandError> {
+    if !opts.admit_deferred {
+        return Ok(Vec::new());
+    }
+    Ok(frob_evidence::commit::defer::deferred_criteria(
+        &site.ledger,
+        id,
+    )?)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The ticket with `promised` criteria shown as bound, for the close guards only.
+fn with_promised(
+    ticket: &frob_ledger::model::Ticket,
+    promised: &[usize],
+) -> frob_ledger::model::Ticket {
+    let mut shown = ticket.clone();
+    for n in promised {
+        if let Some(a) = n
+            .checked_sub(1)
+            .and_then(|i| shown.front.acceptance.get_mut(i))
+        {
+            a.bound = true;
+        }
+    }
+    shown
+}
+
 /// Build the evidence and done guards for a ticket, applying the caller's bypass reasons.
+///
+/// Also returns the criteria deferred records promise (see [`promised_criteria`]).
 fn build_guards(
     site: &Workspace,
     id: TicketId,
     wt_path: &Path,
     opts: &LandOptions,
-) -> Result<(EvidenceGuard, DoneGuard), LandError> {
+) -> Result<(EvidenceGuard, DoneGuard, Vec<usize>), LandError> {
+    let promised = promised_criteria(site, id, opts)?;
     let mut evidence = EvidenceGuard::for_ticket(&site.ledger, &site.store, id)?;
     let mut done = DoneGuard::for_ticket(&site.ledger, id, wt_path)?;
     if let Some(reason) = &opts.no_evidence_reason {
@@ -283,7 +320,11 @@ fn build_guards(
     if let Some((kind, reason)) = &opts.no_regression {
         done = done.allow_no_regression(kind.clone(), reason.clone());
     }
-    Ok((evidence, done))
+    if !promised.is_empty() {
+        evidence = evidence.admit_deferred(promised.len());
+        done = done.admit_deferred(&promised);
+    }
+    Ok((evidence, done, promised))
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
@@ -344,8 +385,8 @@ pub(crate) fn preconditions(
     } else {
         Workspace::open(&primary, clock.clone())?
     };
-    let (evidence, done) = build_guards(&site, id, &wt_path, opts)?;
-    run_guards(view, &handle, &evidence, &done, &wt_path, opts)?;
+    let (evidence, done, promised) = build_guards(&site, id, &wt_path, opts)?;
+    run_guards(view, &handle, (&evidence, &done, &promised), &wt_path, opts)?;
 
     let base_oid = wt.rev_parse(&base_ref(base)).map_err(|_| {
         needs_action(
@@ -1774,7 +1815,7 @@ fn unleased_with_guards(
         frob_evidence::class_low::CODE_CLASS_LOW,
     ];
     let root = primary_root(repo).unwrap_or_else(|_| cwd_root.to_path_buf());
-    let Ok((evidence, done)) = build_guards(here, view.ticket.front.id, &root, opts) else {
+    let Ok((evidence, done, _)) = build_guards(here, view.ticket.front.id, &root, opts) else {
         return LandError::Refused(lease);
     };
     let cx = CloseContext {
@@ -1841,13 +1882,13 @@ fn guard_failures(
 fn run_guards(
     view: &TicketView,
     handle: &str,
-    evidence: &EvidenceGuard,
-    done: &DoneGuard,
+    (evidence, done, promised): (&EvidenceGuard, &DoneGuard, &[usize]),
     wt_path: &Path,
     opts: &LandOptions,
 ) -> Result<(), LandError> {
+    let shown = with_promised(&view.ticket, promised);
     let cx = CloseContext {
-        ticket: &view.ticket,
+        ticket: &shown,
         handle,
         outcome: Some(opts.outcome),
     };

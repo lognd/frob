@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use frob_evidence::Workspace;
+use frob_evidence::commit::defer::{Red as DeferRed, Verdict as Defer};
 use frob_ledger::TicketId;
 use frob_ledger::model::CommentSubtype;
 use frob_ledger::ops::Patch;
@@ -337,6 +338,7 @@ impl<'a> Driver<'a> {
             handle: Some(entry.id.to_string()),
             dry_run: false,
             ci_reader: Some(self.ci.clone()),
+            admit_deferred: true,
             ..entry.bypass.apply(&self.opts.land)
         };
         let begun = match begin(&entry.worktree_path(), &lo, self.clock) {
@@ -384,6 +386,15 @@ impl<'a> Driver<'a> {
                 "its branch moved since it was enqueued ({} -> {head}); run `frob land --train` again",
                 entry.head_oid
             ))));
+        }
+        // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+        if let Err(stale) = frob_evidence::commit::stale::check_unchanged(
+            &pre.site.ledger,
+            pre.id,
+            &pre.handle,
+            &head_text,
+        ) {
+            return Ok(Err(Unfit::Evict(stale.to_string())));
         }
         let paths = pre
             .wt
@@ -568,6 +579,50 @@ impl<'a> Driver<'a> {
         let gone: Vec<&str> = skipped.iter().map(|s| s.handle.as_str()).collect();
         chosen.retain(|c| !gone.contains(&c.pre.handle.as_str()));
         Ok(())
+    }
+
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Resolve every member's `--defer` records against the train's run of `candidate`; `false` when a member was sent back.
+    ///
+    /// A named test that failed or did not run makes the member red (`E-LAND-CHECK-RED`, with the test names); a member whose
+    /// run was never stored is evicted rather than landed on a promise. Either way the round ends and the rest are re-screened.
+    fn resolve_deferred(
+        &self,
+        landable: &[&Chosen],
+        candidate: &str,
+        report: &mut RoundReport,
+    ) -> Result<bool, LandError> {
+        let mut all_clear = true;
+        for c in landable {
+            let handle = &c.pre.handle;
+            let verdict = frob_evidence::commit::defer::resolve_at_candidate(
+                &self.site.ws,
+                c.pre.id,
+                handle,
+                candidate,
+                &report.run,
+            )?;
+            match verdict {
+                Some(Defer::Nothing | Defer::Resolved(_)) => {}
+                Some(Defer::Red(red)) => {
+                    all_clear = false;
+                    let why = red_message(&red);
+                    tracing::warn!(ticket = %handle, "train run is red for a deferred test");
+                    self.settle(&c.pre.id, &report.run, MemberStatus::Red, Some(why.clone()))?;
+                    report.culprits.push(CulpritReport {
+                        handle: handle.clone(),
+                        evidence: why,
+                    });
+                }
+                None => {
+                    all_clear = false;
+                    let why = no_train_run_message(handle, candidate);
+                    report.evicted.push(format!("{handle}: {why}"));
+                    self.settle(&c.pre.id, &report.run, MemberStatus::Evicted, Some(why))?;
+                }
+            }
+        }
+        Ok(all_clear)
     }
 
     /// A fresh run id, unique across drivers and rounds.
@@ -814,6 +869,11 @@ impl<'a> Driver<'a> {
                 drop(candidate);
                 tracing::warn!(run = %report.run, evicted = skipped.len(), "final candidate dropped members; round ends");
                 self.evict_skipped(&skipped, &mut chosen, &mut report)?;
+                return Ok(report);
+            }
+            // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+            if !self.resolve_deferred(&landable, &candidate.oid, &mut report)? {
+                drop(candidate);
                 return Ok(report);
             }
             // frob:ticket 01M66JP3Y9AHPNPNK5S9ZHTAS8
@@ -1133,6 +1193,24 @@ pub fn train_drop(
     })
 }
 
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The `E-LAND-CHECK-RED` sentence for a member whose deferred tests the train's run does not show green.
+fn red_message(red: &DeferRed) -> String {
+    format!(
+        "E-LAND-CHECK-RED: the train's run is red for tests this ticket named with --defer: {} ({}). Fix them, run `frob test run` and `frob ticket evidence add --defer` or a measured record again, then `frob land --train`",
+        red.tests.join(", "),
+        red.message
+    )
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Why a member with deferred evidence cannot land when the train stored no run of its candidate.
+fn no_train_run_message(handle: &str, candidate: &str) -> String {
+    format!(
+        "{handle} has deferred evidence but the train stored no readable `train` run summary at candidate {candidate}, so nothing resolved it; the train does not run the tests itself yet, so add measured evidence with `frob test run` and `frob ticket evidence add {handle}`, then `frob land {handle} --train` again"
+    )
+}
+
 /// What [`enqueue`] did.
 pub enum Enqueued {
     /// The ticket needed no train (already done).
@@ -1175,7 +1253,12 @@ pub fn enqueue(
         base,
         ..
     } = begun;
-    let pre = preconditions(repo, &cwd_root, here, &leases, &view, &base, opts)?;
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    let admitting = LandOptions {
+        admit_deferred: true,
+        ..opts.clone()
+    };
+    let pre = preconditions(repo, &cwd_root, here, &leases, &view, &base, &admitting)?;
     let head = pre.wt.rev_parse(&branch_ref(&pre.branch))?;
     let rules = enqueue_rules(&pre)?;
     let store = TrainStore::new(pre.repo.common_dir());

@@ -54,6 +54,9 @@ struct EvidenceAdd {
     // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
     /// `--regression-test ID`: the record names this test as the ticket's regression test.
     regression_test: Option<String>,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// `--defer`: write the record unmeasured; the merge train runs the tests once and resolves it.
+    defer: bool,
 }
 
 // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
@@ -91,6 +94,17 @@ impl EvidenceAdd {
         }
         let (mut record, reused) = if self.review.on {
             (self.reviewed(&ws, id, &view, &args).map_err(cli)?, false)
+        } else if self.defer {
+            // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+            let handle = &view.summary.handle;
+            let record = crate::commit::defer::deferred_record(
+                &ws,
+                handle,
+                args.provider,
+                &args.reference,
+                &args.accepts,
+            );
+            (record.map_err(cli)?, false)
         } else if let Some(from) = &self.from_summary {
             // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
             let record = Self::bound_from_summary(&ws, id, &view.summary.handle, &args, from);
@@ -107,6 +121,7 @@ impl EvidenceAdd {
         crate::design::stamp(&ws, id, &mut record);
         // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
         tie_check(&ws, id, &view.summary.handle, &record).map_err(cli)?;
+
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
         if let Some(test) = &self.regression_test {
             crate::commit::regression::check_added(
@@ -285,7 +300,12 @@ pub fn with_record_warnings<T>(mut payload: Payload<T>, record: &EvidenceRecord)
             block.flaky.join(", ")
         ));
     }
-    if record.status == Status::Unmeasured {
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    if record.deferred {
+        payload = payload.with_warning(
+            "deferred: no test ran and this record binds nothing yet; `frob land <ticket> --train` admits the ticket and resolves this record against the train's stored run summary of the candidate (a named test that failed or did not run sends the ticket back, E-LAND-CHECK-RED; with no stored run the ticket is evicted, never landed). A close outside the train refuses until a measured record exists",
+        );
+    } else if record.status == Status::Unmeasured {
         payload = payload.with_warning("the measurement could not be taken (timeout or signal)");
     }
     // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
@@ -789,6 +809,13 @@ struct AddFlags {
         help = "Test providers only: name ID (an exact id the run executed) as the ticket's regression test, the bug rule's proof (a bug or incident closes only with one; E-DONE-REGRESSION-MISSING). The ticket's diff must add or change that test (E-EVIDENCE-REGRESSION-NOT-IN-DIFF). Where no test is feasible, close with --no-regression KIND --reason TEXT instead"
     )]
     regression_test: Option<String>,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    #[arg(
+        long,
+        conflicts_with_all = ["review", "coverage", "fresh", "from_summary", "regression_test"],
+        help = "Test providers only: record the tests --ref names and --accepts criteria without running them (status unmeasured: it binds nothing and never closes a ticket alone). `frob land --train` admits the ticket and resolves this against the train's stored run summary, writing it as measured, or names the failing tests (E-LAND-CHECK-RED). --ref must be exact ids: test(=ID), test(~PART) or ids joined by `|`"
+    )]
+    defer: bool,
 }
 
 /// The flags of `ticket evidence fetch`.
@@ -813,6 +840,10 @@ struct FetchFlags {
 ///
 /// For landed work whose tests already ran, `--provider nextest --ref 'test(=ID)' --accepts N --from-summary [OID]` binds
 /// the named passing tests from a stored run summary without running them (see `frob test show`).
+///
+/// For work that will land through the merge train, `--provider nextest --ref 'test(=ID)' --accepts N --defer` records the
+/// tests without running them; the train resolves the record against its stored run summary of the candidate, or sends the
+/// ticket back with the names of the tests that failed or did not run (`E-LAND-CHECK-RED`).
 ///
 /// For a bug or incident, add `--regression-test ID` to a test provider's record: the test the fix's diff adds or
 /// changes, named by the exact id the run executed. Closing refuses without one (E-DONE-REGRESSION-MISSING) unless
@@ -854,6 +885,12 @@ impl Command for AddVerb {
                 "--from-summary binds tests from a run summary, so it belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity); other evidence is measured with `ticket evidence add` without it".to_owned(),
             ));
         }
+        // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+        if a.defer && !is_test_provider(args.provider) {
+            return Err(CliError::Usage(
+                "--defer leaves the tests to the merge train, so it belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity); other evidence is measured with `ticket evidence add` without it".to_owned(),
+            ));
+        }
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
         if a.regression_test.is_some()
             && !matches!(
@@ -873,6 +910,7 @@ impl Command for AddVerb {
         Ok(Self(EvidenceAdd {
             ticket: a.ticket.ticket,
             regression_test: a.regression_test,
+            defer: a.defer,
             args,
             from_summary: a.from_summary,
             accepts_all: a.accepts_all,
@@ -1100,4 +1138,18 @@ impl Command for WaiveVerb {
     fn run(&self, ctx: &Context) -> Outcome<WaiveData> {
         self.0.run(ctx)
     }
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// True for the providers whose records name tests.
+fn is_test_provider(provider: Provider) -> bool {
+    matches!(
+        provider,
+        Provider::Nextest
+            | Provider::Pytest
+            | Provider::Vitest
+            | Provider::Jest
+            | Provider::Dotnet
+            | Provider::Unity
+    )
 }

@@ -283,6 +283,7 @@ pub(crate) fn record_of(
         commit: None,
         summary: None,
         regression: None,
+        deferred: false,
     };
     stamp_fact_designs(ws, &mut record);
     record

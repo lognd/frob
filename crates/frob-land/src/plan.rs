@@ -87,6 +87,9 @@ pub struct LandOptions {
     pub override_base_ci: Option<String>,
     /// The merge train already verified this ticket's tree as part of a batch; skip the per-ticket check (frob:ticket 01M4MH62H1AE14Z472QDSD1QBK).
     pub prechecked: bool,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Treat criteria promised by a pending `--defer` record as bound: only the merge train (enqueue and its round) sets it, because only it runs the tests.
+    pub admit_deferred: bool,
     /// Decides which `[[check.tool]]` stages may run; the user's trust store when absent (tests inject a grant).
     pub tool_trust: Option<Arc<dyn frob_check::tool_trust::ToolTrust>>,
 }
@@ -109,6 +112,7 @@ impl Default for LandOptions {
             ci_reader: None,
             override_base_ci: None,
             prechecked: false,
+            admit_deferred: false,
             tool_trust: None,
         }
     }

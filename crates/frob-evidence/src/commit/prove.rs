@@ -252,6 +252,16 @@ impl Drop for Checkout<'_> {
     }
 }
 
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The fingerprint `frob test prove` stores in `regression.patch` for the ticket's non-test hunks as they stand at `tip`; `None` when there are none.
+pub(super) fn fix_fingerprint(ctx: &Ctx<'_>, tip: &str) -> Result<Option<String>> {
+    let patches = patches(ctx, tip)?;
+    let plan = super::revert::plan(&patches, &|path| {
+        ctx.probe.out(&["show", &format!("{tip}:{path}")]).ok()
+    });
+    Ok(patch_fingerprint(&plan.fix_lines).map(|h| h.to_hex().to_string()))
+}
+
 /// The patches of the ticket's work, newest first, at zero context.
 fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
     let mut shas: Vec<String> = Vec::new();

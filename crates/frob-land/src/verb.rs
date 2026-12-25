@@ -211,6 +211,7 @@ impl Command for Land {
                 ci_reader: None,
                 override_base_ci,
                 prechecked: false,
+                admit_deferred: false,
                 tool_trust: None,
             },
         })
