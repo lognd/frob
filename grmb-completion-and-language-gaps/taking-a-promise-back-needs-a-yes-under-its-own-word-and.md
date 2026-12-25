@@ -8,7 +8,11 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:55:29Z"
-updated = "2026-12-25T14:45:50Z"
+updated = "2026-12-25T14:49:03Z"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT96VKWFTN754M6AVBJXE0"
 
 [[acceptance]]
 text = "The three edits of D61 give the three printed lines"
