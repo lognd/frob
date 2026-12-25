@@ -1,0 +1,9 @@
+kind = "field"
+field = "body"
+new = """
+These are lines in `frob next` (and reads in `ticket doctor`), never a failing check.
+
+Why this text is new: FL27: planning truths are lines in `next`. Decided in FL27, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl27, #fl23). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:14Z"
+actor = "lognd"
+rev = 1

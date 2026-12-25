@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["doctor suggests closing finished epics and lists open tickets lacking points"]
+new = ["`frob next` suggests closing a finished epic and names tickets that lack points"]
+moved = [0]
+at = "2026-12-25T14:46:14Z"
+actor = "lognd"
+rev = 1
