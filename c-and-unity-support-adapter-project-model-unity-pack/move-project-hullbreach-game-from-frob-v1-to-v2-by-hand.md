@@ -8,7 +8,7 @@ points = 8
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:18Z"
 persona = "a hullbreach maintainer"
 capability = "migrate the game project from frob v1 to v2"
 outcome_text = "the game repo is governed by the current frob"
@@ -20,20 +20,10 @@ kind = "blocked-by"
 target = "01M44YQZF413Z6EMF7GYTBSVVT"
 
 [[acceptance]]
-text = "Given a scratch clone of game, when frob check runs under v2 with the unity pack, then all 129 C# files are parsed, the 17 assemblies are packages, and findings are listed with no panic"
-bound = false
-
-[[acceptance]]
-text = "Given the clone's test assemblies, when the test catalog is built, then 274 [Test] and 17 [UnityTest] tests are discovered with their fully qualified ids"
-bound = false
-
-[[acceptance]]
-text = "Given the clone and the Unity editor, when frob test runs an EditMode selection, then a measured evidence record is stored"
-bound = false
-
-[[acceptance]]
-text = "Given any v2 gap found, when the trial ends, then a ticket exists for it and is linked to this one"
+text = "129 C# files parse, 274+17 tests are discovered, one EditMode run is recorded, each gap has a ticket"
 bound = false
 +++
 
-Trial migration of the game repository (Unity 6, 129 C# files, 17 asmdefs, 116 v1 tickets, hullbreach_game.strata, frob.toml with one [[test.runner]]) using the verbs of docs/design/migration.md (frob migrate tickets, config, directives, exceptions; grimble migrate for design/*.strata), run in a scratch clone first with --dry-run, then merged into the repository by its owner; frob2 runs side by side with v1 and `frob2 compare --against frob` until the diff is explained (migration.md section 2); only acks current under v1 carry over. The ticket does not modify the hullbreach repository from this checkout: the work happens in a scratch clone, and any change to the real repository is a reviewed change the owner lands. Requires every layer of this epic: the C# adapter with fixtures and fidelity row, the .asmdef project model, the unity pack with UNITY rules, C# test selection and the unity provider (editor 6000.0.43f1, one run at a time through goway). Output: the unity pack enabled, UNITY findings triaged against the real tracked .meta files, reach roots matching the used Unity messages, the 274 [Test] and 17 [UnityTest] tests all discovered by test ids, one real EditMode run recorded as evidence, and a gap ticket per v2 deficiency found.
+By hand in a scratch clone, no `migrate`; unity pack switched by `[packs.unity]`; waivers become `accept`/`exempt`.
+
+Why this text is new: FL23: no migrate; D57: one pack switch. Decided in FL23, FL22, D57 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl22; docs/design/shared/open-points-2026-12/03-language.md#d57). The old text stands in the history of this ticket.

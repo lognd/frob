@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a scratch clone of game, when frob check runs under v2 with the unity pack, then all 129 C# files are parsed, the 17 assemblies are packages, and findings are listed with no panic", "Given the clone's test assemblies, when the test catalog is built, then 274 [Test] and 17 [UnityTest] tests are discovered with their fully qualified ids", "Given the clone and the Unity editor, when frob test runs an EditMode selection, then a measured evidence record is stored", "Given any v2 gap found, when the trial ends, then a ticket exists for it and is linked to this one"]
+new = ["129 C# files parse, 274+17 tests are discovered, one EditMode run is recorded, each gap has a ticket"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:18Z"
+actor = "lognd"
+rev = 1
