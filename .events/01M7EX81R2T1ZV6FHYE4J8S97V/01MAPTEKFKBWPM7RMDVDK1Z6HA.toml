@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Freshness rule is now defined. Staleness is: the test, cited section and named code read the same as in the measured commit, and nothing before a reopen counts. Decided in FL28, FL15 (docs/design/shared/open-points-2026-12/04-frob.md#fl28, #fl15)."
+at = "2026-12-25T14:42:32Z"
+actor = "lognd"
+rev = 1
