@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A declared sink is not flagged (test)"]
+new = ["A declared output function is not flagged"]
+moved = [0]
+at = "2026-12-25T14:41:41Z"
+actor = "lognd"
+rev = 1

@@ -8,12 +8,14 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-15T06:19:05Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:41Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "A declared sink is not flagged (test)"
+text = "A declared output function is not flagged"
 bound = false
 +++
 
-Source: frob-audit-meta.md L4, follow-up to ~72KW077. Remedy: a config list of output-sink fns exempt from LOG001. Files: LOG001 rule, frob.toml.
+A list under `[rules.LOG001]` with `because`, instead of per-place exceptions (defer no longer exists).
+
+Why this text is new: FL22 removes defer; D56 says where a rule's lists stand. Decided in FL22, D56 (docs/design/shared/open-points-2026-12/04-frob.md#fl22; docs/design/shared/open-points-2026-12/03-language.md#d56). The old text stands in the history of this ticket.

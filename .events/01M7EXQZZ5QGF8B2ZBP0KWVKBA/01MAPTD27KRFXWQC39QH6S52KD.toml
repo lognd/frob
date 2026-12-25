@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Source: frob-audit-meta.md L4, follow-up to ~72KW077. Remedy: a config list of output-sink fns exempt from LOG001. Files: LOG001 rule, frob.toml."
+new = """
+A list under `[rules.LOG001]` with `because`, instead of per-place exceptions (defer no longer exists).
+
+Why this text is new: FL22 removes defer; D56 says where a rule's lists stand. Decided in FL22, D56 (docs/design/shared/open-points-2026-12/04-frob.md#fl22; docs/design/shared/open-points-2026-12/03-language.md#d56). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:41Z"
+actor = "lognd"
+rev = 1
