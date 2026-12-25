@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "What is left of it: `offers` on stores and channels, `expects ordering per KEY` on the step that relies on it (07-repairs.md: `needs` is gone), and the comparison with files (R21). `dimension` and `always` are cut. (Language review of December 2026: D02, D24, D28.)"
+at = "2026-12-25T01:40:58Z"
+actor = "lognd"
+rev = 1
