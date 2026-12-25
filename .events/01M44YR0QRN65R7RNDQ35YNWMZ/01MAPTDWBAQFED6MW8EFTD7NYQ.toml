@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a Windows host with the Unity editor, when the unity provider runs an EditMode and a PlayMode fixture test through goway, then a measured record with both results is attached to this ticket", "Given a failure in either run, when the proof ends, then a bug ticket exists naming the failing step"]
+new = ["Given a Windows host with the Unity editor, when the unity provider runs an EditMode and a PlayMode fixture test through goway, then docs/guides/unity.md holds both results and is this ticket's evidence", "Given a failure in either run, when the proof ends, then a bug ticket exists naming the failing step"]
+moved = [0, 0]
+at = "2026-12-25T14:42:08Z"
+actor = "lognd"
+rev = 1
