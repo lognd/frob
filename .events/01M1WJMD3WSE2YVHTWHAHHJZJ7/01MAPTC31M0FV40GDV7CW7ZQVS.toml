@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "purity/ownership invariant: a controller documented Pure must not be wired to a caller that writes its output back into the buffers it read"
+new = "`pure` joins the words of promise that ask for a line in the model"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

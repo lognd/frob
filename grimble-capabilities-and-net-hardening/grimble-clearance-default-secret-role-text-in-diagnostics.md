@@ -1,14 +1,14 @@
 +++
 id = "01M8MZARKE7KX7BG3T4TYS3JE4"
-title = "grimble: clearance default Secret, role text in diagnostics, provides..via arg narrowing, lexical path grants (audit-16 F13)"
+title = "One function brings every path into one form; it asks git, never the disk"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-30T00:57:56Z"
-updated = "2026-12-23T07:12:29Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

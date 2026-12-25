@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE112: `from`/`size` paging beyond the 10,000-hit window (Elasticsearch)"
+new = "STORE es-deep-pagination (was STORE112)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXXPKR06QYTD7NJ5SDC9K4"
-title = "grimble contract impact NAME: per-consumer members read with Exact/May/Unknown fidelity (G04)"
+title = "Contract consumers with Exact/May/Unknown fidelity (`grimble contract show NAME`)"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:12Z"
-updated = "2026-12-23T08:09:29Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[links]]

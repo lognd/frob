@@ -1,6 +1,6 @@
 +++
 id = "01M9P03S8SXT6WZD5QNGG6RX67"
-title = "grimble: Python vocabulary gaps (os.environ subscript, importlib spec exec_module, constant eval, yaml.load, logging.FileHandler, os.killpg, getpass, operator.methodcaller)"
+title = "grimble: Python vocabulary gaps (importlib spec exec_module, yaml.load and other loaders, getpass, operator.methodcaller)"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:33Z"
-updated = "2026-12-23T07:16:27Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

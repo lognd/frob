@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "caps: db, secret, process.signal, thread atoms; os.kill out of process.spawn"
+new = "caps: secret, process.signal and thread atoms; os.kill out of process.spawn"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

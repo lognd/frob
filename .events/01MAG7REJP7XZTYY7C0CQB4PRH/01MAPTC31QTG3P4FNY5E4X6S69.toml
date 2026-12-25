@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Enforce the floor so profiles cannot relax it"
+new = "crunk: a WCAG A or AA rule cannot be switched off for a project"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

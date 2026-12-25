@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN103: upstream cluster with neither active health check nor outlier detection"
+new = "SYSDESIGN upstream-without-health-check (was SYSDESIGN103)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

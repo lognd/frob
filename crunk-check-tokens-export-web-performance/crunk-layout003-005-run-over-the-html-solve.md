@@ -1,14 +1,14 @@
 +++
 id = "01M7EXSFWBE6NF7KTA3R2C2421"
-title = "crunk LAYOUT003-005: run over the html solve"
+title = "crunk: LAYOUT004 reads the HTML solve and the .scene.json solver goes"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
+points = 3
 parent = "01M7ETKAPM2000N80NA0W5NAM5"
 reporter = "lognd"
 created = "2026-11-15T06:19:54Z"
-updated = "2026-11-15T06:19:54Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "crunkplan-f7c6e6b1ad54"
 labels = ["no-story"]
 

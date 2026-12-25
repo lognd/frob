@@ -1,6 +1,6 @@
 +++
 id = "01M1WJMD4E88N4HS9XA9C8YK7E"
-title = "deploy-script semantic checks: an image a script pulls must be one a job pushes; an unauthenticated smoke check must not assert against an admin-guarded route"
+title = "Pack: deploy script agrees with jobs and routes"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-28T12:55:47Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4238"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/gates"]

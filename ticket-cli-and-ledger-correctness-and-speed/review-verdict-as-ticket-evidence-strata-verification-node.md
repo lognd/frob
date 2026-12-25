@@ -1,14 +1,14 @@
 +++
 id = "01M38BCNM8NMNAJZNY7HFD9PDF"
-title = "Review verdict as ticket evidence + strata verification node"
+title = "Pages: a review is evidence of a ticket, not of the model"
 type = "task"
 category = "todo"
 priority = "low"
-points = 3
+points = 1
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "human"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-12-23T02:40:04Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-5768"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/tickets/_evidence.py", "tests/system/test_cli_evidence_enforcement.py", "docs/design/grmb-spec.md"]

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: Python vocabulary gaps (os.environ subscript, importlib spec exec_module, constant eval, yaml.load, logging.FileHandler, os.killpg, getpass, operator.methodcaller)"
+new = "grimble: Python vocabulary gaps (importlib spec exec_module, yaml.load and other loaders, getpass, operator.methodcaller)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M9P03TX0HKYYQX3DKMPTAW0Z"
-title = "grimble: C++ std::ofstream and inline asm syscalls give no finding; Go cgo C.system, sql.Open, os.Exit, stdio and crypto/rand give none"
+title = "grimble: C++ std::ofstream/ifstream and Go sql.Open give no finding"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:34Z"
-updated = "2026-12-23T07:12:10Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

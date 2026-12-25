@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSDAAV84S3ZG645KR8FTB"
-title = "STORE115: `ALTER TABLE ... UPDATE`/`DELETE` mutation on a high-volume ClickHouse table"
+title = "STORE clickhouse-mutation (was STORE115)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:18Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6474"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_timeseries.py", "tests/fixtures/store/store115-clickhouse-mutation/**"]

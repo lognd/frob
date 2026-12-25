@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "known-dangerous-comparison-idiom rule (substring vs prefix)"
+new = "Hint: substring test where a path, route or identity needs an exact match"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

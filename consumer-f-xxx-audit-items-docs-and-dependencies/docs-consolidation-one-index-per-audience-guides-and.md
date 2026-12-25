@@ -1,13 +1,13 @@
 +++
 id = "01M4H0WWHV461NXWVCCNKAH3YP"
-title = "Docs consolidation: one index, per-audience guides and generated references, 18 consolidated specs, decision log as TOML, frozen notes archive"
+title = "Docs consolidation per docs/design/shared/pages-2026-12"
 type = "epic"
 category = "todo"
 priority = "medium"
 parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "lognd"
 created = "2026-10-09T19:05:34Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "docs-consolidation-2026-10-09-epic"
 scope = ["changelog.d/**"]
 

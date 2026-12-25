@@ -1,6 +1,6 @@
 +++
 id = "01M625YHF7Z9JYN8VPGG4AHG0P"
-title = "org R7: resolve cross-product families (UNITY001-003, WEBPERF2xx) with renamed aliases"
+title = "The rules on answers and pages of a server move to grimble"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 8
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:38Z"
-updated = "2026-11-03T05:56:22Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "org-R7"
 labels = ["no-story"]
 scope = ["crates/gob-rules/**"]

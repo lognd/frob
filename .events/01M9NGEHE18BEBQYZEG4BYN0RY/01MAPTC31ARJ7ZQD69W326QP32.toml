@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: Python multiprocessing.Process, ProcessPoolExecutor, runpy.run_path, socket.gethostbyname, telnetlib, xmlrpc ServerProxy, fileinput.input match no capability atom"
+new = "grimble: Python runpy.run_path and fileinput.input match no capability atom"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

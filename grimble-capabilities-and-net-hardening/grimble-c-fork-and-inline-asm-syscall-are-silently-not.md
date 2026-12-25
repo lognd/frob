@@ -1,6 +1,6 @@
 +++
 id = "01M9NBB156AE6SADGK58P95W9A"
-title = "grimble C: fork() and inline asm syscall are silently not process.spawn or ffi uses"
+title = "grimble C: fork() is silently not a process.spawn use"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T14:43:30Z"
-updated = "2026-12-23T08:02:36Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble reports process creation and raw syscalls in C"
 outcome_text = "fork and asm volatile syscall are denied uses or Unresolved"

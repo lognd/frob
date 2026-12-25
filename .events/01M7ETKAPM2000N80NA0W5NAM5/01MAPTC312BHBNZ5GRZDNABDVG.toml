@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "crunk: safe-area, text-size, target-size and viewport-overflow checks for HTML scenes"
+new = "crunk: layout checks on drawings (safe edge, text size, target size, overflow)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

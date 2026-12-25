@@ -1,6 +1,6 @@
 +++
 id = "01M1WJMD4NCQE6YN00KZHB0RTE"
-title = "SYS/REL: require a timeout attribute on every net.connect/fetch_url strata grant, and flag a grant that declares none"
+title = "Rule: a net.connect grant states a timeout"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-28T12:56:07Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4245"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]

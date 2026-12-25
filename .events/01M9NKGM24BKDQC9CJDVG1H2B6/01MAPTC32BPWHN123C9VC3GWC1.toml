@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: no code-checked layering claim; noflow only evaluates declared flows so an undeclared import in the forbidden direction passes"
+new = "grimble: `never A depends on B` also sees imports that no flow declares"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

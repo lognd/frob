@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Views and metrics: board --brief, backlog tree, frob-metrics, stats, forecast, frob-live (D105)"
+new = "Views: status --view work, stats and quality"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

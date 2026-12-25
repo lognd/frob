@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "refactor rename: rekey approvals for a renamed accept site"
+new = "A renamed function keeps the yes of its exceptions"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXW5FC9R32A0DY62EP16KA"
-title = "docs/reference/languages.md: reconcile with effects.rs and go.rs; name duplicate effects impls"
+title = "docs/reference/languages.md: reconcile with go.rs; name duplicate effects impls"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 1
 parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-15T06:21:21Z"
-updated = "2026-12-23T03:43:03Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

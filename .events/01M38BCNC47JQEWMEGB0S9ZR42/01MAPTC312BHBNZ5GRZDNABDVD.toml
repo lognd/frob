@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "WEBSEC403 full-strength server-route cross-reference"
+new = "WEBSEC403: client route guard is matched by a server-side check"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

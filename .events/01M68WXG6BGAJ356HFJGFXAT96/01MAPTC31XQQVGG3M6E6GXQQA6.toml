@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "HTTP layer: edges for Unknown calls and more clients/servers (Django, Actix, Koa, Hono, reqwest, requests, httpx)"
+new = "HTTP clients reqwest, requests and httpx, and calls whose address nobody can know"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

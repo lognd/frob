@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Log noise on routine verbs: gc report-only WARN, python probe WARNs, duplicated land warnings, and a mislabeled pre-existing finding"
+new = "Log noise: land prints each warning twice"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

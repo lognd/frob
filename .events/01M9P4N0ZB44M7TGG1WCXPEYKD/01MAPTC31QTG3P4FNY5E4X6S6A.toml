@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "a scenario cannot chain steps of different systems"
+new = "MDL039 for a step of another system in a scenario offers a local step or an actor"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

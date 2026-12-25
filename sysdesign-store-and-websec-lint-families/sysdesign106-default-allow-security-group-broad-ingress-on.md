@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD84535MN1REYDPXBMZ7"
-title = "SYSDESIGN106: default-allow security group / broad ingress on data tier / public subnet for data resource"
+title = "SYSDESIGN open-ingress-to-store (was SYSDESIGN106)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8RPMPFSYCWPM0XQY5G"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:37Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6404"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_segmentation.py (new)", "tests/fixtures/sysdesign/sysdesign106/**"]

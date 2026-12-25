@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble fmt: keep ok arm first (or author order); state rule in SPEC 9.6"
+new = "`fmt` leaves the outcome lines where they are"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

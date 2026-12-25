@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "TIME003: test date literal against code that reads the wall clock"
+new = "TIME003 hints at a fixed date in a test whose code reads the clock"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

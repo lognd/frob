@@ -1,6 +1,6 @@
 +++
 id = "01M7EXW4Z73XY5VWK7F2Y6QSSP"
-title = "grimble-check: COH pass reports unparsable files as Unresolved per COH rule"
+title = "grimble-check: an unparsable file is one Unresolved, not silently dropped by COH"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-15T06:21:21Z"
-updated = "2026-12-23T07:06:59Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

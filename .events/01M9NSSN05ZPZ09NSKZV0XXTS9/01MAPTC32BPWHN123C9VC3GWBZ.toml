@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "design: gob vmodel (needs to unit tests) and wire design/vmodel into the model"
+new = "design: model gob from needs down to unit tests in design/requirements.grmb"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

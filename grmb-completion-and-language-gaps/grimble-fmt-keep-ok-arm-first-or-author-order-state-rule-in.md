@@ -1,14 +1,14 @@
 +++
 id = "01M7EXVJVC1J2PKK9233G1ARNS"
-title = "grimble fmt: keep ok arm first (or author order); state rule in SPEC 9.6"
+title = "`fmt` leaves the outcome lines where they are"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 2
+points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:02Z"
-updated = "2026-12-23T08:10:38Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

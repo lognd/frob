@@ -4,9 +4,9 @@ title = "crunk-rules: CRAFT004 message sites without a fire test"
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 2
+points = 1
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-05T16:19:10Z"
-updated = "2026-12-23T08:51:43Z"
+updated = "2026-12-25T14:41:08Z"
 +++

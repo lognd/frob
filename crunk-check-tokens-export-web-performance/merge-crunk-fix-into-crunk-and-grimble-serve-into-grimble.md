@@ -4,9 +4,9 @@ title = "Merge crunk-fix into crunk and grimble-serve into grimble"
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 2
+points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-07T07:20:24Z"
-updated = "2026-12-23T02:22:37Z"
+updated = "2026-12-25T14:41:08Z"
 +++

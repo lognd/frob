@@ -1,6 +1,6 @@
 +++
 id = "01M9Q0TZZ37KKAN3GA8G46XB70"
-title = "crunk TW006 (tailwind collision) is emitted but has no rule page and crunk explain TW006 fails, unlike TW001-TW005"
+title = "Every rule id that a program can print has a page"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-13T06:18:28Z"
-updated = "2026-12-23T08:45:44Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "crunk explain TW006 and frob explain GATE001 print a rule page; a test lists every emitted rule id against docs/reference/rules"

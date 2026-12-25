@@ -1,13 +1,13 @@
 +++
 id = "01M3AXSDACKS00T3E853M1J0DR"
-title = "SYSDESIGN: system-design linting and strata architecture expressiveness"
+title = "SYSDESIGN: system-design rules over the model and deployment files"
 type = "epic"
 category = "todo"
 priority = "medium"
 parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:24:32Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6476"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++

@@ -1,12 +1,12 @@
 +++
 id = "01M6FW57EGYR8Y7XFHERX4A5NZ"
-title = "Sandboxed third-party packs: WASM components, effect broker, OS sandbox, external packs"
+title = "Code in packs: the fact supplier interface"
 type = "epic"
 category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-11-03T04:54:53Z"
-updated = "2026-11-03T04:54:53Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["milestone:0.534.0"]
 +++
 

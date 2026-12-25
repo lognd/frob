@@ -1,6 +1,6 @@
 +++
 id = "01MANH32P6G0R2B7233HK93WQN"
-title = "Bring `dev-next` and `experimental` together again, and read the ledger against `dev-next`"
+title = "Bring `dev-next` and `experimental` together again"
 type = "chore"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR54YDQTVZHSXT30KA66Z"
 reporter = "lognd"
 created = "2026-12-25T02:39:43Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "throughput-2026-12-FN02"
 labels = ["no-story"]
 scope = [".github/workflows/**", "frob.toml", "design/model.grmb"]

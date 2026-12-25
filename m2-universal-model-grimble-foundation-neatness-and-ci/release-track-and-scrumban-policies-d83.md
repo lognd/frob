@@ -1,13 +1,13 @@
 +++
 id = "01M4065Y4N6DQG30TRSP2QNP8T"
-title = "Release track and scrumban policies (D83)"
+title = "Release track: milestones, cycles, changelog, release cut"
 type = "epic"
 category = "todo"
 priority = "high"
 parent = "01M3Z6XVPGS23NYVXDF0BTGRT5"
 reporter = "lognd"
 created = "2026-10-03T06:10:48Z"
-updated = "2026-10-03T15:28:17Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "m2-rel-epic"
 labels = ["milestone:2", "area:release"]
 

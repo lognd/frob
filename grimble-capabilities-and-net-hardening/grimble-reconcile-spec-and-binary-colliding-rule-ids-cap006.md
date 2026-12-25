@@ -1,6 +1,6 @@
 +++
 id = "01M8MZAR4WPWDNWAH895T4DJ3Q"
-title = "grimble: reconcile spec and binary (colliding rule ids CAP006, MDL020-022; forbid, named slots, grimble 3 do not parse) (audit-16 F12)"
+title = "grimble: capabilities.md gives CAP006 and MDL020-022 other meanings than the binary (audit-16 F12)"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-30T00:57:56Z"
-updated = "2026-12-24T23:44:47Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

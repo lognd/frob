@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "init --agent leaves agent sync and agent status refusing with E-AGENT-NO-MANIFEST; settings.json uses bare frob although none is on PATH"
+new = "init --agent leaves agent install/doctor failing; settings.json names a frob that is not on PATH"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

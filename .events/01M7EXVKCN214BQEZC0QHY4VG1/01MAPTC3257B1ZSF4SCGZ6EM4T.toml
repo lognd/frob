@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble explain FAMILY: list rules of a family; add a rule index verb"
+new = "grimble explain FAMILY lists the rules of a family; `grimble rule list` lists the rules in force"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

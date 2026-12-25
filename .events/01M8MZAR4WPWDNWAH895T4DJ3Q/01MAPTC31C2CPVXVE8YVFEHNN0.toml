@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: reconcile spec and binary (colliding rule ids CAP006, MDL020-022; forbid, named slots, grimble 3 do not parse) (audit-16 F12)"
+new = "grimble: capabilities.md gives CAP006 and MDL020-022 other meanings than the binary (audit-16 F12)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

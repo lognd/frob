@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD80C8G3KZH96SW6V62Y"
-title = "STORE205: leading/trailing `LIKE`/`ILIKE '%x%'` on a column with no trigram/tsvector index"
+title = "Hint: a search text that starts with a wildcard (SQL112)"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 1
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:27Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6400"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store205-relational-like-no-index/**"]

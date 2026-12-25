@@ -1,13 +1,13 @@
 +++
 id = "01MAJWJJ1W2CDSP4N31QQE737S"
-title = "REFAC001: detect hand-made symbol renames and symbol moves, not only files"
+title = "REFAC001: renamed and moved symbols, for targets in pages and `frob:` lines"
 type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-24T02:02:41Z"
-updated = "2026-12-24T02:02:41Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

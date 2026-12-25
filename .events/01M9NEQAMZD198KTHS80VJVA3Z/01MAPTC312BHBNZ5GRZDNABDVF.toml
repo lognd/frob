@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "An exception or native suppression added by a ticket fails the check until a second party reviews it (EXC018)"
+new = "An exception needs a yes from somebody else (EXC018)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXQW83NZMQPXGEPHRBV6G6"
-title = "forecast: scope to the milestone and exclude zero-criteria closes"
+title = "forecast: only closes of the milestone count"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-11-15T06:19:01Z"
-updated = "2026-12-23T02:31:16Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

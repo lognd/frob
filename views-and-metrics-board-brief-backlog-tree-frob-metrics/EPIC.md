@@ -1,12 +1,12 @@
 +++
 id = "01M48Q294B33TB7C0GSATZRGJB"
-title = "Views and metrics: board --brief, backlog tree, frob-metrics, stats, forecast, frob-live (D105)"
+title = "Views: status --view work, stats and quality"
 type = "epic"
 category = "todo"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-06T13:39:49Z"
-updated = "2026-10-06T13:39:49Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "every child closed or dropped with a reason"

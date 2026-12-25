@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: C++ std::ofstream and inline asm syscalls give no finding; Go cgo C.system, sql.Open, os.Exit, stdio and crypto/rand give none"
+new = "grimble: C++ std::ofstream/ifstream and Go sql.Open give no finding"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

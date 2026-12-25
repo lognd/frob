@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "bind a shell component to its runtime image and shellcheck/lint it with that image's actual dialect"
+new = "shellcheck runs with the shell of the image that will run the script"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

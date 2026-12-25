@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "docs: README and quickstart describe frob init as three writes; it also installs post-checkout and post-merge hooks, an eol pin and the merge driver; frob doc remap, refresh and schema are in no guide"
+new = "README and quickstart list everything `frob init` writes"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M3ZX82BG2ZK7WG4G7RPWPGD2"
-title = "Teaching moments: first run, missing ledger branch, missing model root, Unresolved reasons in words"
+title = 'A missing ticket branch and the causes of "cannot tell", in words'
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M3ZX76ZV963F3AXRKJ8F744N"
 reporter = "lognd"
 created = "2026-10-03T03:34:41Z"
-updated = "2026-12-17T19:06:49Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "m2-diag-moments-state"
 labels = ["milestone:2", "area:diagnostics", "no-story"]
 scope = ["crates/frob/src/init.rs", "crates/frob-ledger/src/error.rs", "crates/gob-diagnostics/src/reason_words.rs"]

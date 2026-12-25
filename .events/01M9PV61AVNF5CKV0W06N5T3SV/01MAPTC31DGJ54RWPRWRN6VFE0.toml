@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble rule new scaffolds a rule whose own fire example fails and which does not compile; --only error says check does not load project rules"
+new = "grimble rule new scaffolds a rule that loads and passes rule test"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

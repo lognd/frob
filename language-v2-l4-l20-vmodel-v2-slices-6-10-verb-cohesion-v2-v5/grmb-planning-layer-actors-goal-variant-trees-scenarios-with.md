@@ -1,13 +1,13 @@
 +++
 id = "01M4FDAD29CBF7S4EM2FKR5TXQ"
-title = "grmb planning layer: actors, goal variant trees, scenarios with typed outcomes, impl blocks, frob join (P1-P6)"
+title = "grmb planning layer: actors, goals, scenarios with typed outcomes, steps, frob ticket plan"
 type = "epic"
 category = "todo"
 priority = "medium"
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-10-09T04:04:11Z"
-updated = "2026-12-17T23:54:52Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble"]
 scope = ["docs/design/grmb-planning.md"]
 

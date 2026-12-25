@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "crunk: with [packs] crunk_web on, the 'not analyzed' HTML warning disappears although HTML contrast/labels/headings are still unchecked; crunk fix does not touch TSX literals check flags"
+new = "crunk: say what is not analyzed with crunk_web on, and that --fix skips JSX"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

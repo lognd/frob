@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble-check: COH pass reports unparsable files as Unresolved per COH rule"
+new = "grimble-check: an unparsable file is one Unresolved, not silently dropped by COH"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

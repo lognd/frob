@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSDA8T1ZHYV67NTAY990V"
-title = "SYSDESIGN406: workload with a livenessProbe but no readinessProbe, or vice versa"
+title = "Pack: liveness without readiness probe"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8AD5W7ECRJX8VGNKVM"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:44Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6472"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_horizontal.py", "tests/fixtures/sysdesign/sysdesign406/**"]

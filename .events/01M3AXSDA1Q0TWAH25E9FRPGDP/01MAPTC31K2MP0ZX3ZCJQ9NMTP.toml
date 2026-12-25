@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN102: hardcoded TLS cert/key material in ingress/LB config, no cert-manager/ACM annotation"
+new = "SYSDESIGN tls-key-in-ingress (was SYSDESIGN102)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "M-7: allowlist check for public/-style static-assets directories"
+new = "A rule about `File` sees every tracked file, also in `public/`"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

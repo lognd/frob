@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob: SYS013 file-level finding cannot be covered by a function-level accept"
+new = "A finding about a whole file is covered by a line in the head of the file"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

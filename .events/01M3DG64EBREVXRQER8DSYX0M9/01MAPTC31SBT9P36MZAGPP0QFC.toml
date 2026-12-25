@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob test reports NoRunner when a touched set contains test fixture data files (tests/fixtures/*.html): runner selection must ignore non-source fixtures or map them to the tests that reference them"
+new = "A changed fixture file chooses the tests that read it, and never stops a run"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

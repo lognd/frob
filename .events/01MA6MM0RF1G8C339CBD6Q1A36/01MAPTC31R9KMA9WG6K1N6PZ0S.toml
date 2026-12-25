@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Discoverability: preview-then-apply verbs whose Next: is themselves (DS8 self-loops)"
+new = "The help of a command that proposes names the next step with `--apply-plan ID`"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

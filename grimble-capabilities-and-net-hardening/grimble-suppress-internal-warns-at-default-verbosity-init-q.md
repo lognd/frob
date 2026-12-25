@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVKWWGF5CJJ9QFXN14A1R"
-title = "grimble: suppress internal WARNs at default verbosity; init -q prints no JSON envelope"
+title = "grimble: suppress internal WARNs at default verbosity"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-15T06:21:03Z"
-updated = "2026-12-23T07:18:15Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

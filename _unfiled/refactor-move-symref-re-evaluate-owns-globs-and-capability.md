@@ -1,13 +1,13 @@
 +++
 id = "01MAKF7T90GM2NM0EHC2NCBBZ7"
-title = "refactor move SYMREF: re-evaluate owns globs and capability grants and carry lock rows"
+title = "refactor move SYMREF: rewrite owns globs and capability grants"
 type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-24T07:28:52Z"
-updated = "2026-12-24T07:28:52Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVWN3M8AJVA8V7869CJC2"
-title = "Docs: frob vs SonarQube/Qodana/Trunk concept map, and quality/attribute tags on rule pages"
+title = "One page: where frob stands beside SonarQube, Qodana and Trunk"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-15T06:21:12Z"
-updated = "2026-12-23T03:45:55Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "static-research-k16"
 labels = ["no-story"]
 

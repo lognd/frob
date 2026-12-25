@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Config-references-rules consistency test: every rule id or slug named in config exists or redirects"
+new = "Test: every rule id in shipped config exists or redirects"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

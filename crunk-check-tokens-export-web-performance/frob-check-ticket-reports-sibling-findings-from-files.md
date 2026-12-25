@@ -1,6 +1,6 @@
 +++
 id = "01M9R5GS4V7DQ7KMV6V88Y8P5Z"
-title = "frob check --ticket reports sibling findings from files outside the ticket's scope and diff (crunk and grimble results are not scoped)"
+title = "A ticket view reports only what is new against the base, also from grimble and crunk"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-13T16:59:30Z"
-updated = "2026-12-23T02:21:10Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

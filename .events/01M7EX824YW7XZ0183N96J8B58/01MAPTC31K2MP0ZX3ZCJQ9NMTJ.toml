@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "attestation events: bind to an attester identity so they cannot be forged"
+new = "An attestation counts only from a listed reviewer of the base who did not write the change"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

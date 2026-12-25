@@ -1,6 +1,6 @@
 +++
 id = "01M7EXQZZ5QGF8B2ZBP0KWVKBA"
-title = "LOG001: declarable CLI output sinks instead of defers"
+title = "LOG001: a knob that lists the CLI output functions"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-15T06:19:05Z"
-updated = "2026-12-23T07:20:53Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

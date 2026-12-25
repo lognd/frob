@@ -1,6 +1,6 @@
 +++
 id = "01M3DG64C415V7ZKC0YGS46EFY"
-title = "strata/source `frob:waive SYS113` applies on one run and not the next identical run (cache); make waiver resolution deterministic"
+title = "Exceptions apply the same with a cold and a warm cache"
 type = "bug"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "agent"
 created = "2026-09-26T00:00:00Z"
-updated = "2026-12-23T07:39:42Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6532"]
 labels = ["v1-cluster:B3c", "triage:accepted"]
 scope = ["src/frob/gates/_waive.py", "src/frob/strata/_selfconform.py", "src/frob/graph/cache.py", "tests/unit/strata/test_sys113_waiver_determinism.py", "docs/design/rules.md"]

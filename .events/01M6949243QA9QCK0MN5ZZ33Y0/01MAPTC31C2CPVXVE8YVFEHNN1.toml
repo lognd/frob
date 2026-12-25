@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Layering: decide the frob-cli bundle edges to grimble and crunk-check"
+new = "Remove the build feature `bundle`"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

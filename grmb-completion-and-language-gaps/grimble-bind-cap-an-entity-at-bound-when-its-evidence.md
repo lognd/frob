@@ -1,6 +1,6 @@
 +++
 id = "01M7EXV0P0YXPDKZA9KYWBF32Y"
-title = "grimble-bind: cap an entity at bound when its evidence carries TESTQ001"
+title = "grimble-bind: evidence with TESTQ001 keeps an item at `bound`"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:20:44Z"
-updated = "2026-12-23T08:13:05Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[links]]

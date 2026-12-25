@@ -1,6 +1,6 @@
 +++
 id = "01M3ZX85DAD1HTEWWBMSB05K03"
-title = "frob mirror init: print the default-branch job, environment and App setup, and the GitHub autolink"
+title = "Print the setup for the mirror, including the GitHub autolink"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:44Z"
-updated = "2026-12-17T19:06:53Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "m2-mirror-init"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]

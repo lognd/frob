@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble spec: decide surface syntax for stateful and idempotent (PLAN016 slot); reconcile AMB severity table"
+new = "grimble spec: AMB rules are Error, Unresolved or hint"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

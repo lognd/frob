@@ -1,6 +1,6 @@
 +++
 id = "01M3DG64EBREVXRQER8DSYX0M9"
-title = "frob test reports NoRunner when a touched set contains test fixture data files (tests/fixtures/*.html): runner selection must ignore non-source fixtures or map them to the tests that reference them"
+title = "A changed fixture file chooses the tests that read it, and never stops a run"
 type = "bug"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "agent"
 created = "2026-09-26T00:00:00Z"
-updated = "2026-12-23T02:56:37Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6603"]
 labels = ["v1-cluster:C4a", "triage:accepted"]
 scope = ["src/frob/testing/_runners.py", "src/frob/testing/_collect.py", "docs/design/testing.md"]

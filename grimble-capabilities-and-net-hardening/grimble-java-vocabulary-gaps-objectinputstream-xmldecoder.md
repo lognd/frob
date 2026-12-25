@@ -1,6 +1,6 @@
 +++
 id = "01M9P03T9HA458ENKAF6TX132B"
-title = "grimble: Java vocabulary gaps (ObjectInputStream, XMLDecoder, Scanner(System.in), DriverManager, OkHttp, HttpClients, ClassLoader.loadClass, ServiceLoader, native, reflection invoke)"
+title = "grimble: Java vocabulary gaps (XMLDecoder, Scanner(System.in), OkHttp, HttpClients, ServiceLoader, native)"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:34Z"
-updated = "2026-12-23T07:14:04Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

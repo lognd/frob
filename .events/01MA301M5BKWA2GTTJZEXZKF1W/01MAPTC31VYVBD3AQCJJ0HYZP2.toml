@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "language v3: goal approval tier"
+new = "Taking a promise back needs a yes, under its own word and name"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

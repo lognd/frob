@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "strata: model a node's runtime-mounted artifact set; check relative import/include targets in a config file resolve within it"
+new = "GUAR011 also reads files that a config file includes, and mounts"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

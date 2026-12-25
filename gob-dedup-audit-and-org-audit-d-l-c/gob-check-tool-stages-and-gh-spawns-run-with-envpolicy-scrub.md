@@ -1,6 +1,6 @@
 +++
 id = "01M4DVX2H75D8GRGVSR93GY5TG"
-title = "gob-check tool stages and gh spawns: run with EnvPolicy::Scrub (security.md 2.4)"
+title = "Calls of gh run with an emptied environment (security.md 2.4)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-08T13:40:34Z"
-updated = "2026-12-23T07:25:27Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["area:crunk", "no-story"]
 scope = ["crates/gob-check/src/tools.rs,crates/frob-gh/**"]
 +++

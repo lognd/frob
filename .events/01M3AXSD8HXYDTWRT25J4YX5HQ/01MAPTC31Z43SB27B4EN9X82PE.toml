@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Terraform/HCL ingestion (security groups, LB, WAF, DNS records)"
+new = "Read Terraform/HCL as Keys"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Resolve callees in cargo-fuzz targets so the clock, env.read and ffi unresolved-edge accepts on fuzz targets can be deleted"
+new = "Resolve callees in cargo-fuzz targets so the ffi unresolved-edge accept on crunk_toml.rs can be deleted"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

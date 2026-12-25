@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "org R6: add retired.rs for CAP003 and v1 FMT001/002; rename GRL compiler codes to E-GRL-NNN"
+new = "org R6: retired.rs records ids that are gone"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

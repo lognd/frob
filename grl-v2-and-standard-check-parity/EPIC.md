@@ -1,12 +1,12 @@
 +++
 id = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
-title = "GRL v2 and standard-check parity"
+title = "GRL: one rule form, parity for new and changed rules"
 type = "epic"
 category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-22T22:09:18Z"
-updated = "2026-12-22T22:09:18Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "ledger-hygiene-epic-grl-v2-parity"
 
 [[acceptance]]

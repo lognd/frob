@@ -1,12 +1,12 @@
 +++
 id = "01MA2PT9FREMZ9KWERVWS4T09B"
-title = "Crunk: check, tokens/export, web performance"
+title = "Crunk: the design of CK1 to CK16"
 type = "epic"
 category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-17T19:14:12Z"
-updated = "2026-12-17T19:14:12Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "e0-epic-E5"
 +++
 

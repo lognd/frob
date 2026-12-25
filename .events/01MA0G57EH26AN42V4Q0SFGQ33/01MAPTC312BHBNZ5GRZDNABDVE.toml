@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Backlog hygiene: drop stale tickets, close superseded epics, resolve ticket doctor errors"
+new = "Merge or close the old tickets that this design answers, after the owner's yes"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

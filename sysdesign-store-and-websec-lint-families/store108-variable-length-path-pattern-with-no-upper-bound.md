@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD9XY3CDNN226J8GK72B"
-title = "STORE108: variable-length path pattern (`[*]`) with no upper bound (Neo4j)"
+title = "Hint: a path in a Cypher text without a longest length"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 1
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:12Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6461"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_neo4j.py", "tests/fixtures/store/store108-neo4j-unbounded-path/**"]

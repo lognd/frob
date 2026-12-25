@@ -1,14 +1,14 @@
 +++
 id = "01MA2YTAEVKB7HVCMAZ7BA7S5E"
-title = "Pack: `priority` on queues"
+title = '"Take the next job" without an order (SQL114)'
 type = "task"
 category = "todo"
 priority = "medium"
 points = 2
-parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:34:01Z"
-updated = "2026-12-24T23:44:41Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["blocked-on-owner"]
 
 [[links]]

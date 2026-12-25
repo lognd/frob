@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD9Y63ETVPHNP3V0WSN0"
-title = "SYSDESIGN304: high-fanout cache-fill flow with `stampede_guard` undeclared or unproven"
+title = "SYSDESIGN cache-fill-without-stampede-guard"
 type = "task"
 category = "todo"
 priority = "low"
 points = 2
-parent = "01M3AXSDASH31CMNHAQ9JXR1YQ"
+parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T01:24:24Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6462"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/strata/_stampede.py (new)", "tests/fixtures/sysdesign/sysdesign304/**"]

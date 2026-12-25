@@ -1,14 +1,14 @@
 +++
 id = "01M1WJMD4F17WBERSCHDHZ6KRV"
-title = "bind a shell component to its runtime image and shellcheck/lint it with that image's actual dialect"
+title = "shellcheck runs with the shell of the image that will run the script"
 type = "task"
 category = "todo"
 priority = "low"
-points = 3
+points = 2
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-28T12:55:51Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4239"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]

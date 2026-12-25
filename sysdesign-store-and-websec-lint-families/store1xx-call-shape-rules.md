@@ -1,13 +1,13 @@
 +++
 id = "01M3AXSD9STSFC2MR8M369JNE8"
-title = "STORE1xx call-shape rules"
+title = "STORE call-shape rules in the sysdesign pack"
 type = "task"
 category = "todo"
 priority = "low"
 parent = "01M38BCP8YSPMT8SG9Y3VM7F8C"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-23T04:04:24Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6457"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted"]
 +++

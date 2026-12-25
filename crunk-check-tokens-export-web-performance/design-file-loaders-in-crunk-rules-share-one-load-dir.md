@@ -1,14 +1,14 @@
 +++
 id = "01M9NBSCRNYC02A23MNS9QMR7K"
-title = "Design-file loaders in crunk-rules share one load_dir skeleton"
+title = "Design-file loaders in crunk share one capped load_dir"
 type = "chore"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-12T14:51:21Z"
-updated = "2026-12-23T02:19:38Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "frob maintainer"
 capability = "load crunk design files through one capped directory loader"
 outcome_text = "Six crunk-rules loaders share one load_dir skeleton, so a cap or error-shape fix lands once."

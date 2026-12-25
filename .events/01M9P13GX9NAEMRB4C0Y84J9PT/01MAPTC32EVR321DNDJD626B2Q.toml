@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SLOP010 fires on Inter although the default crunk init preset declares Inter; message prints it lowercased"
+new = "crunk TYPE002: font names are printed lowercased and 'Inter, sans-serif' fails"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

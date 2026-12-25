@@ -1,6 +1,6 @@
 +++
 id = "01M7EXT64M1YDK6Y9DN9MCPYZK"
-title = "TOOL003: detected stack lacks a recommended tool (ratcheted, info)"
+title = "`next` names a tool that is recommended for the languages found and not bound"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-15T06:20:16Z"
-updated = "2026-12-23T06:49:31Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "static-research-k6"
 labels = ["no-story"]
 

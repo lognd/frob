@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Use it on ourselves: release.yml as steps, and exact hosts for the workflow grants"
+new = "Use it on ourselves: release.yml as steps, and the host of the two `curl` lines"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

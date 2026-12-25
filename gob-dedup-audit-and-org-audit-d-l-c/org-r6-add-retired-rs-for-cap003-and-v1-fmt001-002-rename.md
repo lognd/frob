@@ -1,6 +1,6 @@
 +++
 id = "01M625YHC6B6GPQ8573B7EJ1YK"
-title = "org R6: add retired.rs for CAP003 and v1 FMT001/002; rename GRL compiler codes to E-GRL-NNN"
+title = "org R6: retired.rs records ids that are gone"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:38Z"
-updated = "2026-11-03T05:56:19Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "org-R6"
 labels = ["no-story"]
 scope = ["crates/frob-check/**"]

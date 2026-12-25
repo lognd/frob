@@ -1,6 +1,6 @@
 +++
 id = "01M9P03W9JNQ2CA1W3YNAJB2Q5"
-title = "grimble: no-detector languages (.ipynb, .pyw, .svelte, .vue) pass the gate with a non-required unresolved"
+title = "Cells of a notebook and `.pyw` files are read as Python"
 type = "bug"
 category = "todo"
 priority = "high"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:36Z"
-updated = "2026-12-23T07:15:18Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

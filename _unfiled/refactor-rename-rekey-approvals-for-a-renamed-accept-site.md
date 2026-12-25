@@ -1,13 +1,13 @@
 +++
 id = "01MAKA8YF4ZV0PB5DGKTT49G9Z"
-title = "refactor rename: rekey approvals for a renamed accept site"
+title = "A renamed function keeps the yes of its exceptions"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
+points = 2
 reporter = "lognd"
 created = "2026-12-24T06:02:06Z"
-updated = "2026-12-24T06:02:06Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

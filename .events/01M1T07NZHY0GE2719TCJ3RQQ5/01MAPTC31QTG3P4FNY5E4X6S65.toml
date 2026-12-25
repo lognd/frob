@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "L-6: ban err.message flowing directly into rendered state"
+new = "SEC105: an error text from outside reaches the screen"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

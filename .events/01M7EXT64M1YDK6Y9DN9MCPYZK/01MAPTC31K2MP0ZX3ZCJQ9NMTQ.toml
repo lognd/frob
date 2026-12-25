@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "TOOL003: detected stack lacks a recommended tool (ratcheted, info)"
+new = "`next` names a tool that is recommended for the languages found and not bound"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

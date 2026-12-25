@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob next --ci outranks grimble adoption steps so a next_command-only journey stops there"
+new = "frob next's CI step does not stop the adoption journey"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

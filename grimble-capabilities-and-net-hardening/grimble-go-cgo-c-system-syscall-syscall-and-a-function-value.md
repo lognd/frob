@@ -1,6 +1,6 @@
 +++
 id = "01M9NBAZ71G3DDFKSD2F9A6WAK"
-title = "grimble Go: cgo C.system, syscall.Syscall and a function value in a map literal are silently missed"
+title = "grimble Go: syscall.Syscall and a function value in a map literal are silently missed"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T14:43:28Z"
-updated = "2026-12-23T06:55:24Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble reports ffi and effects behind Go function values"
 outcome_text = "cgo calls, raw syscalls and map-held os.Remove are denied uses or Unresolved"

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVK6WCDD7HFKRD4XPDRQ0"
-title = "grimble-model: MDL000 for reserved word 'tests' suggests a name"
+title = "Words of the language may be names: `node tests`"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:03Z"
-updated = "2026-12-23T08:17:44Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

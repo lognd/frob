@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: noflow cannot target a namespace (MDL006); contract shape on a whole file is SYS003 ambiguous-singleton once it has items; fmt moves a trailing comment block away from its items; may net.connect host grant on shell scp stays unresolved"
+new = "grimble: whole-file shape ambiguity, fmt moves comments, scp host grant unresolved"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

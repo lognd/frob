@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "rules that scan source text while declaring structural needs: rewrite structurally or declare Lexical (allowlist shrink)"
+new = "TICK006 still scans source text without declaring Lexical: rewrite it or declare it, and empty the allowlist of text_scan_needs.rs"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

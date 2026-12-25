@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE305: search index written as the sole source of truth (no canonical-store writer for the same entity)"
+new = 'STORE "search-index-is-the-only-copy": a search index that nothing else can rebuild'
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

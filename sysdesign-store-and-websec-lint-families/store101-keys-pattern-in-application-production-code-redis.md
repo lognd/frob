@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8JD64V94CNYSRJKZF4"
-title = "STORE101: `KEYS pattern` in application/production code (Redis)"
+title = "STORE redis-keys-command (was STORE101)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:01Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6418"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store101-redis-keys/**"]

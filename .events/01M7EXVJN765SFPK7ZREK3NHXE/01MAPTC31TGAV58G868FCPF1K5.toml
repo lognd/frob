@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble show: print prose by default"
+new = "`grimble scenario show` prints the way in numbered lines"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

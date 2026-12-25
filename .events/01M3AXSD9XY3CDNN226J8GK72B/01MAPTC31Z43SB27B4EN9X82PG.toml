@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE108: variable-length path pattern (`[*]`) with no upper bound (Neo4j)"
+new = "Hint: a path in a Cypher text without a longest length"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

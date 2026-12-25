@@ -1,14 +1,14 @@
 +++
 id = "01M1WJMD3WSE2YVHTWHAHHJZJ7"
-title = "purity/ownership invariant: a controller documented Pure must not be wired to a caller that writes its output back into the buffers it read"
+title = "`pure` joins the words of promise that ask for a line in the model"
 type = "task"
 category = "todo"
 priority = "low"
-points = 3
+points = 1
 parent = "01M1WJMD1X14Z9P76XPX0QQ0NM"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-28T12:55:48Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4220"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/gates/_inv.py"]

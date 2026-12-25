@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVA6CM1T5N8G1HWN033XT"
-title = "frob stats --hotspots: git churn x finding density per file"
+title = "`frob status --view stats`: where many changes and many findings meet, per file"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-15T06:20:53Z"
-updated = "2026-12-23T04:24:17Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "static-research-k13"
 labels = ["no-story"]
 +++

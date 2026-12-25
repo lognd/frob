@@ -1,14 +1,14 @@
 +++
 id = "01M3ZX845P69N8FQXVAD08W4A6"
-title = "frob mirror push [--dry-run] and full resync"
+title = "`frob mirror run` prints by default and writes only inside the workflow"
 type = "task"
 category = "todo"
 priority = "high"
-points = 3
+points = 2
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:43Z"
-updated = "2026-12-17T19:06:55Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "m2-mirror-push-verb"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]

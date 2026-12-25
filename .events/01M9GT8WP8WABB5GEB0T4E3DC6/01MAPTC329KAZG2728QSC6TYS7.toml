@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Coverage providers each repeat the recursive directory walk and skip list"
+new = "Coverage of JavaScript packages uses the shared walk"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

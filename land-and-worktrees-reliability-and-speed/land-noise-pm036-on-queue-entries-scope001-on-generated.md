@@ -1,14 +1,14 @@
 +++
 id = "01MA65B1ZX00JW9X1Q1891NPH1"
-title = "Land noise: PM036 on queue entries, SCOPE001 on generated files, stale evidence binding after merge"
+title = "Criteria bound to the old head must survive merging the base"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 2
+points = 1
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:25:45Z"
-updated = "2026-12-23T03:30:20Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

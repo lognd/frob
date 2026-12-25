@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Who may: `only ACTOR` on steps and pages"
+new = 'Who may: `only WHO else OUTCOME enforced_by "guard"` on steps and pages'
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

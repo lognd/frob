@@ -1,6 +1,6 @@
 +++
 id = "01MA3SDV5X7X0FQTZ81G6RDCM1"
-title = "units slice 5b: EXC/PM age arithmetic uses the kind_op table"
+title = "units slice 5b: EXC age arithmetic uses the kind_op table"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 reporter = "lognd"
 created = "2026-12-18T05:19:04Z"
-updated = "2026-12-18T06:13:25Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "EXC/PM age arithmetic that is ad hoc today uses the [[kind_op]] table where it can, with identical findings on the corpus"

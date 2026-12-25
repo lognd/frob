@@ -1,14 +1,14 @@
 +++
 id = "01MA301M5BKWA2GTTJZEXZKF1W"
-title = "language v3: goal approval tier"
+title = "Taking a promise back needs a yes, under its own word and name"
 type = "task"
 category = "todo"
 priority = "medium"
 points = 5
-parent = "01MA2YRZBT87P5XFCVEWKG0SQ7"
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:55:29Z"
-updated = "2026-12-18T06:13:23Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "A short design note defines the goal fingerprint (what content change invalidates a goal approval) and is reviewed"

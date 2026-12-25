@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "best-practices: 58 of 70 accept lines in design/model.grmb are name-match false positives: re-vet and prune them, and make accept match on a precise site"
+new = "best-practices: re-vet the accept lines in design/ and remove the name-match false positives"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

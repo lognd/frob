@@ -1,14 +1,14 @@
 +++
 id = "01M9NBA8GS6Q0TETE3AEWYEFHB"
-title = "grimble TypeScript: dynamic import('fs') (literal or variable) is silently not an fs use"
+title = 'A computed import is "cannot tell", a fixed one is an import'
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 3
+points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T14:43:05Z"
-updated = "2026-12-23T07:00:08Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble resolves effects through dynamic import"
 outcome_text = "await import('fs') then writeFileSync is a denied use or Unresolved"

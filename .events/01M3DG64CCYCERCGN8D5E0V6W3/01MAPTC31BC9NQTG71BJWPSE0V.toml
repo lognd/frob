@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "detect_frameworks only sniffs the repo root: follow workspace members so web families run on monorepos"
+new = "`next` finds frameworks in every member of a workspace and suggests their pack"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

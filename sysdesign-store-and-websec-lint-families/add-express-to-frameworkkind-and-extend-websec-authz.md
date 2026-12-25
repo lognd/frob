@@ -1,14 +1,14 @@
 +++
 id = "01M35RZY8TCGS4TV75ZBRG0VTQ"
-title = "Add EXPRESS to FrameworkKind and extend WEBSEC authz substrate to Express handlers"
+title = "Rows for Express: ways in and who checks"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 3
 parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "human"
 created = "2026-09-23T00:00:00Z"
-updated = "2026-12-23T04:04:57Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-5402"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 +++

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "LOG001: declarable CLI output sinks instead of defers"
+new = "LOG001: a knob that lists the CLI output functions"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

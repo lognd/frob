@@ -1,6 +1,6 @@
 +++
 id = "01M9NMH86F3ZHEDN6ZARZ38RBF"
-title = "crunk fix, rename and map output is too thin: byte-range hunks, no applied count, counts without file names"
+title = "crunk check --fix and tokens rename say what they changed"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-12T17:24:11Z"
-updated = "2026-12-23T02:15:41Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "Given crunk fix, rename and map, when they run, then they print line-numbered hunks, an applied count and file names"

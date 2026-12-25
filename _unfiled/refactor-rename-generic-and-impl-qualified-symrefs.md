@@ -1,13 +1,13 @@
 +++
 id = "01MAKA8Z01HSP32JCKCXQ7T7YH"
-title = "refactor rename: generic and impl-qualified symrefs"
+title = "Rename of a method behind a generic trait"
 type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-24T06:02:06Z"
-updated = "2026-12-24T06:02:06Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

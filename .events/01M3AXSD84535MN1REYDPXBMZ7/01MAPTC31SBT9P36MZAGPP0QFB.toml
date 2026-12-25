@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN106: default-allow security group / broad ingress on data tier / public subnet for data resource"
+new = "SYSDESIGN open-ingress-to-store (was SYSDESIGN106)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

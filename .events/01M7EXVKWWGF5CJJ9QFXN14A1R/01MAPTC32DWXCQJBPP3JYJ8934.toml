@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: suppress internal WARNs at default verbosity; init -q prints no JSON envelope"
+new = "grimble: suppress internal WARNs at default verbosity"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

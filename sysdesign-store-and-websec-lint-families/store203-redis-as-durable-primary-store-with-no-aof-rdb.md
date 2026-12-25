@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSDANMPFY9P9T3JBEEJ2B"
-title = "STORE203: Redis as durable primary store with no AOF/RDB persistence config reviewed"
+title = "STORE redis-only-store-without-persistence (was STORE203): hint"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:26Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6485"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store203-redis-no-persistence-config/**"]

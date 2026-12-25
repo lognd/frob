@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE107: `Scan` used where `Query` (key condition) would suffice, in a request handler (DynamoDB)"
+new = "STORE dynamodb-scan-in-request (was STORE107)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

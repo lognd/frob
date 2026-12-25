@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSDBA0K29RPNWT7GQ564A"
-title = "STORE120: file-read/upload bytes bound directly into an `INSERT`/`UPDATE` (blob-in-relational)"
+title = "STORE relational-blob-insert (was STORE120)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:22Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6506"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store120-relational-blob-insert/**"]

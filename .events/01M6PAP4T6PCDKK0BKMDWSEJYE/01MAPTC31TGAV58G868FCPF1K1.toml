@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Decide per-detector-row versus per-atom aggregation of the atom registry row"
+new = "One row per permission in the word list, whatever finds it"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

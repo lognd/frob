@@ -1,15 +1,15 @@
 +++
 id = "01M1T07NYVYZPAAWEN5KHAA6D2"
-title = "F-261: a wrong-direction frob:tests directive parses silently and only surfaces later as a coverage finding"
+title = "A `frob:` comment belongs to the next thing below it"
 type = "task"
 flavour = "ux"
 category = "todo"
 priority = "low"
-points = 3
+points = 2
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "human"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-23T07:43:57Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4059"]
 labels = ["v1-cluster:C4a", "triage:accepted", "no-story"]
 scope = ["src/frob/graph/dsl.py"]

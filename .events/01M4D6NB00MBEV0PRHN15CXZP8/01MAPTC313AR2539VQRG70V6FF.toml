@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Performance: fixes from the 2026-10-07 command profile (69 leaves)"
+new = "Performance: fixes from the 2026-10-07 command profile"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

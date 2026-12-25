@@ -1,6 +1,6 @@
 +++
 id = "01M7ETJ4RPWVC8YFEKGN1AQZA7"
-title = "frob check: bring warm check time down (58s median vs 2s goal); build repo-rule cache"
+title = "frob check: bring warm check time down (58s median vs 2s goal)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M4D6NB00MBEV0PRHN15CXZP8"
 reporter = "lognd"
 created = "2026-11-15T05:23:27Z"
-updated = "2026-12-25T02:39:08Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

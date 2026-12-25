@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVJ2EZKNPCK1F2WY2V5CG"
-title = "docs/guides/grimble.md: fix five stale lines (fail-on, strict, gate, link, empty model)"
+title = "docs/guides/grimble.md: fix stale lines (severities, strict, gate, link, empty model)"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:01Z"
-updated = "2026-12-23T08:07:56Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

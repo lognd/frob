@@ -1,6 +1,6 @@
 +++
 id = "01M9NEQAMZD198KTHS80VJVA3Z"
-title = "An exception or native suppression added by a ticket fails the check until a second party reviews it (EXC018)"
+title = "An exception needs a yes from somebody else (EXC018)"
 type = "task"
 category = "todo"
 priority = "high"
@@ -8,7 +8,7 @@ points = 8
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:38Z"
-updated = "2026-12-23T04:08:34Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "the repository owner"
 capability = "know that no finding was silenced by the agent that caused it"
 outcome_text = "fixing the code is cheaper for an agent than suppressing the finding"

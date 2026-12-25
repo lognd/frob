@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Sibling document packs[] entries carry source provenance (repo:packs/NAME)"
+new = "Sibling document packs[] entries carry their source (packs/NAME or shipped)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "strata/source `frob:waive SYS113` applies on one run and not the next identical run (cache); make waiver resolution deterministic"
+new = "Exceptions apply the same with a cold and a warm cache"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

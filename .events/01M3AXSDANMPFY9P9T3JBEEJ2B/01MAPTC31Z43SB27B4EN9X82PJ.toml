@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE203: Redis as durable primary store with no AOF/RDB persistence config reviewed"
+new = "STORE redis-only-store-without-persistence (was STORE203): hint"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

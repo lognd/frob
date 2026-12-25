@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Python detector does not see sqlite3 as fs use, so CAP002 errors on a correct fs grant and grimble shrink proposes deleting it"
+new = "A database in a file is a file: `fs.read` and `fs.write` on its path"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

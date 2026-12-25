@@ -1,6 +1,6 @@
 +++
 id = "01M7EXR3YJWH907R3CGKY6FVVZ"
-title = "ticket doable --disjoint N"
+title = "ticket list --doable --disjoint N"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-11-15T06:19:09Z"
-updated = "2026-12-23T02:41:17Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

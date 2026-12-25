@@ -1,6 +1,6 @@
 +++
 id = "01M66JFKH9C5P32RFS1WPV35JV"
-title = "Make frob-check and gob-check findings audience-aware and stamp nature"
+title = "frob-check and gob-check build audience-aware finding records"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-30T14:12:38Z"
-updated = "2026-12-23T07:34:27Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story", "good-first"]
 scope = ["crates/frob-check/**, crates/gob-check/**"]
 

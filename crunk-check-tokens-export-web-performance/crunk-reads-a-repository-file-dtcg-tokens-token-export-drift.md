@@ -4,10 +4,10 @@ title = "crunk reads a repository file (DTCG tokens, token export drift and pari
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 2
+points = 3
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-04T19:59:37Z"
-updated = "2026-12-23T08:44:44Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-criteria"]
 +++

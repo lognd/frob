@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "caps: extension-less files and shebang scripts, manifest-as-code (package.json scripts, CI YAML, Makefile) are unmeasured code"
+new = "A command is code wherever it stands: package.json, tasks, hooks, Makefile, CI"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

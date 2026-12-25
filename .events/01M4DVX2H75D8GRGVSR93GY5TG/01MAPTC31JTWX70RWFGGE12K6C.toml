@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "gob-check tool stages and gh spawns: run with EnvPolicy::Scrub (security.md 2.4)"
+new = "Calls of gh run with an emptied environment (security.md 2.4)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

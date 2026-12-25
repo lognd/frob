@@ -1,6 +1,6 @@
 +++
 id = "01MAN7794HRRF7THWM2FT77QEN"
-title = "Use it on ourselves: release.yml as steps, and exact hosts for the workflow grants"
+title = "Use it on ourselves: release.yml as steps, and the host of the two `curl` lines"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:15Z"
-updated = "2026-12-24T23:47:15Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "review-2026-12-N27"
 labels = ["no-story"]
 scope = ["design/**", ".github/workflows/**"]

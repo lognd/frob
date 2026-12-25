@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Burn down COH002/COH003/ERR001-3/MDL008/CI004/CI005/CAP001/PM012/PM032/PARSE002 findings and re-enable the rules"
+new = "Burn down COH, ERR, MDL008, CI, CAP001, PM032 and PARSE002 findings and switch the rules back on"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

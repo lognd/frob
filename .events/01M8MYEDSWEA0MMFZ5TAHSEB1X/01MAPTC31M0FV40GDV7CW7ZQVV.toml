@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble language surface hardening: audit 16 F6-F13 (host patterns, ceiling levels, hidden text, suggested grants)"
+new = "grimble language surface hardening: audit 16 F6-F13 (host patterns, hidden text, suggested grants)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

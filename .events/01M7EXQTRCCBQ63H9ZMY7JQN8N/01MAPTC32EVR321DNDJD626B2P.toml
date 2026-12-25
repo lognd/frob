@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "PM037 and DOC007 skips should be Unresolved; design.rs honors sibling_timeout_secs"
+new = "design.rs honors sibling_timeout_secs"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M38BCNC47JQEWMEGB0S9ZR42"
-title = "WEBSEC403 full-strength server-route cross-reference"
+title = "WEBSEC403: client route guard is matched by a server-side check"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "human"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-12-23T04:08:07Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-5508"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/webapp/_websec_authz_routes.py"]

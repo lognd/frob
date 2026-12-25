@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "ci: Windows job duplicates clippy and docs work and relinks test binaries every run"
+new = "ci: the Windows job relinks the test binaries on every run"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

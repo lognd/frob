@@ -1,6 +1,6 @@
 +++
 id = "01M44YR1K4ZHCCD101RP2H17KX"
-title = "Migrate project-hullbreach platform from frob v1 to v2 (post-0.532.0 trial)"
+title = "Move project-hullbreach platform from frob v1 to v2 by hand"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M44YQS4CNZM54P067GJVPDC0"
 reporter = "lognd"
 created = "2026-10-05T02:37:05Z"
-updated = "2026-12-22T22:45:16Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a hullbreach maintainer"
 capability = "migrate the platform project from frob v1 to v2"
 outcome_text = "the platform repo is governed by the current frob"

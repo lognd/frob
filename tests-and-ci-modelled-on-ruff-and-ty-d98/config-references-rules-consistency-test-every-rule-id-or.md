@@ -1,6 +1,6 @@
 +++
 id = "01M48NKS4C0ZDYQCADX7WRK7XC"
-title = "Config-references-rules consistency test: every rule id or slug named in config exists or redirects"
+title = "Test: every rule id in shipped config exists or redirects"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M47QTS14TAZQ67NN2M9NHDJP"
 reporter = "lognd"
 created = "2026-10-06T13:14:26Z"
-updated = "2026-11-21T06:34:16Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 scope = ["crates/gob-config/**", "crates/gob-rules/**", "crates/frob/**"]
 

@@ -1,6 +1,6 @@
 +++
 id = "01M7EXV0GGRFVK94Z0XS720HNE"
-title = "grimble-bind: rename emitted rung verified to covered; fix SPEC 17.1"
+title = "grimble-bind: a test that has not passed leaves the item `bound`, not `verified`"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:20:43Z"
-updated = "2026-12-23T08:16:03Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

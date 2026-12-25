@@ -1,6 +1,6 @@
 +++
 id = "01M9NNFM7G899M2EK36JK7VMHS"
-title = "requeue silently leaves the worktree, branch and uncommitted files; E-LEASE-HELD names a ULID and only says wait"
+title = "ticket release says what remains of worktree and branch"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-12T17:40:46Z"
-updated = "2026-12-23T03:37:43Z"
+updated = "2026-12-25T14:41:08Z"
 
 [[acceptance]]
 text = "Given a requeued ticket, when requeue succeeds, then the output states what remains of the worktree and branch"

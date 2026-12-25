@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: TypeScript remote import, Deno and Bun runtimes, and common third-party spawn/db clients give no finding"
+new = "grimble: TypeScript remote import and the third-party clients execa, shelljs, open and ky give no finding"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

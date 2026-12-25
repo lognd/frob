@@ -1,14 +1,14 @@
 +++
 id = "01MA2YT4F28SV3BR6Z3224BNT8"
-title = "Who may: `only ACTOR` on steps and pages"
+title = 'Who may: `only WHO else OUTCOME enforced_by "guard"` on steps and pages'
 type = "task"
 category = "todo"
 priority = "medium"
 points = 5
-parent = "01MA2YS8N6W74EXAMN6Z50EWW1"
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:33:55Z"
-updated = "2026-12-24T23:47:52Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["blocked-on-owner"]
 
 [[links]]

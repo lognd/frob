@@ -1,13 +1,13 @@
 +++
 id = "01MAN6PBDADACMCYJ6979RCDVV"
-title = "ticket backfill cannot close any bug/task/security ticket: close guard demands a measured record the commit class never is"
+title = "Tickets that landed before: the first complete full run closes them, one list the rest"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 2
+points = 3
 reporter = "lognd"
 created = "2026-12-24T23:38:00Z"
-updated = "2026-12-25T09:18:57Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

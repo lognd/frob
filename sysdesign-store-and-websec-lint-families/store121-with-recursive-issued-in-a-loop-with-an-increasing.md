@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8N81PG0ZGT53YDZ31V"
-title = "STORE121: `WITH RECURSIVE` issued in a loop with an increasing depth parameter"
+title = "STORE recursive-cte-in-loop (was STORE121)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:23Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6421"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store121-relational-recursive-cte-loop/**"]

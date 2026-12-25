@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN104: LB deregistration_delay unset while workload terminationGracePeriodSeconds is shorter"
+new = "SYSDESIGN drain-longer-than-grace (was SYSDESIGN104)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

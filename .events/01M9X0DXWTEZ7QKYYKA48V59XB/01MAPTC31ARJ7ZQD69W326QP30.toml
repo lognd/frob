@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "caps: unknown external package or macro becomes Unresolved (unknown-dep, macro-body) with seeded allowlist"
+new = "A package that our code imports and no row knows is one question (`unknown-dep`)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

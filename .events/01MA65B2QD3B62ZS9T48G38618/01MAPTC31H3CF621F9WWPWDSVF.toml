@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Work --wait background wrapper reports completed immediately; shared target dir bakes manifest dir"
+new = "A shared CARGO_TARGET_DIR bakes another worktree's manifest directory into a build"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

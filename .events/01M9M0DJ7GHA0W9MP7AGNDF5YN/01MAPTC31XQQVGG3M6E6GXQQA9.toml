@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "GRL compiler error codes (GRL001-GRL018) have no generated reference pages; frob explain cannot print them"
+new = "Reference pages for every GRL code that remains"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

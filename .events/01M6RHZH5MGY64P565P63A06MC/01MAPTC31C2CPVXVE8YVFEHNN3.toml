@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: accept accepts until=DATE (expiring suppression) per grmb-spec 7.1"
+new = "grimble: `accept until=DATE`, at most 90 days ahead"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

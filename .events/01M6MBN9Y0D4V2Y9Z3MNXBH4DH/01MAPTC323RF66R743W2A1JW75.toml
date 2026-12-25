@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first)"
+new = "CLAIM003 names a `frob:tests` test as a candidate"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

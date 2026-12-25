@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8HXYDTWRT25J4YX5HQ"
-title = "Terraform/HCL ingestion (security groups, LB, WAF, DNS records)"
+title = "Read Terraform/HCL as Keys"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M3AXSD8TNZP3PQVKB7EKCR7M"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:39Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6417"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/lang/_config_terraform.py (new)", "tests/fixtures/sysdesign/config-terraform/**"]

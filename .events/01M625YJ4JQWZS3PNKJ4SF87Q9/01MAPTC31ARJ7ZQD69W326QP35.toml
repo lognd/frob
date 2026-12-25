@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "org T2: unify test helper and data dir names; shrink exclude lists"
+new = "Test helpers are called `support`, test data `fixtures` or `mdtest`, and the exclude lists shrink"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

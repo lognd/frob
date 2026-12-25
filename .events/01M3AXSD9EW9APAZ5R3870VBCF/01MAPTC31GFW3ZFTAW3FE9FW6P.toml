@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN301: outbound call sets a fresh fixed timeout instead of deriving from the inbound deadline"
+new = "SYSDESIGN fresh-timeout-per-hop"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

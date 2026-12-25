@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "ticket backfill cannot close any bug/task/security ticket: close guard demands a measured record the commit class never is"
+new = "Tickets that landed before: the first complete full run closes them, one list the rest"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

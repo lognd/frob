@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE205: leading/trailing `LIKE`/`ILIKE '%x%'` on a column with no trigram/tsvector index"
+new = "Hint: a search text that starts with a wildcard (SQL112)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

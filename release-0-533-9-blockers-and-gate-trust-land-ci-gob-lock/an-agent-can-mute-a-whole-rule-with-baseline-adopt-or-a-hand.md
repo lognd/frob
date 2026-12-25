@@ -1,14 +1,14 @@
 +++
 id = "01M9NEQQPG1Q5EFZV5TH4C0KCZ"
-title = "An agent can mute a whole rule with baseline adopt or a hand-added table, and land with --no-evidence"
+title = "`--no-evidence` goes, and adding old debt needs a yes"
 type = "bug"
 category = "todo"
 priority = "high"
-points = 5
+points = 3
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:51Z"
-updated = "2026-12-25T02:39:06Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "repository owner"
 capability = "be asked before a rule's standing findings are muted or a ticket lands without evidence"
 outcome_text = "the two cheapest ways around the check and the done guard need a person"

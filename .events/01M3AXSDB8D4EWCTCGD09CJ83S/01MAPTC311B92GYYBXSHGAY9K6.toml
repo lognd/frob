@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE116: row-by-row `INSERT` in a loop instead of a batched write (ClickHouse/InfluxDB)"
+new = "STORE row-by-row-insert-in-loop (was STORE116)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

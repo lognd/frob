@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "vet capability kinds per store client library (redis, mongo, dynamodb, neo4j, elasticsearch, clickhouse, s3) so SYS100/SYS101 refuse an undeclared store client in a bound file"
+new = "Rows for the clients of MongoDB, DynamoDB, Neo4j, Elasticsearch, ClickHouse and S3"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

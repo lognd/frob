@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "org L4: retire area/component/points-N/creates labels and title prefixes; label vocabulary rule"
+new = "org L4: remove area, component, points-N and milestone labels"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M8MYEDSWEA0MMFZ5TAHSEB1X"
-title = "grimble language surface hardening: audit 16 F6-F13 (host patterns, ceiling levels, hidden text, suggested grants)"
+title = "grimble language surface hardening: audit 16 F6-F13 (host patterns, hidden text, suggested grants)"
 type = "security"
 category = "todo"
 priority = "high"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-30T00:42:27Z"
-updated = "2026-12-24T23:44:44Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

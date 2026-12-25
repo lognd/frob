@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "deploy-script semantic checks: an image a script pulls must be one a job pushes; an unauthenticated smoke check must not assert against an admin-guarded route"
+new = "Pack: deploy script agrees with jobs and routes"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

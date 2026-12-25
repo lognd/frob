@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE206: high-cardinality tag column (unique IDs/timestamps/hashes as InfluxDB tags)"
+new = "STORE unique-value-as-influx-tag (was STORE206): hint"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,14 +1,14 @@
 +++
 id = "01M1T07NZHY0GE2719TCJ3RQQ5"
-title = "L-6: ban err.message flowing directly into rendered state"
+title = "SEC105: an error text from outside reaches the screen"
 type = "security"
 category = "todo"
 priority = "low"
-points = 3
+points = 5
 parent = "01M1T07NZ7QPBX3WD3ZVWSJX8H"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:46Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4081"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_secrets.py"]

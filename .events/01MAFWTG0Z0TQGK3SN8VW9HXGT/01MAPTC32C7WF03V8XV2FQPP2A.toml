@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "GRL v2 and standard-check parity"
+new = "GRL: one rule form, parity for new and changed rules"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

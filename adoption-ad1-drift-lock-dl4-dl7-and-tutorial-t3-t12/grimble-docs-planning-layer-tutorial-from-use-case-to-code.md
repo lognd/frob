@@ -1,6 +1,6 @@
 +++
 id = "01M7EXVHX599JX6NQHDABBGBN0"
-title = "grimble docs: planning-layer tutorial 'from use case to code' run by doc_commands.rs"
+title = "grimble docs: the scenario guide is run by doc_commands.rs"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-11-15T06:21:01Z"
-updated = "2026-12-17T19:22:09Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

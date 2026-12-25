@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob check --ticket reports sibling findings from files outside the ticket's scope and diff (crunk and grimble results are not scoped)"
+new = "A ticket view reports only what is new against the base, also from grimble and crunk"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

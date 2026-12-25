@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "crunk waivers: unknown rule id is silently ignored and a stale waiver is never reported"
+new = "crunk: an exception with an unknown rule id, or one that matches nothing, is reported"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

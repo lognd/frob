@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN302: outbound retry logic with a per-call max-attempts but no aggregate process-wide retry budget"
+new = "SYSDESIGN retry-without-process-budget"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

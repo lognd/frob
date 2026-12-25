@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD9PXH34SF9M9D71CSNJ"
-title = "STORE204: blocking command (`BLPOP`/`BRPOP`/`WAIT`/long `SUBSCRIBE`) issued on a shared/pooled client object"
+title = "A blocking read on a shared connection, in a request (STORE107)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:27Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6454"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store204-redis-blocking-on-shared-conn/**"]

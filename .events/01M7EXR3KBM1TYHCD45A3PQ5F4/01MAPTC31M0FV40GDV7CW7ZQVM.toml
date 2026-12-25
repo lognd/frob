@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "file-size ratchet rule"
+new = "Hint: files with more than 1,000 lines of code (LARGE002)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "crunk TW006 (tailwind collision) is emitted but has no rule page and crunk explain TW006 fails, unlike TW001-TW005"
+new = "Every rule id that a program can print has a page"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01MADYTPKG86T6YENHSAA91V7Z"
-title = "Fix GRL spec/CLI drift and add GRL tutorial and explain pages"
+title = "GRL tutorial and docs match the one rule form"
 type = "chore"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:05:53Z"
-updated = "2026-12-22T22:20:36Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

@@ -1,14 +1,14 @@
 +++
 id = "01M3DG64CCYCERCGN8D5E0V6W3"
-title = "detect_frameworks only sniffs the repo root: follow workspace members so web families run on monorepos"
+title = "`next` finds frameworks in every member of a workspace and suggests their pack"
 type = "bug"
 category = "todo"
 priority = "low"
-points = 2
+points = 5
 parent = "01M2Y1SS0MVHB8M891RN134SE7"
 reporter = "agent"
 created = "2026-09-26T00:00:00Z"
-updated = "2026-10-27T02:58:08Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6540"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 scope = ["src/frob/webapp/__init__.py", "src/frob/lang/_project_detect.py", "tests/unit/test_webapp_workspace_detection.py", "docs/design/crunk.md"]

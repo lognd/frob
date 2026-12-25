@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8F53T8AV3AAY5YVZ5R"
-title = "STORE112: `from`/`size` paging beyond the 10,000-hit window (Elasticsearch)"
+title = "STORE es-deep-pagination (was STORE112)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:16Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6415"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_elasticsearch.py", "tests/fixtures/store/store112-es-deep-pagination/**"]

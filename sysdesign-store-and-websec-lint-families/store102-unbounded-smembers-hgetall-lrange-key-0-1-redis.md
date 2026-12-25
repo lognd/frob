@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD9VB1ZA53CHRAMFY9DS"
-title = "STORE102: unbounded `SMEMBERS`/`HGETALL`/`LRANGE key 0 -1` (Redis)"
+title = "STORE redis-unbounded-read (was STORE102)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:03Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6459"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store102-redis-unbounded-read/**"]

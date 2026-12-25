@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Migrate project-hullbreach platform from frob v1 to v2 (post-0.532.0 trial)"
+new = "Move project-hullbreach platform from frob v1 to v2 by hand"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

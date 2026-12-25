@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "F-261: a wrong-direction frob:tests directive parses silently and only surfaces later as a coverage finding"
+new = "A `frob:` comment belongs to the next thing below it"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

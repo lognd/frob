@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob stats --hotspots: git churn x finding density per file"
+new = "`frob status --view stats`: where many changes and many findings meet, per file"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

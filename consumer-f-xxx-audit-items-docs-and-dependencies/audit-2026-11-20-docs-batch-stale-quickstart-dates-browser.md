@@ -1,6 +1,6 @@
 +++
 id = "01M7X35SWWSG5ZB79424FA4PC8"
-title = "Audit 2026-11-20 docs batch: stale quickstart dates, browser-render setup, dead links, overclaiming fragment"
+title = "Docs batch: dates, crunk browser setup, dead links, overclaiming fragment"
 type = "docs"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M67VDQ8WGS0SYG4J4NFXNQJE"
 reporter = "lognd"
 created = "2026-11-20T18:23:22Z"
-updated = "2026-12-23T03:40:53Z"
+updated = "2026-12-25T14:41:08Z"
 scope = ["docs/**", "changelog.d/**"]
 
 [[acceptance]]

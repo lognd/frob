@@ -1,6 +1,6 @@
 +++
 id = "01M35RZYA5KB2HBN0V7R17789X"
-title = "SQL103/SQL107 + TS/Prisma N+1 ORM rules"
+title = "Prisma rows and the filter-after-fetch and cache SQL rules"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "human"
 created = "2026-09-23T00:00:00Z"
-updated = "2026-12-23T06:48:48Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-5445"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sql/_orm_rules.py"]

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE119: poll loop around `SELECT ... WHERE status='pending'` instead of a queue product (relational)"
+new = "STORE relational-db-as-queue (was STORE119)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

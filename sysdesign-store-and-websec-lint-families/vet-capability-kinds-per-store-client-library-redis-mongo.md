@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD9RZ5GY6YQ2MDV558BD"
-title = "vet capability kinds per store client library (redis, mongo, dynamodb, neo4j, elasticsearch, clickhouse, s3) so SYS100/SYS101 refuse an undeclared store client in a bound file"
+title = "Rows for the clients of MongoDB, DynamoDB, Neo4j, Elasticsearch, ClickHouse and S3"
 type = "task"
 category = "todo"
 priority = "low"
-points = 3
-parent = "01M3AXSDBCZ0WN62JE8P0BQRA2"
+points = 5
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:37Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6456"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/vet/_capability_registry/_kinds.py", "src/frob/vet/_capability_registry/_matrix.py", "src/frob/vet/_capability_registry/_store_clients.py"]

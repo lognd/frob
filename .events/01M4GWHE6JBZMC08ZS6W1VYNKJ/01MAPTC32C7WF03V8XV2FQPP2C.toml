@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Warn when config or tool-stage scripts name a git branch that no longer exists (e.g. after land deletes it); consider a [land] after hook"
+new = "A setting or script that names a git branch which does not exist is reported when it is read"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

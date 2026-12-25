@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM030, PM035, PM040-PM049) named in pm-and-releases.md 8"
+new = "A test that passed and failed on the same code proves nothing; delete the retired PM ids"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

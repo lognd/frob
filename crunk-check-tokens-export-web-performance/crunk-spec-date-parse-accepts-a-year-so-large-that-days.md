@@ -4,9 +4,9 @@ title = "crunk-spec: Date::parse accepts a year so large that days() overflows"
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 2
+points = 1
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-05T17:21:37Z"
-updated = "2026-12-23T02:18:32Z"
+updated = "2026-12-25T14:41:08Z"
 +++

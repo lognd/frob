@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "default WIP limit 2 and E-PM-NOT-IN-CYCLE block parallel agents on a new repo"
+new = "A new repository has no WIP limit and `work` asks for no cycle"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

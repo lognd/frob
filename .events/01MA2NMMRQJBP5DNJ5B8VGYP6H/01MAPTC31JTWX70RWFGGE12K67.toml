@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble CAP001: .cup/.qz sources give a required Unresolved on trusted nodes; net.connect grants cannot name hosts for gha.action; check --only CAP exits 1 on required Unresolved"
+new = "An action in a workflow is vetted like a package, and no ban passes in silence"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

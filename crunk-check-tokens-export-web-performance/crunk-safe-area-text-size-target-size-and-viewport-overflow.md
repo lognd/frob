@@ -1,13 +1,13 @@
 +++
 id = "01M7ETKAPM2000N80NA0W5NAM5"
-title = "crunk: safe-area, text-size, target-size and viewport-overflow checks for HTML scenes"
+title = "crunk: layout checks on drawings (safe edge, text size, target size, overflow)"
 type = "task"
 category = "todo"
 priority = "medium"
 parent = "01MAG7PV8Y9ANBWJRYDW7YHYY3"
 reporter = "lognd"
 created = "2026-11-15T05:24:06Z"
-updated = "2026-12-24T20:23:10Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 +++
 

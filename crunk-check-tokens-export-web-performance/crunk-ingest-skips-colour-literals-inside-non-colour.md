@@ -4,9 +4,9 @@ title = "crunk ingest skips colour literals inside non-colour functions (linear-
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 5
+points = 2
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-11T23:59:37Z"
-updated = "2026-12-23T08:50:04Z"
+updated = "2026-12-25T14:41:08Z"
 +++

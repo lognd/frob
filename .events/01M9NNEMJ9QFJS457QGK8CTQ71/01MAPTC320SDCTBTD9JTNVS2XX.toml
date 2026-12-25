@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "land E-LAND-DIRTY remedy says add everything while untracked target/ build output is in the dirty list; init never ignores build dirs"
+new = "`init` writes ignore lines for the languages it finds, and E-LAND-DIRTY prints the missing line"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

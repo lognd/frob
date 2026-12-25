@@ -1,14 +1,14 @@
 +++
 id = "01M4GWHE6JBZMC08ZS6W1VYNKJ"
-title = "Warn when config or tool-stage scripts name a git branch that no longer exists (e.g. after land deletes it); consider a [land] after hook"
+title = "A setting or script that names a git branch which does not exist is reported when it is read"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 1
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-09T17:49:24Z"
-updated = "2026-12-23T04:08:55Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a repository maintainer"
 capability = "be warned when config names a deleted git branch"
 outcome_text = "stale branch names do not silently break tooling"

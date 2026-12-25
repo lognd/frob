@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Each ticket-scoped check records the findings it introduced and whether the code at a cleared finding changed"
+new = "The uploaded result of a run also holds its findings"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

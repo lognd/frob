@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: bind browser/e2e tests to page and ui impls; derive tests that cross frontend/backend boundary"
+new = "Read browser tests: which page a test opens and which controls it uses"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

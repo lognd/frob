@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD82ZY6JCHWF37RY1H0E"
-title = "STORE113: wildcard query with a leading wildcard (Elasticsearch)"
+title = "Hint: a search in Elasticsearch that begins with a wildcard"
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
+points = 1
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:16Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6402"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_elasticsearch.py", "tests/fixtures/store/store113-es-leading-wildcard/**"]

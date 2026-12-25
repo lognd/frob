@@ -1,6 +1,6 @@
 +++
 id = "01M6KNPVMX5N5V7PG5T8QFFM4A"
-title = "grimble check: build per-waypoint ErrorFacts and call plan::findings_with_facts so PLAN041 fires on real repos"
+title = "grimble check: build ErrorFacts per step so PLAN041 fires on real repos"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-04T16:19:09Z"
-updated = "2026-12-23T08:09:16Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "followup-k6gamtk-facts"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/src", "crates/gob-symbols/src"]

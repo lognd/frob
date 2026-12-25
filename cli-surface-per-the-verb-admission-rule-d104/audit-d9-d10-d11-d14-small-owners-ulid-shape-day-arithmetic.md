@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
-parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
+parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-15T17:12:41Z"
-updated = "2026-12-23T03:51:51Z"
+updated = "2026-12-25T14:41:08Z"
 +++
 
 Merge targets: gob-directives::is_full_ulid; gob_time::Span::days(n) and Shown age text; Repo::git_text(cwd, args, timeout); gob_path::slash_text. Replace local copies. Source: docs/design/library-reuse-audit.md rank 10.

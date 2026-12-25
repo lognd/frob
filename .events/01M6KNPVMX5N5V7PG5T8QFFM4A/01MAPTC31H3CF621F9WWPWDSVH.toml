@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble check: build per-waypoint ErrorFacts and call plan::findings_with_facts so PLAN041 fires on real repos"
+new = "grimble check: build ErrorFacts per step so PLAN041 fires on real repos"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Progress readout on interactive TTYs for slow verbs (check, land, test, ack, ticket doable): one self-overwriting status line with a spinner, phase name and counters, like ../cloc"
+new = "Progress readout on interactive TTYs for slow verbs (check, land, test, ack, ticket list --doable): one self-overwriting status line with a spinner, phase name and counters, like ../cloc"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

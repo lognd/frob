@@ -1,6 +1,6 @@
 +++
 id = "01M9P03VJX0XKQMR6BP2DF1J4Z"
-title = "grimble: Rust qualified-path call <std::process::Command>::new is not detected; a std::process glob import yields a spurious exit unresolved"
+title = "grimble: Rust: a std::process glob import yields a spurious exit unresolved (the qualified-path call is B7DEW9J)"
 type = "bug"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:35Z"
-updated = "2026-12-23T07:17:29Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

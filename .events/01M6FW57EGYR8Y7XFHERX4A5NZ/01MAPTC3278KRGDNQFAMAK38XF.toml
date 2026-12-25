@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Sandboxed third-party packs: WASM components, effect broker, OS sandbox, external packs"
+new = "Code in packs: the fact supplier interface"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

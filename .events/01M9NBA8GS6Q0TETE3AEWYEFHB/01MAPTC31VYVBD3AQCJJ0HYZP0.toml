@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble TypeScript: dynamic import('fs') (literal or variable) is silently not an fs use"
+new = 'A computed import is "cannot tell", a fixed one is an import'
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

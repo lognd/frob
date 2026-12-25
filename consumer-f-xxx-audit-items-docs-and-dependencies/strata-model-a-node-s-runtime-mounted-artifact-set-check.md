@@ -1,6 +1,6 @@
 +++
 id = "01M1WJMD48H4YJGA3YX3C3JG79"
-title = "strata: model a node's runtime-mounted artifact set; check relative import/include targets in a config file resolve within it"
+title = "GUAR011 also reads files that a config file includes, and mounts"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-10-28T12:55:41Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-4232"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]

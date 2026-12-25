@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD9FK5XEWCXJRP89AFAT"
-title = "STORE305: search index written as the sole source of truth (no canonical-store writer for the same entity)"
+title = 'STORE "search-index-is-the-only-copy": a search index that nothing else can rebuild'
 type = "task"
 category = "todo"
 priority = "low"
-points = 2
-parent = "01M3AXSDBCZ0WN62JE8P0BQRA2"
+points = 3
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:41Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6447"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_strata_mismatch.py", "tests/fixtures/store/store305-search-as-source-of-truth/**"]

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "STORE102: unbounded `SMEMBERS`/`HGETALL`/`LRANGE key 0 -1` (Redis)"
+new = "STORE redis-unbounded-read (was STORE102)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

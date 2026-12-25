@@ -1,14 +1,14 @@
 +++
 id = "01MA6MKY2K9KAAY2KNWZQ0BD9E"
-title = "Discoverability: break the sibling-verb Next: loops the DS8 walk allowlists"
+title = "Break the sibling Next: loops left after the command rename"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 3
+points = 1
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T07:52:44Z"
-updated = "2026-12-23T07:39:03Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "multi-contributor epic claims: a remote collaborator claims an epic, everyone else sees it advisorily, and an abandoned claim expires without starving the ticket"
+new = "Whoever takes an epic takes what lies below it (`frob work EPIC`)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8V4QRHX1H7T1YB26XK"
-title = "STORE107: `Scan` used where `Query` (key condition) would suffice, in a request handler (DynamoDB)"
+title = "STORE dynamodb-scan-in-request (was STORE107)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:11Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6427"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_dynamodb.py", "tests/fixtures/store/store107-dynamodb-scan-vs-query/**"]

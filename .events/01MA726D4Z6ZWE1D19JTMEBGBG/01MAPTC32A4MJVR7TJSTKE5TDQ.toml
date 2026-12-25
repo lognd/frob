@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "DOC007 remedy names a directive chain that passes (frob:accept plus frob ack), not one that leads to EXC005"
+new = "DOC007 remedy names a step that passes"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

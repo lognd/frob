@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "SYSDESIGN105: internet-facing listener with no managed WAF ruleset bound"
+new = "SYSDESIGN public-listener-without-waf (was SYSDESIGN105)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

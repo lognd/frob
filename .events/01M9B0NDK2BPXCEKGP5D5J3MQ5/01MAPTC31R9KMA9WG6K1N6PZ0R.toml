@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "decide the facility_reuse leftovers: grimble-check default_log_exempt globs, grimble-model owns_test_code, symref-qualifier test checks, gob-mdtest fixtures dir"
+new = "The leftovers of the facility test get one owner each"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

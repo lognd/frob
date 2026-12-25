@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Land noise: PM036 on queue entries, SCOPE001 on generated files, stale evidence binding after merge"
+new = "Criteria bound to the old head must survive merging the base"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

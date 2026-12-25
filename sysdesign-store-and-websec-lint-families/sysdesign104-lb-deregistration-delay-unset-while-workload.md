@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD8MNYVG0SPHPBAJ16FR"
-title = "SYSDESIGN104: LB deregistration_delay unset while workload terminationGracePeriodSeconds is shorter"
+title = "SYSDESIGN drain-longer-than-grace (was SYSDESIGN104)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8RPMPFSYCWPM0XQY5G"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:36Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6420"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_lb.py", "tests/fixtures/sysdesign/sysdesign104/**"]

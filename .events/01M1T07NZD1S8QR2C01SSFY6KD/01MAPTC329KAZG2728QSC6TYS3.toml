@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "M-8: error-state a11y assertion plus RHF aria-invalid lint"
+new = "Hint: a form field that is wrong does not say so (`aria-invalid`)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

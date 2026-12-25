@@ -1,6 +1,6 @@
 +++
 id = "01M7EXT3X9DSSHYJWNQ4ZQPV00"
-title = "frob tool verb: list, suggest, add, doctor over std-pack tool definitions with [meta] detect/category/languages"
+title = "doctor shows tool definitions with their state; next suggests one missing tool per language"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-11-15T06:20:14Z"
-updated = "2026-12-23T02:32:52Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "static-research-k4"
 labels = ["no-story"]
 

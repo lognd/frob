@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "org R8: rule status lifecycle, drop tier from pages, split Unresolved out of Severity"
+new = "Fields of a rule on which nobody acts: `tier`, `polarity`, `since`"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

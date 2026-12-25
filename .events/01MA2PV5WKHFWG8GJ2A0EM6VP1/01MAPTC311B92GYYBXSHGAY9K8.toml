@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "language-v2 L8: Proof joins"
+new = "language-v2 L8: proof joins (satisfies from flow, claim, boundary)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

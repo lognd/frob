@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSDBDC6VCB5P8WXYTGV57"
-title = "SYSDESIGN407: container spec with no resources.requests set"
+title = "SYSDESIGN k8s-container-without-requests"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8AD5W7ECRJX8VGNKVM"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:45Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6509"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_horizontal.py", "tests/fixtures/sysdesign/sysdesign407/**"]

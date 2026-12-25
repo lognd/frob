@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: Java vocabulary gaps (ObjectInputStream, XMLDecoder, Scanner(System.in), DriverManager, OkHttp, HttpClients, ClassLoader.loadClass, ServiceLoader, native, reflection invoke)"
+new = "grimble: Java vocabulary gaps (XMLDecoder, Scanner(System.in), OkHttp, HttpClients, ServiceLoader, native)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

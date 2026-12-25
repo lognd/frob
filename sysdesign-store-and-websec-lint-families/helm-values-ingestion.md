@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD7VDBAJ8DNVFEWSM4J3"
-title = "Helm values ingestion"
+title = "Helm values: overlay order for Keys"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M3AXSD8TNZP3PQVKB7EKCR7M"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:38Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6395"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/lang/_config_helm.py (new)", "tests/fixtures/sysdesign/config-helm/**"]

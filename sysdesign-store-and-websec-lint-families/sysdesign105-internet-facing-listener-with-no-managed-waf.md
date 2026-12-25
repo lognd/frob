@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD95SVNKNVZ52YQ3KQSF"
-title = "SYSDESIGN105: internet-facing listener with no managed WAF ruleset bound"
+title = "SYSDESIGN public-listener-without-waf (was SYSDESIGN105)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD8RPMPFSYCWPM0XQY5G"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:45Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6437"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_waf.py (new)", "tests/fixtures/sysdesign/sysdesign105/**"]

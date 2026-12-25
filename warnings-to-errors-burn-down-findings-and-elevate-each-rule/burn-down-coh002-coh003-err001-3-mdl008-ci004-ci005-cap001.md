@@ -1,6 +1,6 @@
 +++
 id = "01M61M9EC18DSB04FSVMTBE4QF"
-title = "Burn down COH002/COH003/ERR001-3/MDL008/CI004/CI005/CAP001/PM012/PM032/PARSE002 findings and re-enable the rules"
+title = "Burn down COH, ERR, MDL008, CI, CAP001, PM032 and PARSE002 findings and switch the rules back on"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M5XETK612GJ5QZZZXBA6CSGY"
 reporter = "lognd"
 created = "2026-10-28T16:08:01Z"
-updated = "2026-11-07T04:00:56Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 scope = ["crates/**", "design/**", ".github/**", "scripts/**", "frob.toml", "packs/core-effects/atoms.toml", "docs/reference/rules/COH002.md"]
 

@@ -1,14 +1,14 @@
 +++
 id = "01MA66P7P10ZVZVHKD7TTT7E5Z"
-title = "`frob land --train` lands through GitHub: batch branch, quick checks, fast-forward"
-type = "task"
+title = "`frob land` remembers nothing: each call looks, takes the next step and returns"
+type = "story"
 category = "todo"
 priority = "medium"
-points = 5
+points = 8
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:49:19Z"
-updated = "2026-12-25T02:39:57Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[links]]

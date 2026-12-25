@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Teaching moments: first run, missing ledger branch, missing model root, Unresolved reasons in words"
+new = 'A missing ticket branch and the causes of "cannot tell", in words'
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

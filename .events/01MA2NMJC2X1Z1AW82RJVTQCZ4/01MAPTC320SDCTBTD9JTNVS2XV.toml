@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "cycle close/new roll-over: --next-capacity or cycle edit, --dry-run, local-date cycle dates, no overlap refusal"
+new = "cycle close/new roll-over: --next-capacity, --dry-run, local-date cycle dates"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

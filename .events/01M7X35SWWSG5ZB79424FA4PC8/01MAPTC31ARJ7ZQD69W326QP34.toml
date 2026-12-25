@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Audit 2026-11-20 docs batch: stale quickstart dates, browser-render setup, dead links, overclaiming fragment"
+new = "Docs batch: dates, crunk browser setup, dead links, overclaiming fragment"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

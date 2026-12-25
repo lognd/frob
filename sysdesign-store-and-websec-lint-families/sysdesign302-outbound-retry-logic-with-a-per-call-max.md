@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSDAB3SHGCYQD83XK4H4V"
-title = "SYSDESIGN302: outbound retry logic with a per-call max-attempts but no aggregate process-wide retry budget"
+title = "SYSDESIGN retry-without-process-budget"
 type = "task"
 category = "todo"
 priority = "low"
 points = 2
-parent = "01M3AXSDASH31CMNHAQ9JXR1YQ"
+parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:32Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6475"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/strata/_retry_budget.py (new)", "tests/fixtures/sysdesign/sysdesign302/**"]

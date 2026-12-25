@@ -1,6 +1,6 @@
 +++
 id = "01M7EXW4PYJBEFCRK06K9MYF4Z"
-title = "grimble-check: [ci] config table is loaded; DK002 can fire; fix max_timeout doc"
+title = "grimble-check: CI limits come from [rules.ID]; DK002 can fire"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-11-15T06:21:20Z"
-updated = "2026-12-23T09:05:41Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

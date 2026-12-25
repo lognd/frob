@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "refactor move SYMREF: re-evaluate owns globs and capability grants and carry lock rows"
+new = "refactor move SYMREF: rewrite owns globs and capability grants"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

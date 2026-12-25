@@ -1,6 +1,6 @@
 +++
 id = "01M9P03PGCYY099GZ1Y6M0R44J"
-title = "grimble: TypeScript remote import, Deno and Bun runtimes, and common third-party spawn/db clients give no finding"
+title = "grimble: TypeScript remote import and the third-party clients execa, shelljs, open and ky give no finding"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:30Z"
-updated = "2026-12-23T07:19:34Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]

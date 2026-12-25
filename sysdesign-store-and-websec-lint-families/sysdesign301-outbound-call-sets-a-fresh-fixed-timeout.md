@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD9EW9APAZ5R3870VBCF"
-title = "SYSDESIGN301: outbound call sets a fresh fixed timeout instead of deriving from the inbound deadline"
+title = "SYSDESIGN fresh-timeout-per-hop"
 type = "task"
 category = "todo"
 priority = "low"
 points = 2
-parent = "01M3AXSDASH31CMNHAQ9JXR1YQ"
+parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:41Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6446"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/strata/_deadline_propagation.py (new)", "tests/fixtures/sysdesign/sysdesign301/**"]

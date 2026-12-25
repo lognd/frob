@@ -1,6 +1,6 @@
 +++
 id = "01M3AXSD96Z5HQ62F3H02R275A"
-title = "STORE119: poll loop around `SELECT ... WHERE status='pending'` instead of a queue product (relational)"
+title = "STORE relational-db-as-queue (was STORE119)"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:21Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6438"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_relational.py", "tests/fixtures/store/store119-relational-db-as-queue/**"]

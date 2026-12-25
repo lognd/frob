@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob.toml cycle_days matches its comment; cycle goals name a criterion"
+new = "frob.toml: the cycle_days comment matches the value"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

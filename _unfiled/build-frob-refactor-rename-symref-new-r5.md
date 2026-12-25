@@ -1,13 +1,13 @@
 +++
 id = "01MAJWJGXCN5EK8F00SPNPKR4S"
-title = "Build frob refactor rename SYMREF NEW (R5)"
+title = "refactor rename SYMREF NEW"
 type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-24T02:02:40Z"
-updated = "2026-12-24T02:02:40Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["standalone"]
 
 [[acceptance]]

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "evidence: stamp design digests on non-attestation milestone captures and frob-tests capture"
+new = "evidence: the frob-tests capture carries design digests, and design::stamp merges"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

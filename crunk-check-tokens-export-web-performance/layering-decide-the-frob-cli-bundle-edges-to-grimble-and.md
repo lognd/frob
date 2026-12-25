@@ -1,6 +1,6 @@
 +++
 id = "01M6949243QA9QCK0MN5ZZ33Y0"
-title = "Layering: decide the frob-cli bundle edges to grimble and crunk-check"
+title = "Remove the build feature `bundle`"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 1
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-10-31T14:02:07Z"
-updated = "2026-12-23T02:22:03Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 scope = ["crates/gob-dev/tests/layering.rs", "docs/design/boundaries.md"]
 

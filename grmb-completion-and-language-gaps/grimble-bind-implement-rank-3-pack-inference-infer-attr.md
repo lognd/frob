@@ -1,14 +1,14 @@
 +++
 id = "01M7EXW578VS2HR1AB6DG9GPXK"
-title = "grimble-bind: implement rank-3 pack inference ([[infer]], attr infer = pack::rule)"
+title = "`attr infer` goes: who owns a file stands in the model"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 5
+points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:21Z"
-updated = "2026-12-23T08:13:38Z"
+updated = "2026-12-25T14:41:08Z"
 labels = ["no-story"]
 
 [[acceptance]]

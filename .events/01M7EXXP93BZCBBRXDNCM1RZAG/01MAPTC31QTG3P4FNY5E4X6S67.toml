@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: join schema routes with route waypoints both ways"
+new = "The schema file and the code name the same routes"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

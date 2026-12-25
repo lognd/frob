@@ -1,6 +1,6 @@
 +++
 id = "01M9NBAWZ5YW42WS3X43EEDGY6"
-title = "grimble Java: ScriptEngine.eval and a cast receiver ((Runtime) o).exec are silently missed"
+title = "grimble Java: a cast receiver ((Runtime) o).exec is silently missed"
 type = "bug"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T14:43:26Z"
-updated = "2026-12-23T06:56:03Z"
+updated = "2026-12-25T14:41:08Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble reports code.eval and process.spawn in Java through casts and script engines"
 outcome_text = "these calls are denied uses or Unresolved"

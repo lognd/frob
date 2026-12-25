@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Docs: frob vs SonarQube/Qodana/Trunk concept map, and quality/attribute tags on rule pages"
+new = "One page: where frob stands beside SonarQube, Qodana and Trunk"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

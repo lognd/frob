@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "gob-check: generic SARIF stage without id_map, auto-namespaced ext.<tool>.<ruleId>"
+new = "gob-check: generic SARIF stage without id_map (ext.<tool>.<ruleId>)"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

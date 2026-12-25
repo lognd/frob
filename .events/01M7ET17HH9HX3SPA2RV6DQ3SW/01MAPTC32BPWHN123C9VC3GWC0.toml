@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble trace: derive verified/bound from check results not syntax"
+new = "grimble scenario show --trace takes verified/bound from test results, not from syntax"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

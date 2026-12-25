@@ -1,14 +1,14 @@
 +++
 id = "01M3AXSD8DZ00FF6VS1FFP9JWP"
-title = "SYSDESIGN504: `outbox_for`-marked store with no relay flow to its queue within N hops"
+title = "A queue with one end (SYSDESIGN105)"
 type = "task"
 category = "todo"
 priority = "low"
 points = 2
-parent = "01M3AXSD8X08Y5AGX1VX1CH4QH"
+parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-17T19:07:42Z"
+updated = "2026-12-25T14:41:08Z"
 aliases = ["T-6413"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sysdesign/_data_tier.py", "tests/fixtures/sysdesign/sysdesign504/**"]

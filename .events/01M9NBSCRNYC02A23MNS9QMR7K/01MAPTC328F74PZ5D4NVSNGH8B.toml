@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Design-file loaders in crunk-rules share one load_dir skeleton"
+new = "Design-file loaders in crunk share one capped load_dir"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

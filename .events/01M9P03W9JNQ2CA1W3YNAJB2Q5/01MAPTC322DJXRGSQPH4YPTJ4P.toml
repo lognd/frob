@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: no-detector languages (.ipynb, .pyw, .svelte, .vue) pass the gate with a non-required unresolved"
+new = "Cells of a notebook and `.pyw` files are read as Python"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1

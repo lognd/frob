@@ -1,6 +1,6 @@
 +++
 id = "01M625YJKQVSC5B2AJJRRKW0TB"
-title = "org L4: retire area/component/points-N/creates labels and title prefixes; label vocabulary rule"
+title = "org L4: remove area, component, points-N and milestone labels"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 5
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:39Z"
-updated = "2026-11-03T05:56:27Z"
+updated = "2026-12-25T14:41:08Z"
 idempotency_key = "org-L4"
 labels = ["no-story"]
 scope = ["crates/frob-pm/**"]

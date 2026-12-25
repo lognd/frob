@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Refactor leftovers: lease check, tutorial topic, lock row 5"
+new = "Refactor leftovers: tutorial topic, lock row"
+at = "2026-12-25T14:41:08Z"
+actor = "lognd"
+rev = 1
