@@ -2,13 +2,14 @@
 id = "01MAMTBFS5A87D0J5YXF6ZD24X"
 title = "EC1: Evidence class: derive it from a record, read provider `commit`, print it per criterion in `ticket show`, the brief and `evidence list`"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:21Z"
-updated = "2026-12-25T10:06:54Z"
+updated = "2026-12-25T10:05:15Z"
 idempotency_key = "ec-1"
 
 [[acceptance]]
