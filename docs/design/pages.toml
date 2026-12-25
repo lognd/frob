@@ -491,6 +491,20 @@ owner = "grimble"
 status = "draft"
 
 [[page]]
+id = "grimble/review-2026-12/08-real-defects"
+path = "grimble/review-2026-12/08-real-defects.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "grimble/review-2026-12/09-open-questions"
+path = "grimble/review-2026-12/09-open-questions.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
 id = "grimble/rule-families-ci"
 path = "grimble/rule-families-ci.md"
 kind = "design"
