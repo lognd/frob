@@ -2,13 +2,14 @@
 id = "01MA2PVG14SGVA3V08MXQJP406"
 title = "language-v2 L19: Infrastructure exactness"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:51Z"
-updated = "2026-12-25T01:30:44Z"
+updated = "2026-12-25T01:30:47Z"
 idempotency_key = "e0-slice-L19"
 
 [[links]]
