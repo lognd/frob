@@ -113,7 +113,7 @@ pub fn candidates(
             }
         }
     }
-    out.sort_by(|a, b| a.id.to_string().cmp(&b.id.to_string()));
+    out.sort_by_key(|a| a.id.to_string());
     Ok(out)
 }
 

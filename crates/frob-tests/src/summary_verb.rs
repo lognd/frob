@@ -80,6 +80,10 @@ fn identity(
 /// Returns the header, or the reason none was written (a dirty tree would make the manifest claim a
 /// commit it was not measured on; a `https://` store cannot hold it). The run itself never fails
 /// because of it.
+///
+/// # Errors
+///
+/// The reason no summary was written, as text.
 pub fn write_run_summary(ws: &Workspace, report: &RunReport, all: bool) -> Result<Header, String> {
     let repo = ws.ledger.repo();
     if tracked_changes(repo) {
@@ -231,21 +235,16 @@ impl Command for RecordVerb {
                     .to_owned(),
             ));
         }
-        let at = match &self.commit {
-            Some(rev) => commit_and_tree(repo, rev)?,
-            None => {
-                if tracked_changes(repo) {
-                    return Err(refuse(
-                        "E-TESTS-SUMMARY-DIRTY",
-                        "E-TESTS-SUMMARY-DIRTY: tracked files differ from HEAD, so the report cannot be recorded at HEAD"
-                            .to_owned(),
-                        "commit the change and rerun, or name the commit the report was measured on: frob test record --junit PATH --commit <sha>"
-                            .to_owned(),
-                    ));
-                }
-                commit_and_tree(repo, "HEAD")?
-            }
-        };
+        if self.commit.is_none() && tracked_changes(repo) {
+            return Err(refuse(
+                "E-TESTS-SUMMARY-DIRTY",
+                "E-TESTS-SUMMARY-DIRTY: tracked files differ from HEAD, so the report cannot be recorded at HEAD"
+                    .to_owned(),
+                "commit the change and rerun, or name the commit the report was measured on: frob test record --junit PATH --commit <sha>"
+                    .to_owned(),
+            ));
+        }
+        let at = commit_and_tree(repo, self.commit.as_deref().unwrap_or("HEAD"))?;
         let counts = manifest.counts();
         let digest = manifest.digest();
         let commit = at.0.clone();
