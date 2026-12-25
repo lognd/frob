@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a tool stage command or frob.toml value naming refs/heads/X and X deleted by land, when frob check runs, then a warning names the stage and the missing branch instead of the stage failing opaquely"]
+new = ["A stage or a `[git]` setting that names a branch which does not exist is a finding at that line", "A branch that only the remote has is fine"]
+moved = [0]
+at = "2026-12-25T14:48:11Z"
+actor = "lognd"
+rev = 1

@@ -8,7 +8,7 @@ points = 1
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-10-09T17:49:24Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:11Z"
 persona = "a repository maintainer"
 capability = "be warned when config names a deleted git branch"
 outcome_text = "stale branch names do not silently break tooling"
@@ -16,8 +16,14 @@ labels = ["adoption:logand-app", "no-story"]
 scope = ["crates/gob-check/**", "crates/frob-land/**", "changelog.d/**"]
 
 [[acceptance]]
-text = "Given a tool stage command or frob.toml value naming refs/heads/X and X deleted by land, when frob check runs, then a warning names the stage and the missing branch instead of the stage failing opaquely"
+text = "A stage or a `[git]` setting that names a branch which does not exist is a finding at that line"
+bound = false
+
+[[acceptance]]
+text = "A branch that only the remote has is fine"
 bound = false
 +++
 
-logand.app-v2 F-564 (wish): a vmodel script hard-coded a branch that land then deleted; the stage went red main-wide.
+No hook after a landing. A finding in the check, for `[git]` settings and for programs of a stage.
+
+Why this text is new: Decided on 25 December 2026. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
