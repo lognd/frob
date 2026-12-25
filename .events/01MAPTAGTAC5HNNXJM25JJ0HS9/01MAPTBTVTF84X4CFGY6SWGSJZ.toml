@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each rule has a page, a fixture that fires, one that stays silent, and one for each exemption of its row", "WEBPERF111 is a hint and never an Error; so is every rule that rests on a likeness, a shape or a number nobody here chose, until it is judged as in D54 (L21)", """Data that ages (what mail programs and browsers can do) ships with its date. That it is old fails nobody's check: the finding says "as of March 2026", and the slow lane of this repository opens a repair ticket"""]
+new = ["Each rule has a page, a fixture that fires, one that stays silent, and one for each exemption of its row", "WEBPERF111 is a hint and never an Error; so is every rule that rests on a likeness, a shape or a number nobody here chose, until it is judged as in D54 (L21 (~1XEQP1F))", """Data that ages (what mail programs and browsers can do) ships with its date. That it is old fails nobody's check: the finding says "as of March 2026", and the slow lane of this repository opens a repair ticket"""]
+moved = [0, 0, 0]
+at = "2026-12-25T14:41:01Z"
+actor = "lognd"
+rev = 1

@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:18Z"
-updated = "2026-12-25T14:40:18Z"
+updated = "2026-12-25T14:41:01Z"
 idempotency_key = "open-2026-12-C29"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "packs/crunk-web/**"]
@@ -26,7 +26,7 @@ text = "Each rule has a page, a fixture that fires, one that stays silent, and o
 bound = false
 
 [[acceptance]]
-text = "WEBPERF111 is a hint and never an Error; so is every rule that rests on a likeness, a shape or a number nobody here chose, until it is judged as in D54 (L21)"
+text = "WEBPERF111 is a hint and never an Error; so is every rule that rests on a likeness, a shape or a number nobody here chose, until it is judged as in D54 (L21 (~1XEQP1F))"
 bound = false
 
 [[acceptance]]
