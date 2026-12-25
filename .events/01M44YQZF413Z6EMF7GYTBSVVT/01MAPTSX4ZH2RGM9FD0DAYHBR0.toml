@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D57: the table is the switch. The exact config line to suggest is the table `[packs.unity]`. Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:48:42Z"
+actor = "lognd"
+rev = 1
