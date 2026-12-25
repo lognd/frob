@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["In a repository with a web client and a Python service below the root both are found", "A member without a web framework is not in the list", "Without the table no rule of the pack runs, and `next` says so"]
+moved = []
+at = "2026-12-25T14:42:41Z"
+actor = "lognd"
+rev = 1

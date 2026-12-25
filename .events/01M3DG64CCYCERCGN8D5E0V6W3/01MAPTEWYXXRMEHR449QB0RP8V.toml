@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Source: logand.app-v2 FROBLEMS.md (peer coordinator report, 2026-09-26, frob 0.531.1.dev332). Reproduction lives in that repo (read-only for frob agents); the frob-side positive control must be a fixture here.
+
+F-394: on a workspace monorepo (root package.json `workspaces` + uv `[tool.uv.workspace] members`), `detect_frameworks(Path('.'))` returns an empty set while `frontend/` -> {vite} and `backend/` -> {fastapi}; a11y and compliance report 0.00s and zero WEBSEC/A11Y ids in 9945 lines -- the families are silently off for exactly the polyglot layout they target. Deliver: detection walks npm `workspaces`, pnpm-workspace.yaml, uv/pyproject workspace members and `[refs.entrypoint]` dirs, runs each family per member with the member as root, and the summary names the members it scanned; positive control: a two-member fixture repo yields both frameworks and a planted finding in each."""
+new = """
+Detection walks npm and pnpm workspaces, uv members and the ways in that a manifest names. It switches nothing on: `next` prints the finished table `[packs.web] paths = [...]` with the members where it found one.
+
+Why this text is new: D57: a table switches a pack on, never a guess. Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:41Z"
+actor = "lognd"
+rev = 1

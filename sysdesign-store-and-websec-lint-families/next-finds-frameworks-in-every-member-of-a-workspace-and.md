@@ -8,12 +8,24 @@ points = 5
 parent = "01M2Y1SS0MVHB8M891RN134SE7"
 reporter = "agent"
 created = "2026-09-26T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:41Z"
 aliases = ["T-6540"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
 scope = ["src/frob/webapp/__init__.py", "src/frob/lang/_project_detect.py", "tests/unit/test_webapp_workspace_detection.py", "docs/design/crunk.md"]
+
+[[acceptance]]
+text = "In a repository with a web client and a Python service below the root both are found"
+bound = false
+
+[[acceptance]]
+text = "A member without a web framework is not in the list"
+bound = false
+
+[[acceptance]]
+text = "Without the table no rule of the pack runs, and `next` says so"
+bound = false
 +++
 
-Source: logand.app-v2 FROBLEMS.md (peer coordinator report, 2026-09-26, frob 0.531.1.dev332). Reproduction lives in that repo (read-only for frob agents); the frob-side positive control must be a fixture here.
+Detection walks npm and pnpm workspaces, uv members and the ways in that a manifest names. It switches nothing on: `next` prints the finished table `[packs.web] paths = [...]` with the members where it found one.
 
-F-394: on a workspace monorepo (root package.json `workspaces` + uv `[tool.uv.workspace] members`), `detect_frameworks(Path('.'))` returns an empty set while `frontend/` -> {vite} and `backend/` -> {fastapi}; a11y and compliance report 0.00s and zero WEBSEC/A11Y ids in 9945 lines -- the families are silently off for exactly the polyglot layout they target. Deliver: detection walks npm `workspaces`, pnpm-workspace.yaml, uv/pyproject workspace members and `[refs.entrypoint]` dirs, runs each family per member with the member as root, and the summary names the members it scanned; positive control: a two-member fixture repo yields both frameworks and a planted finding in each.
+Why this text is new: D57: a table switches a pack on, never a guess. Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.
