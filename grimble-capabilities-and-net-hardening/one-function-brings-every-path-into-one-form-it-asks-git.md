@@ -12,7 +12,7 @@ updated = "2026-12-25T14:47:59Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = 'The lines about `config\app.toml`, `Config/app.toml` and `C:/Users/x/a.csv` in D63 are a test'
+text = 'The lines about `config\app.toml`, `Config/app.toml` and `C:/data/a.csv` in D63 are a test'
 bound = false
 
 [[acceptance]]

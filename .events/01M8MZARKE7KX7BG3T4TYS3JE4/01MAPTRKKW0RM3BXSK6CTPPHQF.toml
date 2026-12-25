@@ -1,6 +1,6 @@
 kind = "field"
 field = "acceptance"
-new = ['The lines about `config\app.toml`, `Config/app.toml` and `C:/Users/x/a.csv` in D63 are a test', "A relative path counts from where the code runs (the folder of its `package.json`, else the root, moved by `cd`, `cwd=`, `working-directory` and `WORKDIR`), and when that folder cannot be read it is Unresolved", "For a path that git does not know the spelling in the permission or the `never` counts", "Links that git tracks are followed by git's own text, a circle is Unresolved", "`judge_resolved` is gone", 'A permission with `..` or `\` in it is refused']
+new = ['The lines about `config\app.toml`, `Config/app.toml` and `C:/data/a.csv` in D63 are a test', "A relative path counts from where the code runs (the folder of its `package.json`, else the root, moved by `cd`, `cwd=`, `working-directory` and `WORKDIR`), and when that folder cannot be read it is Unresolved", "For a path that git does not know the spelling in the permission or the `never` counts", "Links that git tracks are followed by git's own text, a circle is Unresolved", "`judge_resolved` is gone", 'A permission with `..` or `\` in it is refused']
 moved = []
 at = "2026-12-25T14:47:59Z"
 actor = "lognd"
