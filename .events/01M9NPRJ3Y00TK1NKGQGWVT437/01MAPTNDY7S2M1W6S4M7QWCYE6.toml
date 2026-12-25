@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["COV010, DEAD002, ERR004, INV003, TESTQ004, TESTQ005 and TESTQ006 are each a rule or gone from the pages; LARGE002 is `A3PQ5F4`"]
+moved = []
+at = "2026-12-25T14:46:15Z"
+actor = "lognd"
+rev = 1
