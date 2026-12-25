@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided. (1) What kind of data something is stands on the contract and its fields, as a label. (2) `secret` and `resource` are no node kinds: a secret is a field, a resource is a node. (3) No months and years: `unit y = 365 d;` where a team wants the word. A duty to keep is a pair of states. (Language review of December 2026: D36, D38, D47.)"
+at = "2026-12-25T01:39:44Z"
+actor = "lognd"
+rev = 1
