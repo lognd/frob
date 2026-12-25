@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the train is the only landing path, uses the fast gate as its union check, lands the next batch without waiting for CI and bisects when CI goes red"]
+new = ["Given four green tries, when `frob land --train` runs, then it builds one batch branch, starts the quick checks, waits, and moves `dev-next` to exactly the checked commit", "Given an error in a file that one ticket changed, when the batch is red, then that ticket goes back and the rest starts again without a question", "Given somebody else landed meanwhile, when the push is refused, then the batch is built again on the new tip", "Nothing is compiled on the PC"]
+moved = [0]
+at = "2026-12-25T02:38:42Z"
+actor = "lognd"
+rev = 1

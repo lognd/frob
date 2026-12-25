@@ -1,18 +1,30 @@
 +++
 id = "01MA66P7P10ZVZVHKD7TTT7E5Z"
-title = "Train as the only landing path with pipelined CI (throughput c4)"
+title = "`frob land --train` lands through GitHub: batch branch, quick checks, fast-forward"
 type = "task"
 category = "todo"
 priority = "medium"
-points = 8
+points = 5
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:49:19Z"
-updated = "2026-12-23T03:38:45Z"
+updated = "2026-12-25T02:38:42Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "the train is the only landing path, uses the fast gate as its union check, lands the next batch without waiting for CI and bisects when CI goes red"
+text = "Given four green tries, when `frob land --train` runs, then it builds one batch branch, starts the quick checks, waits, and moves `dev-next` to exactly the checked commit"
+bound = false
+
+[[acceptance]]
+text = "Given an error in a file that one ticket changed, when the batch is red, then that ticket goes back and the rest starts again without a question"
+bound = false
+
+[[acceptance]]
+text = "Given somebody else landed meanwhile, when the push is refused, then the batch is built again on the new tip"
+bound = false
+
+[[acceptance]]
+text = "Nothing is compiled on the PC"
 bound = false
 +++
 
