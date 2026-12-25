@@ -8,12 +8,16 @@ points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "human"
 created = "2026-09-23T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:21Z"
 aliases = ["T-5445"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["src/frob/sql/_orm_rules.py"]
+
+[[acceptance]]
+text = "A Prisma loop fires SQL110"
+bound = false
 +++
 
-found while working T-5337: filter-after-fetch (SQL103), server-cache-layer-for-repeated-expensive-queries (SQL107), and a TypeScript/Prisma N+1 walk (include/no-include mirrors Django's select_related) were cut from T-5337's scope to keep that leaf reviewable; SQL101/102/104/105/106 landed with real Python-first detection and migration_scan/pool-config helpers other leaves can reuse
+Rows make Prisma calls `db.query` effects (N+1 is SQL110); write filter-after-fetch and repeated-query rules in GRL.
 
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: N+1 is SQL110 over `Effect`; ORMs come in as rows, not Python walkers. Decided in D52,D59 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d59). The old text stands in the history of this ticket.
