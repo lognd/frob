@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Both rows fire on a copy of the audited case and are silent on a good file", "A file the reader does not understand is Unresolved", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+new = ["Both rows fire on a copy of the audited case and are silent on a good file", "A file the reader does not understand is Unresolved", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", '`import("/src/plugins/" + name)` with an image that holds only `dist/` is GUAR011', "A command in a `sh` block of a page that no program of the repository knows is GUAR012", 'Without an image the files that the build makes (`[crunk] built`) count as what ships: `import("/src/plugins/" + name)` with `built = ["dist/**"]` is GUAR011 too']
+moved = [0, 0, 0]
+at = "2026-12-25T14:46:51Z"
+actor = "lognd"
+rev = 1
