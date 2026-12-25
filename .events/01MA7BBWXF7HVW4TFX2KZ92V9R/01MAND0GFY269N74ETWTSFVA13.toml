@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["FLOW010 flow-mediator-leak and FLOW011 reasons returns-data and contract-wrong-side fire and stay clean from signature facts for Rust and Python; an unresolved type is Unresolved, never clean"]
+new = ["FLOW010 flow-mediator-leak and FLOW011 reasons returns-data and contract-wrong-side fire and stay clean from signature facts for Rust and Python; an unresolved type is Unresolved, never clean", "From the older slice ticket ~ZMPE4C4: FV bank row 5", "From the older slice ticket ~ZMPE4C4: Per language one leak and one honest twin", "From the older slice ticket ~ZMPE4C4: An unresolved type is never clean"]
+moved = [1]
+at = "2026-12-25T01:28:24Z"
+actor = "lognd"
+rev = 1
