@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:14Z"
-updated = "2026-12-25T14:40:14Z"
+updated = "2026-12-25T14:40:58Z"
 idempotency_key = "open-2026-12-C12"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/**", "crates/crunk-check/**"]
@@ -46,7 +46,7 @@ text = "`A in view` counts below the header of `layout.html`"
 bound = false
 
 [[acceptance]]
-text = "A line that goes stops no landing; the view then waits for a yes before the next release (C21)"
+text = "A line that goes stops no landing; the view then waits for a yes before the next release (C21 (~2NJJ9RN))"
 bound = false
 +++
 
