@@ -6707,6 +6707,21 @@ reviewed = "c8ee0ae433c56930e914c23573a42b2144a80ed6ac0c18a212210e8bfeb7b818"
 verdict = "00500d27ee138a5436f7937336cc0b8a0e7c163dec46a08defe6f7362d92ae1b"
 
 [[symbol]]
+identity = "docs/tutorial/frob/waivers.md"
+symref = "docs/tutorial/frob/waivers.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "87395a15ce958411e53475f022288170670b66d7643248d648f6e709518fa668"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-25T07:50:37.0129543Z"
+reason = "Read the page and checked every command, flag and rule or error code in it against frob help and the crate sources"
+reviewer = "agent:independent-reviewer"
+reviewed = "d91b4159b56b2220e0db5d89a74c205952a8c4ea29e884faf151abc3d30fc059"
+verdict = "d8403bd61f3c68e7e989d542168592699be9b05f1ac3434a64bcb50430eda273"
+
+[[symbol]]
 identity = "docs/tutorial/frob/work.md"
 symref = "docs/tutorial/frob/work.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
