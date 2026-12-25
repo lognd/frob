@@ -6,11 +6,13 @@ category = "todo"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-06T13:39:49Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:03Z"
 
 [[acceptance]]
-text = "every child closed or dropped with a reason"
+text = "Status --view work, stats and quality print from the same data as --json"
 bound = false
 +++
 
-Implements D105: human-readable views as text renderings of the same JSON; metrics in a new crate frob-metrics; the live dashboard as the sibling binary frob-live shipped in the frob wheel and reached by --live; activity inferred from observed signals, never declared; telemetry in a local .frob journal summarised onto the ticket branch.
+Views are text of the same JSON under status; no board show, no [pm.metrics]; quality counts per FL28. frob-live waits for the owner.
+
+Why this text is new: Board command and metrics rules go; frob-live is an open owner question. Decided in FL27, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl27, #fl23). The old text stands in the history of this ticket.
