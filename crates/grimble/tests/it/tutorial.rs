@@ -83,6 +83,22 @@ fn project(model: &str) -> tempfile::TempDir {
     dir
 }
 
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
+/// Commit everything, so the model is the base ref and its flows are not new (an unapproved flow is judged absent).
+fn commit_all(root: &Path) {
+    for args in [&["add", "-A"][..], &["commit", "-q", "-m", "base"]] {
+        let ok = std::process::Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .current_dir(root)
+            .output()
+            .expect("git")
+            .status
+            .success();
+        assert!(ok, "git {args:?}");
+    }
+}
+
 // frob:ticket 01MA5Z1600T0ZBZGRNV9S5901M
 /// A one-package `Cargo.lock`, so the `vet` topic has a lockfile to read.
 fn write_lockfile(root: &Path) {
@@ -104,6 +120,7 @@ fn every_example_fence_runs_under_the_real_tool() {
             match fence.lang.as_str() {
                 "grmb" => {
                     let dir = project(&fence.source);
+                    commit_all(dir.path());
                     let (code, out, err) = run_for_test(&cli, &["check", "--text"], dir.path());
                     match fence.attr("expect") {
                         Some("clean") => assert_eq!(code, 0, "{id}:{}\n{out}{err}", fence.line),
@@ -161,4 +178,19 @@ fn the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb() {
     assert_eq!(code, 2, "{err}");
     let (_, help, _) = run_for_test(&cli, &["--help"], &cwd);
     assert!(help.contains("tutorial"), "{help}");
+}
+
+// frob:ticket 01MAP70PQPAE142317S0H7YXF5
+// frob:tests crates/grimble-bind/src/wire.rs::flow014_inapplicable
+#[test]
+fn a_committed_wire_flow_without_a_contract_fires_flow014_through_the_cli() {
+    let model = "grimble = \"2\";\nmodule model;\n\
+node a : trusted { clearance Internal; kind component; owns \"src/**\"; }\n\
+node db : trusted { clearance Internal; kind store; }\n\
+node d : trusted { clearance Internal; owns \"design/**\"; owns \"grimble.toml\"; owns \".gitignore\"; }\n\
+flow f : a writes db { sends Internal; }\n";
+    let dir = project(model);
+    commit_all(dir.path());
+    let (_, out, err) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
+    assert!(out.contains("FLOW014"), "{out}{err}");
 }
