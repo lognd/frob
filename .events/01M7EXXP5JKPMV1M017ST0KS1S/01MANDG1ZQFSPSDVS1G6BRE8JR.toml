@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Decided: `shape "api/openapi.yaml::components.schemas.Refund";`. This is where a design describes data before there is code; the model gets no typed fields. It does not wait for the member diff. GraphQL and CUE wait until somebody needs them. (Language review of December 2026: D41.)'
+at = "2026-12-25T01:36:53Z"
+actor = "lognd"
+rev = 1
