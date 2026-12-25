@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-15T14:06:38Z"
-updated = "2026-12-25T01:40:35Z"
+updated = "2026-12-25T14:46:00Z"
 
 [[links]]
 kind = "blocks"
@@ -36,4 +36,6 @@ bound = false
 +++
 
 Slice of the evidence-strength plan: see docs/design/grimble/evidence-strength.md (section 10).
-Slices 1-2 are in progress on dev-next as the idempotent closure.
+Slices 1, 2 and 4b have landed. Left is the count of kinds behind `evidence`, and the report about mutants that criterion 2 reads.
+
+Why this text is new: Part of it landed with 659JDHZ. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
