@@ -1,1 +1,0 @@
-GRL accepts the v2 surface: `for x: Kind` with `forbid` and `require` clauses. `forbid C` fires when C is Yes; `require C` fires when C is No; several `forbid` clauses are OR-ed, and a rule with any `require` lowers with P- polarity. `find`/`where` still parse as sugar for `for ... forbid`. `for`, `forbid` and `require` are now reserved words.

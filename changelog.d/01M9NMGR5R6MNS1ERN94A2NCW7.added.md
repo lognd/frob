@@ -1,1 +1,0 @@
-crunk check gains --changed: findings are narrowed to files changed since --base (and under --ticket-scope paths), and an unresolvable base or a non-git directory is an E-CHECK-BASE usage error; without --changed the inert --base and --ticket-scope still never narrow the run, so frob check stays whole-project.

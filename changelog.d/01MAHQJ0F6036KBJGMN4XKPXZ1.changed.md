@@ -1,1 +1,0 @@
-frob check links Rust error flow and scans PROC002 across files in parallel, with the same findings in the same order.

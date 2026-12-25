@@ -697,7 +697,8 @@ part of the job's design:
   set and the archive names the smoke and upload steps use.
 - **Build matrix:** cargo-dist per binary (shared/charter.md 4): linux
   x86_64 and aarch64, windows x86_64, and macOS arm64 and x86_64 (cross) on a
-  separate best-effort path (`build-smoke-macos.yml`) that no gate or publish job
+  separate best-effort path (`build-smoke-macos.yml`, run by the `workflow_run` workflow
+  `macos.yml` so a stalled Apple runner never marks `ci` or `release` red) that no gate or publish job
   waits for; macOS files are appended after the release exists.
   PyPI gets one wheel set per product, each carrying only its own
   binary; `frob` depends on `grimble` and `crunk` at the same version

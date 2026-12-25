@@ -1,0 +1,1 @@
+frob: the macOS build now runs in its own workflow (macos.yml, a workflow_run of ci and release), so a stalled, cancelled or failed Apple job can no longer put a red or cancelled check on a pushed commit or a release run; the macOS wheels are built and smoked there but not published to PyPI for now (ticket ~HWHVEGK, 01MAMDVMXA0BKA27CTNHWHVEGK).

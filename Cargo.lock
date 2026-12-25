@@ -567,7 +567,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "crunk"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-check"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "crunk-gallery",
@@ -646,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-gallery"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-layout",
  "crunk-scene",
@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-ingest"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-scene",
  "crunk-spec",
@@ -699,7 +699,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-layout"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-ingest",
  "crunk-scene",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-query"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-ingest",
  "crunk-spec",
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-rules"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "crunk-ingest",
@@ -758,7 +758,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-scene"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-ir",
  "gob-symbols",
@@ -770,7 +770,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-spec"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-values",
  "gob-config",
@@ -794,7 +794,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-tailwind"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-cache",
  "gob-exec",
@@ -811,7 +811,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-tokens"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "crunk-spec",
  "crunk-tailwind",
@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "crunk-values"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "thiserror",
  "tracing",
@@ -1238,7 +1238,7 @@ dependencies = [
 
 [[package]]
 name = "frob-ack"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "clap",
@@ -1275,7 +1275,7 @@ dependencies = [
 
 [[package]]
 name = "frob-check"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "clap",
@@ -1333,7 +1333,7 @@ dependencies = [
 
 [[package]]
 name = "frob-cli"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "assert_cmd",
  "blake3",
@@ -1397,7 +1397,7 @@ dependencies = [
 
 [[package]]
 name = "frob-doc"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-config",
  "gob-git",
@@ -1412,7 +1412,7 @@ dependencies = [
 
 [[package]]
 name = "frob-docgen"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "crunk",
@@ -1437,7 +1437,7 @@ dependencies = [
 
 [[package]]
 name = "frob-evidence"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "clap",
@@ -1475,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "frob-land"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "clap",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "frob-lease"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "frob-ledger",
@@ -1537,7 +1537,7 @@ dependencies = [
 
 [[package]]
 name = "frob-ledger"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "criterion",
@@ -1570,7 +1570,7 @@ dependencies = [
 
 [[package]]
 name = "frob-metrics"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "frob-ledger",
  "frob-pm",
@@ -1584,7 +1584,7 @@ dependencies = [
 
 [[package]]
 name = "frob-mirror"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "frob-ledger",
@@ -1605,7 +1605,7 @@ dependencies = [
 
 [[package]]
 name = "frob-obligations"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "frob-ack",
  "frob-doc",
@@ -1641,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "frob-pm"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "frob-ledger",
  "gob-config",
@@ -1664,7 +1664,7 @@ dependencies = [
 
 [[package]]
 name = "frob-present"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-term",
  "schemars",
@@ -1675,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "frob-release"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "frob-lease",
@@ -1708,7 +1708,7 @@ dependencies = [
 
 [[package]]
 name = "frob-tests"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "frob-evidence",
@@ -1742,7 +1742,7 @@ dependencies = [
 
 [[package]]
 name = "frob-worktree"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "frob-lease",
@@ -2721,7 +2721,7 @@ dependencies = [
 
 [[package]]
 name = "gob-cache"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "criterion",
@@ -2737,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "gob-caps"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "serde",
  "tracing",
@@ -2745,7 +2745,7 @@ dependencies = [
 
 [[package]]
 name = "gob-check"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-cache",
@@ -2778,7 +2778,7 @@ dependencies = [
 
 [[package]]
 name = "gob-cli"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "gob-config",
@@ -2805,7 +2805,7 @@ dependencies = [
 
 [[package]]
 name = "gob-config"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-fix",
@@ -2830,7 +2830,7 @@ dependencies = [
 
 [[package]]
 name = "gob-dev"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "crunk",
@@ -2868,7 +2868,7 @@ dependencies = [
 
 [[package]]
 name = "gob-diagnostics"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "anstream",
  "anstyle",
@@ -2889,7 +2889,7 @@ dependencies = [
 
 [[package]]
 name = "gob-directives"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-config",
  "gob-fix",
@@ -2914,7 +2914,7 @@ dependencies = [
 
 [[package]]
 name = "gob-exec"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-fs",
@@ -2931,7 +2931,7 @@ dependencies = [
 
 [[package]]
 name = "gob-fix"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-fs",
@@ -2944,7 +2944,7 @@ dependencies = [
 
 [[package]]
 name = "gob-frameworks"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-ir",
  "gob-path",
@@ -2958,7 +2958,7 @@ dependencies = [
 
 [[package]]
 name = "gob-fs"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-path",
  "libc",
@@ -2969,7 +2969,7 @@ dependencies = [
 
 [[package]]
 name = "gob-git"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gix",
  "gob-exec",
@@ -2984,7 +2984,7 @@ dependencies = [
 
 [[package]]
 name = "gob-ir"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "criterion",
@@ -3003,7 +3003,7 @@ dependencies = [
 
 [[package]]
 name = "gob-languages"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "cortexkit-tree-sitter-scss",
  "gob-path",
@@ -3034,7 +3034,7 @@ dependencies = [
 
 [[package]]
 name = "gob-lock"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-caps",
@@ -3051,7 +3051,7 @@ dependencies = [
 
 [[package]]
 name = "gob-log"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "regex",
  "thiserror",
@@ -3061,7 +3061,7 @@ dependencies = [
 
 [[package]]
 name = "gob-macros"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "darling",
  "frob-ledger",
@@ -3078,7 +3078,7 @@ dependencies = [
 
 [[package]]
 name = "gob-mdtest"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-diagnostics",
  "gob-path",
@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "gob-packs"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-ir",
@@ -3118,7 +3118,7 @@ dependencies = [
 
 [[package]]
 name = "gob-path"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "proptest",
  "serde",
@@ -3130,7 +3130,7 @@ dependencies = [
 
 [[package]]
 name = "gob-pattern"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-ir",
  "gob-languages",
@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "gob-plan"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "criterion",
  "gob-caps",
@@ -3172,7 +3172,7 @@ dependencies = [
 
 [[package]]
 name = "gob-product"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "clap",
  "crunk-check",
@@ -3197,7 +3197,7 @@ dependencies = [
 
 [[package]]
 name = "gob-review"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-exec",
@@ -3214,7 +3214,7 @@ dependencies = [
 
 [[package]]
 name = "gob-rules"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-caps",
@@ -3238,7 +3238,7 @@ dependencies = [
 
 [[package]]
 name = "gob-serve"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "getrandom 0.3.4",
  "gob-text",
@@ -3250,7 +3250,7 @@ dependencies = [
 
 [[package]]
 name = "gob-symbols"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "criterion",
@@ -3281,7 +3281,7 @@ dependencies = [
 
 [[package]]
 name = "gob-term"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "anstyle",
  "tracing",
@@ -3289,7 +3289,7 @@ dependencies = [
 
 [[package]]
 name = "gob-testsupport"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-config",
  "gob-exec",
@@ -3300,14 +3300,14 @@ dependencies = [
 
 [[package]]
 name = "gob-text"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "gob-ticket-standing"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-git",
  "gob-time",
@@ -3318,7 +3318,7 @@ dependencies = [
 
 [[package]]
 name = "gob-time"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-path",
  "jiff",
@@ -3330,7 +3330,7 @@ dependencies = [
 
 [[package]]
 name = "gob-trust"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "getrandom 0.3.4",
@@ -3347,14 +3347,14 @@ dependencies = [
 
 [[package]]
 name = "gob-version"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "semver",
 ]
 
 [[package]]
 name = "gob-walk"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "criterion",
@@ -3380,7 +3380,7 @@ dependencies = [
 
 [[package]]
 name = "grimble"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "assert_cmd",
  "blake3",
@@ -3420,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-arch"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-fs",
@@ -3438,7 +3438,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-bind"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-cache",
  "gob-config",
@@ -3475,7 +3475,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-capabilities"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-ir",
  "gob-mdtest",
@@ -3486,7 +3486,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-check"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "blake3",
  "gob-caps",
@@ -3528,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-ci"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-mdtest",
  "gob-rules",
@@ -3546,7 +3546,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-lints"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-ir",
  "gob-languages",
@@ -3564,7 +3564,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-model"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-caps",
  "gob-directives",
@@ -3589,7 +3589,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-verdict"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-rules",
  "gob-text",
@@ -3598,7 +3598,7 @@ dependencies = [
 
 [[package]]
 name = "grimble-vet"
-version = "0.533.8"
+version = "0.533.12"
 dependencies = [
  "gob-fs",
  "gob-mdtest",

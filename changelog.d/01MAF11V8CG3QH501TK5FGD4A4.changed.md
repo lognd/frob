@@ -1,1 +1,0 @@
-The binding capability matrix doc states per language what the code does today: C and C++ detectors, error facts, C++ receiver typing limits, coverage and the unwired cmake_tests, Rust code.eval and db, Python and TypeScript error facts and TypeScript stdio, and shell has a grammar.

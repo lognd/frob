@@ -1,1 +1,0 @@
-PM037 flags a scenario that carries a `sorry` and has no live story implementing it, with the `frob ticket new --type story --implements design:<anchor>` fix; `frob doctor --sorries` groups sorries by ticket.

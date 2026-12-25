@@ -1,1 +1,0 @@
-Fixed two discarded fallible results (ERR002): the SQL statement walk in grimble-bind no longer drops its control flow, and a unit alias the table refuses is now reported as UNIT008 instead of dropped.

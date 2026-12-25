@@ -1,1 +1,0 @@
-FLOW011, FLOW017 and FLOW021 read TypeScript callees by their unit (an import edge names no signature), TypeScript primitives are named types so a changed `number` or `string` is drift, and FLOW017 `error-invented` and `error-missing` read `throw new X` in TypeScript doubles.

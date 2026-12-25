@@ -1,1 +1,0 @@
-grimble-bind links Python and TypeScript error facts into waypoints: a `raise E(..)` or `throw new E(..)` is a raise fact, `hi` stays open so the set is never Exact, and guarded or unnameable throws stay Unknown.

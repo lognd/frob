@@ -111,13 +111,13 @@ jobs:
         run: uvx typos==1.50.3
 
   rust:
-    name: rust (${{ matrix.os }})
+    name: rust (${{ matrix.os }}${{ matrix.shard && format(', shard {0}/{1}', matrix.shard, matrix.shards) || '' }})
     needs: changes
     if: ${{ needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-rust-${{ matrix.os }}
+      group: ${{ github.workflow }}-${{ github.ref }}-rust-${{ matrix.os }}-${{ matrix.shard }}
       cancel-in-progress: true
     strategy:
       fail-fast: false
@@ -128,14 +128,32 @@ jobs:
           - os: ubuntu-latest
             dev: dev
             debuginfo: "0"
+          # ~WTQN6P: Windows ran the whole 12.4k-test suite in one 31 min job (ubuntu 11 min on the same
+          # tests; process spawn and file create are slower there). Three nextest partitions run in
+          # parallel; every leg builds the tests (sccache and rust-cache make that cheap), and shard 1
+          # alone also runs clippy, docs and gen, which do not depend on the partition.
           - os: windows-latest
             dev: dev-isolated
             debuginfo: "0"
+            shard: "1"
+            shards: "3"
+          - os: windows-latest
+            dev: dev-isolated
+            debuginfo: "0"
+            shard: "2"
+            shards: "3"
+          - os: windows-latest
+            dev: dev-isolated
+            debuginfo: "0"
+            shard: "3"
+            shards: "3"
     defaults:
       run:
         shell: bash
     env:
       DEV: ${{ matrix.dev }}
+      # One nextest partition per sharded leg (empty on Linux: the whole suite); read by `cargo dev ci`.
+      GOB_NEXTEST_PARTITION: ${{ matrix.shard && format('count:{0}/{1}', matrix.shard, matrix.shards) || '' }}
       RUSTC_WRAPPER: sccache
       SCCACHE_GHA_ENABLED: "true"
       CARGO_INCREMENTAL: "0"
@@ -209,19 +227,14 @@ jobs:
       - name: rustfmt
         if: runner.os == 'Linux'
         run: cargo dev ci --step fmt
-      # Linux only: the Windows leg's clippy (478 s of a 48-minute job in run 51439620511) is a
-      # duplicate. `clippy-windows` below lints the same code with the same flags for
-      # x86_64-pc-windows-gnu, so every cfg(windows) item is covered, and the repo has no
-      # target_env (msvc against gnu) split. Windows keeps nextest, docs and gen, which are not
-      # duplicates. crates/gob-dev/tests/it/ci_parity.rs (CI_WINDOWS_EXEMPT) names this exemption;
-      # a local `cargo dev ci` still runs clippy on every host.
       - name: clippy
         if: runner.os == 'Linux'
-        run: cargo dev ci --step clippy
+        run: cargo $DEV ci --step clippy
       - name: clippy for the Windows target
         if: runner.os == 'Linux'
         run: cargo dev ci --step clippy-windows
       - name: Docs
+        if: ${{ !matrix.shard || matrix.shard == '1' }}
         run: cargo $DEV ci --step docs
       - name: Install pinned pytest with uv (pytest-backed tests must not skip)
         run: cargo $DEV ci --step pytest
@@ -237,7 +250,7 @@ jobs:
         run: |
           df -h /d 2>/dev/null || df -h . || true
           rm -rf target/debug/incremental
-          find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete
+          if [ -d target/debug/deps ]; then find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete; fi
           df -h /d 2>/dev/null || df -h . || true
       # Windows test IO speed. Measured on run 51299513939 (nextest step): windows 1661 s against
       # ubuntu 698 s on the same 12.4k tests, and every class of test is slower, not a few outliers
@@ -270,7 +283,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nextest-junit-${{ matrix.os }}
+          name: nextest-junit-${{ matrix.os }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
           path: target/nextest/ci/junit.xml
           if-no-files-found: warn
           retention-days: 7
@@ -278,11 +291,12 @@ jobs:
       # fails building archives (os error 112). Drop test executables and debug symbols, which gen
       # does not need (gob-dev itself lives in target/dev-tool, untouched).
       - name: Free disk before gen (Windows)
-        if: runner.os == 'Windows'
+        if: ${{ runner.os == 'Windows' && matrix.shard == '1' }}
         run: |
           rm -rf target/debug/incremental
           find target/debug/deps -type f \( -name '*.exe' -o -name '*.pdb' \) -delete
       - name: Generated files are current (GEN001)
+        if: ${{ !matrix.shard || matrix.shard == '1' }}
         run: cargo $DEV ci --step gen
       - name: Make the ledger ref resolvable
         if: runner.os == 'Linux'
@@ -703,14 +717,17 @@ jobs:
   # capped by this job's permissions. The checkout is the tested sha, never a branch. The gate
   # (push, this repository, a dev branch) is repeated on dev-publish; a skipped dev-artifacts
   # skips it as well. To add a dev branch, add its ref to the list in both `if` lines.
-  # The macOS archives are built apart (dev-artifacts-macos, build-smoke-macos.yml) and appended
-  # afterwards (dev-publish-macos), best effort: nothing here, `ci required` included, waits for them.
+  # The macOS archives are built and appended by macos.yml, a `workflow_run` of this workflow (so
+  # an Apple runner that never schedules cannot mark this run or the commit red): nothing here,
+  # `ci required` included, has a macOS job.
   # The throttle: the dev channel is rebuilt at most once an hour (the target build is the most
   # expensive thing this workflow does, and lands arrive every few minutes). A skipped rust job
   # (a prose-only push) skips this and everything after it; an unreadable release state builds.
   dev-gate:
     name: dev gate (at most one dev build an hour)
-    needs: [changes, docs, rust, frob-self, fuzz, profile]
+    # Needs only `changes`: the throttle reads the dev release, not test results, so the dev build
+    # starts with the tests instead of after them (~REMPX).
+    needs: [changes]
     if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -742,31 +759,15 @@ jobs:
 
   dev-artifacts:
     name: dev artifacts (build and smoke)
-    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-gate.outputs.build == 'true' }}
+    # Builds in parallel with the tests (it needs no test result); only dev-publish, the one job
+    # that writes, waits for every test job. A commit whose tests fail wastes one build and
+    # publishes nothing. Rust sources only, as the Rust test jobs.
+    needs: [changes, dev-gate]
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' && needs.dev-gate.outputs.build == 'true' }}
     # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
     uses: ./.github/workflows/build-smoke.yml
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-dev-artifacts
-      cancel-in-progress: true
-    permissions:
-      contents: read
-    with:
-      ref: ${{ github.sha }}
-      wheels: false
-
-  # The macOS half of the dev build (build-smoke-macos.yml): same gate and same inputs as
-  # dev-artifacts, but best effort. Only dev-publish-macos needs it; `ci-required`, `dev-publish`
-  # and every other job do not, so a macOS runner that never schedules cannot stall or fail the
-  # dev channel, the gate or branch protection.
-  dev-artifacts-macos:
-    name: dev artifacts macos (build and smoke; best effort)
-    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-gate.outputs.build == 'true' }}
-    # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
-    uses: ./.github/workflows/build-smoke-macos.yml
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}-dev-artifacts-macos
       cancel-in-progress: true
     permissions:
       contents: read
@@ -909,68 +910,3 @@ jobs:
               [ -n "$name" ] && { gh release delete-asset dev "$name" --repo "$REPO" --yes || true; }
             done < "$RUNNER_TEMP/uploaded.txt"
           fi
-
-  # Best effort: append the macOS archives to the dev prerelease after dev-publish moved the tag.
-  # It writes only additively (an existing name is skipped, nothing is deleted or pruned), and only
-  # while the dev tag still names the tested sha, so a slow macOS build can never put old files
-  # next to a newer dev build. Its failure is ignored (`continue-on-error`); the next dev-publish
-  # prunes macOS assets of an older sha like any other.
-  dev-publish-macos:
-    name: publish macos (append the macOS assets to the dev prerelease; best effort)
-    needs: [dev-artifacts-macos, dev-publish]
-    if: ${{ always() && github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-artifacts-macos.result == 'success' && needs.dev-publish.result == 'success' }}
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # A group of its own: sharing dev-channel with dev-publish would let this job replace a
-    # pending dev-publish of a newer run.
-    concurrency:
-      group: dev-channel-macos
-      cancel-in-progress: false
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      SHA: ${{ github.sha }}
-    steps:
-      - name: Name the tested commit
-        shell: bash
-        run: echo "SHORT=${SHA:0:12}" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: macos-archives-*
-          path: archives
-          merge-multiple: true
-      - name: Name the archives after the tested sha and checksum them
-        shell: bash
-        run: |
-          mkdir staged
-          for f in archives/*; do
-            base=$(basename "$f")
-            # cargo-dist checksums name the unstaged archive; they are regenerated below.
-            case "$base" in *.sha256) continue ;; esac
-            case "$base" in frob-cli-*-apple-darwin.tar.xz|grimble-*-apple-darwin.tar.xz|crunk-*-apple-darwin.tar.xz) ;; *) echo "unexpected file $base" >&2; exit 1 ;; esac
-            stem="${base%%.*}"
-            new="${stem}-${SHORT}.${base#*.}"
-            cp "$f" "staged/$new"
-            (cd staged && sha256sum "$new" > "$new.sha256")
-          done
-          ls -l staged
-      - name: Upload the macOS assets while the dev tag still names the tested sha (additive)
-        shell: bash
-        run: |
-          tagged=$(gh api "repos/$REPO/git/ref/tags/dev" --jq '.object.sha')
-          if [ "$tagged" != "$SHA" ]; then
-            echo "::notice::the dev tag moved on to $tagged; the macOS assets of $SHA are not added"
-            exit 0
-          fi
-          existing=$(gh release view dev --repo "$REPO" --json assets --jq '.assets[].name')
-          for f in staged/*; do
-            name=$(basename "$f")
-            if printf '%s\n' "$existing" | grep -Fxq "$name"; then
-              echo "skip $name: already on the release for this sha"
-              continue
-            fi
-            gh release upload dev --repo "$REPO" "$f"
-          done

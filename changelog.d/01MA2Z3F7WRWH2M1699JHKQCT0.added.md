@@ -1,1 +1,0 @@
-New rule `DRIFT008` (age past the ladder): a stale lock row (a bound symbol or tutorial topic DRIFT001 reports) of a class with `warn_after` or `error_after` in `[drift.<class>]` is an error past `error_after` and `unresolved` past `warn_after`, measured from its `acked_at`; it sits beside DRIFT006 and never makes a row pass.

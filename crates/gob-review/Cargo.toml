@@ -9,11 +9,11 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-gob-path = { version = "0.533.8", path = "../gob-path" }
-gob-git = { version = "0.533.8", path = "../gob-git" }
-gob-exec = { version = "0.533.8", path = "../gob-exec" }
-gob-fs = { version = "0.533.8", path = "../gob-fs" }
-gob-lock = { version = "0.533.8", path = "../gob-lock" }
+gob-path = { version = "0.533.12", path = "../gob-path" }
+gob-git = { version = "0.533.12", path = "../gob-git" }
+gob-exec = { version = "0.533.12", path = "../gob-exec" }
+gob-fs = { version = "0.533.12", path = "../gob-fs" }
+gob-lock = { version = "0.533.12", path = "../gob-lock" }
 blake3 = "1"
 tar = { version = "0.4", default-features = false }
 tempfile = "3"

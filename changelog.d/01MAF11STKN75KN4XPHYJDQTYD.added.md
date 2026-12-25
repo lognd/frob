@@ -1,1 +1,0 @@
-core-effects 1.16.0: TypeScript and JavaScript stdio.read and stdio.write detectors (process.stdin, process.stdout, process.stderr, console.log and friends, Deno streams, readline over process.stdin, fs.readSync(0) and fs.writeSync(1 or 2)); unsafe is not applicable in TypeScript.

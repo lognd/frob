@@ -1,1 +1,0 @@
-grimble: FLOW007 flow-shape-type fires when a flow contract shape names no file or no type in it; it is Unresolved when the file set or the language cannot be read (ticket 01MA22N6P47FXRH4Z6HTMW3TMX).

@@ -1,1 +1,0 @@
-Fixed the frob check findings and the gob-path confinement allowance from CI run 50863819639: shared-target export decides before it acts, slot removal reports a failed owner-file delete, contract pins are read apart from being recorded, and slot sweeping lists directories through gob-fs.

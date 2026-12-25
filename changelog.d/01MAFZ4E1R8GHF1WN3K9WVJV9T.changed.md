@@ -1,1 +1,0 @@
-Verb grammar: crunk `map`, `new`, `outline`, `preview`, `query`, `review`, `stamp`, frob `mirror run` and grimble `config` are renamed to the noun-verb forms (`design list KIND` incl. `stylesheets` and `reviews`, `design new`, `design show [--sheet]`, `handoff stamp`, `mirror list`, `config show`, `config diff`); no aliases are kept.

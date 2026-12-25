@@ -331,6 +331,80 @@ fn the_matrix_points_dev_at_the_right_alias_per_os() {
     );
 }
 
+/// The Windows rust leg is sharded into nextest partitions (ticket ~WTQN6P): the legs number
+/// 1..=N with one common N, the partition reaches `cargo dev ci` through the job env, each leg has
+/// its own concurrency group and junit artifact, and only shard 1 runs the work that does not depend
+/// on the partition (clippy, docs, gen), so the shards neither repeat it nor skip it.
+// frob:ticket 01MAMDVP4VPZHZ8W41W3YTQN6P
+// frob:tests crates/gob-dev/tests/it/ci_parity.rs::the_windows_leg_is_sharded_into_nextest_partitions
+#[test]
+fn the_windows_leg_is_sharded_into_nextest_partitions() {
+    let text = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
+    let doc: Value = serde_saphyr::from_str(&text).unwrap();
+    let job = &doc["jobs"]["rust"];
+    let include = job["strategy"]["matrix"]["include"].as_array().unwrap();
+    let windows: Vec<&Value> = include
+        .iter()
+        .filter(|e| e["os"].as_str() == Some("windows-latest"))
+        .collect();
+    let total = windows.len();
+    assert!(total >= 2, "the Windows leg must be sharded");
+    for (i, leg) in windows.iter().enumerate() {
+        assert_eq!(leg["shard"].as_str(), Some((i + 1).to_string().as_str()));
+        assert_eq!(leg["shards"].as_str(), Some(total.to_string().as_str()));
+    }
+    assert!(
+        include
+            .iter()
+            .filter(|e| e["os"].as_str() == Some("ubuntu-latest"))
+            .all(|e| e.get("shard").is_none()),
+        "Linux runs the whole suite through cargo-insta"
+    );
+    let env = job["env"]["GOB_NEXTEST_PARTITION"].as_str().unwrap();
+    assert!(
+        env.contains("count:{0}/{1}") && env.contains("matrix.shard"),
+        "{env}"
+    );
+    assert!(
+        job["concurrency"]["group"]
+            .as_str()
+            .unwrap()
+            .contains("matrix.shard")
+    );
+    let steps = job["steps"].as_array().unwrap();
+    for step in steps {
+        let name = step["name"].as_str().unwrap_or_default();
+        let run = step["run"].as_str().unwrap_or_default();
+        let cond = step["if"].as_str().unwrap_or_default();
+        let partition_free = ["--step clippy", "--step docs", "--step gen"]
+            .iter()
+            .any(|s| run.contains(s) && !run.contains("clippy-windows"));
+        if partition_free {
+            assert!(cond.contains("matrix.shard == '1'"), "{name}: {cond}");
+        }
+        if run.contains("--step nextest") || run.contains("--step pytest") {
+            assert!(
+                !cond.contains("matrix.shard"),
+                "{name} must run on every shard (the tests need pytest): {cond}"
+            );
+        }
+    }
+    let junit = steps
+        .iter()
+        .find(|s| {
+            s["with"]["name"]
+                .as_str()
+                .is_some_and(|n| n.starts_with("nextest-junit"))
+        })
+        .unwrap();
+    assert!(
+        junit["with"]["name"]
+            .as_str()
+            .unwrap()
+            .contains("matrix.shard")
+    );
+}
+
 /// Superseded runs are cancelled per job (never the publisher), every job has a timeout, and a
 /// prose-only push skips the Rust jobs through the `changes` job, not a workflow `paths:` filter
 /// (a workflow that never starts leaves the commit with no checks, which the land gate reads as

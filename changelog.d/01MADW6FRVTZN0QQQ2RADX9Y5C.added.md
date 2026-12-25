@@ -1,1 +1,0 @@
-Adoption ladder level 4 (Prove): `[adoption] level = 4` makes LADDER001 judge `vmodel.verified` (no standing VMOD finding), `vet.clean` (no standing VET finding) and `drift.rows` (a `frob:doc` binding exists and no DRIFT finding); `frob config sync --adoption-level 4` and `frob init --adoption-level 4` accept it, level 5 stays refused.
