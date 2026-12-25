@@ -1072,7 +1072,7 @@ Two more reasons for VMOD018 belong here. `prepared-by-dead-code`: the test chan
 - [ ] The Python snippet of D33 is a fixture for the first, the hold of D38 for the second. (The lockout case PRGDJ7B H3-1 belongs to N42: its counter was raised by other routes, so this rule alone would miss it)
 - [ ] Rows that a test inserts directly stay allowed and are printed as `seed: inserted`
 
-**R59 - `01M6MBN9Y0D4V2Y9Z3MNXBH4DH`** grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first) *(done)*<br>
+**R59 - `01M6MBN9Y0D4V2Y9Z3MNXBH4DH`** grimble: `frob:tests` binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first) *(done)*<br>
 [D33](01-decisions.md#d33)
 
 Decided: no. What proves a sentence of the model stands in the model, after `verified_by`. A `frob:tests` comment ties a test to code. The message of CLAIM003 may name such a test as a candidate.
