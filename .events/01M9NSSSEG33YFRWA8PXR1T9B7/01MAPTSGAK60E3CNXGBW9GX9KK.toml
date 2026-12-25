@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "About 60 commands go or join another. Write the use cases with the command names of 08-commands.md. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:48:29Z"
+actor = "lognd"
+rev = 1
