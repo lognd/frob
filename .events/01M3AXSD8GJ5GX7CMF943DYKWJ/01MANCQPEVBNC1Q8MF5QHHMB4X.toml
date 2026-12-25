@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Written for version 1 (`strata-core/`), marked OWNER-OWNED. Order per key is `ordering per KEY`; a guard against a cache stampede is a setting, for a pack."
+at = "2026-12-25T01:23:35Z"
+actor = "lognd"
+rev = 1
