@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The word list has one row per permission, and `explain net.connect` prints it with the packs that find it"]
+moved = []
+at = "2026-12-25T14:45:41Z"
+actor = "lognd"
+rev = 1
