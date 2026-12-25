@@ -8,16 +8,18 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:21:02Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:16Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "fmt output keeps a documented arm order"
+text = "`fmt` aligns the arrows and moves no line"
 bound = false
 
 [[acceptance]]
-text = "fmt is idempotent in a test"
+text = "A model with `ok` last stays so"
 bound = false
 +++
 
-Audit: ~/projects/frob-audit2-grimble.md L2. fmt sorts arms alphabetically so the error arm precedes ok. Remedy: sort ok first or keep author order and document in SPEC 9.6. Crate: grimble-model printer.
+Today it sorts them by their text. D31 says that order is the author's.
+
+Why this text is new: Small point 16 of page 03. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
