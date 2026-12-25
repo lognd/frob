@@ -8,12 +8,14 @@ points = 8
 parent = "01M4D6NB00MBEV0PRHN15CXZP8"
 reporter = "lognd"
 created = "2026-12-19T03:49:19Z"
-updated = "2026-12-25T02:39:07Z"
+updated = "2026-12-25T14:47:11Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "per-file rule results cached by content digest; check on a batch re-evaluates only the diff cone; full run stays on CI"
+text = "On a batch, cross-file rules are evaluated again only for the cone of the diff, with the same findings as a full run"
 bound = false
 +++
 
 Standalone: throughput plan docs/design/shared/throughput.md c1
+
+Why this text is new: Per-file results are already cached by content digest (crates/gob-check/src/filecheck.rs, pipeline.rs 'cached per file digest'). Only the narrowing of cross-file rules to the diff's cone is left, and 'full run stays on CI' is no test. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
