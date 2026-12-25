@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = 'Rules repeat their helpers. A library holds `let` definitions. A `let` may not call itself. One way to write a code pattern: ``matches rust`...` ``; `is SNIPPET` and `matches "..."` go. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D15). No story: a slice of the language design.'
+new = """
+Rules repeat their helpers. A library holds `let` definitions and tables, never rules. `use "x.grl"` starts at the folder of the file, `use "/lib/x.grl"` at the root of the pack or the repository; a pack cannot use files of another pack. A `let` may not call itself. One way to write a code pattern: ``matches rust`...` ``; `is SNIPPET` and `matches "..."` go. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D15). No story: a slice of the language design.
+
+Why this text is new: The form of libraries is fixed. Decided in D49 (docs/design/shared/open-points-2026-12/03-language.md#d49). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:41Z"
+actor = "lognd"
+rev = 1

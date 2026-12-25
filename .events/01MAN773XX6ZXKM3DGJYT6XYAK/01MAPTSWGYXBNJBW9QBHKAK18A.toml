@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["`frob explain RULE` prints the rule with every library definition filled in", "A cycle of files or definitions is a compile error", "Editing a library counts as editing every rule that uses it (N20): the approval names them all", "A rule with a snippet needs one example in which every `$hole` is filled"]
+new = ["`frob explain RULE` prints the rule with every library definition filled in", "A circle of files or of definitions is GRL009 and prints the circle", "Editing a library counts as editing every rule that uses it (N20): the approval names them all", "A rule with a snippet needs one example in which every `$hole` is filled"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:41Z"
+actor = "lognd"
+rev = 1
