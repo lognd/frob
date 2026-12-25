@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Windows CI job redundancy; see .github/workflows/ci.yml."
+new = """
+Windows CI job redundancy; see .github/workflows/ci.yml.
+
+Why this text is new: The clippy duplicate is gone (d3c04889f15: clippy runs on Linux only). FL5 rule 1 keeps rustdoc and generated files on Windows. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:56Z"
+actor = "lognd"
+rev = 1
