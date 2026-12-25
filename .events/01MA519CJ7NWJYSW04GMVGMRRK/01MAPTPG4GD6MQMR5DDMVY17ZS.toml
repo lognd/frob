@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Some ADOPT ids and commands are decided as not built. Remove from adoption.md the ids that FL25 no longer builds instead of allow-listing them as planned. Decided in FL25 (docs/design/shared/open-points-2026-12/04-frob.md#fl25)."
+at = "2026-12-25T14:46:51Z"
+actor = "lognd"
+rev = 1
