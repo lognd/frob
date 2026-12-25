@@ -1,0 +1,12 @@
+kind = "create"
+title = "docs: capabilities.md says may until= expires a grant; MDL013 dated-grant refuses it"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+acceptance = ["capabilities.md states the until= rule as language-v2 does: a temporary widening is an accept"]
+body = "Standalone: follow-up found by an earlier builder"
+at = "2026-12-25T14:17:25Z"
+actor = "lognd"
+rev = 1
