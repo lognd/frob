@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "DUP001 stays an Error and its old findings stay debt in the baseline; only DUP002 becomes a hint (D54). So this ticket is about DUP001, and the number stands in `[rules.DUP001]`. As hints DUP clones no longer fail `frob check`; the threshold moves to `[rules.DUP002]`, so judge done by the hint count. Decided in D54,D56 (docs/design/shared/open-points-2026-12/03-language.md#d54, #d56)."
+at = "2026-12-25T14:47:02Z"
+actor = "lognd"
+rev = 1

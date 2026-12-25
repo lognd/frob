@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-30T11:18:04Z"
-updated = "2026-12-23T04:16:20Z"
+updated = "2026-12-25T14:47:02Z"
 
 [[acceptance]]
 text = "dup_min_tokens in grimble.toml is at most 100 and frob check passes"
