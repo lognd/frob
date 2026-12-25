@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The case behind it, an unused sign-in system under a waiver, is answered: PLAN046 takes no `accept`, `planned` is counted as owed, and a release stops at it. No budget per milestone: a number that may be used up gets used up. (Language review of December 2026: D32, D44.)"
+at = "2026-12-25T01:38:25Z"
+actor = "lognd"
+rev = 1
