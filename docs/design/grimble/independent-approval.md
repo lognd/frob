@@ -97,8 +97,8 @@ Default risk classes (each row is one key under `[approval.class]`; a repository
 | `double` | `assumed` on a `double` model item (EF 6.2): the exit when the double's conformance cannot be run against a real store. A `double` whose `verified_by` conformance evidence holds is checked, not approved, and is not a subject | none specified | `review` |
 | `link-other` | a link of mechanism `other` | attester ack, never under critical | `dual` |
 | `accept-critical` | `accept VMOD022` per item; `accept PLAN015` at release | `owner=` only | `dual` |
-| `grant` | new or widened `may`, CAP001/CAP002 exception (CAP005, CAP 10) | human at TTY | `dual` |
-| `grant-high` | a grant of `process.spawn`, `eval`, `net.connect` with an open host, or any grant on a `trusted` node; `forbid` removed | human at TTY | `human` |
+| `grant` | new or widened `may`, CAP001/CAP002 exception (CAP005, CAP 10) | human at TTY | `review` |
+| `grant-high` | a grant of `process.spawn`, `eval`, `net.connect` with an open host, or any permission of a `trusted` node; `forbid` removed | human at TTY | `dual` (not `human`: [l9-l12.md](l9-l12.md) D6) |
 | `attestation` | `--provider attestation` evidence for a ticket or milestone criterion | human at TTY | per criterion: `human` unless the criterion says `review="independent"` |
 | `release` | `release cut --override`, `--no-evidence`, `--override-base-ci`, `baseline adopt`, `lease widen --from-diff` | presence check (audit C5) | `human` |
 | `policy` | any edit of `[approval]`, the principal list, canary or audit settings, `require_ledger` | "an agent must not edit that list" (prose) | `human`, and judged against the base ref's policy |
