@@ -8,10 +8,14 @@ points = 3
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-12-25T14:42:11Z"
+updated = "2026-12-25T14:48:54Z"
 aliases = ["T-4232"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAN53F95PXW56VCGZAPZP"
 
 [[acceptance]]
 text = "An `include` that names a file which is neither in the image nor mounted is GUAR011, with both places"
