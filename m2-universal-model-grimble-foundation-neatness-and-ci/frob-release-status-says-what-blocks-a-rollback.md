@@ -8,10 +8,14 @@ points = 3
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-24T23:47:13Z"
-updated = "2026-12-25T14:44:19Z"
+updated = "2026-12-25T14:48:55Z"
 idempotency_key = "review-2026-12-N25"
 labels = ["no-story"]
 scope = ["crates/frob-release/**", "crates/frob/**", "crates/grimble-bind/**"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT9SZ35TS2NWW05GJKTPRV"
 
 [[acceptance]]
 text = "Prints everything that blocks going back, each with its file, or `nothing found`; and in both cases the migrations that no model item describes"
