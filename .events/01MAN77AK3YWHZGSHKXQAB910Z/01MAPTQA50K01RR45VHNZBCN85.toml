@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The example and its .grl file parse and give no finding except the owed test that stands in it", "For each row of the table in 05-cohesion.md section 2 that names a rule, a test makes that one change and gets that rule. If the change rightly breaks something else as well, the test names the second finding too", "The example on the generated one-page sheet (R13) is by now the one in 06-cheat-sheet.md, and it parses too", "`fmt` leaves both files as they are"]
+new = ["The example and its .grl file are rewritten in the forms of D49 to D62 (`catalog 1` at the head of the rule file, a row or an answer for each package it uses) and give no finding except the owed test that stands in it", "For each row of the table in 05-cohesion.md section 2 that names a rule, a test makes that one change and gets that rule. If the change rightly breaks something else as well, the test names the second finding too", "The example on the generated one-page sheet (R13) is by now the one in 06-cheat-sheet.md, and it parses too", "`fmt` leaves both files as they are"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:47:17Z"
+actor = "lognd"
+rev = 1
