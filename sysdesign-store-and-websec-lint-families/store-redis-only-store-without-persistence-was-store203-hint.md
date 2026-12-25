@@ -8,35 +8,16 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:28Z"
 aliases = ["T-6485"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_redis.py", "tests/fixtures/store/store203-redis-no-persistence-config/**"]
+
+[[acceptance]]
+text = "Fire and clean examples pass"
+bound = false
 +++
 
-Rule id: STORE203.
+GRL `hint` in the shipped sysdesign pack: Redis holds an entity and its config sets neither appendonly nor save.
 
-Authority: Redis docs, "Redis persistence": "No persistence: You can
-disable persistence completely. This is sometimes used when caching...
-RDB is NOT good if you need to minimize the chance of data loss in case
-Redis stops working" --
-https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/.
-
-Call shapes: app code that never reads from a secondary DB and treats
-`r.set`/`r.get` as the only write path for entities carrying
-business-critical data (same shape in Node).
-
-Repo fact needed: `redis.conf`/deployment config `appendonly`/`save`
-settings, cross-referenced against "is Redis the only writer for this
-entity" (a coarse per-entity writer count, not a full data-flow
-analysis).
-
-Positive-control fixture:
-`tests/fixtures/store/store203-redis-no-persistence-config/`.
-
-Relevance gate: redis client detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: The product comes from the client row and settings from config keys; 'only writer of important data' is a guess. Decided in D51, D53, D54 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d53, #d54). The old text stands in the history of this ticket.
