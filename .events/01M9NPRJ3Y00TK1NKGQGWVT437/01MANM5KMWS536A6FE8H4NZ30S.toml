@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Take DOC008 and DOC010 off the list: the decision of the audit rejected DOC008 (row M45), and DOC010 is what the name check of PN10 (~RNBB30B) does. For the others: write the rule or take the name off the pages."
+at = "2026-12-25T03:33:31Z"
+actor = "lognd"
+rev = 1
