@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "OPTIONAL and LAST: sibling JSON contract change. Needs owner go-ahead before starting. Org audit section 4.7 (scratchpad org-audit.md). Deferred and sequenced, not dropped."
+new = """
+What is left of this plan. Unresolved is a result of its own already, `must_measure` goes with L25 (~EF314ME), a life cycle of rules is not built (a rule is there or gone), and the pages change with R01 (~3YWG79Y).
+
+Why this text is new: D65 takes `must_measure`; the rest stands. Decided in D64,D65 (docs/design/shared/open-points-2026-12/03-language.md#d64, #d65). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:47Z"
+actor = "lognd"
+rev = 1

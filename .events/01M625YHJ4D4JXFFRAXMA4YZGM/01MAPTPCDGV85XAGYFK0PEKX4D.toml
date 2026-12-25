@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["status=preview|stable|deprecated|removed with since on #[rule]; Unresolved moved to finding outcome with schema_version bump"]
+new = ["The attributes are gone from `#[rule]` and from the JSON", "Nothing but the number of the form changes for a reader"]
+moved = [0]
+at = "2026-12-25T14:46:47Z"
+actor = "lognd"
+rev = 1
