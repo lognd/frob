@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Standalone: Shipped GRL packs use only a small subset (no polarity, knob, count, reaches, def, fix, snippets) so those constructs are untested in the field; websec rules lean on regex over call source"
+new = """
+Use `let`, `knob`, `count`, `reaches` and `fix` in at least one shipped rule each.
+
+Why this text is new: `def` and polarity no longer exist; ROUTE rules move to function, Effect and Entry. Decided in D49, D54 (docs/design/shared/open-points-2026-12/03-language.md#d49, #d54). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:50Z"
+actor = "lognd"
+rev = 1

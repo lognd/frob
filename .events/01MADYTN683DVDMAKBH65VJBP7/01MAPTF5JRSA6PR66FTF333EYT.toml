@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["At least one shipped rule per unused construct, and decorator, keyword-argument and call-argument relations replace code regex in ROUTE105/107"]
+new = ["Each has an example, and ROUTE105/107 use relations or Effect/Entry instead of code regex"]
+moved = [0]
+at = "2026-12-25T14:42:50Z"
+actor = "lognd"
+rev = 1

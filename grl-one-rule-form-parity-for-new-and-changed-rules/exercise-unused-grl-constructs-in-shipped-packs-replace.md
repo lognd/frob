@@ -8,12 +8,14 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:05:51Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:50Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "At least one shipped rule per unused construct, and decorator, keyword-argument and call-argument relations replace code regex in ROUTE105/107"
+text = "Each has an example, and ROUTE105/107 use relations or Effect/Entry instead of code regex"
 bound = false
 +++
 
-Standalone: Shipped GRL packs use only a small subset (no polarity, knob, count, reaches, def, fix, snippets) so those constructs are untested in the field; websec rules lean on regex over call source
+Use `let`, `knob`, `count`, `reaches` and `fix` in at least one shipped rule each.
+
+Why this text is new: `def` and polarity no longer exist; ROUTE rules move to function, Effect and Entry. Decided in D49, D54 (docs/design/shared/open-points-2026-12/03-language.md#d49, #d54). The old text stands in the history of this ticket.
