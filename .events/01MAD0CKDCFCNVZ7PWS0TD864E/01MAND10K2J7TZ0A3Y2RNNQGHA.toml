@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A node config clause, SQL GRANT allow rows read from config files, GUAR005 reasons permits-undeclared verb-wider wildcard denies-declared shared-identity with config-opaque Unresolved, rule page, tests"]
+new = ["A node config clause, SQL GRANT allow rows read from config files, GUAR005 reasons permits-undeclared verb-wider wildcard denies-declared shared-identity with config-opaque Unresolved, rule page, tests", "From the older slice ticket ~XQJP406: DG bank row 8", "From the older slice ticket ~XQJP406: Each reason has a fixture and an honest twin", "From the older slice ticket ~XQJP406: A templated rule is Unresolved"]
+moved = [1]
+at = "2026-12-25T01:28:40Z"
+actor = "lognd"
+rev = 1
