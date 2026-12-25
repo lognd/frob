@@ -2,12 +2,13 @@
 id = "01MAKA901XDE92A9YNTK6BGH9A"
 title = "refactor tutorial topic: agent discoverability breadcrumb for frob refactor"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-24T06:02:08Z"
-updated = "2026-12-25T10:06:52Z"
+updated = "2026-12-25T10:05:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
