@@ -8,7 +8,7 @@ points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:02Z"
-updated = "2026-12-24T23:47:51Z"
+updated = "2026-12-25T01:20:08Z"
 idempotency_key = "review-2026-12-N09"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "docs/design/grimble/**"]
@@ -50,4 +50,4 @@ text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 
-`entity N { in node X; holds contract C; [code_name "table";] key FIELD; only X, Y writes; }`. The node it lives in is not a writer: its own files are the schema and the migrations. `shared` stays for a variable inside one process; the page says which question decides (does it survive a restart?). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D03). No story: a slice of the language design.
+`entity N { in node X; holds C; [code_name "table";] key FIELD; only X, Y writes; }`. The node it lives in is not a writer: its own files are the schema and the migrations. `shared` stays for a variable inside one process; the page says which question decides: which lock guards it, or what may happen to it? Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D03). No story: a slice of the language design.
