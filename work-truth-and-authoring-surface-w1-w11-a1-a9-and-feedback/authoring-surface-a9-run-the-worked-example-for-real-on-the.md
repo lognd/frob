@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:30Z"
-updated = "2026-12-17T21:38:30Z"
+updated = "2026-12-25T01:41:35Z"
 
 [[acceptance]]
 text = "the pilot runs on C:/t/backlog-survey-2026-12-17.md and C:/t/ticket-rootcause-2026-12-17.md findings and the result is recorded"
