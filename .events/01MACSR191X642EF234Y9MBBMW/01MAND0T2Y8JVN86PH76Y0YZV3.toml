@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["FLOW015 fires on unsafe member changes under declared compat and on unversioned shape change; defaulted member clean; unresolved when fidelity, unknown diff or no pin"]
+new = ["FLOW015 fires on unsafe member changes under declared compat and on unversioned shape change; defaulted member clean; unresolved when fidelity, unknown diff or no pin", "From the older slice ticket ~N2WN44E: DG bank row 6", "From the older slice ticket ~N2WN44E: A defaulted member is clean", "From the older slice ticket ~N2WN44E: Binding-rules 6.6 loses its Warn paragraph"]
+moved = [1]
+at = "2026-12-25T01:28:34Z"
+actor = "lognd"
+rev = 1
