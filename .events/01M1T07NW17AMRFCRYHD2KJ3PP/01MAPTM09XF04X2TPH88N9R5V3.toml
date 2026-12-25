@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL22: the words waive and follow_up go; the title is right. PLAN046 takes no accept, planned counts as owed, a release stops at it. No waiver budgets. Accept: an accept on PLAN046 is refused, and WIRE001 says when the place also stands in the model. Decided in D32, D44, FL22 (docs/design/grimble/review-2026-12/01-decisions.md#d32, #d44; docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:45:29Z"
+actor = "lognd"
+rev = 1
