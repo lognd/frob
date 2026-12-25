@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The output of D62 for `scripts.setup` and `scripts.clean` is a test", "A download piped into a shell is `code.eval` in every place, also in a workflow and a Dockerfile", "Text handed to an interpreter (`node -e`, `python -c`) is read like a file of that language, and what cannot be read is `code.eval`", "`npx`, `uvx`, `pipx run`, `go run X@V` and `docker run` ask for `vet:NAME@VERSION`, and without a version nobody can say yes", "A program without a row is counted and not asked about", "A command put together at run time is one `opaque-value` per place, and another one at that place is new", "The message about `postinstall` says that it runs on every computer"]
+moved = []
+at = "2026-12-25T14:42:19Z"
+actor = "lognd"
+rev = 1
