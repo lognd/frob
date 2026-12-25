@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`MethodInfo.Invoke` and `getattr(x, name)` with a computed name are Unresolved, reason `reflection`, with the line to write", "A fixed text as the name is an ordinary call"]
+moved = []
+at = "2026-12-25T14:47:14Z"
+actor = "lognd"
+rev = 1
