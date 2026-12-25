@@ -2989,7 +2989,7 @@
    "blocked_by": [],
    "rules": "",
    "entered": true,
-   "old_title": "grimble: frob:tests binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first)"
+   "old_title": "grimble: `frob:tests` binding visible to CLAIM003 (second half of F90AJQS; needs a spec for intended behaviour first)"
   },
   {
    "key": "R60",
