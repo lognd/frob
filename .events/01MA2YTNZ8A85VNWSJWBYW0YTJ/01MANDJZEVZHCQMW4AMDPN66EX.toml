@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason"]
+new = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason", "A model without any setting gets VMOD018 for each row that is ready", "The key `[grimble] reach` is refused and the message says it is no longer needed"]
+moved = [1]
+at = "2026-12-25T01:38:29Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "best-practices gap: reach analysis default-on for critical goals and flows"
+new = "The table of reach levels counts for everybody; the switch `[grimble] reach` goes"
+at = "2026-12-25T01:38:29Z"
+actor = "lognd"
+rev = 1
