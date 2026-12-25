@@ -8,7 +8,7 @@ points = 2
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:43Z"
-updated = "2026-12-25T14:45:24Z"
+updated = "2026-12-25T14:49:00Z"
 idempotency_key = "m2-mirror-push-verb"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
@@ -16,6 +16,10 @@ scope = ["crates/frob/src/mirror_cmd.rs"]
 [[links]]
 kind = "blocked-by"
 target = "01M4052VPY02N0B9G461J6PKS1"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAJ20Z4M7F8BD9HEETH8G"
 
 [[acceptance]]
 text = "On a computer it prints what it would write and writes nothing"
