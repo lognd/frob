@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL28, FL29. Landed. Its numbers move into `frob status --view quality` with F30 (~VAGHTAV). PM052, PM053 and their three settings go there too: a landing is enough only for what needs no test, and every waiver has its yes. Decided in docs/design/shared/open-points-2026-12/05-tickets.md."
+at = "2026-12-25T14:48:45Z"
+actor = "lognd"
+rev = 1
