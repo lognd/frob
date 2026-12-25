@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A new `owner/action@sha`, also a new sha of a known one, is VET001 once for the repository, and `vet:owner/action@sha` with all 40 digits ends it", "Without a sha it is CI001", "`docker://` needs a digest, `./` is our own code", "The reviewer's packet asks whether the commit belongs to a tag of the action itself or only to a fork", 'What an action does is a row (`action = [{ name = "acme/deploy", does = ["net.connect"] }]`), and the yes covers the row', "`never` names every package (also one in the baseline or under `accept`), program and action that nobody has answered for, and prints `holds, assuming vet:..` where a row does"]
+moved = []
+at = "2026-12-25T14:44:34Z"
+actor = "lognd"
+rev = 1
