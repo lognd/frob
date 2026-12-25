@@ -30,6 +30,13 @@ pub(crate) fn lease_everything(dir: &Path) {
     if marker.exists() {
         return;
     }
+    lease_new_ticket(dir);
+    std::fs::write(marker, "x").expect("marker");
+}
+
+// frob:ticket 01MAKA8ZH3PHQ28AT7H05E6Z64
+/// File a ticket scoped `**` and start work on it here.
+fn lease_new_ticket(dir: &Path) {
     let made = ok_raw(
         dir,
         &[
@@ -54,7 +61,6 @@ pub(crate) fn lease_everything(dir: &Path) {
         .expect("id")
         .to_owned();
     ok_raw(dir, &["work", "--here", &id]);
-    std::fs::write(marker, "x").expect("marker");
 }
 
 fn ok_raw(dir: &Path, args: &[&str]) -> String {

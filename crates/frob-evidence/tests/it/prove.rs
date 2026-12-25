@@ -310,13 +310,18 @@ fn a_ticket_with_no_non_test_hunk_has_no_fix() {
 }
 
 #[test]
-fn repeat_runs_the_tip_every_time_and_stops_the_before_tree_at_its_first_failure() {
+fn repeat_runs_the_tip_every_time_and_stops_a_failing_before_tree_at_its_first_failure() {
     // frob:tests crates/frob-evidence/src/commit/prove.rs::prove_with
     let r = rig(true);
     let fake = Fake::new(Behaviour::Fail);
     let proved = r.prove(&fake, 3).expect("proved");
     assert_eq!(*fake.runs.borrow(), vec![true, true, true, false]);
     assert_eq!(proved.before_runs, (1, 1));
+}
+
+#[test]
+fn repeat_runs_a_before_tree_that_never_fails_on_every_repeat() {
+    // frob:tests crates/frob-evidence/src/commit/prove.rs::prove_with
     let r = rig(true);
     let fake = Fake::new(Behaviour::Pass);
     let e = r.prove(&fake, 3).expect_err("never fails");

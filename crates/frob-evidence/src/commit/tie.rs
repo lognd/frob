@@ -740,8 +740,20 @@ mod tests {
     fn directives_are_read_from_the_comment_block_above_a_definition() {
         let text = "fn earlier() {}\n\n// frob:ticket T\n// frob:tests src/a.rs::new kind=\"unit\"\n#[test]\nfn the_test() {}\n";
         assert_eq!(directives_above(text, 6), ["src/a.rs::new"]);
+    }
+
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    // frob:tests crates/frob-evidence/src/commit/tie.rs::directives_above
+    #[test]
+    fn a_python_hash_comment_directive_is_read() {
         let py = "x = 1\n# frob:tests parse_date\ndef test_it():\n    pass\n";
         assert_eq!(directives_above(py, 3), ["parse_date"]);
+    }
+
+    // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+    // frob:tests crates/frob-evidence/src/commit/tie.rs::directives_above
+    #[test]
+    fn code_between_a_directive_and_the_definition_stops_the_scan() {
         let far = "// frob:tests a\nlet x = 1;\nfn t() {}\n";
         assert!(directives_above(far, 3).is_empty(), "code stops the scan");
     }
