@@ -6,7 +6,7 @@ category = "todo"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-06T13:40:57Z"
-updated = "2026-10-06T13:40:57Z"
+updated = "2026-12-25T14:44:51Z"
 
 [[acceptance]]
 text = "every child closed or dropped with a reason"
