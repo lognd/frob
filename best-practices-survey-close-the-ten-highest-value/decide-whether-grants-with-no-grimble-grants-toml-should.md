@@ -2,13 +2,14 @@
 id = "01M5N948YBKGMYR2A2JSVNY6BB"
 title = "Decide whether grants with no grimble.grants.toml should raise CAP005"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-10-23T21:02:04Z"
-updated = "2026-12-17T21:36:10Z"
+updated = "2026-12-25T01:23:28Z"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**"]
 +++

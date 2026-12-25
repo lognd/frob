@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "No. Without an approvals file nothing waits for approval, and every run prints how many exceptions nobody reviewed."
+at = "2026-12-25T01:23:28Z"
+actor = "lognd"
+rev = 1
