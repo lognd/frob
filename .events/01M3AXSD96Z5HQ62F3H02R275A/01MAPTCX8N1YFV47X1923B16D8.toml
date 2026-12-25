@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A polling SELECT of pending jobs gives a hint", "A single query gives nothing"]
+moved = []
+at = "2026-12-25T14:41:36Z"
+actor = "lognd"
+rev = 1
