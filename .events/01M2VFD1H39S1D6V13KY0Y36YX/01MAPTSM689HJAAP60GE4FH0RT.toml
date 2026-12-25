@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A function with `@pytest.fixture` whose name begins with `test` (`test_client`), and a `test_` method of a class that pytest does not collect (`class StoreContract`), are never given to pytest as a test; one test file holds them beside a constant that two test modules share and a helper"]
+moved = []
+at = "2026-12-25T14:48:33Z"
+actor = "lognd"
+rev = 1
