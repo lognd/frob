@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Number and level of the rule follow the new rules. Name it by family and slug in the sysdesign pack; finding a missing dedup check is a guess, so write `hint`. Decided in D51,D54 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d54)."
+at = "2026-12-25T14:44:28Z"
+actor = "lognd"
+rev = 1
