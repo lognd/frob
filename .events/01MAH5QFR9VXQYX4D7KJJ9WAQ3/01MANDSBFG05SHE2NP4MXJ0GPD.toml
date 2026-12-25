@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["doctor --plan reports WORK012 for an open ticket named by a built plan item"]
+new = ["doctor --plan reports WORK012 for an open ticket named by a built plan item", "Fixture: an open ticket with `implements design:artifact/x` whose row reads built is WORK012"]
+moved = [1]
+at = "2026-12-25T01:41:58Z"
+actor = "lognd"
+rev = 1

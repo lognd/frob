@@ -13,4 +13,8 @@ updated = "2026-12-25T01:41:58Z"
 [[acceptance]]
 text = "doctor --plan reports WORK012 for an open ticket named by a built plan item"
 bound = true
+
+[[acceptance]]
+text = "Fixture: an open ticket with `implements design:artifact/x` whose row reads built is WORK012"
+bound = false
 +++
