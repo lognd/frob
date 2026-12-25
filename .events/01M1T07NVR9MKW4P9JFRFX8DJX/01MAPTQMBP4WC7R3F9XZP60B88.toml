@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a substring-containment check applied to a request-path, route, or identity-like variable, when frob check runs, then the new rule fires with a suggestion to use a prefix/exact/segment match", "given a genuine substring search over free text (not a path/identity value), when frob check runs, then the rule stays quiet"]
+new = ["`in` on a variable named path or route gives a hint", "A substring search in free text gives nothing"]
+moved = [0, 0]
+at = "2026-12-25T14:47:27Z"
+actor = "lognd"
+rev = 1
