@@ -2,12 +2,13 @@
 id = "01MAJWJCSHH36QXRXWTBYC4X41"
 title = "refactor list --cochange: crate pairs that change together (R7)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-24T02:02:34Z"
-updated = "2026-12-25T10:06:49Z"
+updated = "2026-12-25T10:05:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
