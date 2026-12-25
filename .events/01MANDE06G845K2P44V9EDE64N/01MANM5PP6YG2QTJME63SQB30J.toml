@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 (~9GDNX2C) has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08 (~9JMXJVP))."
+at = "2026-12-25T03:33:34Z"
+actor = "lognd"
+rev = 1
