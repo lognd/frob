@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Replaced by FN04 and FN07. One batch reaches 75% of all tests (median), so running only the reached ones saves little, and it would bring the heavy build back to the PC. Its last criterion moved to FN03."
+at = "2026-12-25T02:36:56Z"
+actor = "lognd"
+rev = 1
