@@ -8,11 +8,15 @@ points = 2
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-18T10:46:12Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-25T01:28:06Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Given docs/design/pages.toml, when cargo dev pages runs, then it reports WORK020 for a design page missing from the register or a register row with no file, and a status mismatch between a page header and its register row, and never fails the run"
+bound = false
+
+[[acceptance]]
+text = "From the older slice ticket ~QJ0VEV1: pages.toml exists, WORK020 and WORK021 report without blocking, and the header Status check runs"
 bound = false
 +++
 
