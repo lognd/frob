@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The ways in are the rule kind `Entry` (D52). One cause, one Unresolved: `no-route-table` for a framework without rows, `no-start` for a node without any way in, `unknown-dep` for a package that no row knows. The ways in are the rule kind `Entry`; the three Unresolved reasons are named `no-route-table`, `no-detector` and `opaque-value`, one per cause and package. Decided in D52 (docs/design/shared/open-points-2026-12/03-language.md#d52)."
+at = "2026-12-25T14:48:48Z"
+actor = "lognd"
+rev = 1
