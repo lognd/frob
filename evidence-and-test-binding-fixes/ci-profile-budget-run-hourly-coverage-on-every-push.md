@@ -2,13 +2,14 @@
 id = "01MA66P5YP467GPCAJ28H64S4D"
 title = "CI: profile budget run hourly, coverage on every push (throughput b6)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 1
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-12-19T03:49:18Z"
-updated = "2026-12-23T07:40:48Z"
+updated = "2026-12-25T02:36:57Z"
 labels = ["standalone"]
 
 [[acceptance]]
