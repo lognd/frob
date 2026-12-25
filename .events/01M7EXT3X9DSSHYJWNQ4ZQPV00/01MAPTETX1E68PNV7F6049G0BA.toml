@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob tool list prints every std-pack definition with category, languages and installed state", "frob tool add <name> appends a valid [[check.tool]] stanza to frob.toml that frob check accepts", "frob tool suggest lists only tools whose detect globs match and which are not configured"]
+new = ["A Python repository without a linter gets that line and accepting it passes `check`"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:42:39Z"
+actor = "lognd"
+rev = 1
