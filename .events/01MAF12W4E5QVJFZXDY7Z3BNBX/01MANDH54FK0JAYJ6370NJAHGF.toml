@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Narrow opaque-value effects by typing callees (callback bounds or typed closures) so the node-level opaque-value accepts can go"
+new = "A function value belongs to the node that wrote it"
+at = "2026-12-25T01:37:29Z"
+actor = "lognd"
+rev = 1
