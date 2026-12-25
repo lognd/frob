@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-16T18:06:47Z"
-updated = "2026-12-25T01:37:16Z"
+updated = "2026-12-25T01:37:26Z"
 
 [[acceptance]]
 text = "The Python snippet of D43: `quiet` is broken and the message names the line in `api`; `own` holds"

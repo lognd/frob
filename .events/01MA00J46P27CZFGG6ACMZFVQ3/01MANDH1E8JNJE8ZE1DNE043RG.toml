@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided. The plain sentence fails when somebody the tool can see hands in a function that does A. It is Unresolved when a creator cannot be seen. A `callback ... bound ...` line (callback-bounds.md) or `itself` answers that. The ten questions of unknown-callee.md 9 are answered in 09-open-questions.md. (Language review of December 2026: D43.)"
+at = "2026-12-25T01:37:26Z"
+actor = "lognd"
+rev = 1
