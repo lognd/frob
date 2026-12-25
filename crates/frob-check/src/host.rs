@@ -155,9 +155,21 @@ impl PmHost for FrobInputs {
         let Some(state) = self.ledger.as_ref() else {
             return Ok(None);
         };
-        let window = self.pm_config()?.evidence.share_window;
+        let window = self.evidence_config()?.share_window;
         frob_evidence::shares::report(&state.ledger, window)
             .map(|r| Some(r.counts()))
+            .map_err(|e| e.to_string())
+    }
+
+    // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+    fn evidence_config(&self) -> Result<frob_pm::config::PmEvidenceTable, String> {
+        let Some(state) = self.ledger.as_ref() else {
+            return self.pm_config().map(|c| c.evidence);
+        };
+        let r = &state.ledger.config().ref_name;
+        let base = r.strip_prefix("refs/heads/").unwrap_or(r);
+        PmConfig::load_repo_wide(&self.root, base)
+            .map(|c| c.evidence)
             .map_err(|e| e.to_string())
     }
 

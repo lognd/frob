@@ -775,6 +775,9 @@ fn doctor_evidence_counts_a_close_nobody_leased_apart_from_the_window() {
     assert_eq!(e["leased"], 0, "{v}");
     assert_eq!(e["backfilled"], 1, "{v}");
     assert_eq!(e["waived"], 0, "{v}");
+    assert_eq!(e["audit_replays"]["unproven"], 0, "{v}");
+    assert!(e["regression_tiers"].is_object(), "{v}");
+    assert!(e["newest_summary_age_secs"].is_null(), "{v}");
 }
 
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F

@@ -276,10 +276,10 @@ fn parse(body: &str) -> Option<(String, String)> {
 }
 
 // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
-/// One `E-DOCTOR-REGRESSION-UNPROVEN` issue per test whose newest audit replay on this ticket was `unproven`; a later `confirmed` replay clears it.
+/// The newest audit replay verdict per test among `events`, in event order.
 #[must_use]
-pub fn unproven_issues(ticket: TicketId, events: &[Event]) -> Vec<Issue> {
-    let mut newest: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+pub fn latest_verdicts(events: &[Event]) -> std::collections::BTreeMap<String, String> {
+    let mut newest = std::collections::BTreeMap::new();
     for event in events {
         if let EventBody::Comment(c) = &event.body
             && let Some((test, verdict)) = parse(&c.body)
@@ -287,7 +287,14 @@ pub fn unproven_issues(ticket: TicketId, events: &[Event]) -> Vec<Issue> {
             newest.insert(test, verdict);
         }
     }
-    let flagged: BTreeSet<_> = newest
+    newest
+}
+
+// frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+/// One `E-DOCTOR-REGRESSION-UNPROVEN` issue per test whose newest audit replay on this ticket was `unproven`; a later `confirmed` replay clears it.
+#[must_use]
+pub fn unproven_issues(ticket: TicketId, events: &[Event]) -> Vec<Issue> {
+    let flagged: BTreeSet<_> = latest_verdicts(events)
         .into_iter()
         .filter(|(_, v)| v == Verdict::Unproven.as_str())
         .map(|(t, _)| t)

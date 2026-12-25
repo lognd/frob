@@ -374,7 +374,7 @@ fn a_dry_run_names_the_revert_and_runs_nothing() {
 mod audit {
     use super::*;
     use frob_evidence::commit::audit::{
-        CODE_UNPROVEN, Candidate, Verdict, note, replay_with, unproven_issues,
+        CODE_UNPROVEN, Candidate, Verdict, candidates, note, replay_with, unproven_issues,
     };
 
     fn candidate(r: &Rig) -> Candidate {
@@ -420,6 +420,39 @@ mod audit {
             replay_with(&r.ws, &candidate(&r), &Fake::new(Behaviour::Fail)).expect("replay");
         note(&r.ws, &again).expect("note");
         assert!(issues(&r).is_empty(), "the newest replay decides");
+    }
+
+    fn closed_with_proof(r: &Rig) {
+        r.prove(&Fake::new(Behaviour::Fail), 1).expect("prove");
+        r.ws.ledger
+            .close(r.id, Some(frob_ledger::model::Outcome::Done), None, &[])
+            .expect("close");
+    }
+
+    #[test]
+    fn candidates_are_the_newest_fails_before_proofs_of_closed_tickets() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::candidates
+        let r = rig(true);
+        assert!(
+            candidates(&r.ws.ledger, 5).expect("open").is_empty(),
+            "an open ticket is not audited"
+        );
+        closed_with_proof(&r);
+        let found = candidates(&r.ws.ledger, 5).expect("closed");
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].id, found[0].test.as_str()), (r.id, TEST));
+        assert_eq!(found[0].provider, Provider::Nextest);
+        assert!(candidates(&r.ws.ledger, 0).expect("zero").is_empty());
+    }
+
+    #[test]
+    fn a_closed_ticket_without_a_fails_before_record_is_not_a_candidate() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::candidates
+        let r = rig(true);
+        r.ws.ledger
+            .close(r.id, Some(frob_ledger::model::Outcome::Done), None, &[])
+            .expect("close");
+        assert!(candidates(&r.ws.ledger, 5).expect("closed").is_empty());
     }
 
     #[test]

@@ -15,7 +15,7 @@ use serde::Serialize;
 use crate::done::guards_apply;
 use crate::error::Result;
 use crate::events::list;
-use crate::record::{EvidenceClass, Provider};
+use crate::record::{EvidenceClass, Provider, RegressionTier};
 
 /// A ticket that closed, with what its close rested on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +36,10 @@ pub struct Close {
     pub tests: Vec<String>,
     /// Records that executed tests but keep the names in an artifact this report does not open.
     pub unread_tests: usize,
+    /// The tier of the newest regression record, when it has one.
+    pub tier: Option<RegressionTier>,
+    /// The newest audit replay verdict per regression test.
+    pub audits: Vec<String>,
 }
 
 /// One commit several tickets cite as their `landed` evidence.
@@ -68,6 +72,13 @@ pub struct ShareReport {
     pub cited_tests: Vec<Shared>,
     /// Records whose test names sit in an artifact and so were not counted in `cited_tests`.
     pub unread_tests: usize,
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    /// Leased closes by the tier of their newest regression record (`added`, `fails-before`, or `none`).
+    pub regression_tiers: BTreeMap<String, usize>,
+    /// Audit replays by their newest verdict per test: `confirmed`, `unproven` and `inconclusive` (always listed; the audit writes nothing for an inconclusive replay, so that count stays 0).
+    pub audit_replays: BTreeMap<String, usize>,
+    /// Seconds since the newest stored run summary was written; `None` when none is stored or its time cannot be read.
+    pub newest_summary_age_secs: Option<i64>,
 }
 
 /// More tickets than this citing one test is worth a look.
@@ -85,7 +96,11 @@ fn read_close(ledger: &Ledger, summary: &Summary) -> Result<Close> {
     let id: TicketId = summary.id;
     let mut leased = false;
     let mut waived = false;
-    for event in ledger.events(id)? {
+    let events = ledger.events(id)?;
+    let audits = crate::commit::audit::latest_verdicts(&events)
+        .into_values()
+        .collect();
+    for event in &events {
         match &event.body {
             EventBody::Transition(t) if t.to == Category::InProgress => leased = true,
             EventBody::EvidenceBypass(b) if is_waiver(b.scope.as_deref()) => waived = true,
@@ -105,9 +120,14 @@ fn read_close(ledger: &Ledger, summary: &Summary) -> Result<Close> {
         commits: Vec::new(),
         tests: Vec::new(),
         unread_tests: 0,
+        tier: None,
+        audits,
     };
     for stored in list(ledger, id)? {
         let r = stored.record;
+        if let Some(block) = r.regression.as_ref() {
+            close.tier = Some(block.tier);
+        }
         if r.provider == Provider::Commit {
             close.commits.push(r.reference.clone());
         }
@@ -185,6 +205,16 @@ fn cited(per_ticket: &[(String, Vec<String>)], over: usize) -> Vec<Shared> {
         .collect()
 }
 
+// frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+/// Count the regression tier and audit verdicts of one leased close into `report`.
+fn count_regression(report: &mut ShareReport, c: &Close) {
+    let tier = c.tier.map_or("none", RegressionTier::as_str);
+    *report.regression_tiers.entry(tier.to_owned()).or_default() += 1;
+    for verdict in &c.audits {
+        *report.audit_replays.entry(verdict.clone()).or_default() += 1;
+    }
+}
+
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
 /// Summarise `closes` (newest first): the first `window` leased ones are counted, the others only as backfilled.
 pub fn summarize(closes: &[Close], window: u32) -> ShareReport {
@@ -198,6 +228,11 @@ pub fn summarize(closes: &[Close], window: u32) -> ShareReport {
         shared_commits: Vec::new(),
         cited_tests: Vec::new(),
         unread_tests: 0,
+        regression_tiers: BTreeMap::new(),
+        audit_replays: ["confirmed", "unproven", "inconclusive"]
+            .map(|v| (v.to_owned(), 0))
+            .into(),
+        newest_summary_age_secs: None,
     };
     let mut commits = Vec::new();
     let mut tests = Vec::new();
@@ -212,6 +247,7 @@ pub fn summarize(closes: &[Close], window: u32) -> ShareReport {
         *report.by_type.entry(c.ty.clone()).or_default() += 1;
         report.waived += usize::from(c.waived);
         report.unread_tests += c.unread_tests;
+        count_regression(&mut report, c);
         commits.push((c.handle.clone(), c.commits.clone()));
         tests.push((c.handle.clone(), c.tests.clone()));
     }
@@ -257,6 +293,8 @@ mod tests {
             commits: Vec::new(),
             tests: Vec::new(),
             unread_tests: 0,
+            tier: None,
+            audits: Vec::new(),
         }
     }
 
@@ -318,6 +356,20 @@ mod tests {
         let r = summarize(&[a, b], 5);
         assert_eq!(r.shared_commits.len(), 1);
         assert!(r.cited_tests.is_empty());
+    }
+
+    // frob:ticket 01MAMTBV3EHK0M7BXC04GN181M
+    #[test]
+    fn tiers_and_audit_verdicts_are_counted_over_the_window() {
+        let mut a = close("~A", true, None);
+        a.tier = Some(RegressionTier::FailsBefore);
+        a.audits = vec!["unproven".to_owned()];
+        let b = close("~B", true, None);
+        let r = summarize(&[a, b], 5);
+        assert_eq!(r.regression_tiers.get("fails-before"), Some(&1));
+        assert_eq!(r.regression_tiers.get("none"), Some(&1));
+        assert_eq!(r.audit_replays.get("unproven"), Some(&1));
+        assert_eq!(r.audit_replays.get("confirmed"), Some(&0));
     }
 
     #[test]

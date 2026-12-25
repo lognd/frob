@@ -89,8 +89,8 @@ pub fn judge<R: gob_rules::RuleDecl, P: ?Sized + crate::host::PmHost>(host: &P) 
         Ok(None) => return Vec::new(),
         Err(err) => return vec![unresolved::<R>(&err)],
     };
-    let cfg = match host.pm_config() {
-        Ok(cfg) => cfg.evidence,
+    let cfg = match host.evidence_config() {
+        Ok(cfg) => cfg,
         Err(err) => return vec![unresolved::<R>(&err)],
     };
     if R::DEF.id == "PM052" {

@@ -341,11 +341,25 @@ fn evidence_report(
     let cfg = frob_pm::PmConfig::load_repo_wide(&root, &base)
         .map_err(|e| config_refusal(&e))?
         .evidence;
-    frob_evidence::shares::report(ledger, cfg.share_window).map_err(|e| {
+    let mut report = frob_evidence::shares::report(ledger, cfg.share_window).map_err(|e| -> CliError {
         Refusal::new("E-DOCTOR-EVIDENCE", RefusalClass::GuardNeedsAction, e.to_string())
             .with_remedy("run `frob ticket doctor` to repair the ledger, then rerun `frob ticket doctor --evidence`")
             .into()
-    })
+    })?;
+    report.newest_summary_age_secs = summary_age(ctx);
+    Ok(report)
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// Seconds since the newest stored run summary, `None` when the store cannot be opened or holds none.
+fn summary_age(ctx: &Context) -> Option<i64> {
+    match frob_evidence::Workspace::open(&ctx.cwd, ctx.clock.clone()) {
+        Ok(ws) => frob_evidence::summary::newest_age_secs(&ws.store, ctx.clock.now().unix()),
+        Err(err) => {
+            tracing::debug!(%err, "no evidence workspace; summary age left out");
+            None
+        }
+    }
 }
 
 // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
