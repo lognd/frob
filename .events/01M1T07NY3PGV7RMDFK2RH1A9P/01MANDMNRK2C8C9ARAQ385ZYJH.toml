@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: in the model, not as a comment in both files. The contract names both places. A value in a server configuration is GUAR010 (R65). (Language review of December 2026: D35.)"
+at = "2026-12-25T01:39:25Z"
+actor = "lognd"
+rev = 1
