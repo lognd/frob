@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D52 and D53 fix how deployment files are seen. The reader yields `Key`s of the files (for example /resource/aws_lb/web), never kinds or model words of its own. Decided in D52, D53 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d53)."
+at = "2026-12-25T14:47:01Z"
+actor = "lognd"
+rev = 1
