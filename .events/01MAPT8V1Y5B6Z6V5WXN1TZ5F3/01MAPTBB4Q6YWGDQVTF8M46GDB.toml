@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["No ```grl block under docs/design/ has a form that is GRL019, and each one is read by the parser once L02 has landed", 'The table "What this changes in decisions that exist" of page 03 is worked off line by line', "The new page is shorter than the pages it replaces, and those are deleted with the reasons that are still needed moved over", "`capabilities.md` no longer has `may until=`, and `boundaries.md` shows the approval as `boundary:NAME`", "The part on yes and no in `design-guarantees.md` has the table of D61: which way is looser for each clause"]
+new = ["No ```grl block under docs/design/ has a form that is GRL019, and each one is read by the parser once L02 (~BG2FRTQ) has landed", 'The table "What this changes in decisions that exist" of page 03 is worked off line by line', "The new page is shorter than the pages it replaces, and those are deleted with the reasons that are still needed moved over", "`capabilities.md` no longer has `may until=`, and `boundaries.md` shows the approval as `boundary:NAME`", "The part on yes and no in `design-guarantees.md` has the table of D61: which way is looser for each clause"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:40:45Z"
+actor = "lognd"
+rev = 1
