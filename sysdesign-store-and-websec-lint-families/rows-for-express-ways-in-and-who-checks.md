@@ -8,9 +8,19 @@ points = 3
 parent = "01MA2PTCHWCT8EHXTRFS62YRSH"
 reporter = "human"
 created = "2026-09-23T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:11Z"
 aliases = ["T-5402"]
 labels = ["v1-cluster:B2", "area:grimble", "triage:accepted", "milestone:0.538.0"]
+
+[[acceptance]]
+text = "`app.get`, `router.post` and a mounted router are ways in with their full path"
+bound = false
+
+[[acceptance]]
+text = "`app.use(requireUser)` in front of a route counts as its check when the function can refuse"
+bound = false
 +++
 
-T-5356 names Express in its body but frob.webapp._detect.FrameworkKind (T-5302) has no EXPRESS member, so the authz substrate skips Express handlers; documented in docs/modules/webapp-websec-authz.md. Add EXPRESS detection (package.json dependency 'express', app.get/post route shape) in _detect.py with positive/negative fixtures, then teach _websec_authz_substrate to scan Express route handlers for ORM lookups without a req.user/session reference. Scope: src/frob/webapp/_detect.py, src/frob/webapp/_websec_authz_substrate.py, tests/fixtures/webapp/{express,websec4xx/express}/**, tests/unit/test_webapp_detect.py, tests/unit/test_webapp_websec_authz_substrate.py.
+Routes, routers and middleware of Express fill `Entry` (D52); what a middleware checks fills `verify` (D55). Needs L07 (~YBCD8HT) and L11 (~7NY6AGA).
+
+Why this text is new: D52: a framework is rows, not a kind of its own. Decided in D52 (docs/design/shared/open-points-2026-12/03-language.md#d52). The old text stands in the history of this ticket.
