@@ -8,10 +8,14 @@ points = 5
 parent = "01M1T07NZ7QPBX3WD3ZVWSJX8H"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-12-25T14:45:18Z"
+updated = "2026-12-25T14:48:59Z"
 aliases = ["T-4081"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/gates/_secrets.py"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTAN53F95PXW56VCGZAPZP"
 
 [[acceptance]]
 text = "`setError(err.message)` in a `catch` is SEC105; a text that a function of the project maps first is clean"
