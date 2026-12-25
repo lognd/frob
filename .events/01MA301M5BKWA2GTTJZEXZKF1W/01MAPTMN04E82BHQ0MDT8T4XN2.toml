@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A short design note defines the goal fingerprint (what content change invalidates a goal approval) and is reviewed", "Goal 'approval TIER;' parses, formats and is checked against the live approval row from the independent-approval model; a stale fingerprint makes it not live", "Rule page and fixtures cover live, stale-fingerprint and self-approved cases"]
+new = ["The three edits of D61 give the three printed lines", "Each clause says in the word list which way is looser, as in the table of D61, and one that does not say it does not compile", "A new move in `states`, a second name in `only`, a higher `clearance` and a lower label each ask under the item they stand in", "A goal that moves to another file, gets a stricter bound or another `///` text asks nothing", "A goal under a new name counts as gone, a claim with the same content does not", "An entity or a file that goes is one question with the list of what goes with it", "Without a reviewer on the base nothing waits and the run prints how many went unseen"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:45:50Z"
+actor = "lognd"
+rev = 1

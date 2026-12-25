@@ -8,19 +8,37 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-17T21:55:29Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:50Z"
 
 [[acceptance]]
-text = "A short design note defines the goal fingerprint (what content change invalidates a goal approval) and is reviewed"
+text = "The three edits of D61 give the three printed lines"
 bound = false
 
 [[acceptance]]
-text = "Goal 'approval TIER;' parses, formats and is checked against the live approval row from the independent-approval model; a stale fingerprint makes it not live"
+text = "Each clause says in the word list which way is looser, as in the table of D61, and one that does not say it does not compile"
 bound = false
 
 [[acceptance]]
-text = "Rule page and fixtures cover live, stale-fingerprint and self-approved cases"
+text = "A new move in `states`, a second name in `only`, a higher `clearance` and a lower label each ask under the item they stand in"
+bound = false
+
+[[acceptance]]
+text = "A goal that moves to another file, gets a stricter bound or another `///` text asks nothing"
+bound = false
+
+[[acceptance]]
+text = "A goal under a new name counts as gone, a claim with the same content does not"
+bound = false
+
+[[acceptance]]
+text = "An entity or a file that goes is one question with the list of what goes with it"
+bound = false
+
+[[acceptance]]
+text = "Without a reviewer on the base nothing waits and the run prints how many went unseen"
 bound = false
 +++
 
-Owner decision row 11: goal 'approval' is SKIPPED until the independent-approval slices land. Depends on: independent-approval slices (design: docs/design/grimble/independent-approval.md section 10, slices A0-A6; existing tickets: A0-A1 01M9XEZ8TM4X1Z6YS5S2M48WSH, reviewer-agent approvals 01MA0G55T476Y9B63SQ63D9BSC; slices A2-A6 have NO ticket yet, A4 'tiers on real subjects' is the one this needs) and on a goal fingerprint design (what a goal approval pins: text, bounds, survives). Do not start before those exist.
+GATE001 compares the statements of the model with those of the base. What is gone or says less asks (`goal:customer.buys`, `entity:order`); new or stricter asks nothing; until the yes the statement of the base is judged. The yes that is built for `survives` is the pattern. Needs F08 (~AVBJXE0) for the subjects. See D61.
+
+Why this text is new: D61. Decided in FL21, D44 (docs/design/shared/open-points-2026-12/04-frob.md#fl21; docs/design/grimble/review-2026-12/01-decisions.md#d44). The old text stands in the history of this ticket.
