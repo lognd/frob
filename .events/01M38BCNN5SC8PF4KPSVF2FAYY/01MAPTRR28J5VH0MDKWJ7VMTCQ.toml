@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "V-model levels were renamed and joined to goals. Resolve against the model's goals and requirement rows with the levels of D10; there is no strata graph or `customer` level. Decided in D10,D48 (docs/design/grimble/review-2026-12/01-decisions.md#d10, #d48)."
+at = "2026-12-25T14:48:04Z"
+actor = "lognd"
+rev = 1
