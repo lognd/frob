@@ -8,12 +8,16 @@ points = 2
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T07:52:47Z"
-updated = "2026-12-25T14:49:00Z"
+updated = "2026-12-25T14:49:01Z"
 labels = ["standalone"]
 
 [[links]]
 kind = "blocked-by"
 target = "01MAPTAJNCX1X63Y5319VB48QF"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTB5J1V0VJTTPERCPFSV1Y"
 
 [[acceptance]]
 text = "No command names itself as its next step; the list of exceptions in crates/gob-cli/walk-allowlist.txt loses these lines"
