@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob owner lists the open decision rows parsed from design pages with age from git"]
+new = ["frob owner lists the open decision rows parsed from design pages with age from git", "frob owner also lists each sorry line of the model under its owner=, with its ticket (after 9EDE64N)"]
+moved = [0]
+at = "2026-12-25T14:46:30Z"
+actor = "lognd"
+rev = 1
