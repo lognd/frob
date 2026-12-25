@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["An OpenAPI file as shape yields members to the diff", "Adapter failure is Unresolved"]
+new = ["An OpenAPI file as shape yields members to the diff", "Adapter failure is Unresolved", "A field of the schema works as `key`, as `owner ... key`, and with a label of its own (D36)"]
+moved = [1, 2]
+at = "2026-12-25T01:36:45Z"
+actor = "lognd"
+rev = 1

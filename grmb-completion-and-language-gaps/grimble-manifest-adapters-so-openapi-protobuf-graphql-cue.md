@@ -1,6 +1,6 @@
 +++
 id = "01M7EXXP5JKPMV1M017ST0KS1S"
-title = "grimble: manifest adapters so OpenAPI/protobuf/GraphQL/CUE can be a contract shape unit"
+title = "A piece of a schema file can be a `shape`: OpenAPI first, then protobuf"
 type = "task"
 category = "todo"
 priority = "medium"
@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-15T06:22:11Z"
-updated = "2026-12-23T08:26:41Z"
+updated = "2026-12-25T01:36:45Z"
 labels = ["no-story"]
 
 [[links]]
@@ -21,6 +21,10 @@ bound = false
 
 [[acceptance]]
 text = "Adapter failure is Unresolved"
+bound = false
+
+[[acceptance]]
+text = "A field of the schema works as `key`, as `owner ... key`, and with a label of its own (D36)"
 bound = false
 +++
 
