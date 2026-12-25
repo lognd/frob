@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given frob baseline adopt run with an agent marker set or without a terminal When it runs Then it refuses and writes nothing", "Given a head frob-baseline.toml with a rule table absent at the base and no adopt event by a listed attester When BASE001 runs Then it reports the table as growth", "Given a rule table created by frob baseline adopt from a terminal by a listed attester When BASE001 runs Then it is clean", "Given frob land --no-evidence run with an agent marker set or without a terminal When it runs Then it refuses and the remedy names attestation evidence", "Given frob land --no-evidence run by a listed attester at a terminal When it runs Then it proceeds and the bypass is recorded as today"]
+new = ["`frob land K --no-evidence` answers as printed in FL29", "A table in the baseline that the base does not have needs its yes, also when it was typed by hand", "No message offers either of the two"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:46:17Z"
+actor = "lognd"
+rev = 1

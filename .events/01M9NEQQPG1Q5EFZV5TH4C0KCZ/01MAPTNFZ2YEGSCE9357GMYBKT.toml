@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Decision doc: docs/audits/rules-gate-decision-2026-12.md (M04, M06; pass 1 C5, C16, I07). Verified: crates/frob/src/baseline_cmd.rs has no presence check, and rules.md 6.1.2a states a brand-new table is the adopt event and is not growth, so a table typed by hand passes BASE001. The adopt verb records a ledger event; BaselineHost gains a lookup for it. Use gob_cli::Presence and is_listed_attester, the same pair attestation uses. --no-changelog, --override-base-ci and lease widening are deliberately left alone: they do not decide code quality and the coordinator uses them. In frob-land touch verb.rs only (the land-tests ticket owns land.rs)."
+new = """
+The two cheapest ways around the check. `--no-evidence` leaves `land` and `ticket close`; `baseline adopt` adds lines only with a yes for `baseline:TOOL.RULE.TICKET`, whoever types it. The tests for a terminal or an agent's mark go, because an agent may be the reviewer. Lands after F39 (~ETW1G9M).
+
+Why this text is new: FL22 and FL29. Decided in FL21, FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl21, #fl22). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:17Z"
+actor = "lognd"
+rev = 1
