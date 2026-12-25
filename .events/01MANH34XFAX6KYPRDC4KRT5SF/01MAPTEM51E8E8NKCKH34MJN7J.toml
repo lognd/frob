@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob.toml sets `[worktree] target_slots = 3`, and the second build of a builder on the same slot starts warm", "ci.yml: one group per branch, `cancel-in-progress: false`, `if: ${{ !cancelled() }}` on every check and test step, the test results are uploaded always", "docs/contributing/agents.md and dev-loop.md say what a builder runs on the PC and what never (FL2), and that generated files stay out of a ticket (FL11)", "build-test-ci.md and evidence-classes.md carry the changed decisions from the table at the end of 01-design.md, and no page says that landing or `frob check` runs tests"]
+new = ["frob.toml sets `[worktree] target_slots = 3`, and the second build of a builder on the same slot starts warm", "ci.yml: one group per branch, `cancel-in-progress: false`, `if: ${{ !cancelled() }}` on every check and test step, the test results are uploaded always", "docs/contributing/agents.md and dev-loop.md say what a builder runs on the PC and what never (FL2), and that generated files stay out of a ticket (FL11). The recipe shows the git lines of today and says which command replaces each one later (`frob work`, `frob sync`, `frob land`)", "build-test-ci.md and evidence-classes.md carry the changed decisions from the table at the end of 01-design.md, as FL14 to FL29 changed it since, and no page says that landing or `frob check` runs tests"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:42:32Z"
+actor = "lognd"
+rev = 1

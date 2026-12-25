@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+No new code. Switches on what is built, stops the runs from hiding results, and says on the contributor pages who runs what. The two procedures outside the repository get the text of section 5 when the owner agrees. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL2, FL5, FL11).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL2, FL5, FL11) and 02-tickets.md, key FN03."""
+new = """
+No new code. Switches on what is built, stops the runs from hiding results, and says on the contributor pages who runs what. The two procedures outside the repository get the text of section 5 when the owner agrees. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL2, FL5, FL11).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL2, FL5, FL11) and 02-tickets.md, key FN03.
+
+Why this text is new: FL16 names the commands that take the place of the git lines. Decided in FL16 (docs/design/shared/open-points-2026-12/04-frob.md#fl16). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:32Z"
+actor = "lognd"
+rev = 1
