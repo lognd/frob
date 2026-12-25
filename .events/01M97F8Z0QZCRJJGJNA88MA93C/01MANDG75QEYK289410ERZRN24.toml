@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: a manual realization for steps that are a human's own work (PLAN004/PLAN007 force a kind and an affordance)"
+new = '`by_hand "rules/**"`: a step in which a person edits a file that the program reads'
+at = "2026-12-25T01:36:59Z"
+actor = "lognd"
+rev = 1
