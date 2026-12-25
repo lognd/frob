@@ -1,0 +1,36 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:39:18Z"
+digest = "a86b22e9631b64646de495c3e42f860c4ff009e6fd2311fec310fa077832f861"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 12 tests
+test test_summary::the_summary_verbs_are_in_the_test_group_and_print_their_schemas ... ok
+test test_summary::from_summary_belongs_to_test_providers_and_is_documented_in_help ... ok
+test test_summary::defer_belongs_to_test_providers_conflicts_with_measuring_flags_and_is_documented_in_help ... ok
+test test_summary::showing_a_commit_without_a_summary_names_the_commands_that_write_one ... ok
+test test_summary::a_ci_artifact_of_the_same_sha_is_admitted_with_source_ci ... ok
+test test_summary::a_missing_or_empty_report_is_refused_with_how_to_write_one ... ok
+test test_summary::recording_on_a_dirty_tree_is_refused_unless_the_commit_is_named ... ok
+test test_summary::a_dry_run_writes_nothing ... ok
+test test_summary::a_recorded_junit_report_is_shown_back_with_its_failing_and_flaky_tests ... ok
+test test_summary::the_same_report_has_the_same_digest_whoever_records_it ... ok
+test test_summary::two_partial_reports_at_one_commit_are_added_together ... ok
+test test_summary::a_ci_artifact_of_another_sha_or_with_no_report_is_refused_and_writes_nothing ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 653 filtered out; finished in 0.89s
+
+    Finished `test` profile [unoptimized] target(s) in 0.76s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-082226dd8e288628.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-cli --test it test_summary"
+size = 1316
+status = "measured"
+at = "2026-12-25T12:39:18Z"
+actor = "lognd"
+rev = 1
