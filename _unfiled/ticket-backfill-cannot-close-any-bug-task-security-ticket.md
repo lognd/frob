@@ -4,9 +4,10 @@ title = "ticket backfill cannot close any bug/task/security ticket: close guard 
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-24T23:38:00Z"
-updated = "2026-12-24T23:38:00Z"
+updated = "2026-12-25T09:18:57Z"
 labels = ["standalone"]
 
 [[acceptance]]
