@@ -8,7 +8,7 @@ points = 3
 parent = "01M7ETKAPM2000N80NA0W5NAM5"
 reporter = "lognd"
 created = "2026-11-15T06:19:55Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:42Z"
 idempotency_key = "crunkplan-7c5816816eb4"
 labels = ["no-story"]
 
@@ -17,16 +17,14 @@ kind = "blocked-by"
 target = "01M7EXSFWBE6NF7KTA3R2C2421"
 
 [[acceptance]]
-text = "GX015 flags an html scene element outside the safe area"
+text = "An element with `glance = true` outside the safe edge of the device is GX016 and names both numbers"
 bound = false
 
 [[acceptance]]
-text = "GX016 flags undersized text in an html scene"
+text = "It reads the page files and `design/game/hud/*.toml`, not the old scene format"
 bound = false
 +++
 
-Source: ~/projects/frob-audit2-crunk.md, finding H8.
-Evidence: GX015 safe area and GX016 text size do not use the html solve
-Remedy: feed them solve boxes
-Crates/files: crates/crunk-rules gx rules
-Verify against HEAD first; the audit ran on a stale binary.
+What a player must read at a glance may not lie where a television or a phone cuts the picture (CK14).
+
+Why this text is new: GX015 goes into LAYOUT004. Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["GX015 flags an html scene element outside the safe area", "GX016 flags undersized text in an html scene"]
+new = ["An element with `glance = true` outside the safe edge of the device is GX016 and names both numbers", "It reads the page files and `design/game/hud/*.toml`, not the old scene format"]
+moved = [0, 0]
+at = "2026-12-25T14:46:42Z"
+actor = "lognd"
+rev = 1
