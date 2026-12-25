@@ -8,7 +8,11 @@ points = 2
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-12-17T18:53:37Z"
-updated = "2026-12-25T14:46:25Z"
+updated = "2026-12-25T14:49:04Z"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA22WXCVVB10TWETW1G9M"
 
 [[acceptance]]
 text = "`--provider command` answers with the table's right column"
