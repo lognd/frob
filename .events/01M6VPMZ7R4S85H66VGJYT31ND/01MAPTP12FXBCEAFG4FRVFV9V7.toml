@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL14 gives the means to tell a stale same-version sibling. All programs will print number and commit (0.534.0+c41d9b7a1); compare both when choosing a sibling, not the version alone. Decided in FL14 (docs/design/shared/open-points-2026-12/04-frob.md#fl14)."
+at = "2026-12-25T14:46:35Z"
+actor = "lognd"
+rev = 1
