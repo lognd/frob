@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Decision doc: docs/audits/rules-gate-decision-2026-12.md (M07; pass 1 I03, C14, C15). Verified counts in crates/: 285 allow or expect attribute lines outside tests directories, 244 accept or waive directives; frob:accept needs only a 15 character reason and frob ack. The subject is the set difference of exception sites between base and head, keyed by file, enclosing symbol and silenced id, so a moved line is not growth; use the parsed directive scan and the native-suppression reader in frob-obligations (native.rs), not a text pattern. Clearance reuses the review event of frob accept-review. Exact rules take the separation key (any party that is not the lease holder), heuristic rules take the human key, as rules.md 6.1.4 already states for waivers. Related open tickets that widen what the native reader sees and are not duplicated here: 01M... handles ~6F9TWTE, ~EV82Z3G, ~8XNV0XV. EXC008 and EXC012 as designed in rules.md 10.6 are wave 2."
+new = """
+EXC018 is switched on after `frob approve accept:PLACE:RULE --review` works (F08 (~AVBJXE0)). Until then every run prints how many exceptions nobody else has seen.
+
+Why this text is new: Small point 16 of page 04: first the way to say yes, then the duty. Decided in FL21, FL22, FL19, D54 (docs/design/shared/open-points-2026-12/04-frob.md#fl21, #fl22, #fl19; docs/design/shared/open-points-2026-12/03-language.md#d54). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:44Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a ticket diff that adds a frob:accept, grimble:accept or crunk:waive directive, an allow or expect attribute, or an ignore attribute on a test When frob check --ticket --base runs Then EXC018 fires at each added site and names the rule or lint it silences", "Given a review event on the ticket that names the site and was written outside the leased worktree When the silenced rule is of exact nature Then EXC018 is cleared at that site", "Given the silenced rule is of heuristic nature When the review event was not written by a listed attester at a terminal with no agent marker Then EXC018 stays", "Given a suppression present at the base whose lines only moved When the check runs Then there is no EXC018 finding", "Given a ticket diff that only removes exceptions When the check runs Then there is no EXC018 finding"]
+new = ["A new `accept` or `exempt` without a yes is EXC018 with the command that asks for it", "A later change of the code below asks nothing again; a later end does", "As long as the base lists no reviewer it is one line with the number, and nothing waits"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:41:44Z"
+actor = "lognd"
+rev = 1
