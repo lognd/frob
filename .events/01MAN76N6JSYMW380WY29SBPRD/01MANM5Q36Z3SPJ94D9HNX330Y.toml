@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 ("the only optional keys": there are six, not three). The last two are done in PN12 (~BVD1ERV).'
+at = "2026-12-25T03:33:35Z"
+actor = "lognd"
+rev = 1
