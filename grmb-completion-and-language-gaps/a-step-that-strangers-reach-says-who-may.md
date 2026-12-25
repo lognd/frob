@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T01:35:37Z"
-updated = "2026-12-25T01:35:37Z"
+updated = "2026-12-25T14:48:00Z"
 idempotency_key = "review-2026-12-N43"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "docs/design/grimble/**"]
@@ -30,7 +30,7 @@ text = "Not asked in `blocks` scenarios, nor after a timer"
 bound = false
 
 [[acceptance]]
-text = "A list of all public steps is one command: `grimble explain` prints the exempt lines"
+text = "A list of all public steps is one command: `grimble exceptions list` shows the lines `exempt WHO005` with step, owner and reason"
 bound = false
 
 [[acceptance]]
@@ -39,3 +39,5 @@ bound = false
 +++
 
 WHO005: the first of our steps after a person, a device or another system, on a node that takes flows from a less trusted one, changes something or returns `Pii`, and names nobody. WHO004 asks first where the request carries the key of somebody's thing. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D40, D08). No story: a slice of the language design.
+
+Why this text is new: The list of public steps is a list of exceptions. Decided in FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl22). The old text stands in the history of this ticket.

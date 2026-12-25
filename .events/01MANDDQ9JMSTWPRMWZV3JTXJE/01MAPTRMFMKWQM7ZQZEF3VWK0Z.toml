@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["`only`, or `exempt WHO005 on STEP owner= because=` for what is public on purpose", "Not asked in `blocks` scenarios, nor after a timer", "A list of all public steps is one command: `grimble explain` prints the exempt lines", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+new = ["`only`, or `exempt WHO005 on STEP owner= because=` for what is public on purpose", "Not asked in `blocks` scenarios, nor after a timer", "A list of all public steps is one command: `grimble exceptions list` shows the lines `exempt WHO005` with step, owner and reason", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:00Z"
+actor = "lognd"
+rev = 1
