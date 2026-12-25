@@ -8,8 +8,12 @@ points = 1
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T07:52:44Z"
-updated = "2026-12-25T14:48:47Z"
+updated = "2026-12-25T14:49:10Z"
 labels = ["standalone"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT923V2XA985AHVHQNBX4F"
 
 [[acceptance]]
 text = "No sibling-loop line is left in walk-allowlist.txt and the walk tests pass"
