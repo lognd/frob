@@ -8,7 +8,7 @@ points = 3
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T03:33:10Z"
-updated = "2026-12-25T03:33:10Z"
+updated = "2026-12-25T14:48:03Z"
 idempotency_key = "pages-2026-12-PN09"
 labels = ["no-story"]
 scope = ["crates/frob-obligations/**", "crates/frob-land/**", "crates/gob-config/**", "crates/gob-dev/src/render/docs_index.rs"]
@@ -30,7 +30,7 @@ text = "Given a file outside the folder names a path in it, then an error at tha
 bound = false
 
 [[acceptance]]
-text = "Given nine folders and `[docs] scratch_max = 8` (the default), then an error lists the folders with their tickets; it is judged on the tree that lands, so two tickets cannot slip past it side by side"
+text = "Given nine folders and `[rules.DOC009] scratch_max = 8` (the default), then an error lists the folders with their tickets; it is judged on the tree that lands, so two tickets cannot slip past it side by side"
 bound = false
 
 [[acceptance]]
@@ -54,3 +54,5 @@ The owner agreed on 24 December 2026 to eight folders and wants to look at the n
 
 Plan: docs/design/shared/pages-2026-12/README.md, key PN09. The file tickets.json beside it names the ticket behind each key.
 No story: upkeep of this repository's own pages and checks.
+
+Why this text is new: A number stands under its rule. Decided in D56 (docs/design/shared/open-points-2026-12/03-language.md#d56). The old text stands in the history of this ticket.
