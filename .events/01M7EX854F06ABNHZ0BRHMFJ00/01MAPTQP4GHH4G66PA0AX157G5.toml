@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["ack without a reason exits non-zero (test)", "Reason is stored and shown by graph why"]
+new = ["`ack` without a reason is refused", "The reason stands in the line in `frob.acks` and in `frob explain`"]
+moved = [0, 0]
+at = "2026-12-25T14:47:29Z"
+actor = "lognd"
+rev = 1

@@ -8,16 +8,18 @@ points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-11-15T06:10:26Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:29Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "ack without a reason exits non-zero (test)"
+text = "`ack` without a reason is refused"
 bound = false
 
 [[acceptance]]
-text = "Reason is stored and shown by graph why"
+text = "The reason stands in the line in `frob.acks` and in `frob explain`"
 bound = false
 +++
 
-Source: frob-audit-core.md L7, meta M12. Evidence: crates/frob-ack/src/ack.rs accepts no reason. Remedy: require --reason and store it in frob.lock; relates to ~R8NFWKA. Files: crates/frob-ack/src/ack.rs, CLI wiring.
+`ack` says that somebody looked again and why the text still holds (FL21). Without a reason the line is worth nothing to the next reader.
+
+Why this text is new: FL21. Decided in FL21, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl21, #fl23). The old text stands in the history of this ticket.
