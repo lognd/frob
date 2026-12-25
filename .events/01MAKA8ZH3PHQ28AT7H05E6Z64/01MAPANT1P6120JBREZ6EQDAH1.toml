@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-25T10:06:51Z"
+digest = "4acdff91deb7da26c67c5e2773a76272c892e3a75210e740ffbd5777f6ea14cb"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "40fddda9c9d32003e744f136caf2a748fb6d7cd1"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:51Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAKA8ZH3PHQ28AT7H05E6Z64.added.md", "changelog.d/01MAKA901XDE92A9YNTK6BGH9A.added.md", "crates/frob/embedded/docs/tutorial/frob/menu.md", "crates/frob/embedded/docs/tutorial/frob/refactor.md", "crates/frob/src/lib.rs", "crates/frob/src/refactor_cmd.rs", "crates/frob/src/refactor_errors.rs", "crates/frob/src/refactor_lease.rs", "crates/frob/src/refactor_move.rs", "crates/frob/src/refactor_rename.rs", "crates/frob/src/tutorial_cmd.rs", "crates/frob/tests/it/main.rs", "crates/frob/tests/it/refactor_lease.rs", "crates/frob/tests/it/refactor_list.rs", "crates/frob/tests/it/refactor_move.rs", "crates/frob/tests/it/refactor_rename.rs", "docs/design/shared/refactoring.md", "docs/tutorial/MANIFEST.toml", "docs/tutorial/frob/menu.md", "docs/tutorial/frob/refactor.md"]
+scope_lines = 464
+surviving = 438
+unscoped = true

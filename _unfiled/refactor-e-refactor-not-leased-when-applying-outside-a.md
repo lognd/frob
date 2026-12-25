@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-24T06:02:07Z"
-updated = "2026-12-25T10:05:15Z"
+updated = "2026-12-25T10:06:51Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "refactor apply on a path outside the leased scope fails with E-REFACTOR-NOT-LEASED naming frob work, with a test and an error-catalog entry"
-bound = false
+bound = true
 +++
 
 Follow-up to the frob refactor rename first slice on dev-next (df3ee396d60); see docs/design/shared/refactoring.md.
