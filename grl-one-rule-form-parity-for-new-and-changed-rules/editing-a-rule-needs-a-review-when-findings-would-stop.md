@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-24T23:47:10Z"
-updated = "2026-12-25T14:45:19Z"
+updated = "2026-12-25T14:48:59Z"
 idempotency_key = "review-2026-12-N20"
 labels = ["no-story"]
 scope = ["crates/frob-check/**", "crates/gob-plan/**", "crates/gob-review/**", "crates/gob-lock/**", "docs/design/grimble/**"]
@@ -16,6 +16,10 @@ scope = ["crates/frob-check/**", "crates/gob-plan/**", "crates/gob-review/**", "
 [[links]]
 kind = "blocks"
 target = "01MAN773XX6ZXKM3DGJYT6XYAK"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT96VKWFTN754M6AVBJXE0"
 
 [[acceptance]]
 text = "The approval shows the rule before and after the edit, and each finding that would stop"
