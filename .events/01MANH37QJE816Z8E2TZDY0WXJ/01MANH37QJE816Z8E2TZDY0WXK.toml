@@ -1,0 +1,22 @@
+kind = "create"
+title = "One writer for the build cache"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+parent = "01MAGAR54YDQTVZHSXT30KA66Z"
+idempotency_key = "throughput-2026-12-FN09"
+labels = ["no-story"]
+scope = [".github/workflows/**"]
+acceptance = ["Only the full run on `dev-next` writes", "After one week a comment says how full the store is and how many of the quick checks' requests hit (aim: 80%)"]
+body = """
+The store is over its 10 GB, and entries that were not used for about 1.5 hours are thrown out. Quick checks and slow lane only read it. Fuzz, command timing and cone comparison no longer save their folders (2.2 GB). Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL11).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL11) and 02-tickets.md, key FN09."""
+at = "2026-12-25T02:39:48Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MANH36FEW42SNTQT7R82EFWD"
