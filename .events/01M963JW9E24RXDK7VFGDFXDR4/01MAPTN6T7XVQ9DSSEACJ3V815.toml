@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL23 and 08: stats is a view of status. The command is now `frob status --view stats`. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23)."
+at = "2026-12-25T14:46:08Z"
+actor = "lognd"
+rev = 1
