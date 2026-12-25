@@ -8,7 +8,7 @@ points = 5
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:39Z"
-updated = "2026-12-25T14:42:33Z"
+updated = "2026-12-25T14:43:58Z"
 idempotency_key = "org-T2"
 labels = ["no-story"]
 scope = ["crates/**/tests/**"]
@@ -18,6 +18,6 @@ text = "helpers named support, data dirs fixtures/mdtest; exclude lists in frob.
 bound = false
 +++
 
-Move data before changing excludes. Follows T1. Org audit section 4.7 (scratchpad org-audit.md). Deferred and sequenced, not dropped.
+Move data before changing excludes. Follows T1. Org audit section 4.7 (the notes `org-audit`). Deferred and sequenced, not dropped.
 
 Why this text is new: The title says what it is. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
