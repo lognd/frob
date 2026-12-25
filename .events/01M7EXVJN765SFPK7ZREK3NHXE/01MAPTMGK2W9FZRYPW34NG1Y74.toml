@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Audit: ~/projects/frob-audit2-grimble.md L1. grimble show requires --prose; make it the default. File: crates/grimble/src/show_cmd.rs."
+new = """
+It is the ordinary form of the answer; `--prose` goes with `6RTJF7J`.
+
+Why this text is new: FL24. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:45Z"
+actor = "lognd"
+rev = 1
