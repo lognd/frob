@@ -1,0 +1,17 @@
+kind = "field"
+field = "body"
+old = """
+Cut off from F01, which brings the command. The run takes one commit, tests it, builds all archives, wheels and crates, starts each program once and writes `release.json` with the sum of every file.
+
+Decided in FL14 (docs/design/shared/open-points-2026-12/04-frob.md#fl14). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F43.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+Cut off from F01 (~GJKTPRV), which brings the command. The run takes one commit, tests it, builds all archives, wheels and crates, starts each program once and writes `release.json` with the sum of every file.
+
+Decided in FL14 (docs/design/shared/open-points-2026-12/04-frob.md#fl14). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F43.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:54Z"
+actor = "lognd"
+rev = 1

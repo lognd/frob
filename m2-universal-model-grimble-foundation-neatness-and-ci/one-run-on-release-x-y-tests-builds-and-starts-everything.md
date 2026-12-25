@@ -8,7 +8,7 @@ points = 5
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:39:52Z"
-updated = "2026-12-25T14:39:52Z"
+updated = "2026-12-25T14:40:54Z"
 idempotency_key = "open-2026-12-F43"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = [".github/workflows/**", "crates/gob-dev/src/wheel_smoke.rs", "crates/gob-dev/src/publish.rs", "crates/frob-release/**"]
@@ -34,7 +34,7 @@ text = "`[ci] build` names the workflow that tests and builds what will be publi
 bound = false
 +++
 
-Cut off from F01, which brings the command. The run takes one commit, tests it, builds all archives, wheels and crates, starts each program once and writes `release.json` with the sum of every file.
+Cut off from F01 (~GJKTPRV), which brings the command. The run takes one commit, tests it, builds all archives, wheels and crates, starts each program once and writes `release.json` with the sum of every file.
 
 Decided in FL14 (docs/design/shared/open-points-2026-12/04-frob.md#fl14). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F43.
 
