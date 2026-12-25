@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL1, FL29. Landed by its older text. The run of deferred tests on the PC before a landing goes again with TTT7E5Z (nothing is tested there before a landing), and `--defer` with F39 (~ETW1G9M) (a named test always waits for the next full run). Decided in docs/design/shared/open-points-2026-12/05-tickets.md."
+at = "2026-12-25T14:46:29Z"
+actor = "lognd"
+rev = 1
