@@ -8,7 +8,7 @@ points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:57Z"
-updated = "2026-12-24T23:47:59Z"
+updated = "2026-12-25T14:47:57Z"
 idempotency_key = "review-2026-12-N05"
 labels = ["no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "crates/grimble/**", "crates/gob-lock/**", "crates/frob-docgen/**", "design/**", "docs/design/grimble/**", "docs/reference/**"]
@@ -67,6 +67,14 @@ bound = false
 
 [[acceptance]]
 text = "The word list, the one-page sheet and the formatter know the new words"
+bound = false
+
+[[acceptance]]
+text = "`at=` anywhere (also in `may`, `forbid`, `callback` and `exempt`) is MDL000, and the message prints the written line without `=`"
+bound = false
+
+[[acceptance]]
+text = "No message, rule page or design page tells anybody to write `at=`: check.rs:1383, rules/cap009.md, rules/mdl013.md, LANGUAGE.md:85, 299, 336 and 337, grmb-selectors-exceptions.md, debt-forms.md, unknown-callee.md"
 bound = false
 +++
 
