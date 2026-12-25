@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Consumer F-325/M2-6: a script's shebang says sh, its declared runtime image is alpine (busybox userland), and shellcheck ran with the default sh dialect misses a non-POSIX GNU extension (head -n -N). Bind a shell component to its runtime image (a strata node attribute) and run shellcheck with the matching dialect/compat list, or run the script's own tests inside that image. Not fixture-testable in frob's own tree: no shell-scripts-bound-to-container-images exist here.
+
+no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+When a deployment file runs a script in an image whose shell is busybox or dash, the bound shellcheck gets that dialect (`-s`). The image comes from the `Key`s of the deployment file. Needs L09 (~CGZAPZP) and F07 (~G9GAAN5).
+
+Why this text is new: D28, FL20: the image stands in the deployment files, the linter is a check tool. Decided in D28,D47,FL20 (docs/design/grimble/review-2026-12/01-decisions.md#d28, #d47; docs/design/shared/open-points-2026-12/04-frob.md#fl20). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:35Z"
+actor = "lognd"
+rev = 1

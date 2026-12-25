@@ -8,12 +8,20 @@ points = 2
 parent = "01M1WJMD174K541FJR85BEHX2T"
 reporter = "agent"
 created = "2026-09-07T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:35Z"
 aliases = ["T-4239"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/strata"]
+
+[[acceptance]]
+text = "A script that runs in an image with busybox is checked with that dialect, one in Debian with its own"
+bound = false
+
+[[acceptance]]
+text = "A script that no deployment file runs is checked with the shell its first line names"
+bound = false
 +++
 
-Consumer F-325/M2-6: a script's shebang says sh, its declared runtime image is alpine (busybox userland), and shellcheck ran with the default sh dialect misses a non-POSIX GNU extension (head -n -N). Bind a shell component to its runtime image (a strata node attribute) and run shellcheck with the matching dialect/compat list, or run the script's own tests inside that image. Not fixture-testable in frob's own tree: no shell-scripts-bound-to-container-images exist here.
+When a deployment file runs a script in an image whose shell is busybox or dash, the bound shellcheck gets that dialect (`-s`). The image comes from the `Key`s of the deployment file. Needs L09 (~CGZAPZP) and F07 (~G9GAAN5).
 
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: D28, FL20: the image stands in the deployment files, the linter is a check tool. Decided in D28,D47,FL20 (docs/design/grimble/review-2026-12/01-decisions.md#d28, #d47; docs/design/shared/open-points-2026-12/04-frob.md#fl20). The old text stands in the history of this ticket.

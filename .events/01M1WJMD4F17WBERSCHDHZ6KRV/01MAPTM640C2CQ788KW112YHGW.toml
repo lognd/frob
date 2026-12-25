@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A script that runs in an image with busybox is checked with that dialect, one in Debian with its own", "A script that no deployment file runs is checked with the shell its first line names"]
+moved = []
+at = "2026-12-25T14:45:35Z"
+actor = "lognd"
+rev = 1
