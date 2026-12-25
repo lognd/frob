@@ -336,3 +336,75 @@ fn defer_belongs_to_test_providers_conflicts_with_measuring_flags_and_is_documen
     assert!(text.contains("--defer"), "{text}");
     assert!(text.contains("E-LAND-CHECK-RED"), "{text}");
 }
+
+/// A downloaded CI artifact directory: `junit.xml` and `run.json` naming `sha`.
+fn artifact(sha: &str, junit: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("artifact dir");
+    if junit {
+        std::fs::write(dir.path().join("junit.xml"), JUNIT).expect("junit");
+    }
+    std::fs::write(
+        dir.path().join("run.json"),
+        format!(r#"{{"sha":"{sha}","workflow":"ci.yml","job":"nextest","run_id":"7"}}"#),
+    )
+    .expect("run.json");
+    dir
+}
+
+fn head(repo: &Path) -> String {
+    let out = std::process::Command::new("git")
+        .current_dir(repo)
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .expect("git rev-parse");
+    String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+// frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F
+// frob:tests crates/frob-tests/src/fetch_verb.rs::FetchVerb
+#[test]
+fn a_ci_artifact_of_the_same_sha_is_admitted_with_source_ci() {
+    let (repo, _junit, _path) = rig();
+    let sha = head(repo.path());
+    let dir = artifact(&sha, true);
+    let from = gob_path::forward_slashes(dir.path());
+    let out = frob(
+        repo.path(),
+        &["test", "fetch", "--commit", &sha, "--from", &from],
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let v = json(&out);
+    assert_eq!(v["data"]["summary"]["source"], "ci");
+    assert_eq!(v["data"]["run_id"], "7");
+}
+
+// frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F
+// frob:tests crates/frob-tests/src/fetch_verb.rs::FetchVerb
+#[test]
+fn a_ci_artifact_of_another_sha_or_with_no_report_is_refused_and_writes_nothing() {
+    let (repo, _junit, _path) = rig();
+    let sha = head(repo.path());
+    let other = artifact(&"0".repeat(40), true);
+    let from = gob_path::forward_slashes(other.path());
+    let out = frob(
+        repo.path(),
+        &["test", "fetch", "--commit", &sha, "--from", &from],
+    );
+    assert_ne!(out.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("E-TESTS-FETCH-SHA"));
+    let bare = artifact(&sha, false);
+    let from = gob_path::forward_slashes(bare.path());
+    let out = frob(
+        repo.path(),
+        &["test", "fetch", "--commit", &sha, "--from", &from],
+    );
+    assert_ne!(out.status.code(), Some(0));
+    assert!(remedy(&json(&out)).contains("junit"));
+    let shown = json(&frob(repo.path(), &["test", "show"]));
+    assert_eq!(shown["data"]["summaries"].as_array().map_or(0, Vec::len), 0);
+}

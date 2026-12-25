@@ -280,6 +280,27 @@ jobs:
           "GIT_TEMPLATE_DIR=$tpl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: nextest
         run: cargo $DEV ci --step nextest
+      # frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F: the manifest of every run, pass or fail, for
+      # `frob test fetch` (gh run download RUN_ID -n NAME -D DIR). Never fails the job.
+      - name: Stage the test manifest
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        env:
+          RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p target/test-manifest
+          cp target/nextest/ci/junit.xml target/test-manifest/junit.xml
+          printf '{"sha":"%s","workflow":"%s","job":"%s","run_id":"%s"}\n' "$RUN_SHA" "$GITHUB_WORKFLOW" "$GITHUB_JOB" "$GITHUB_RUN_ID" > target/test-manifest/run.json
+      - name: Upload the test manifest
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nextest-manifest-${{ matrix.os }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
+          path: target/test-manifest
+          if-no-files-found: ignore
+          retention-days: 14
       # ~4VTM1FH (frob:ticket 01M4M2JEYVCFSJ86PJ74VTM1FH): job logs are unreachable from agent sessions, so a
       # failed run leaves its failing test names in the junit report as an artifact.
       - name: Upload the nextest junit report
