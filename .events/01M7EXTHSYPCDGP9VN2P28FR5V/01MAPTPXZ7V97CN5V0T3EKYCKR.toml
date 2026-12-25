@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["tokens -q prints nothing", "missing design/scenes emits no WARN", "outline preserves font family case"]
+new = ["`crunk tokens -q` on a clean project writes nothing to stdout and exits 0"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:47:04Z"
+actor = "lognd"
+rev = 1
