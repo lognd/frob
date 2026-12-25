@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a test that broke with the third of five tickets, when the search ends, then it names that ticket, after one round of at most 12 small jobs", 'Given a test that fails everywhere or nowhere, when the search ends, then it says "cause not found" and lists who comes into question', "Time limits, command timing and tests that passed on the second try are never blamed", "The result is a comment on the ticket and a line in `frob train status`"]
+new = ["Given a test that broke with the third of five tickets, when the search ends, then it names that ticket, after one round of at most 12 small jobs", 'Given a test that fails everywhere or nowhere, when the search ends, then it says "cause not found" and lists who comes into question', "Time limits, command timing and tests that passed on the second try are never blamed", "The result is a comment on the ticket and a line in `frob status --view landing`"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:48:49Z"
+actor = "lognd"
+rev = 1

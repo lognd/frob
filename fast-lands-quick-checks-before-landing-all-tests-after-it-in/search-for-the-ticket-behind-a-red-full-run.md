@@ -8,7 +8,7 @@ points = 5
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T02:39:51Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:49Z"
 idempotency_key = "throughput-2026-12-FN13"
 labels = ["no-story"]
 scope = [".github/workflows/**", "crates/frob-release/**", "crates/frob-land/**"]
@@ -34,10 +34,12 @@ text = "Time limits, command timing and tests that passed on the second try are 
 bound = false
 
 [[acceptance]]
-text = "The result is a comment on the ticket and a line in `frob train status`"
+text = "The result is a comment on the ticket and a line in `frob status --view landing`"
 bound = false
 +++
 
 `find_culprit` (crates/frob-release/src/culprit.rs) gives the range. The failing test then runs alone at each untested ticket it can reach. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL7).
 
 Plan: docs/design/shared/throughput-2026-12/01-design.md (FL7) and 02-tickets.md, key FN13.
+
+Why this text is new: FL30: the view has another name. Decided in FL7,FL30 (docs/design/shared/throughput-2026-12/01-design.md#fl7; docs/design/shared/open-points-2026-12/04-frob.md#fl30). The old text stands in the history of this ticket.
