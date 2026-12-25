@@ -2,13 +2,14 @@
 id = "01MA2Z2E0XWKFEVYXMEH703BF4"
 title = "work-truth W3: grimble status --plan over design/plan/language-v2.grmb with L0-L20 as items"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:27Z"
-updated = "2026-12-25T01:30:06Z"
+updated = "2026-12-25T01:30:07Z"
 
 [[links]]
 kind = "duplicates"
