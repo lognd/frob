@@ -8,36 +8,16 @@ points = 2
 parent = "01M3AXSD9N6EMFMTKASSQETY9D"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:56Z"
 aliases = ["T-6450"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_timeseries.py", "tests/fixtures/store/store206-influx-high-cardinality-tag/**"]
+
+[[acceptance]]
+text = "Fire and clean examples pass"
+bound = false
 +++
 
-Rule id: STORE206.
+GRL `hint` in the shipped sysdesign pack: a value named like an id, uuid, timestamp or hash goes into `.tag()`.
 
-Authority: InfluxDB OSS v2 docs, "Resolve high series cardinality":
-"Tags containing highly variable information like unique IDs, hashes,
-and random strings lead to a large number of series... a primary driver
-of high memory usage" and specifically calls out "Writing log messages
-to tags... Writing timestamps to tags... Unique tag values that grow
-over time" as common causes --
-https://docs.influxdata.com/influxdb/v2/write-data/best-practices/resolve-high-cardinality/.
-
-Call shapes: `Point("measurement").tag("request_id", uuid).tag(
-"timestamp", ts)` (influxdb-client-python) -- tagging with UUID/
-timestamp-like values; TS/JS: `new Point('m').tag('requestId', uuid)`.
-
-Repo fact needed: the tag value's semantic source -- heuristic: variable
-name matches `id`/`uuid`/`timestamp`/`hash` bound into `.tag()` rather
-than `.field()`.
-
-Positive-control fixture:
-`tests/fixtures/store/store206-influx-high-cardinality-tag/`.
-
-Relevance gate: influxdb client detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: A rule resting on a variable name may only hint in a pack (PACK005). Decided in D51, D54 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d54). The old text stands in the history of this ticket.

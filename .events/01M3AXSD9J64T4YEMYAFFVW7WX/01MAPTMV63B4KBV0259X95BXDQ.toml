@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Fire and clean examples pass"]
+moved = []
+at = "2026-12-25T14:45:56Z"
+actor = "lognd"
+rev = 1
