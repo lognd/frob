@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A rule file of a pack, shipped or from outside, without that part is PACK011; a project's own rule never is. The rules written in Rust are R05", "The rule files that ship without a source today stand in a list that a test lets only get shorter", "`explain ID` prints finds, why, way out, source and judged", '`tier`, `since`, `severity`, `polarity`, `must_measure`, `scope`, `version` and "never Unresolved" are gone from all rule pages', "`docs/contributing` tells an author: name the cheapest edit that makes the finding go away; if it makes the code worse, the rule asks the wrong question", "`shown by` holds when that test passed in the last complete list; a pack brings it along in `shown/`, and only the repository the pack comes from runs it"]
+new = ["A rule file of a pack, shipped or from outside, without that part is PACK011; a project's own rule never is. The rules written in Rust are R05 (~FYRX3XT)", "The rule files that ship without a source today stand in a list that a test lets only get shorter", "`explain ID` prints finds, why, way out, source and judged", '`tier`, `since`, `severity`, `polarity`, `must_measure`, `scope`, `version` and "never Unresolved" are gone from all rule pages', "`docs/contributing` tells an author: name the cheapest edit that makes the finding go away; if it makes the code worse, the rule asks the wrong question", "`shown by` holds when that test passed in the last complete list; a pack brings it along in `shown/`, and only the repository the pack comes from runs it"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:40:57Z"
+actor = "lognd"
+rev = 1

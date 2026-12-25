@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-25T14:40:13Z"
-updated = "2026-12-25T14:40:13Z"
+updated = "2026-12-25T14:40:57Z"
 idempotency_key = "open-2026-12-R01"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-packs/**", "crates/gob-plan/**", "crates/gob-dev/src/render/**", "docs/reference/rules/**", "docs/contributing/**"]
@@ -22,7 +22,7 @@ kind = "blocked-by"
 target = "01MAPTA4MWR4FGHJ2TD5D7YEEB"
 
 [[acceptance]]
-text = "A rule file of a pack, shipped or from outside, without that part is PACK011; a project's own rule never is. The rules written in Rust are R05"
+text = "A rule file of a pack, shipped or from outside, without that part is PACK011; a project's own rule never is. The rules written in Rust are R05 (~FYRX3XT)"
 bound = false
 
 [[acceptance]]
