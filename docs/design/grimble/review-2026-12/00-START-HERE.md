@@ -98,7 +98,7 @@ blocks a rollback are in the language. Percentages, copies, health checks and re
 
 - **Look at D48.** It keeps the plan of work in the ledger, and so it changes three of the owner's own rulings of 2026-12-17: rows 1 and 12 of `work-truth.md` section 10, and row 2 of
   `authoring-surface.md` section 12. Nothing else in the plan waits for this answer.
-- **Answer the product questions** D1 to D5 and D7 to D9 in section 9 of `platform/stress-findings.md`. They are about the product. No language ticket waits for them.
+- **Answer the product questions** D1 to D5 and D7 to D9 in the findings of the product's own stress test. They are about the product. No language ticket waits for them.
 - **Push the branch** `design/platform-stress`, or say that its files stay private. Then the citations need one sentence.
 - **Look at two tickets marked OWNER-OWNED** (`01M3AXSD9CVW9D2MD43BSEV8PW`, `01M3AXSDAQKCZWGY6XWJFZHKS8`). They were closed on 24 December, because deployment files say the same (D28). Reopen them if that is
   wrong.
