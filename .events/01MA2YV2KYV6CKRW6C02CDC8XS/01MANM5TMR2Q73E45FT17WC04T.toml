@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Replaced by PN10 (~RNBB30B) and PN11 (~87NBWGN)."
+at = "2026-12-25T03:33:38Z"
+actor = "lognd"
+rev = 1
