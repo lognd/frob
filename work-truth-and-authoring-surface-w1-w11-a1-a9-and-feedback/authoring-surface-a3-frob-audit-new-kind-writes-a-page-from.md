@@ -2,13 +2,14 @@
 id = "01MA2Z2FZ99803KCAQDP725CSA"
 title = "authoring surface A3: `frob audit new --kind` writes a page from a template and its row in pages.toml"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:29Z"
-updated = "2026-12-25T01:41:36Z"
+updated = "2026-12-25T03:33:36Z"
 
 [[links]]
 kind = "blocks"

@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "An audit is a page in the folder of its ticket below docs/scratch (PN09 (~VD1HRXM)); that needs no command. WORK031 moves to PN09 (~VD1HRXM). This replaces the change R80 of the language review."
+at = "2026-12-25T03:33:36Z"
+actor = "lognd"
+rev = 1
