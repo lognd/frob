@@ -2,13 +2,14 @@
 id = "01MA2PVD4E45VKTQEFBEP1XWHZ"
 title = "language-v2 L16: The erased answer"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:48Z"
-updated = "2026-12-25T01:30:33Z"
+updated = "2026-12-25T01:30:36Z"
 idempotency_key = "e0-slice-L16"
 
 [[links]]
