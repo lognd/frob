@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: no new directive. A closed list of words (`atomic`, `idempotent`, `never fails`, `in one transaction`, ...), and only for functions that a step or an invariant names. Everywhere else such a rule cries wolf. (Language review of December 2026: D47.)"
+at = "2026-12-25T01:40:10Z"
+actor = "lognd"
+rev = 1
