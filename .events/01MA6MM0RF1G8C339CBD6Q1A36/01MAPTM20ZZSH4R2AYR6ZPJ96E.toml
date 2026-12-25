@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the four self-loop lines are gone from crates/gob-cli/walk-allowlist.txt and the breadcrumb walk tests pass"]
+new = ["No command names itself as its next step; the list of exceptions in crates/gob-cli/walk-allowlist.txt loses these lines"]
+moved = [0]
+at = "2026-12-25T14:45:30Z"
+actor = "lognd"
+rev = 1

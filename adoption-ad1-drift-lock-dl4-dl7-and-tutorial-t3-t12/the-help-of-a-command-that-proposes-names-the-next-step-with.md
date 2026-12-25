@@ -8,14 +8,14 @@ points = 2
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T07:52:47Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:30Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "the four self-loop lines are gone from crates/gob-cli/walk-allowlist.txt and the breadcrumb walk tests pass"
+text = "No command names itself as its next step; the list of exceptions in crates/gob-cli/walk-allowlist.txt loses these lines"
 bound = false
 +++
 
-The DS8 breadcrumb walk finds verbs whose help Next: is the same verb with an apply flag, so the trail never reaches `next`: crunk outline (outline --node <id>), frob cycle plan (--apply), frob ticket doctor (--fix), grimble shrink (--apply). Decide how a verb names the step after its apply form (a second crumb, or Next: the verb that follows the apply), fix the four, then delete their lines in crates/gob-cli/walk-allowlist.txt.
+Four commands end their help with themselves (`cycle plan`, `ticket doctor`, `shrink`, `outline`). Their next step is the same command with `--apply-plan ID`; its own next step is the command that follows the change. `outline` goes with C25 (~CPFSV1Y). Then the four lines in `walk-allowlist.txt` go. Needs F23 (~9VB48QF).
 
-Standalone: Discoverability follow-up to DS8 (docs/design/shared/discoverability.md section 5); the slices are standalone
+Why this text is new: FL24: a proposal is applied by its name. Decided in FL23, FL24, CK15 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl24; docs/design/shared/open-points-2026-12/01-crunk.md#ck15). The old text stands in the history of this ticket.
