@@ -8,12 +8,8 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:42Z"
-updated = "2026-12-23T17:45:15Z"
+updated = "2026-12-25T01:29:30Z"
 idempotency_key = "e0-slice-L9"
-
-[[links]]
-kind = "blocked-by"
-target = "01MA2PV2Y2V9H62AHATBXQZN6Z"
 
 [[acceptance]]
 text = "A widened `only` is inert until approved and a narrowed one needs nothing"
