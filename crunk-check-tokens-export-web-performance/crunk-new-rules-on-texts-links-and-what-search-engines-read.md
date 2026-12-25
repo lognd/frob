@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:17Z"
-updated = "2026-12-25T14:40:17Z"
+updated = "2026-12-25T14:41:00Z"
 idempotency_key = "open-2026-12-C28"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "packs/crunk-web/**"]
@@ -26,7 +26,7 @@ text = "Each rule has a page, a fixture that fires, one that stays silent, and o
 bound = false
 
 [[acceptance]]
-text = "A rule that rests on a likeness, a shape or a number nobody here chose is judged as in D54 (L21) or ships as a hint"
+text = "A rule that rests on a likeness, a shape or a number nobody here chose is judged as in D54 (L21 (~1XEQP1F)) or ships as a hint"
 bound = false
 
 [[acceptance]]
