@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A list parses after `handler`, `api`, `cli`, `ui`, `topic` and `job`", "An outcome without a test that reaches the second place is PLAN006 and names that place; one test that runs both counts for both", "`explain step` prints a table: outcomes down, places across"]
+new = ["A list parses after `handler`, `api`, `cli`, `ui`, `topic` and `job`", "An outcome without a test that reaches the second place is PLAN006 and names that place; one test that runs both counts for both", "`explain STEP` prints a table: outcomes down, places across"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:46:17Z"
+actor = "lognd"
+rev = 1
