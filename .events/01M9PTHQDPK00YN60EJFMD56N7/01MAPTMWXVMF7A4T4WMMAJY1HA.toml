@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A failing run prints the suppressed count, as a passing run does"]
+moved = []
+at = "2026-12-25T14:45:58Z"
+actor = "lognd"
+rev = 1
