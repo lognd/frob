@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Some contradictions are now settled by rewrites. The command is `grimble pack update NAME DIR`; leave pages on packs, permission levels and `find` rules to the D49-D58 rewrites. Decided in D57, D49, D58 (docs/design/shared/open-points-2026-12/03-language.md#d57, #d49, #d58)."
+at = "2026-12-25T14:42:00Z"
+actor = "lognd"
+rev = 1
