@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Falls away when PN14 (~HP0P1YH) lands first: then no build needs a generated page."
+at = "2026-12-25T03:33:34Z"
+actor = "lognd"
+rev = 1
