@@ -8,11 +8,13 @@ points = 3
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:30Z"
-updated = "2026-12-25T01:41:35Z"
+updated = "2026-12-25T14:45:26Z"
 
 [[acceptance]]
-text = "the pilot runs on C:/t/backlog-survey-2026-12-17.md and C:/t/ticket-rootcause-2026-12-17.md findings and the result is recorded"
+text = 'The findings of the backlog survey and the root-cause report of 2026-12-17 stand on a page with a table, and each row names its ticket or says "rejected, because"'
 bound = false
 +++
 
-authoring-surface slice A9; needs A4 and A7.
+authoring-surface slice A9; needs A3.
+
+Why this text is new: D48 removes the items `audit` and `finding`, and the review says this slice writes a page with a table and needs A3, no longer A4. The input files lie outside the repository. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.

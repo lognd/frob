@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the pilot runs on C:/t/backlog-survey-2026-12-17.md and C:/t/ticket-rootcause-2026-12-17.md findings and the result is recorded"]
+new = ['The findings of the backlog survey and the root-cause report of 2026-12-17 stand on a page with a table, and each row names its ticket or says "rejected, because"']
+moved = [0]
+at = "2026-12-25T14:45:26Z"
+actor = "lognd"
+rev = 1
