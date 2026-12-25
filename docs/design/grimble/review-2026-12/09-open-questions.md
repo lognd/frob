@@ -93,7 +93,7 @@ With one exception each:
 |---|---|
 | 1 | a pack owns further trust levels and labels |
 | 2 | two repositories stay apart: the other side is a `foreign` node (D47) |
-| 3, 4, 11 | as proposed in `binding-corpus-and-open.md` 11 and `shared/packs-and-plugins.md` 4.6 |
+| 3, 4, 11 | as proposed in `binding-corpus-and-open.md` 11 and `shared/packs-and-plugins.md` 12.4.6 |
 | 5 | void: the ladder L1 to L5 is gone, there are kinds of evidence (D12) |
 | 6, 7 | exceptions stand in the model file, and end with a date or a ticket (D44) |
 | 8 | `growth` is gone. No months in the units (D47) |

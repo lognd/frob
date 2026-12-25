@@ -1867,13 +1867,13 @@ exempt FLOW013 on bank owner=mira because="the bank keeps its own records by law
   shrink (`debt-forms.md:35`).
 - **It ends.** A date at most 90 days away, or a ticket. If the reason waits for something, that something is the ticket.
 - **Not needed any more** is an Error for every rule, for `exempt` and for exceptions in code (CAP009 does it for CAP001 and CAP002).
-- **One home.** An exception about an item of the model stands in the model file, also when `frob accept` writes it (`binding-corpus-and-open.md` 11.6 proposed
+- **One home.** An exception about an item of the model stands in the model file, also when `frob accept` writes it (`binding-corpus-and-open.md` 11.2 proposed
   a second file). For plain code nothing changes.
 - **Who.** `owner=` is who has to act. Where the approvals file lists people, it must be one of them. Who *wrote* the line comes from git. Without an approvals
   file nothing waits for approval, and every run prints "71 exceptions, none reviewed".
 - So there are no tiers for wide exceptions, no second approval for agents only, and no `while absent`.
 
-**Tickets:** N44, R42, R50, R51, R52, R53, R73, R84; closes 5 older tickets - **Pages:** `debt-forms.md`, `independent-approval.md`, `binding-corpus-and-open.md` 11.6
+**Tickets:** N44, R42, R50, R51, R52, R53, R73, R84; closes 5 older tickets - **Pages:** `debt-forms.md`, `independent-approval.md`, `binding-corpus-and-open.md` 11.2
 
 <a id="d45"></a>
 

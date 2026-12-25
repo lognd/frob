@@ -3,11 +3,13 @@ AMB002|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged,
 AMB006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 CAP003|retired|docs/design/grimble/binding-capability-matrix.md:230 (it 'used to' fire; deny by default replaced it)
 CLAIM002|planned|docs/design/grimble/binding-corpus-and-open.md:351; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+CLAIM007|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 5; ticket 01MAN76W5T6TGW981DV4VT5W4B
 COV010|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:408; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 COV006|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 COV007|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 DEAD002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:481; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 DOC008|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+DOC009|planned|docs/design/shared/pages-2026-12/README.md PG2; ticket 01M4H0WWHV461NXWVCCNKAH3YP
 DOC010|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 ERR004|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:132; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 ERR005|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
@@ -56,10 +58,19 @@ GRL031|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table;
 GRL032|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL033|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table; ticket 01MAE9CRW6KEKGQ8QHZKWPMZQ6
 GRL034|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-spec.md), reported by frob explain, not a #[rule]; ticket 01MADZH0DDF0C730P6CCEQCNSF
+GRL106|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; ticket 01MAN7755C6D80HTDCJR2YW0RN
+GRL107|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; ticket 01MAN7755C6D80HTDCJR2YW0RN
 GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR004|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
+GUAR006|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 28; ticket 01M7EXWGM03FKWDJ0C297XDMHW
+GUAR007|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 28; ticket 01M7EXWGM03FKWDJ0C297XDMHW
+GUAR008|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 28; ticket 01M7EXWGM03FKWDJ0C297XDMHW
+GUAR009|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 28; ticket 01M7EXWGM03FKWDJ0C297XDMHW
+GUAR010|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01M1WJMD4X9V1J73F33REPG8H8
+GUAR011|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01MANDDYEVX9TGHC9C3N0YNJ7H
+GUAR012|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01MANDDYEVX9TGHC9C3N0YNJ7H
 INV003|planned|proposed in docs/audits/rules-gate-pass2-2026-12.md:644; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 LARGE002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:466; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
@@ -86,6 +97,9 @@ PLAN033|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22F
 PLAN034|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
 PLAN040|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
 PLAN043|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN046|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 32; ticket 01MANDD60S3YV5MGEMSADX2JZT
+PLAN047|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 34; ticket 01MANDD95EBC762DXDV0KE17W9
+PLAN048|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 42; ticket 01M97F8Z0QZCRJJGJNA88MA93C
 PLAN050|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
 PLAN051|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
 PLAN052|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
@@ -93,6 +107,7 @@ PLAN053|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged
 PLAN054|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 PLAN055|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 PLAN056|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN057|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 32; ticket 01MANDD60S3YV5MGEMSADX2JZT
 PLAN058|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
 PLAN059|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 PLAN099|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
@@ -144,6 +159,11 @@ EXC019|planned|planned in docs/design/grimble/LANGUAGE.md:320 (status column 'pl
 EXC020|planned|planned in docs/design/grimble/LANGUAGE.md:320 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 FLOW004|planned|planned in docs/design/grimble/LANGUAGE.md:254 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 FLOW005|planned|planned in docs/design/grimble/LANGUAGE.md:254 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+FLOW022|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 35; ticket 01M1T07NY3PGV7RMDFK2RH1A9P
+FLOW023|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 35; ticket 01M1T07NY3PGV7RMDFK2RH1A9P
+FLOW024|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 40; ticket 01MANDDNP0VRG3RP54A7B3K1PX
+FLOW025|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 36; ticket 01MANDDDREYCSWPB8YA99361HW
+FLOW026|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 36; ticket 01MANDDDREYCSWPB8YA99361HW
 PLAN060|planned|planned in docs/design/grimble/LANGUAGE.md:290 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN061|planned|planned in docs/design/grimble/LANGUAGE.md:290 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN062|planned|planned in docs/design/grimble/LANGUAGE.md:290 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
@@ -164,6 +184,8 @@ SYSDESIGN410|planned|planned in docs/design/grimble/distributed-stacks.md:263 (s
 SYSDESIGN503|planned|planned in docs/design/grimble/distributed-stacks.md:263 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 VMOD020|planned|planned in docs/design/grimble/LANGUAGE.md:315 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 VMOD022|planned|planned in docs/design/grimble/LANGUAGE.md:314 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+VMOD024|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 9; ticket 01MA2YT6CJ2CZZBMR5PS33HS5R
+VMOD025|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 32; ticket 01MANDD60S3YV5MGEMSADX2JZT
 CAP008|planned|planned in docs/design/grimble/LANGUAGE.md:275 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 CAP010|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F
 CAP011|planned|planned in docs/design/grimble/test-scope.md (test-scope capability rules); ticket 01M9YX770JA68B5KM3V35T2W6F

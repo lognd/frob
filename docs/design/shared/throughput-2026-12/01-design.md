@@ -122,7 +122,7 @@ gh run watch "${url##*/}" --exit-status --compact                 # one blocking
 
 #   red. The last job prints one line per new error and nothing else:
 #     crates/frob-lease/src/claim.rs:88:1  COV001  `release_all` is public and no test names it
-#     docs/reference/leases.md:12:3        DOC005  link to claim.md#release has no target
+#     docs/reference/leases.md:12:3        DOC002  link to claim.md#release has no target
 #   fix both, commit, push, start again. Red a second time after that: hand it to the coordinator, with the list.
 ```
 
