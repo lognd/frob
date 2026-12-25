@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "README line 82: Rust, Python, TypeScript, C#, CSS, HTML. grimble guide line 12: Python, TypeScript, Go, C#, CSS, HTML. docs/reference/languages.md lists more (Go, C, C++, shell...). Reproduced: adding a .go file raised unresolved rule/language pairs from 4 to 16, so Go is read, contrary to the README."
+new = """
+README names Rust, Python, TypeScript, C#, CSS and HTML, and Go, Java, C, C++ and shell at lower fidelity. docs/guides/grimble.md line 12 names Python, TypeScript, Go, C#, CSS and HTML. Make the guide say what README and docs/reference/languages.md say.
+
+Why this text is new: The body quotes an old README line. README now names Go, Java, C, C++ and shell at lower fidelity; only docs/guides/grimble.md still differs. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:02Z"
+actor = "lognd"
+rev = 1
