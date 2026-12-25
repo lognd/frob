@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Framework tables are now rows that fill the `Entry` kind. Build the framework tables as the rows that fill `Entry` (a pack may add rows); an unknown framework is one `no-route-table` per package. Decided in D52 (docs/design/shared/open-points-2026-12/03-language.md#d52)."
+at = "2026-12-25T14:44:16Z"
+actor = "lognd"
+rev = 1
