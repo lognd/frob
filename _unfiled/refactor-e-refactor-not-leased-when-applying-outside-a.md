@@ -2,12 +2,13 @@
 id = "01MAKA8ZH3PHQ28AT7H05E6Z64"
 title = "refactor: E-REFACTOR-NOT-LEASED when applying outside a leased scope"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-24T06:02:07Z"
-updated = "2026-12-25T10:06:51Z"
+updated = "2026-12-25T10:05:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
