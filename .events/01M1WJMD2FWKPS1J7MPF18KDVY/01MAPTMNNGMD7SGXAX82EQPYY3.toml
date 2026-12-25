@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Its waiver criterion is answered by the new exception rules. Read 'waiver' as `accept`: it has an end, and EXC013 reports one that covers nothing; there is no premise language (`while absent`). Decided in D44, FL22 (docs/design/grimble/review-2026-12/01-decisions.md#d44; docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:45:51Z"
+actor = "lognd"
+rev = 1
