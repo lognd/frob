@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["An OpenAPI file as shape yields members to the diff", "Adapter failure is Unresolved", "A field of the schema works as `key`, as `owner ... key`, and with a label of its own (D36)"]
+new = ["An OpenAPI file as shape yields members to the diff", "Adapter failure is Unresolved", "A field of the schema works as `key`, as `owner ... key`, and with a label of its own (D36)", "A `shape` that names a TypeScript or Go type is compared member by member like Rust and Python, instead of `fidelity`; the notes ~6ZD3259 in skew.rs and language-v2.md name an open ticket", "A member whose type changed is an Error, or at least stops the check (today Unresolved `diff-unknown`)"]
+moved = [1, 2, 3]
+at = "2026-12-25T14:47:46Z"
+actor = "lognd"
+rev = 1
