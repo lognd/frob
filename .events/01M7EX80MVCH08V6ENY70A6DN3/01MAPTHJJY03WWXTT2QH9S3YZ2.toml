@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "A refused push reruns unsent commands with all their checks. Build this into FL17's rerun: the idempotency lookup is one of the checks repeated on the newest state. Decided in FL17 (docs/design/shared/open-points-2026-12/04-frob.md#fl17)."
+at = "2026-12-25T14:44:09Z"
+actor = "lognd"
+rev = 1
