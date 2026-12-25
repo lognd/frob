@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "PLAN021 retires. PLAN022 and PLAN052 are the same question as the drift lock (drift-lock-v2.md): one mechanism, there. (Language review of December 2026: D45.)"
+at = "2026-12-25T01:40:43Z"
+actor = "lognd"
+rev = 1
