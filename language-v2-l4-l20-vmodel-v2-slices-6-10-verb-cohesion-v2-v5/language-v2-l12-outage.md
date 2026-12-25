@@ -2,13 +2,14 @@
 id = "01MA2PV9ARXV9V2ETDZVE9XNWA"
 title = "language-v2 L12: Outage"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:44Z"
-updated = "2026-12-25T01:30:16Z"
+updated = "2026-12-25T01:30:19Z"
 idempotency_key = "e0-slice-L12"
 
 [[links]]
