@@ -8,8 +8,12 @@ points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-13T16:59:30Z"
-updated = "2026-12-25T14:44:26Z"
+updated = "2026-12-25T14:48:55Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPT91EWW5SSDVAN3D68TRGQ"
 
 [[acceptance]]
 text = "A ticket that changes only documentation shows no old finding of grimble or crunk"
