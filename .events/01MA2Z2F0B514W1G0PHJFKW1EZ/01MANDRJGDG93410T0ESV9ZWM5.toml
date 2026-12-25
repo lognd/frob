@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Stays: it reads the tables in the pages. When N48 is in, it also lists the `sorry` lines of the model by their `owner=`, with the ticket that holds the possible answers. (Language review of December 2026: D48.)"
+at = "2026-12-25T01:41:33Z"
+actor = "lognd"
+rev = 1
