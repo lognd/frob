@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Findings in notes/review/audit-2026-10-07.md (1 HIGH, 18 MEDIUM, 14 LOW). Outcome: lands no longer go onto a red base, a land re-check costs seconds not minutes, product builds stop pulling gix under the model crates, config and repository are opened once per command, CI stops duplicating work. Owner goal 2026-10-07: the repository usable for another project soon."
+new = """
+Findings in notes/review/audit-2026-10-07.md (deleted since; git show 38d21afff0d has it) (1 HIGH, 18 MEDIUM, 14 LOW). Outcome: a red full run has an owner, a deadline and a limit, a land re-check costs seconds not minutes, product builds stop pulling gix under the model crates, config and repository are opened once per command, CI stops duplicating work. Owner goal 2026-10-07: the repository usable for another project soon.
+
+Why this text is new: 'lands no longer go onto a red base' is answered the other way by FL7: landing goes on, with an owner, a deadline and a limit. The cited note notes/review/audit-2026-10-07.md is no longer on origin/dev-next. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:47:54Z"
+actor = "lognd"
+rev = 1
