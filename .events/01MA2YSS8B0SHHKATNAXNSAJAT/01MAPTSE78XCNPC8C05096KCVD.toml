@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The slice is implemented per the decided spellings, tested, and lands on dev-next with frob check clean for its crates"]
+new = ["The slice is implemented per the decided spellings, tested, and lands on dev-next with frob check clean for its crates", "The tutorial page `connect` shows one worked model with all four parts (a node with a grant, a flow, a goal, a test that proves the goal), and a test runs its blocks one after the other in one repository: the check fails until each part is there", "A tutorial block, run on a committed model, shows FLOW015 for a contract whose shape nobody has recorded yet"]
+moved = [1]
+at = "2026-12-25T14:48:27Z"
+actor = "lognd"
+rev = 1
