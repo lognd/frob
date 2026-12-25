@@ -8,8 +8,12 @@ points = 2
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-11-15T06:19:10Z"
-updated = "2026-12-25T02:39:01Z"
+updated = "2026-12-25T02:39:58Z"
 labels = ["no-story"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MANH36FEW42SNTQT7R82EFWD"
 
 [[acceptance]]
 text = "A CI step without a place fails the test, and the table in build-test-ci.md is written from the same list"
