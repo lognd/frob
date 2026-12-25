@@ -122,6 +122,7 @@ impl From<PmIssue> for PmIssueView {
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
+#[allow(clippy::struct_excessive_bools)] // one bool per command-line flag
 pub struct TicketDoctor {
     fix: bool,
     ratchet: bool,
@@ -134,6 +135,7 @@ pub struct TicketDoctor {
 /// The flags of `ticket doctor`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
+#[allow(clippy::struct_excessive_bools)] // one bool per command-line flag
 struct DoctorArgs {
     #[arg(
         long,
@@ -190,6 +192,7 @@ impl Command for TicketDoctor {
     }
 
     // frob:ticket 01MA2Z2C642RTNQS6CR82EHS7F
+    #[allow(clippy::too_many_lines)] // one linear scan, fix and report flow
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
         let ticket_branch_created = Self::ensure_branch(ctx, self.fix)?;
         let ledger = open(ctx)?;

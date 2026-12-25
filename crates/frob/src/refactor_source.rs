@@ -112,12 +112,16 @@ fn definitions(text: &str, start: usize, end: usize, bare: &str) -> Vec<usize> {
     found
 }
 
+/// Whether the repository path `path` names a Rust source file.
+fn has_rs_extension(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
+}
+
 /// One-based line of byte `offset` in `text`.
 fn line_at(text: &str, offset: usize) -> u32 {
-    let n = text.as_bytes()[..offset]
-        .iter()
-        .filter(|&&b| b == b'\n')
-        .count();
+    let n = text[..offset].matches('\n').count();
     u32::try_from(n + 1).unwrap_or(u32::MAX)
 }
 
@@ -159,6 +163,7 @@ fn mentions(e: &StatusEdge, bare: &str) -> bool {
 
 // frob:ticket 01MAKA8XFT1P2AZ8DTBFRZVS3D
 /// Plan the source edits for renaming `old` (a `path::name` or `path::Type.name` symref of a Rust function) to `new_name`.
+#[allow(clippy::too_many_lines)] // one linear locate, judge and edit flow per call site
 pub(crate) fn plan(
     root: &Path,
     inputs: &Inputs,
@@ -172,7 +177,7 @@ pub(crate) fn plan(
         return Err(unsupported(format!("`{old}` does not resolve"), again));
     };
     let file = sym.path().to_owned();
-    if !file.ends_with(".rs") || !matches!(rec.kind, SymbolKind::Function | SymbolKind::Method) {
+    if !has_rs_extension(&file) || !matches!(rec.kind, SymbolKind::Function | SymbolKind::Method) {
         return Err(unsupported(
             format!("--source renames Rust functions and methods only; `{old}` is not one"),
             again,
@@ -225,14 +230,14 @@ pub(crate) fn plan(
     let mut sites: BTreeMap<(String, u32), Vec<&StatusEdge>> = BTreeMap::new();
     let mut others: Vec<&StatusEdge> = Vec::new();
     for edge in inputs.graph.edges_with_status() {
-        if mentions(edge, &bare) {
-            if let Some(line) = edge.line {
-                sites
-                    .entry((edge.from.path().to_owned(), line))
-                    .or_default()
-                    .push(edge);
-                continue;
-            }
+        if mentions(edge, &bare)
+            && let Some(line) = edge.line
+        {
+            sites
+                .entry((edge.from.path().to_owned(), line))
+                .or_default()
+                .push(edge);
+            continue;
         }
         if edge.kind != EdgeKind::Calls && edge.to.as_ref() == Some(&sym) {
             others.push(edge);
@@ -249,12 +254,12 @@ pub(crate) fn plan(
                 && e.status == Status::Must
                 && e.basis == EdgeBasis::Symbolic
         });
-        let base = texts
+        let before = texts
             .get(f)
             .cloned()
             .or_else(|| read(f))
-            .filter(|_| f.ends_with(".rs"));
-        let located = base.as_deref().and_then(|t| {
+            .filter(|_| has_rs_extension(f));
+        let located = before.as_deref().and_then(|t| {
             let start: usize = t
                 .split_inclusive('\n')
                 .take((*line as usize).saturating_sub(1))
@@ -263,7 +268,7 @@ pub(crate) fn plan(
             let text = t[start..].split_inclusive('\n').next()?;
             Some((start, call_offsets(text, &bare)?))
         });
-        let Some((base, (line_start, hits))) = base.zip(located) else {
+        let Some((before, (line_start, hits))) = before.zip(located) else {
             manual(
                 &mut steps,
                 f,
@@ -285,7 +290,7 @@ pub(crate) fn plan(
             continue;
         }
         // Rewrite every `bare(` of the line, back to front so offsets hold.
-        let mut out = base;
+        let mut out = before;
         for &h in hits.iter().rev() {
             out.replace_range(line_start + h..line_start + h + bare.len(), new_name);
         }

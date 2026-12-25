@@ -32,7 +32,10 @@ use crate::refactor_target::Target;
 fn preview_all<'a>(froms: impl IntoIterator<Item = &'a str>, to_file: &str) -> RemedyCommand {
     froms
         .into_iter()
-        .fold(RemedyCommand::new("frob", "refactor move"), |c, f| c.arg(f))
+        .fold(
+            RemedyCommand::new("frob", "refactor move"),
+            RemedyCommand::arg,
+        )
         .arg(to_file)
 }
 
@@ -231,16 +234,16 @@ fn check_symbols(
 ) -> Result<(), CliError> {
     let (old, new) = names;
     let again = again.clone();
-    if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old) {
-        if !exists(inputs, old) {
-            let names: Vec<String> = c.iter().map(ToString::to_string).collect();
-            return Err(usage(
-                "E-MOVE-SYMBOL-AMBIGUOUS",
-                format!("`{old}` matches several symbols: {}", names.join(", ")),
-                "spell the full symref of the one to move",
-                RemedyCommand::new("frob", "refactor list").arg(c[0].to_string()),
-            ));
-        }
+    if let Err(gob_symbols::ResolveError::Ambiguous(c)) = inputs.graph.resolve(old)
+        && !exists(inputs, old)
+    {
+        let names: Vec<String> = c.iter().map(ToString::to_string).collect();
+        return Err(usage(
+            "E-MOVE-SYMBOL-AMBIGUOUS",
+            format!("`{old}` matches several symbols: {}", names.join(", ")),
+            "spell the full symref of the one to move",
+            RemedyCommand::new("frob", "refactor list").arg(c[0].to_string()),
+        ));
     }
     let (old_there, new_there) = (exists(inputs, old), exists(inputs, new));
     if source_done {
@@ -454,6 +457,7 @@ fn clashes(
 // frob:ticket 01MAKA8Z01HSP32JCKCXQ7T7YH
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
 /// Plan (and with `apply` write) the move of every symbol of `froms` to `dest`; one plan, one digest, one all-or-nothing write.
+#[allow(clippy::too_many_lines)] // one linear plan, judge and write flow
 pub(crate) fn run(
     ctx: &Context,
     root: &Path,

@@ -208,17 +208,17 @@ pub(crate) fn mark_refused(steps: &mut [Step], refused: &[Rekey]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fmt::Write as _;
 
     fn lock(keys: &[&str]) -> LockFile {
         let head = "version = 2\ndigest_scheme = 2\n\n";
-        let rows: String = keys
-            .iter()
-            .map(|k| {
-                format!(
-                    "[[symbol]]\nidentity = \"{k}\"\nsymref = \"{k}\"\nsig = \"s\"\nbody = \"b\"\ndoc = \"d\"\nattr = \"\"\ncontract = \"\"\nacked_by = \"a\"\nacked_at = \"t\"\n\n"
-                )
-            })
-            .collect();
+        let mut rows = String::new();
+        for k in keys {
+            let _ = write!(
+                rows,
+                "[[symbol]]\nidentity = \"{k}\"\nsymref = \"{k}\"\nsig = \"s\"\nbody = \"b\"\ndoc = \"d\"\nattr = \"\"\ncontract = \"\"\nacked_by = \"a\"\nacked_at = \"t\"\n\n"
+            );
+        }
         LockFile::from_toml(&format!("{head}{rows}")).expect("lock")
     }
 

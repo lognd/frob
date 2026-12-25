@@ -54,7 +54,7 @@ fn junit_report() -> (tempfile::TempDir, String) {
     let junit = tempfile::tempdir().expect("junit dir");
     let path = junit.path().join("junit.xml");
     std::fs::write(&path, JUNIT).expect("write junit");
-    let path = path.to_string_lossy().into_owned();
+    let path = gob_path::Shown::of(&path).to_string();
     (junit, path)
 }
 
@@ -183,7 +183,12 @@ fn a_missing_or_empty_report_is_refused_with_how_to_write_one() {
     std::fs::write(&empty, "<testsuites/>").expect("write");
     let out = frob(
         repo.path(),
-        &["test", "record", "--junit", &empty.to_string_lossy()],
+        &[
+            "test",
+            "record",
+            "--junit",
+            &gob_path::Shown::of(&empty).to_string(),
+        ],
     );
     let v = json(&out);
     assert_eq!(v["error"]["code"], "E-TESTS-JUNIT");
@@ -210,7 +215,7 @@ fn two_partial_reports_at_one_commit_are_added_together() {
             "test",
             "record",
             "--junit",
-            &second.to_string_lossy(),
+            &gob_path::Shown::of(&second).to_string(),
             "--partial",
         ],
     );
