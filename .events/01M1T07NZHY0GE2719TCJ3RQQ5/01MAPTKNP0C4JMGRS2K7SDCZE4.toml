@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a catch binding's message property passed directly as a setState argument, when the new lint rule runs, then it is flagged", "given an error message passed through a sanitizing/mapping function before setState, when the rule runs, then it stays quiet"]
+new = ["`setError(err.message)` in a `catch` is SEC105; a text that a function of the project maps first is clean", "`this.setState({ error: err.message })` is found as well; another setter is not looked at"]
+moved = [0, 0]
+at = "2026-12-25T14:45:18Z"
+actor = "lognd"
+rev = 1
