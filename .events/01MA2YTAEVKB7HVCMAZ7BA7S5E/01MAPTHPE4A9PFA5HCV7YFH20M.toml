@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["If adopted: spelling, rule, rule page and a corpus fixture (Codeville example) land and frob check is clean; if dropped: reason recorded and ticket dropped"]
+new = ["`FOR UPDATE SKIP LOCKED` with LIMIT and without ORDER BY fires", "With ORDER BY it is silent", "The source is PostgreSQL's page on SELECT"]
+moved = [0]
+at = "2026-12-25T14:44:13Z"
+actor = "lognd"
+rev = 1
