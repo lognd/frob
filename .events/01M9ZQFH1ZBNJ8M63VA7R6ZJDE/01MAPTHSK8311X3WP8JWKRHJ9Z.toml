@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A command word in a shell script is never matched to a function of another language: in a project whose `src/main.rs` has a function `git` that starts a thread, a script that runs `git fetch` gets no CAP001 for thread, clock or env.read"]
+moved = []
+at = "2026-12-25T14:44:16Z"
+actor = "lognd"
+rev = 1
