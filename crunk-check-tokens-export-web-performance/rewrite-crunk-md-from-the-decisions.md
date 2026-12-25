@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:19Z"
-updated = "2026-12-25T14:39:19Z"
+updated = "2026-12-25T14:40:43Z"
 idempotency_key = "open-2026-12-C26"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["docs/design/crunk/**", "docs/design/shared/config-consolidation.md"]
@@ -22,7 +22,7 @@ text = "`crunk.md` and `config-consolidation.md` 4.6 name no file kind, key or c
 bound = false
 
 [[acceptance]]
-text = "The sections on crunk in verb-cohesion.md and independent-approval.md are left to F36, which has these two pages"
+text = "The sections on crunk in verb-cohesion.md and independent-approval.md are left to F36 (~CSP8WNH), which has these two pages"
 bound = false
 
 [[acceptance]]

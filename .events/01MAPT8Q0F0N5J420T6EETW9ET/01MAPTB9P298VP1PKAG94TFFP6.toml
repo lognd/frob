@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["`crunk.md` and `config-consolidation.md` 4.6 name no file kind, key or command that the decisions removed", "The sections on crunk in verb-cohesion.md and independent-approval.md are left to F36, which has these two pages", "The page is shorter than today and points to the decisions for reasons", "The reasons that the pages give for what goes are moved to the decision, or dropped where the decision has them"]
+new = ["`crunk.md` and `config-consolidation.md` 4.6 name no file kind, key or command that the decisions removed", "The sections on crunk in verb-cohesion.md and independent-approval.md are left to F36 (~CSP8WNH), which has these two pages", "The page is shorter than today and points to the decisions for reasons", "The reasons that the pages give for what goes are moved to the decision, or dropped where the decision has them"]
+moved = [0, 0, 0, 0]
+at = "2026-12-25T14:40:43Z"
+actor = "lognd"
+rev = 1
