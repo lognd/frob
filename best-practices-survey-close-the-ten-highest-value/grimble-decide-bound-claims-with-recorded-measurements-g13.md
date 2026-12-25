@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-11-15T06:22:12Z"
-updated = "2026-12-24T23:47:54Z"
+updated = "2026-12-25T14:45:10Z"
 labels = ["no-story"]
 
 [[links]]
@@ -24,4 +24,6 @@ text = "Missing measurement is Unresolved"
 bound = false
 +++
 
-Research: ~/projects/frob-research-lifecycle.md rec 8. verified_by on a bound claim naming a frob measurer; attrs stimulus and environment; verdict from recorded value as in PM022/PM025; SYS-LIMIT for size/arity (G14).
+Research: the notes `frob-research-lifecycle` rec 8. verified_by on a bound claim naming a frob measurer; attrs stimulus and environment; verdict from recorded value ; SYS-LIMIT for size/arity (G14).
+
+Why this text is new: F27 (~614SC7T) (FL27) removes PM020 to PM029, so `as in PM022/PM025` points at rules that go. D12 keeps the kind `measured` for a bound. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
