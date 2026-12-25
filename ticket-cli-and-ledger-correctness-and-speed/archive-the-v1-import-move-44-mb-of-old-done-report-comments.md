@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-10-11T18:00:19Z"
-updated = "2026-12-23T02:25:46Z"
+updated = "2026-12-25T14:45:46Z"
 labels = ["no-story"]
 scope = ["crates/frob-ledger/**", "crates/frob/src/ticket/**", "crates/frob/tests/**", "docs/**", "changelog.d/**"]
 

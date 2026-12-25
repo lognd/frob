@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "A new ledger form needs the format number and `ticket repair`. The archive is a new ledger form: raise `.format` and convert with `frob ticket repair` in one commit. Decided in FL17 (docs/design/shared/open-points-2026-12/04-frob.md#fl17)."
+at = "2026-12-25T14:45:46Z"
+actor = "lognd"
+rev = 1
