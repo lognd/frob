@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["An attestation from a non-listed attester is rejected (test)"]
+new = ["An attestation from an unlisted name, or from an author of the change, is rejected"]
+moved = [0]
+at = "2026-12-25T14:44:38Z"
+actor = "lognd"
+rev = 1
