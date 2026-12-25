@@ -1,5 +1,5 @@
 {
- "about": "Tickets of the page plan, December 2026. README.md of this folder prints its tables from this file. Order: create, change, close, because the closings name the new tickets. PN04 to PN07 wait for question 1 of the owner, PN15 for question 3, PN02 for question 5, PN08 for question 6. The file goes when the last of its tickets is closed.",
+ "about": "Tickets of the page plan, December 2026. README.md of this folder prints its tables from this file. Order: create, change, close, because the closings name the new tickets. The owner said yes to all six questions on 24 December 2026: no ticket waits for an answer. The file goes when the last of its tickets is closed.",
  "repository": "lognd/frob",
  "read_at_commit": "a4f96d1379b",
  "create": [
@@ -49,11 +49,12 @@
     "PG4",
     "PG6"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 5). Sections 1 and 2 and chapter 10 of docs/design/shared/documentation.md (941 lines today) are replaced by the table and the rules of the page plan. Section 3, the table of what is generated from what, stays and takes in the rules of PG6; the version number leaves the marker it shows (PN19). The rules for retiring a page go (work-truth.md:152, :153, :218, authoring-surface.md:127; the fifth, notes/README.md:9, goes with that page in PN06). What is not built any more leaves the page: included text, pairs of sections, `frob:defines`, the crate gob-docsync, the 17 SYNC rules. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1, PG2, PG4, PG6).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (question 5). Sections 1 and 2 and chapter 10 of docs/design/shared/documentation.md (941 lines today) are replaced by the table and the rules of the page plan. Section 3, the table of what is generated from what, stays and takes in the rules of PG6; the version number leaves the marker it shows (PN19). The rules for retiring a page go (work-truth.md:152, :153, :218, authoring-surface.md:127; the fifth, notes/README.md:9, goes with that page in PN06). What is not built any more leaves the page: included text, pairs of sections, `frob:defines`, the crate gob-docsync, the 17 SYNC rules. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1, PG2, PG4, PG6).",
    "acceptance": [
     "documentation.md has the table \"where each fact lives\"; apart from the page plan, which leaves, no page has a second one",
     "Chapter 10 and its table of rules are gone, and docs_rule_ids.allow has no SYNC row",
+    "D84 leaves docs/decisions/decisions.toml together with its heading in documentation.md, because this decision replaces it; `cargo dev gen decisions` runs, and no page that stays names D84",
     "No other page has a rule of its own for retiring a page",
     "docs/reference holds generated pages only: fidelity.md and tool-stages.md, both written by hand, move to docs/guides, and the lines that name them follow",
     "docs/contributing/agents.md says in five lines: where research goes, what `(planned)` means, who writes generated pages, what `documented_by` is for, that git keeps deleted pages"
@@ -70,7 +71,9 @@
     "docs/design/shared/rules.md",
     "crates/frob-obligations/src/legacy.rs",
     "crates/frob-obligations/tests/mdtest/todo001.md",
-    "crates/frob/tests/siblings/docs_rule_ids.allow"
+    "crates/frob/tests/siblings/docs_rule_ids.allow",
+    "docs/decisions/decisions.toml",
+    "docs/decisions/README.md"
    ],
    "labels": [
     "no-story"
@@ -132,12 +135,12 @@
    "decisions": [
     "PG2"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 1). The files of `pages.delete_now`: 27 audits, two drafts under grimble/salvage, one review packet, one index of the old notes. No page that stays points at them. Eleven of them end with 61 small observations that were never filed (`pages.never_filed` counts them by page; some are defects, some only notes): judge each line before its page goes, as WORK031 will ask of every page later. If the owner says yes to question 2, CHANGELOG-v1.md (337,000 words) goes as well: apart from its note at the top it is the CHANGELOG.md of the tag v0.531.0. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (questions 1 and 2). The files of `pages.delete_now`: 27 audits, two drafts under grimble/salvage, one review packet, one index of the old notes. No page that stays points at them. Eleven of them end with 61 small observations that were never filed (`pages.never_filed` counts them by page; some are defects, some only notes): judge each line before its page goes, as WORK031 will ask of every page later. CHANGELOG-v1.md (337,000 words) goes as well: apart from its note at the top it is the CHANGELOG.md of the tag v0.531.0. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
    "acceptance": [
     "Each of the 61 observations has a ticket, or the word \"rejected\" with a reason in this ticket",
     "The 31 files are gone, and the ticket names the last commit that had them",
-    "With a yes to question 2: CHANGELOG-v1.md is gone, and README.md, CHANGELOG.md and docs/contributing/changelog-fragments.md link to the tag",
+    "CHANGELOG-v1.md is gone, and README.md, CHANGELOG.md and docs/contributing/changelog-fragments.md link to the tag",
     "DOC002 and DOC006 report nothing new"
    ],
    "scope": [
@@ -197,8 +200,8 @@
    "decisions": [
     "PG2"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN05` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (question 1). `pages.move_reason_first.PN05` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
    "acceptance": [
     "Every listed line has its reason in place or is gone",
     "The listed pages are gone, no others, and the ticket names the last commit that had them",
@@ -257,8 +260,8 @@
    "decisions": [
     "PG2"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN06` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. After PN05, because both change ten of the same pages. notes/research/grmb-evidence/evidence.md is not in the list: it goes with the decision register that cites it (Z5Q6808). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (question 1). `pages.move_reason_first.PN06` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. After PN05, because both change ten of the same pages. notes/research/grmb-evidence/evidence.md is not in the list: it goes with the decision register that cites it (Z5Q6808). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
    "acceptance": [
     "Every listed line has its reason in place or is gone",
     "The listed pages are gone, no others, and the ticket names the last commit that had them",
@@ -326,8 +329,8 @@
    "decisions": [
     "PG2"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 1). `pages.move_reason_first.PN07` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Most lines are in LANGUAGE.md: 11 of them name language-audit.md as the source of a ruling. Shares no file with PN05 and PN06. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (question 1). `pages.move_reason_first.PN07` lists for each page the lines that point at it. For each line: write the reason where the line stands, in a sentence or two, or drop the pointer when it carries none. Then delete the page. Most lines are in LANGUAGE.md: 11 of them name language-audit.md as the source of a ruling. Shares no file with PN05 and PN06. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
    "acceptance": [
     "Every listed line has its reason in place or is gone",
     "The listed pages are gone, no others, and the ticket names the last commit that had them",
@@ -385,14 +388,14 @@
     "PG1"
    ],
    "waits_for_owner": false,
-   "body": "Today DOC007 follows links from an index that lists every page, so in this repository it can hardly fire. New question: does a model item, code, a setting, a front page or an open ticket name the page? \"Name\" means the path from the root, or the file name when only one page has it. When this lands, close B8YH8ND and TMEBGBG (`close_later`). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1).",
+   "body": "Today DOC007 follows links from an index that lists every page, so in this repository it can hardly fire. New question: does a model item, code, a setting, a front page or an open ticket name the page? \"Name\" means the path from the root, or the file name when only one page has it. When this lands, close B8YH8ND and TMEBGBG (`close_later`). The owner agreed on 24 December 2026 that the register and the hand-written indexes go (question 6); the indexes go with PN15. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG1).",
    "acceptance": [
     "Given a page that only other pages, the index or a changelog entry name, when `frob check` runs, then DOC007 names the page, its size in words and how many pages link to it",
     "Given one line in a code comment, a setting, a model file, a front page or an open ticket names it, then it is silent; what is compiled into a program counts as named",
     "Given only a generated file, a copy, a register or a list of names (docs_rule_ids.allow) names it, then it fires",
     "Given the ledger cannot be read, then a page that only a ticket could save is Unresolved, not an error",
     "`[docs] front` lists the front pages; the default is the markdown files of the root folder without the changelogs",
-    "With a yes to question 6: docs/design/pages.toml, `cargo dev pages` and WORK020 are gone",
+    "docs/design/pages.toml, `cargo dev pages` and WORK020 are gone",
     "The pages that fail today stand in a list that can only shrink"
    ],
    "scope": [
@@ -424,12 +427,12 @@
     "PG2"
    ],
    "waits_for_owner": false,
-   "body": "New work only: what stands in docs/design today leaves by PN04 to PN07 and PN15, or with the tickets that name it. The folder carries the handle of the ticket that waits for the answer, or of an epic: the research lands first. The rule looks at landing, not at closing, so it holds before and after the throughput plan (there a ticket closes only after the full test run). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
+   "body": "The owner agreed on 24 December 2026 to eight folders and wants to look at the number again a month after this lands (question 4). New work only: what stands in docs/design today leaves by PN04 to PN07 and PN15, or with the tickets that name it. The folder carries the handle of the ticket that waits for the answer, or of an epic: the research lands first. The rule looks at landing, not at closing, so it holds before and after the throughput plan (there a ticket closes only after the full test run). Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG2).",
    "acceptance": [
     "Given docs/scratch/K7Q2HM4-lease-expiry/ and an open ticket K7Q2HM4, then nothing is reported, also when another ticket put the folder there and has landed",
     "Given the ticket is closed or unknown, then an error says: move what was decided to its page, delete the folder",
     "Given a file outside the folder names a path in it, then an error at that line; a ticket may name it, and so does the generated index",
-    "Given nine folders and `[docs] scratch_max = 8` (the default until the owner answers question 4), then an error lists the folders with their tickets; it is judged on the tree that lands, so two tickets cannot slip past it side by side",
+    "Given nine folders and `[docs] scratch_max = 8` (the default), then an error lists the folders with their tickets; it is judged on the tree that lands, so two tickets cannot slip past it side by side",
     "Given ticket K7Q2HM4 lands and its folder is still in the merged tree, then the landing is refused with the same message",
     "Given a table of recommendations in the folder with a row that has neither a ticket nor \"rejected, because\", then the folder cannot go (WORK031)",
     "DOC002 looks into docs/scratch; DOC007, the name check and the copy check do not",
@@ -625,20 +628,27 @@
   {
    "key": "PN15",
    "op": "create",
-   "wave": 3,
+   "wave": 5,
    "type": "docs",
    "points": 5,
    "parent": "01M4H0WWHV461NXWVCCNKAH3YP",
    "title": "The typed page header goes, and a page that calls itself a proposal is decided or moved",
    "blocked_by": [
+    "PN02",
+    "PN04",
+    "PN06",
+    "PN07",
+    "PN08",
     "PN09",
-    "PN10"
+    "PN11",
+    "PN13",
+    "PN17"
    ],
    "decisions": [
     "PG3"
    ],
-   "waits_for_owner": true,
-   "body": "Waits for the owner (question 3). 198 pages carry a line with Status, Owner, Decisions, Audience, often Implementation. 24 design pages call themselves a proposal in their first lines; many of them describe what is built. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG3).",
+   "waits_for_owner": false,
+   "body": "The owner agreed on 24 December 2026 (question 3), as the last step: it changes nearly every page, so it runs when the others are through, and alone. 198 pages carry a line with Status, Owner, Decisions, Audience, often Implementation. 24 design pages call themselves a proposal in their first lines; many of them describe what is built. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG3).",
    "acceptance": [
     "No written page has such a line; DOC003 reports one and its fix takes it out",
     "The first sentence under the title says what the page is for, and docs/README.md prints it beside the title",
@@ -872,14 +882,14 @@
    "op": "revise",
    "ulid": "01MANDE06G845K2P44V9EDE64N",
    "points": null,
-   "comment": "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. The sentence of decision 48 that calls pages.toml the one list of pages falls (PN08, PN09)."
+   "comment": "The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08)."
   },
   {
    "key": "PX10",
    "op": "revise",
    "ulid": "01MAN76N6JSYMW380WY29SBPRD",
    "points": null,
-   "comment": "Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 (\"the only optional keys\": there are six, not three). The last two are done in PN12."
+   "comment": "Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 (\"the only optional keys\": there are six, not three). The last two are done in PN12."
   }
  ],
  "close": [

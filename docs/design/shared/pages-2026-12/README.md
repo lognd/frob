@@ -1,8 +1,8 @@
 # One home for every fact: how the pages stay few and true
 
-> **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** the owner said yes to all six questions, 24 December 2026 | **Audience:** contributor | **Implementation:** planned
 
-A proposal, not in force: six decisions with a snippet each, 19 tickets, and a list of pages that can go. [tickets.json](tickets.json) holds the tickets and lists in full.
+**Agreed, not built yet.** The owner said yes to [all six questions](#what-the-owner-decided) on 24 December 2026. Six decisions with a snippet each, 19 tickets, and a list of pages that go. [tickets.json](tickets.json) holds the tickets and lists in full.
 The numbers were measured on 24 December 2026. This folder goes when the last ticket of its list is closed.
 
 ## The three questions
@@ -298,9 +298,9 @@ design/model.grmb:343: error DRIFT001: contract sibling_document changed, its se
 Chapter 10 of `documentation.md` (450 lines) shrinks to the table and the rules above; its section 3, which page is generated from what, stays. Gone are pairs of sections, included text, `frob:defines`, the crate `gob-docsync` and the 17 rules SYNC001 to SYNC017. No open ticket asks for any of it.
 The rule for stated default values (SYNC010) comes back when somebody finds a wrong one: among the 48 there was none.
 
-## Pages that can go
+## Pages that go
 
-No page is deleted before the owner says yes. Which line points at which page is in [tickets.json](tickets.json) under `pages`.
+The owner agreed to this list on 24 December 2026. The tickets delete the pages; until they land, every page is still there. Which line points at which page is in [tickets.json](tickets.json) under `pages`.
 
 | Of the 100 | Pages | Words | What happens |
 |---|---|---|---|
@@ -341,34 +341,35 @@ One page needs care: `docs/design/grimble/language-audit.md` is where `LANGUAGE.
 ## Tickets
 
 19 new ones, 60 points. Bodies, acceptance and files are in [tickets.json](tickets.json). Create the new ones first, then change, then close: the closings name the new ones.
-These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN19 in step 1; PN09 and PN10 in step 2, then PN08, which changes the same crates as PN09. PN14 touches rule declarations in many crates and runs alone.
+These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN19 in step 1; PN09 and PN10 in step 2, then PN08, which changes the same crates as PN09. PN14 touches rule declarations in many crates and runs alone. So does PN15 at the very end, because it changes nearly every page.
 
 <!-- gen:tickets:start -->
 | | Ticket | Points | Needs |
 |---|---|---|---|
 | | **1. Clean up** | 20 | |
 | PN01 | Put the page plan of December 2026 into the repository | 1 | - |
-| PN02 | One page says where each fact lives: documentation.md gets shorter | 3 | PN01, the owner |
+| PN02 | One page says where each fact lives: documentation.md gets shorter | 3 | PN01 |
 | PN03 | Twelve pages that stay: the code names them | 2 | PN01 |
-| PN04 | Delete 31 finished audits and drafts that nothing points at | 3 | PN01, the owner |
-| PN05 | Move the reasons out of notes/v1 and notes/review, then delete those pages | 3 | PN01, the owner |
-| PN06 | Move the reasons out of notes/research, then delete those pages | 3 | PN05, the owner |
-| PN07 | Move the reasons out of the finished reviews under docs/, then delete those pages | 3 | PN01, the owner |
+| PN04 | Delete 31 finished audits and drafts that nothing points at | 3 | PN01 |
+| PN05 | Move the reasons out of notes/v1 and notes/review, then delete those pages | 3 | PN01 |
+| PN06 | Move the reasons out of notes/research, then delete those pages | 3 | PN05 |
+| PN07 | Move the reasons out of the finished reviews under docs/, then delete those pages | 3 | PN01 |
 | PN19 | Generated files stop carrying the version number | 2 | - |
 | | **2. Checks, so that nothing piles up again** | 14 | |
 | PN08 | DOC007: a page that nothing needs is an error | 3 | PN03 |
 | PN09 | docs/scratch: research and proposals leave with their ticket (DOC009) | 3 | PN01 |
 | PN10 | The name check reads the design pages too, knows `(planned)`, and parses the examples | 5 | PN01 |
 | PN11 | Sort what counts as planned: an open ticket, or off the page | 3 | PN10 |
-| | **3. Print instead of type** | 16 | |
+| | **3. Print instead of type** | 11 | |
 | PN12 | Printed blocks on any written page: rules, fields, scenarios | 3 | PN01 |
 | PN13 | The copy check: no typed table row about a built rule | 3 | PN12 |
 | PN14 | `explain` prints a rule from its declaration; the 313 copied pages go | 5 | PN01 |
-| PN15 | The typed page header goes, and a page that calls itself a proposal is decided or moved | 5 | PN09, PN10, the owner |
 | | **4. The model** | 10 | |
 | PN16 | `documented_by`: an item of the model names the section that explains it | 5 | TTZWGSZ |
 | PN17 | Ask for a second look at a page only when the design of its item changed | 3 | PN16, 6P66K5V |
 | PN18 | `frob agent brief` names at most three sections to read first | 2 | PN16 |
+| | **5. Last** | 5 | |
+| PN15 | The typed page header goes, and a page that calls itself a proposal is decided or moved | 5 | PN02, PN04, PN06, PN07, PN08, PN09, PN11, PN13, PN17 |
 <!-- gen:tickets:end -->
 
 **Close**
@@ -401,20 +402,22 @@ These share no file, so they can run side by side: PN03, PN04, PN05, PN07 and PN
 | `Z5Q6808` | as they are | The page notes/research/grmb-evidence/evidence.md goes in the same change: 58 records of the register cite it. `pages.with_the_register` of the page plan lists the other lines. |
 | `TDH9PBC` | as they are | The probes read `delivers` on the design rows, not the header of a page: the header goes (PN15) and 374814W is closed. |
 | `8E4NFRH` | as they are | Falls away when PN14 lands first: then no build needs a generated page. |
-| `9EDE64N` | as they are | The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. The sentence of decision 48 that calls pages.toml the one list of pages falls (PN08, PN09). |
-| `29SBPRD` | as they are | Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 ("the only optional keys": there are six, not three). The last two are done in PN12. |
+| `9EDE64N` | as they are | The rows of design/plan/language-v2.grmb point at their page with `documented_by` once PN16 has landed; the ticket that lands second follows. Decision 48 no longer calls pages.toml the one list of pages: that file goes (PN08). |
+| `29SBPRD` | as they are | Row 44 of 07-repairs.md has a new answer: pages.toml goes. Four more places: documentation.md:45 (no mdbook site) against :206 (`mdbook build`); architecture.md:143 (`grimble packs update`, which does not exist); sibling-contract.md 3.2 (the fields `not_run` and `weakened_by_config` are missing) and :147 ("the only optional keys": there are six, not three). The last two are done in PN12. |
 <!-- gen:change:end -->
 
-## Questions for the owner
+## What the owner decided
 
-| | Question | If yes | Proposal |
+Asked and answered on 24 December 2026.
+
+| | Question | Answer | What follows |
 |---|---|---|---|
-| 1 | May the 74 pages listed above go? | PN04 to PN07 delete them, after what is only written there has moved; git keeps them, and each ticket names the last commit that had them | yes |
-| 2 | May `CHANGELOG-v1.md` go (337,000 words)? | a link to the tag `v0.531.0` takes its place. Apart from its note at the top it is the changelog of that tag | yes |
-| 3 | May the line with status, owner, decisions and audience leave the 198 pages? | the rule DOC003 asks for the opposite of today: it reports a page that still has the line | yes, as the last step (PN15) |
-| 4 | At most eight folders in `docs/scratch/`? | a ninth cannot land. It is a setting | yes, and look again after a month |
-| 5 | May chapter 10 of `documentation.md` go? The owner accepted it on 3 October as decision D84 | of its four ways to keep copies equal two stay: print it, check it | yes |
-| 6 | May the list `docs/design/pages.toml` and the two hand-written indexes go? | a rule finds the pages nobody needs. Decision 48 of the language review calls that file the one list of pages: the sentence falls | yes |
+| 1 | May the 74 pages listed above go? | yes | PN04 to PN07 delete them, after what is only written there has moved; git keeps them, and each ticket names the last commit that had them |
+| 2 | May `CHANGELOG-v1.md` go (337,000 words)? | yes | a link to the tag `v0.531.0` takes its place. Apart from its note at the top it is the changelog of that tag |
+| 3 | May the line with status, owner, decisions and audience leave the 198 pages? | yes, as the last step (PN15) | the rule DOC003 asks for the opposite of today: it reports a page that still has the line |
+| 4 | At most eight folders in `docs/scratch/`? | yes, and look again after a month | a ninth cannot land. It is a setting |
+| 5 | May chapter 10 of `documentation.md` go? The owner accepted it on 3 October as decision D84 | yes | of its four ways to keep copies equal two stay: print it, check it |
+| 6 | May the list `docs/design/pages.toml` and the two hand-written indexes go? | yes | a rule finds the pages nobody needs. Decision 48 of the language review called that file the one list of pages; the sentence is changed |
 
 ## Not proven
 
