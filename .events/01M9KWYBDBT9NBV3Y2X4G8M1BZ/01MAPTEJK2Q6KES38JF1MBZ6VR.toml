@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Claim eviction code goes; LARGE001 counts only code lines. Do not split `claim_evict.rs`, which goes with FL16, and measure the other files by code lines. Decided in FL16, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl23)."
+at = "2026-12-25T14:42:31Z"
+actor = "lognd"
+rev = 1
