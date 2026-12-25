@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A fixture with an unmapped failure reports PLAN011, a mapped one does not"]
+moved = []
+at = "2026-12-25T14:42:35Z"
+actor = "lognd"
+rev = 1

@@ -8,9 +8,15 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-11-05T13:51:23Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:35Z"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**"]
+
+[[acceptance]]
+text = "A fixture with an unmapped failure reports PLAN011, a mapped one does not"
+bound = false
 +++
 
-found while working ~NTVM2T5: PLAN011 is a code-fact rule (needs bound code facts), not decidable in plan_check.rs; belongs to the grimble-bind/P7 side.
+Uses the `SOURCE => OUTCOME` lines of the step and bound code facts.
+
+Why this text is new: PLAN011 now means a call failure that no outcome stands for. Decided in D34 (docs/design/grimble/review-2026-12/01-decisions.md#d34). The old text stands in the history of this ticket.
