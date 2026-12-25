@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Two more reasons for VMOD018 belong here. `prepared-by-dead-code`: the test changes something with a function that the running program never calls. `clock-not-moved`: the outcome is only possible after some time, and the test neither moves the clock nor inserts an old row. (Language review of December 2026: D33, D38.)"
+at = "2026-12-25T01:39:05Z"
+actor = "lognd"
+rev = 1
