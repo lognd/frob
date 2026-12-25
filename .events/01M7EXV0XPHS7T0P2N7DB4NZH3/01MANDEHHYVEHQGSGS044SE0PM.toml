@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "grimble: one 'file not there yet' rule for verified_by, ref and shape (SPEC 8.3)"
+new = "`planned` before any place that is not there yet; a place without the word that leads nowhere is an error"
+at = "2026-12-25T01:36:03Z"
+actor = "lognd"
+rev = 1
