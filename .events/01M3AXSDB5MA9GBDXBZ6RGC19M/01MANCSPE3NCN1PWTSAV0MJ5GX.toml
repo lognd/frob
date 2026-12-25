@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = 'Link to ~G99DAXB removed: that ticket "GRAMMAR: store_prop scaling/data axis (`conflict`, `keyed_by`+`shards`, `consistency`, `retention`, `rto`, `encrypted_at_rest`)" was dropped as wont-fix by the language review of December 2026 (docs/design/grimble/review-2026-12/02-tickets.md section 4). Its reason stands on that ticket.'
+at = "2026-12-25T01:24:40Z"
+actor = "lognd"
+rev = 1
