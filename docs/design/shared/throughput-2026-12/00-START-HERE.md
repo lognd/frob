@@ -61,11 +61,11 @@ All of it runs on GitHub's machines, which cost nothing for this repository. On 
 | Step | What | Tickets | How you see that it works |
 |---|---|---|---|
 | 0 | **Bring the two branches together.** They split on 23 December: `experimental` lacks 116 commits that no CI run has ever seen, `dev-next` lacks 37, and at least 10 files conflict | FN02 | one full run on the merged commit, with today's CI; each red check has a ticket |
-| 1 | **Settings and text**, no new code: warm build folders on, one retry, runs no longer cancelled, every step reports, the new text for the two procedures | FN01, FN03, 0P0JKSZ, 6P66K5V | builders run no suites; no run hides its test results |
-| 2 | **Quick checks on GitHub**, with the pinned checker | FN04, FN05, FN06, 8E4NFRH, H4C0KCZ | half of them finish within 10 minutes; fewer than 1 in 10 landed tickets brings a static error |
+| 1 | **Settings and text**, no new code: warm build folders on, one retry, runs no longer cancelled, every step reports, the new text for the two procedures | FN01, FN03, 0P0JKSZ | builders run no suites; no run hides its test results |
+| 2 | **Quick checks on GitHub**, with the pinned checker | FN04, FN05, FN06, 8E4NFRH | half of them finish within 10 minutes; fewer than 1 in 10 landed tickets brings a static error |
 | 3 | **Full test run on `dev-next`**, slow lane, one writer for the build cache | FN07, FN08, FN09 | several times a day a new commit has the mark "all tests" |
 | 4 | **Tickets close by themselves** from the results of the full run | A9JS95F, JD9KGJA, FN10, FN11, FN16 | nobody starts a test in order to close a ticket |
-| 5 | **Limit, search for the cause, landing command** | FN12, FN13, TTT7E5Z | `frob train status` names the likely cause of a red run |
+| 5 | **Limit, search for the cause, landing command** | FN12, FN13, TTT7E5Z | `frob status --view landing` names the likely cause of a red run |
 
 Steps 0 to 3 bring most of the speed. The limit of 24 untested tickets starts with the first green full run of step 3, not earlier. FN14 (COH001 and tests) waits for nothing and can go in at any time.
 

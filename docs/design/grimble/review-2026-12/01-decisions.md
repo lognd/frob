@@ -15,7 +15,8 @@ the questions that tickets and pages still ask; where they change an older decis
 - Paths are under `docs/design/grimble/` unless a section says otherwise; line numbers are those of commit `d115f8a6a39`.
 - `platform/...` files exist only on the owner's local branch `design/platform-stress`.
 - Ticket ids that begin with `01MB0000` are made up for the example.
-- A rule reports one of two results: Error, or Unresolved when the tool cannot tell. Both stop a release.
+- A rule reports one of two results: Error, or Unresolved when the tool cannot tell. Both stop a release. What a place does that a rule cannot judge
+  (it stops, it is owed, or it is only counted) says [D65](../../shared/open-points-2026-12/03-language.md#d65).
 - An *item* is anything declared in a model. A *path* is one way through a scenario.
 
 | | Decision | What kind of change |
@@ -330,7 +331,8 @@ entity village {
 
 - The claim is judged on every path of every scenario. A path is a way through a scenario as it is written. The `else` of a `retry` or `repeat` is one too, and steps
   that the tool inserts (`compensate`) count. Restarts belong to `on_fault` and are not judged here. For steps of kind `job` the workflow file is the scenario (D27).
-- An outcome may be left out only when the step has a single one (`ok`). A list on the right means every one of them.
+- An outcome may be left out only when the step has a single one (`ok`). In a list on the right, outcomes of one step mean one of them, because a step has only one;
+  several steps mean all of them ([small point 20](../../shared/open-points-2026-12/03-language.md#small)).
 - Each round of a `repeat` is judged by itself. What happened before the loop counts, an earlier round does not (exercise 1 was scanned, exercise 2 was not), and
   what `leads to` asks for has to happen before the next round begins.
 - A path that ends in a harm (`end err` in a `blocks` scenario) is not judged: there the harm has already happened (D07).
@@ -465,12 +467,12 @@ artifact r_layers : requirement {
 }
 artifact r_res_1 : requirement {
   ref "docs/design/grimble/system-requirements.md#r-res-1";  satisfies need_resources;
-  verified_by sorry because="no memory benchmark" ticket="01MB0000000000000000000003" until=2027-03-01;    // honest: nothing stops it yet
+  verified_by sorry because="no memory benchmark" owner=mira until=2027-03-01;    // honest: nothing stops it yet
 }
 ```
 
 **Exact rules.** The object is a rule id, or a place in code or in a file. Where the place is a guard, the code must go through it. Which code? For `only`: the step, before it
-changes or returns anything. For a boundary and a `limit`: every way in of the flow. For an invariant: every write to its entity (a constraint in a migration does that by itself). A row names no code of its
+changes or returns anything. For a boundary and a `limit`: every way in of the flow. For an invariant: every write to its entity (a constraint in a migration does that by itself, as long as no later migration takes it back, [D59](../../shared/open-points-2026-12/03-language.md#d59)). A row names no code of its
 own: its place must exist and be reached by the program (D32), and who wants more writes a claim (`web depends on db only via api`).
 Where the statement has a number, the tool compares it with the number at the place (D38). A rule counts as one piece of evidence of the kind `static`; a place never counts, the row then reads "enforced, not proved".
 **VMOD024:** the rule is off, has no examples, reads an empty table, reports Unresolved, or a live `accept` hides one of its findings.
@@ -580,8 +582,9 @@ step system {
 goal developer { check_model { bound latency <= 2900 ms verified_by "crates/gob-dev/profile.toml::scenario.\"grimble check\""; } }   // measured
 ```
 
-**Exact rules.** Kinds: `example`, `property`, `fault`, `static` (a proof or a rule), `measured` (only for `bound`). On a goal or a scenario it keeps today's
-second meaning of `critical`: every ending owes a test of its own, the failing ones too. On a requirement row the demand goes to
+**Exact rules.** Kinds: `example`, `property`, `fault`, `static` (a proof or a rule), `measured` (only for `bound`), and since [CK11](../../shared/open-points-2026-12/01-crunk.md#ck11) `observed` (people tried it). On a goal or a scenario it keeps today's
+second meaning of `critical`: every ending owes a test of its own, the failing ones too. The endings of an included scenario count as well, as they are reached
+from the scenario that asks; the included one by itself owes nothing more. On a requirement row the demand goes to
 whatever satisfies the row directly, as `evidence-strength.md:157` already has it. A mutant that survives cancels the example test; a missing or
 empty mutation report is Unresolved, never a pass.
 
@@ -590,7 +593,8 @@ empty mutation report is Unresolved, never a pass.
 ## D. The rule language (`.grl`)
 
 Pages of this section are under `docs/design/shared/`. The model language has had five design rounds, the rule language two. Its
-core is sound. What it lacks is a view of the model, reuse, and one spelling for a pattern.
+core is sound. What it lacks is a view of the model, reuse, and one spelling for a pattern. A third round has settled the form since ([D49](../../shared/open-points-2026-12/03-language.md#d49) to [D57](../../shared/open-points-2026-12/03-language.md#d57)),
+and the examples below are written in it. The language on one page: [07-rule-language.md](../../shared/open-points-2026-12/07-rule-language.md).
 
 <a id="d13"></a>
 
@@ -632,7 +636,6 @@ rule_field = { kind = "Node", field = "trust", type = "Trust", since = 1 }
 ```grl
 catalog 1
 rule BANK010 "foreign-code-never-writes-unchecked" {        # cannot be written today: no trust, no boundary
-  scope repo
   for f: Flow where f.from.trust = "foreign" and f.to.kind = "store"
   require exists b: Boundary where b.flow = f
   report f "{f.from.name} runs foreign code and writes {f.to.name}, and no boundary checks it"
@@ -689,23 +692,29 @@ change, and the approval table has no entry for rule text (`docs/design/grimble/
 two-place definition must first build all pairs, which is slow, and a slow rule ends as Unresolved that nobody can park.
 
 **Why this way.** Reuse comes with its safeguard: the approval shows every rule that a library edit changes and every finding that would stop.
-Reach works over the edges the model already has (`depends`, `flows`, and `move` between the states of a thing) and over nothing home-made
+Reach works over the edges the model already has (`depends`, `flows`, and `moves` between the states of a thing) and over nothing home-made
 until somebody has measured it. The rule at `:426` becomes
 `for k: Sink ... exists s: Source`.
 
 ```grl
+catalog 1
 use "lib/scope.grl"                                    # holds: let is_test(f: File) = f.path ~ "**/tests/**"
 rule BANK011 "no-way-around-the-queue" {
-  scope repo
   for a: Node where a.name = "api"
   forbid exists b: Node where b.name = "paynet"
-     and a REACHES b VIA depends+ AVOIDING q: Node where q.kind = "queue"
+     and a reaches b via depends+ avoiding q: Node where q.kind = "queue"
   report a "{a.name} gets to {b.name} without passing a queue"
 }
 rule BANK012 "no-shell-strings" {
-  find c: Call where c matches python`subprocess.run($cmd, shell=True)` and not is_test(c.file)
+  for c: Call where not is_test(c.file)
+  forbid c matches python`subprocess.run($cmd, shell=True)`
   report c "a shell string lets input become a command"
-  example fire { file "tools/run.py" """subprocess.run(line, shell=True)   #~ error""" }
+  example fire { file "tools/run.py" """
+subprocess.run(line, shell=True)                       #~ error
+""" }
+  example clean { file "tools/run.py" """
+subprocess.run(["git", "gc"])
+""" }
 }
 ```
 ```text
@@ -715,7 +724,7 @@ rule BANK012 "no-shell-strings" {
 ```
 
 **Exact rules.** A `let` may not call itself. A pattern is written ``matches python`...` ``; the forms `is SNIPPET` and `matches "..."` go. Every rule with a
-pattern needs one example in which every `$hole` is filled.
+pattern needs one example in which every `$hole` is filled. A library is used by the files of its own root only ([D57](../../shared/open-points-2026-12/03-language.md#d57)).
 
 **Tickets:** N19, N20, R23, R26 - **Pages:** `grl-spec.md:275-288`, `grl-v2/04-surface-syntax.md:309, 426, 589`
 
@@ -745,15 +754,15 @@ never  no Key(path = "/permissions") inside w           # rejected: a double neg
 ### D17 - Five open questions of the second draft, answered
 
 1. **Switch to the new surface in one step?** Yes. No aliases before version 1. First give `unresolved when` (`grl-v2/04-surface-syntax.md:197`) a place
-   among the reserved words (`:584`), where it is missing.
+   among the reserved words (`:584`), where it is missing. Since [D65](../../shared/open-points-2026-12/03-language.md#d65) the words are `cannot_tell when`.
 2. **Must every native rule have a GRL form?** New and changed ones: yes, or PARITY001. Old gaps: one list that may only get shorter, without
    dates, because hundreds of dates expire in clumps and get renewed in bulk. The 62 procedural rules say `none because=...` for good.
 3. **Replace native rules by compiled GRL?** Drop it. The one measurement says 0.03x for the plan alone, but 3.58x with building the model
    (`grl-v2/06-parity.md:138`). Look again if a shared model build changes that number. Until then the GRL form is the specification and the test oracle.
-4. **Does a rule that joins many things need approval?** No, a written reason. Approval is for whatever removes a constraint, and this does not. The
-   budget already turns a runaway rule into Unresolved.
+4. **Does a rule that joins many things need approval?** No, a written reason (`allow_width 4 because "..."`). Approval is for whatever removes a constraint, and this
+   does not. The budget already turns a runaway rule into Unresolved.
 5. **Severities?** Only Error and Unresolved. So the line `severity error` goes, with the sentence "capped at Advisory" (`grl-spec.md:578`), and `accept`
-   learns the reason `budget`, or a slow rule becomes a red gate that nobody can park.
+   learns the cause `budget`, or a slow rule becomes a red gate that nobody can park. Since [D52](../../shared/open-points-2026-12/03-language.md#d52) `accept` takes every cause of an Unresolved except `arbitrary-execution`.
 
 ```toml
 [rule.CI002]   grl = "packs/std/rules/CI002.grl"                             # both forms run on the same examples; a difference is PARITY001
@@ -761,10 +770,9 @@ never  no Key(path = "/permissions") inside w           # rejected: a double neg
 [gaps]         open = ["CODE007", "DOC003"]                                  # old. A new name here is refused; a removed one never comes back
 ```
 ```grl
-rule BANK013 "every-grant-is-used" {
-  scope repo   allow_width 4 because "grants x cells x units x files: 2 s on this repository"
+rule BANK013 "every-grant-is-used" {                    # four kinds before, two since `Effect` (D52): no `allow_width` needed any more
   for g: Grant where g.node.trust = "trusted"
-  require exists c: Cell, u: Unit, f: File where c.grant = g and u.cell = c and u.file = f and not is_test(f)
+  require exists u: Effect where u.node = g.node and u.name = g.atom and not is_test(u.file)
   report g "{g.atom} is granted to {g.node.name} and only tests use it"
 }
 ```
@@ -831,7 +839,7 @@ extend node grimble {                                                     // rep
 
 **Exact rules.** A door names functions, never `**`. It adds to a declared `surface` and never creates one. `explain` and approvals show its effects at every caller.
 What doors do *not* solve: 10% of the text is `accept` rows from unresolved names, and 88 rows for workflow files say `net.connect("*")`.
-Those are a cleanup, not a language problem (N27).
+Those are a cleanup, not a language problem (N27). Since [D62](../../shared/open-points-2026-12/03-language.md#d62) the rows for actions go: an action from outside is vetted, not permitted.
 
 **Tickets:** N27, R17 - **Pages:** `capabilities.md:262-289`
 
@@ -1306,7 +1314,7 @@ step system {
   purges : { ok, none } idempotent within 5 s { handler "jobs/purge.py::old_accounts";
     ok, none verified_by "tests/test_purge.py::removes_old_ones"; }
   // PLAN046  `old_accounts` has tests, but no route, command or timer reaches it. Call it, or write `planned` in front of the place
-  prints_label : { ok } within 1 s { handler planned "jobs/label.py::pdf" ticket="01MB0000000000000000000003";
+  prints_label : { ok } within 1 s { handler planned "jobs/label.py::pdf";
     ok verified_by sorry; }                                                                          // honest: not connected yet
 }
 link taxes : plugin { from "shop/plugins.py::load_all";  to "plugins/tax.py::run";                   // found by name in a folder: the tool cannot see it
@@ -1321,8 +1329,8 @@ exempt PLAN057 at "shop/health.py::live" owner=mira because="only the load balan
 - **What counts as reached:** `api`: registered as a route of the app that is started. `cli`: a declared command. `ui`: drawn from a page that has a route.
   `topic`: a running reader has subscribed. `job`: in a workflow that something triggers. `handler`: called from one of these, and a timer's from a schedule.
 - **PLAN046** when nothing leads there. An `accept` is refused, and the message offers `planned`. (The same pattern as missing evidence, `debt-forms.md:127`.)
-- **Unresolved** when the framework has no table, the node has no start ("name the file in `config`"), or the walk meets a call it cannot follow. A `link`
-  closes the gap. A `link` over a gap that the tool can see by now is reported as not needed. A table gives Errors only after it has passed its collection of
+- **Unresolved** when the framework has no table (`no-route-table`), the node has no start (`no-start`: "name the file in `config`"), or the walk meets a call it cannot
+  follow (`unresolved-edge`; the names are from [D52](../../shared/open-points-2026-12/03-language.md#d52)). A `link` closes the gap. A `link` over a gap that the tool can see by now is reported as not needed. A table gives Errors only after it has passed its collection of
   false alarms.
 - **PLAN057:** a route, a subscription or a command of the running program that no step names. (Planned until now for any public code, and switched off; the
   ways in are the part that matters.) Asked of nodes that take a flow from a less trusted one, and of the commands of a node with a `cli` step. What is there on
@@ -1740,17 +1748,17 @@ long as the tool says which (Murphy, Notkin and Sullivan, 1995).
 
 ```grmb
 contract refund_order : Pii { shape "api/openapi.yaml::components.schemas.Refund"; }              // a schema file, written before the code
-contract refund_row   : Pii { shape planned "shop/models.py::Refund" ticket="01MB0000000000000000000004" until=2027-03-01; }
+contract refund_row   : Pii { shape planned "shop/models.py::Refund" until=2027-03-01; }
 entity refund { in node db;  holds refund_row;  key refund_id;  only api adds; }                  // `refund_id` is checked as soon as the class exists
 step system.gives_refund : { ok, too_late } serialized per order within 300 ms {
-  api planned "shop/refund.py::post" ticket="01MB0000000000000000000004";
+  api planned "shop/refund.py::post";
   ok, too_late verified_by sorry;                                                                 // the proof is owed as well: another debt, another word
 }
 ```
 
 **Exact rules**
 
-- `planned` stands before any quoted place except a test. It takes the keys of `sorry` (`because`, `ticket`, `until`, `owner`, none required) and counts like
+- `planned` stands before any quoted place except a test. It takes the keys of `sorry` (`because`, `until`, `owner`, none required) and counts like
   it: listed as owed, and a release stops at it.
 - A place without the word that leads nowhere is an Error, the same in every slot, tests included.
 - A planned place that exists and, for a step or a page, is reached (D32): WORK002, "take the word out".
@@ -1869,7 +1877,7 @@ exempt FLOW013 on bank owner=mira because="the bank keeps its own records by law
 - **Not needed any more** is an Error for every rule, for `exempt` and for exceptions in code (CAP009 does it for CAP001 and CAP002).
 - **One home.** An exception about an item of the model stands in the model file, also when `frob accept` writes it (`binding-corpus-and-open.md` 11.2 proposed
   a second file). For plain code nothing changes.
-- **Who.** `owner=` is who has to act. Where the approvals file lists people, it must be one of them. Who *wrote* the line comes from git. Without an approvals
+- **Who.** `owner=` is who has to act. It takes any name; who may say yes is listed elsewhere ([FL31](../../shared/open-points-2026-12/04-frob.md#fl31)). Who *wrote* the line comes from git. Without an approvals
   file nothing waits for approval, and every run prints "71 exceptions, none reviewed".
 - So there are no tiers for wide exceptions, no second approval for agents only, and no `while absent`.
 
@@ -1907,7 +1915,7 @@ keep their meaning and lose their form.
 | `bound fan_in`, `fan_out` | a rule with `count(...)` in GRL |
 | `taint` (planned) | labels on fields (D36) |
 
-What stays and was missing on the page: `include`, `surface`, `declassify`, `renamed_from`, `pack`, `requires`, `part of`, `callback ... bound`, and the answers
+What stays and was missing on the page: `include`, `surface`, `declassify`, `renamed_from`, `requires`, `part of`, `callback ... bound`, and the answers
 `terminate` and `propagate` of `on_fault`. The page shows them now.
 
 ```grmb
@@ -1926,7 +1934,7 @@ step system.charges_card : { ok, declined, timeout, busy, other } idempotent per
 }
 ```
 
-23 kinds of top-level items become 21. A message for each old form names the new one, and `grimble fmt` rewrites what it can.
+23 kinds of top-level items become 21, and 20 since the item `pack` has gone as well ([D57](../../shared/open-points-2026-12/03-language.md#d57)). A message for each old form names the new one, and `grimble fmt` rewrites what it can.
 
 **Tickets:** N45, R63, R70, R71; closes 3 older tickets - **Pages:** `planning-binding-and-chains.md` 14, `grmb-planning-grammar.md`, `grmb-spec.md` 11, `LANGUAGE.md`
 
@@ -1990,6 +1998,7 @@ own: they are a place where labels are checked (D36).
 | Targets such as "99.9% of requests" | nothing in the repository can show it | a requirement with `measured` evidence and `monitored_by` (D25 now allows it there); the percentage stands in the alert file |
 | Sizes of queues | the size says little, the waiting time says it (Nichols and Jacobson, 2012) | `taken within` (D30) and an outcome `full` |
 | "All the others call this guard, one does not" | that is a guess, and a guess never stops a release (the owner's rule AD-2); that it can find real holes shows RoleCast (Son et al., 2011) | a hint in `frob next`; where the guard is named (`via`, `only`, `enforced_by`), every way in must use it already |
+| `bursty`, `hot`, `high volume`, `tier-1`, `zero-trust`, `priority` | they judge without a number, and nobody can check them | a number where there is one: `rate`, `within`, `taken within`, `limit`; otherwise a decision in words |
 | Edge policy, images, runbooks, build output | they are files, not promises | rows of the packs that compare files with the model (D28), below |
 
 **Best case for words.** A pack is chosen, and whoever forgot the problem forgets the pack. **Best case against.** Each of these words would promise something
@@ -2003,7 +2012,7 @@ artifact r_fast : requirement { ref "docs/req.md#99-of-100-under-a-second";  sat
 
 **Exact rules** for the pack rows. **GUAR010:** the browser policy or the proxy does not let through what the model needs, or lets through more. Needed are the
 paths of the routes behind the `api` places, the hosts in `net.connect` and the features in `frame.allow`. **GUAR011:** the image does not hold what the started
-code imports or calls. **GUAR012:** a runbook or a script names a command, a path or a unit that does not exist.
+code imports or calls; an import whose name is put together at run time is Unresolved. **GUAR012:** a runbook, a script or a page names a command, a path or a unit that does not exist.
 
 **Tickets:** N47, R62, R64, R65, R66, R67; closes 3 older tickets - **Pages:** `packs-and-plugins.md` (shared), `design-guarantees.md`, `substrate` section 19
 
@@ -2040,7 +2049,7 @@ and `question` better, 2 of 4 each, but all 4 understood `sorry`. They only stum
 artifact earned_and_acyclic : component_design {
   ref "docs/design/grimble/language-v2.md#8-build-order";  satisfies req_language_v2;
   delivers rule FLOW006, FLOW007;                                              // are they in the code? WORK001 and WORK002 compare
-  sorry because="not decided: does a flow through a queue count" owner=mira ticket="01MB0000000000000000000006";      // an open question
+  sorry because="not decided: does a flow through a queue count" owner=mira;      // an open question
   verified_by "tests/it/flow006.rs::an_unearned_crossing_fires";
 }                                                                              // gone from here: `after slice_l2;  size S;  lane E;`
 ```
@@ -2054,7 +2063,7 @@ the ticket:   implements design:artifact/earned_and_acyclic    points 2    block
   quoted place with `planned` (D41). WORK001, WORK002 and WORK004 stay.
 - `ticket`, `after`, `size` and `lane` on a row are refused, and the message names the option of `frob ticket new` that takes them. `grimble status --view plan`
   shows what is built; `frob` adds the tickets that `implements` a row (WORK012 finds them there).
-- `sorry because=... owner=... ticket=... until=...;` may stand as a line in every item, not only in place of a whole body. The item counts as unfinished and a release
+- `sorry because=... owner=... until=...;` may stand as a line in every item, not only in place of a whole body. The item counts as unfinished and a release
   stops at it. `frob owner` lists these lines. The possible answers and the recommended one stand in the ticket. To answer means: change the item, take the line
   out.
 - Nobody keeps a list of pages: a rule finds the ones that nothing needs, and `pages.toml` goes. An audit is a page in the folder of its ticket

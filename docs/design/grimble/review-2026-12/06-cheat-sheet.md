@@ -88,10 +88,12 @@ entity order {                                          // a stored thing with a
 }
 
 // ---- HOW ---------------------------------------------------------------------------------------------------
-page basket { entry;  ui "web/Basket.tsx::Basket"; }
+page basket { entry;  ui "web/Basket.tsx::Basket"; }                              // design/pages/basket.toml says which views it has and what must be true in each
+page thanks { ui "web/Thanks.tsx::Thanks"; }
+page leaving { from basket;  ui "web/Leave.tsx::Leave"; }                         // `from`: a way that no scenario takes
 page office { entry;  ui "web/Office.tsx::Office";  only clerk enforced_by "web/guard.ts::guard" verified_by "web/guard.test.ts::others_out"; }
-step customer { presses_buy    { on page basket;  ui "web/Basket.tsx::buy"; }     // somebody else's step: only where it happens
-                asks_to_leave  { on page basket;  ui "web/Leave.tsx::leave"; } }
+step customer { presses_buy    { on page basket.filled;  ui "web/Basket.tsx::buy"; }      // somebody else's step: only where it happens, in which view
+                asks_to_leave  { on page leaving;  ui "web/Leave.tsx::leave"; } }
 step clerk    { presses_refund { on page office;  ui "web/Office.tsx::refund"; } }
 step night    { strikes        { handler "shop/night.py::run"; } }
 // Our steps: every outcome, and a test for each. The code tells which node runs a step (who owns the file) and which flows it uses.
@@ -110,7 +112,7 @@ step system {
     handler "shop/pay.py::charge";
     "shop/bank.py::Declined", 402 => declined;  else => timeout;                   // which error in the code becomes which outcome. Optional, but then all of them
     ok, declined verified_by "tests/test_pay.py::charges", "tests/test_pay.py::says_no";
-    timeout      verified_by sorry because="no sandbox yet" ticket="01MB0000000000000000000002" until=2027-02-01;
+    timeout      verified_by sorry because="no sandbox yet" owner=mira until=2027-02-01;
   }
   asks_bank : { charged, not_charged, timeout } idempotent per order serialized per order within 1 s { handler "shop/pay.py::ask";
     charged, not_charged, timeout verified_by "tests/test_pay.py::asks_again"; }
@@ -127,15 +129,15 @@ step system {
 // ---- WHAT HAPPENS ------------------------------------------------------------------------------------------
 scenario buy satisfies customer.buys fails only with { declined, unclear, forbidden } {
   customer.presses_buy -> system.places_order => {      // `->` then.  `=> { }` one line per outcome, none left out
-    forbidden => end err(forbidden);
-    already   => end ok verified_by "e2e/buy.spec.ts::a_double_click_buys_once";
-    ok        => system.charges_card => {
-      ok       => end ok verified_by "e2e/buy.spec.ts::buys";
-      declined => end err(declined);
+    forbidden => end err(forbidden) shows page basket.broken;                      // `shows`: what the person sees then
+    already   => end ok shows page thanks verified_by "e2e/buy.spec.ts::a_double_click_buys_once";
+    ok        => system.charges_card shows page basket.paying => {                 // she has waited more than a second: the wait has a view, until the next `shows`
+      ok       => end ok shows page thanks verified_by "e2e/buy.spec.ts::buys";
+      declined => end err(declined) shows page basket.empty;
       timeout  => system.asks_bank => {                 // silence: ask first, then decide
-        charged     => end ok verified_by "e2e/buy.spec.ts::a_late_yes_counts";
-        not_charged => end err(declined);
-        timeout     => retry max 2 within 5 s else end err(unclear);               // retry: it failed, the same step for the same order again
+        charged     => end ok shows page thanks verified_by "e2e/buy.spec.ts::a_late_yes_counts";
+        not_charged => end err(declined) shows page basket.empty;
+        timeout     => retry max 2 within 5 s else end err(unclear) shows page basket.unclear;      // retry: it failed, the same step for the same order again
       }
     }
   }
@@ -180,7 +182,8 @@ claim c2 { never web flows to bank; }
 claim c3 { web depends on db only via api; }
 claim c4 { never foreign, authenticated node uses process.spawn; }                 // a node, or every node of a trust level, in everything it runs
                                                         // `never api itself uses A`: only its own code, not functions that others hand in
-claim c5 { system.charges_card only after system.places_order.ok; }                // on every path of every scenario
+claim c5 { system.charges_card only after system.places_order.ok; }                // on every path of every scenario. `.. .ok, already` means one of the two;
+                                                        // several steps in the list mean all of them
 claim c6 { system.refunds.ok leads to system.writes_audit.ok; }                    // on every path the one is followed by the other
 claim c7 { bound latency customer.buys <= 10 s; }       // the same as writing it on the goal
 claim c8 { clerk.gives_refund survives bank; }          // still works while the bank is down
@@ -221,7 +224,7 @@ entity hold { in node db;  holds hold_row;  key hold_id;  only api adds, changes
 entity player { in memory of web;                                            // a thing with a life that is not stored
   states "web/player.ts::Mode" { initial stopped;  stopped -> playing by "web/player.ts::start";  playing -> stopped by "web/player.ts::stop"; } }
 artifact d_rule : component_design { ref "docs/decisions/door.md#rule";  satisfies d_door;  delivers rule SHOP001; }      // the tool looks whether it exists
-pack threat { ref "grimble/threat";  version "1.2.0";  digest "blake3:..."; }                                   // rules and words from outside, pinned
+
 // Smaller forms:
 //   part of shop;                               second line of every other model file
 //   buys requires signs_in;                     in a goal: first that goal, then this one.  `survives bank;` there says the same as c8
@@ -231,10 +234,10 @@ pack threat { ref "grimble/threat";  version "1.2.0";  digest "blake3:..."; }   
 //   handler "a.rs::fill", "b.ts::fill";         one step in two versions: every outcome owes a test at both.  `shape "a", "b"`: the same in both
 //   by_hand "prices/**";                        a person's step: edits files that a later step reads
 
-// ---- WHAT IS OWED: every line says why, and who (`owner=` or a ticket). All but `exempt` say until when --------
+// ---- WHAT IS OWED: every line says why, and who (`owner=`; `accept` may name a ticket instead). All but `exempt` say until when. Only `planned` may stand bare --------
 //   sorry    a proof that is not there yet    (see charges_card.timeout), or as a line of any item: something is not decided yet
 artifact r_money : requirement { ref "docs/req.md#money";  satisfies need_x;  sorry because="not decided: which currencies" owner=mira until=2027-03-01; }
-//   planned  a place that is not there yet:   api planned "shop/gift.py::post" ticket="01MB0000000000000000000003";
+//   planned  a place that is not there yet:   api planned "shop/gift.py::post";
 assumed bank_answers "the bank remembers a charge for 24 h" because="contract, section 7" owner=mira until=2027-06-30;    // we rely on it
 exempt FLOW013 on bank owner=mira because="the bank keeps its own records by law";                                        // never applies here
 exempt PLAN057 at "shop/health.py::live" owner=mira because="only the load balancer asks";       // a way in that no step names, on purpose
@@ -247,7 +250,7 @@ accept CAP001 on api for flag.read("fast_buy") at "shop/pay.py::fast" owner=mira
 | Clause | On |
 |---|---|
 | `satisfies` | artifact, invariant, claim, scenario. A scenario satisfies an actor's goal, or `blocks` a harm |
-| `verified_by "test"` | each outcome of our steps, a promise of a step (`idempotent verified_by "test"`, also `atomic`, `within`, `compensate`), `end ok`, invariant, boundary, `limit`, `on_fault`, a page's `only`, a `double`, a row. For a `bound` it is a measurement |
+| `verified_by "test"` | each outcome of our steps, a promise of a step (`idempotent verified_by "test"`, also `atomic`, `within`, `compensate`), `end ok` and `end err`, invariant, boundary, `limit`, `on_fault`, a page's `only`, a `double`, a row. For a `bound` it is a measurement |
 | `enforced_by RULE` or `"place"` | artifact, invariant, `only`, and beside a number: `limit`, `after 15 min`. There the place holds the same number |
 | `monitored_by "alert"` | `bound`, invariant, a requirement |
 | `planned` | in front of any quoted place that is not there yet, except a test |
@@ -255,6 +258,7 @@ accept CAP001 on api for flag.read("fast_buy") at "shop/pay.py::fast" owner=mira
 | a label (`Pii`) | contract, a field of a contract, a flow that names no contract, `clearance` |
 | `limit Q per K enforced_by "place" verified_by "test"` | an `endorse` boundary `for sends`. The test gets there by asking too often. Nobody has signed in yet: `per caller.address`, a field of a contract |
 | `per K` | after `idempotent` and `serialized` on our steps, after `rate 5 req/min` on a flow and `limit 5 req/min` on a boundary, after `ordering` on a queue. K is an entity, an actor (each person), a `contract.field`, or a pair of these |
+| `shows page NAME.VIEW` | an `end`, and a step of ours that the person waits for. `on page NAME.VIEW, NAME.VIEW` on a person's step: the views it can happen in |
 | `only WHO else OUTCOME` | our steps. WHO is an actor or `ENTITY.owner`. On a page: no `else`. On an entity WHO is a node: `only api writes;` |
 | `may ATOM because=` | node, policy, and a flow when it reaches another node |
 | `within Q` | our steps, `retry`, `repeat`, `erases`: no later than Q. On a flow into a queue `taken within Q`: the longest a message may wait. On `restart`: the window in which restarts are counted |

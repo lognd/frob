@@ -175,7 +175,7 @@ I compared the design with five published lists. The letters say which of them n
 | Retire an interface, a step, a service | I6.4.14 | `deprecated until=` | new |
 | **Around it** | | | |
 | Documentation for users | D | DOC rules | beside |
-| Did it help in the field? | D | UX010 to UX012 (metrics, experiments) in the web tool | beside |
+| Did it help in the field? | D | nothing here: the web tool that shows the numbers (UX010 to UX012 are not built) | beside |
 | Test data | D | nothing. No rule I could think of had something to hold on to | out |
 | People, contracts, budgets, project risk | I6.1 I6.2 I6.3.4 S9 S15 D | not a matter of code; `risk` was refused before (`language-v3-exploration.md:243`) | out |
 

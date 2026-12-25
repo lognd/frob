@@ -224,7 +224,7 @@ step system {
     paid     verified_by "tests/test_worker.py::the_bank_knows_the_key";
     not_paid verified_by "tests/test_worker.py::the_bank_never_saw_the_key";
     timeout  verified_by sorry because="the bank's sandbox cannot go silent on demand" //      owed, dated, visible
-                               ticket="01MB0000000000000000000001" until=2027-02-01;
+                               owner=mira until=2027-02-01;
   }
   /// Credits the account again.
   refunds idempotent per payout  serialized per account  within 500 ms {

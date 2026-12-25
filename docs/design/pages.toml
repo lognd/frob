@@ -673,6 +673,69 @@ owner = "grimble"
 status = "draft"
 
 [[page]]
+id = "shared/open-points-2026-12/00-START-HERE"
+path = "shared/open-points-2026-12/00-START-HERE.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/01-crunk"
+path = "shared/open-points-2026-12/01-crunk.md"
+kind = "design"
+owner = "crunk"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/02-crunk-rules"
+path = "shared/open-points-2026-12/02-crunk-rules.md"
+kind = "design"
+owner = "crunk"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/03-language"
+path = "shared/open-points-2026-12/03-language.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/04-frob"
+path = "shared/open-points-2026-12/04-frob.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/05-tickets"
+path = "shared/open-points-2026-12/05-tickets.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/06-evidence"
+path = "shared/open-points-2026-12/06-evidence.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/07-rule-language"
+path = "shared/open-points-2026-12/07-rule-language.md"
+kind = "design"
+owner = "grimble"
+status = "draft"
+
+[[page]]
+id = "shared/open-points-2026-12/08-commands"
+path = "shared/open-points-2026-12/08-commands.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
 id = "shared/packs-and-plugins"
 path = "shared/packs-and-plugins.md"
 kind = "design"
