@@ -8,7 +8,7 @@ points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:30Z"
-updated = "2026-12-25T02:38:53Z"
+updated = "2026-12-25T02:39:57Z"
 idempotency_key = "ec-14"
 
 [[links]]
@@ -18,6 +18,10 @@ target = "01MAMTBNNEKD7BRJSB81G4J6DE"
 [[links]]
 kind = "blocked-by"
 target = "01MAMTBQPNCVPV8VXC7TCQMY59"
+
+[[links]]
+kind = "blocked-by"
+target = "01MAMTBSRH0XM7FZAM6A9JS95F"
 
 [[acceptance]]
 text = "The behavior in the EC14 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names."
