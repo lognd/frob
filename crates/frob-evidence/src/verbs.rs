@@ -115,6 +115,7 @@ impl EvidenceAdd {
                 test: test.clone(),
                 tier: crate::record::RegressionTier::Added,
                 patch: None,
+                before: None,
             });
         }
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
@@ -134,7 +135,7 @@ impl EvidenceAdd {
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// M2 to M4 at add: refuse a `measured` record offered for criteria when it is unrelated to the ticket's change or its head is stale.
-fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &EvidenceRecord) -> crate::error::Result<()> {
+pub(crate) fn tie_check(ws: &Workspace, id: TicketId, handle: &str, record: &EvidenceRecord) -> crate::error::Result<()> {
     if record.accepts.is_empty() {
         return Ok(());
     }

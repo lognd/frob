@@ -276,6 +276,17 @@ pub enum EvidenceError {
         /// What is wrong with the head.
         why: String,
     },
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// `frob test prove` refused or could not run (`evidence-classes.md` section 4).
+    #[error("{code}: {message}")]
+    Regression {
+        /// The stable code (`E-EVIDENCE-REGRESSION-PASSES-BEFORE`, `E-EVIDENCE-REGRESSION-NO-FIX`, ...).
+        code: &'static str,
+        /// What went wrong.
+        message: String,
+        /// The exact command or edit that fixes it.
+        remedy: String,
+    },
     // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
     /// A run summary (`evidence-classes.md` section 5) could not be read, written or found.
     #[error("{code}: {message}")]
@@ -496,6 +507,10 @@ impl EvidenceError {
                     .with_remedy(format!(
                         "the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"
                     )),
+            ),
+            // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+            Self::Regression { code, remedy, .. } => Some(
+                Refusal::new(*code, GuardNeedsAction, self.to_string()).with_remedy(remedy.clone()),
             ),
             // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
             Self::Summary { code, remedy, .. } => Some(

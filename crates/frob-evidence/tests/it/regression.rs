@@ -63,7 +63,7 @@ impl Rig {
         )
         .expect("record");
         r.head = head.map(str::to_owned);
-        r.regression = block.map(|(test, tier)| RegressionBlock { test: test.to_owned(), tier, patch: None });
+        r.regression = block.map(|(test, tier)| RegressionBlock { test: test.to_owned(), tier, patch: None, before: None });
         r
     }
 

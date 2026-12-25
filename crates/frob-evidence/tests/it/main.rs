@@ -18,6 +18,7 @@ mod file_committed;
 mod import_crunk;
 mod import_v1;
 mod js_path;
+mod prove;
 mod providers;
 mod regression;
 mod reuse;

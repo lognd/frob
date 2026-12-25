@@ -271,6 +271,61 @@ pub struct RegressionBlock {
     /// Fingerprint of the reverted non-test hunks; written with tier `fails-before` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub patch: Option<String>,
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// What the run on the before tree found; written by `frob test prove`, absent on a block `ticket evidence add --regression-test` wrote.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<BeforeRun>,
+}
+
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// The run of a regression test on the before tree (the tip with the ticket's non-test hunks reverted).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct BeforeRun {
+    /// How the run went.
+    pub outcome: BeforeOutcome,
+    /// The git tree id of the before tree.
+    pub tree: String,
+    /// blake3 hex of the redacted transcript of the last run on it (of the reason, when nothing ran).
+    pub digest: String,
+    /// How many times the test was run on it (`--repeat` stops at the first failure).
+    pub runs: u32,
+    /// How many of those runs failed.
+    pub failed: u32,
+}
+
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// What a run on the before tree showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum BeforeOutcome {
+    /// The test executed and failed: it detects the bug.
+    Failed,
+    /// The test executed and passed: it does not detect the bug.
+    Passed,
+    /// The before tree did not build, or the run measured nothing.
+    BuildFailed,
+    /// A hunk of the fix could not be reversed (later edits to the same lines).
+    RevertConflict,
+    /// The test is not in the before tree.
+    TestMissing,
+}
+
+impl BeforeOutcome {
+    /// The spelling in files and messages.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Failed => "failed",
+            Self::Passed => "passed",
+            Self::BuildFailed => "build-failed",
+            Self::RevertConflict => "revert-conflict",
+            Self::TestMissing => "test-missing",
+        }
+    }
+
+    /// Whether the before tree could not be measured (the fallback applies).
+    pub const fn unmeasurable(self) -> bool {
+        matches!(self, Self::BuildFailed | Self::RevertConflict | Self::TestMissing)
+    }
 }
 
 // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS

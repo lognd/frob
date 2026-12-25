@@ -9,7 +9,7 @@ use std::process::Output;
 use serde_json::Value;
 
 // frob:ticket 01M4D6NRS8BHPBDVD2CEGY0KCD
-const PM_KEYS: [&str; 25] = [
+const PM_KEYS: [&str; 26] = [
     "pm.strict",
     "pm.pull",
     "pm.ready_min",
@@ -30,6 +30,7 @@ const PM_KEYS: [&str; 25] = [
     "pm.evidence.summary_sources",
     "pm.evidence.regression_types",
     "pm.evidence.regression",
+    "pm.evidence.regression_fallback",
     "pm.max_age_days.in_progress",
     "pm.max_age_days.ready",
     "pm.wip.in_progress_per_identity",

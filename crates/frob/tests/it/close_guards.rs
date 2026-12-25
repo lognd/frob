@@ -1267,8 +1267,8 @@ fn a_task_and_a_bug_with_regression_off_close_without_a_regression_test() {
     assert_eq!(closed["data"]["category"], "done");
     let toml = dir.path().join("frob.toml");
     let text = std::fs::read_to_string(&toml).expect("frob.toml");
-    assert!(text.contains("regression = \"added\""), "init writes the knob");
-    std::fs::write(&toml, text.replace("regression = \"added\"", "regression = \"off\"")).expect("write");
+    assert!(text.contains("regression = \"fails-before\""), "init writes the knob");
+    std::fs::write(&toml, text.replace("regression = \"fails-before\"", "regression = \"off\"")).expect("write");
     git(dir.path(), &["add", "-A"]);
     git(dir.path(), &["commit", "-q", "-m", "regression off"]);
     let id = bug_with_criterion(dir.path());

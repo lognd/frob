@@ -46,12 +46,12 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
     let findings = v["findings"].as_array().expect("findings");
     assert_eq!(
         findings.len(),
-        52,
+        53,
         "one CFG001 per materialized knob plus the unresolved TICK011 for the orphan ledger branch"
     );
     assert_eq!(
         findings.iter().filter(|f| f["rule"] == "CFG001").count(),
-        51
+        52
     );
     insta::with_settings!({ sort_maps => true }, {
         assert_json_snapshot!("doctor_fresh_repo", v, {
@@ -402,6 +402,7 @@ fn config_sync_adds_missing_knobs_once() {
             "pm.evidence.summary_sources",
             "pm.evidence.regression_types",
             "pm.evidence.regression",
+            "pm.evidence.regression_fallback",
             "pm.max_age_days.in_progress",
             "pm.max_age_days.ready",
             "pm.wip.in_progress_per_identity",
@@ -472,6 +473,7 @@ fn every_verb_is_in_the_command_inventory() {
         "test run",
         "test record",
         "test show",
+        "test prove",
         "ack",
         "graph why",
         "graph list",

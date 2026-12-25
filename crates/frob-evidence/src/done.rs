@@ -127,7 +127,7 @@ pub(crate) fn regression_policy(
     root: &Path,
     base: &str,
     local: &PmConfig,
-) -> (Vec<TicketType>, crate::commit::regression::Ask) {
+) -> (Vec<TicketType>, crate::commit::regression::Ask, bool) {
     let table = match PmConfig::load_repo_wide(root, base) {
         Ok(wide) => wide.evidence,
         Err(e) => {
@@ -138,6 +138,7 @@ pub(crate) fn regression_policy(
     (
         table.regression_types,
         crate::commit::regression::Ask::parse(&table.regression),
+        table.regression_fallback.trim() != "none",
     )
 }
 
@@ -254,20 +255,21 @@ impl DoneGuard {
             None
         };
         // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
-        let (regression_types, ask) = regression_policy(root, &ledger.config().ref_name, &pm);
+        let (regression_types, ask, fallback) = regression_policy(root, &ledger.config().ref_name, &pm);
         let regression = if ask != crate::commit::regression::Ask::Off
             && regression_types.contains(&ty)
         {
             let store = gob_config::load::<crate::config::EvidenceTable>(root, "frob")
                 .ok()
                 .and_then(|c| crate::store::BlobStore::open(&c.value, ledger.repo()).ok());
-            crate::commit::regression::close_failure(
+            crate::commit::regression::close_failure_with(
                 ledger,
                 store.as_ref(),
                 id,
                 &view.summary.handle,
                 ty.as_str(),
                 ask,
+                fallback,
             )
         } else {
             None

@@ -15,7 +15,7 @@ use frob_ledger::{EventId, Ledger, TicketId};
 use super::tie::{Diff, branch_diffs, landed, test_in_diff};
 use super::{Ctx, context_of};
 use crate::error::{EvidenceError, Result};
-use crate::record::{EvidenceClass, EvidenceRecord, RegressionTier};
+use crate::record::{BeforeOutcome, EvidenceClass, EvidenceRecord, RegressionBlock, RegressionTier};
 use crate::store::BlobStore;
 
 /// Stable code of a bug or incident closed without a named regression test.
@@ -69,12 +69,21 @@ impl Ask {
         }
     }
 
-    /// Whether a block at `tier` meets this ask.
-    fn met_by(self, tier: RegressionTier) -> bool {
+    // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+    /// Whether `block` meets this ask. `fallback` says whether `[pm.evidence] regression_fallback = "added"` lets a
+    /// block `frob test prove` wrote at tier `added` stand in where the before tree could not be measured.
+    fn met_by(self, block: &RegressionBlock, fallback: bool) -> bool {
         match self {
-            Self::Off => true,
-            Self::Added => true,
-            Self::FailsBefore => tier == RegressionTier::FailsBefore,
+            Self::Off | Self::Added => true,
+            Self::FailsBefore => match block.tier {
+                RegressionTier::FailsBefore => {
+                    block.patch.is_some()
+                        && block.before.as_ref().is_some_and(|b| b.outcome == BeforeOutcome::Failed)
+                }
+                RegressionTier::Added => {
+                    fallback && block.before.as_ref().is_some_and(|b| b.outcome.unmeasurable())
+                }
+            },
         }
     }
 }
@@ -170,6 +179,7 @@ fn judge_records(
     id: TicketId,
     handle: &str,
     ask: Ask,
+    fallback: bool,
 ) -> Result<Found> {
     let mut found = Found::NoBlock;
     for stored in crate::events::list(ledger, id)? {
@@ -191,11 +201,12 @@ fn judge_records(
             Some("it is offered for no criterion the ticket still has".to_owned())
         } else if !record.satisfies_close(store) || record.class() != EvidenceClass::Measured {
             Some("its record is not a passing, intact, measured run".to_owned())
-        } else if !ask.met_by(block.tier) {
+        } else if !ask.met_by(block, fallback) {
             Some(format!(
-                "its tier is `{}` but [pm.evidence] regression asks `{}`",
+                "its tier is `{}` but [pm.evidence] regression asks `{}` (run `frob test prove {handle} --test ID`, which proves the test fails on the before tree{})",
                 block.tier.as_str(),
-                ask.as_str()
+                ask.as_str(),
+                if fallback { "" } else { "; regression_fallback = \"none\" leaves no static fallback" }
             ))
         } else if block.tier == RegressionTier::Added {
             check_added(ledger, store, id, handle, record, &block.test)
@@ -225,8 +236,23 @@ pub fn close_failure(
     ty_name: &str,
     ask: Ask,
 ) -> Option<GuardFailure> {
+    close_failure_with(ledger, store, id, handle, ty_name, ask, true)
+}
+
+// frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+/// [`close_failure`] with `[pm.evidence] regression_fallback` read: `fallback` is true for `added`.
+#[must_use]
+pub fn close_failure_with(
+    ledger: &Ledger,
+    store: Option<&BlobStore>,
+    id: TicketId,
+    handle: &str,
+    ty_name: &str,
+    ask: Ask,
+    fallback: bool,
+) -> Option<GuardFailure> {
     let found = match store {
-        Some(store) => judge_records(ledger, store, id, handle, ask),
+        Some(store) => judge_records(ledger, store, id, handle, ask, fallback),
         None => Err(EvidenceError::Malformed(
             "the evidence store could not be opened".to_owned(),
         )),
@@ -244,7 +270,7 @@ pub fn close_failure(
             ask.as_str()
         ),
         remedy: Some(format!(
-            "add a test that fails without the fix, run it, and name it: frob ticket evidence add {handle} --provider nextest --ref 'test(=<exact test id>)' --accepts N --regression-test <exact test id> (frob test run lists the ids); \
+            "add a test that fails without the fix, run it, and name it (`frob test prove` runs it on the before tree and writes the record): frob ticket evidence add {handle} --provider nextest --ref 'test(=<exact test id>)' --accepts N --regression-test <exact test id> (frob test run lists the ids); \
              when no automated test is feasible, audited: frob ticket close {handle} --outcome fixed --no-regression KIND --reason TEXT, KIND one of {}; \
              or, if this is not a bug, frob ticket update {handle} --type task",
             WAIVER_KINDS.join(", ")
