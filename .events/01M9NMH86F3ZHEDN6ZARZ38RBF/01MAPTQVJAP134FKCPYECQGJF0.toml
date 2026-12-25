@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given crunk fix, rename and map, when they run, then they print line-numbered hunks, an applied count and file names"]
+new = ["A test shows both commands naming every file and line, and `--fix` printing the applied count"]
+moved = [0]
+at = "2026-12-25T14:47:35Z"
+actor = "lognd"
+rev = 1

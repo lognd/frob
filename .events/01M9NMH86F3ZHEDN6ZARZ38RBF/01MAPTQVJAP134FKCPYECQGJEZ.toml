@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Pilot 12g. fix prints '@@ file 41..48 @@' hunks with no line numbers or context, and a real fix prints no 'applied N' line. rename --dry-run shows counts only, no diff. map --text shows counts only ('entr(ies)') and no file names. query unused --text lists tokens with no use counts. query find ink matches classes by substring."
+new = """
+`check --fix` prints byte-range hunks with no line numbers or context and no 'applied N' line. `rename --dry-run` shows only counts, no diff and no file names. Print file, line and a diff for each change, and the number applied. Code: crates/crunk-fix, crates/crunk/src.
+
+Why this text is new: `query` goes and `fix` is now `check --fix` (CK15). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:47:35Z"
+actor = "lognd"
+rev = 1

@@ -8,11 +8,13 @@ points = 2
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-12T17:24:11Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:35Z"
 
 [[acceptance]]
-text = "Given crunk fix, rename and map, when they run, then they print line-numbered hunks, an applied count and file names"
+text = "A test shows both commands naming every file and line, and `--fix` printing the applied count"
 bound = false
 +++
 
-Pilot 12g. fix prints '@@ file 41..48 @@' hunks with no line numbers or context, and a real fix prints no 'applied N' line. rename --dry-run shows counts only, no diff. map --text shows counts only ('entr(ies)') and no file names. query unused --text lists tokens with no use counts. query find ink matches classes by substring.
+`check --fix` prints byte-range hunks with no line numbers or context and no 'applied N' line. `rename --dry-run` shows only counts, no diff and no file names. Print file, line and a diff for each change, and the number applied. Code: crates/crunk-fix, crates/crunk/src.
+
+Why this text is new: `query` goes and `fix` is now `check --fix` (CK15). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.
