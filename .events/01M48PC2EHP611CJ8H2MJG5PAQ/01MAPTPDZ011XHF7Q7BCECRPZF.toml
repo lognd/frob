@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+Any HTML comment directive other than a known one (plus a small formatter allowlist) and any unknown info-string key are parse errors, and a fence with rule= but no expect= is an error instead of silent documentation (ty parser). Source: notes/research/rule-testing.md (D103).
+
+no-story: internal engineering task in gob-mdtest; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+Any HTML comment directive other than a known one (plus a small formatter allowlist) and any unknown info-string key are parse errors, and a fence with rule= but no expect= is an error instead of silent documentation (ty parser). Source: notes/research/rule-testing.md (D103).
+
+no-story: internal engineering task in gob-mdtest; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+
+Why this text is new: The word for a place that a rule cannot judge is `cannot_tell` (D65). Decided in D65 (docs/design/shared/open-points-2026-12/03-language.md#d65). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:48Z"
+actor = "lognd"
+rev = 1

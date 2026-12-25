@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["parse tests for each case", "all corpora pass or are fixed", "an expect value outside fire, clean, unresolved, notapplicable is a parse error listing the allowed set"]
+new = ["parse tests for each case", "all corpora pass or are fixed", "An expect value outside fire, clean, cannot_tell, notapplicable is a parse error listing the allowed set"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:46:48Z"
+actor = "lognd"
+rev = 1
