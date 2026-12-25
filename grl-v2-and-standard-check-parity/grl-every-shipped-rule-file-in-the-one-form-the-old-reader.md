@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:38Z"
-updated = "2026-12-25T14:39:38Z"
+updated = "2026-12-25T14:40:51Z"
 idempotency_key = "open-2026-12-L22"
 labels = ["no-story", "design:open-points-2026-12", "creates:docs/design/shared/open-points-2026-12/**"]
 scope = ["packs/**", "crates/*/embedded/packs/**", "crates/gob-plan/**", "crates/gob-mdtest/**", "docs/design/shared/open-points-2026-12/**"]
@@ -26,7 +26,7 @@ text = "No rule in the old form is left in the repository; an old word is GRL019
 bound = false
 
 [[acceptance]]
-text = "SCOPE001 goes with F37, GRL101 becomes GRL011 and GRL020, as do GRL102 and GRL104; none of the four is converted"
+text = "SCOPE001 goes with F37 (~6F25WV2), GRL101 becomes GRL011 and GRL020, as do GRL102 and GRL104; none of the four is converted"
 bound = false
 
 [[acceptance]]

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each converted rule finds the same places on the fixtures and on this repository as before; a difference is listed in the ticket with its reason", "No rule in the old form is left in the repository; an old word is GRL019 with the line to write", "SCOPE001 goes with F37, GRL101 becomes GRL011 and GRL020, as do GRL102 and GRL104; none of the four is converted", 'The gate that asks each rule for examples (`gob-mdtest`) asks for one that fires and one that is clean, and for `cannot_tell` only where the text has `cannot_tell when` or the Rust code makes one; the rows `kind = "unresolved"` of its allowlist go', "`grimble fmt` writes the new form and leaves a converted file as it is"]
+new = ["Each converted rule finds the same places on the fixtures and on this repository as before; a difference is listed in the ticket with its reason", "No rule in the old form is left in the repository; an old word is GRL019 with the line to write", "SCOPE001 goes with F37 (~6F25WV2), GRL101 becomes GRL011 and GRL020, as do GRL102 and GRL104; none of the four is converted", 'The gate that asks each rule for examples (`gob-mdtest`) asks for one that fires and one that is clean, and for `cannot_tell` only where the text has `cannot_tell when` or the Rust code makes one; the rows `kind = "unresolved"` of its allowlist go', "`grimble fmt` writes the new form and leaves a converted file as it is"]
+moved = [0, 0, 0, 0, 0]
+at = "2026-12-25T14:40:51Z"
+actor = "lognd"
+rev = 1
