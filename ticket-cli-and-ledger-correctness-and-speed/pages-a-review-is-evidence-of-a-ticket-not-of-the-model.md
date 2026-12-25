@@ -8,20 +8,16 @@ points = 1
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "human"
 created = "2026-09-24T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:46:19Z"
 aliases = ["T-5768"]
 labels = ["v1-cluster:B3d", "triage:accepted", "no-story"]
 scope = ["src/frob/tickets/_evidence.py", "tests/system/test_cli_evidence_enforcement.py", "docs/design/grmb-spec.md"]
+
+[[acceptance]]
+text = "The three places say that a review belongs to the ticket, and no page lets a model item name one as its proof"
+bound = false
 +++
 
-Review verdict as ticket evidence (existing --evidence-cmd wiring only, no new machinery) plus a strata verification node at customer-test level in docs/strata/vmodel.md.
+Correct docs/design/shared/sibling-contract.md:321-325, docs/design/grimble/grmb-selectors-exceptions.md:371 and docs/design/shared/code-model.md:596. No code.
 
-Positive control: a ticket bound to a LAYOUT-gated story with an --evidence-cmd pointing at frob gallery verify shows the verdict in frob ticket show; a stale verdict blocks frob check --ticket.
-
-Doc page: docs/strata/vmodel.md#layout-verification-node
-
-Cross-repo dependency: blocked on the crunk repo leaf titled 'Define versioned gallery manifest JSON schema' (crunk epic 'gallery: every component and layout rendered and reviewed en masse'). Ids differ across repos, so the edge is recorded here by title.
-
-Tree: /tmp/claude-1000/-home-logan-projects-frob/f95beb8e-97d5-4dd4-9038-3ffab8a3a4ea/scratchpad/CRUNK-GALLERY-TREE.md (sections 2 and 5; section 5 overrides).
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: Small point 9 of page 04: a review belongs to the ticket, never to a model item. Decided in small point 9 of docs/design/shared/open-points-2026-12/04-frob.md#small. The old text stands in the history of this ticket.
