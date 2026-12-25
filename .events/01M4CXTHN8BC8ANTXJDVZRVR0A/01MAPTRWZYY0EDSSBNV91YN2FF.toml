@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Strand B, web domain; complements the de-slop research."
+new = """
+Strand B, web domain; complements the de-slop research.
+
+Why this text is new: CK9: what no file can show is advice, not a rule. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:48:09Z"
+actor = "lognd"
+rev = 1
