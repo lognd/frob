@@ -128,7 +128,7 @@ lock_timeout_ms = 30000
 
 [tickets]
 # Ref holding the code base the ledger is read against (`ref_mode = "orphan"` keeps the ledger itself on `branch`).
-ref = "refs/heads/dev-next"
+ref = "refs/heads/experimental"
 # `trunk` commits to `ref`; `branch` commits to the checked-out branch.
 ref_mode = "orphan"
 # Name of the orphan branch `frob ticket branch init` creates for the ledger (`tickets.md` section 2.1).
