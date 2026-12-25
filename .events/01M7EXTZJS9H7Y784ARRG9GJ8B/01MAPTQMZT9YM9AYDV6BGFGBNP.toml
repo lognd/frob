@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The output of `check` changes: one result line, no severities. Take the snapshot only after `check` prints the FL24 form (last line `result: ...`) without severities. Decided in FL24, D17 (docs/design/shared/open-points-2026-12/04-frob.md#fl24; docs/design/grimble/review-2026-12/01-decisions.md#d17)."
+at = "2026-12-25T14:47:28Z"
+actor = "lognd"
+rev = 1
