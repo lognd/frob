@@ -8,7 +8,7 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:55Z"
 aliases = ["T-6427"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_dynamodb.py", "tests/fixtures/store/store107-dynamodb-scan-vs-query/**"]
@@ -16,34 +16,12 @@ scope = ["src/frob/store/_dynamodb.py", "tests/fixtures/store/store107-dynamodb-
 [[links]]
 kind = "blocked-by"
 target = "01M3AXSD8EJE4SFMVFJJF41NMA"
+
+[[acceptance]]
+text = "Fires on a scan in a handler, clean on query and on a scan in a script"
+bound = false
 +++
 
-Rule id: STORE107.
+GRL rule: a DynamoDB scan Effect (engine and op from the library row) on a path from an Entry of kind api.
 
-Authority: AWS docs, "Best Practices for Using Scan Operations" --
-research-file fetch this pass returned only nav-shell content (likely
-JS-rendered); AWS docs "Query and Scan Operations in DynamoDB" also
-returned minimal content. Flagged **gap, JS-rendered** in the research
-file. Blocked by T-STORE-401-GAPS pending either a successful re-fetch
-with a real quote, or an alternate primary source.
-
-Call shapes:
-- Python (boto3): `table.scan(...)` inside a request handler/API view
-  function
-- TS/JS: `docClient.send(new ScanCommand({...}))` inside a request
-  handler
-
-Detection: call-shape match on `scan(`/`ScanCommand` plus call-site
-reachability from a request-handler entry point (same reachability
-helper as STORE106).
-
-Positive-control fixture:
-`tests/fixtures/store/store107-dynamodb-scan-vs-query/`.
-
-Relevance gate: boto3 DynamoDB client detected AND a web framework
-detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: Request handler is an Entry; rows replace v1 detection code. Decided in D51, D52 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d52). The old text stands in the history of this ticket.
