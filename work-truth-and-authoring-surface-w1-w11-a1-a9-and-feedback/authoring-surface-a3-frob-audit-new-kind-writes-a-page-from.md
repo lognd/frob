@@ -9,11 +9,7 @@ points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:29Z"
-updated = "2026-12-25T03:33:36Z"
-
-[[links]]
-kind = "blocks"
-target = "01MA2Z2H2AKG890MBH5D134KJD"
+updated = "2026-12-25T09:49:08Z"
 
 [[acceptance]]
 text = "frob audit new --kind produces a page from a template and the kind values are validated"
