@@ -8,7 +8,7 @@ points = 8
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-12-24T23:47:04Z"
-updated = "2026-12-24T23:47:35Z"
+updated = "2026-12-25T14:46:37Z"
 idempotency_key = "review-2026-12-N11"
 labels = ["no-story"]
 scope = ["crates/grimble-bind/**", "crates/grimble-model/**"]
@@ -50,7 +50,7 @@ text = "The rule page says what the walk cannot see: another run in between, and
 bound = false
 
 [[acceptance]]
-text = "The scenario `grimble check` in crates/gob-dev/profile.toml (line 471) stays inside its `budget_ms`"
+text = "The scenario `grimble check` in crates/gob-dev/profile.toml stays inside its `budget_ms`"
 bound = false
 
 [[acceptance]]
@@ -59,3 +59,5 @@ bound = false
 +++
 
 Along each path keep the set of states a thing can be in. It starts as any; `initial` and every matching line narrow it. The exact rules (what `retry`, `repeat`, inserted steps and harms do) stand in D01. ENT006: no possible state has a line for the step. ENT007: the thing may be in a state for which the step has no answer (a step with an outcome outside the table, such as wrong_state, has one). Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D04). No story: a slice of the language design.
+
+Why this text is new: Criterion 5 names line 471 of crates/gob-dev/profile.toml. On origin/dev-next the scenario "grimble check" starts at line 492. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.

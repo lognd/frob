@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A fixture holds the states of `payout` and the scenarios `pay`, `settle` and `refund_by_hand` of 04-worked-example.grmb, without the clauses that other tickets bring (`invariant`, `only`), and the walk is clean on it", "With `timeout => system.refunds` in scenario `pay` it reports ENT006 and names the state `in_doubt`; sending again after `already` reports ENT007", "The message shows the path, the states and the lines that led there", "The rule page says what the walk cannot see: another run in between, and two things of one kind on one path", "The scenario `grimble check` in crates/gob-dev/profile.toml (line 471) stays inside its `budget_ms`", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+new = ["A fixture holds the states of `payout` and the scenarios `pay`, `settle` and `refund_by_hand` of 04-worked-example.grmb, without the clauses that other tickets bring (`invariant`, `only`), and the walk is clean on it", "With `timeout => system.refunds` in scenario `pay` it reports ENT006 and names the state `in_doubt`; sending again after `already` reports ENT007", "The message shows the path, the states and the lines that led there", "The rule page says what the walk cannot see: another run in between, and two things of one kind on one path", "The scenario `grimble check` in crates/gob-dev/profile.toml stays inside its `budget_ms`", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:46:37Z"
+actor = "lognd"
+rev = 1
